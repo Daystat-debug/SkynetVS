@@ -64,5 +64,5 @@ if __name__=="__main__":
     ap.add_argument("mode",choices=("record","verify"))
     args=ap.parse_args()
     obj=historical()
-    ev.archive("historical.json.gz",obj,args.mode=="record")
+    ev.archive("historical_verified.json.gz",obj,args.mode=="record")
     print("C04",obj["C04"]["trace"],obj["C04"]["verdict"],"R09/R53 snapshot verified")

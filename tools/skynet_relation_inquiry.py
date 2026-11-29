@@ -324,7 +324,10 @@ class Inquiry:
                             "assign":"записывается значение","expression":"вычисляется выражение",
                             "mutate":"обновляется значение"}[effect]
                     self.emit(fn,stmt,effect,here,self.vertex(fn,stmt,code),code,
-                              f"В {fn.node.name} при {val} = {polarity} {detail}: {code}.")
+                              f"В {fn.node.name} при достижении этой ветви ({val} = {polarity}) {detail}: {code}.",
+                              [self.tools.anchor(fn,expr.lineno,expr.end_lineno)])
+                    if isinstance(stmt,(ast.Return,ast.Continue,ast.Break,ast.Raise)):
+                        break
         elif c.kind=="route":
             sites=self.s.incoming(c.name)
             site=next((s for s in sites if s.caller.path==fn.path and s.call is n),None)
@@ -399,7 +402,7 @@ def investigate(root,q,hints=None,budget=6):
         matching=query_words(q) & words(c.name+" "+c.context)
         unique=direct or (len(matching)>=3 and margin>=3) or bool(hints.get("object"))
         seen={r["kind"] for r in engine.links}
-        covered={"test": "test" in seen,"effect":bool(seen-{"test"}),"read":"read" in seen,
+        covered={"test": "test" in seen,"effect":bool(seen & {"return","continue","break","raise","mutate","expression","assign"}),"read":"read" in seen,
                  "format":"format" in seen,"write":"write" in seen,"call":"call" in seen,"bind":"bind" in seen,
                  "produce":bool(seen & {"assign","literal","return_field"}),"upstream":"return_field" in seen}
         meta["obligations"]={k:covered.get(k,False) for k in plan}

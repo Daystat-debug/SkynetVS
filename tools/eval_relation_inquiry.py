@@ -24,7 +24,7 @@ def archive(name,body,write):
 
 
 def resolve(src,atom):
-    f,owner,needle,_,_=atom
+    f,owner,needle,_,_=atom[:5]
     path=real.PREFIX+real.FILES[f]
     source=src.snapshot.sources[path]
     matches=[n for n in ast.walk(ast.parse(source)) if isinstance(n,ast.FunctionDef) and n.name==owner]
@@ -35,7 +35,13 @@ def resolve(src,atom):
     pins=[i for i in range(fn.lineno,fn.end_lineno+1) if needle in lines[i-1]]
     if len(pins)!=1:
         raise ValueError(("rubric_pin",owner,needle,pins))
-    return path,pins[0]
+    line=pins[0]
+    if len(atom)>5:
+        delta,expected=atom[5]
+        line+=delta
+        if not fn.lineno<=line<=fn.end_lineno or expected not in lines[line-1]:
+            raise ValueError(("rubric_offset",owner,needle,line,expected))
+    return path,line
 
 
 def grade(out,c,src):
