@@ -327,6 +327,66 @@ def task_route(snap, question):
     return [f"topic {key}", *topics(snap, key, cards)]
 
 
+ACCEPTANCE = "docs/maintenance/checkpoint_pilot/accepted.jsonl"
+ACCEPTANCE_BLOB = "e8ffdf4a6a4ce6e6b37f44ec1d1b30bc1cb0bd55"
+
+
+def checkpoint_blob(commit, path, expected=None):
+    entry = git("ls-tree", "-z", commit, "--", path)
+    if not entry:
+        raise ValueError("В снимке нет разрешённого документа: " + path)
+    meta, actual_path = entry.removesuffix(b"\0").split(b"\t")
+    mode, kind, oid = meta.decode("ascii").split()
+    if (mode != "100644" or kind != "blob" or actual_path.decode() != path
+            or expected is not None and oid != expected):
+        raise ValueError("Идентичность документа не подтверждена: " + path)
+    return git("cat-file", "blob", oid).decode("utf-8")
+
+
+def checkpoint_context(revision, key):
+    if revision != "HEAD" and not re.fullmatch("[0-9a-f]{7,40}", revision):
+        raise ValueError("Для карточки укажите HEAD или Git SHA")
+    catalog = git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").decode().strip()
+    decision = json.loads(checkpoint_blob(catalog, ACCEPTANCE, ACCEPTANCE_BLOB))
+    if key != decision["checkpoint"]:
+        return ["В реестре пилота нет подтверждения приёмки. Решение неизвестно."]
+
+    report = decision["report_commit"]
+    source = decision["source_commit"]
+    for ancestor, tip in ((source, report), (report, catalog)):
+        git("merge-base", "--is-ancestor", ancestor, tip)
+    directory = "docs/maintenance/core_28/"
+    scores = json.loads(checkpoint_blob(report, directory + "audited_summary.json"))
+    readme = checkpoint_blob(report, directory + "README.md").splitlines()
+    boundary = "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md"
+    checkpoint_blob(report, boundary)
+    verifier = "tools/eval_real_inquiry.py"
+    checkpoint_blob(report, verifier)
+
+    def unique_line(prefix):
+        found = [(i, line) for i, line in enumerate(readme, 1) if line.startswith(prefix)]
+        if len(found) != 1:
+            raise ValueError("Неоднозначная ссылка в отчёте Core 0.28")
+        return found[0]
+
+    result_line, _ = unique_line("Совместный диспетчер дал")
+    cmd_line, command = unique_line("& $py -I -S -B " + verifier + " final verify")
+    _, interpreter = unique_line("$py = ")
+
+    def fraction(row):
+        return f"{row['full']}/{row['n']}"
+
+    groups = [fraction(scores[group]["first"]["joint"]) for group in ("all", "explicit", "natural")]
+    return [
+        "Core 0.28 · " + decision["source"],
+        "Отчёт " + report, "Исследованный код " + source,
+        f"Полные ответы {groups[0]}; явный объект {groups[1]}; без имени/сообщения {groups[2]}; "
+        + "общее поведение " + fraction(scores["groups"]["behaviour"]) + ". Произвольный вопрос остаётся ненадёжным.",
+        f"Основание: {directory}README.md:{result_line}; повтор: L{cmd_line}; оценки: {directory}audited_summary.json",
+        "Граница: " + boundary, interpreter, command,
+    ]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", default="HEAD")
@@ -337,11 +397,18 @@ def main():
     cmds.add_parser("file").add_argument("path")
     cmds.add_parser("topic").add_argument("key", nargs="?")
     cmds.add_parser("task").add_argument("question", nargs="+")
+    cmds.add_parser("context").add_argument("checkpoint")
     for cmd in ("audit", "edges", "session"):
         cmds.add_parser(cmd)
     args = parser.parse_args()
     if args.limit <= 0:
         parser.error("--limit must be positive")
+    if args.cmd == "context":
+        try:
+            print("\n".join(checkpoint_context(args.snapshot, args.checkpoint)))
+        except (ValueError, subprocess.CalledProcessError) as exc:
+            parser.error(str(exc))
+        return
     snap = Snapshot(args.snapshot)
     if args.cmd == "audit":
         for row in audit(snap):
