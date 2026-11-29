@@ -194,6 +194,8 @@ def main():
     parser.add_argument("id",nargs="?")
     opts=parser.parse_args()
     if opts.mode=="case":
+        if not sys.stdout.isatty():
+            sys.stdout.reconfigure(encoding="utf-8")
         logs=json.loads(gzip.decompress((DIR/"trace.json.gz").read_bytes()))
         print(json.dumps(logs[opts.id]["discriminate"],ensure_ascii=False,indent=1))
         return

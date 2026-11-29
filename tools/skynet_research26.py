@@ -9,6 +9,8 @@ import skynet_applicable_answer as publication
 import skynet_hypothesis_lab as lab
 
 if __name__=="__main__":
+    if not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     parser=argparse.ArgumentParser()
     parser.add_argument("question")
     parser.add_argument("--reply",help="Пересмотреть первоначальные обязательства Core 0.25")
