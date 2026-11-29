@@ -1,0 +1,4 @@
+{
+ "source":"def kiln_glaze(bright):\n    if bright:\n        return 'Глазурь блестит'\n    return 'Глазурь матовая'\n\ndef cup_fire():\n    kiln_glaze(False)\n    return kiln_glaze(True)\n\ndef tile_fire():\n    return kiln_glaze(False)\n\ndef dispatch_kiln(mode):\n    if mode:\n        return cup_fire()\n    return tile_fire()\n",
+ "questions":["Проверь совместимый путь от cup_fire до «Глазурь блестит»?","Есть ли исключённый маршрут от tile_fire до «Глазурь блестит»?","Проверь путь от dispatch_kiln до «Глазурь матовая»? Где записано «Глазурь блестит»?","При каком условии возникает «Глазурь матовая»?"]
+}

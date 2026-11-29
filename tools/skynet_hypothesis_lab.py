@@ -258,6 +258,18 @@ class Inquiry:
         tests={(n.test.lineno,ast.unparse(n.test)):n.test for n in ast.walk(fn.node) if isinstance(n,ast.If)}
         return facts.verdict(proof["control"]["condition"],fn,env,tests)
 
+    def choose(self,options):
+        def priority(option):
+            c,key,_,cost=option
+            if self.policy=="discriminate":
+                sharing=sum(key==b[1] for b in options) if key[0]!="evaluate" else 1
+                contrast=key[0]=="guard" and self.contrast(option[2][0])
+                return cost,-int(contrast),-sharing, -int(key[0]=="guard"), len(c.path),c.number
+            if self.policy=="breadth":
+                return cost,len(c.path),c.number
+            return c.number,len(c.path) if self.policy=="sequential" else -len(c.path)
+        return options,min(options,key=priority)
+
     def run(self):
         while self.work<192:
             self.s.check_budget()
@@ -278,16 +290,7 @@ class Inquiry:
                     options.append((c,key,payload,cost))
             if not options:
                 break
-            def priority(option):
-                c,key,_,cost=option
-                if self.policy=="discriminate":
-                    sharing=sum(key==b[1] for b in options) if key[0]!="evaluate" else 1
-                    contrast=key[0]=="guard" and self.contrast(option[2][0])
-                    return cost,-int(contrast),-sharing, -int(key[0]=="guard"), len(c.path),c.number
-                if self.policy=="breadth":
-                    return cost,len(c.path),c.number
-                return c.number,len(c.path) if self.policy=="sequential" else -len(c.path)
-            c,key,payload,cost=min(options,key=priority)
+            options,(c,key,payload,cost)=self.choose(options)
             self.work+=1
             self.decisions.append(dict(slot=c.number,action=list(key),cost=cost,alternatives=len(options),
                                        already_satisfied=c.number in self.closed,
@@ -324,7 +327,7 @@ class Inquiry:
         c.record["reason"]=reason
 
 
-def research(question,root,policy="discriminate",*,hints=None,steps=6,opener=loop.read_head):
+def research(question,root,policy="discriminate",*,hints=None,steps=6,opener=loop.read_head,controller_factory=None):
     if policy not in POLICIES or not 0<=steps<=6:
         raise ValueError("invalid_strategy_or_budget")
     task=host.Task(question,loop.SOURCE,timeout=loop.TIME_LIMIT)
@@ -341,7 +344,7 @@ def research(question,root,policy="discriminate",*,hints=None,steps=6,opener=loo
             return loop.packet(req,src,reason="unsupported_input")
         s=args.Search(req,src,host.lab.cli.calls.lookup,trace,steps,task.deadline,loop.head_current,loop.site_anchors)
         try:
-            controller=Inquiry(s,segments,policy,hints)
+            controller=(controller_factory or Inquiry)(s,segments,policy,hints)
             controller.run()
         except (args.Limit,route.control.Gap) as exc:
             if not controller or len(s.items)>96:
