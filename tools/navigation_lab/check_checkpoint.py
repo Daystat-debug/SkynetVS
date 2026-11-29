@@ -2,7 +2,6 @@
 import argparse
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import re
 from statistics import median
@@ -62,7 +61,7 @@ def search(case):
         "F": (['"checkpoint":"core-0.29"'], [REGISTER]),
     }
     patterns, files = inputs[case]
-    return ["rg", "--no-config", "--color", "never", "--no-heading", "-H", "-n", "-F",
+    return ["rg", "--no-config", "--sort", "path", "--color", "never", "--no-heading", "-H", "-n", "-F",
             *(["-A", "4"] if case == "E" else []),
             *(arg for pattern in patterns for arg in ("-e", pattern)), "--", *(p.as_posix() for p in files)]
 
@@ -130,7 +129,7 @@ def transport_check(pin, scratch, repeats):
                 context="\n".join(s["stdout"]+s["stderr"] if s["exit"]==0 else "rg: exit 1" for s in steps)
                 row=dict(steps=steps,bytes=sum(s["bytes"] for s in steps),evidence=score(k,context))
                 if arm in traces[k]:
-                    assert traces[k][arm]==row
+                    assert traces[k][arm]==row, (k,arm,"unstable command output")
                 traces[k][arm]=row
                 timings[k][arm].append(round(elapsed,3))
     return traces,timings
