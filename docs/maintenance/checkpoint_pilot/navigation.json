@@ -1,0 +1,820 @@
+{
+  "snapshot": "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+  "pairs": {
+    "A": {
+      "task": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "Подготовь передачу принятого checkpoint Core 0.28: укажи основание принятия, полный SHA результата и исследованных исходников, главный измеренный итог и команду повтора финала."
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\nУточните область:\ntopic cognitive  Исследование кода Cognitive Core и проверка источников\ntopic commands  Распознавание и обработка команды\ntopic native  Происхождение исходников trusted_host\ntopic pipeline  Регистрация команд и эффекты pipeline\n",
+            "stderr": "",
+            "bytes": 424
+          },
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "\"checkpoint\":\"core-0.28\"",
+              "-e",
+              "Совместный диспетчер дал",
+              "-e",
+              "eval_real_inquiry.py final verify",
+              "--",
+              "docs/maintenance/checkpoint_pilot/accepted.jsonl",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/checkpoint_pilot/accepted.jsonl:1:{\"checkpoint\":\"core-0.28\",\"decision\":\"accepted_diagnostic\",\"source\":\"Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\",\"report_commit\":\"fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\",\"source_commit\":\"0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\"}\ndocs/maintenance/core_28/README.md:3:Совместный диспетчер дал **13 полных ответов на 56 задач**. При явном объекте решены 12 из 25 задач. В 31 вопросе без имени объекта или буквального сообщения получен один полный ответ благодаря заранее подтверждённому проектному термину. Из 16 вопросов об общем поведении не решён ни один. Этот результат оправдывает предоставление ядру узких статических инструментов. Самостоятельное исследование свободно сформулированных задач на реальном проекте пока ненадёжно.\ndocs/maintenance/core_28/README.md:73:& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 1404
+          }
+        ],
+        "bytes": 1828,
+        "evidence": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "rg": {
+        "steps": [
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "\"checkpoint\":\"core-0.28\"",
+              "-e",
+              "Совместный диспетчер дал",
+              "-e",
+              "eval_real_inquiry.py final verify",
+              "--",
+              "docs/maintenance/checkpoint_pilot/accepted.jsonl",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/checkpoint_pilot/accepted.jsonl:1:{\"checkpoint\":\"core-0.28\",\"decision\":\"accepted_diagnostic\",\"source\":\"Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\",\"report_commit\":\"fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\",\"source_commit\":\"0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\"}\ndocs/maintenance/core_28/README.md:3:Совместный диспетчер дал **13 полных ответов на 56 задач**. При явном объекте решены 12 из 25 задач. В 31 вопросе без имени объекта или буквального сообщения получен один полный ответ благодаря заранее подтверждённому проектному термину. Из 16 вопросов об общем поведении не решён ни один. Этот результат оправдывает предоставление ядру узких статических инструментов. Самостоятельное исследование свободно сформулированных задач на реальном проекте пока ненадёжно.\ndocs/maintenance/core_28/README.md:73:& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 1404
+          }
+        ],
+        "bytes": 1404,
+        "evidence": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "card": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "pilot/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "context",
+              "core-0.28"
+            ],
+            "exit": 0,
+            "stdout": "Core 0.28 · Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\nОтчёт fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\nИсследованный код 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\nПолные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным.\nОснование: docs/maintenance/core_28/README.md:3; повтор: L73; оценки: docs/maintenance/core_28/audited_summary.json\nГраница: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\n$py = '.\\.venv\\Scripts\\python.exe'\n& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 838
+          }
+        ],
+        "bytes": 838,
+        "evidence": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "B": {
+      "rg": {
+        "steps": [
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "Совместный диспетчер дал",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:3:Совместный диспетчер дал **13 полных ответов на 56 задач**. При явном объекте решены 12 из 25 задач. В 31 вопросе без имени объекта или буквального сообщения получен один полный ответ благодаря заранее подтверждённому проектному термину. Из 16 вопросов об общем поведении не решён ни один. Этот результат оправдывает предоставление ядру узких статических инструментов. Самостоятельное исследование свободно сформулированных задач на реальном проекте пока ненадёжно.\n",
+            "stderr": "",
+            "bytes": 884
+          }
+        ],
+        "bytes": 884,
+        "evidence": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "card": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "pilot/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "context",
+              "core-0.28"
+            ],
+            "exit": 0,
+            "stdout": "Core 0.28 · Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\nОтчёт fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\nИсследованный код 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\nПолные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным.\nОснование: docs/maintenance/core_28/README.md:3; повтор: L73; оценки: docs/maintenance/core_28/audited_summary.json\nГраница: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\n$py = '.\\.venv\\Scripts\\python.exe'\n& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 838
+          }
+        ],
+        "bytes": 838,
+        "evidence": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "task": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "Каковы границы вывода Core 0.28: сравни явный объект, вопросы без имени или сообщения и общее поведение. Достаточно ли результата для произвольного вопроса?"
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\ntopic cognitive\nИсследование кода Cognitive Core и проверка источников\nentry: tools/skynet_investigate.py\nboundary: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\ncheck: tools/eval_argument_flow.py\n",
+            "stderr": "",
+            "bytes": 284
+          },
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "Совместный диспетчер дал",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:3:Совместный диспетчер дал **13 полных ответов на 56 задач**. При явном объекте решены 12 из 25 задач. В 31 вопросе без имени объекта или буквального сообщения получен один полный ответ благодаря заранее подтверждённому проектному термину. Из 16 вопросов об общем поведении не решён ни один. Этот результат оправдывает предоставление ядру узких статических инструментов. Самостоятельное исследование свободно сформулированных задач на реальном проекте пока ненадёжно.\n",
+            "stderr": "",
+            "bytes": 884
+          }
+        ],
+        "bytes": 1168,
+        "evidence": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "C": {
+      "card": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "pilot/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "context",
+              "core-0.28"
+            ],
+            "exit": 0,
+            "stdout": "Core 0.28 · Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\nОтчёт fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\nИсследованный код 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\nПолные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным.\nОснование: docs/maintenance/core_28/README.md:3; повтор: L73; оценки: docs/maintenance/core_28/audited_summary.json\nГраница: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\n$py = '.\\.venv\\Scripts\\python.exe'\n& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 838
+          }
+        ],
+        "bytes": 838,
+        "evidence": [
+          true,
+          true
+        ]
+      },
+      "task": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "В docs/maintenance/core_28/README.md найди команду, которая только проверяет финальную серию."
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\nУточните область:\ntopic cognitive  Исследование кода Cognitive Core и проверка источников\ntopic commands  Распознавание и обработка команды\ntopic pipeline  Регистрация команд и эффекты pipeline\n",
+            "stderr": "",
+            "bytes": 349
+          },
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "eval_real_inquiry.py final verify",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:73:& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 93
+          }
+        ],
+        "bytes": 442,
+        "evidence": [
+          true,
+          true
+        ]
+      },
+      "rg": {
+        "steps": [
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "eval_real_inquiry.py final verify",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:73:& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 93
+          }
+        ],
+        "bytes": 93,
+        "evidence": [
+          true,
+          true
+        ]
+      }
+    },
+    "D": {
+      "task": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "В docs/maintenance/core_28/README.md выясни, почему пересчитали R50 и каков объём поправок."
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\ntopic cognitive\nИсследование кода Cognitive Core и проверка источников\nentry: tools/skynet_investigate.py\nboundary: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\ncheck: tools/eval_argument_flow.py\n",
+            "stderr": "",
+            "bytes": 284
+          },
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "Поправка к оценщику",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:11:**Поправка к оценщику.** В запечатанных рубриках R28 и R50 указаны соседние строки, в R35 пропущены строки с весом пути. Это обнаружено при сверке с байтами Git. Сохранены исходные индивидуальные оценки, три поправки к координатам и отдельный пересчёт по тем же ответам. Первоначальный результат диспетчера — 12 полных, 17 фактов, одно объявление ложной полноты. В R50 ответ на самом деле верно указывал строку 52. Всего поправки затронули 21 индивидуальную запись, включая изменения оценок опорных цитат. Все числа ниже даны после сверки. Независимая от реализации проверка подтвердила 5 blob, 116 различных ссылок и 16 вхождений буквальных эталонов посредством AST. Независимого человеческого рецензента не было.\n",
+            "stderr": "",
+            "bytes": 1311
+          }
+        ],
+        "bytes": 1595,
+        "evidence": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "rg": {
+        "steps": [
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "Поправка к оценщику",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:11:**Поправка к оценщику.** В запечатанных рубриках R28 и R50 указаны соседние строки, в R35 пропущены строки с весом пути. Это обнаружено при сверке с байтами Git. Сохранены исходные индивидуальные оценки, три поправки к координатам и отдельный пересчёт по тем же ответам. Первоначальный результат диспетчера — 12 полных, 17 фактов, одно объявление ложной полноты. В R50 ответ на самом деле верно указывал строку 52. Всего поправки затронули 21 индивидуальную запись, включая изменения оценок опорных цитат. Все числа ниже даны после сверки. Независимая от реализации проверка подтвердила 5 blob, 116 различных ссылок и 16 вхождений буквальных эталонов посредством AST. Независимого человеческого рецензента не было.\n",
+            "stderr": "",
+            "bytes": 1311
+          }
+        ],
+        "bytes": 1311,
+        "evidence": [
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      "card": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "pilot/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "context",
+              "core-0.28"
+            ],
+            "exit": 0,
+            "stdout": "Core 0.28 · Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\nОтчёт fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\nИсследованный код 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\nПолные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным.\nОснование: docs/maintenance/core_28/README.md:3; повтор: L73; оценки: docs/maintenance/core_28/audited_summary.json\nГраница: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\n$py = '.\\.venv\\Scripts\\python.exe'\n& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+            "stderr": "",
+            "bytes": 838
+          },
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "Поправка к оценщику",
+              "--",
+              "docs/maintenance/core_28/README.md"
+            ],
+            "exit": 0,
+            "stdout": "docs/maintenance/core_28/README.md:11:**Поправка к оценщику.** В запечатанных рубриках R28 и R50 указаны соседние строки, в R35 пропущены строки с весом пути. Это обнаружено при сверке с байтами Git. Сохранены исходные индивидуальные оценки, три поправки к координатам и отдельный пересчёт по тем же ответам. Первоначальный результат диспетчера — 12 полных, 17 фактов, одно объявление ложной полноты. В R50 ответ на самом деле верно указывал строку 52. Всего поправки затронули 21 индивидуальную запись, включая изменения оценок опорных цитат. Все числа ниже даны после сверки. Независимая от реализации проверка подтвердила 5 blob, 116 различных ссылок и 16 вхождений буквальных эталонов посредством AST. Независимого человеческого рецензента не было.\n",
+            "stderr": "",
+            "bytes": 1311
+          }
+        ],
+        "bytes": 2149,
+        "evidence": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "E": {
+      "rg": {
+        "steps": [
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-A",
+              "4",
+              "-e",
+              "\"reminders\":",
+              "--",
+              "tools/navigation_lab/topics.json"
+            ],
+            "exit": 0,
+            "stdout": "tools/navigation_lab/topics.json:20:  \"reminders\": {\ntools/navigation_lab/topics.json-21-    \"task\": \"Напоминания, состояние и хранилище\",\ntools/navigation_lab/topics.json-22-    \"entry\": \"modules/reminder_service.py\",\ntools/navigation_lab/topics.json-23-    \"boundary\": \"modules/reminder_repository.py\",\ntools/navigation_lab/topics.json-24-    \"check\": \"tools/eval_reminder_service.py\"\n",
+            "stderr": "",
+            "bytes": 417
+          }
+        ],
+        "bytes": 417,
+        "evidence": [
+          true,
+          true
+        ]
+      },
+      "card": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "Где хранится состояние напоминаний и какой проверкой начать?"
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\ntopic reminders\nНапоминания, состояние и хранилище\nentry: modules/reminder_service.py\nboundary: modules/reminder_repository.py\ncheck: tools/eval_reminder_service.py\n",
+            "stderr": "",
+            "bytes": 245
+          }
+        ],
+        "bytes": 245,
+        "evidence": [
+          true,
+          true
+        ]
+      },
+      "task": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "Где хранится состояние напоминаний и какой проверкой начать?"
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\ntopic reminders\nНапоминания, состояние и хранилище\nentry: modules/reminder_service.py\nboundary: modules/reminder_repository.py\ncheck: tools/eval_reminder_service.py\n",
+            "stderr": "",
+            "bytes": 245
+          }
+        ],
+        "bytes": 245,
+        "evidence": [
+          true,
+          true
+        ]
+      }
+    },
+    "F": {
+      "card": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "pilot/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "context",
+              "core-0.29"
+            ],
+            "exit": 0,
+            "stdout": "В реестре пилота нет подтверждения приёмки. Решение неизвестно.\n",
+            "stderr": "",
+            "bytes": 118
+          }
+        ],
+        "bytes": 118,
+        "evidence": [
+          true
+        ]
+      },
+      "task": {
+        "steps": [
+          {
+            "argv": [
+              "python",
+              "-I",
+              "-S",
+              "-B",
+              "baseline/nav.py",
+              "--snapshot",
+              "eda802bd56c533ff6aef5ff426d6a0eed08b0a67",
+              "task",
+              "Подтверждает ли доступный реестр приёмку Core 0.29?"
+            ],
+            "exit": 0,
+            "stdout": "snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67\ntopic cognitive\nИсследование кода Cognitive Core и проверка источников\nentry: tools/skynet_investigate.py\nboundary: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\ncheck: tools/eval_argument_flow.py\n",
+            "stderr": "",
+            "bytes": 284
+          },
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "\"checkpoint\":\"core-0.29\"",
+              "--",
+              "docs/maintenance/checkpoint_pilot/accepted.jsonl"
+            ],
+            "exit": 1,
+            "stdout": "",
+            "stderr": "",
+            "bytes": 0
+          }
+        ],
+        "bytes": 284,
+        "evidence": [
+          true
+        ]
+      },
+      "rg": {
+        "steps": [
+          {
+            "argv": [
+              "rg",
+              "--no-config",
+              "--sort",
+              "path",
+              "--color",
+              "never",
+              "--no-heading",
+              "-H",
+              "-n",
+              "-F",
+              "-e",
+              "\"checkpoint\":\"core-0.29\"",
+              "--",
+              "docs/maintenance/checkpoint_pilot/accepted.jsonl"
+            ],
+            "exit": 1,
+            "stdout": "",
+            "stderr": "",
+            "bytes": 0
+          }
+        ],
+        "bytes": 0,
+        "evidence": [
+          true
+        ]
+      }
+    }
+  },
+  "ms": {
+    "A": {
+      "task": [
+        125.613,
+        121.503,
+        114.065,
+        114.159,
+        111.5
+      ],
+      "rg": [
+        7.05,
+        6.962,
+        6.736,
+        7.886,
+        7.632
+      ],
+      "card": [
+        305.548,
+        300.935,
+        316.569,
+        300.96,
+        303.82
+      ]
+    },
+    "B": {
+      "task": [
+        115.753,
+        110.883,
+        112.508,
+        112.159,
+        111.876
+      ],
+      "rg": [
+        7.612,
+        6.375,
+        6.487,
+        6.742,
+        6.922
+      ],
+      "card": [
+        297.969,
+        298.04,
+        297.056,
+        296.129,
+        298.095
+      ]
+    },
+    "C": {
+      "task": [
+        117.944,
+        111.796,
+        110.862,
+        112.029,
+        111.135
+      ],
+      "rg": [
+        6.466,
+        6.473,
+        6.758,
+        6.468,
+        6.657
+      ],
+      "card": [
+        298.174,
+        297.059,
+        294.288,
+        302.245,
+        295.37
+      ]
+    },
+    "D": {
+      "task": [
+        112.6,
+        112.808,
+        111.403,
+        112.981,
+        111.345
+      ],
+      "rg": [
+        6.461,
+        6.28,
+        6.609,
+        6.43,
+        6.492
+      ],
+      "card": [
+        301.053,
+        302.642,
+        306.114,
+        305.361,
+        304.108
+      ]
+    },
+    "E": {
+      "task": [
+        105.609,
+        108.016,
+        103.893,
+        104.985,
+        103.757
+      ],
+      "rg": [
+        7.289,
+        6.838,
+        7.11,
+        6.81,
+        7.418
+      ],
+      "card": [
+        110.885,
+        104.292,
+        103.733,
+        104.219,
+        105.314
+      ]
+    },
+    "F": {
+      "task": [
+        117.496,
+        111.26,
+        114.091,
+        112.63,
+        113.912
+      ],
+      "rg": [
+        6.143,
+        6.591,
+        6.674,
+        6.656,
+        6.782
+      ],
+      "card": [
+        122.608,
+        119.562,
+        117.982,
+        119.092,
+        120.039
+      ]
+    }
+  }
+}
