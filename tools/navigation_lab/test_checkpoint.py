@@ -61,8 +61,8 @@ class CheckpointTests(unittest.TestCase):
             with self.subTest(revision=revision):
                 rows = nav.checkpoint_context(revision, "core-0.28")
                 self.assertIn("принят как завершённый диагностический эксперимент", rows[0])
-                self.assertRegex(rows[1], r"^Источник решения о приёмке: .*0\.29")
-                self.assertNotIn("README", rows[1])
+                self.assertRegex(rows[0], r"^Решение владельца проекта: .*0\.29.*Core 0\.28 принят")
+                self.assertNotIn("README", rows[0])
                 refs = [r for r in rows if r.startswith("Источник измерительных результатов:")]
                 self.assertEqual(len(refs), 1)
                 self.assertIn("docs/maintenance/core_28/README.md:3", refs[0])
@@ -110,8 +110,8 @@ class RegisterTests(unittest.TestCase):
             self.assertEqual(args[0], "merge-base")
             return b""
         with patch.object(nav, "git", fake_git), patch.object(nav, "REVIEWED_REGISTERS", {"d"*40}):
-            self.assertIn("Источник решения о приёмке: Решение владельца B",
-                          nav.checkpoint_context("HEAD", "core-0.31"))
+            self.assertIn("Решение владельца B — Core 0.31 принят",
+                          nav.checkpoint_context("HEAD", "core-0.31")[0])
             register += b"\n" + json.dumps(self.row).encode()
             with self.assertRaisesRegex(ValueError, "повторяющийся checkpoint"):
                 nav.checkpoint_context("HEAD", "core-0.31")

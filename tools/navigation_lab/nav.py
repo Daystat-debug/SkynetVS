@@ -412,8 +412,7 @@ def checkpoint_context(revision, key):
     report_path = directory + "README.md"
     readme = git_document(report, report_path).splitlines()
     rows = [
-        f"Решение владельца проекта: {title} {DECISIONS[decision['decision']]}.",
-        "Источник решения о приёмке: " + decision["owner_reference"],
+        f"Решение владельца проекта: {decision['owner_reference']} — {title} {DECISIONS[decision['decision']]}.",
         "Отчёт " + report, "Исследованный код " + source,
     ]
     if key != "core-0.28":

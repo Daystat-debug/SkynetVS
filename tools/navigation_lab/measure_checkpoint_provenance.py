@@ -12,15 +12,16 @@ import check_checkpoint as pilot
 
 
 BASE = "1542a6439eeb5bd868d594a86c0a04d5f90297c0"
-ARTIFACT = "provenance_measurements.json"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("record", "verify"))
+    parser.add_argument("--first", action="store_true", help="First rendering, with a separate owner-reference line")
     args = parser.parse_args()
     record = args.mode == "record"
-    saved = {} if record else pilot.read(ARTIFACT)
+    artifact = "provenance_measurements.json" if args.first else "provenance_joined.json"
+    saved = {} if record else pilot.read(artifact)
     candidate = pilot.git("rev-parse", "HEAD").decode().strip() if record else saved["candidate"]
     question = pilot.cases(BASE)["A"]
     result = {"baseline": BASE, "candidate": candidate, "question": question, "runs": {}}
@@ -52,7 +53,7 @@ def main():
                     prompt = question + "\n\nМатериалы:\n" + row["card"]
                     row["answer"], row["usage"] = provider.complete(pilot.SYSTEM, prompt)
             result.update(system=pilot.SYSTEM, model=runtime289.MODEL_SHA256, runtime=runtime289.RUNTIME_SHA256)
-            pilot.save(ARTIFACT, result)
+            pilot.save(artifact, result)
         else:
             assert saved["baseline"] == BASE and saved["question"] == question and saved["system"] == pilot.SYSTEM
             for label,row in result["runs"].items():
