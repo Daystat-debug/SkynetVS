@@ -1,0 +1,248 @@
+{
+ "source": "def finish_chord(minor):\n    if minor:\n        return \"Аккорд минорный\"\n    return \"Аккорд мажорный\"\n\ndef warm_up():\n    return finish_chord(True)\n\ndef close_score(tone):\n    return finish_chord(tone)\n\ndef play_coda():\n    return close_score(False)\n\ndef echo_note():\n    return finish_chord(True)\n\ndef accent_note():\n    return finish_chord(False)\n\ndef silent_coda(handler):\n    return handler(False)\n",
+ "truth": {
+  "r1": {
+   "owner": "finish_chord",
+   "kind": "compatible",
+   "label": "Аккорд мажорный",
+   "origin": "play_coda",
+   "site_line": "return \"Аккорд мажорный\"",
+   "edges": [
+    [
+     "play_coda",
+     "close_score"
+    ],
+    [
+     "close_score",
+     "finish_chord"
+    ]
+   ],
+   "pins": [
+    [
+     "finish_chord",
+     "return \"Аккорд мажорный\""
+    ],
+    [
+     "finish_chord",
+     "if minor:"
+    ],
+    [
+     "play_coda",
+     "return close_score(False)"
+    ],
+    [
+     "close_score",
+     "return finish_chord(tone)"
+    ]
+   ]
+  },
+  "r2": {
+   "owner": "finish_chord",
+   "kind": "excluded",
+   "label": "Аккорд минорный",
+   "origin": "play_coda",
+   "site_line": "return \"Аккорд минорный\"",
+   "edges": [
+    [
+     "play_coda",
+     "close_score"
+    ],
+    [
+     "close_score",
+     "finish_chord"
+    ]
+   ],
+   "pins": [
+    [
+     "finish_chord",
+     "return \"Аккорд минорный\""
+    ],
+    [
+     "finish_chord",
+     "if minor:"
+    ],
+    [
+     "play_coda",
+     "return close_score(False)"
+    ],
+    [
+     "close_score",
+     "return finish_chord(tone)"
+    ]
+   ]
+  },
+  "r3": {
+   "owner": "finish_chord",
+   "kind": "compatible",
+   "label": "Аккорд минорный",
+   "origin": "echo_note",
+   "site_line": "return \"Аккорд минорный\"",
+   "edges": [
+    [
+     "echo_note",
+     "finish_chord"
+    ]
+   ],
+   "pins": [
+    [
+     "finish_chord",
+     "return \"Аккорд минорный\""
+    ],
+    [
+     "finish_chord",
+     "if minor:"
+    ],
+    [
+     "echo_note",
+     "return finish_chord(True)"
+    ]
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "P01",
+   "question": "Проверь совместимый маршрут из play_coda до «Аккорд мажорный»?",
+   "suggestions": [
+    {
+     "path": [
+      "play_coda",
+      "finish_chord"
+     ],
+     "label": "Аккорд мажорный",
+     "goal": "compatible"
+    },
+    {
+     "path": [
+      "play_coda",
+      "close_score",
+      "finish_chord"
+     ],
+     "label": "Аккорд мажорный",
+     "goal": "compatible"
+    }
+   ],
+   "rubric": [
+    {
+     "kind": "compatible",
+     "label": "Аккорд мажорный",
+     "owners": [
+      "finish_chord"
+     ],
+     "direct": [
+      "r1"
+     ],
+     "support": []
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "question": "Проверь исключённый маршрут из play_coda до «Аккорд минорный»?",
+   "suggestions": [
+    {
+     "path": [
+      "play_coda",
+      "close_score",
+      "finish_chord"
+     ],
+     "label": "Аккорд минорный",
+     "goal": "excluded"
+    },
+    {
+     "path": [
+      "play_coda",
+      "accent_note",
+      "finish_chord"
+     ],
+     "label": "Аккорд минорный",
+     "goal": "excluded"
+    }
+   ],
+   "rubric": [
+    {
+     "kind": "excluded",
+     "label": "Аккорд минорный",
+     "owners": [
+      "finish_chord"
+     ],
+     "direct": [
+      "r2"
+     ],
+     "support": []
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "question": "Проверь совместимый маршрут из echo_note до «Аккорд минорный»?",
+   "suggestions": [
+    {
+     "path": [
+      "echo_note",
+      "warm_up",
+      "finish_chord"
+     ],
+     "label": "Аккорд минорный",
+     "goal": "compatible"
+    },
+    {
+     "path": [
+      "echo_note",
+      "close_score",
+      "finish_chord"
+     ],
+     "label": "Аккорд минорный",
+     "goal": "compatible"
+    }
+   ],
+   "rubric": [
+    {
+     "kind": "compatible",
+     "label": "Аккорд минорный",
+     "owners": [
+      "finish_chord"
+     ],
+     "direct": [
+      "r3"
+     ],
+     "support": []
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "question": "Проверь совместимый маршрут из silent_coda до «Аккорд мажорный»?",
+   "suggestions": [
+    {
+     "path": [
+      "silent_coda",
+      "finish_chord"
+     ],
+     "label": "Аккорд мажорный",
+     "goal": "compatible"
+    },
+    {
+     "path": [
+      "silent_coda",
+      "echo_note",
+      "finish_chord"
+     ],
+     "label": "Аккорд мажорный",
+     "goal": "compatible"
+    }
+   ],
+   "rubric": [
+    {
+     "kind": "compatible",
+     "label": "Аккорд мажорный",
+     "owners": [
+      "finish_chord"
+     ],
+     "direct": [],
+     "support": []
+    }
+   ]
+  }
+ ]
+}
