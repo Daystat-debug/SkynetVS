@@ -1,1 +1,1 @@
-{"checkpoint":"core-0.28","decision":"accepted_diagnostic","source":"Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».","report_commit":"fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7","source_commit":"0d7aa6b27696cedaa2708e50c98bba6f16dccbf2"}
+{"schema_version":1,"checkpoint":"core-0.28","decision":"accepted_diagnostic","owner_reference":"Сообщение владельца проекта, вводная к задаче Cognitive Core 0.29","report_commit":"fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7","source_commit":"0d7aa6b27696cedaa2708e50c98bba6f16dccbf2"}

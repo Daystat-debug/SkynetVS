@@ -4,7 +4,7 @@ import ast
 from collections import defaultdict
 from dataclasses import dataclass
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import re
 import subprocess
 import sys
@@ -284,12 +284,12 @@ def audit(snap):
         yield "\t".join((path, *classify(path)))
 
 
-def topic_cards():
-    return json.loads(Path(__file__).with_name("topics.json").read_text(encoding="utf-8"))
+def topic_cards(snap):
+    return json.loads(git_document(snap.sha, "tools/navigation_lab/topics.json"))
 
 
 def topics(snap, key, cards=None):
-    cards = topic_cards() if cards is None else cards
+    cards = topic_cards(snap) if cards is None else cards
     if not key:
         return [f"{name}  {card['task']}" for name, card in cards.items()]
     card = cards[key]
@@ -310,7 +310,7 @@ def task_route(snap, question):
         generic = {"провер", "запуск", "показа", "посмот", "исполь", "отдель", "нужный"}
         return {word[:6] for word in words if len(word) >= 3 or word == "ui"} - generic
 
-    cards = topic_cards()
+    cards = topic_cards(snap)
     wanted = terms(question)
     matches = {}
     for key, card in cards.items():
@@ -328,40 +328,101 @@ def task_route(snap, question):
 
 
 ACCEPTANCE = "docs/maintenance/checkpoint_pilot/accepted.jsonl"
-ACCEPTANCE_BLOB = "e8ffdf4a6a4ce6e6b37f44ec1d1b30bc1cb0bd55"
+LEGACY_REGISTER = "e8ffdf4a6a4ce6e6b37f44ec1d1b30bc1cb0bd55"
+REVIEWED_REGISTERS = {LEGACY_REGISTER, "f46a7e4decaa7d5f2bfe3391dba5904feb26c238"}
+DECISIONS = {"accepted_diagnostic": "принят как завершённый диагностический эксперимент"}
 
 
-def checkpoint_blob(commit, path, expected=None):
+def document_oid(commit, path):
     entry = git("ls-tree", "-z", commit, "--", path)
     if not entry:
         raise ValueError("В снимке нет разрешённого документа: " + path)
     meta, actual_path = entry.removesuffix(b"\0").split(b"\t")
     mode, kind, oid = meta.decode("ascii").split()
-    if (mode != "100644" or kind != "blob" or actual_path.decode() != path
-            or expected is not None and oid != expected):
+    if mode != "100644" or kind != "blob" or actual_path.decode() != path:
         raise ValueError("Идентичность документа не подтверждена: " + path)
-    return git("cat-file", "blob", oid).decode("utf-8")
+    return oid
+
+
+def git_document(commit, path):
+    return git("cat-file", "blob", document_oid(commit, path)).decode("utf-8")
+
+
+def read_register(text, *, legacy=False):
+    def unique_fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("повторяющееся имя поля")
+        return result
+
+    records = {}
+    fields = {"schema_version", "checkpoint", "decision", "owner_reference", "report_commit", "source_commit"}
+    lines = text.removesuffix("\n").split("\n") if text else []
+    for number, line in enumerate(lines, 1):
+        try:
+            row = json.loads(line, object_pairs_hook=unique_fields)
+            legacy_fields = (fields - {"schema_version", "owner_reference"}) | {"source"}
+            if legacy and isinstance(row, dict) and set(row) == legacy_fields:
+                row["schema_version"] = 1
+                row["owner_reference"] = row.pop("source")
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("неверный набор полей")
+            if type(row["schema_version"]) is not int or row["schema_version"] != 1:
+                raise ValueError("неподдерживаемая версия схемы")
+            if not all(isinstance(row[k], str) for k in fields - {"schema_version"}):
+                raise ValueError("ожидалось строковое поле")
+            key = row["checkpoint"]
+            if not re.fullmatch(r"core-0\.(?:0|[1-9][0-9]*)", key):
+                raise ValueError("неверный идентификатор checkpoint")
+            if key in records:
+                raise ValueError("повторяющийся checkpoint: " + key)
+            if row["decision"] not in DECISIONS:
+                raise ValueError("неподдерживаемое решение")
+            reference = row["owner_reference"]
+            if not reference.strip() or not reference.isprintable():
+                raise ValueError("неверный источник решения владельца")
+            if not all(re.fullmatch("[0-9a-f]{40}", row[k]) for k in ("report_commit", "source_commit")):
+                raise ValueError("ожидался полный SHA коммита")
+        except ValueError as exc:
+            raise ValueError(f"Реестр, строка {number}: {exc}") from exc
+        records[key] = row
+    return records
 
 
 def checkpoint_context(revision, key):
     if revision != "HEAD" and not re.fullmatch("[0-9a-f]{7,40}", revision):
         raise ValueError("Для карточки укажите HEAD или Git SHA")
     catalog = git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").decode().strip()
-    decision = json.loads(checkpoint_blob(catalog, ACCEPTANCE, ACCEPTANCE_BLOB))
-    if key != decision["checkpoint"]:
+    oid = document_oid(catalog, ACCEPTANCE)
+    if oid not in REVIEWED_REGISTERS:
+        raise ValueError("Идентичность реестра не подтверждена")
+    decisions = read_register(git("cat-file", "blob", oid).decode("utf-8"), legacy=oid == LEGACY_REGISTER)
+    if key not in decisions:
         return ["В реестре пилота нет подтверждения приёмки. Решение неизвестно."]
 
+    decision = decisions[key]
     report = decision["report_commit"]
     source = decision["source_commit"]
     for ancestor, tip in ((source, report), (report, catalog)):
+        if git("cat-file", "-t", ancestor).strip() != b"commit":
+            raise ValueError("Ожидался Git-коммит: " + ancestor)
         git("merge-base", "--is-ancestor", ancestor, tip)
-    directory = "docs/maintenance/core_28/"
-    scores = json.loads(checkpoint_blob(report, directory + "audited_summary.json"))
-    readme = checkpoint_blob(report, directory + "README.md").splitlines()
+    title = "Core " + key.removeprefix("core-")
+    directory = f"docs/maintenance/core_{key.split('.')[1].zfill(2)}/"
+    report_path = directory + "README.md"
+    readme = git_document(report, report_path).splitlines()
+    rows = [
+        f"Решение владельца проекта: {title} {DECISIONS[decision['decision']]}.",
+        "Источник решения о приёмке: " + decision["owner_reference"],
+        "Отчёт " + report, "Исследованный код " + source,
+    ]
+    if key != "core-0.28":
+        return rows + ["Отчёт об измерениях: " + report_path]
+    scores = json.loads(git_document(report, directory + "audited_summary.json"))
     boundary = "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md"
-    checkpoint_blob(report, boundary)
+    git_document(report, boundary)
     verifier = "tools/eval_real_inquiry.py"
-    checkpoint_blob(report, verifier)
+    git_document(report, verifier)
 
     def unique_line(prefix):
         found = [(i, line) for i, line in enumerate(readme, 1) if line.startswith(prefix)]
@@ -377,12 +438,10 @@ def checkpoint_context(revision, key):
         return f"{row['full']}/{row['n']}"
 
     groups = [fraction(scores[group]["first"]["joint"]) for group in ("all", "explicit", "natural")]
-    return [
-        "Core 0.28 · " + decision["source"],
-        "Отчёт " + report, "Исследованный код " + source,
+    return rows + [
         f"Полные ответы {groups[0]}; явный объект {groups[1]}; без имени/сообщения {groups[2]}; "
         + "общее поведение " + fraction(scores["groups"]["behaviour"]) + ". Произвольный вопрос остаётся ненадёжным.",
-        f"Основание: {directory}README.md:{result_line}; повтор: L{cmd_line}; оценки: {directory}audited_summary.json",
+        f"Источник измерительных результатов: {report_path}:{result_line}; повтор: L{cmd_line}; оценки: {directory}audited_summary.json",
         "Граница: " + boundary, interpreter, command,
     ]
 

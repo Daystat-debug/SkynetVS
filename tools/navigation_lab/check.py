@@ -63,9 +63,13 @@ class NavigationChecks(unittest.TestCase):
         self.assertEqual(self.index.file_rows("../local.py", 2), ["no tracked path"])
 
     def test_cards(self):
-        for row in nav.topics(self.snap, None):
+        # The index fixture predates the first committed topic catalog.
+        with self.assertRaisesRegex(ValueError, "нет разрешённого документа"):
+            nav.topics(self.snap, None)
+        cards_snap = nav.Snapshot("ce6500fb97cba391f0081ed822828638b54e5c2a")
+        for row in nav.topics(cards_snap, None):
             with self.subTest(row=row):
-                self.assertEqual(len(nav.topics(self.snap, row.split()[0])), 4)
+                self.assertEqual(len(nav.topics(cards_snap, row.split()[0])), 4)
 
     def test_ui_import_root_limit_and_task_route(self):
         test_file = "tools/eval_core_symbol_ui.py"
@@ -75,7 +79,8 @@ class NavigationChecks(unittest.TestCase):
         self.assertIn('str(BUNDLE / "vendor")', contents)
         # The external harness sets sys.path. Generic repository layout misses this edge.
         self.assertNotIn(test_file, self.index.users[target])
-        self.assertIn(f"check: {test_file}", nav.topics(self.snap, "ui"))
+        cards_snap = nav.Snapshot("ce6500fb97cba391f0081ed822828638b54e5c2a")
+        self.assertIn(f"check: {test_file}", nav.topics(cards_snap, "ui"))
 
     def test_quick_cli_bytes(self):
         symbols = [c[0] for c in SUITE["cases"]]
