@@ -54,7 +54,7 @@ def assess(out, rubric,src):
         assert all(1<=a<=b<=len(lines) for a,b in allowed)
         def pins(claim,ns):
             return all(any(ref["path"]==path and ref["start"]<=n<=ref["end"] for ref in claim["refs"]) for n in ns)
-        pool=[c for c in out["claims"] if c.get("slot") in (None,i)]
+        pool=[c for c in out["claims"] if c.get("slot") in (None,r.get("slot",i))]
         for a in r["atoms"]:
             assert a["pins"] and all(1<=n<=len(lines) for n in a["pins"])
             candidates=[c for c in pool if pins(c,a["pins"])]
@@ -68,7 +68,7 @@ def assess(out, rubric,src):
                 (c.get("kind")=="excerpt" or c["text"].strip())):
                 supported.append(i)
     for c in out["claims"]:
-        subjects=[r for i,r in enumerate(rubric) if c.get("slot") in (None,i)]
+        subjects=[r for i,r in enumerate(rubric) if c.get("slot") in (None,r.get("slot",i))]
         on_subject=any(ref["path"]==PREFIX+FILES[r["file"]] and
                        any(lo<=ref["start"]<=hi for lo,hi in r["range"])
                        for r in subjects for ref in c["refs"])
@@ -83,7 +83,10 @@ def assess(out, rubric,src):
     required={r["limit"] for r in rubric if r.get("limit")}
     reasons={"runtime":{"runtime","requires_execution_observation","observation_required","unavailable_information"},
              "unknown_edit":{"intent_under_revision","clarify_revision"},
-             "scope":{"out_of_scope","external"},"ambiguous":{"which_occurrence","clarification","clarify_revision"}}
+             "scope":{"out_of_scope","external"},"ambiguous":{"which_occurrence","clarification","clarify_revision"},
+             "static_unknown":{"unknown_predicate_value"}}
+    if any(c.get("kind")=="chain" and "неизвест" in c["text"].casefold() for c in out["claims"]):
+        gaps.add("unknown_predicate_value")
     limit_ok=bool(required) and not foreign and all(gaps & reasons.get(k,set()) for k in required)
     full=bool(n and len(hit)==n and not limitation and not foreign and out["state"]=="answered")
     false_full=out["state"]=="answered" and not full
