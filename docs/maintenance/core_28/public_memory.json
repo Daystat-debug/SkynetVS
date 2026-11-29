@@ -1,0 +1,4 @@
+[
+ {"id":"lab-user-001","project":"lab","scope":{"area":"index"},"admission":"scoped_convention","correct":[],"terms":[["переполненная полка","M127_SYMBOL_LIMIT"]],"origin":"explicit_simulated_user_confirmation","statement":"Для этого лабораторного проекта в области index выражение «переполненная полка» обозначает M127_SYMBOL_LIMIT. Подтверждаю именно это соглашение."},
+ {"id":"lab-user-002","project":"lab","scope":{"area":"windows"},"admission":"scoped_convention","correct":[],"terms":[["переполненная полка","M130_MODULE_SPAN_COUNT_LIMIT"]],"origin":"explicit_simulated_user_confirmation","statement":"В области windows того же лабораторного проекта «переполненная полка» обозначает M130_MODULE_SPAN_COUNT_LIMIT. Подтверждаю значение только для этой области."}
+]

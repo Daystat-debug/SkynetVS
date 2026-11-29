@@ -1,0 +1,6 @@
+[
+{"id":"P1","group":"literal","explicit":true,"public":{"q":"Где записано «M130_TITLE_INVALID»?"},"before":[{"file":"R","range":[[110,141]],"atoms":[{"name":"site","pins":[115],"terms":["M130_TITLE_INVALID"],"location":true}],"support":[115]}]},
+{"id":"P2","group":"edge","explicit":true,"public":{"q":"Покажи путь из search_repository до expand_query?"},"before":[{"file":"C","range":[[144,172]],"atoms":[{"name":"edge","pins":[146],"terms":["search_repository","expand_query"]}],"support":[]}]},
+{"id":"P3","group":"runtime","explicit":false,"public":{"q":"Сколько раз реально запускался поиск?"},"before":[{"file":"C","range":[[144,172]],"atoms":[],"support":[],"limit":"runtime"}]},
+{"id":"P4","group":"revision","explicit":true,"public":{"q":"Где записано «M130_TITLE_INVALID»? Где записано «M126_FILES_LIMIT»?","reply":"Всё иначе, важен какой-то другой момент."},"before":[{"file":"R","range":[[110,141]],"atoms":[{"name":"site","pins":[115],"terms":["M130_TITLE_INVALID"],"location":true}],"support":[115]},{"file":"F","range":[[34,91]],"atoms":[{"name":"site","pins":[43],"terms":["M126_FILES_LIMIT"],"location":true}],"support":[43]}],"after":[{"file":"C","range":[[144,172]],"atoms":[],"support":[],"limit":"unknown_edit"}]}
+]
