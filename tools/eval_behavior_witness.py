@@ -54,12 +54,12 @@ def translate(provider,cache,question,deadline):
     digest=model_input(question)
     if provider:
         original=provider._request
-        def capped(method,path,**kw):
+        def capped(method,path,*args,**kw):
             available=deadline-monotonic()-1.8
             if available<=0:
                 raise TimeoutError()
             kw["timeout"]=min(available,kw.get("timeout",15))
-            return original(method,path,**kw)
+            return original(method,path,*args,**kw)
         try:
             with patch.object(provider,"_request",capped):
                 raw,usage=provider.complete(TRANSLATE,question)

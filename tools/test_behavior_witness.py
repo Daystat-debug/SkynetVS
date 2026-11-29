@@ -3,9 +3,11 @@ import ast
 from pathlib import Path
 import sys
 import unittest
+from time import monotonic
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import skynet_behavior_witness as lab
+import eval_behavior_witness as evaluate
 
 
 class WitnessTests(unittest.TestCase):
@@ -44,6 +46,19 @@ class Queue:
         a=lab.rank("count exceeds 30", "", self.rows)
         b=lab.rank("30 count exceeds", "", self.rows)
         self.assertEqual([(s,w.identity()) for s,w,*_ in a],[(s,w.identity()) for s,w,*_ in b])
+
+    def test_provider_positional_body_and_deadline(self):
+        class Fixture:
+            def complete(self,system,user):
+                return self._request("POST","/test",{"q":user},bearer="fixture",timeout=120)
+            def _request(self,method,path,body,bearer,timeout):
+                self.timeout=timeout
+                return '{"translation":"small input"}',{}
+        provider=Fixture()
+        cache={}
+        self.assertEqual("small input",evaluate.translate(provider,cache,"пример",monotonic()+10))
+        self.assertLess(provider.timeout,10)
+        self.assertEqual("small input",evaluate.translate(None,cache,"пример",monotonic()+10))
 
 
 if __name__=="__main__":
