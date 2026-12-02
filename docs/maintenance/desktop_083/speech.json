@@ -1,0 +1,131 @@
+[
+  {
+    "case": "default_live",
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "completed",
+        "elapsed_ms": 4093
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_playback",
+        "budget_s": 10
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_playback",
+        "outcome": "completed",
+        "elapsed_ms": 3344
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "edge"
+      }
+    ],
+    "served_by_edge": true,
+    "exit_s": 0.453
+  },
+  {
+    "case": "cancel_edge",
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "cancelled",
+        "elapsed_ms": 703
+      }
+    ],
+    "exit_s": 0.359,
+    "reminders": 1
+  },
+  {
+    "case": "timeout_edge_then_next_command",
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "timeout",
+        "elapsed_ms": 12000
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_fallback"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "piper_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "piper_synthesis",
+        "outcome": "completed",
+        "elapsed_ms": 438
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "piper_playback",
+        "budget_s": 10
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "piper_playback",
+        "outcome": "completed",
+        "elapsed_ms": 3641
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "piper"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "windows_local_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "windows_local_synthesis",
+        "outcome": "completed",
+        "elapsed_ms": 375
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "windows_local_playback",
+        "budget_s": 10.913062499999999
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "windows_local_playback",
+        "outcome": "completed",
+        "elapsed_ms": 7235
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "windows_local"
+      }
+    ],
+    "exit_s": 0.344,
+    "reminders": 1
+  }
+]

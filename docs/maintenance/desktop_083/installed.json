@@ -1,0 +1,30 @@
+{
+  "msi_version": "0.6.5",
+  "manager_sha256": "5d3e36a0646f68681ca6357ca29fd1ad6ee083b71634b05bec94ab2c97d8c43c",
+  "worker_sha256": "71c2ed022bdea713c5bbb0e036950c19c4bf3419433402b73261c35f145ca027",
+  "package_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d",
+  "active_tree": "bee657f6c16e7f5cb10275e04891b3ad5a7f544d",
+  "cycles": [
+    {
+      "cycle": 1,
+      "second_launch_revealed_existing": true,
+      "worker_exit": 3221225477,
+      "manager_exit": 0,
+      "active": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+    },
+    {
+      "cycle": 2,
+      "second_launch_revealed_existing": true,
+      "worker_exit": 3221225477,
+      "manager_exit": 0,
+      "active": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+    },
+    {
+      "cycle": 3,
+      "second_launch_revealed_existing": true,
+      "worker_exit": 3221225477,
+      "manager_exit": 0,
+      "active": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+    }
+  ]
+}

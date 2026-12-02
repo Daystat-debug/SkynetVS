@@ -1,0 +1,55 @@
+{
+  "activated": false,
+  "version_after": "Desktop Preview 0.6.3",
+  "active": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94",
+  "previous": "base",
+  "normal_window_controls": true,
+  "automation_provider_loaded_by_driver": false,
+  "requests": [
+    "/v1/lab/release.json",
+    "/v1/lab/release.json",
+    "/v1/lab/4dc8afce1dd58648a97341106f129169ecbb6543d5ea1245df1520ccec781904.zip",
+    "/v1/lab/release.json",
+    "/v1/lab/release.json"
+  ],
+  "events": [
+    {
+      "event": "worker_started",
+      "slot": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94"
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "4dc8afce1dd58648a97341106f129169ecbb6543d5ea1245df1520ccec781904"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94",
+      "code": 3221225477
+    },
+    {
+      "event": "handoff_interrupted",
+      "operation": "install",
+      "code": 3221225477
+    },
+    {
+      "event": "worker_started",
+      "slot": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "e2ca14a960fe6124286f215e46f1435dd83795a625308845d9097aa5d518eb94",
+      "code": 3221225477
+    }
+  ]
+}
