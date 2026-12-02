@@ -5,9 +5,9 @@ import runpy
 
 HERE = Path(__file__).resolve().parent
 parent = runpy.run_path(str(HERE.parent / "desktop_06" / "restore.py"))
-STEPS = (("stability.patch", "add5d7a17e62359f37432943c13b11ee84e76612"),
-         ("lab.patch", "56e82d64e5fe62ce0a1dd57060d43ffe78a21c95"),
-         ("fixture.patch", "d83f202b6eeeb56f7c010fa1378b303ad295dfe5"))
+STEPS = (("stability.patch", "52ef530a5e3097a32e79be9b0b28c84444697978"),
+         ("lab.patch", "71b3c91860829f79f0a6ff2925aed549c052f30b"),
+         ("fixture.patch", "bee657f6c16e7f5cb10275e04891b3ad5a7f544d"))
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

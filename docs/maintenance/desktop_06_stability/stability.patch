@@ -13,19 +13,15 @@ index 9995290a56085106c8d8b877d931eb2707bdc8c5..719b03f49a8a6c568b9e2d53a17a46a4
          handle = getattr(sys, stream)
          if handle is None:
 diff --git a/main.py b/main.py
-index 39e38fdcef9c19b9631986aff9115c3a8ddf0bb8..50005af0cc67105365491e8fcb64fe7ab506cea4 100644
+index 39e38fdcef9c19b9631986aff9115c3a8ddf0bb8..3eb9c66df5c0c2b1b14238b73fb6d286cc96372f 100644
 --- a/main.py
 +++ b/main.py
-@@ -190,7 +190,12 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
-         rate=SETTINGS.tts_rate,
+@@ -191,6 +191,8 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
          volume=SETTINGS.tts_volume,
          pitch=SETTINGS.tts_pitch,
-+        # Cross-process mixer COM calls cannot be cancelled reliably on Desktop.
-+        ducking_enable=False if desktop is not None else None,
      )
 +    if desktop is not None:
-+        from modules.desktop_speech import SpeechSupervisor
-+        tts.supervisor = SpeechSupervisor(desktop.stopping,tts._speech_event)
++        tts.manage_desktop_speech(desktop.stopping)
      logger = JsonlLogger(
          LoggerConfig(
              enabled = SETTINGS.log_enable,
@@ -182,14 +178,14 @@ index 0000000000000000000000000000000000000000..d07c6f2d792b20ab2b5beae87318d2a9
 +if __name__=="__main__":
 +    sys.exit(render())
 diff --git a/modules/tts_edge.py b/modules/tts_edge.py
-index 3b70a58a0b2305659e2f35e382e877697c45fafb..a9b4205476b5f1d2b1fc8bd567708d44c5ff8541 100644
+index 3b70a58a0b2305659e2f35e382e877697c45fafb..853b8868c7406362e6739788bf7b67288235285b 100644
 --- a/modules/tts_edge.py
 +++ b/modules/tts_edge.py
 @@ -15,6 +15,7 @@ import edge_tts
  
  from modules.core.operation_telemetry import OperationTelemetry, OperationTelemetrySnapshot
  from modules.speech_io import SpeechOutputError
-+from modules.desktop_speech import PhaseFailed
++from modules.desktop_speech import PhaseFailed, SpeechSupervisor
  
  
  class TTSSynthesisError(SpeechOutputError):
@@ -197,17 +193,29 @@ index 3b70a58a0b2305659e2f35e382e877697c45fafb..a9b4205476b5f1d2b1fc8bd567708d44
          monotonic_func: Callable[[], float] = time.monotonic,
      ):
          self.desktop_speech_event: Callable[[str, dict], None] | None = None
-+        self.supervisor = None
++        self._supervisor = None
          self.voice = (voice or "ru-RU-SvetlanaNeural").strip()
          self.rate = (rate or "+0%").strip()
          self.volume = (volume or "+20%").strip()
-@@ -224,6 +226,13 @@ class EdgeTTS:
+@@ -186,6 +188,11 @@ class EdgeTTS:
+         self._last_cancel_reason = ""
+         self._cancellation_count = 0
+ 
++    def manage_desktop_speech(self, stopping: threading.Event) -> None:
++        # External mixer COM calls cannot be cancelled or safely undone on forced exit.
++        self._ducker = _AudioDucker(enabled=False)
++        self._supervisor = SpeechSupervisor(stopping, self._speech_event)
++
+     @property
+     def health_ttl_sec(self) -> float:
+         return self._health_ttl_sec
+@@ -224,6 +231,13 @@ class EdgeTTS:
          await communicate.save(out_path)
  
      def _run_synthesis(self, text: str, out_path: str) -> None:
-+        if self.supervisor is not None:
++        if self._supervisor is not None:
 +            try:
-+                self.supervisor.synthesize(dict(text=text,voice=self.voice,rate=self.rate,
++                self._supervisor.synthesize(dict(text=text,voice=self.voice,rate=self.rate,
 +                                                volume=self.volume,pitch=self.pitch),out_path)
 +            except (PhaseFailed,OSError) as error:
 +                raise TTSSynthesisError("Синтез речи не завершён.") from error
@@ -215,7 +223,7 @@ index 3b70a58a0b2305659e2f35e382e877697c45fafb..a9b4205476b5f1d2b1fc8bd567708d44
          try:
              asyncio.get_running_loop()
          except RuntimeError:
-@@ -302,7 +311,7 @@ class EdgeTTS:
+@@ -302,7 +316,7 @@ class EdgeTTS:
          try:
              return subprocess.Popen(
                  [
@@ -224,16 +232,16 @@ index 3b70a58a0b2305659e2f35e382e877697c45fafb..a9b4205476b5f1d2b1fc8bd567708d44
                      "-NoProfile",
                      "-ExecutionPolicy",
                      "Bypass",
-@@ -317,12 +326,21 @@ class EdgeTTS:
+@@ -317,12 +331,21 @@ class EdgeTTS:
              raise TTSPlaybackError(f"Не удалось запустить TTS-плеер: {e}") from e
  
      def _play_mp3_blocking_windows(self, path: str) -> None:
-+        if self.supervisor is not None:
-+            self.supervisor.ensure_running()
-+            budget=self.supervisor.media_budget(path)
++        if self._supervisor is not None:
++            self._supervisor.ensure_running()
++            budget=self._supervisor.media_budget(path)
 +            player=self._spawn_mp3_player_windows(path)
 +            try:
-+                self.supervisor.wait(player,"edge_playback",budget)
++                self._supervisor.wait(player,"edge_playback",budget)
 +            except PhaseFailed as error:
 +                raise TTSPlaybackError("Воспроизведение ответа не завершено.") from error
 +            return
@@ -247,17 +255,17 @@ index 3b70a58a0b2305659e2f35e382e877697c45fafb..a9b4205476b5f1d2b1fc8bd567708d44
                      "-NoProfile",
                      "-ExecutionPolicy",
                      "Bypass",
-@@ -486,7 +504,8 @@ class EdgeTTS:
+@@ -486,7 +509,8 @@ class EdgeTTS:
          wait_error: Exception | None = None
  
          try:
 -            return_code = proc.wait()
-+            return_code = (proc.wait() if self.supervisor is None else
-+                           self.supervisor.wait(proc,"interruptible_playback",self.supervisor.media_budget(path)))
++            return_code = (proc.wait() if self._supervisor is None else
++                           self._supervisor.wait(proc,"interruptible_playback",self._supervisor.media_budget(path)))
          except Exception as e:
              wait_error = e
  
-@@ -739,15 +758,22 @@ class EdgeTTS:
+@@ -739,15 +763,22 @@ class EdgeTTS:
              if ($voices.Count -gt 0) { $voice.Voice = $voices.Item(0) }
              [void]$voice.Speak($text, 16)
          """
@@ -273,17 +281,17 @@ index 3b70a58a0b2305659e2f35e382e877697c45fafb..a9b4205476b5f1d2b1fc8bd567708d44
 -                creationflags=subprocess.CREATE_NO_WINDOW,
 -            )
 -        except (OSError, subprocess.SubprocessError) as error:
-+            if self.supervisor is None:
++            if self._supervisor is None:
 +                subprocess.run(args,input=payload,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
 +                               check=True,timeout=self._player_timeout_sec,creationflags=subprocess.CREATE_NO_WINDOW)
 +                return
-+            self.supervisor.ensure_running()
++            self._supervisor.ensure_running()
 +            with tempfile.TemporaryFile() as inp:
 +                inp.write(payload)
 +                inp.seek(0)
 +                proc=subprocess.Popen(args,stdin=inp,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
 +                                      creationflags=subprocess.CREATE_NO_WINDOW)
-+                self.supervisor.wait(proc,"sapi_playback",min(120,max(12,5+len(text)/8)))
++                self._supervisor.wait(proc,"sapi_playback",min(120,max(12,5+len(text)/8)))
 +        except (OSError, subprocess.SubprocessError, PhaseFailed) as error:
              raise TTSPlaybackError("Локальная озвучка Windows недоступна.") from error
  
