@@ -1,0 +1,16 @@
+{
+  "injected": [
+    "Edge NoAudioReceived",
+    "SAPI playback failure"
+  ],
+  "command_intents": [
+    "GREET",
+    "OPEN_APP",
+    "CREATE_REMINDER"
+  ],
+  "recoverable_phrase_failures": 1,
+  "after_action_voice_failures": 2,
+  "observed_dispatch_calls": 1,
+  "reminders_persisted": 1,
+  "application_returned": true
+}
