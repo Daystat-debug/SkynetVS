@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "channel": "lab",
+  "version": "0.8.3",
+  "sha256": "4dc8afce1dd58648a97341106f129169ecbb6543d5ea1245df1520ccec781904",
+  "signature_verified": true
+}

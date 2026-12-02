@@ -1,0 +1,91 @@
+{
+  "small": {
+    "n": 24,
+    "exact": 18,
+    "edits": 6,
+    "words": 86,
+    "load_s": 0.3877266000054078,
+    "load_cpu_s": 0.34375,
+    "decode_cpu_s": 10.796875,
+    "median_decode_s": 0.4488436499996169,
+    "median_endpoint_after_file_s": 0.52621875,
+    "endpoints": 24,
+    "peak_rss_bytes": 239546368
+  },
+  "large": {
+    "n": 24,
+    "exact": 21,
+    "edits": 3,
+    "words": 86,
+    "load_s": 71.94684179999604,
+    "load_cpu_s": 71.796875,
+    "decode_cpu_s": 13.859375,
+    "median_decode_s": 0.57227139999668,
+    "median_endpoint_after_file_s": 1.9231875,
+    "endpoints": 23,
+    "peak_rss_bytes": 8871903232
+  },
+  "desktop_stream": {
+    "exact": 19,
+    "words": 86,
+    "edits": 5,
+    "returned": 24,
+    "median_decode_s": 0.6175853999993706,
+    "parent_and_child_cpu_s": 15.234375,
+    "parent_peak_rss_bytes": 297553920,
+    "child_peak_rss_bytes": 8879841280,
+    "failures": [
+      {
+        "id": "irina-01.pcm",
+        "reference": "Покажи напоминания",
+        "hypothesis": "покажи напоминание"
+      },
+      {
+        "id": "irina-11.pcm",
+        "reference": "Какие напоминания на сегодня",
+        "hypothesis": "какие напоминание на сегодня"
+      },
+      {
+        "id": "ruslan-01.pcm",
+        "reference": "Покажи напоминания",
+        "hypothesis": "покажи напоминание"
+      },
+      {
+        "id": "ruslan-02.pcm",
+        "reference": "Скайнет привет",
+        "hypothesis": "сканер привет"
+      },
+      {
+        "id": "ruslan-11.pcm",
+        "reference": "Какие напоминания на сегодня",
+        "hypothesis": "какие напоминание на сегодня"
+      }
+    ]
+  },
+  "previous_stream": {
+    "exact": 20,
+    "edits": 4,
+    "words": 86,
+    "cpu_s": 2.484375,
+    "median_decode_s": 0.09937789999821689,
+    "peak_rss_bytes": 295071744
+  },
+  "changed_stream_answers": [
+    {
+      "id": "ruslan-02.pcm",
+      "previous": "скайнет привет",
+      "candidate": "сканер привет"
+    }
+  ],
+  "paced_median_s": {
+    "small": 0.3331833999970404,
+    "desktop": 0.5096804500014405
+  },
+  "assets": {
+    "small_files": 14,
+    "small_bytes": 91289240,
+    "large_files": 38,
+    "large_bytes": 3691640335,
+    "large_version": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970"
+  }
+}
