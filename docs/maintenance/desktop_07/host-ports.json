@@ -1,0 +1,21 @@
+{
+  "local_non_loopback_interfaces": 2,
+  "connections": [
+    {
+      "port": 38741,
+      "result": "timeout"
+    },
+    {
+      "port": 38742,
+      "result": "timeout"
+    },
+    {
+      "port": 38741,
+      "result": "timeout"
+    },
+    {
+      "port": 38742,
+      "result": "timeout"
+    }
+  ]
+}
