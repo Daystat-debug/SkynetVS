@@ -190,7 +190,18 @@ def relay(timeout=False, port=0):
             worker.join()
 
 
-def transport(tmp):
+def transport(tmp, compose):
+    compose("stop","receiver")
+    live=client.Sender(tmp/"live-recovery")
+    try:
+        assert live.enqueue(EVENT_KIND,payload())
+        before_recovery=poll(live.queue.status,lambda s:s["pending"]==1 and bool(s["last_error"]))
+        key,body=live.queue.take()[0]
+        compose("start","receiver")
+        after_recovery=poll(live.queue.status,lambda s:s["confirmed"]==1 and s["pending"]==0)
+        assert any(e==schema.decode(body) and e["event_id"]==key for e in api("/v1/events")["events"])
+    finally:
+        live.stop()
     initial=api("/v1/status")
     with relay() as (port,committed):
         sender=client.Sender(tmp/"retry",port)
@@ -222,7 +233,8 @@ def transport(tmp):
     assert not q.put(EVENT_KIND,payload()) and not q.put(EVENT_KIND,dict(payload(),extra=1))
     assert q.status()["refused"]==2 and q.status()["pending"]==schema.QUEUE_LIMIT
     assert len(q.take())==schema.BATCH
-    return dict(lost_ack=dict(new_rows=1,duplicate_ack=1,client=status),
+    return dict(live_sender_recovery=dict(before=before_recovery,after=after_recovery,exact_event=True),
+                lost_ack=dict(new_rows=1,duplicate_ack=1,client=status),
                 rejection_http=codes,conflict_rolled_back_entire_batch=True,queue_at_cap=q.status())
 
 
@@ -279,7 +291,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="skynet-cs01-") as name:
             tmp=Path(name)
             actual=real_run(tmp,compose)
-            wire=transport(tmp)
+            wire=transport(tmp,compose)
             times={m:benchmark(tmp,m,schema.PORT) for m in ("off","online")}
             with relay(timeout=True) as (port,entered):
                 times["timeout"]=benchmark(tmp,"timeout",port,entered)

@@ -1,0 +1,225 @@
+{
+  "real": {
+    "source_commit": "f400ad4b66cd4d047a75762b17e83ab9964a314e",
+    "ordinary_processes": 4,
+    "start_to_loop_ready_ms": {
+      "off": 2031,
+      "timeout": 1875,
+      "unavailable": 1859,
+      "online": 1859
+    },
+    "timeout_queue": {
+      "pending": 2,
+      "confirmed": 0,
+      "refused": 0,
+      "last_error": "timeout"
+    },
+    "off_created_sync_profile": false,
+    "published_binding": "127.0.0.1:38741",
+    "events_by_delivered_session": [
+      [
+        "SESSION_STARTED",
+        "LOOP_READY"
+      ],
+      [
+        "SESSION_STARTED",
+        "LOOP_READY"
+      ]
+    ],
+    "offline": {
+      "pending": 2,
+      "confirmed": 0,
+      "refused": 0,
+      "last_error": "timeout"
+    },
+    "after_restart_and_drain": {
+      "pending": 0,
+      "confirmed": 4,
+      "refused": 0,
+      "last_error": "timeout"
+    },
+    "matched_local_payloads": true,
+    "stable_ids_after_client_crash": 2,
+    "rows_after_container_replacement": 4
+  },
+  "synthetic": {
+    "live_sender_recovery": {
+      "before": {
+        "pending": 1,
+        "confirmed": 0,
+        "refused": 0,
+        "last_error": "timeout"
+      },
+      "after": {
+        "pending": 0,
+        "confirmed": 1,
+        "refused": 0,
+        "last_error": "timeout"
+      },
+      "exact_event": true
+    },
+    "lost_ack": {
+      "new_rows": 1,
+      "duplicate_ack": 1,
+      "client": {
+        "pending": 0,
+        "confirmed": 1,
+        "refused": 0,
+        "last_error": "connection_error"
+      }
+    },
+    "rejection_http": {
+      "conflict": 409,
+      "unknown": 400,
+      "too_many": 400,
+      "oversize": 413,
+      "oversized_field": 400,
+      "wrong_kind": 400
+    },
+    "conflict_rolled_back_entire_batch": true,
+    "queue_at_cap": {
+      "pending": 4096,
+      "confirmed": 0,
+      "refused": 2,
+      "last_error": "invalid_event"
+    }
+  },
+  "command_benchmark": {
+    "off": {
+      "samples_ms": [
+        0.565,
+        0.467,
+        0.77,
+        0.674,
+        0.463,
+        0.393,
+        0.382,
+        0.419,
+        0.389,
+        0.396,
+        0.408,
+        0.498,
+        0.419,
+        0.383,
+        0.38,
+        0.642,
+        0.406,
+        0.67,
+        0.961,
+        0.747,
+        0.94,
+        0.967,
+        0.671,
+        0.615,
+        0.409,
+        0.547,
+        0.704,
+        0.419,
+        0.382,
+        0.408,
+        0.775,
+        0.54
+      ],
+      "p50_ms": 0.482,
+      "p95_ms": 0.961,
+      "max_ms": 0.967,
+      "network_threads": 0,
+      "network_on_command_thread": false,
+      "queue": null
+    },
+    "online": {
+      "samples_ms": [
+        11.378,
+        19.066,
+        10.475,
+        10.609,
+        14.483,
+        16.944,
+        30.257,
+        11.381,
+        18.163,
+        114.963,
+        102.134,
+        60.135,
+        24.352,
+        10.396,
+        14.124,
+        12.844,
+        17.824,
+        9.642,
+        14.562,
+        16.005,
+        21.476,
+        16.49,
+        22.473,
+        14.892,
+        15.412,
+        15.522,
+        17.245,
+        19.728,
+        12.793,
+        13.326,
+        12.178,
+        15.944
+      ],
+      "p50_ms": 15.733,
+      "p95_ms": 102.134,
+      "max_ms": 114.963,
+      "network_threads": 1,
+      "network_on_command_thread": false,
+      "queue": {
+        "pending": 0,
+        "confirmed": 65,
+        "refused": 0,
+        "last_error": ""
+      }
+    },
+    "timeout": {
+      "samples_ms": [
+        13.12,
+        13.899,
+        13.269,
+        12.466,
+        12.314,
+        12.499,
+        13.329,
+        12.031,
+        12.033,
+        12.381,
+        13.78,
+        13.778,
+        12.859,
+        13.018,
+        13.206,
+        12.596,
+        13.759,
+        12.51,
+        14.322,
+        12.748,
+        21.513,
+        11.623,
+        11.911,
+        12.815,
+        11.983,
+        12.682,
+        11.674,
+        11.809,
+        12.482,
+        12.17,
+        11.793,
+        12.524
+      ],
+      "p50_ms": 12.56,
+      "p95_ms": 14.322,
+      "max_ms": 21.513,
+      "network_threads": 1,
+      "network_on_command_thread": false,
+      "queue": {
+        "pending": 65,
+        "confirmed": 0,
+        "refused": 0,
+        "last_error": "timeout"
+      }
+    }
+  }
+}
