@@ -1,0 +1,38 @@
+{
+  "tested_tree": "900946b322cefa1211633bdf1495ebec1f01ba36",
+  "runner": "CPython 3.12.10 python -B -m tools.<name>",
+  "checks": {
+    "eval_command_runtime": {
+      "passed": 9,
+      "exit_code": 0
+    },
+    "eval_command_processor": {
+      "passed": 9,
+      "exit_code": 0
+    },
+    "eval_speech_io": {
+      "passed": 4,
+      "exit_code": 0
+    },
+    "eval_tts_runtime": {
+      "passed": 11,
+      "exit_code": 0
+    },
+    "eval_tts_health_runtime": {
+      "passed": 13,
+      "exit_code": 0
+    },
+    "eval_tts_lifecycle": {
+      "passed": 13,
+      "exit_code": 0
+    },
+    "eval_runtime_observation_trace": {
+      "passed": 6,
+      "exit_code": 0
+    },
+    "test_desktop_spoken_commands": {
+      "passed": 4,
+      "exit_code": 0
+    }
+  }
+}

@@ -1,0 +1,368 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index 3ef73ca62cce5ad226ebb59681c3b88a03ed0623..5528cb15f7110f19c02c91d5db6b5718f99f8f32 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -42,7 +42,7 @@ def main():
+             dest.write_bytes(git("show", "HEAD:" + name))
+         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
+             raise ValueError(f"Wrong asset: {name}")
+-    receipt = dict(version="Desktop Preview 0.1", commit=git("rev-parse","HEAD").decode().strip(),
++    receipt = dict(version="Desktop Preview 0.2", commit=git("rev-parse","HEAD").decode().strip(),
+                    tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+     subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--console", "--noupx",
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 38cb2ddc9dcc099e4fb3e974890c1f7c00d98fb3..5077dc61176a5e63336d9d437bc445c75fcfb6d1 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -11,7 +11,7 @@ import sys
+ def run():
+     parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
+     parser.add_argument("--profile", type=Path, help="Абсолютный путь к отдельному профилю")
+-    parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync"),
++    parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync", "spoken-sequence"),
+                         help="Воспроизводимая проверка на выделенном профиле")
+     args = parser.parse_args()
+     if args.profile is not None:
+@@ -28,7 +28,7 @@ def run():
+             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                 raise ValueError(f"Отсутствует или изменён обязательный ресурс {name}")
+     PATHS.data.mkdir(parents=True, exist_ok=True)
+-    print(f"SkynetVS Desktop Preview 0.1 | Профиль: {PATHS.profile}", flush=True)
++    print(f"SkynetVS Desktop Preview 0.2 | Профиль: {PATHS.profile}", flush=True)
+     if args.probe:
+         from modules.desktop_preview_check import exercise
+         result = exercise(args.probe, PATHS)
+diff --git a/main.py b/main.py
+index 760c065e9734c5edb4df6618c84b1981293a0be7..d84f9a4af9afb4b396af43062d7eb4093edad9e1 100644
+--- a/main.py
++++ b/main.py
+@@ -15,6 +15,7 @@ from dotenv import load_dotenv
+ from modules.core.config import PATHS
+ from modules.stt_vosk import VoskSTT
+ from modules.tts_edge import EdgeTTS
++from modules.speech_io import SpeechOutputError
+ from modules.nlu import predict, pick_named_response
+ from modules.audio_control import AudioControl
+ from modules.audio_output import AudioOutputControl
+@@ -196,6 +197,8 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+             inbox_path = Path(SETTINGS.inbox_path),
+         )
+     )
++    if PATHS.profile is not None:
++        tts.desktop_speech_event = logger.event
+     learning_base = "data/learning"
+     if PATHS.profile is not None:
+         learning_base = str(PATHS.learning)
+@@ -757,7 +760,17 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+                 continue
+
+             if event_type == "phrase":
+-                handle_phrase_event(evt)
++                try:
++                    handle_phrase_event(evt)
++                except SpeechOutputError as error:
++                    print(f"[SPEECH] Голосовой ответ недоступен ({type(error).__name__}). Ожидаю команду.")
++                    try:
++                        logger.event("phrase_speech_failed", {"error_type": type(error).__name__,
++                                                              "cause": type(error.__cause__ or error).__name__,
++                                                              "retry_queued": False})
++                    except Exception:
++                        pass
++                    continue
+                 if voice_lifecycle.requested is not None:
+                     print("[LIFECYCLE] confirmed " + voice_lifecycle.requested)
+                     break
+diff --git a/modules/actions.py b/modules/actions.py
+index c8c2af821d0b07200e3c33c520b45789beb6f1cd..be5c1ff94081c7551a368a27c4927133418c5540 100644
+--- a/modules/actions.py
++++ b/modules/actions.py
+@@ -586,17 +586,15 @@ class Actions:
+
+     def _open_app(self, app: str) -> None:
+         app_code = str(app or "").lower().strip()
+-        if not app_code:
+-            return
+-
+         command = get_app_open_command(app_code)
+         if not command:
+-            return
+-
++            raise ActionExecutionError(intent="OPEN_APP", operation="open_app", detail="unsupported_app",
++                                       error_code="app_unavailable", user_message="Это приложение недоступно.")
+         try:
+             subprocess.Popen(list(command))
+-        except Exception:
+-            return
++        except OSError as error:
++            raise ActionExecutionError(intent="OPEN_APP", operation="open_app", detail=type(error).__name__,
++                                       error_code="app_launch_failed", user_message="Не удалось запустить приложение.") from error
+
+     def _resolve_folder_path(self, folder_code: str) -> Optional[str]:
+         home = Path.home()
+@@ -1124,9 +1122,7 @@ class Actions:
+         )
+
+     def _exec_open_app(self, slots: Dict[str, Any]) -> None:
+-        app = (slots.get("app") or "").lower().strip()
+-        if app:
+-            self._open_app(app)
++        self._open_app(slots.get("app") or "")
+
+     def _exec_open_url(self, slots: Dict[str, Any]) -> None:
+         url = str(slots.get("url") or "").strip()
+diff --git a/modules/command_runtime.py b/modules/command_runtime.py
+index 44efa9de568449a2794a2da23376ccce110875a2..e70c51c13ec4e0d1a957f96e429b8ceff04784e6 100644
+--- a/modules/command_runtime.py
++++ b/modules/command_runtime.py
+@@ -18,6 +18,7 @@ from modules.command_outcome import (
+     OUTCOME_MISSING_SLOTS,
+     OUTCOME_NOT_ACCEPTED,
+ )
++from modules.speech_io import SpeechOutputError
+ from modules.confirmation import build_confirmation_prompt
+
+
+@@ -29,6 +30,7 @@ CancelTimerFunc = Callable[[], None]
+
+
+ PRE_SPEECH_EXECUTE_INTENTS = {
++    "OPEN_APP",
+     "OPEN_DEVELOPER_TASK",
+     "SET_TIMER",
+     "CANCEL_TIMER",
+@@ -398,7 +400,15 @@ def handle_command_runtime(
+                 success_reply_spoken=False,
+             )
+
+-        last_tts_end = say_func(stt, tts, text_out)
++        try:
++            last_tts_end = say_func(stt, tts, text_out)
++        except SpeechOutputError as error:
++            _safe_logger_event(logger, "command_reply_failed_after_execution", {
++                "intent": intent, "action_returned": True, "retry_queued": False,
++                "error_type": type(error).__name__, "cause": type(error.__cause__ or error).__name__,
++            })
++            print("[SPEECH] Обработчик действия завершился. Голосовой ответ недоступен.")
++            return CommandRuntimeResult(meta=meta_dict, reason="executed_reply_failed")
+
+         return CommandRuntimeResult(
+             meta=meta_dict,
+diff --git a/modules/desktop_preview_check.py b/modules/desktop_preview_check.py
+index de2cb32ec618f7a524e004060ad67fec1236f2ce..e0f878f85ec215c621e1ccd067b90128c179b799 100644
+--- a/modules/desktop_preview_check.py
++++ b/modules/desktop_preview_check.py
+@@ -112,6 +112,12 @@ def exercise(mode, paths):
+         return sync_probe(paths)
+     os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
+     from main import main, EdgeTTS
++    if mode == "spoken-sequence":
++        # Ordinary synthesis/playback and ordinary actions. Only STT input is supplied.
++        phrases = ("скайнет напомни через двадцать минут проверить озвучку",
++                   "скайнет открой блокнот", "скайнет покажи напоминания")
++        main(probe_phrases=phrases)
++        return dict(mode=mode, phrase_count=len(phrases))
+     # The supplied phrases enter the ordinary event queue after LOOP_READY.
+     EdgeTTS.speak_blocking = lambda self, text: None
+     EdgeTTS.speak_interruptible = lambda self, text: None
+diff --git a/modules/speech_io.py b/modules/speech_io.py
+index eb268bec5cb34dcb0b5cdb4be0718fc90311a2e5..b8af09786abe2d46a3d2639ed7751521e53f8ac6 100644
+--- a/modules/speech_io.py
++++ b/modules/speech_io.py
+@@ -4,6 +4,10 @@ import time
+ from typing import Any
+
+
++class SpeechOutputError(RuntimeError):
++    """Speech failed; this exception alone says nothing about the action outcome."""
++
++
+ def say(
+     stt: Any,
+     tts: Any,
+diff --git a/modules/tts_edge.py b/modules/tts_edge.py
+index a93d9550270e7e66b087d1248009a2fb9e97c134..25655d6d19b82b0e05abb20e25994f604fdfdd56 100644
+--- a/modules/tts_edge.py
++++ b/modules/tts_edge.py
+@@ -14,13 +14,14 @@ from typing import Callable
+ import edge_tts
+
+ from modules.core.operation_telemetry import OperationTelemetry, OperationTelemetrySnapshot
++from modules.speech_io import SpeechOutputError
+
+
+-class TTSSynthesisError(RuntimeError):
++class TTSSynthesisError(SpeechOutputError):
+     pass
+
+
+-class TTSPlaybackError(RuntimeError):
++class TTSPlaybackError(SpeechOutputError):
+     pass
+
+
+@@ -152,6 +153,7 @@ class EdgeTTS:
+         time_func: Callable[[], float] = time.time,
+         monotonic_func: Callable[[], float] = time.monotonic,
+     ):
++        self.desktop_speech_event: Callable[[str, dict], None] | None = None
+         self.voice = (voice or "ru-RU-SvetlanaNeural").strip()
+         self.rate = (rate or "+0%").strip()
+         self.volume = (volume or "+20%").strip()
+@@ -717,6 +719,35 @@ class EdgeTTS:
+                 if not is_windows:
+                     self._cleanup_temp_file(out_path)
+
++    def _speech_event(self, kind: str, **fields) -> None:
++        if self.desktop_speech_event is not None:
++            try:
++                self.desktop_speech_event(kind, fields)
++            except Exception:
++                pass  # Logging cannot change speech or command outcomes.
++
++    def _speak_locally(self, text: str) -> None:
++        # Fixed script. Text travels through stdin, not PowerShell code or XML.
++        import base64
++        script = """
++            $ErrorActionPreference = 'Stop'
++            $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))
++            $voice = New-Object -ComObject SAPI.SpVoice
++            $voices = $voice.GetVoices('Language=419', '')
++            if ($voices.Count -gt 0) { $voice.Voice = $voices.Item(0) }
++            [void]$voice.Speak($text, 16)
++        """
++        try:
++            subprocess.run(
++                [os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
++                 "-NoProfile", "-NonInteractive", "-Command", script],
++                input=base64.b64encode(text.encode("utf-8")), stdout=subprocess.DEVNULL,
++                stderr=subprocess.DEVNULL, check=True, timeout=self._player_timeout_sec,
++                creationflags=subprocess.CREATE_NO_WINDOW,
++            )
++        except (OSError, subprocess.SubprocessError) as error:
++            raise TTSPlaybackError("Локальная озвучка Windows недоступна.") from error
++
+     def speak_blocking(self, text: str) -> None:
+         text = (text or "").strip()
+
+@@ -741,7 +772,20 @@ class EdgeTTS:
+                 ) as temp_file:
+                     out_path = temp_file.name
+
+-                self._run_synthesis(text, out_path)
++                try:
++                    self._run_synthesis(text, out_path)
++                except TTSSynthesisError as error:
++                    if not is_windows or self.desktop_speech_event is None:
++                        raise
++                    self._speech_event("speech_synthesis_failed", provider="edge",
++                                       cause=type(error.__cause__ or error).__name__)
++                    with self._play_lock:
++                        operation.phase = "playing"
++                    self._speak_locally(text)
++                    with self._play_lock:
++                        self._finalize_operation_locked(operation, return_code=0)
++                    self._speech_event("speech_playback_completed", provider="windows_sapi")
++                    return
+
+                 if not is_windows:
+                     print(f"[TTS] audio saved: {out_path}")
+@@ -756,6 +800,7 @@ class EdgeTTS:
+
+                 try:
+                     self._play_mp3_blocking_windows(out_path)
++                    self._speech_event("speech_playback_completed", provider="edge")
+                 finally:
+                     self._ducker.restore()
+
+diff --git a/tools/test_desktop_spoken_commands.py b/tools/test_desktop_spoken_commands.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..317920ef22560cd5d850c9cdd4f5edef8d52508d
+--- /dev/null
++++ b/tools/test_desktop_spoken_commands.py
+@@ -0,0 +1,85 @@
++"""Run with python -m tools.test_desktop_spoken_commands on Windows."""
++import unittest
++from unittest.mock import Mock, patch
++
++from edge_tts.exceptions import NoAudioReceived
++from modules.actions import Actions
++from modules.action_error import ActionExecutionError
++from modules.command_decision import build_command_decision
++from modules.command_outcome import classify_command_outcome
++from modules.command_runtime import handle_command_runtime
++from modules.tts_edge import EdgeTTS, TTSPlaybackError, TTSSynthesisError
++
++
++def no_audio(*args):
++    try:
++        raise NoAudioReceived("no audio")
++    except NoAudioReceived as error:
++        raise TTSSynthesisError("synthesis failed") from error
++
++
++class SpokenCommands(unittest.TestCase):
++    def setUp(self):
++        self.tts = EdgeTTS(ducking_enable=False)
++        self.logger = Mock()
++        self.router = Mock()
++        self.tts.desktop_speech_event = self.logger.event
++
++    def command(self, intent, say):
++        meta = dict(intent=intent, slots={"app": "notepad"} if intent == "OPEN_APP" else {},
++                    confidence=1.0)
++        decision = build_command_decision(meta, accept_conf=0.35)
++        return handle_command_runtime(
++            raw_text="", final_text="", meta=meta, decision=decision,
++            outcome=classify_command_outcome(meta, decision), router=self.router,
++            learning_memory=Mock(), logger=self.logger, mode_manager=Mock(),
++            stt=None, tts=self.tts, say_func=say, say_interruptible_func=Mock(),
++            reply_text_func=lambda m: m["intent"], current_mode_name_func=lambda: "direct",
++            cancel_cmd_timer_func=Mock())
++
++    def test_synthesis_failure_then_local_speech(self):
++        with patch.object(self.tts, "_run_synthesis", side_effect=no_audio), \
++             patch.object(self.tts, "_speak_locally") as local:
++            self.tts.speak_blocking("ответ")
++        local.assert_called_once_with("ответ")
++        events = self.logger.event.call_args_list
++        self.assertEqual(events[0].args, ("speech_synthesis_failed", dict(provider="edge", cause="NoAudioReceived")))
++        self.assertEqual(events[1].args, ("speech_playback_completed", dict(provider="windows_sapi")))
++
++    def test_failed_playback_is_not_replayed(self):
++        with patch.object(self.tts, "_run_synthesis"), patch.object(self.tts, "_speak_locally") as local, \
++             patch.object(self.tts, "_play_mp3_blocking_windows", side_effect=TTSPlaybackError("player")):
++            with self.assertRaises(TTSPlaybackError):
++                self.tts.speak_blocking("ответ")
++        local.assert_not_called()
++
++    def test_two_voice_failures_preserve_action_and_next_command(self):
++        def speak(stt, tts, phrase):
++            self.router.execute.assert_called_once()
++            tts.speak_blocking(phrase)
++        with patch.object(self.tts, "_run_synthesis", side_effect=no_audio), \
++             patch.object(self.tts, "_speak_locally", side_effect=TTSPlaybackError("sapi")):
++            first = self.command("OPEN_APP", speak)
++        self.assertEqual(first.reason, "executed_reply_failed")
++        _, fields = self.logger.event.call_args.args
++        self.assertTrue(fields["action_returned"])
++        self.assertFalse(fields["retry_queued"])
++        self.assertEqual(self.command("LIST_REMINDERS", Mock(return_value=1)).reason, "executed")
++        self.assertEqual([call.args[0]["intent"] for call in self.router.execute.call_args_list],
++                         ["OPEN_APP", "LIST_REMINDERS"])
++
++    def test_rejected_launch_never_speaks_success(self):
++        self.router.execute.side_effect = lambda meta: Actions._open_app(None, "notepad")
++        say = Mock(return_value=1)
++        with patch("modules.actions.subprocess.Popen", side_effect=FileNotFoundError) as launch:
++            result = self.command("OPEN_APP", say)
++        self.assertEqual(result.reason, "action_failed")
++        launch.assert_called_once()
++        say.assert_called_once()
++        self.assertEqual(say.call_args.args[2], "Не удалось запустить приложение.")
++        with self.assertRaises(ActionExecutionError):
++            Actions._open_app(None, "")
++
++
++if __name__ == "__main__":
++    unittest.main()

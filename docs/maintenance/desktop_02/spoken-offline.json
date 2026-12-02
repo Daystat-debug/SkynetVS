@@ -1,0 +1,53 @@
+{
+  "exe_sha256": "61b0ccaaed45bdd3296a541db8aa97dd6ef4df2cee4e7b1052f1d2fbbd2621c1",
+  "source": "4621344ca01cde2f6cdf49c65610c47deb82932e",
+  "tree": "900946b322cefa1211633bdf1495ebec1f01ba36",
+  "command_intents": [
+    "CREATE_REMINDER",
+    "OPEN_APP",
+    "LIST_REMINDERS"
+  ],
+  "reminders_saved": 1,
+  "due_20_minutes_checked": true,
+  "observed_notepad_open": "new visible Notepad window",
+  "sessions": 1,
+  "commands_returned": 3,
+  "audio": [
+    {
+      "phrase": 1,
+      "kind": "speech_synthesis_failed",
+      "provider": "edge",
+      "cause": "NoAudioReceived"
+    },
+    {
+      "phrase": 1,
+      "kind": "speech_playback_completed",
+      "provider": "windows_sapi"
+    },
+    {
+      "phrase": 2,
+      "kind": "speech_synthesis_failed",
+      "provider": "edge",
+      "cause": "NoAudioReceived"
+    },
+    {
+      "phrase": 2,
+      "kind": "speech_playback_completed",
+      "provider": "windows_sapi"
+    },
+    {
+      "phrase": 3,
+      "kind": "speech_synthesis_failed",
+      "provider": "edge",
+      "cause": "NoAudioReceived"
+    },
+    {
+      "phrase": 3,
+      "kind": "speech_playback_completed",
+      "provider": "windows_sapi"
+    }
+  ],
+  "exit_code": 0,
+  "input": "fixed post-STT events",
+  "physical_microphone_test": false
+}
