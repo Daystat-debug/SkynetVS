@@ -1,0 +1,9 @@
+{
+  "exe_sha256": "c8db8e0edf67c3135a9b1b10a03142ec48a90160f161eae80f3dee86e3f63492",
+  "zip_sha256": "0a5794936af15de9eef5fb369b9f0005b67fba99efa30f7c51e96f1003992b8a",
+  "zip_bytes": 125350108,
+  "files": 643,
+  "all_members_verified": true,
+  "onedir_equals_dist": true,
+  "altered_resource_refused_before_profile_creation": true
+}
