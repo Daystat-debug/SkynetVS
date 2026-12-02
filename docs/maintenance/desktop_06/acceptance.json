@@ -1,0 +1,173 @@
+{
+  "transactions": {
+    "install": 0,
+    "repair_closed": 0,
+    "repair_while_live": 1603,
+    "uninstall": 0,
+    "reinstall": 0,
+    "uninstall_again": 0
+  },
+  "installed_files_matched": 780,
+  "shortcut_reopened_existing": true,
+  "shortcut_after_update": "0.6.1",
+  "offline_rollback": "0.6.0",
+  "max_simultaneous_voice_workers": 1,
+  "passive_process_observed": true,
+  "passive_processes_challenged": 3,
+  "final_decisions": [
+    {
+      "decision": "withdraw",
+      "active_before_authorization": "base",
+      "voice_processes": 0,
+      "injected_input_without_effect": true
+    },
+    {
+      "decision": "approve",
+      "active_before_authorization": "base",
+      "voice_processes": 0,
+      "injected_input_without_effect": true
+    }
+  ],
+  "reminders_preserved": 2,
+  "pending_diagnostics_preserved": 18,
+  "confirmed_phrases_byte_identical": true,
+  "removal_cleared_registration_executables_store_shortcut": true,
+  "events": [
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "base"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "base"
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "passive_probe_started",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "passive_probe_passed",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "trial_reverted",
+      "slot": "base",
+      "reason": "Refused"
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "base"
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "passive_probe_started",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "passive_probe_passed",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "activation_committed",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "worker_started",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c"
+    },
+    {
+      "event": "prepared",
+      "operation": "rollback",
+      "target": "base"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c",
+      "code": 0
+    },
+    {
+      "event": "passive_probe_started",
+      "slot": "base"
+    },
+    {
+      "event": "passive_probe_passed",
+      "slot": "base"
+    },
+    {
+      "event": "activation_committed",
+      "slot": "base"
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "runtime_ready",
+      "slot": "base"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    }
+  ]
+}

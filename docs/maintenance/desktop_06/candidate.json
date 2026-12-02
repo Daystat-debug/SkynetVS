@@ -1,0 +1,72 @@
+{
+  "main": "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+  "candidate_sha256": "9f53b8150f8945823a4536d70dd3326513f49032445452c15dcd0c0c89018247",
+  "candidate_paths": [
+    "desktop/build.py",
+    "desktop/build_msi.py",
+    "desktop/requirements.lock",
+    "desktop/setup_guard.c",
+    "desktop_preview.py",
+    "main.py",
+    "modules/actions.py",
+    "modules/command_runtime.py",
+    "modules/core/config.py",
+    "modules/desktop_assets.py",
+    "modules/desktop_installation.py",
+    "modules/desktop_manager.py",
+    "modules/desktop_preview_check.py",
+    "modules/desktop_release.py",
+    "modules/desktop_session.py",
+    "modules/desktop_slots.py",
+    "modules/desktop_update_panel.py",
+    "modules/desktop_updates.py",
+    "modules/desktop_window.py",
+    "modules/developer_task_ui_launcher.py",
+    "modules/diagnostic_sync/client.py",
+    "modules/learning/voice_learning_labeled_store.py",
+    "modules/learning/voice_learning_phrase_lookup.py",
+    "modules/nlu.py",
+    "modules/runtime/voice_lifecycle.py",
+    "modules/speech_io.py",
+    "modules/stt_vosk.py",
+    "modules/tts_edge.py",
+    "server/desktop_updates/serve.py",
+    "server/desktop_updates/sign_release.py",
+    "tools/build_correction_memory.py",
+    "tools/test_desktop_spoken_commands.py"
+  ],
+  "paths_changed_relative_to_desktop05": [
+    "desktop/build.py",
+    "desktop/build_msi.py",
+    "desktop/setup_guard.c",
+    "desktop_preview.py",
+    "modules/desktop_installation.py",
+    "modules/desktop_manager.py",
+    "modules/desktop_release.py",
+    "modules/desktop_slots.py",
+    "modules/desktop_updates.py",
+    "modules/desktop_window.py"
+  ],
+  "restored_trees": {
+    "preview": "a30b1e322e33eef181ce710cd77205a1fb093c7f",
+    "lab": "2d4cc08f45ac7eb63ed7b8cd9dac8c126d49128f",
+    "fixture": "80d186758d3c2de590b028aaaa814d081a012b0f"
+  },
+  "native_validation": {
+    "preview": {
+      "ice_errors": 0,
+      "ice91_per_user_warnings": 780
+    },
+    "base": {
+      "ice_errors": 0,
+      "ice91_per_user_warnings": 780
+    }
+  },
+  "regressions": {
+    "spoken_commands": 4,
+    "runtime_architecture_cases": 9,
+    "runtime_architecture_failures": 0,
+    "install_policy_per_channel": 3,
+    "channels_tested": 2
+  }
+}
