@@ -1,0 +1,245 @@
+{
+  "entries": [
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build1/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build2/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build3/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build4/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build5/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build5/dist/SkynetVS",
+      "reason": "all files verified against Downloads/SkynetVS-DesktopPreview-01.zip",
+      "logical_bytes": 299146835,
+      "files": 643
+    },
+    {
+      "root": "TEMP/sky-d02-bd897f7a",
+      "path": "build/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d02-bd897f7a",
+      "path": "build/dist/SkynetVS",
+      "reason": "all files verified against Downloads/SkynetVS-DesktopPreview-02.zip",
+      "logical_bytes": 299149705,
+      "files": 643
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "build/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "delivery/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "delivery/dist/SkynetVS",
+      "reason": "all files verified against Downloads/SkynetVS-DesktopPreview-03.zip",
+      "logical_bytes": 440209952,
+      "files": 783
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "final/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "release/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460946,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d04-1796229483534",
+      "path": "b40/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460948,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d04-1796229483534",
+      "path": "b40/dist/SkynetVS",
+      "reason": "all files verified against Downloads/SkynetVS-DesktopPreview-04.zip",
+      "logical_bytes": 439821534,
+      "files": 780
+    },
+    {
+      "root": "TEMP/sky-d04-1796229483534",
+      "path": "b41/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460948,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "b50/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460998,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "b51/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460998,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "final50/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460998,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "final50/dist/SkynetVS",
+      "reason": "all files verified against Downloads/SkynetVS-DesktopPreview-05.zip",
+      "logical_bytes": 439839996,
+      "files": 780
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "final51/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96460998,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "build-base/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "build-fixture/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "build-preview/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461023,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-base/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-fixture/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-fixture/dist/SkynetVS",
+      "reason": "all files verified against Downloads/SkynetVS-Desktop-06/LabServer/catalog/lab/package.zip",
+      "logical_bytes": 439844970,
+      "files": 780
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-preview/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461023,
+      "files": 18
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-base/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-fixture/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-preview/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461023,
+      "files": 18
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-base/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-fixture/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461019,
+      "files": 18
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-preview/assets",
+      "reason": "verified staging duplicates; canonical build models retained",
+      "logical_bytes": 96461023,
+      "files": 18
+    }
+  ],
+  "applied": true,
+  "logical_bytes": 5058920584,
+  "volume_free_delta_bytes": 4238434304
+}

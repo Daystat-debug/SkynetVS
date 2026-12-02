@@ -1,0 +1,22 @@
+[
+  {
+    "build": "original",
+    "repeat": 1,
+    "worker_exit": 3221225477
+  },
+  {
+    "build": "fixed",
+    "repeat": 1,
+    "worker_exit": 0
+  },
+  {
+    "build": "original",
+    "repeat": 2,
+    "worker_exit": 3221225477
+  },
+  {
+    "build": "fixed",
+    "repeat": 2,
+    "worker_exit": 0
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "entries": [
+    {
+      "path": "build",
+      "files": 815,
+      "logical_bytes": 584441066
+    },
+    {
+      "path": "build2",
+      "files": 815,
+      "logical_bytes": 584439778
+    },
+    {
+      "path": "msi",
+      "files": 1,
+      "logical_bytes": 243756
+    },
+    {
+      "path": "msi2",
+      "files": 4,
+      "logical_bytes": 189409632
+    },
+    {
+      "path": "final-src",
+      "files": 815,
+      "logical_bytes": 584441392
+    },
+    {
+      "path": "final-preview",
+      "files": 815,
+      "logical_bytes": 584442968
+    },
+    {
+      "path": "package-src",
+      "files": 4,
+      "logical_bytes": 189472381
+    },
+    {
+      "path": "package-preview",
+      "files": 4,
+      "logical_bytes": 189517143
+    },
+    {
+      "path": "admin-preview",
+      "files": 781,
+      "logical_bytes": 454716063
+    },
+    {
+      "path": "profile-test",
+      "files": 793,
+      "logical_bytes": 788098795
+    }
+  ],
+  "logical_bytes": 4149222974,
+  "volume_free_delta_bytes": 4159270912
+}
