@@ -4,14 +4,26 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import socket
 import sys
-from contextlib import closing, contextmanager
-from threading import Event, Lock, Thread
+from collections import Counter, deque
+from contextlib import closing, contextmanager, nullcontext
+from threading import Condition, Event, Lock, Thread, Timer
+from time import monotonic
 from uuid import uuid4
 
 from . import schema
 
 TIMEOUT = 1.5
+MEMORY_LIMIT = 1024
+WRITE_BATCH = 64
+
+
+def event_row(kind, payload):
+    if type(payload) is not dict or set(payload) != schema.FIELDS - {"kind","event_id"}:
+        raise ValueError("fields")
+    key = uuid4().hex
+    return key, schema.canonical(dict(payload, kind=kind, event_id=key))
 
 
 def profile():
@@ -41,10 +53,7 @@ class Outbox:
 
     def put(self, kind, payload):
         try:
-            if type(payload) is not dict or set(payload) != schema.FIELDS - {"kind","event_id"}:
-                raise ValueError("fields")
-            key = uuid4().hex
-            body = schema.canonical(dict(payload, kind=kind, event_id=key))
+            key, body = event_row(kind, payload)
         except ValueError:
             self.note("invalid_event", 1)
             return False
@@ -67,7 +76,8 @@ class Outbox:
     def status(self):
         with self.transaction(write=False) as db:
             confirmed, refused, error = db.execute("SELECT confirmed,refused,last_error FROM counters").fetchone()
-            return dict(pending=db.execute("SELECT COUNT(*) FROM pending").fetchone()[0],
+            pending = db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
+            return dict(pending=pending, durably_accepted=pending+confirmed,
                         confirmed=confirmed, refused=refused, last_error=error)
 
 
@@ -75,77 +85,214 @@ class DeliveryError(Exception):
     pass
 
 
-def post(rows, port):
+class Exchange:
+    """Keep a cancellable socket even after HTTP/1.0 hands the response to a file."""
+    def __init__(self):
+        self.lock = Lock()
+        self.active = None
+        self.closed = False
+
+    def interrupt(self, *, stop=False):
+        with self.lock:
+            if stop:
+                self.closed = True
+            if self.active is not None:
+                try:
+                    self.active.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+
+    @contextmanager
+    def flight(self, conn):
+        started = monotonic()
+        conn.connect()
+        with closing(conn.sock.dup()) as duplicate:
+            with self.lock:
+                if self.closed:
+                    raise DeliveryError("stopping")
+                self.active = duplicate
+            timer = Timer(max(0, TIMEOUT - (monotonic()-started)), self.interrupt)
+            timer.start()
+            try:
+                yield
+            except (OSError, http.client.HTTPException, ValueError):
+                if not self.closed and monotonic()-started >= TIMEOUT:
+                    raise TimeoutError() from None
+                raise
+            finally:
+                timer.cancel()
+                timer.join()
+                with self.lock:
+                    self.active = None
+
+
+def post(rows, port, exchange=None):
     keys = [key for key, _ in rows]
     body = b'{"events":[' + b",".join(raw for _,raw in rows) + b"]}"
     if len(body) > schema.MAX_BODY:
         raise DeliveryError("batch_size")
     with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=TIMEOUT)) as conn:
-        conn.request("POST", "/v1/events", body, {"Content-Type":"application/json"})
-        response = conn.getresponse()
-        if response.status != 200:
-            raise DeliveryError("http_" + str(response.status))
-        reply = response.read(2049)
-        if len(reply) > 2048 or schema.decode(reply) != {"confirmed":keys}:
-            raise DeliveryError("invalid_ack")
+        with exchange.flight(conn) if exchange else nullcontext():
+            conn.request("POST", "/v1/events", body, {"Content-Type":"application/json"})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise DeliveryError("http_" + str(response.status))
+            reply = response.read(2049)
+            if len(reply) > 2048 or schema.decode(reply) != {"confirmed":keys}:
+                raise DeliveryError("invalid_ack")
 
 
 class Sender:
+    """enqueue=True means volatile admission. Only the writer advances durable counts."""
     def __init__(self, directory, port=schema.PORT):
         self.queue = Outbox(directory)
         self.port = port
+        self.cv = Condition()
+        self.buffer = deque()
+        self.in_write = 0
+        self.admitted = self.durable = self.peak = 0
+        self.lag_sum = self.lag_max = 0.0
+        self.refusals = Counter()
+        self.unsaved = 0
+        self.last_error = ""
+        self.delivery = None
         self.stopping = Event()
         self.ready = Event()
-        self._counter_lock = Lock()
-        self._unsaved_refusals = 0
+        self.exchange = Exchange()
         self.thread = Thread(target=self._send, name="diagnostic-sync", daemon=True)
-        # Keep the WAL open across short transactions to avoid a checkpoint on every
-        # last-close. Network waits never hold this or any other DB transaction.
-        self._wal = sqlite3.connect(self.queue.path, timeout=0.1, check_same_thread=False)
+        db = sqlite3.connect(self.queue.path, timeout=0.1, check_same_thread=False)
+        self.writer = Thread(target=self._write, args=(db,), name="diagnostic-writer", daemon=True)
         try:
-            if self._wal.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+            if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
                 raise sqlite3.OperationalError("wal unavailable")
+            db.execute("PRAGMA synchronous=FULL")
+            self.writer.start()
             self.thread.start()
         except Exception:
-            self._wal.close()
+            if self.writer.ident is None:
+                db.close()
+            else:
+                self.stopping.set()
+                with self.cv:
+                    self.cv.notify_all()
+                self.writer.join()
             raise
+
+    def _refuse(self, reason, count):
+        # Caller holds cv. No persistence or logging on the submitting thread.
+        self.refusals[reason] += count
+        self.unsaved += count
+        self.last_error = reason
+        self.cv.notify_all()
 
     def enqueue(self, kind, payload):
         try:
-            accepted = self.queue.put(kind, payload)
-        except (OSError, sqlite3.Error):
-            with self._counter_lock:
-                self._unsaved_refusals += 1
-                count = self._unsaved_refusals
-            if count & (count - 1) == 0:
-                print(f"[sync] local_storage: {count} unpersisted enqueue refusals", file=sys.stderr)
+            key, body = event_row(kind, payload)
+        except ValueError:
+            with self.cv:
+                self._refuse("invalid_event", 1)
             return False
-        if accepted:
-            self.ready.set()
-        return accepted
+        with self.cv:
+            if self.stopping.is_set():
+                self._refuse("stopping", 1)
+                return False
+            if len(self.buffer) + self.in_write >= MEMORY_LIMIT:
+                self._refuse("memory_full", 1)
+                return False
+            self.buffer.append((key, body, monotonic()))
+            self.admitted += 1
+            self.peak = max(self.peak, len(self.buffer) + self.in_write)
+            self.cv.notify_all()
+        return True
 
-    def _save_refusals(self):
-        with self._counter_lock:
-            count = self._unsaved_refusals
-        if count:
-            self.queue.note("local_storage", count)
-            with self._counter_lock:
-                self._unsaved_refusals -= count
+    def session_status(self):
+        with self.cv:
+            prebuffer = sum(self.refusals[k] for k in ("invalid_event","stopping","memory_full"))
+            return dict(attempted=self.admitted+prebuffer, admitted_memory=self.admitted, durable_session=self.durable,
+                        rejected_before_commit=sum(self.refusals.values()),
+                        volatile=len(self.buffer)+self.in_write, peak_volatile=self.peak,
+                        refused=dict(self.refusals), unpersisted_refusals=self.unsaved,
+                        last_error=self.last_error,
+                        mean_to_commit_ms=1000*self.lag_sum/self.durable if self.durable else 0,
+                        max_to_commit_ms=1000*self.lag_max)
+
+    @staticmethod
+    def _append(db, rows):
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            room = schema.QUEUE_LIMIT - db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
+            accepted = rows[:max(0,room)]
+            db.executemany("INSERT INTO pending VALUES(?,?)", [(k,b) for k,b,_ in accepted])
+        return len(accepted)
+
+    def _write(self, db):
+        with closing(db):
+            while True:
+                with self.cv:
+                    self.cv.wait_for(lambda: self.buffer or self.delivery or self.unsaved or self.stopping.is_set())
+                    rows = [self.buffer.popleft() for _ in range(min(WRITE_BATCH,len(self.buffer)))]
+                    self.in_write = len(rows)
+                    job = self.delivery
+                    refusals, reason = self.unsaved, self.last_error
+                if rows:
+                    try:
+                        count = self._append(db, rows)
+                        failure = "queue_full"
+                    except (sqlite3.Error, OSError):
+                        count, failure = 0, "local_storage"
+                    committed = monotonic()
+                    lags = [committed-at for _,_,at in rows[:count]]
+                    with self.cv:
+                        self.in_write = 0
+                        self.durable += count
+                        if lags:
+                            self.lag_sum += sum(lags)
+                            self.lag_max = max(self.lag_max,max(lags))
+                        if count < len(rows):
+                            self._refuse(failure, len(rows)-count)
+                    if count:
+                        self.ready.set()
+                failed = False
+                if job or refusals:
+                    try:
+                        with db:
+                            db.execute("BEGIN IMMEDIATE")
+                            if job and job["keys"]:
+                                changed = db.executemany("DELETE FROM pending WHERE id=?",
+                                                         [(k,) for k in job["keys"]]).rowcount
+                                db.execute("UPDATE counters SET confirmed=confirmed+?",(changed,))
+                            error = (job and job["error"]) or reason
+                            if refusals or (job and job["error"]):
+                                db.execute("UPDATE counters SET refused=refused+?,last_error=?", (refusals,error))
+                        with self.cv:
+                            self.unsaved -= refusals
+                    except sqlite3.Error:
+                        failed = True
+                    with self.cv:
+                        if job:
+                            job["saved"] = not failed
+                            self.delivery = None
+                        if failed or (job and job["error"]):
+                            self.last_error = "local_storage" if failed else job["error"]
+                        self.cv.notify_all()
+                with self.cv:
+                    if self.stopping.is_set() and not self.buffer and not self.delivery and (not self.unsaved or failed):
+                        return
+                    if failed and not self.buffer and not self.stopping.is_set():
+                        self.cv.wait(0.25)
 
     def _send(self):
         delay = 0.25
         while not self.stopping.is_set():
+            keys, error = [], ""
             try:
                 self.ready.clear()
-                self._save_refusals()
                 rows = self.queue.take()
                 if not rows:
                     self.ready.wait(1)
                     continue
-                post(rows, self.port)
-                self.queue.confirm([key for key,_ in rows])
-                delay = 0.25
-                continue
+                post(rows, self.port, self.exchange)
+                keys = [key for key,_ in rows]
             except DeliveryError as exc:
                 error = str(exc)
             except TimeoutError:
@@ -156,18 +303,33 @@ class Sender:
                 error = "invalid_ack"
             except sqlite3.Error:
                 error = "local_storage"
-            try:
-                self.queue.note(error)
-            except (OSError, sqlite3.Error):
-                print("[sync] sender: local_storage", file=sys.stderr)
-            self.stopping.wait(delay)
-            delay = min(15, delay * 2)
+            with self.cv:
+                if self.stopping.is_set():
+                    return  # Any unrecorded ACK will be safely replayed.
+                job = dict(keys=keys,error=error,saved=False)
+                self.delivery = job
+                self.cv.notify_all()
+                self.cv.wait_for(lambda: self.delivery is None or self.stopping.is_set())
+            if not error and job["saved"]:
+                delay = 0.25
+            else:
+                self.stopping.wait(delay)
+                delay = min(15, delay*2)
 
-    def stop(self):
-        self.stopping.set()
+    def stop(self, timeout=2.0):
+        end = monotonic()+max(0,timeout)
+        with self.cv:
+            self.stopping.set()
+            self.cv.notify_all()
         self.ready.set()
-        self.thread.join(TIMEOUT + 0.5)
-        self._wal.close()
+        self.exchange.interrupt(stop=True)
+        for worker in (self.thread,self.writer):
+            worker.join(max(0,end-monotonic()))
+        alive = [w.name for w in (self.thread,self.writer) if w.is_alive()]
+        result = dict(stopped=not alive, active=alive, **self.session_status())
+        if alive or result["unpersisted_refusals"]:
+            print("[sync] shutdown",json.dumps(result,sort_keys=True),file=sys.stderr)
+        return result
 
 
 if __name__ == "__main__":
