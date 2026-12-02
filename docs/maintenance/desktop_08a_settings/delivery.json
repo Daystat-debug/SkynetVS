@@ -1,0 +1,12 @@
+{
+  "channel": "lab",
+  "version": "0.8.2",
+  "sha256": "8e660e4ebf8611e79898add1e2cad7a2b240dc4527f7f83081bac287cb8f6ec6",
+  "bytes": 246974591,
+  "source_commit": "eafb0b3a81ec059a6b57922206a9c5fbfaf4fe11",
+  "source_tree": "737b70191f737e52a376d98e5919eee3ae1e1cdd",
+  "exe_sha256": "da8ad5535fa97a81e71441620712b950a259164b76c68dd92d22c505ad0471e4",
+  "zip": "SkynetVS-Desktop-Lab-0.8.2.zip",
+  "files": 1044,
+  "limit": 268435456
+}

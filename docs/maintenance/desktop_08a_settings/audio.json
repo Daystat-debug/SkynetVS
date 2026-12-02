@@ -1,0 +1,78 @@
+{
+  "phrase": "Привет! Скайнет на связи. Напомню проверить микрофон через двадцать минут.",
+  "piper_input": "prʲivʲˈet! skajnʲˈet nə svʲɪˈzʲi. napˈomnʲu\" prʌvʲˈerʲitʲ mʲikrʌfˈon tʃʲˈerʲis dvˈɑttsʌtʲ mʲinˈut.",
+  "wavs": [
+    {
+      "voice": "ruslan",
+      "speed": 100,
+      "volume": 85,
+      "seconds": 4.147,
+      "rms": 2982,
+      "sha256": "fa8d1ddb1b764b64ee508b398e76425f1d01ebe657568397f22be6a7fb8b8b70"
+    },
+    {
+      "voice": "ruslan",
+      "speed": 140,
+      "volume": 85,
+      "seconds": 3.323,
+      "rms": 2823,
+      "sha256": "183686be5ad47bff9a0f640bc22c36849bf657ee18f426b438500b8c097c412a"
+    },
+    {
+      "voice": "ruslan",
+      "speed": 100,
+      "volume": 0,
+      "seconds": 4.124,
+      "rms": 0,
+      "sha256": "df1620372b6e38cff0c7a8d1f378bbdf17371d6832e3555f65c92fda6013bd15"
+    },
+    {
+      "voice": "irina",
+      "speed": 100,
+      "volume": 85,
+      "seconds": 8.045,
+      "rms": 1420,
+      "sha256": "de96837035bf08ab095b64b341fcf1a0739d1cc6ef63215b9f94604d30c12872"
+    },
+    {
+      "voice": "irina",
+      "speed": 140,
+      "volume": 85,
+      "seconds": 5.789,
+      "rms": 1418,
+      "sha256": "5c8d17225633e8e796d91fc0bf3b9c0bc8055237a948010ebb343d2a09b29602"
+    },
+    {
+      "voice": "irina",
+      "speed": 100,
+      "volume": 0,
+      "seconds": 8.045,
+      "rms": 0,
+      "sha256": "47035a27d5274003d171dc3162758ec78daa2420a6db004ae3d195078b4b9701"
+    },
+    {
+      "voice": "pavel",
+      "speed": 100,
+      "volume": 85,
+      "seconds": 7.183,
+      "rms": 1165,
+      "sha256": "f604be19902ccd84ed0028395c4bac1707adf61815dcfe41a523eeb4dffdda82"
+    },
+    {
+      "voice": "pavel",
+      "speed": 140,
+      "volume": 85,
+      "seconds": 5.154,
+      "rms": 1166,
+      "sha256": "7742ced946637c06287bfcc14f937bc069263dabaa87c46e83ec48be0af0f85c"
+    },
+    {
+      "voice": "pavel",
+      "speed": 100,
+      "volume": 0,
+      "seconds": 7.183,
+      "rms": 0,
+      "sha256": "921c0157c0eeb4b7efedc6aee9336fb0ad9f1eaa1e260dc151e80468979ccf16"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "voice": "irina",
+    "measurements": [
+      {
+        "ipa": "nə svʲɪˈzʲi",
+        "pcm_sha256": "c9396a9ff347699325b92ffb35a6d799c66a117abd679b5364f2928da01c6bdd",
+        "frames": 25680
+      },
+      {
+        "ipa": "nə svʲɪˈzʲi",
+        "pcm_sha256": "c9396a9ff347699325b92ffb35a6d799c66a117abd679b5364f2928da01c6bdd",
+        "frames": 25680
+      },
+      {
+        "ipa": "nə svʲˈazʲɪ",
+        "pcm_sha256": "7079982732f0f27bbb5bb80ded6e6963c5ed07b67ae3ae1c4ac623d787350fa9",
+        "frames": 27280
+      }
+    ]
+  },
+  {
+    "voice": "pavel",
+    "measurements": [
+      {
+        "ipa": "nə svʲɪˈzʲi",
+        "pcm_sha256": "20c22f1dac649a18a3d3de5e7471d12e3281f02cafb4215d051c8f8a960ae55e",
+        "frames": 23008
+      },
+      {
+        "ipa": "nə svʲɪˈzʲi",
+        "pcm_sha256": "20c22f1dac649a18a3d3de5e7471d12e3281f02cafb4215d051c8f8a960ae55e",
+        "frames": 23008
+      },
+      {
+        "ipa": "nə svʲˈazʲɪ",
+        "pcm_sha256": "c33294904a4e72bd6c929e9ceecce2b6dbde97fcd59734e94ad37ff21545394e",
+        "frames": 24464
+      }
+    ]
+  }
+]
