@@ -1,0 +1,65 @@
+name: skynetvs
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: 4m
+      max-file: "3"
+
+services:
+  diagnostics:
+    <<: *service
+    build:
+      context: ../..
+      dockerfile: server/diagnostic_sync/Dockerfile
+    ports:
+      - "127.0.0.1:38741:8080"
+    volumes:
+      - events:/store
+    networks: [diagnostics]
+    healthcheck:
+      test: ["CMD", "python", "-IBc", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/v1/status', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 3s
+
+  updates:
+    <<: *service
+    build: ../desktop_updates
+    ports:
+      - "127.0.0.1:38742:8080"
+    volumes:
+      - type: bind
+        source: ${SKYNETVS_CATALOG:-${LOCALAPPDATA:?set LOCALAPPDATA}/SkynetVS-Server/catalog}
+        target: /catalog
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [updates]
+    healthcheck:
+      test: ["CMD", "python", "-IBc", "from http.client import HTTPConnection; c=HTTPConnection('127.0.0.1',8080,timeout=2); c.request('GET','/'); assert c.getresponse().status==404"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 3s
+
+volumes:
+  events:
+networks:
+  diagnostics:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+  updates:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+      com.docker.network.bridge.enable_ip_masquerade: "false"
