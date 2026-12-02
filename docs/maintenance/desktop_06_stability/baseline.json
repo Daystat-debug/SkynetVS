@@ -1,0 +1,30 @@
+{
+  "version": "0.6.0 Lab",
+  "installed_exe_sha256": "d19c3f15b9d0eff61c3e55e95461b89347c547c5992c0458d40b42af1e73dfcc",
+  "original": {
+    "command": "привет",
+    "entered": "2026-12-02T21:31:38",
+    "subsequent_trace_events": [
+      "COMMAND_ENTERED",
+      "OBSERVATION_ATTEMPTED",
+      "OBSERVATION_APPEND_RETURNED"
+    ],
+    "last_four_states": [
+      "Запуск",
+      "Готов к команде",
+      "Выполнение команды",
+      "Завершение"
+    ],
+    "stack_at_incident": false
+  },
+  "loopback_reproduction": {
+    "accepted_and_sampled_after_s": 0.593,
+    "observed_wait_after_exit_menu_s": 42.031,
+    "manager_still_running": true,
+    "worker_stack": [
+      "baseline-stack-before.txt",
+      "baseline-stack-after.txt"
+    ],
+    "physical_microphone": false
+  }
+}

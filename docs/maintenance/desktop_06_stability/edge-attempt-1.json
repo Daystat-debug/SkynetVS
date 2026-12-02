@@ -1,0 +1,34 @@
+[
+  {
+    "case": "edge_player_cancel",
+    "edge_available": true,
+    "preopened_menu": true,
+    "reminders": 1,
+    "exit_s": 0.359,
+    "tray_gesture_s": 0.359,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "completed",
+        "elapsed_ms": 1859
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_playback",
+        "budget_s": 10.68
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_playback",
+        "outcome": "cancelled",
+        "elapsed_ms": 94
+      }
+    ]
+  }
+]
