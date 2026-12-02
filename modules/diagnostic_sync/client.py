@@ -4,12 +4,13 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-import socket
+import io
+import select
 import sys
 from collections import Counter, deque
-from contextlib import closing, contextmanager, nullcontext
-from threading import Condition, Event, Lock, Thread, Timer
-from time import monotonic
+from contextlib import closing, contextmanager
+from threading import Condition, Event, Thread
+from time import perf_counter
 from uuid import uuid4
 
 from . import schema
@@ -74,7 +75,12 @@ class Outbox:
             db.execute("UPDATE counters SET confirmed=confirmed+?", (count,))
 
     def status(self):
-        with self.transaction(write=False) as db:
+        return self.read_status(self.path)
+
+    @staticmethod
+    def read_status(path):
+        with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=.1)) as db:
+            db.execute("BEGIN")
             confirmed, refused, error = db.execute("SELECT confirmed,refused,last_error FROM counters").fetchone()
             pending = db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
             return dict(pending=pending, durably_accepted=pending+confirmed,
@@ -85,61 +91,61 @@ class DeliveryError(Exception):
     pass
 
 
-class Exchange:
-    """Keep a cancellable socket even after HTTP/1.0 hands the response to a file."""
-    def __init__(self):
-        self.lock = Lock()
-        self.active = None
-        self.closed = False
+class ResponseStream(io.RawIOBase):
+    """Cancellable bytes for the standard HTTP response parser. The HTTP worker owns the socket."""
+    def __init__(self, sock, stopping, deadline):
+        self.sock, self.stopping, self.deadline = sock, stopping, deadline
 
-    def interrupt(self, *, stop=False):
-        with self.lock:
-            if stop:
-                self.closed = True
-            if self.active is not None:
+    def makefile(self, mode):
+        return io.BufferedReader(self)
+
+    def readable(self):
+        return True
+
+    def readinto(self, dest):
+        while not self.stopping.is_set():
+            remaining = self.deadline - perf_counter()
+            if remaining <= 0:
+                raise TimeoutError()
+            if select.select([self.sock], [], [], min(.025,remaining))[0]:
                 try:
-                    self.active.shutdown(socket.SHUT_RDWR)
-                except OSError:
-                    pass
-
-    @contextmanager
-    def flight(self, conn):
-        started = monotonic()
-        conn.connect()
-        with closing(conn.sock.dup()) as duplicate:
-            with self.lock:
-                if self.closed:
-                    raise DeliveryError("stopping")
-                self.active = duplicate
-            timer = Timer(max(0, TIMEOUT - (monotonic()-started)), self.interrupt)
-            timer.start()
-            try:
-                yield
-            except (OSError, http.client.HTTPException, ValueError):
-                if not self.closed and monotonic()-started >= TIMEOUT:
-                    raise TimeoutError() from None
-                raise
-            finally:
-                timer.cancel()
-                timer.join()
-                with self.lock:
-                    self.active = None
+                    return self.sock.recv_into(dest)
+                except BlockingIOError:
+                    continue
+        raise DeliveryError("stopping")
 
 
-def post(rows, port, exchange=None):
+def post(rows, port, stopping=None):
     keys = [key for key, _ in rows]
     body = b'{"events":[' + b",".join(raw for _,raw in rows) + b"]}"
     if len(body) > schema.MAX_BODY:
         raise DeliveryError("batch_size")
+    deadline = perf_counter() + TIMEOUT
     with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=TIMEOUT)) as conn:
-        with exchange.flight(conn) if exchange else nullcontext():
-            conn.request("POST", "/v1/events", body, {"Content-Type":"application/json"})
+        if stopping is not None:
+            conn.connect()
+            if stopping.is_set():
+                raise DeliveryError("stopping")
+            remaining = deadline - perf_counter()
+            if remaining <= 0:
+                raise TimeoutError()
+            conn.sock.settimeout(remaining)
+        conn.request("POST", "/v1/events", body, {"Content-Type":"application/json"})
+        if stopping is None:
             response = conn.getresponse()
+        else:
+            conn.sock.setblocking(False)
+            response = http.client.HTTPResponse(ResponseStream(conn.sock,stopping,deadline))
+        try:
+            if stopping is not None:
+                response.begin()
             if response.status != 200:
                 raise DeliveryError("http_" + str(response.status))
             reply = response.read(2049)
             if len(reply) > 2048 or schema.decode(reply) != {"confirmed":keys}:
                 raise DeliveryError("invalid_ack")
+        finally:
+            response.close()
 
 
 class Sender:
@@ -158,7 +164,6 @@ class Sender:
         self.delivery = None
         self.stopping = Event()
         self.ready = Event()
-        self.exchange = Exchange()
         self.thread = Thread(target=self._send, name="diagnostic-sync", daemon=True)
         db = sqlite3.connect(self.queue.path, timeout=0.1, check_same_thread=False)
         self.writer = Thread(target=self._write, args=(db,), name="diagnostic-writer", daemon=True)
@@ -199,7 +204,7 @@ class Sender:
             if len(self.buffer) + self.in_write >= MEMORY_LIMIT:
                 self._refuse("memory_full", 1)
                 return False
-            self.buffer.append((key, body, monotonic()))
+            self.buffer.append((key, body, perf_counter()))
             self.admitted += 1
             self.peak = max(self.peak, len(self.buffer) + self.in_write)
             self.cv.notify_all()
@@ -240,7 +245,7 @@ class Sender:
                         failure = "queue_full"
                     except (sqlite3.Error, OSError):
                         count, failure = 0, "local_storage"
-                    committed = monotonic()
+                    committed = perf_counter()
                     lags = [committed-at for _,_,at in rows[:count]]
                     with self.cv:
                         self.in_write = 0
@@ -291,7 +296,7 @@ class Sender:
                 if not rows:
                     self.ready.wait(1)
                     continue
-                post(rows, self.port, self.exchange)
+                post(rows, self.port, self.stopping)
                 keys = [key for key,_ in rows]
             except DeliveryError as exc:
                 error = str(exc)
@@ -317,18 +322,16 @@ class Sender:
                 delay = min(15, delay*2)
 
     def stop(self, timeout=2.0):
-        end = monotonic()+max(0,timeout)
+        end = perf_counter()+max(0,timeout)
         with self.cv:
             self.stopping.set()
             self.cv.notify_all()
         self.ready.set()
-        self.exchange.interrupt(stop=True)
         for worker in (self.thread,self.writer):
-            worker.join(max(0,end-monotonic()))
+            worker.join(max(0,end-perf_counter()))
         alive = [w.name for w in (self.thread,self.writer) if w.is_alive()]
         result = dict(stopped=not alive, active=alive, **self.session_status())
-        if alive or result["unpersisted_refusals"]:
-            print("[sync] shutdown",json.dumps(result,sort_keys=True),file=sys.stderr)
+        print("[sync] shutdown",json.dumps(result,sort_keys=True),file=sys.stderr)
         return result
 
 
@@ -337,4 +340,4 @@ if __name__ == "__main__":
     if not (directory / "outbox.sqlite3").is_file():
         print('{"initialized":false}')
     else:
-        print(json.dumps(Outbox(directory).status(), sort_keys=True))
+        print(json.dumps(Outbox.read_status(directory/"outbox.sqlite3"), sort_keys=True))

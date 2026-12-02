@@ -165,12 +165,12 @@ def blockage(tmp):
     try:
         with closing(sqlite3.connect(sender.queue.path)) as db:
             db.execute("BEGIN IMMEDIATE")
-            begin=time.monotonic()
+            begin=time.perf_counter()
             logger=old.JsonlLogger(old.LoggerConfig(True,tmp/"log",tmp/"inbox"))
             trace=old.RuntimeObservationTrace(logger,project_root=tmp,history_base="",sync_sink=sender.enqueue)
             with trace.command():
                 result=42
-            ms=1000*(time.monotonic()-begin)
+            ms=1000*(time.perf_counter()-begin)
             assert result==42 and db.in_transaction
             old.poll(sender.session_status,lambda s:s["refused"].get("local_storage")==2)
             db.rollback()
@@ -230,9 +230,9 @@ def slow_stop(tmp, phase):
             assert sender.enqueue(old.EVENT_KIND,old.payload())
             assert entered.wait(4)
             time.sleep(.05)
-            start=time.monotonic()
+            start=time.perf_counter()
             result=sender.stop(.8)
-            elapsed=1000*(time.monotonic()-start)
+            elapsed=1000*(time.perf_counter()-start)
             assert result["stopped"] and sender.queue.status()["pending"]==1
         finally:
             release.set()
