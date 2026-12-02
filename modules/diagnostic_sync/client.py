@@ -99,7 +99,16 @@ class Sender:
         self._counter_lock = Lock()
         self._unsaved_refusals = 0
         self.thread = Thread(target=self._send, name="diagnostic-sync", daemon=True)
-        self.thread.start()
+        # Keep the WAL open across short transactions to avoid a checkpoint on every
+        # last-close. Network waits never hold this or any other DB transaction.
+        self._wal = sqlite3.connect(self.queue.path, timeout=0.1, check_same_thread=False)
+        try:
+            if self._wal.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+                raise sqlite3.OperationalError("wal unavailable")
+            self.thread.start()
+        except Exception:
+            self._wal.close()
+            raise
 
     def enqueue(self, kind, payload):
         try:
@@ -158,6 +167,7 @@ class Sender:
         self.stopping.set()
         self.ready.set()
         self.thread.join(TIMEOUT + 0.5)
+        self._wal.close()
 
 
 if __name__ == "__main__":

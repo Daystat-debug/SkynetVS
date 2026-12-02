@@ -64,13 +64,14 @@ def ready():
 
 
 @contextmanager
-def application(work, profile_root, label):
+def application(work, profile_root, label, enabled=True):
     logs = work / (label + ".jsonl")
-    env = dict(os.environ, LOCALAPPDATA=str(profile_root), SKYNETVS_DIAGNOSTIC_SYNC="1",
+    env = dict(os.environ, LOCALAPPDATA=str(profile_root), SKYNETVS_DIAGNOSTIC_SYNC="1" if enabled else "0",
                STT_MODEL_SMALL=str(ROOT/"models/model_small"), STT_MODEL_LARGE="", STT_DEVICE="",
                WHISPER_ENABLE="0", LOG_ENABLE="1", LOG_PATH=str(logs), PYTHONIOENCODING="utf-8")
     # No live reminders, learning history, .env or private runtime logs are copied.
     with (work / "boot.private").open("wb") as stream:
+        started = time.monotonic()
         process = subprocess.Popen([sys.executable,"-B","-u","main.py"],cwd=work,env=env,
                                    stdout=stream,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,
                                    creationflags=subprocess.CREATE_NO_WINDOW)
@@ -93,7 +94,8 @@ def application(work, profile_root, label):
                     if row.get("kind")==EVENT_KIND:
                         records.append(row)
                 return records
-            yield poll(observed,lambda rows: any(r["event"]=="LOOP_READY" for r in rows),120)
+            rows = poll(observed,lambda rows: any(r["event"]=="LOOP_READY" for r in rows),120)
+            yield rows, round(1000*(time.monotonic()-started))
         finally:
             if process.poll() is None:
                 # The Windows venv launcher owns a second process. Kill only our test process tree.
@@ -110,7 +112,17 @@ def real_run(tmp, compose):
         files.extractall(work)
     directory = tmp/"user"
     dbdir = directory/"SkynetVS/Preview/sync"
-    with application(work,directory,"offline") as first:
+    startup = {}
+    with application(work,tmp/"disabled-user","disabled",False) as (disabled,startup["off"]):
+        assert {"SESSION_STARTED","LOOP_READY"} <= {r["event"] for r in disabled}
+        assert not (tmp/"disabled-user"/"SkynetVS/Preview/sync").exists()
+    with relay(timeout=True, port=schema.PORT) as (_,entered):
+        timeout_dir=tmp/"timeout-user"
+        with application(work,timeout_dir,"slow") as (_,startup["timeout"]):
+            assert entered.wait(5)
+            timeout_queue=client.Outbox(timeout_dir/"SkynetVS/Preview/sync")
+            slow=poll(timeout_queue.status,lambda s:s["last_error"]=="timeout" and s["pending"]>=2)
+    with application(work,directory,"offline") as (first,startup["unavailable"]):
         queue = client.Outbox(dbdir)
         s1 = poll(queue.status,lambda s: s["pending"]>=2 and s["last_error"] in ("timeout","connection_error"))
         before = {key:schema.decode(raw) for key,raw in queue.take()}
@@ -120,7 +132,9 @@ def real_run(tmp, compose):
     compose("up","-d","--build")
     poll(ready,bool)
     assert api("/v1/status")["stored"] == 0
-    with application(work,directory,"online") as second:
+    binding=compose("port","receiver","8080")
+    assert binding == f"127.0.0.1:{schema.PORT}"
+    with application(work,directory,"online") as (second,startup["online"]):
         session = second[0]["session_id"]
         assert session != first[0]["session_id"]
         s2 = poll(queue.status,lambda s:s["pending"]==0 and s["confirmed"]>=len(before)+2)
@@ -136,14 +150,16 @@ def real_run(tmp, compose):
     poll(ready,bool)
     assert compose("ps","-q","receiver") != old_id
     assert api("/v1/events")["events"] == rows
-    return dict(source_commit=revision,ordinary_processes=2,events_by_session=[
+    return dict(source_commit=revision,ordinary_processes=4,start_to_loop_ready_ms=startup,
+                timeout_queue=slow,off_created_sync_profile=False,published_binding=binding,
+                events_by_delivered_session=[
         [r["event"] for r in first],[r["event"] for r in second]],
         offline=s1,after_restart_and_drain=s2,matched_local_payloads=True,
         stable_ids_after_client_crash=len(before),rows_after_container_replacement=len(rows))
 
 
 @contextmanager
-def relay(timeout=False):
+def relay(timeout=False, port=0):
     entered=threading.Event()
     class Relay(BaseHTTPRequestHandler):
         def log_message(self,*_):
@@ -164,7 +180,7 @@ def relay(timeout=False):
             self.send_header("Content-Length",str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
-    with ThreadingHTTPServer(("127.0.0.1",0),Relay) as proxy:
+    with ThreadingHTTPServer(("127.0.0.1",port),Relay) as proxy:
         worker=threading.Thread(target=proxy.serve_forever,daemon=True)
         worker.start()
         try:

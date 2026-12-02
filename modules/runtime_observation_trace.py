@@ -84,9 +84,10 @@ class RuntimeObservationTrace:
             }
             try:
                 self._logger.event(EVENT_KIND, payload)
-            finally:
-                if self._sync_sink is not None:
-                    self._sync_sink(EVENT_KIND, payload)
+            except Exception:
+                pass
+            if self._sync_sink is not None:
+                self._sync_sink(EVENT_KIND, payload)
         except Exception:
             # Diagnostics must not replace a primary return or exception.
             pass
