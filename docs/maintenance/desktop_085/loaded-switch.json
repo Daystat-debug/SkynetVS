@@ -1,0 +1,155 @@
+{
+  "exe_sha256": "2372ae5a294b1760f2be0f7a1aec6b238b43ec7c6319757c81b4250ab5b8b84f",
+  "zip_sha256": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f",
+  "measurements": [
+    {
+      "stage": "small_before",
+      "seconds": 4.109,
+      "available": 10354184192,
+      "total_private": 1218793472,
+      "total_rss": 408133632,
+      "processes": [
+        {
+          "pid": 37540,
+          "private": 28901376,
+          "rss": 48271360
+        },
+        {
+          "pid": 11328,
+          "private": 1189892096,
+          "rss": 359862272
+        }
+      ]
+    },
+    {
+      "stage": "loading",
+      "seconds": 9.859,
+      "available": 10360922112,
+      "total_private": 1247232000,
+      "total_rss": 453242880,
+      "processes": [
+        {
+          "pid": 37540,
+          "private": 28901376,
+          "rss": 48271360
+        },
+        {
+          "pid": 11328,
+          "private": 1196978176,
+          "rss": 369631232
+        },
+        {
+          "pid": 42444,
+          "private": 21352448,
+          "rss": 35340288
+        }
+      ]
+    },
+    {
+      "stage": "ready",
+      "seconds": 85.703,
+      "available": 4993146880,
+      "total_private": 7433613312,
+      "total_rss": 6085894144,
+      "processes": [
+        {
+          "pid": 37540,
+          "private": 28794880,
+          "rss": 48214016
+        },
+        {
+          "pid": 11328,
+          "private": 1205833728,
+          "rss": 378818560
+        },
+        {
+          "pid": 42444,
+          "private": 6198984704,
+          "rss": 5658861568
+        }
+      ]
+    },
+    {
+      "stage": "large_active",
+      "seconds": 91.969,
+      "available": 4932653056,
+      "total_private": 7448670208,
+      "total_rss": 6099828736,
+      "processes": [
+        {
+          "pid": 37540,
+          "private": 28794880,
+          "rss": 48214016
+        },
+        {
+          "pid": 11328,
+          "private": 1212981248,
+          "rss": 385196032
+        },
+        {
+          "pid": 42444,
+          "private": 6206894080,
+          "rss": 5666418688
+        }
+      ]
+    },
+    {
+      "stage": "small_after",
+      "seconds": 98.594,
+      "available": 10642399232,
+      "total_private": 1241853952,
+      "total_rss": 433496064,
+      "processes": [
+        {
+          "pid": 37540,
+          "private": 28794880,
+          "rss": 48214016
+        },
+        {
+          "pid": 11328,
+          "private": 1213059072,
+          "rss": 385282048
+        }
+      ]
+    },
+    {
+      "stage": "next_command_returned",
+      "seconds": 104.969,
+      "available": 10629808128,
+      "total_private": 1791655936,
+      "total_rss": 490975232,
+      "processes": [
+        {
+          "pid": 37540,
+          "private": 28794880,
+          "rss": 48214016
+        },
+        {
+          "pid": 11328,
+          "private": 1762861056,
+          "rss": 442761216
+        }
+      ]
+    }
+  ],
+  "model_id": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970",
+  "active_model_label": "Большая активна · малая в резерве",
+  "released_private_bytes": 6206816256,
+  "decoder_pid": 42444,
+  "decoder_exited": true,
+  "input_pcm_sha256": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+  "next_command": {
+    "route": "PCM -> MME virtual microphone -> small Vosk -> runtime",
+    "stt_model": "model_small",
+    "large_state": "off",
+    "injected_text": false,
+    "recognized": "скайнет привет",
+    "captured_bytes": 198656,
+    "result": "Команда обработана",
+    "command_entered": 1,
+    "command_returned": 1,
+    "worker_pid": 11328
+  },
+  "passed": true,
+  "manager_exit": 0
+}
