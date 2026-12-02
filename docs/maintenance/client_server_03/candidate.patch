@@ -1,0 +1,1469 @@
+diff --git a/main.py b/main.py
+index 3e9189fc54012a4b1064ebf02913622c211ccd8e..66832836dabab968f1b10696ce3f26df71a8f0f1 100644
+--- a/main.py
++++ b/main.py
+@@ -193,8 +193,16 @@ def main():
+         )
+     )
+     learning_base = "data/learning"
++    diagnostic_sender = None
++    if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") == "1":
++        try:
++            from modules.diagnostic_sync.client import Sender, profile
++            diagnostic_sender = Sender(profile())
++        except Exception:
++            print("[sync] diagnostic queue unavailable")
+     observation_trace = RuntimeObservationTrace(
+         logger, project_root=Path(__file__).resolve().parent, history_base=learning_base,
++        sync_sink=diagnostic_sender.enqueue if diagnostic_sender is not None else None,
+     )
+     learning_memory = LearningMemory(learning_base, observation_reporter=observation_trace.observation)
+     observation_trace.session_started()
+@@ -743,6 +751,8 @@ def main():
+         print("\n[STOP] SkynetVS")
+     finally:
+         observation_trace.loop_exited()
++        if diagnostic_sender is not None:
++            diagnostic_sender.stop()
+         try:
+             volume_action_owner.close()
+         except Exception as e:
+diff --git a/modules/diagnostic_sync/__init__.py b/modules/diagnostic_sync/__init__.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..8eb323b2cd77b91e7a3a3c49430b3baf8f1d63b3
+--- /dev/null
++++ b/modules/diagnostic_sync/__init__.py
+@@ -0,0 +1 @@
++"""Opt-in local diagnostic transport."""
+diff --git a/modules/diagnostic_sync/client.py b/modules/diagnostic_sync/client.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ea12384e948f09a78b822d19812ff911b1aab40c
+--- /dev/null
++++ b/modules/diagnostic_sync/client.py
+@@ -0,0 +1,343 @@
++"""Persistent single-user outbox. Only its background thread opens sockets."""
++import http.client
++import json
++import os
++from pathlib import Path
++import sqlite3
++import io
++import select
++import sys
++from collections import Counter, deque
++from contextlib import closing, contextmanager
++from threading import Condition, Event, Thread
++from time import perf_counter
++from uuid import uuid4
++
++from . import schema
++
++TIMEOUT = 1.5
++MEMORY_LIMIT = 1024
++WRITE_BATCH = 64
++
++
++def event_row(kind, payload):
++    if type(payload) is not dict or set(payload) != schema.FIELDS - {"kind","event_id"}:
++        raise ValueError("fields")
++    key = uuid4().hex
++    return key, schema.canonical(dict(payload, kind=kind, event_id=key))
++
++
++def profile():
++    return Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "Preview" / "sync"
++
++
++class Outbox:
++    def __init__(self, directory):
++        directory.mkdir(parents=True, exist_ok=True)
++        self.path = directory / "outbox.sqlite3"
++        with self.transaction() as db:
++            db.execute("CREATE TABLE IF NOT EXISTS pending(id TEXT PRIMARY KEY, body BLOB NOT NULL)")
++            db.execute("CREATE TABLE IF NOT EXISTS counters(single INTEGER PRIMARY KEY CHECK(single=1), "
++                       "confirmed INTEGER, refused INTEGER, last_error TEXT)")
++            db.execute("INSERT OR IGNORE INTO counters VALUES(1,0,0,'')")
++
++    @contextmanager
++    def transaction(self, *, write=True):
++        with closing(sqlite3.connect(self.path, timeout=0.1)) as db, db:
++            db.execute("PRAGMA synchronous=FULL")
++            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
++            yield db
++
++    def note(self, error, rejected=0):
++        with self.transaction() as db:
++            db.execute("UPDATE counters SET refused=refused+?, last_error=?", (rejected,error))
++
++    def put(self, kind, payload):
++        try:
++            key, body = event_row(kind, payload)
++        except ValueError:
++            self.note("invalid_event", 1)
++            return False
++        with self.transaction() as db:
++            if db.execute("SELECT COUNT(*) FROM pending").fetchone()[0] >= schema.QUEUE_LIMIT:
++                db.execute("UPDATE counters SET refused=refused+1,last_error='queue_full'")
++                return False
++            db.execute("INSERT INTO pending VALUES(?,?)", (key,body))
++        return True
++
++    def take(self):
++        with self.transaction(write=False) as db:
++            return db.execute("SELECT id,body FROM pending ORDER BY rowid LIMIT ?", (schema.BATCH,)).fetchall()
++
++    def confirm(self, keys):
++        with self.transaction() as db:
++            count = db.executemany("DELETE FROM pending WHERE id=?", [(key,) for key in keys]).rowcount
++            db.execute("UPDATE counters SET confirmed=confirmed+?", (count,))
++
++    def status(self):
++        return self.read_status(self.path)
++
++    @staticmethod
++    def read_status(path):
++        with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=.1)) as db:
++            db.execute("BEGIN")
++            confirmed, refused, error = db.execute("SELECT confirmed,refused,last_error FROM counters").fetchone()
++            pending = db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
++            return dict(pending=pending, durably_accepted=pending+confirmed,
++                        confirmed=confirmed, refused=refused, last_error=error)
++
++
++class DeliveryError(Exception):
++    pass
++
++
++class ResponseStream(io.RawIOBase):
++    """Cancellable bytes for the standard HTTP response parser. The HTTP worker owns the socket."""
++    def __init__(self, sock, stopping, deadline):
++        self.sock, self.stopping, self.deadline = sock, stopping, deadline
++
++    def makefile(self, mode):
++        return io.BufferedReader(self)
++
++    def readable(self):
++        return True
++
++    def readinto(self, dest):
++        while not self.stopping.is_set():
++            remaining = self.deadline - perf_counter()
++            if remaining <= 0:
++                raise TimeoutError()
++            if select.select([self.sock], [], [], min(.025,remaining))[0]:
++                try:
++                    return self.sock.recv_into(dest)
++                except BlockingIOError:
++                    continue
++        raise DeliveryError("stopping")
++
++
++def post(rows, port, stopping=None):
++    keys = [key for key, _ in rows]
++    body = b'{"events":[' + b",".join(raw for _,raw in rows) + b"]}"
++    if len(body) > schema.MAX_BODY:
++        raise DeliveryError("batch_size")
++    deadline = perf_counter() + TIMEOUT
++    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=TIMEOUT)) as conn:
++        if stopping is not None:
++            conn.connect()
++            if stopping.is_set():
++                raise DeliveryError("stopping")
++            remaining = deadline - perf_counter()
++            if remaining <= 0:
++                raise TimeoutError()
++            conn.sock.settimeout(remaining)
++        conn.request("POST", "/v1/events", body, {"Content-Type":"application/json"})
++        if stopping is None:
++            response = conn.getresponse()
++        else:
++            conn.sock.setblocking(False)
++            response = http.client.HTTPResponse(ResponseStream(conn.sock,stopping,deadline))
++        try:
++            if stopping is not None:
++                response.begin()
++            if response.status != 200:
++                raise DeliveryError("http_" + str(response.status))
++            reply = response.read(2049)
++            if len(reply) > 2048 or schema.decode(reply) != {"confirmed":keys}:
++                raise DeliveryError("invalid_ack")
++        finally:
++            response.close()
++
++
++class Sender:
++    """enqueue=True means volatile admission. Only the writer advances durable counts."""
++    def __init__(self, directory, port=schema.PORT):
++        self.queue = Outbox(directory)
++        self.port = port
++        self.cv = Condition()
++        self.buffer = deque()
++        self.in_write = 0
++        self.admitted = self.durable = self.peak = 0
++        self.lag_sum = self.lag_max = 0.0
++        self.refusals = Counter()
++        self.unsaved = 0
++        self.last_error = ""
++        self.delivery = None
++        self.stopping = Event()
++        self.ready = Event()
++        self.thread = Thread(target=self._send, name="diagnostic-sync", daemon=True)
++        db = sqlite3.connect(self.queue.path, timeout=0.1, check_same_thread=False)
++        self.writer = Thread(target=self._write, args=(db,), name="diagnostic-writer", daemon=True)
++        try:
++            if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
++                raise sqlite3.OperationalError("wal unavailable")
++            db.execute("PRAGMA synchronous=FULL")
++            self.writer.start()
++            self.thread.start()
++        except Exception:
++            if self.writer.ident is None:
++                db.close()
++            else:
++                self.stopping.set()
++                with self.cv:
++                    self.cv.notify_all()
++                self.writer.join()
++            raise
++
++    def _refuse(self, reason, count):
++        # Caller holds cv. No persistence or logging on the submitting thread.
++        self.refusals[reason] += count
++        self.unsaved += count
++        self.last_error = reason
++        self.cv.notify_all()
++
++    def enqueue(self, kind, payload):
++        try:
++            key, body = event_row(kind, payload)
++        except ValueError:
++            with self.cv:
++                self._refuse("invalid_event", 1)
++            return False
++        with self.cv:
++            if self.stopping.is_set():
++                self._refuse("stopping", 1)
++                return False
++            if len(self.buffer) + self.in_write >= MEMORY_LIMIT:
++                self._refuse("memory_full", 1)
++                return False
++            self.buffer.append((key, body, perf_counter()))
++            self.admitted += 1
++            self.peak = max(self.peak, len(self.buffer) + self.in_write)
++            self.cv.notify_all()
++        return True
++
++    def session_status(self):
++        with self.cv:
++            prebuffer = sum(self.refusals[k] for k in ("invalid_event","stopping","memory_full"))
++            return dict(attempted=self.admitted+prebuffer, admitted_memory=self.admitted, durable_session=self.durable,
++                        rejected_before_commit=sum(self.refusals.values()),
++                        volatile=len(self.buffer)+self.in_write, peak_volatile=self.peak,
++                        refused=dict(self.refusals), unpersisted_refusals=self.unsaved,
++                        last_error=self.last_error,
++                        mean_to_commit_ms=1000*self.lag_sum/self.durable if self.durable else 0,
++                        max_to_commit_ms=1000*self.lag_max)
++
++    @staticmethod
++    def _append(db, rows):
++        with db:
++            db.execute("BEGIN IMMEDIATE")
++            room = schema.QUEUE_LIMIT - db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
++            accepted = rows[:max(0,room)]
++            db.executemany("INSERT INTO pending VALUES(?,?)", [(k,b) for k,b,_ in accepted])
++        return len(accepted)
++
++    def _write(self, db):
++        with closing(db):
++            while True:
++                with self.cv:
++                    self.cv.wait_for(lambda: self.buffer or self.delivery or self.unsaved or self.stopping.is_set())
++                    rows = [self.buffer.popleft() for _ in range(min(WRITE_BATCH,len(self.buffer)))]
++                    self.in_write = len(rows)
++                    job = self.delivery
++                    refusals, reason = self.unsaved, self.last_error
++                if rows:
++                    try:
++                        count = self._append(db, rows)
++                        failure = "queue_full"
++                    except (sqlite3.Error, OSError):
++                        count, failure = 0, "local_storage"
++                    committed = perf_counter()
++                    lags = [committed-at for _,_,at in rows[:count]]
++                    with self.cv:
++                        self.in_write = 0
++                        self.durable += count
++                        if lags:
++                            self.lag_sum += sum(lags)
++                            self.lag_max = max(self.lag_max,max(lags))
++                        if count < len(rows):
++                            self._refuse(failure, len(rows)-count)
++                    if count:
++                        self.ready.set()
++                failed = False
++                if job or refusals:
++                    try:
++                        with db:
++                            db.execute("BEGIN IMMEDIATE")
++                            if job and job["keys"]:
++                                changed = db.executemany("DELETE FROM pending WHERE id=?",
++                                                         [(k,) for k in job["keys"]]).rowcount
++                                db.execute("UPDATE counters SET confirmed=confirmed+?",(changed,))
++                            error = (job and job["error"]) or reason
++                            if refusals or (job and job["error"]):
++                                db.execute("UPDATE counters SET refused=refused+?,last_error=?", (refusals,error))
++                        with self.cv:
++                            self.unsaved -= refusals
++                    except sqlite3.Error:
++                        failed = True
++                    with self.cv:
++                        if job:
++                            job["saved"] = not failed
++                            self.delivery = None
++                        if failed or (job and job["error"]):
++                            self.last_error = "local_storage" if failed else job["error"]
++                        self.cv.notify_all()
++                with self.cv:
++                    if self.stopping.is_set() and not self.buffer and not self.delivery and (not self.unsaved or failed):
++                        return
++                    if failed and not self.buffer and not self.stopping.is_set():
++                        self.cv.wait(0.25)
++
++    def _send(self):
++        delay = 0.25
++        while not self.stopping.is_set():
++            keys, error = [], ""
++            try:
++                self.ready.clear()
++                rows = self.queue.take()
++                if not rows:
++                    self.ready.wait(1)
++                    continue
++                post(rows, self.port, self.stopping)
++                keys = [key for key,_ in rows]
++            except DeliveryError as exc:
++                error = str(exc)
++            except TimeoutError:
++                error = "timeout"
++            except (OSError, http.client.HTTPException):
++                error = "connection_error"
++            except (ValueError, RecursionError):
++                error = "invalid_ack"
++            except sqlite3.Error:
++                error = "local_storage"
++            with self.cv:
++                if self.stopping.is_set():
++                    return  # Any unrecorded ACK will be safely replayed.
++                job = dict(keys=keys,error=error,saved=False)
++                self.delivery = job
++                self.cv.notify_all()
++                self.cv.wait_for(lambda: self.delivery is None or self.stopping.is_set())
++            if not error and job["saved"]:
++                delay = 0.25
++            else:
++                self.stopping.wait(delay)
++                delay = min(15, delay*2)
++
++    def stop(self, timeout=2.0):
++        end = perf_counter()+max(0,timeout)
++        with self.cv:
++            self.stopping.set()
++            self.cv.notify_all()
++        self.ready.set()
++        for worker in (self.thread,self.writer):
++            worker.join(max(0,end-perf_counter()))
++        alive = [w.name for w in (self.thread,self.writer) if w.is_alive()]
++        result = dict(stopped=not alive, active=alive, **self.session_status())
++        print("[sync] shutdown",json.dumps(result,sort_keys=True),file=sys.stderr)
++        return result
++
++
++if __name__ == "__main__":
++    directory = profile()
++    if not (directory / "outbox.sqlite3").is_file():
++        print('{"initialized":false}')
++    else:
++        print(json.dumps(Outbox.read_status(directory/"outbox.sqlite3"), sort_keys=True))
+diff --git a/modules/diagnostic_sync/schema.py b/modules/diagnostic_sync/schema.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d1c218faeb4aeee26ca5e43441b771e62614005
+--- /dev/null
++++ b/modules/diagnostic_sync/schema.py
+@@ -0,0 +1,73 @@
++"""Closed v1 wire schema shared by the client and the local receiver."""
++import json
++import re
++
++from modules.runtime_observation_trace import (
++    EVENTS, EVENT_KIND, MAX_PHRASE_SEQUENCE, PHRASE_REASONS, REFUSAL_REASONS,
++)
++
++PORT = 38741
++MAX_EVENT = 1024
++BATCH = 16
++MAX_BODY = 20 * 1024
++QUEUE_LIMIT = 4096
++FIELDS = {"kind", "event_id", "schema", "session_id", "phrase_sequence",
++          "event", "reason", "control_state", "history_scope"}
++HEX = re.compile("[0-9a-f]{32}")
++
++
++def encode(value):
++    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
++
++
++def decode(raw):
++    def unique(pairs):
++        result = dict(pairs)
++        if len(result) != len(pairs):
++            raise ValueError("duplicate_key")
++        return result
++    return json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
++
++
++def canonical(event):
++    if type(event) is not dict or set(event) != FIELDS:
++        raise ValueError("fields")
++    if type(event["schema"]) is not int or event["schema"] != 1 or event["kind"] != EVENT_KIND:
++        raise ValueError("schema")
++    for key in ("session_id", "event_id"):
++        if type(event[key]) is not str or not HEX.fullmatch(event[key]):
++            raise ValueError("identifier")
++    seq = event["phrase_sequence"]
++    if seq is not None and (type(seq) is not int or not 1 <= seq <= MAX_PHRASE_SEQUENCE):
++        raise ValueError("sequence")
++    name = event["event"]
++    if type(name) is not str or name not in EVENTS:
++        raise ValueError("event")
++    reasons = {"NONE"}
++    if name == "PHRASE_RETURNED":
++        reasons = PHRASE_REASONS | {"OTHER"}
++    elif name == "OBSERVATION_REFUSED":
++        reasons = REFUSAL_REASONS
++    states = ("ACTIVE", "PREPARING", "LEGACY", "UNKNOWN") if name.startswith("OBSERVATION_") else ("UNKNOWN",)
++    if (type(event["reason"]) is not str or event["reason"] not in reasons
++            or event["control_state"] not in states or event["history_scope"] not in ("PROJECT","OTHER","UNKNOWN")):
++        raise ValueError("enum")
++    body = encode(event)
++    if len(body) > MAX_EVENT:
++        raise ValueError("event_size")
++    return body
++
++
++def batch(body):
++    if type(body) is not dict or set(body) != {"events"} or type(body["events"]) is not list:
++        raise ValueError("batch")
++    events = body["events"]
++    if not 1 <= len(events) <= BATCH:
++        raise ValueError("batch_size")
++    rows = []
++    for event in events:
++        raw = canonical(event)
++        rows.append((event["event_id"], raw))
++    if len({k for k, _ in rows}) != len(rows):
++        raise ValueError("duplicate_batch_id")
++    return rows
+diff --git a/modules/runtime_observation_trace.py b/modules/runtime_observation_trace.py
+index bf316b3a91d8296a2ff157407b65cfd54f96f654..be32ab668aa59cdbb985ae9f67bc3931dce8830a 100644
+--- a/modules/runtime_observation_trace.py
++++ b/modules/runtime_observation_trace.py
+@@ -1,6 +1,6 @@
+ """Best-effort, text-free attribution of one ordinary main-process route.
+
+-The existing private runtime logger is the only sink. An append-returned event
++The private runtime logger receives the original event. An append-returned event
+ is a call-boundary observation, not fsync durability, read-back or action proof.
+ """
+ from __future__ import annotations
+@@ -53,8 +53,9 @@ PHRASE_REASONS = frozenset({
+
+
+ class RuntimeObservationTrace:
+-    def __init__(self, logger: Any, *, project_root: Path, history_base: str) -> None:
++    def __init__(self, logger: Any, *, project_root: Path, history_base: str, sync_sink=None) -> None:
+         self._logger = logger
++        self._sync_sink = sync_sink
+         self._phrase = ContextVar("runtime_observation_phrase", default=None)
+         self._next_phrase = 0
+         try:
+@@ -72,7 +73,7 @@ class RuntimeObservationTrace:
+         try:
+             if self._session is None or event not in EVENTS:
+                 return
+-            self._logger.event(EVENT_KIND, {
++            payload = {
+                 "schema": 1,
+                 "session_id": self._session,
+                 "phrase_sequence": self._phrase.get(),
+@@ -80,7 +81,13 @@ class RuntimeObservationTrace:
+                 "reason": reason,
+                 "control_state": control_state,
+                 "history_scope": self._history_scope,
+-            })
++            }
++            try:
++                self._logger.event(EVENT_KIND, payload)
++            except Exception:
++                pass
++            if self._sync_sink is not None:
++                self._sync_sink(EVENT_KIND, payload)
+         except Exception:
+             # Diagnostics must not replace a primary return or exception.
+             pass
+diff --git a/server/diagnostic_sync/Dockerfile b/server/diagnostic_sync/Dockerfile
+new file mode 100644
+index 0000000000000000000000000000000000000000..7b71866b154d71b7d58191cc1bfbe83a1d1f3546
+--- /dev/null
++++ b/server/diagnostic_sync/Dockerfile
+@@ -0,0 +1,8 @@
++FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
++WORKDIR /app
++COPY modules/runtime_observation_trace.py modules/
++COPY modules/diagnostic_sync/__init__.py modules/diagnostic_sync/schema.py modules/diagnostic_sync/
++COPY server/diagnostic_sync/receiver.py .
++RUN mkdir /store && chown 65534:65534 /store
++USER 65534:65534
++CMD ["python", "-B", "receiver.py"]
+diff --git a/server/diagnostic_sync/Dockerfile.dockerignore b/server/diagnostic_sync/Dockerfile.dockerignore
+new file mode 100644
+index 0000000000000000000000000000000000000000..dba84625f5d4aff4ad3b8ae6d37d90e928195394
+--- /dev/null
++++ b/server/diagnostic_sync/Dockerfile.dockerignore
+@@ -0,0 +1,10 @@
++**
++!modules/
++!modules/runtime_observation_trace.py
++!modules/diagnostic_sync/
++!modules/diagnostic_sync/__init__.py
++!modules/diagnostic_sync/schema.py
++!server/
++!server/diagnostic_sync/
++!server/diagnostic_sync/receiver.py
++!server/diagnostic_sync/Dockerfile
+diff --git a/server/diagnostic_sync/README.md b/server/diagnostic_sync/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a25c9f9b2cd5e9e7cfa92745e28e2b0ef647cf3
+--- /dev/null
++++ b/server/diagnostic_sync/README.md
+@@ -0,0 +1,31 @@
++# Локальная диагностика SkynetVS
++
++Клиент включается для одного запуска приложения значением `SKYNETVS_DIAGNOSTIC_SYNC=1`. При отсутствующей переменной он выключен. Для запуска из корня проекта в PowerShell требуются штатное Python-окружение приложения, малая Vosk-модель и работающий Docker Compose для приёмника.
++
++```powershell
++docker compose -f server/diagnostic_sync/compose.yaml up -d --build
++$env:SKYNETVS_DIAGNOSTIC_SYNC='1'
++.\.venv\Scripts\python.exe -B main.py
++```
++
++Во втором окне можно проверить локальную очередь и сервер.
++
++```powershell
++.\.venv\Scripts\python.exe -B -m modules.diagnostic_sync.client
++Invoke-RestMethod http://127.0.0.1:38741/v1/status
++```
++
++Для следующего запуска установите `$env:SKYNETVS_DIAGNOSTIC_SYNC='0'`. Остановка приёмника командой `docker compose -f server/diagnostic_sync/compose.yaml down` сохраняет именованный том. Локальная очередь расположена в `%LOCALAPPDATA%/SkynetVS/Preview/sync/outbox.sqlite3`, сервер хранит события в `/store/events.sqlite3`.
++
++Приложение сохраняет штатный приватный журнал. В канал допускаются только идентификаторы, номер фразы, версия схемы и перечислимые коды из `modules/diagnostic_sync/schema.py`. Текст фраз и содержимое памяти в схему не входят. Приёмник рассчитан на одного пользователя, опубликован на loopback и доступен локальным процессам без аутентификации. Публикация порта во внешней сети выходит за границы пилота.
++
++Возврат `True` из `enqueue` означает приём в память. Лимит 1 024 включает партию фоновой записи. Гарантия сохранности начинается после COMMIT в SQLite с `synchronous=FULL`. До 4 096 устойчивых событий могут ожидать доставки. Сервер подтверждает исходные ID, повтор с теми же байтами идемпотентен, конфликт ID откатывает всю серверную партию. Статус на диске различает `pending`, `confirmed` и `refused`. Событие может быть принято в память и затем отвергнуто при ошибке записи или исчерпании дисковой очереди.
++
++При штатной остановке писатель обрабатывает буфер, сеть может оставить устойчивую очередь следующему запуску. Общий срок ожидания потоков по умолчанию 2 с. В отчёте остановки `active` перечисляет оставшиеся потоки, `unpersisted_refusals` — отказы, счётчик которых не удалось записать. Аварийный выход может потерять данные, существующие только в памяти.
++
++Для проверки из чистого checkout с зафиксированным кандидатом используйте проектный Python, свободный порт 38741 и существующий каталог малой модели Vosk. Задайте его абсолютный путь в `CS03_VOSK_MODEL`, если он расположен вне checkout. Стенд использует временные профили и собственный проект Docker. Полный прогон печатает JSON в stdout.
++
++```powershell
++.\.venv\Scripts\python.exe -I -S -B -X utf8 tools/eval_client_server_02.py
++.\.venv\Scripts\python.exe -I -S -B tools/test_diagnostic_transactions.py
++```
+diff --git a/server/diagnostic_sync/compose.yaml b/server/diagnostic_sync/compose.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..20aa2c0de40834c9a3172685a1b293a603bcb10b
+--- /dev/null
++++ b/server/diagnostic_sync/compose.yaml
+@@ -0,0 +1,16 @@
++name: skynetvs-sync-preview
++services:
++  receiver:
++    build:
++      context: ../..
++      dockerfile: server/diagnostic_sync/Dockerfile
++    ports:
++      - "127.0.0.1:${SKYNETVS_SYNC_HOST_PORT:-38741}:8080"
++    volumes:
++      - events:/store
++    read_only: true
++    cap_drop: [ALL]
++    security_opt:
++      - no-new-privileges:true
++volumes:
++  events:
+diff --git a/server/diagnostic_sync/receiver.py b/server/diagnostic_sync/receiver.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..12fbc5895ffdb22dbfa0e061482bf4c3e7cf0998
+--- /dev/null
++++ b/server/diagnostic_sync/receiver.py
+@@ -0,0 +1,105 @@
++"""Loopback-published single-client diagnostic receiver."""
++from contextlib import closing
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++import sqlite3
++
++from modules.diagnostic_sync import schema
++
++DATABASE = Path("/store/events.sqlite3")
++
++
++class Conflict(Exception):
++    pass
++
++
++def connect():
++    db = sqlite3.connect(DATABASE, timeout=2)
++    db.execute("PRAGMA synchronous=FULL")
++    return db
++
++
++def initialize():
++    with closing(connect()) as db, db:
++        db.execute("CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, body BLOB NOT NULL)")
++        db.execute("CREATE TABLE IF NOT EXISTS stats(single INTEGER PRIMARY KEY CHECK(single=1), "
++                   "replays INTEGER NOT NULL, conflicts INTEGER NOT NULL)")
++        db.execute("INSERT OR IGNORE INTO stats VALUES(1,0,0)")
++
++
++def save(rows):
++    with closing(connect()) as db:
++        try:
++            with db:
++                db.execute("BEGIN IMMEDIATE")
++                for key, body in rows:
++                    old = db.execute("SELECT body FROM events WHERE id=?", (key,)).fetchone()
++                    if old is None:
++                        db.execute("INSERT INTO events VALUES(?,?)", (key,body))
++                    elif old[0] == body:
++                        db.execute("UPDATE stats SET replays=replays+1")
++                    else:
++                        raise Conflict()
++        except Conflict:
++            with db:
++                db.execute("UPDATE stats SET conflicts=conflicts+1")
++            raise
++
++
++class Receiver(BaseHTTPRequestHandler):
++    def log_message(self, *_):
++        pass
++
++    def setup(self):
++        super().setup()
++        self.connection.settimeout(3)
++
++    def reply(self, status, value):
++        raw = schema.encode(value)
++        self.send_response(status)
++        self.send_header("Content-Type","application/json")
++        self.send_header("Content-Length",str(len(raw)))
++        self.send_header("Cache-Control","no-store")
++        self.end_headers()
++        self.wfile.write(raw)
++
++    def do_POST(self):
++        if self.path != "/v1/events":
++            return self.reply(404, {"error":"path"})
++        if self.headers.get_content_type() != "application/json":
++            return self.reply(415, {"error":"content_type"})
++        try:
++            lengths = self.headers.get_all("Content-Length", [])
++            if len(lengths) != 1 or self.headers.get("Transfer-Encoding") or not lengths[0].isdecimal():
++                raise ValueError()
++            size = int(lengths[0])
++            if size > schema.MAX_BODY:
++                return self.reply(413, {"error":"body_size"})
++            raw = self.rfile.read(size)
++            if len(raw) != size:
++                raise ValueError()
++            rows = schema.batch(schema.decode(raw))
++            save(rows)
++        except (ValueError, RecursionError):
++            return self.reply(400, {"error":"invalid_batch"})
++        except Conflict:
++            return self.reply(409, {"error":"id_conflict"})
++        except sqlite3.Error:
++            return self.reply(503, {"error":"storage"})
++        self.reply(200, {"confirmed":[key for key,_ in rows]})
++
++    def do_GET(self):
++        with closing(connect()) as db:
++            if self.path == "/v1/status":
++                count, repeats, conflicts = db.execute(
++                    "SELECT (SELECT COUNT(*) FROM events),replays,conflicts FROM stats").fetchone()
++                return self.reply(200, dict(stored=count,replays=repeats,conflicts=conflicts))
++            if self.path == "/v1/events":
++                records = db.execute("SELECT body FROM events ORDER BY rowid DESC LIMIT 100")
++                return self.reply(200, {"events":[schema.decode(raw) for raw, in records]})
++        self.reply(404, {"error":"path"})
++
++
++if __name__ == "__main__":
++    initialize()
++    ThreadingHTTPServer(("0.0.0.0",8080), Receiver).serve_forever()
+diff --git a/tools/cs02_command_probe.py b/tools/cs02_command_probe.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..abca4606d535e5bc8df6dc942f4bdd1685f73c98
+--- /dev/null
++++ b/tools/cs02_command_probe.py
+@@ -0,0 +1,29 @@
++"""Exercise the ordinary main loop in an archive of the candidate, with text at the STT boundary."""
++import json
++from pathlib import Path
++import runpy
++import sys
++import time
++
++root = Path(__file__).resolve().parent
++sys.path.insert(0, str(root))
++from modules.stt_vosk import VoskSTT
++from modules.tts_edge import EdgeTTS
++
++
++def fixture_phrase(self):
++    while not (root / "present").exists():
++        time.sleep(0.01)
++    count = 0
++    for name, module in sys.modules.copy().items():
++        if name.startswith("modules.") and getattr(module, "__file__", None):
++            Path(module.__file__).resolve().relative_to(root)
++            count += 1
++    (root / "module-origins.json").write_text(json.dumps({"verified": True, "count": count}))
++    yield "скайнет напомни через 20 минут проверить доставку"
++
++
++VoskSTT.listen_phrases = fixture_phrase
++EdgeTTS.speak_blocking = lambda self, text: None
++EdgeTTS.speak_interruptible = lambda self, text: None
++runpy.run_path(str(root / "main.py"), run_name="__main__")
+diff --git a/tools/diagnostic_test_support.py b/tools/diagnostic_test_support.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c259545e589f1bb684436d5e85dbbf75fec79cf1
+--- /dev/null
++++ b/tools/diagnostic_test_support.py
+@@ -0,0 +1,130 @@
++"""Loopback HTTP fixtures and replay checks used by the diagnostic acceptance test."""
++from contextlib import closing, contextmanager
++import http.client
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++import sys
++import threading
++import time
++from uuid import uuid4
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0,str(ROOT))
++from modules.core.logger import JsonlLogger, LoggerConfig
++from modules.diagnostic_sync import client, schema
++from modules.runtime_observation_trace import RuntimeObservationTrace, EVENT_KIND
++
++
++def poll(read, predicate, seconds=25):
++    end = time.monotonic() + seconds
++    while time.monotonic() < end:
++        value = read()
++        if predicate(value):
++            return value
++        time.sleep(0.08)
++    raise AssertionError("timed out: " + predicate.__qualname__)
++
++
++def request(method, path, body=None, port=schema.PORT):
++    with closing(http.client.HTTPConnection("127.0.0.1",port,timeout=3)) as conn:
++        conn.request(method,path,body,{"Content-Type":"application/json"})
++        r = conn.getresponse()
++        return r.status, schema.decode(r.read())
++
++
++def api(path):
++    status, data = request("GET",path)
++    assert status == 200
++    return data
++
++
++def payload():
++    return dict(schema=1,session_id=uuid4().hex,phrase_sequence=None,event="SESSION_STARTED",
++                reason="NONE",control_state="UNKNOWN",history_scope="OTHER")
++
++
++def ready():
++    try:
++        return request("GET","/v1/status")[0] == 200
++    except (OSError,http.client.HTTPException):
++        return False
++
++
++@contextmanager
++def relay(timeout=False, port=0):
++    entered=threading.Event()
++    class Relay(BaseHTTPRequestHandler):
++        def log_message(self,*_):
++            pass
++        def do_POST(self):
++            body=self.rfile.read(int(self.headers["Content-Length"]))
++            if timeout:
++                entered.set()
++                time.sleep(client.TIMEOUT+0.5)
++                return
++            status,reply=request("POST","/v1/events",body)
++            assert status==200
++            if not entered.is_set():
++                entered.set()
++                return  # Actual upstream COMMIT; close the downstream socket without an ACK.
++            raw=schema.encode(reply)
++            self.send_response(200)
++            self.send_header("Content-Length",str(len(raw)))
++            self.end_headers()
++            self.wfile.write(raw)
++    with ThreadingHTTPServer(("127.0.0.1",port),Relay) as proxy:
++        worker=threading.Thread(target=proxy.serve_forever,daemon=True)
++        worker.start()
++        try:
++            yield proxy.server_port,entered
++        finally:
++            proxy.shutdown()
++            worker.join()
++
++
++def transport(tmp, compose):
++    compose("stop","receiver")
++    live=client.Sender(tmp/"live-recovery")
++    try:
++        assert live.enqueue(EVENT_KIND,payload())
++        before_recovery=poll(live.queue.status,lambda s:s["pending"]==1 and bool(s["last_error"]))
++        key,body=live.queue.take()[0]
++        compose("start","receiver")
++        after_recovery=poll(live.queue.status,lambda s:s["confirmed"]==1 and s["pending"]==0)
++        assert any(e==schema.decode(body) and e["event_id"]==key for e in api("/v1/events")["events"])
++    finally:
++        live.stop()
++    initial=api("/v1/status")
++    with relay() as (port,committed):
++        sender=client.Sender(tmp/"retry",port)
++        try:
++            assert sender.enqueue(EVENT_KIND,payload())
++            assert committed.wait(5)
++            status=poll(sender.queue.status,lambda s:s["confirmed"]==1)
++        finally:
++            sender.stop()
++    end=api("/v1/status")
++    assert end["stored"]==initial["stored"]+1 and end["replays"]==initial["replays"]+1
++    original=api("/v1/events")["events"][0]
++    changed=dict(original,history_scope="PROJECT")
++    unique=dict(original,event_id=uuid4().hex)
++    def send(events):
++        return request("POST","/v1/events",schema.encode({"events":events}))[0]
++    codes=dict(conflict=send([unique,changed]),unknown=send([dict(unique,unknown="discard")]),
++               too_many=send([unique]*(schema.BATCH+1)),
++               oversize=request("POST","/v1/events",b"x"*(schema.MAX_BODY+1))[0],
++               oversized_field=send([dict(unique,event_id="a"*1025)]),
++               wrong_kind=send([dict(unique,kind="other")]))
++    assert codes==dict(conflict=409,unknown=400,too_many=400,oversize=413,oversized_field=400,wrong_kind=400)
++    assert api("/v1/events")["events"][0]==original and api("/v1/status")["stored"]==end["stored"]
++    q=client.Outbox(tmp/"full")
++    with q.transaction() as db:
++        for _ in range(schema.QUEUE_LIMIT):
++            row=dict(payload(),kind=EVENT_KIND,event_id=uuid4().hex)
++            db.execute("INSERT INTO pending VALUES(?,?)",(row["event_id"],schema.canonical(row)))
++    assert not q.put(EVENT_KIND,payload()) and not q.put(EVENT_KIND,dict(payload(),extra=1))
++    assert q.status()["refused"]==2 and q.status()["pending"]==schema.QUEUE_LIMIT
++    assert len(q.take())==schema.BATCH
++    return dict(live_sender_recovery=dict(before=before_recovery,after=after_recovery,exact_event=True),
++                lost_ack=dict(new_rows=1,duplicate_ack=1,client=status),
++                rejection_http=codes,conflict_rolled_back_entire_batch=True,queue_at_cap=q.status())
+diff --git a/tools/eval_client_server_02.py b/tools/eval_client_server_02.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d97d60e3f01848441bf211602f2107d97db7494
+--- /dev/null
++++ b/tools/eval_client_server_02.py
+@@ -0,0 +1,295 @@
++"""Disposable Windows/Docker acceptance; stdout contains anonymized measurements."""
++from contextlib import closing, nullcontext
++import io
++import json
++import os
++from pathlib import Path
++import shutil
++import socket
++import sqlite3
++import statistics
++import subprocess
++import sys
++import tempfile
++import threading
++import time
++from unittest.mock import patch
++from uuid import uuid4
++from zipfile import ZipFile
++
++sys.path.insert(0,str(Path(__file__).resolve().parent))
++import diagnostic_test_support as support
++
++client, schema = support.client, support.schema
++MODES = ("off","online","timeout")
++
++
++def latency(tmp, mode, port, entered):
++    tmp.mkdir()
++    logger = support.JsonlLogger(support.LoggerConfig(True,tmp/"log",tmp/"inbox"))
++    sender = client.Sender(tmp,port) if mode != "off" else None
++    before = support.api("/v1/status")["stored"] if mode=="online" else None
++    milli = lambda: time.perf_counter_ns()/1e6
++    stages = {"log":0., "admit":0.}
++    def measured(call, key):
++        def inner(*args):
++            start=milli()
++            try:
++                return call(*args)
++            finally:
++                stages[key]+=milli()-start
++        return inner
++    logger.event = measured(logger.event,"log")
++    trace = support.RuntimeObservationTrace(logger,project_root=tmp,history_base="",
++                                       sync_sink=measured(sender.enqueue,"admit") if sender else None)
++    samples=[]
++    try:
++        for i in range(200):
++            stages.update(log=0.,admit=0.)
++            start=milli()
++            with trace.command():
++                outcome=42
++            elapsed=milli()-start
++            assert outcome==42
++            samples.append([round(v,4) for v in (elapsed,stages["log"],stages["admit"])])
++            if not i and entered:
++                assert entered.wait(4)
++        if sender:
++            support.poll(sender.session_status,lambda s:s["durable_session"]==400)
++            if mode=="online":
++                state=support.poll(sender.queue.status,lambda s:s["confirmed"]==400)
++                assert support.api("/v1/status")["stored"]-before==400
++            else:
++                state=support.poll(sender.queue.status,lambda s:s["last_error"]=="timeout")
++                assert state["pending"]==400
++    finally:
++        stopped=sender.stop() if sender else None
++    if stopped:
++        assert stopped["stopped"] and stopped["attempted"]==stopped["admitted_memory"]==400
++        assert not stopped["volatile"] and not stopped["rejected_before_commit"] and not state["refused"]
++    values=sorted(s[0] for s in samples)
++    return dict(samples_total_log_admit_ms=samples,p50=statistics.median(values),p95=values[189],
++                maximum=values[-1],writer=stopped,sqlite=state if sender else None)
++
++
++def timing(tmp):
++    series=[]
++    for i in range(3):
++        row={}
++        for mode in MODES[i:]+MODES[:i]:
++            with support.relay(timeout=True) if mode=="timeout" else nullcontext((schema.PORT,None)) as (port,entered):
++                row[mode]=latency(tmp/f"{i}-{mode}",mode,port,entered)
++        for mode in ("online","timeout"):
++            r=row[mode]
++            r["delta_p50"]=round(r["p50"]-row["off"]["p50"],4)
++            r["delta_p95"]=round(r["p95"]-row["off"]["p95"],4)
++            r["gate"]=r["delta_p50"]<=1 and r["delta_p95"]<=5
++        series.append(row)
++    return series
++
++
++def records(log):
++    result=[]
++    if log.exists():
++        for line in log.read_bytes().splitlines():
++            try:
++                r=json.loads(line)
++            except ValueError:
++                continue
++            if r.get("kind")==support.EVENT_KIND:
++                result.append({k:v for k,v in r.items() if k!="ts"})
++    return result
++
++
++def commands(tmp, compose, revision):
++    packed=subprocess.check_output(["git","archive","--format=zip",revision,"main.py","modules","data/intents.json","data/say_templates.json"],
++                                   cwd=support.ROOT)
++    allowed = {"SYSTEMROOT", "WINDIR", "COMSPEC", "PATH", "PATHEXT", "TEMP", "TMP", "SYSTEMDRIVE",
++               "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS"}
++    system_env = {k:v for k,v in os.environ.items() if k.upper() in allowed}
++    model = Path(os.environ.get("CS03_VOSK_MODEL", support.ROOT/"models/model_small")).resolve(strict=True)
++    local=tmp/"user"
++    dbdir=local/"SkynetVS/Preview/sync"
++    recovery={}
++    report={}
++    for mode in ("ordinary_boot", "off", "offline", "online"):
++        if mode=="offline":
++            compose("stop","receiver")
++        elif mode=="online":
++            compose("start","receiver")
++            support.poll(support.ready,bool)
++        work=tmp/("app-"+mode)
++        with ZipFile(io.BytesIO(packed)) as archive:
++            archive.extractall(work)
++        shutil.copyfile(support.ROOT/"tools/cs02_command_probe.py",work/"probe.py")
++        log=work/"trace.private.jsonl"
++        env=dict(system_env,LOCALAPPDATA=str(local), APPDATA=str(local), USERPROFILE=str(local),
++                 LOG_ENABLE="1",LOG_PATH=str(log),HOTWORDS="скайнет",STT_DEVICE="",WHISPER_ENABLE="0",
++                 STT_MODEL_SMALL=str(model),STT_MODEL_LARGE="",PYTHON_DOTENV_DISABLED="1")
++        if mode in ("online", "offline"):
++            env["SKYNETVS_DIAGNOSTIC_SYNC"] = "1"
++        launch = ["probe.py"]
++        if mode == "ordinary_boot":
++            env["HOTWORDS"] = uuid4().hex
++            launch = ["-c", "import runpy,sys; from pathlib import Path; "
++                      "sys.path.insert(0,str(Path.cwd())); runpy.run_path('main.py',run_name='__main__')"]
++        with (work/"stderr.private").open("wb") as stream:
++            proc=subprocess.Popen([sys.executable,"-I","-B","-X","utf8","-u",*launch],cwd=work,env=env,stdout=stream,
++                                  stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
++            try:
++                support.poll(lambda:records(log),lambda rr:any(r["event"]=="LOOP_READY" for r in rr),90)
++                if mode == "ordinary_boot":
++                    assert not dbdir.exists() and support.api("/v1/status")["stored"] == 0
++                    report[mode] = dict(loop_ready=True, sync_profile_exists=False, server_rows=0)
++                    continue
++                start=time.time()
++                (work/"present").touch()
++                rr=support.poll(lambda:records(log),lambda rr:any(r["event"]=="PHRASE_RETURNED" for r in rr))
++                rows=json.loads((work/"data/reminders.json").read_bytes())["reminders"]
++                assert len(rows)==1 and rows[0]["text"]=="проверить доставку"
++                assert abs(rows[0]["due_at_epoch"]-start-1200)<10
++                kinds=[r["event"] for r in rr]
++                for kind in ("PHRASE_ENTERED","COMMAND_ENTERED","COMMAND_RETURNED","OBSERVATION_APPEND_RETURNED"):
++                    assert kinds.count(kind)==1
++                origins=json.loads((work/"module-origins.json").read_bytes())
++                assert origins["verified"] and origins["count"] > 0
++                info=dict(module_origins=origins, reminders=1,text_and_due_time_verified=True,trace=kinds)
++                if mode=="off":
++                    assert not dbdir.exists()
++                else:
++                    q=client.Outbox(dbdir)
++                    if mode=="offline":
++                        support.poll(q.status,lambda s:s["pending"]==len(rr))
++                        recovery=dict(q.take())
++                    else:
++                        info["client"]=support.poll(q.status,lambda s:s["pending"]==0 and s["confirmed"]==len(rr)+len(recovery))
++                        received=support.api("/v1/events")["events"]
++                        assert all(json.loads(raw) in received for raw in recovery.values())
++                        assert all(any({k:v for k,v in e.items() if k!="event_id"}==r for e in received) for r in rr)
++                        info["replayed_identical_after_crash"]=len(recovery)
++                report[mode]=info
++            finally:
++                if proc.poll() is None:
++                    subprocess.run(["taskkill","/PID",str(proc.pid),"/T","/F"],check=True,stdout=subprocess.DEVNULL)
++                proc.wait(timeout=10)
++        if mode=="offline":
++            assert recovery and dict(q.take())==recovery
++    return report
++
++
++def blockage(tmp):
++    sender=client.Sender(tmp)
++    try:
++        with closing(sqlite3.connect(sender.queue.path)) as db:
++            db.execute("BEGIN IMMEDIATE")
++            begin=time.perf_counter()
++            logger=support.JsonlLogger(support.LoggerConfig(True,tmp/"log",tmp/"inbox"))
++            trace=support.RuntimeObservationTrace(logger,project_root=tmp,history_base="",sync_sink=sender.enqueue)
++            with trace.command():
++                result=42
++            ms=1000*(time.perf_counter()-begin)
++            assert result==42 and db.in_transaction
++            support.poll(sender.session_status,lambda s:s["refused"].get("local_storage")==2)
++            db.rollback()
++        support.poll(sender.queue.status,lambda s:s["refused"]==2)
++    finally:
++        stopped=sender.stop()
++    assert stopped["stopped"] and stopped["durable_session"]==0
++    return dict(command_ms=ms,result=result,stop=stopped)
++
++
++def overflow(tmp):
++    started,release=threading.Event(),threading.Event()
++    append=client.Sender._append
++    def gate(db,rows):
++        started.set()
++        assert release.wait(5)
++        return append(db,rows)
++    with patch.object(client.Sender,"_append",staticmethod(gate)):
++        sender=client.Sender(tmp)
++        try:
++            for i in range(client.MEMORY_LIMIT):
++                assert sender.enqueue(support.EVENT_KIND,support.payload())
++                if not i:
++                    assert started.wait(2)
++            assert not sender.enqueue(support.EVENT_KIND,support.payload())
++            interim=sender.stop(timeout=.02)
++            assert not interim["stopped"] and "diagnostic-writer" in interim["active"]
++            assert not sender.enqueue(support.EVENT_KIND,support.payload())
++        finally:
++            release.set()
++            final=sender.stop(timeout=5)
++    assert final["stopped"] and final["durable_session"]==client.MEMORY_LIMIT
++    assert final["refused"]=={"memory_full":1,"stopping":1} and not final["unpersisted_refusals"]
++    return dict(interim=interim,final=final)
++
++
++def slow_stop(tmp, phase):
++    entered,release=threading.Event(),threading.Event()
++    class Slow(support.BaseHTTPRequestHandler):
++        def log_message(self,*_):
++            pass
++        def do_POST(self):
++            self.rfile.read(int(self.headers["Content-Length"]))
++            if phase=="body":
++                self.send_response(200)
++                self.send_header("Content-Length","128")
++                self.end_headers()
++                self.wfile.write(b"{")
++                self.wfile.flush()
++            entered.set()
++            release.wait(5)
++    with support.ThreadingHTTPServer(("127.0.0.1",0),Slow) as server:
++        serve=threading.Thread(target=server.serve_forever)
++        serve.start()
++        sender=client.Sender(tmp,server.server_port)
++        try:
++            assert sender.enqueue(support.EVENT_KIND,support.payload())
++            assert entered.wait(4)
++            time.sleep(.05)
++            start=time.perf_counter()
++            result=sender.stop(.8)
++            elapsed=1000*(time.perf_counter()-start)
++            assert result["stopped"] and sender.queue.status()["pending"]==1
++        finally:
++            release.set()
++            sender.stop()
++            server.shutdown()
++            serve.join()
++    return dict(ms=round(elapsed,3),result=result)
++
++
++def main():
++    revision=subprocess.check_output(["git","rev-parse","HEAD"],cwd=support.ROOT,text=True).strip()
++    with socket.socket() as guard:
++        guard.bind(("127.0.0.1",schema.PORT))
++    project="skynetvs-cs02-"+uuid4().hex[:12]
++    def compose(*args):
++        return subprocess.check_output(["docker","compose","-p",project,"-f",
++                 str(support.ROOT/"server/diagnostic_sync/compose.yaml"),*args],text=True,
++                 env=dict(os.environ,SKYNETVS_SYNC_HOST_PORT=str(schema.PORT))).strip()
++    try:
++        compose("up","-d","--build")
++        support.poll(support.ready,bool)
++        assert compose("port","receiver","8080") == f"127.0.0.1:{schema.PORT}"
++        assert support.api("/v1/status")["stored"] == 0
++        with tempfile.TemporaryDirectory(prefix="skynet-cs02-") as directory:
++            tmp=Path(directory)
++            root = support.ROOT
++            tree = subprocess.check_output(["git","rev-parse","HEAD^{tree}"],cwd=root,text=True).strip()
++            for name, module in sys.modules.copy().items():
++                if name.startswith("modules.") and getattr(module, "__file__", None):
++                    Path(module.__file__).resolve().relative_to(root)
++            report=dict(revision=revision, tree=tree, commands=commands(tmp,compose,revision),
++                        held_lock=blockage(tmp/"lock"),overflow=overflow(tmp/"overflow"))
++            report["shutdown"]={p:slow_stop(tmp/p,p) for p in ("headers","body")}
++            report["transport"]=support.transport(tmp,compose)
++            report["series"]=timing(tmp)
++            print(json.dumps(report,indent=2))
++            assert all(row[mode]["gate"] for row in report["series"] for mode in ("online","timeout"))
++    finally:
++        compose("down","--volumes","--rmi","local")
++
++
++if __name__=="__main__":
++    main()
+diff --git a/tools/test_cs02_lifecycle.py b/tools/test_cs02_lifecycle.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9184af4f540e200e4fc87b24558aee22fb590230
+--- /dev/null
++++ b/tools/test_cs02_lifecycle.py
+@@ -0,0 +1,104 @@
++"""Check resource lifetime and an absolute HTTP deadline, independently of timing gates."""
++from contextlib import redirect_stderr
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++import io
++from pathlib import Path
++import sqlite3
++import sys
++import tempfile
++import threading
++import time
++import unittest
++from unittest.mock import patch
++
++sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
++from modules.diagnostic_sync import client
++from modules.runtime_observation_trace import EVENT_KIND
++
++
++def event():
++    return dict(schema=1,session_id="a"*32,phrase_sequence=None,event="SESSION_STARTED",
++                reason="NONE",control_state="UNKNOWN",history_scope="OTHER")
++
++
++class LifecycleTests(unittest.TestCase):
++    def test_writer_keeps_its_connection_until_drain_finishes(self):
++        begin,release=threading.Event(),threading.Event()
++        connect=sqlite3.connect
++        violations=[]
++        writer_connections=[]
++        class Checked(sqlite3.Connection):
++            closed=False
++            def execute(self,*args,**kwargs):
++                if self.closed:
++                    violations.append("execute after close")
++                return super().execute(*args,**kwargs)
++            def executemany(self,*args,**kwargs):
++                if self.closed:
++                    violations.append("executemany after close")
++                return super().executemany(*args,**kwargs)
++            def close(self):
++                self.closed=True
++                super().close()
++
++        def tracked(*args,**kwargs):
++            db=connect(*args,factory=Checked,**kwargs)
++            if kwargs.get("check_same_thread") is False:
++                writer_connections.append(db)
++            return db
++
++        append=client.Sender._append
++        def suspended(db,rows):
++            begin.set()
++            release.wait(5)
++            return append(db,rows)
++
++        with tempfile.TemporaryDirectory() as name, patch.object(sqlite3,"connect",tracked), \
++                patch.object(client.Sender,"_append",staticmethod(suspended)), redirect_stderr(io.StringIO()):
++            sender=client.Sender(Path(name))
++            try:
++                self.assertTrue(sender.enqueue(EVENT_KIND,event()))
++                self.assertTrue(begin.wait(3))
++                initial=sender.stop(.01)
++                self.assertFalse(initial["stopped"])
++                self.assertEqual(len(writer_connections),1)
++                self.assertFalse(writer_connections[0].closed)
++            finally:
++                release.set()
++                final=sender.stop()
++            self.assertTrue(final["stopped"] and writer_connections[0].closed)
++            self.assertEqual(final["durable_session"],1)
++            self.assertFalse(violations)
++
++    def test_continuously_arriving_body_does_not_extend_deadline(self):
++        finished=threading.Event()
++        class Drip(BaseHTTPRequestHandler):
++            def log_message(self,*_):
++                pass
++            def do_POST(self):
++                self.rfile.read(int(self.headers["Content-Length"]))
++                self.send_response(200)
++                self.send_header("Content-Length","1000")
++                self.end_headers()
++                while not finished.wait(.03):
++                    try:
++                        self.wfile.write(b" ")
++                        self.wfile.flush()
++                    except OSError:
++                        break
++        with ThreadingHTTPServer(("127.0.0.1",0),Drip) as server:
++            worker=threading.Thread(target=server.serve_forever)
++            worker.start()
++            try:
++                with patch.object(client,"TIMEOUT",.3), self.assertRaises(TimeoutError):
++                    start=time.perf_counter()
++                    client.post([("b"*32,b"{}")],server.server_port,threading.Event())
++                self.assertLess(time.perf_counter()-start,1)
++            finally:
++                finished.set()
++                server.shutdown()
++                worker.join()
++
++
++if __name__=="__main__":
++    unittest.main()
+diff --git a/tools/test_diagnostic_sync.py b/tools/test_diagnostic_sync.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c430d6d12f5dc4bbdb5c0ac4592e5262276fd5ac
+--- /dev/null
++++ b/tools/test_diagnostic_sync.py
+@@ -0,0 +1,64 @@
++import json
++from pathlib import Path
++import sys
++import unittest
++from unittest.mock import Mock, patch
++from uuid import uuid4
++
++sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
++from modules.diagnostic_sync import client, schema
++from modules.runtime_observation_trace import RuntimeObservationTrace, EVENT_KIND
++
++
++class DiagnosticSyncTests(unittest.TestCase):
++    def trace(self, logger, sink):
++        return RuntimeObservationTrace(logger,project_root=Path.cwd(),history_base="data/learning",sync_sink=sink)
++
++    def test_sink_error_preserves_command_return_and_primary_exception(self):
++        logger=Mock()
++        trace=self.trace(logger,Mock(side_effect=OSError()))
++        with trace.command():
++            result=42
++        self.assertEqual(result,42)
++        err=ValueError("private fixture")
++        with self.assertRaises(ValueError) as raised, trace.command():
++            raise err
++        self.assertIs(raised.exception,err)
++        rows=[call.args[1] for call in logger.event.call_args_list]
++        self.assertEqual([r["event"] for r in rows],
++                         ["COMMAND_ENTERED","COMMAND_RETURNED","COMMAND_ENTERED","COMMAND_RAISED"])
++        self.assertNotIn("private fixture",json.dumps(rows))
++
++    def test_local_log_failure_does_not_skip_sync(self):
++        logger,sink=Mock(),Mock()
++        logger.event.side_effect=OSError()
++        self.trace(logger,sink).session_started()
++        sink.assert_called_once_with(*logger.event.call_args.args)
++        self.assertEqual(sink.call_args.args[0],EVENT_KIND)
++
++    def test_wrong_ack_is_never_confirmation(self):
++        keys=[uuid4().hex for _ in range(2)]
++        for reply in ({"confirmed":[]},{"confirmed":keys[::-1]},{"confirmed":keys,"extra":True}):
++            with self.subTest(reply=reply), patch.object(client.http.client,"HTTPConnection") as conn:
++                response=conn.return_value.getresponse.return_value
++                response.status=200
++                response.read.return_value=schema.encode(reply)
++                with self.assertRaisesRegex(client.DeliveryError,"invalid_ack"):
++                    client.post([(k,b"{}") for k in keys],schema.PORT)
++
++    def test_duplicate_keys_and_invalid_values(self):
++        with self.assertRaises(ValueError):
++            schema.decode(b'{"events":[],"events":[]}')
++        sink=Mock()
++        probe=self.trace(Mock(),sink)
++        probe.session_started()
++        row=dict(sink.call_args.args[1],kind=EVENT_KIND,event_id=uuid4().hex)
++        self.assertTrue(schema.canonical(row))
++        for fields in ({"schema":True},{"phrase_sequence":True},{"reason":"free text"},
++                       {"control_state":"ACTIVE"},{"session_id":"x"*32},{"audio":""}):
++            with self.subTest(fields=fields),self.assertRaises(ValueError):
++                schema.canonical(dict(row,**fields))
++
++
++if __name__=="__main__":
++    unittest.main()
+diff --git a/tools/test_diagnostic_transactions.py b/tools/test_diagnostic_transactions.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce273171931b88610f003e8477a49fcc935e4375
+--- /dev/null
++++ b/tools/test_diagnostic_transactions.py
+@@ -0,0 +1,99 @@
++"""Exercise partial-capacity intake and an interrupted local ACK transaction."""
++from contextlib import closing
++from http.server import ThreadingHTTPServer
++import json
++from pathlib import Path
++import sqlite3
++import sys
++import tempfile
++from threading import Event, Thread
++import unittest
++from unittest.mock import patch
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++from diagnostic_test_support import client, schema, EVENT_KIND, payload, poll
++from server.diagnostic_sync import receiver
++
++
++class DiagnosticTransactionTests(unittest.TestCase):
++    def test_partial_capacity_commits_first_two_of_five(self):
++        with tempfile.TemporaryDirectory() as name:
++            data = Path(name)
++            queue = client.Outbox(data)
++            existing = [client.event_row(EVENT_KIND, payload()) for _ in range(schema.QUEUE_LIMIT - 2)]
++            with queue.transaction() as db:
++                db.executemany("INSERT INTO pending VALUES (?,?)", existing)
++            new = [payload() for _ in range(5)]
++            # Hold delivery still so that the two free slots cannot change.
++            with patch.object(client.Sender, "_send", lambda sender: sender.stopping.wait()):
++                sender = client.Sender(data)
++                try:
++                    with sender.cv:
++                        for event in new:
++                            self.assertTrue(sender.enqueue(EVENT_KIND, event))
++                    state = poll(queue.status, lambda s: s["refused"] == 3)
++                finally:
++                    stopped = sender.stop()
++            self.assertTrue(stopped["stopped"])
++            self.assertEqual(stopped["durable_session"], 2)
++            self.assertEqual(stopped["refused"], {"queue_full": 3})
++            self.assertEqual(state["pending"], schema.QUEUE_LIMIT)
++            with closing(sqlite3.connect(queue.path)) as db:
++                rows = db.execute("SELECT id,body FROM pending ORDER BY rowid").fetchall()
++            self.assertEqual(rows[:-2], existing)
++            saved = [dict(event, kind=EVENT_KIND, event_id=key) for event, (key, _) in zip(new[:2], rows[-2:])]
++            self.assertEqual([json.loads(raw) for _, raw in rows[-2:]], saved)
++
++    def test_ack_update_rolls_back_delete_then_replays_original_batch(self):
++        retry, release = Event(), Event()
++        calls = []
++
++        class PauseRetry(receiver.Receiver):
++            def do_POST(self):
++                calls.append(1)
++                if len(calls) == 2:
++                    retry.set()
++                    if not release.wait(5):
++                        return
++                super().do_POST()
++
++        with tempfile.TemporaryDirectory() as name:
++            data = Path(name)
++            queue = client.Outbox(data)
++            for _ in range(2):
++                self.assertTrue(queue.put(EVENT_KIND, payload()))
++            original = queue.take()
++            with queue.transaction() as db:
++                db.execute("""CREATE TRIGGER interrupt_ack BEFORE UPDATE OF confirmed ON counters
++                              BEGIN SELECT RAISE(ABORT, 'fixture ACK failure'); END""")
++            with patch.object(receiver, "DATABASE", data / "receiver.sqlite3"), \
++                    ThreadingHTTPServer(("127.0.0.1", 0), PauseRetry) as server:
++                receiver.initialize()
++                worker = Thread(target=server.serve_forever)
++                worker.start()
++                try:
++                    sender = client.Sender(data, server.server_port)
++                    try:
++                        self.assertTrue(retry.wait(5))
++                        self.assertEqual(queue.status()["confirmed"], 0)
++                        self.assertEqual(queue.take(), original)
++                        with closing(receiver.connect()) as db:
++                            self.assertEqual(db.execute("SELECT id, body FROM events ORDER BY rowid").fetchall(), original)
++                        with queue.transaction() as db:
++                            db.execute("DROP TRIGGER interrupt_ack")
++                        release.set()
++                        state = poll(queue.status, lambda s: s["confirmed"] == 2)
++                        self.assertEqual(state["pending"], 0)
++                        with closing(receiver.connect()) as db:
++                            self.assertEqual(db.execute("SELECT id, body FROM events ORDER BY rowid").fetchall(), original)
++                            self.assertEqual(db.execute("SELECT replays FROM stats").fetchone()[0], 2)
++                    finally:
++                        release.set()
++                        self.assertTrue(sender.stop()["stopped"])
++                finally:
++                    server.shutdown()
++                    worker.join()
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)
