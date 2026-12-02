@@ -193,8 +193,16 @@ def main():
         )
     )
     learning_base = "data/learning"
+    diagnostic_sender = None
+    if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") == "1":
+        try:
+            from modules.diagnostic_sync.client import Sender, profile
+            diagnostic_sender = Sender(profile())
+        except Exception:
+            print("[sync] diagnostic queue unavailable")
     observation_trace = RuntimeObservationTrace(
         logger, project_root=Path(__file__).resolve().parent, history_base=learning_base,
+        sync_sink=diagnostic_sender.enqueue if diagnostic_sender is not None else None,
     )
     learning_memory = LearningMemory(learning_base, observation_reporter=observation_trace.observation)
     observation_trace.session_started()
@@ -743,6 +751,8 @@ def main():
         print("\n[STOP] SkynetVS")
     finally:
         observation_trace.loop_exited()
+        if diagnostic_sender is not None:
+            diagnostic_sender.stop()
         try:
             volume_action_owner.close()
         except Exception as e:

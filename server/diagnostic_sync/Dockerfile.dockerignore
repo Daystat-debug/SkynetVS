@@ -1,0 +1,10 @@
+**
+!modules/
+!modules/runtime_observation_trace.py
+!modules/diagnostic_sync/
+!modules/diagnostic_sync/__init__.py
+!modules/diagnostic_sync/schema.py
+!server/
+!server/diagnostic_sync/
+!server/diagnostic_sync/receiver.py
+!server/diagnostic_sync/Dockerfile

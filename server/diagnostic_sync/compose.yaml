@@ -1,0 +1,16 @@
+name: skynetvs-sync-preview
+services:
+  receiver:
+    build:
+      context: ../..
+      dockerfile: server/diagnostic_sync/Dockerfile
+    ports:
+      - "127.0.0.1:${SKYNETVS_SYNC_HOST_PORT:-38741}:8080"
+    volumes:
+      - events:/store
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  events:

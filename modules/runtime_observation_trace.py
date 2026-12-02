@@ -1,6 +1,6 @@
 """Best-effort, text-free attribution of one ordinary main-process route.
 
-The existing private runtime logger is the only sink. An append-returned event
+The private runtime logger receives the original event. An append-returned event
 is a call-boundary observation, not fsync durability, read-back or action proof.
 """
 from __future__ import annotations
@@ -53,8 +53,9 @@ PHRASE_REASONS = frozenset({
 
 
 class RuntimeObservationTrace:
-    def __init__(self, logger: Any, *, project_root: Path, history_base: str) -> None:
+    def __init__(self, logger: Any, *, project_root: Path, history_base: str, sync_sink=None) -> None:
         self._logger = logger
+        self._sync_sink = sync_sink
         self._phrase = ContextVar("runtime_observation_phrase", default=None)
         self._next_phrase = 0
         try:
@@ -72,7 +73,7 @@ class RuntimeObservationTrace:
         try:
             if self._session is None or event not in EVENTS:
                 return
-            self._logger.event(EVENT_KIND, {
+            payload = {
                 "schema": 1,
                 "session_id": self._session,
                 "phrase_sequence": self._phrase.get(),
@@ -80,7 +81,12 @@ class RuntimeObservationTrace:
                 "reason": reason,
                 "control_state": control_state,
                 "history_scope": self._history_scope,
-            })
+            }
+            try:
+                self._logger.event(EVENT_KIND, payload)
+            finally:
+                if self._sync_sink is not None:
+                    self._sync_sink(EVENT_KIND, payload)
         except Exception:
             # Diagnostics must not replace a primary return or exception.
             pass
