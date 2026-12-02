@@ -2,10 +2,11 @@ import ast
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import skynet_control_path as lab
+import eval_real_inquiry as fixture
 
 
 class ControlProof(unittest.TestCase):
@@ -48,6 +49,31 @@ class ControlProof(unittest.TestCase):
         self.assertIn("compound_control",p.gaps)
         with self.assertRaises(lab.Gap):
             self.run_case("def f():\n assert foo()\n x=1",3)
+
+
+class HostBoundary(unittest.TestCase):
+    def test_denied_source_and_altered_locator(self):
+        with fixture.workspace() as (root,src):
+            denied=lab.investigate(root,lab.Subject("../private.py",1))
+            self.assertFalse(denied["claims"])
+            self.assertEqual("outside_profile_or_invalid_subject",denied["reason"])
+            path=fixture.PREFIX+fixture.FILES["C"]
+            ref=lab.host.lab.cli.calls.cited(src,path,48,48)
+            lab.host.checked_item(src,ref)
+            with self.assertRaises(lab.host.Rejected):
+                lab.host.checked_item(src,dict(ref,commit="0"*40))
+
+    def test_stale_snapshot_before_publication(self):
+        with fixture.workspace() as (root,_):
+            verify=lab.host.verify_snapshot
+            def expired(*args):
+                result=verify(*args)
+                git=fixture.old.fixtures.ev.pilot.git
+                git("-C",str(root),"update-ref","--no-deref","HEAD",lab.prior.previous.BASE+"^")
+                return result
+            with patch.object(lab.host,"verify_snapshot",expired):
+                out=lab.investigate(root,lab.Subject(fixture.PREFIX+fixture.FILES["C"],50))
+            self.assertEqual(("failed","stale_snapshot",[]),(out["state"],out["reason"],out["claims"]))
 
 
 if __name__=="__main__":
