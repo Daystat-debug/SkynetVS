@@ -1,0 +1,14 @@
+{
+  "exe_sha256": "2372ae5a294b1760f2be0f7a1aec6b238b43ec7c6319757c81b4250ab5b8b84f",
+  "identical_native_and_qt_sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ]
+}

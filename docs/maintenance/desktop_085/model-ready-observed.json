@@ -1,0 +1,11 @@
+{
+  "statuses": [
+    "off",
+    "loading",
+    "ready"
+  ],
+  "ready_model": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970",
+  "input_active_at_ready": true,
+  "disable_in_this_run": "QA timeout after untargeted click; profile still requested large",
+  "shutdown_seen": true
+}

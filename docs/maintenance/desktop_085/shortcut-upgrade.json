@@ -1,0 +1,29 @@
+﻿{
+    "ok":  true,
+    "rows":  [
+                 {
+                     "revision":  "old",
+                     "target":  "C:\\Apps\\SkynetLab\\SkynetVS.exe",
+                     "location":  "Desktop",
+                     "icon_sha256":  "5D3E36A0646F68681CA6357CA29FD1AD6EE083B71634B05BEC94AB2C97D8C43C"
+                 },
+                 {
+                     "revision":  "old",
+                     "target":  "C:\\Apps\\SkynetLab\\SkynetVS.exe",
+                     "location":  "Programs",
+                     "icon_sha256":  "5D3E36A0646F68681CA6357CA29FD1AD6EE083B71634B05BEC94AB2C97D8C43C"
+                 },
+                 {
+                     "revision":  "new",
+                     "target":  "C:\\Apps\\SkynetLab\\SkynetVS.exe",
+                     "location":  "Desktop",
+                     "icon_sha256":  "2372AE5A294B1760F2BE0F7A1AEC6B238B43EC7C6319757C81B4250AB5B8B84F"
+                 },
+                 {
+                     "revision":  "new",
+                     "target":  "C:\\Apps\\SkynetLab\\SkynetVS.exe",
+                     "location":  "Programs",
+                     "icon_sha256":  "2372AE5A294B1760F2BE0F7A1AEC6B238B43EC7C6319757C81B4250AB5B8B84F"
+                 }
+             ]
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "temp_file": "icon-guest/kit/old.msi",
+    "bytes": 186442208,
+    "sha256": "244DA6F252927902C6C178D75A35E40834DC436096804B431E4F689B721D8F5A"
+  },
+  {
+    "temp_file": "icon-final/kit/old.msi",
+    "bytes": 186442208,
+    "sha256": "244DA6F252927902C6C178D75A35E40834DC436096804B431E4F689B721D8F5A"
+  },
+  {
+    "temp_file": "icon-final/kit/new.msi",
+    "bytes": 258255681,
+    "sha256": "0EF4EA508718CD23DC30A9A8E6F5178298AD514ABFA38418E8EBC51EA014D677"
+  },
+  {
+    "temp_file": "icon-guest/kit/new.msi",
+    "bytes": 258255681,
+    "sha256": "1CEF4690CEBF421D6811D6F9B9DEC5D17186B3842B9D0CADC620F835C62F6F68"
+  }
+]

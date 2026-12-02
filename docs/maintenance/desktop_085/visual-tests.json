@@ -1,0 +1,45 @@
+[
+  {
+    "scale": "1",
+    "home_px": [
+      520,
+      474
+    ],
+    "settings_px": [
+      536,
+      558
+    ],
+    "windows_dpi": 120,
+    "observed_levels": [
+      "\u2212\u221e dBFS"
+    ],
+    "settings": {
+      "voice": "ru-RU-SvetlanaNeural",
+      "speed": 115,
+      "volume": 65
+    },
+    "close_reveal_same_pid": true
+  },
+  {
+    "scale": "1.25",
+    "home_px": [
+      650,
+      593
+    ],
+    "settings_px": [
+      670,
+      698
+    ],
+    "windows_dpi": 120,
+    "observed_levels": [
+      "-90 dBFS",
+      "\u2212\u221e dBFS"
+    ],
+    "settings": {
+      "voice": "ru-RU-SvetlanaNeural",
+      "speed": 115,
+      "volume": 65
+    },
+    "close_reveal_same_pid": true
+  }
+]
