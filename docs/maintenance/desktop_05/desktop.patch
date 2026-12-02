@@ -1,0 +1,783 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index 05fe6b6850709f096e6bd96efd3eceeeb217eaa6..663749b58b370f811d0f73a1c4a89af71f290e85 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -43,7 +43,7 @@ def main():
+             dest.write_bytes(git("show", "HEAD:" + name))
+         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
+             raise ValueError(f"Wrong asset: {name}")
+-    receipt = dict(version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
++    receipt = dict(install_protocol=1, profile_schema=1, version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
+                    tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+     subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 6687754c8624a89c630ec798f94e95ff1640c951..644127425dd30a5449841b5f2c5e99deb7c41ff0 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -10,25 +10,46 @@ import sys
+ import traceback
+ 
+ 
++_diagnostic_folder = None
++
++
+ def run():
++    global _diagnostic_folder
+     parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
+     parser.add_argument("--profile", type=Path)
+     parser.add_argument("--update-lab",action="store_true",help="Тестовый каталог для отдельного профиля")
++    parser.add_argument("--recover-base",action="store_true",help="Восстановить базовую версию с подтверждением")
++    parser.add_argument("--desktop-worker", type=Path, help=argparse.SUPPRESS)
+     parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync", "spoken-sequence",
+                                             "model", "gui"))
+     args = parser.parse_args()
+-    if args.profile is not None:
+-        os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(args.profile)
++    channel = "lab" if args.update_lab else "preview"
++    allowed = (Path(os.environ["LOCALAPPDATA"])/"SkynetVS-InstallTestProfiles"/channel).absolute()
++    selected = args.profile or allowed/"Default"
++    if (not selected.is_absolute() or selected.resolve() != selected or allowed.resolve() != allowed
++            or selected.parent != allowed):
++        raise ValueError(f"Эта тестовая сборка работает с отдельным профилем внутри {allowed}")
+     if args.probe and args.profile is None:
+         parser.error("Для проверки укажите явный --profile")
++    os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(selected.resolve())
+     from modules.core.config import PATHS
+-    if args.update_lab and (args.profile is None or PATHS.profile.resolve() ==
+-                            (Path(os.environ["LOCALAPPDATA"])/"SkynetVS/DesktopPreview").resolve()):
+-        parser.error("Тестовому каналу нужен отдельный явный профиль")
++    _diagnostic_folder = PATHS.data / "logs"
+     from modules.desktop_assets import ASSETS
+     from modules.desktop_session import ProfileInstance
+-    if PATHS.profile is None:
+-        parser.error("При запуске из исходников укажите --profile")
++    from modules.desktop_manager import WorkerLink, run_manager
++    link = None
++    if args.desktop_worker:
++        import psutil
++        from modules.desktop_slots import Slots, plain
++        parent = psutil.Process(os.getppid())
++        loc = args.desktop_worker
++        if (parent.name().lower() != "skynetvs.exe" or not loc.is_dir() or not loc.name.startswith("run-")
++                or plain(loc).resolve().parent != Slots(Path(parent.exe()), selected, channel).root):
++            raise ValueError("Недопустимый сеанс установщика.")
++        link = WorkerLink(loc)
++    elif args.probe in (None, "gui"):
++        run_manager(PATHS.profile, channel, args.probe == "gui", args.recover_base)
++        return
+ 
+     def validate():
+         if getattr(sys, "frozen", False):
+@@ -56,7 +77,7 @@ def run():
+             if args.probe:
+                 os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
+             from modules.desktop_window import run as run_window
+-            run_window(PATHS, instance, validate, args.probe == "gui", args.update_lab)
++            run_window(PATHS, instance, validate, args.probe == "gui", args.update_lab, link)
+     finally:
+         instance.close()
+ 
+@@ -75,8 +96,9 @@ if __name__ == "__main__":
+         detail = traceback.format_exc()
+         print(detail, file=sys.stderr, flush=True)
+         try:
+-            from modules.core.config import PATHS
+-            folder = PATHS.data / "logs"
++            if _diagnostic_folder is None:
++                raise ValueError("Нет проверенного тестового профиля")
++            folder = _diagnostic_folder
+             folder.mkdir(parents=True, exist_ok=True)
+             with (folder/"desktop-errors.log").open("a", encoding="utf8") as f:
+                 f.write(detail)
+diff --git a/modules/desktop_manager.py b/modules/desktop_manager.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..43e90022c271d8a942e1b8aac70928c866835ddf
+--- /dev/null
++++ b/modules/desktop_manager.py
+@@ -0,0 +1,232 @@
++"""Stable base process. Only it can select or commit an installed release."""
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import time
++
++import psutil
++
++from modules.desktop_session import ProfileInstance
++from modules.desktop_slots import Slots, read_json, write_json
++from modules.desktop_updates import Client, Refused
++
++
++class WorkerLink:
++    def __init__(self, path):
++        self.path=path
++        self.parent=psutil.Process(os.getppid())
++        self.informed=False
++        self.waiting=False
++
++    def send(self, operation, digest=None):
++        write_json(self.path/"request.json",dict(operation=operation,digest=digest))
++        self.waiting=True
++
++    def receive(self):
++        message=self.path/"reply.json"
++        if not message.exists():
++            return None
++        obj=read_json(message)
++        message.unlink()
++        self.waiting=False
++        return obj["message"]
++
++    def should_stop(self):
++        return not self.parent.is_running() or (self.path/"stop").exists()
++
++    def ready(self):
++        if not self.informed:
++            (self.path/"ready").touch()
++            self.informed=True
++
++
++def record(slots,event,**details):
++    with (slots.root/"manager.jsonl").open("a",encoding="utf8") as f:
++        f.write(json.dumps(dict(event=event,**details),ensure_ascii=True)+"\n")
++
++
++def reveal(profile):
++    live=ProfileInstance(profile)
++    try:
++        if not live.owner:
++            live.request_show()
++            return True
++        return False
++    finally:
++        live.close()
++
++
++def run_manager(profile, channel, qa, recover=False):
++    owner=ProfileInstance(profile,"SkynetVS.Desktop.Manager.")
++    try:
++        if not owner.owner:
++            owner.request_show()
++            reveal(profile)
++            return
++        slots=Slots(Path(sys.executable),profile,channel)
++        try:
++            state=slots.state()
++        except (ValueError, KeyError, TypeError, OSError):
++            slots.commit("base",None)
++            state=slots.state()
++            record(slots,"invalid_pointer_base")
++        current=state["active"]
++        trial=None
++        notice=""
++        if recover and current!="base":
++            import ctypes
++            choice=ctypes.windll.user32.MessageBoxW(None,
++                "Запустить базовую версию с тем же профилем и закрепить её после проверки готовности?",
++                "Восстановление SkynetVS", 0x124)
++            if choice!=6:
++                return
++            current,trial="base","rollback"
++        while True:
++            try:
++                program,version=slots.resolve(current)
++                if trial=="install":
++                    approved=Client(channel,profile,slots.base.parent).check()
++                    if approved.digest!=current or approved.version!=version:
++                        raise Refused("Выпуск отозван перед пробным запуском.")
++            except Exception:
++                record(slots,"slot_rejected",slot=current)
++                if trial:
++                    current,trial=state["active"],None
++                elif current!="base":
++                    current=state["previous"] or "base"
++                    slots.commit(current,None)
++                    state=slots.state()
++                else:
++                    raise
++                notice="Установленная версия не прошла проверку. Восстановлена предыдущая версия."
++                continue
++            # A recently interrupted supervisor may still have a child finishing its shutdown.
++            live=ProfileInstance(profile)
++            occupied=not live.owner
++            live.close()
++            if occupied:
++                deadline=time.monotonic()+12
++                while time.monotonic()<deadline:
++                    time.sleep(.15)
++                    live=ProfileInstance(profile)
++                    vacant=live.owner
++                    live.close()
++                    if vacant:
++                        break
++                else:
++                    reveal(profile)
++                    return
++            with tempfile.TemporaryDirectory(prefix="run-",dir=slots.root,ignore_cleanup_errors=True) as temp:
++                link=Path(temp)
++                args=[program,"--desktop-worker",str(link),"--profile",str(profile)]
++                if channel=="lab":
++                    args.append("--update-lab")
++                if qa:
++                    args.extend(["--probe","gui"])
++                write_json(link/"info.json",dict(rollback=state["previous"] is not None and not trial,notice=notice))
++                notice=""
++                env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1")
++                try:
++                    process=subprocess.Popen(args,cwd=program.parent,env=env)
++                except OSError:
++                    if not trial:
++                        if current=="base":
++                            raise
++                        slots.commit(state["previous"] or "base",None)
++                        state=slots.state()
++                    current=state["active"]
++                    trial=None
++                    notice="Не удалось запустить версию. Восстановлена предыдущая версия."
++                    continue
++                client=Client(channel,profile,program.parent)
++                pending=None
++                ready=False
++                show=False
++                deadline=time.monotonic()+60
++                record(slots,"worker_started",slot=current,pid=process.pid,trial=bool(trial))
++                try:
++                    while process.poll() is None:
++                        if owner.poll():
++                            show=True
++                        if show:
++                            show=not reveal(profile)
++                        if not ready and (link/"ready").exists():
++                            if trial=="install":
++                                try:
++                                    final=client.check()
++                                    if final.digest!=current or final!=approved:
++                                        raise Refused("Выпуск изменился до фиксации.")
++                                except Exception:
++                                    record(slots,"trial_approval_lost",slot=current)
++                                    break
++                            ready=True
++                            if trial:
++                                slots.commit(current,state["active"] if trial=="install" else None)
++                                state=slots.state()
++                                trial=None
++                                write_json(link/"info.json",dict(rollback=state["previous"] is not None,notice=""))
++                                record(slots,"activation_committed",slot=current)
++                        if (trial or current!="base") and not ready and (time.monotonic()>=deadline or (link/"failed").exists()):
++                            (link/"stop").touch()
++                            try:
++                                process.wait(12)
++                            except subprocess.TimeoutExpired:
++                                process.terminate()
++                            break
++                        request=link/"request.json"
++                        if ready and not pending and request.exists():
++                            try:
++                                req=read_json(request)
++                                request.unlink()
++                                action=req["operation"]
++                                if action=="install":
++                                    rel=slots.prepare(client,req["digest"],version)
++                                    # A withdrawn or expired decision cannot authorize handoff.
++                                    if client.check()!=rel:
++                                        raise Refused("Подтверждение выпуска изменилось.")
++                                    target=rel.digest
++                                elif action=="rollback" and state["previous"] is not None:
++                                    target=state["previous"]
++                                    slots.resolve(target)
++                                else:
++                                    raise Refused("Переход недоступен.")
++                                # A user exiting during preparation cancels the handoff.
++                                if process.poll() is None and not (link/"closing").exists():
++                                    pending=(action,target)
++                                    record(slots,"prepared",operation=action,target=target)
++                                    (link/"stop").touch()
++                            except Exception as error:
++                                record(slots,"request_refused",error=type(error).__name__)
++                                write_json(link/"reply.json",dict(message=str(error) if isinstance(error,Refused)
++                                           else "Переход отклонён. Проверьте пакет, место на диске и права записи."))
++                        time.sleep(.1)
++                finally:
++                    client.stop()
++                    if process.poll() is None:
++                        (link/"stop").touch()
++                        try:
++                            process.wait(20)
++                        except subprocess.TimeoutExpired:
++                            process.terminate()
++                            process.wait(10)
++                record(slots,"worker_exited",slot=current,code=process.returncode)
++                if trial:
++                    current=state["active"]
++                    trial=None
++                    notice="Новая версия не достигла готовности. Восстановлена рабочая версия."
++                    record(slots,"trial_reverted",slot=current)
++                elif not ready and current!="base" and not (link/"closing").is_file():
++                    current=state["previous"] or "base"
++                    slots.commit(current,None)
++                    state=slots.state()
++                    notice="Установленная версия не запустилась. Восстановлена рабочая версия."
++                    record(slots,"startup_reverted",slot=current)
++                elif pending and process.returncode==0 and (link/"handoff").is_file() and not (link/"closing").exists():
++                    trial,current=pending
++                else:
++                    return
++    finally:
++        owner.close()
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 6ead9dd3ef62f2b53b05c8bd4571e216ae625806..926706573a34dbf621754d2757f63c9eb136ca1c 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.4.0"
++VERSION = "0.5.0"
+ PORT = 38742
+ KEYS = {
+     "preview": "8cf719e7ca1d7acdc82cda359a6ec9741482b45b62b80855ba35c946599282d6",
+diff --git a/modules/desktop_session.py b/modules/desktop_session.py
+index d54b6976372bde2959d918d699672e812d2f7719..f0f189d4f2924fda38ba3bcd49d2927987b0d754 100644
+--- a/modules/desktop_session.py
++++ b/modules/desktop_session.py
+@@ -11,9 +11,9 @@ from datetime import datetime
+ 
+ class ProfileInstance:
+     """An auto-reset Windows event elects the owner and queues a reveal during startup."""
+-    def __init__(self, path):
++    def __init__(self, path, namespace="SkynetVS.Desktop."):
+         digest = hashlib.sha256(os.path.normcase(str(path.resolve())).encode("utf8")).hexdigest()
+-        self.key = "SkynetVS.Desktop." + digest
++        self.key = namespace + digest
+         self.api = ctypes.WinDLL("kernel32", use_last_error=True)
+         create = self.api.CreateEventW
+         create.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
+diff --git a/modules/desktop_slots.py b/modules/desktop_slots.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..af200bf23652e58961ec5e846eb73df7aa4270bd
+--- /dev/null
++++ b/modules/desktop_slots.py
+@@ -0,0 +1,185 @@
++"""Private, side-by-side installation slots. No archive-defined commands or profile writes."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import shutil
++import stat
++import tempfile
++from uuid import uuid4
++from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
++
++from modules.desktop_updates import LIMIT, META_LIMIT, Refused, numeric_version, verify
++
++
++def plain(path):
++    if path.is_symlink() or path.is_junction() or (path.exists() and
++            path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
++        raise Refused("Недопустимая ссылка в каталоге установки.")
++    return path
++
++
++def bounded(path, limit):
++    with plain(path).open("rb") as f:
++        data = f.read(limit+1)
++    if len(data) > limit:
++        raise Refused("Некорректный размер служебного файла.")
++    return data
++
++
++def write_json(path, obj):
++    tmp = path.with_name("."+uuid4().hex+".tmp")
++    try:
++        with tmp.open("x", encoding="utf8") as f:
++            json.dump(obj,f,ensure_ascii=True)
++            f.flush()
++            os.fsync(f.fileno())
++        os.replace(tmp,path)
++    finally:
++        tmp.unlink(missing_ok=True)
++
++
++def read_json(path):
++    return json.loads(bounded(path,8192))
++
++
++def slot_id(value):
++    if value != "base" and (type(value) is not str or not re.fullmatch("[0-9a-f]{64}",value)):
++        raise Refused("Некорректная запись выбора версии.")
++    return value
++
++
++def members(z):
++    infos=z.infolist()
++    if not 2 <= len(infos) <= 4096 or sum(i.file_size for i in infos)>1024**3:
++        raise Refused("Архив превышает бюджет распаковки.")
++    result={}
++    roots=set()
++    used=set()
++    for i in infos:
++        parts=i.orig_filename.split("/")
++        if len(parts)<2 or len(parts)>24 or len(i.orig_filename)>230:
++            raise Refused("Некорректный путь в пакете.")
++        for part in parts:
++            if (not re.fullmatch("[A-Za-z0-9_+(). -]+",part) or part.endswith((".", " "))
++                    or re.fullmatch(r"(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?",part)):
++                raise Refused("Недопустимое имя файла в пакете.")
++        roots.add(parts[0])
++        rel="/".join(parts[1:])
++        if (len(roots)!=1 or rel.lower() in used or
++                (rel!="SkynetVS.exe" and not rel.startswith("_internal/")) or
++                i.flag_bits & 1 or i.compress_type not in (ZIP_DEFLATED,ZIP_STORED) or
++                i.external_attr >> 28 not in (0,8) or i.external_attr & 0x410 or i.file_size > LIMIT):
++            raise Refused("Неподдерживаемое содержимое архива.")
++        used.add(rel.lower())
++        result[rel]=i
++    if not {"SkynetVS.exe","_internal/desktop-build.json"} <= result.keys():
++        raise Refused("Комплект программы неполон.")
++    return result
++
++
++def inspect_archive(archive, app, release, *, extract):
++    with plain(archive).open("rb") as raw:
++        if os.fstat(raw.fileno()).st_size!=release.size or hashlib.file_digest(raw,"sha256").hexdigest()!=release.digest:
++            raise Refused("SHA-256 или размер ZIP отличается от подписанного.")
++        raw.seek(0)
++        with ZipFile(raw) as z:
++            files=members(z)
++            if any(len(str(app/rel)) >= 259 for rel in files):
++                raise Refused("Слишком длинный путь установки. Нужен более короткий локальный каталог.")
++            info=files["_internal/desktop-build.json"]
++            if info.file_size>65536:
++                raise Refused("Некорректная квитанция сборки.")
++            receipt=json.loads(z.read(info))
++            if (receipt.get("tree")!=release.tree or receipt.get("version")!="Desktop Preview "+release.version or
++                    type(receipt.get("profile_schema")) is not int or receipt["profile_schema"]!=1 or
++                    type(receipt.get("install_protocol")) is not int or receipt["install_protocol"]!=1):
++                raise Refused("Пакет несовместим с форматом установки или профиля.")
++            if not extract:
++                actual=set()
++                for path in plain(app).rglob("*"):
++                    plain(path)
++                    if path.is_file():
++                        actual.add(path.relative_to(app).as_posix())
++                if actual!=files.keys():
++                    raise Refused("Состав установленной версии изменился.")
++            for rel, item in files.items():
++                dest=app/rel
++                with z.open(item) as source:
++                    if extract:
++                        dest.parent.mkdir(parents=True,exist_ok=True)
++                        with dest.open("xb") as target:
++                            shutil.copyfileobj(source,target,256*1024)
++                    else:
++                        with plain(dest).open("rb") as target:
++                            if hashlib.file_digest(source,"sha256").digest()!=hashlib.file_digest(target,"sha256").digest():
++                                raise Refused("Файлы установленной версии изменились.")
++
++
++class Slots:
++    def __init__(self, base, profile, channel):
++        self.base=base.resolve()
++        self.channel=channel
++        self.profile=profile.resolve()
++        identity = "\n".join((os.path.normcase(str(self.base)),channel,os.path.normcase(str(self.profile))))
++        key = hashlib.sha256(identity.encode("utf8")).hexdigest()[:24]
++        self.root=Path(os.environ["LOCALAPPDATA"])/"SkynetVS-Slots05"/key
++        if any(self.root.is_relative_to(p) or p.is_relative_to(self.root) for p in (self.base.parent,self.profile)):
++            raise Refused("Каталог версий пересекается с приложением или профилем.")
++        for parent in (*reversed(self.root.parents),self.root):
++            plain(parent)
++        self.root.mkdir(parents=True,exist_ok=True)
++
++    def state(self):
++        path=self.root/"active.json"
++        if not path.exists():
++            return {"active":"base","previous":None}
++        data=read_json(path)
++        return dict(active=slot_id(data["active"]),previous=slot_id(data["previous"]) if data["previous"] is not None else None)
++
++    def commit(self, active, previous):
++        write_json(self.root/"active.json",dict(active=slot_id(active),previous=slot_id(previous) if previous is not None else None))
++
++    def resolve(self, tag):
++        from modules.desktop_release import VERSION
++        if slot_id(tag)=="base":
++            return self.base, VERSION
++        folder=plain(self.root/tag[:20])
++        rel=verify(bounded(folder/"release.json",META_LIMIT),self.channel,installed=True)
++        if rel.digest!=tag:
++            raise Refused("Неверная идентичность слота.")
++        inspect_archive(folder/"source.zip",folder/"app",rel,extract=False)
++        return folder/"app/SkynetVS.exe",rel.version
++
++    def prepare(self, client, digest, version):
++        raw,release=client.signed_offer()
++        if release.digest!=slot_id(digest) or numeric_version(release.version)<=numeric_version(version):
++            raise Refused("Предложение изменилось или версия не новее установленной.")
++        cache=Path(os.environ["LOCALAPPDATA"])/"SkynetVS-Updates"/self.channel
++        path=cache/f"SkynetVS-{release.version}-{digest[:16]}.zip"
++        if path.resolve()!=path:
++            raise Refused("Недопустимый путь к загруженному пакету.")
++        stage=Path(tempfile.mkdtemp(prefix=".prepare-"+uuid4().hex[:8]+"-",dir=self.root))
++        try:
++            with plain(path).open("rb") as src, (stage/"source.zip").open("xb") as dst:
++                if os.fstat(src.fileno()).st_size!=release.size:
++                    raise Refused("Размер ZIP отличается от подписанного.")
++                left=release.size
++                while left:
++                    block=src.read(min(left,256*1024))
++                    if not block:
++                        raise Refused("Неполный ZIP.")
++                    dst.write(block)
++                    left-=len(block)
++            (stage/"release.json").write_bytes(raw)
++            inspect_archive(stage/"source.zip",stage/"app",release,extract=True)
++            final=self.root/digest[:20]
++            if final.exists():
++                self.resolve(digest)
++            else:
++                stage.rename(final)
++            return release
++        finally:
++            if stage.exists():
++                shutil.rmtree(stage)
+diff --git a/modules/desktop_update_panel.py b/modules/desktop_update_panel.py
+index b19618a99cfed16c9225c75d3432eba3cf36cbcd..a34d3ba70af3fabef48c702ec46b5344b160c371 100644
+--- a/modules/desktop_update_panel.py
++++ b/modules/desktop_update_panel.py
+@@ -3,7 +3,7 @@ from pathlib import Path
+ import sys
+ import threading
+ from PySide6.QtCore import Qt, Signal
+-from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel
++from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel, QMessageBox
+ 
+ from modules.desktop_release import VERSION
+ from modules.desktop_updates import Client, Refused, numeric_version
+@@ -12,9 +12,11 @@ from modules.desktop_updates import Client, Refused, numeric_version
+ class UpdatePanel(QWidget):
+     completed = Signal(object, str)
+ 
+-    def __init__(self, paths, lab):
++    def __init__(self, paths, lab, link):
+         super().__init__()
+         self.client = Client("lab" if lab else "preview", paths.profile, Path(sys.executable).parent)
++        self.link = link
++        self.verified = self.downloading = None
+         self.worker = None
+         self.offered = None
+         layout = QVBoxLayout(self)
+@@ -24,6 +26,14 @@ class UpdatePanel(QWidget):
+         self.download_button = QPushButton("Скачать пакет")
+         buttons.addWidget(self.check_button)
+         buttons.addWidget(self.download_button)
++        self.install_button = QPushButton("Установить обновление")
++        self.rollback_button = QPushButton("Откатить обновление")
++        buttons.addWidget(self.install_button)
++        buttons.addWidget(self.rollback_button)
++        self.install_button.hide()
++        self.rollback_button.hide()
++        self.install_button.clicked.connect(lambda: self.confirm(False))
++        self.rollback_button.clicked.connect(lambda: self.confirm(True))
+         buttons.addStretch()
+         layout.addLayout(buttons)
+         self.message = QLabel("Тестовый канал обновлений" if lab else "")
+@@ -35,11 +45,52 @@ class UpdatePanel(QWidget):
+         self.check_button.clicked.connect(lambda: self.start(False))
+         self.download_button.clicked.connect(lambda: self.start(True))
+         self.completed.connect(self.finish, Qt.QueuedConnection)
++        self.info = None
++
++    def poll_link(self):
++        from modules.desktop_slots import read_json
++        # The supervisor writes this atomically only on startup and successful activation.
++        stamp=(self.link.path/"info.json").stat().st_mtime_ns
++        if self.info != stamp:
++            info=read_json(self.link.path/"info.json")
++            self.rollback_button.setVisible(info["rollback"])
++            if info["notice"]:
++                self.message.setText(info["notice"])
++            self.info=stamp
++        if self.link.waiting:
++            message=self.link.receive()
++            if message:
++                self.message.setText(message)
++                self.check_button.setEnabled(True)
++                self.rollback_button.setEnabled(True)
++
++    def confirm(self, rollback):
++        if not self.link or self.link.waiting or (not rollback and not self.verified):
++            return
++        box=QMessageBox(self)
++        box.setWindowTitle("Откат версии" if rollback else "Установка обновления")
++        box.setText("Вернуться к предыдущей рабочей версии с этим профилем?" if rollback else
++                    f"Установить версию {self.verified.version} и перезапустить SkynetVS с этим профилем?")
++        accept=box.addButton("Откатить" if rollback else "Установить", QMessageBox.AcceptRole)
++        cancel=box.addButton("Отмена", QMessageBox.RejectRole)
++        box.setDefaultButton(cancel)
++        box.exec()
++        if box.clickedButton() != accept:
++            return
++        self.link.send("rollback" if rollback else "install",None if rollback else self.verified.digest)
++        self.message.setText("Проверка предыдущей версии…" if rollback else "Подготовка проверенной версии…")
++        self.install_button.hide()
++        self.download_button.hide()
++        self.check_button.setEnabled(False)
++        self.rollback_button.setEnabled(False)
+ 
+     def start(self, download):
+         if self.client.stopped.is_set() or (self.worker and self.worker.is_alive()):
+             return
++        self.install_button.hide()
++        self.verified = None
+         offered = self.offered
++        self.downloading = offered if download else None
+         self.offered = None
+         self.download_button.hide()
+         self.check_button.setEnabled(False)
+@@ -50,6 +101,7 @@ class UpdatePanel(QWidget):
+             try:
+                 if download:
+                     path = self.client.download(offered)
++                    result = path
+                     text = f"Пакет {offered.version} проверен и сохранён:\n{path}"
+                 else:
+                     release = self.client.check()
+@@ -70,6 +122,10 @@ class UpdatePanel(QWidget):
+         self.worker.start()
+ 
+     def finish(self, release, message):
++        if isinstance(release, Path):
++            self.verified = self.downloading
++            self.install_button.setVisible(self.link is not None)
++            release = None
+         self.offered = release
+         self.message.setText(message)
+         self.download_button.setVisible(release is not None)
+diff --git a/modules/desktop_updates.py b/modules/desktop_updates.py
+index 3c22039620fd63c04b46fc64b2401d0df6bf7d80..b67bae5d0ec129023f8739e9e961b0366649dd8d 100644
+--- a/modules/desktop_updates.py
++++ b/modules/desktop_updates.py
+@@ -46,9 +46,10 @@ class Release:
+     digest: str
+     size: int
+     expires: int
++    tree: str
+ 
+ 
+-def verify(raw, channel):
++def verify(raw, channel, *, installed=False):
+     try:
+         if len(raw) > META_LIMIT:
+             raise ValueError()
+@@ -71,7 +72,8 @@ def verify(raw, channel):
+         raise Refused("Пакет несовместим с этой сборкой Windows x64.")
+     if any(type(obj[k]) is not int for k in ("issued","expires","size")):
+         raise Refused("Некорректные ограничения выпуска.")
+-    if not (obj["issued"] <= time.time() < obj["expires"] <= obj["issued"] + 31*86400):
++    if not (obj["issued"] < obj["expires"] <= obj["issued"] + 31*86400) or (
++            not installed and not obj["issued"] <= time.time() < obj["expires"]):
+         raise Refused("Описание выпуска вне срока действия. Проверьте часы и каталог.")
+     for key, width in (("sha256",64),("tree",40)):
+         if type(obj[key]) is not str or not re.fullmatch("[0-9a-f]{"+str(width)+"}", obj[key]):
+@@ -79,7 +81,7 @@ def verify(raw, channel):
+     if not 0 < obj["size"] <= LIMIT:
+         raise Refused("Недопустимый размер пакета.")
+     numeric_version(obj["version"])
+-    return Release(obj["version"],obj["sha256"],obj["size"],obj["expires"])
++    return Release(obj["version"],obj["sha256"],obj["size"],obj["expires"],obj["tree"])
+ 
+ 
+ def interrupt(sock):
+@@ -135,14 +137,17 @@ class Client:
+         if self.stopped.is_set():
+             raise Refused("Получение обновления остановлено.")
+ 
+-    def check(self):
++    def signed_offer(self):
+         with self.response("release.json", 10) as (reply, length):
+             if not 0 < length <= META_LIMIT:
+                 raise Refused("Некорректный размер описания.")
+             raw = reply.read(length)
+             if len(raw) != length:
+                 raise Refused("Описание выпуска получено не полностью.")
+-        return verify(raw, self.channel)
++        return raw, verify(raw, self.channel)
++
++    def check(self):
++        return self.signed_offer()[1]
+ 
+     def download(self, offered):
+         current = self.check()
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index 43c9a597485b4fa817cfafe264481d0ca2d41093..a0760466624cbc28a656a9948e6e82d1f1693277 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -32,10 +32,11 @@ def app_icon():
+ 
+ 
+ class Window(QWidget):
+-    def __init__(self, paths, instance, validate, qa=False, update_lab=False):
++    def __init__(self, paths, instance, validate, qa=False, update_lab=False, link=None):
+         super().__init__()
+         self.paths, self.instance = paths, instance
+         self.session = Session(paths)
++        self.link = link
+         self.qa = qa
+         self.qa_step = 0
+         self.snapshot = None
+@@ -102,7 +103,7 @@ class Window(QWidget):
+         logs.clicked.connect(self.open_logs)
+         buttons.addWidget(logs)
+         outer.addLayout(buttons)
+-        self.updates = UpdatePanel(paths, update_lab)
++        self.updates = UpdatePanel(paths, update_lab, link)
+         outer.addWidget(self.updates)
+ 
+         self.tray = QSystemTrayIcon(self.windowIcon(), self)
+@@ -165,7 +166,9 @@ class Window(QWidget):
+                                   QSystemTrayIcon.MessageIcon.Information, 3500)
+             marker.touch()
+ 
+-    def exit_app(self):
++    def exit_app(self, *, handoff=False):
++        if self.link:
++            (self.link.path/("handoff" if handoff else "closing")).touch()
+         self.updates.client.stop()
+         self.session.stop()
+         self.pause.setEnabled(False)
+@@ -184,6 +187,16 @@ class Window(QWidget):
+             QApplication.quit()
+             return
+         state = s.state()
++        if self.link and not s.stopping.is_set():
++            if self.link.should_stop():
++                self.exit_app(handoff=True)
++                return
++            if s.problem:
++                if not (self.link.path/"failed").exists():
++                    (self.link.path/"failed").touch()
++            elif state in ("Готов к команде", "Прослушивание приостановлено"):
++                self.link.ready()
++            self.updates.poll_link()
+         self.status.setText(state)
+         self.status.setStyleSheet("color:#993923" if s.problem else "")
+         self.command.setText(s.command or "Пока нет команд")
+@@ -217,10 +230,10 @@ class Window(QWidget):
+             (self.paths.profile/"desktop-qa-ack").write_text(step, encoding="ascii")
+ 
+ 
+-def run(paths, instance, validate, qa, update_lab=False):
++def run(paths, instance, validate, qa, update_lab=False, link=None):
+     app = QApplication([])
+     app.setQuitOnLastWindowClosed(False)
+-    window = Window(paths, instance, validate, qa, update_lab)
++    window = Window(paths, instance, validate, qa, update_lab, link)
+     window.show()
+     app.exec()
+     window.session.stop()
