@@ -1,0 +1,32 @@
+{
+  "piper.zip": {
+    "url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip",
+    "bytes": 22477236,
+    "sha256": "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea"
+  },
+  "v5_6_ru.pt": {
+    "url": "https://models.silero.ai/models/tts/ru/v5_6_ru.pt",
+    "bytes": 147664410,
+    "sha256": "04cc9b1d08ce38bcaa9d02c488d80d3e6806d17f7eaa7c95982f36a3cbf50b2e"
+  },
+  "irina.onnx": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05/ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx",
+    "bytes": 63201294,
+    "sha256": "8ff38212d23da300bbe3705c645e6e5b9475f0bfde01558eb17813e22acaaaaa"
+  },
+  "irina.onnx.json": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05/ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json",
+    "bytes": 4765,
+    "sha256": "c2ec28bb38e2b59e93b959b3e40348c1afebbd272f30fed5d41205d08e98a9d7"
+  },
+  "ruslan.onnx": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05/ru/ru_RU/ruslan/medium/ru_RU-ruslan-medium.onnx",
+    "bytes": 63201294,
+    "sha256": "72a5f88e0b20928064eb45d88e1daa21f8af62d18613580d32cbb4aed48dcf7f"
+  },
+  "ruslan.onnx.json": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05/ru/ru_RU/ruslan/medium/ru_RU-ruslan-medium.onnx.json",
+    "bytes": 4882,
+    "sha256": "706a4fb17bc304abd07809b552deae615e64dcbffbfbd09854ba37ca59e88117"
+  }
+}

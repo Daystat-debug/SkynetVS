@@ -1,0 +1,233 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index 3f6b8e4b0e798874abc3234aee8fff489426e8a5..babf9c3105f20d16acc0ec9c60b4fb074a691bce 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -7,6 +7,7 @@ from pathlib import Path
+ import shutil
+ import subprocess
+ import sys
++from zipfile import ZipFile
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(ROOT))
+@@ -22,6 +23,7 @@ def main():
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--models", type=Path, required=True)
+     parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--voice-files", type=Path, required=True)
+     args = parser.parse_args()
+     output = args.output.resolve()
+     if output.is_relative_to(ROOT) or output.exists():
+@@ -43,6 +45,30 @@ def main():
+             dest.write_bytes(git("show", "HEAD:" + name))
+         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
+             raise ValueError(f"Wrong asset: {name}")
++    voice = assets / "voice"
++    voice.mkdir()
++    for name, expected in {
++        "piper.zip": "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea",
++        "ruslan.onnx": "72a5f88e0b20928064eb45d88e1daa21f8af62d18613580d32cbb4aed48dcf7f",
++        "ruslan.onnx.json": "706a4fb17bc304abd07809b552deae615e64dcbffbfbd09854ba37ca59e88117",
++    }.items():
++        source = args.voice_files / name
++        with source.open("rb") as f:
++            if hashlib.file_digest(f, "sha256").hexdigest() != expected:
++                raise ValueError(f"Unexpected voice asset: {name}")
++            f.seek(0)
++            if name == "piper.zip":
++                with ZipFile(f) as archive:
++                    for member in archive.infolist():
++                        rel = Path(member.filename).relative_to("piper")
++                        if member.is_dir() or not (rel.suffix in {".dll", ".exe"} or rel.parts[0] == "espeak-ng-data"):
++                            continue
++                        dest = voice / rel
++                        dest.parent.mkdir(parents=True, exist_ok=True)
++                        dest.write_bytes(archive.read(member))
++            else:
++                with (voice / name).open("wb") as target:
++                    shutil.copyfileobj(f, target)
+     receipt = dict(channel=CHANNEL, install_protocol=2, profile_schema=1, version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
+                    tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 719b03f49a8a6c568b9e2d53a17a46a44bc56d4f..e9f3d57e88a9df6c5b65aa069823caea8879acdf 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -110,6 +110,9 @@ def run():
+ 
+ if __name__ == "__main__":
+     multiprocessing.freeze_support()
++    if sys.argv[1:] == ["--play-wave"]:
++        from modules.desktop_piper import play_wave
++        sys.exit(play_wave())
+     if sys.argv[1:] == ["--speech-render"]:
+         from modules.desktop_speech import render
+         sys.exit(render())
+diff --git a/modules/desktop_piper.py b/modules/desktop_piper.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..19cce31f362c4659092062cc254909530fc9c87c
+--- /dev/null
++++ b/modules/desktop_piper.py
+@@ -0,0 +1,64 @@
++"""Local-only speech in the Desktop listening candidate."""
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import wave
++import winsound
++
++from modules.desktop_speech import PhaseFailed, SpeechSupervisor
++
++MAX_WAVE = 16 * 1024 * 1024
++
++
++def play_wave():
++    # An owned, disposable player lets the parent interrupt even a blocked driver.
++    data = sys.stdin.buffer.read(MAX_WAVE + 1)
++    if not 44 < len(data) <= MAX_WAVE:
++        return 2
++    winsound.PlaySound(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT)
++    return 0
++
++
++class PiperSupervisor(SpeechSupervisor):
++    def synthesize(self, request, path):
++        self.ensure_running()
++        text = " ".join(request["text"].split()).encode("utf8")
++        if not text or len(text) > 32768:
++            raise PhaseFailed("Недопустимый размер речевого ответа.")
++        folder = Path(sys._MEIPASS) / "voice"
++        args = [folder / "piper.exe", "-q", "-m", folder / "ruslan.onnx",
++                "--espeak_data", folder / "espeak-ng-data", "-f", path]
++        with tempfile.TemporaryFile() as inp:
++            inp.write(text + b"\n")
++            inp.seek(0)
++            proc = subprocess.Popen(args, cwd=folder, stdin=inp, stdout=subprocess.DEVNULL,
++                                    stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
++            self.wait(proc, "piper_synthesis", 12)
++        self.media_budget(path)
++
++    @staticmethod
++    def media_budget(path):
++        size = Path(path).stat().st_size
++        if not 44 < size <= MAX_WAVE:
++            raise PhaseFailed("Локальный голос вернул некорректный звук.")
++        try:
++            with wave.open(str(path), "rb") as wav:
++                if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (22050, 1, 2):
++                    raise PhaseFailed("Неподдерживаемый формат локального голоса.")
++                frames = wav.getnframes()
++                if not 0 < frames <= (size - 44) // 2:
++                    raise PhaseFailed("Неполная речевая операция.")
++                return min(120, max(10, 4 + frames / wav.getframerate()))
++        except (wave.Error, EOFError) as error:
++            raise PhaseFailed("Повреждён заголовок звука.") from error
++
++    def player(self, path):
++        self.ensure_running()
++        try:
++            with open(path, "rb") as inp:
++                return subprocess.Popen([sys.executable, "--play-wave"], stdin=inp,
++                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
++                                        creationflags=subprocess.CREATE_NO_WINDOW)
++        except OSError as error:
++            raise PhaseFailed("Не удалось запустить локальное воспроизведение.") from error
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 15a9219d6a60d1fd7cf64f174b4cbb33dd6cba47..98e72ccc96cbe83c9a0fb070f5dbced92194dc28 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.6.2"
++VERSION = "0.8.1"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/tts_edge.py b/modules/tts_edge.py
+index 853b8868c7406362e6739788bf7b67288235285b..5fa04626cda98e704d2bedc00df4a8fa6e35b0c1 100644
+--- a/modules/tts_edge.py
++++ b/modules/tts_edge.py
+@@ -15,7 +15,7 @@ import edge_tts
+ 
+ from modules.core.operation_telemetry import OperationTelemetry, OperationTelemetrySnapshot
+ from modules.speech_io import SpeechOutputError
+-from modules.desktop_speech import PhaseFailed, SpeechSupervisor
++from modules.desktop_speech import PhaseFailed
+ 
+ 
+ class TTSSynthesisError(SpeechOutputError):
+@@ -156,6 +156,8 @@ class EdgeTTS:
+     ):
+         self.desktop_speech_event: Callable[[str, dict], None] | None = None
+         self._supervisor = None
++        self._provider = "edge"
++        self._suffix = ".mp3"
+         self.voice = (voice or "ru-RU-SvetlanaNeural").strip()
+         self.rate = (rate or "+0%").strip()
+         self.volume = (volume or "+20%").strip()
+@@ -191,7 +193,10 @@ class EdgeTTS:
+     def manage_desktop_speech(self, stopping: threading.Event) -> None:
+         # External mixer COM calls cannot be cancelled or safely undone on forced exit.
+         self._ducker = _AudioDucker(enabled=False)
+-        self._supervisor = SpeechSupervisor(stopping, self._speech_event)
++        from modules.desktop_piper import PiperSupervisor
++        self._supervisor = PiperSupervisor(stopping, self._speech_event)
++        self._provider = "piper"
++        self._suffix = ".wav"
+ 
+     @property
+     def health_ttl_sec(self) -> float:
+@@ -311,6 +316,8 @@ class EdgeTTS:
+         """
+ 
+     def _spawn_mp3_player_windows(self, path: str) -> subprocess.Popen:
++        if self._provider == "piper":
++            return self._supervisor.player(path)
+         ps_script = self._build_player_script(path)
+ 
+         try:
+@@ -336,7 +343,7 @@ class EdgeTTS:
+             budget=self._supervisor.media_budget(path)
+             player=self._spawn_mp3_player_windows(path)
+             try:
+-                self._supervisor.wait(player,"edge_playback",budget)
++                self._supervisor.wait(player,self._provider + "_playback",budget)
+             except PhaseFailed as error:
+                 raise TTSPlaybackError("Воспроизведение ответа не завершено.") from error
+             return
+@@ -693,7 +700,7 @@ class EdgeTTS:
+             try:
+                 with tempfile.NamedTemporaryFile(
+                     delete=False,
+-                    suffix=".mp3",
++                    suffix=self._suffix,
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+@@ -801,14 +808,14 @@ class EdgeTTS:
+             try:
+                 with tempfile.NamedTemporaryFile(
+                     delete=False,
+-                    suffix=".mp3",
++                    suffix=self._suffix,
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+                 try:
+                     self._run_synthesis(text, out_path)
+                 except TTSSynthesisError as error:
+-                    if not is_windows or self.desktop_speech_event is None:
++                    if self._provider != "edge" or not is_windows or self.desktop_speech_event is None:
+                         raise
+                     self._speech_event("speech_synthesis_failed", provider="edge",
+                                        cause=type(error.__cause__ or error).__name__)
+@@ -833,7 +840,7 @@ class EdgeTTS:
+ 
+                 try:
+                     self._play_mp3_blocking_windows(out_path)
+-                    self._speech_event("speech_playback_completed", provider="edge")
++                    self._speech_event("speech_playback_completed", provider=self._provider)
+                 finally:
+                     self._ducker.restore()
+ 

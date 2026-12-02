@@ -1,0 +1,29 @@
+{
+  "tray_exit_s": 0.297,
+  "preopened_menu": true,
+  "reminders": 1,
+  "phases": [
+    {
+      "kind": "speech_phase_started",
+      "phase": "piper_synthesis",
+      "budget_s": 12
+    },
+    {
+      "kind": "speech_phase_finished",
+      "phase": "piper_synthesis",
+      "outcome": "completed",
+      "elapsed_ms": 422
+    },
+    {
+      "kind": "speech_phase_started",
+      "phase": "piper_playback",
+      "budget_s": 10
+    },
+    {
+      "kind": "speech_phase_finished",
+      "phase": "piper_playback",
+      "outcome": "cancelled",
+      "elapsed_ms": 109
+    }
+  ]
+}

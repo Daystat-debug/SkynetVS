@@ -1,0 +1,9 @@
+{
+  "zip_sha256": "4850b7aab196aed2b0fd0f9af6fd4338818d240487c3728bdb1d1baa8b5dc936",
+  "zip_bytes": 276125049,
+  "verified_files": 1181,
+  "normalized_clips": 23,
+  "exe_sha256": "16bf07cd2c74c6e12f260f72f0ec4108bfa04329b4f9bca27af49daf300f8281",
+  "commit": "04554b94edea141636489da018ccd3c33368973c",
+  "tree": "25698bd4fbd6c36e6dceb3c55a51a84b294701f4"
+}
