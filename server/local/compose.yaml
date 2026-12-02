@@ -17,7 +17,8 @@ services:
     <<: *service
     build:
       context: ../..
-      dockerfile: server/diagnostic_sync/Dockerfile
+      dockerfile: server/local/Dockerfile
+      target: diagnostics
     ports:
       - "127.0.0.1:38741:8080"
     volumes:
@@ -32,7 +33,10 @@ services:
 
   updates:
     <<: *service
-    build: ../desktop_updates
+    build:
+      context: ../..
+      dockerfile: server/local/Dockerfile
+      target: updates
     ports:
       - "127.0.0.1:38742:8080"
     volumes:
