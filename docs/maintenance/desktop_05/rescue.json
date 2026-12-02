@@ -1,0 +1,6 @@
+{
+  "invalid_profile_rejected_without_writes": true,
+  "emergency_cancel_kept_selection": true,
+  "emergency_confirm_activated_verified_base": true,
+  "seed": "signed fixture; prepopulated active pointer"
+}

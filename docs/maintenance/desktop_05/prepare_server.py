@@ -16,14 +16,15 @@ def prepare(source, preview_zip, lab_zip, destination):
     old = here.parent / "desktop_04"
     expected = json.loads((old/"server-check.json").read_bytes())
     script = source/"server/desktop_updates/serve.py"
-    if digest(script) != expected["script_sha256"]:
+    canonical = script.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(canonical).hexdigest() != expected["script_sha256"]:
         raise ValueError("Unexpected server script")
     if digest(preview_zip) != expected["preview"]["zip_sha256"]:
         raise ValueError("Unexpected Preview package")
     if digest(lab_zip) != json.loads((here/"fixture-distribution.json").read_bytes())["zip_sha256"]:
         raise ValueError("Unexpected Lab package")
     destination.mkdir(parents=True, exist_ok=False)
-    shutil.copyfile(script, destination/"serve.py")
+    (destination/"serve.py").write_bytes(canonical.replace(b"\n", b"\r\n"))
     shutil.copyfile(old/"serve-local.cmd", destination/"serve-local.cmd")
     for lane, archive, manifest in (("preview", preview_zip, old/"feeds/preview.json"),
                                     ("lab", lab_zip, here/"feeds/lab.json")):
