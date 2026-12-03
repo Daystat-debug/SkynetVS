@@ -1,0 +1,91 @@
+diff --git a/modules/desktop_recording.py b/modules/desktop_recording.py
+index 2fd6113e10e009d65608f7fff6a9214ddd351cc8..b09fa704caa523116f7d314150b9107d48f79345 100644
+--- a/modules/desktop_recording.py
++++ b/modules/desktop_recording.py
+@@ -101,6 +101,8 @@ class RecordingTab(QWidget):
+ 
+ class Recorder(QWidget):
+     requested = Signal(str)
++    START_TIMEOUT_MS = 10000
++    STOP_TIMEOUT_MS = 5000
+ 
+     def __init__(self, window):
+         super().__init__(None, Qt.Tool | Qt.WindowStaysOnTopHint | Qt.CustomizeWindowHint | Qt.WindowTitleHint)
+@@ -128,6 +130,10 @@ class Recorder(QWidget):
+         row.addWidget(self.notice)
+         row.addWidget(self.button)
+         self.requested.connect(self.command, Qt.QueuedConnection)
++        self.deadline = QTimer(self)
++        self.deadline.setSingleShot(True)
++        self.deadline.setTimerType(Qt.PreciseTimer)
++        self.deadline.timeout.connect(self.timed_out)
+         self.clock = QTimer(self)
+         self.clock.setInterval(250)
+         self.clock.timeout.connect(self.tick)
+@@ -175,6 +181,7 @@ class Recorder(QWidget):
+             self.proc.readyReadStandardOutput.connect(self.ready)
+             self.proc.finished.connect(self.finished)
+             self.proc.errorOccurred.connect(self.error)
++            self.timeout_error = ""
+             self.finishing = False
+             self.started = None
+             self.button.setEnabled(True)
+@@ -183,12 +190,15 @@ class Recorder(QWidget):
+             self.show()
+             self.raise_()
+             self.window.stop_record.setEnabled(True)
++            self.deadline.start(self.START_TIMEOUT_MS)
+             self.proc.start()
+         except (OSError, ValueError, TypeError) as exc:
+             self.report(str(exc))
+ 
+     def ready(self):
+-        if self.proc and b"READY" in bytes(self.proc.readAllStandardOutput()):
++        if (self.proc and not self.finishing and self.proc.canReadLine()
++                and bytes(self.proc.readLine()).strip() == b"READY"):
++            self.deadline.stop()
+             self.started = time.monotonic()
+             self.window.tray.setIcon(self.record_icon)
+             self.tick()
+@@ -207,10 +217,23 @@ class Recorder(QWidget):
+             self.finishing = True
+             self.notice.setText("Завершение записи…")
+             self.button.setEnabled(False)
++            self.deadline.start(self.STOP_TIMEOUT_MS)
+             self.proc.closeWriteChannel()
+         elif not self.proc:
+             self.report("Активной записи нет")
+ 
++    def timed_out(self):
++        if not self.proc:
++            return
++        if not self.finishing:
++            self.timeout_error = "Модуль захвата не подтвердил запуск вовремя."
++            self.stop()
++            return
++        if not self.timeout_error:
++            self.timeout_error = "Модуль захвата не завершил запись вовремя."
++        self.timeout_error += " Процесс остановлен принудительно."
++        self.proc.kill()
++
+     def closeEvent(self, event):
+         if self.proc:
+             self.stop()
+@@ -226,14 +249,15 @@ class Recorder(QWidget):
+         proc, self.proc = self.proc, None
+         if not proc:
+             return
+-        detail = bytes(proc.readAllStandardError()).decode("ascii", "replace").strip()
++        self.deadline.stop()
++        detail = self.timeout_error or bytes(proc.readAllStandardError()).decode("ascii", "replace").strip()
+         proc.deleteLater()
+         self.clock.stop()
+         self.hide()
+         self.window.stop_record.setEnabled(False)
+         self.window.tray.setIcon(self.window.windowIcon())
+         self.window.tray.setToolTip("SkynetVS Desktop")
+-        if code or not self.path.is_file():
++        if self.timeout_error or code or not self.path.is_file():
+             retained = f" · Материал: {self.path}" if self.path.is_file() and self.path.stat().st_size else ""
+             self.report("Ошибка записи: "+(detail or "модуль захвата недоступен")+retained)
+             return

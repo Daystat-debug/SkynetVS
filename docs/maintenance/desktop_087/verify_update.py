@@ -29,7 +29,7 @@ def load(name, path):
     return module
 
 
-def run(args):
+def run(args, before_successor=None):
     work = args.run.resolve()
     work.mkdir(parents=True, exist_ok=False)
     os.environ.update(LOCALAPPDATA=str(work), SKYNETVS_DIAGNOSTIC_SYNC="0")
@@ -149,6 +149,16 @@ def run(args):
         write_json(link/"request.json",dict(operation="install",digest=target.digest))
         link = wait_ready(target.digest)
         record("activation",slots.state())
+        if before_successor:
+            app = slots.root / target.digest[:20] / "app"
+            successor = offer(args.successor)
+            encoder.generate(args.target, args.successor, lane / f"{successor.digest}-{target.digest}.delta")
+            get("successor_download", new.Client("lab", profile, app))
+            verify_recording = before_successor(manager, app, profile)
+            write_json(link/"request.json", dict(operation="install", digest=successor.digest))
+            link = wait_ready(successor.digest)
+            assert slots.state()["previous"] == target.digest
+            record("active_recording_handoff", dict(slot=slots.state(), **verify_recording()))
         (link/"stop").touch()
         assert manager.wait(35)==0
     finally:

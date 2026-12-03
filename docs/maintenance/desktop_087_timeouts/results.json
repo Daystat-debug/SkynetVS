@@ -1,0 +1,59 @@
+{
+  "086_to_087": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta",
+        "bytes": 15018235
+      }
+    ],
+    "ui_progress_final": [
+      15018235,
+      15018235
+    ],
+    "verified_sha256": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"
+  },
+  "activation": {
+    "active": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560",
+    "previous": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b"
+  },
+  "successor_download": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d-b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560.delta",
+        "bytes": 15018283
+      }
+    ],
+    "ui_progress_final": [
+      15018283,
+      15018283
+    ],
+    "verified_sha256": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d"
+  },
+  "active_recording_handoff": {
+    "slot": {
+      "active": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d",
+      "previous": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"
+    },
+    "seconds_until_successor_ready": 12.516,
+    "encoder_exited": true,
+    "worker_exited": true,
+    "bytes": 60616,
+    "decoded_seconds": 3.52
+  }
+}
