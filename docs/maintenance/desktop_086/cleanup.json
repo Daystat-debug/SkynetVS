@@ -1,0 +1,7 @@
+{
+  "drive": "D",
+  "observed_free_before_bytes": 124214964224,
+  "observed_free_after_bytes": 148180258816,
+  "removed": "Disposable PyInstaller outputs, extracted manager/worker and model copies in three isolated profiles, redundant archives, QA dependencies, caches, three clean test checkouts",
+  "retained": "Candidate ZIP and pinned small model; both test fixture ZIPs; corresponding source checkouts and logs"
+}

@@ -1,0 +1,12 @@
+{
+  "channel": "lab",
+  "version": "0.8.7",
+  "sha256": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a",
+  "bytes": 200876846,
+  "source_commit": "b8239cecffcbdb327fe51b1149d22ce163465053",
+  "source_tree": "d3bcfa9d9037ae645c46ab8d3140d25b4b8c729d",
+  "exe_sha256": "e80f439cc52aa2360c040e731aab2cd5ea28de0c561ef88b7b1b7a6eb641f2b8",
+  "zip": "measure.zip",
+  "files": 1030,
+  "limit": 268435456
+}

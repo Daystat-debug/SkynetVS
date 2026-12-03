@@ -1,0 +1,12 @@
+{
+  "channel": "lab",
+  "version": "0.8.6",
+  "sha256": "2adc5574941d67bcf58d13e3d9e946f919801e7f93d6aab249c4f6404a946123",
+  "bytes": 200876927,
+  "source_commit": "492a4318c7a5682dbced7b2d21775fe02cbc6f46",
+  "source_tree": "c53692061a2ed8fd2baec22c5b1e1495552c5c5a",
+  "exe_sha256": "6765bec0cc98961f4ead540b2f7bfd7cbcbcaaa6d78156c858ba9d1d6c94c7ee",
+  "zip": "ui.zip",
+  "files": 1030,
+  "limit": 268435456
+}

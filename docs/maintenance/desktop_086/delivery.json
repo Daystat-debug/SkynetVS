@@ -1,0 +1,18 @@
+{
+  "channel": "lab",
+  "version": "0.8.6",
+  "sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+  "bytes": 200875745,
+  "source_commit": "408d2bc728363731107b97556520203a4227ced3",
+  "source_tree": "ea9d1aef6fcdb66d80ea9a78602b9ca10d8fe98b",
+  "exe_sha256": "51a60eb2ea9f83e6ccfe0667eba46d2ad905f475722b572278939fe290bade28",
+  "zip": "SkynetVS-Desktop-Lab-0.8.6.zip",
+  "files": 1030,
+  "limit": 268435456,
+  "small_model": {
+    "name": "model-30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1.zip",
+    "bytes": 46104806,
+    "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb"
+  },
+  "restored_tree": "ea9d1aef6fcdb66d80ea9a78602b9ca10d8fe98b"
+}

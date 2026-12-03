@@ -11,7 +11,7 @@ import socket
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        match = re.fullmatch(r"/v1/(preview|lab)/(release\.json|[0-9a-f]{64}\.zip)", self.path)
+        match = re.fullmatch(r"/v1/(preview|lab)/(release\.json|model-[0-9a-f]{64}\.zip|[0-9a-f]{64}\.zip|[0-9a-f]{64}-[0-9a-f]{64}\.delta)", self.path)
         if not match:
             self.send_error(404)
             return
@@ -20,13 +20,18 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if name == "release.json":
                 path = folder/"release.json"
+            elif channel == "lab" and name.startswith("model-"):
+                path = folder / name
             else:
                 manifest = json.loads((folder/"release.json").read_bytes())
                 release = json.loads(base64.b64decode(manifest["payload"],validate=True))
-                if name != release["sha256"]+".zip":
+                if channel == "lab" and name.endswith(".delta") and name[:64] == release["sha256"]:
+                    path = folder / name
+                elif name == release["sha256"] + ".zip":
+                    path = folder / "package.zip"
+                else:
                     self.send_error(404)
                     return
-                path = folder/"package.zip"
             with path.open("rb") as file:
                 file.seek(0,2)
                 size = file.tell()

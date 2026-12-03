@@ -1,0 +1,650 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index 0f0734cd10534bf582e3b8caf78528a5d37ed575..df0a3997d8c210b296f58fadf1c591be21cf6402 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -36,7 +36,8 @@ def main():
+             raise ValueError(f"{package} requires {expected}")
+     assets = output / "assets"
+     assets.mkdir(parents=True)
+-    for name, digest in ASSETS.items():
++    bundled = {name: digest for name, digest in ASSETS.items() if not name.startswith("models/model_small/")}
++    for name, digest in bundled.items():
+         dest = assets / name
+         dest.parent.mkdir(parents=True, exist_ok=True)
+         if name.startswith("models/"):
+@@ -79,7 +80,7 @@ def main():
+     icon = output/"SkynetVS.ico"
+     subprocess.run([sys.executable,"-B",ROOT/"desktop/make_icon.py",icon],check=True)
+     receipt = dict(channel=CHANNEL, install_protocol=2, profile_schema=1, version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
+-                   tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
++                   tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=bundled)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+     subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
+                     "--icon",str(icon),"--name", "SkynetVS", "--workpath", str(output / "work"),
+diff --git a/desktop/package_small_model.py b/desktop/package_small_model.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c07f7dfb5d54fe7f1f82d8b42248076069374a9c
+--- /dev/null
++++ b/desktop/package_small_model.py
+@@ -0,0 +1,17 @@
++"""Package precisely the pinned small Vosk data, independently of release ZIPs."""
++from pathlib import Path
++import sys
++from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++from modules.desktop_small_vosk import FILES, RESOURCE, verify
++
++if __name__ == "__main__":
++    source, output = (Path(arg).resolve() for arg in sys.argv[1:])
++    verify(source)
++    with ZipFile(output / RESOURCE, "x") as archive:
++        for name in sorted(FILES):
++            entry = ZipInfo(name)
++            archive.writestr(entry, (source / name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
++    print(RESOURCE)
++
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 0391a4845a2b5ce26303008cbbdbc11ba59a6637..59041c607a7f76ef0c857ef126186acf7513a5e6 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -16,6 +16,7 @@ _diagnostic_folder = None
+ def run():
+     global _diagnostic_folder
+     parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
++    parser.add_argument("--import-small-vosk", type=Path, help="Импортировать проверенный пакет малой Vosk")
+     parser.add_argument("--profile", type=Path)
+     parser.add_argument("--update-lab",action="store_true",help="Тестовый каталог для отдельного профиля")
+     parser.add_argument("--recover-base",action="store_true",help="Восстановить базовую версию с подтверждением")
+@@ -28,6 +29,12 @@ def run():
+                                             "model", "gui"))
+     args = parser.parse_args()
+     from modules.desktop_release import CHANNEL as channel
++    if args.import_small_vosk:
++        if len(sys.argv) != 3 or channel != "lab":
++            raise ValueError("Используйте --import-small-vosk отдельно в Lab.")
++        from modules.desktop_small_vosk import ensure
++        ensure([], lambda _: args.import_small_vosk)
++        return
+     if args.import_vosk or args.vosk_manifest:
+         if channel != "lab" or not args.import_vosk or any((args.profile, args.update_lab, args.probe,
+                 args.preflight, args.msi_cleanup, args.recover_base, args.desktop_worker)):
+@@ -75,7 +82,21 @@ def run():
+ 
+     def validate():
+         if getattr(sys, "frozen", False):
++            from modules.desktop_small_vosk import PREFIX, ensure, fetch_model
++            from modules.desktop_updates import Client
++            sources = [PATHS.resources / "models/model_small"]
++            if link:
++                base = Path(parent.exe())
++                sources.append(base.parent / "_internal/models/model_small")
++                slots = Slots(base, selected, channel)
++                active = slots.state()["active"]
++                if active != "base":
++                    sources.append(slots.root / active[:20] / "app/_internal/models/model_small")
++            client = Client(channel, selected, Path(sys.executable).parent)
++            ensure(sources, lambda path: fetch_model(client, path))
+             for name, digest in ASSETS.items():
++                if name.startswith(PREFIX):
++                    continue
+                 path = PATHS.resources / name
+                 if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                     raise ValueError(f"Отсутствует или изменён обязательный ресурс {name}")
+diff --git a/modules/core/config.py b/modules/core/config.py
+index f5e2ac807253cbd5a0c453f204a4cf884f3b5baf..5a4ee0bc8903a03693f149aea8287577d84a5104 100644
+--- a/modules/core/config.py
++++ b/modules/core/config.py
+@@ -15,6 +15,13 @@ class ApplicationPaths:
+     models: Path
+     profile: Path | None
+ 
++    @property
++    def small_model(self):
++        if self.profile and getattr(sys, "frozen", False):
++            from modules.desktop_small_vosk import location
++            return location()
++        return self.models / "model_small"
++
+     @property
+     def data(self):
+         return (self.profile or self.resources) / "data"
+@@ -105,7 +112,7 @@ class Settings:
+     @classmethod
+     def from_env(cls) -> "Settings":
+         return cls(
+-            stt_model_small=str(PATHS.models / "model_small") if PATHS.profile else os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
++            stt_model_small=str(PATHS.small_model) if PATHS.profile else os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
+             stt_model_large="" if PATHS.profile else os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
+             stt_input_device=os.getenv("STT_DEVICE", "").strip(),
+ 
+diff --git a/modules/desktop_delta.py b/modules/desktop_delta.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..115b8b3768004266e3a45940588d89d6a213f516
+--- /dev/null
++++ b/modules/desktop_delta.py
+@@ -0,0 +1,57 @@
++"""Rebuild one bounded ZIP from its installed source archive and a loopback stream."""
++import hashlib
++import os
++import struct
++
++MAGIC = b"SKYZIP1\0"
++RECORD = struct.Struct("<BII")
++BLOCK = 256 * 1024
++MAX_RECORDS = 8194
++
++
++def reconstruct(base, wire, length, out, release, progress, check):
++    received = written = 0
++    digest = hashlib.sha256()
++    base_size = os.fstat(base.fileno()).st_size
++
++    def read(count):
++        nonlocal received
++        check()
++        if count > length - received:
++            raise ValueError("Неполная разностная поставка.")
++        data = wire.read(count)
++        received += len(data)
++        if progress:
++            progress(received, length)
++        if len(data) != count:
++            raise ValueError("Прервана загрузка изменений.")
++        return data
++
++    if read(len(MAGIC)) != MAGIC:
++        raise ValueError("Неизвестный формат изменений.")
++    records = 0
++    while received < length:
++        kind, offset, size = RECORD.unpack(read(RECORD.size))
++        records += 1
++        if records > MAX_RECORDS or not 0 < size <= release.size - written:
++            raise ValueError("Превышен размер пакета или число операций.")
++        if kind == 1 and offset + size <= base_size:
++            base.seek(offset)
++            take = base.read
++        elif kind == 0 and offset == 0:
++            take = read
++        else:
++            raise ValueError("Недопустимый диапазон изменений.")
++        left = size
++        while left:
++            check()
++            chunk = take(min(left, BLOCK))
++            if not chunk:
++                raise ValueError("Исходный архив неполон.")
++            out.write(chunk)
++            digest.update(chunk)
++            left -= len(chunk)
++        written += size
++    if written != release.size or digest.hexdigest() != release.digest:
++        raise ValueError("Собранный пакет отличается от подписанного.")
++
+diff --git a/modules/desktop_preview_check.py b/modules/desktop_preview_check.py
+index dffadb2bc33b592efe94a826ddcc04fbbead54f7..9a2c10e30d6b50e94b7300055de9a83c50d8e236 100644
+--- a/modules/desktop_preview_check.py
++++ b/modules/desktop_preview_check.py
+@@ -61,7 +61,7 @@ def inspect(paths):
+     db = profile() / "outbox.sqlite3"
+     install = Path(sys.executable).resolve().parent
+     return dict(origins=origins(), executable=sys.executable, resources=str(paths.resources),
+-                model=str(paths.models / "model_small"), python_prefix=sys.prefix,
++                model=str(paths.small_model), python_prefix=sys.prefix,
+                 root_write_denied=write_denied(install), resources_write_denied=write_denied(paths.resources),
+                 data=str(paths.data), learning=str(paths.learning), sync=str(profile()), state=control,
+                 reminders=len(json.loads(reminders.read_bytes())["reminders"]) if reminders.exists() else 0,
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 8f94b01b3c9062ebeb76e05f5e7f7bf2b8b78798..6b144af9b84df42aba319d3a655d5104fe35f702 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.8.5"
++VERSION = "0.8.6"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/desktop_small_vosk.py b/modules/desktop_small_vosk.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..20957af6179087dca60772857d9a11f16165a61d
+--- /dev/null
++++ b/modules/desktop_small_vosk.py
+@@ -0,0 +1,93 @@
++"""Pinned, independently deliverable small model. Never place model data in an app slot."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import tempfile
++from zipfile import ZipFile
++
++from modules.desktop_assets import ASSETS
++from modules.desktop_installation import checked
++from modules.desktop_release import CHANNEL
++
++PREFIX = "models/model_small/"
++FILES = {p.removeprefix(PREFIX): digest for p, digest in ASSETS.items() if p.startswith(PREFIX)}
++IDENTITY = hashlib.sha256(json.dumps(FILES, sort_keys=True).encode()).hexdigest()
++RESOURCE = f"model-{IDENTITY}.zip"
++LIMIT = 96 << 20
++
++
++def location():
++    return Path(os.environ["LOCALAPPDATA"]) / "SkynetVS-Models" / CHANNEL / "small" / IDENTITY
++
++
++def verify(folder):
++    if folder.resolve(strict=True) != folder:
++        raise ValueError("Недопустимый путь модели.")
++    for name, digest in FILES.items():
++        path = folder / name
++        if path.resolve(strict=True) != path:
++            raise ValueError("Недопустимая ссылка в модели.")
++        with path.open("rb") as f:
++            if hashlib.file_digest(f, "sha256").hexdigest() != digest:
++                raise ValueError("Малая Vosk не соответствует выпуску.")
++    for entry in folder.rglob("*"):
++        checked(entry)
++        if entry.is_file() and entry.relative_to(folder).as_posix() not in FILES:
++            raise ValueError("Посторонний файл в малой модели.")
++
++
++def ensure(sources, fetch):
++    target = location()
++    if target.resolve() != target:
++        raise ValueError("Недопустимый каталог моделей.")
++    if target.exists():
++        verify(target)
++        return target
++    target.parent.mkdir(exist_ok=True, parents=True)
++    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
++        stage = Path(temp) / "model"
++        stage.mkdir()
++        for source in sources:
++            try:
++                verify(source)
++            except (OSError, ValueError):
++                continue
++            for name in FILES:
++                dest = stage / name
++                dest.parent.mkdir(parents=True, exist_ok=True)
++                shutil.copyfile(source / name, dest)
++            break
++        else:
++            archive = fetch(Path(temp) / "model.zip")
++            with ZipFile(archive) as z:
++                if (sorted(z.namelist()) != sorted(FILES)
++                        or sum(i.file_size for i in z.infolist()) > LIMIT):
++                    raise ValueError("Неподходящий комплект малой Vosk.")
++                for name in FILES:
++                    dest = stage / name
++                    dest.parent.mkdir(parents=True, exist_ok=True)
++                    with z.open(name) as src, dest.open("xb") as out:
++                        shutil.copyfileobj(src, out, 256 * 1024)
++        verify(stage)
++        try:
++            stage.rename(target)
++        except FileExistsError:
++            verify(target)
++    return target
++
++
++def fetch_model(client, path):
++    with client.response(RESOURCE, 30) as (reply, length):
++        if not 0 < length <= LIMIT:
++            raise ValueError("Размер пакета малой Vosk недопустим.")
++        with path.open("xb") as out:
++            while length:
++                data = reply.read(min(length, 256 * 1024))
++                if not data:
++                    raise ValueError("Загрузка модели прервана.")
++                out.write(data)
++                length -= len(data)
++    return path
++
+diff --git a/modules/desktop_update_panel.py b/modules/desktop_update_panel.py
+index 3fa9585defb6c642c857b8e35c684a288f505322..146b3bd7b435da6d085c23de938c1cc7a9404539 100644
+--- a/modules/desktop_update_panel.py
++++ b/modules/desktop_update_panel.py
+@@ -11,7 +11,7 @@ from modules.desktop_updates import Client, Refused, numeric_version
+ 
+ class UpdatePanel(QWidget):
+     completed = Signal(object, str)
+-    progressed = Signal(int)
++    progressed = Signal(int, int)
+ 
+     def __init__(self, paths, lab, link):
+         super().__init__()
+@@ -47,7 +47,7 @@ class UpdatePanel(QWidget):
+         layout.addWidget(self.message)
+         self.progress = QProgressBar()
+         self.progress.hide()
+-        self.progressed.connect(self.progress.setValue,Qt.QueuedConnection)
++        self.progressed.connect(self.show_bytes,Qt.QueuedConnection)
+         layout.addWidget(self.progress)
+         layout.addStretch()
+         self.download_button.hide()
+@@ -56,6 +56,10 @@ class UpdatePanel(QWidget):
+         self.completed.connect(self.finish, Qt.QueuedConnection)
+         self.info = None
+ 
++    def show_bytes(self, done, total):
++        self.progress.setValue(done * 100 // total)
++        self.message.setText(f"Получено {done:,} из {total:,} байт".replace(",", " "))
++
+     def poll_link(self):
+         from modules.desktop_slots import read_json
+         # The supervisor writes this atomically only on startup and successful activation.
+@@ -116,16 +120,23 @@ class UpdatePanel(QWidget):
+             result = None
+             try:
+                 if download:
+-                    def advance(done,total):
+-                        self.progressed.emit(int(done*100/total))
++                    received = 0
++                    last = -1
++                    def advance(done, total):
++                        nonlocal received, last
++                        received = done
++                        percent = done * 100 // total
++                        if percent != last or done == total:
++                            self.progressed.emit(done, total)
++                            last = percent
+                     path = self.client.download(offered,advance)
+                     result = path
+-                    text = f"Пакет {offered.version} проверен и сохранён:\n{path}"
++                    text = f"Пакет {offered.version} проверен · получено {received} байт:\n{path}"
+                 else:
+                     release = self.client.check()
+                     if numeric_version(release.version) > numeric_version(VERSION):
+                         result = release
+-                        text = f"Доступна версия {release.version} · Windows x64 · {release.size/1048576:.1f} МиБ"
++                        text = f"Доступна версия {release.version} · Windows x64 · полный пакет {release.size/1048576:.1f} МиБ"
+                     else:
+                         text = f"Более новой версии нет. Установлена {VERSION}."
+             except Refused as error:
+diff --git a/modules/desktop_updates.py b/modules/desktop_updates.py
+index a16c59002fb822b38053b0b936900ed82ef1046d..43562d014c7886238e55e29303de0daec335b040 100644
+--- a/modules/desktop_updates.py
++++ b/modules/desktop_updates.py
+@@ -16,6 +16,7 @@ import time
+ from nacl.exceptions import BadSignatureError
+ from nacl.signing import VerifyKey
+ 
++from modules.desktop_delta import reconstruct
+ from modules.desktop_release import VERSION, KEYS, PORT, CHANNEL
+ from modules.desktop_installation import packages
+ 
+@@ -28,6 +29,10 @@ class Refused(ValueError):
+     pass
+ 
+ 
++class Unavailable(Refused):
++    pass
++
++
+ def strict_object(pairs):
+     result = dict(pairs)
+     if len(result) != len(pairs):
+@@ -102,6 +107,7 @@ class Client:
+         self.install = install.resolve()
+         self.stopped = threading.Event()
+         self.sock = None
++        self.full_retry = None
+ 
+     def stop(self):
+         self.stopped.set()
+@@ -120,6 +126,8 @@ class Client:
+             timer.start()
+             conn.request("GET", f"/v1/{self.channel}/{resource}", headers={"Connection":"close"})
+             with conn.getresponse() as reply:
++                if reply.status == 404:
++                    raise Unavailable("Ресурс обновления отсутствует.")
+                 if reply.status != 200:
+                     raise Refused(f"Сервер обновлений вернул HTTP {reply.status}.")
+                 if reply.getheader("Transfer-Encoding") or reply.getheader("Content-Encoding"):
+@@ -152,6 +160,66 @@ class Client:
+     def check(self):
+         return self.signed_offer()[1]
+ 
++    def installed_archive(self):
++        from modules.desktop_slots import bounded, plain
++        slot = self.install.parent
++        if (self.install.name != "app" or not re.fullmatch("[0-9a-f]{20}", slot.name)
++                or not re.fullmatch("[0-9a-f]{24}", slot.parent.name)
++                or slot.parent.parent != packages()):
++            return None
++        try:
++            path = plain(slot / "source.zip")
++            if path.resolve(strict=True) != path:
++                return None
++            release = verify(bounded(slot / "release.json", META_LIMIT), self.channel, installed=True)
++            if slot.name != release.digest[:20] or path.stat().st_size != release.size:
++                return None
++            digest = hashlib.sha256()
++            with path.open("rb") as stream:
++                while block := stream.read(1024 * 1024):
++                    self.ensure_running()
++                    digest.update(block)
++            if digest.hexdigest() == release.digest:
++                return path, release.digest
++        except (ValueError, OSError):
++            self.ensure_running()
++        return None
++
++    def transfer(self, current, out, progress):
++        base = self.installed_archive() if self.full_retry != current.digest else None
++        if base:
++            path, digest = base
++            try:
++                with self.response(f"{current.digest}-{digest}.delta", 90) as (reply, length):
++                    if 0 < length < current.size:
++                        with path.open("rb") as stream:
++                            reconstruct(stream, reply, length, out, current, progress, self.ensure_running)
++                        return
++            except Unavailable:
++                pass
++            except (ValueError, OSError) as exc:
++                self.ensure_running()
++                self.full_retry = current.digest
++                raise Refused("Изменения не получены или не прошли проверку. Повторите загрузку для получения полного пакета.") from exc
++
++        with self.response(current.digest + ".zip", 90) as (reply, length):
++            if length != current.size:
++                raise Refused("Размер пакета отличается от подписанного.")
++            digest = hashlib.sha256()
++            left = length
++            while left:
++                self.ensure_running()
++                block = reply.read(min(left, 256 * 1024))
++                if not block:
++                    raise Refused("Пакет получен не полностью.")
++                left -= len(block)
++                digest.update(block)
++                out.write(block)
++                if progress:
++                    progress(length - left, length)
++            if digest.hexdigest() != current.digest:
++                raise Refused("SHA-256 пакета отличается от подписанного.")
++
+     def download(self, offered, progress=None):
+         current = self.check()
+         if offered != current or numeric_version(current.version) <= numeric_version(VERSION):
+@@ -165,32 +233,38 @@ class Client:
+         target = folder/f"SkynetVS-{current.version}-{current.digest[:16]}.zip"
+         tmp = None
+         try:
+-            with self.response(current.digest+".zip", 90) as (reply, length):
+-                if length != current.size:
+-                    raise Refused("Размер пакета отличается от подписанного.")
+-                with tempfile.NamedTemporaryFile(dir=folder,prefix=".download-",suffix=".part",delete=False) as out:
+-                    tmp = Path(out.name)
+-                    digest = hashlib.sha256()
+-                    left = length
+-                    while left:
+-                        self.ensure_running()
+-                        block = reply.read(min(left, 256*1024))
+-                        if not block:
+-                            raise Refused("Пакет получен не полностью.")
+-                        left -= len(block)
+-                        digest.update(block)
+-                        out.write(block)
+-                        if progress:
+-                            progress(length-left,length)
+-                    out.flush()
+-                    os.fsync(out.fileno())
+-            if digest.hexdigest() != current.digest:
+-                raise Refused("SHA-256 пакета отличается от подписанного. Загрузка отклонена.")
++            with tempfile.NamedTemporaryFile(dir=folder, prefix=".download-", suffix=".part", delete=False) as out:
++                tmp = Path(out.name)
++                self.transfer(current, out, progress)
++                out.flush()
++                os.fsync(out.fileno())
+             if time.time() >= current.expires:
+                 raise Refused("Срок действия описания истёк во время загрузки.")
+             self.ensure_running()
+             os.replace(tmp,target)
++            prune_downloads(folder, current)
+             return target
+         finally:
+             if tmp:
+                 tmp.unlink(missing_ok=True)
++
++def prune_downloads(folder, current):
++    """Prune only aged transport cache entries. Slots and model stores are independent."""
++    if folder != packages() / "downloads" or folder.resolve() != folder:
++        return
++    try:
++        for path in folder.iterdir():
++            try:
++                if path.resolve() != path or not path.is_file():
++                    continue
++                age = time.time() - path.stat().st_mtime
++                if re.fullmatch(r"[.]download-[a-z0-9_]{8}[.]part", path.name) and age > 7 * 86400:
++                    path.unlink()
++                    continue
++                match = re.fullmatch(r"SkynetVS-([0-9.]+)-[0-9a-f]{16}[.]zip", path.name)
++                if match and age > 31 * 86400 and numeric_version(match[1]) < numeric_version(current.version):
++                    path.unlink()
++            except (OSError, ValueError):
++                continue
++    except OSError:
++        pass
+diff --git a/server/desktop_updates/make_delta.py b/server/desktop_updates/make_delta.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..49871b2b9c8bafde1e30b0d7f405b01a4f4521b4
+--- /dev/null
++++ b/server/desktop_updates/make_delta.py
+@@ -0,0 +1,76 @@
++"""Produce an optional sidecar from two exact ZIPs, preserving target bytes verbatim."""
++import argparse
++import hashlib
++from pathlib import Path
++import struct
++from zipfile import ZipFile
++
++MAGIC = b"SKYZIP1\0"
++RECORD = struct.Struct("<BII")
++LIMIT = 256 << 20
++
++
++def segments(stream):
++    result = {}
++    with ZipFile(stream) as archive:
++        infos = archive.infolist()
++        if len(infos) > 4096:
++            raise ValueError("Too many files")
++        for info in infos:
++            stream.seek(info.header_offset)
++            header = stream.read(30)
++            if header[:4] != b"PK\x03\x04":
++                raise ValueError("Unsupported ZIP header")
++            name, extra = struct.unpack_from("<HH", header, 26)
++            start = info.header_offset + 30 + name + extra
++            stream.seek(start)
++            remaining = info.compress_size
++            digest = hashlib.sha256()
++            while remaining:
++                chunk = stream.read(min(remaining, 1 << 20))
++                if not chunk:
++                    raise ValueError("Truncated ZIP")
++                digest.update(chunk)
++                remaining -= len(chunk)
++            result[info.filename] = start, info.compress_size, digest.digest()
++    return result
++
++
++def generate(old, new, dest):
++    if max(old.stat().st_size, new.stat().st_size) > LIMIT:
++        raise ValueError("Package exceeds desktop limit")
++    with old.open("rb") as a, new.open("rb") as b:
++        base = segments(a)
++        target = segments(b)
++        cursor = reused = 0
++        with dest.open("xb") as out:
++            out.write(MAGIC)
++            def literal(end):
++                nonlocal cursor
++                if end > cursor:
++                    out.write(RECORD.pack(0, 0, end - cursor))
++                    b.seek(cursor)
++                    while cursor < end:
++                        chunk = b.read(min(end - cursor, 1 << 20))
++                        if not chunk:
++                            raise ValueError("Short target")
++                        out.write(chunk)
++                        cursor += len(chunk)
++            for name, (start, size, digest) in sorted(target.items(), key=lambda item: item[1][0]):
++                source = base.get(name)
++                if size > 2 * RECORD.size and source and source[1:] == (size, digest):
++                    literal(start)
++                    out.write(RECORD.pack(1, source[0], size))
++                    cursor += size
++                    reused += size
++            literal(new.stat().st_size)
++    return reused
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("base", "target", "output"):
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args()
++    print(generate(args.base, args.target, args.output), "compressed bytes reused")
++
+diff --git a/server/desktop_updates/serve.py b/server/desktop_updates/serve.py
+index c372b7de9dd24d5ab86d996bfb49c63851f66ea6..7b8afce73d20d5a36c86a9dc77386dcd70631b23 100644
+--- a/server/desktop_updates/serve.py
++++ b/server/desktop_updates/serve.py
+@@ -11,7 +11,7 @@ import socket
+ 
+ class Handler(BaseHTTPRequestHandler):
+     def do_GET(self):
+-        match = re.fullmatch(r"/v1/(preview|lab)/(release\.json|[0-9a-f]{64}\.zip)", self.path)
++        match = re.fullmatch(r"/v1/(preview|lab)/(release\.json|model-[0-9a-f]{64}\.zip|[0-9a-f]{64}\.zip|[0-9a-f]{64}-[0-9a-f]{64}\.delta)", self.path)
+         if not match:
+             self.send_error(404)
+             return
+@@ -20,13 +20,18 @@ class Handler(BaseHTTPRequestHandler):
+         try:
+             if name == "release.json":
+                 path = folder/"release.json"
++            elif channel == "lab" and name.startswith("model-"):
++                path = folder / name
+             else:
+                 manifest = json.loads((folder/"release.json").read_bytes())
+                 release = json.loads(base64.b64decode(manifest["payload"],validate=True))
+-                if name != release["sha256"]+".zip":
++                if channel == "lab" and name.endswith(".delta") and name[:64] == release["sha256"]:
++                    path = folder / name
++                elif name == release["sha256"] + ".zip":
++                    path = folder / "package.zip"
++                else:
+                     self.send_error(404)
+                     return
+-                path = folder/"package.zip"
+             with path.open("rb") as file:
+                 file.seek(0,2)
+                 size = file.tell()
