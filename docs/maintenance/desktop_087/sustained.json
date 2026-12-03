@@ -1,0 +1,108 @@
+{
+  "sync": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 802,
+        "start_time": "0.000000",
+        "duration": "119.066667"
+      },
+      {
+        "codec_name": "aac",
+        "start_time": "0.000000",
+        "duration": "119.061333"
+      }
+    ],
+    "format": {
+      "duration": "119.066667",
+      "size": "43547967"
+    }
+  },
+  "flashes_s": [
+    2.033333333333333,
+    57.06666666666666,
+    112.03333333333333
+  ],
+  "tone_onsets_s": [
+    2.08,
+    57.08,
+    112.07000000000001
+  ],
+  "audio_minus_video_ms": [
+    46.67,
+    13.33,
+    36.67
+  ],
+  "microphone_only": {
+    "decoded_samples": 152576,
+    "peak_dbfs": -73.41,
+    "rms_dbfs": -87.85
+  },
+  "loopback_only": {
+    "decoded_samples": 152576,
+    "peak_dbfs": -21.44,
+    "rms_dbfs": -33.49
+  },
+  "after_process_kill": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "aac",
+        "start_time": "0.000000",
+        "duration": "7.680000"
+      }
+    ],
+    "format": {
+      "duration": "7.680000",
+      "size": "193144"
+    },
+    "decoded_samples": 368640
+  },
+  "screen-sustained_resource_use": {
+    "cpu_percent_one_core_mean": 40.28,
+    "peak_rss_bytes": 146771968,
+    "disk_bytes": 43547967,
+    "file": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1920,
+          "height": 802,
+          "start_time": "0.000000",
+          "duration": "119.066667"
+        },
+        {
+          "codec_name": "aac",
+          "start_time": "0.000000",
+          "duration": "119.061333"
+        }
+      ],
+      "format": {
+        "duration": "119.066667",
+        "size": "43547967"
+      }
+    }
+  },
+  "audio_resource_use": {
+    "cpu_percent_one_core_mean": 1.51,
+    "peak_rss_bytes": 27779072,
+    "disk_bytes": 3160526,
+    "file": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "aac",
+          "start_time": "0.000000",
+          "duration": "184.917333"
+        }
+      ],
+      "format": {
+        "duration": "184.917333",
+        "size": "3160526"
+      }
+    }
+  }
+}

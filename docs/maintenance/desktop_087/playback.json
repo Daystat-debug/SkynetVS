@@ -1,0 +1,14 @@
+[
+    {
+        "has_video":  true,
+        "played_seconds":  1.5002894,
+        "mode":  "screen-sync-metrics.json",
+        "has_audio":  true
+    },
+    {
+        "has_video":  false,
+        "played_seconds":  1.5034779999999999,
+        "mode":  "audio-metrics.json",
+        "has_audio":  true
+    }
+]

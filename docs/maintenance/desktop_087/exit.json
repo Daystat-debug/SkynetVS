@@ -1,0 +1,8 @@
+{
+  "exit_and_playback_speech": {
+    "loopback_only": true,
+    "recognized_fixture": "скайнет останови запись",
+    "audio_seconds": 4.16,
+    "finalized": true
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "086_to_087": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "0eefb30a5edd5d553abff79255bfe58dbabe445efda192e155d47323f8eeaf8e-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta",
+        "bytes": 15015935
+      }
+    ],
+    "ui_progress_final": [
+      15015935,
+      15015935
+    ],
+    "verified_sha256": "0eefb30a5edd5d553abff79255bfe58dbabe445efda192e155d47323f8eeaf8e"
+  },
+  "activation": {
+    "active": "0eefb30a5edd5d553abff79255bfe58dbabe445efda192e155d47323f8eeaf8e",
+    "previous": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b"
+  }
+}
