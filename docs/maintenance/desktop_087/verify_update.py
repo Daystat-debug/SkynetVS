@@ -29,7 +29,9 @@ def load(name, path):
     return module
 
 
-def run(args, before_successor=None):
+def run(args, before_successor=None, *, prior_version="0.8.6",
+        prior_sha="608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+        download_label="086_to_087", supplied_delta=None):
     work = args.run.resolve()
     work.mkdir(parents=True, exist_ok=False)
     os.environ.update(LOCALAPPDATA=str(work), SKYNETVS_DIAGNOSTIC_SYNC="0")
@@ -41,7 +43,7 @@ def run(args, before_successor=None):
     from modules.desktop_release import KEYS
     from zipfile import ZipFile
     old = load("prior_client", args.prior_src / "modules/desktop_updates.py")
-    old.VERSION = "0.8.6"
+    old.VERSION = prior_version
     old.PORT = new.PORT = 41863
     key = SigningKey((args.stand / "test.secret").read_bytes())
     fixture = key.verify_key.encode().hex()
@@ -133,7 +135,7 @@ def run(args, before_successor=None):
         client = new.Client("lab", profile, host_folder)
         prior = offer(args.prior)
 
-        assert prior.digest == "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b"
+        assert prior.digest == prior_sha and prior.version == prior_version
         place = packages() / "downloads"
         place.mkdir()
         shutil.copyfile(args.prior, place / f"SkynetVS-{prior.version}-{prior.digest[:16]}.zip")
@@ -143,9 +145,13 @@ def run(args, before_successor=None):
         link = wait_ready(prior.digest)
         target = offer(args.target)
         sidecar = lane / f"{target.digest}-{prior.digest}.delta"
-        encoder.generate(args.prior,args.target,sidecar)
+        if supplied_delta is None:
+            encoder.generate(args.prior,args.target,sidecar)
+        else:
+            assert supplied_delta.name == sidecar.name
+            shutil.copyfile(supplied_delta, sidecar)
         prior_client = old.Client("lab",profile,slots.root/prior.digest[:20]/"app")
-        get("086_to_087",prior_client)
+        get(download_label,prior_client)
         write_json(link/"request.json",dict(operation="install",digest=target.digest))
         link = wait_ready(target.digest)
         record("activation",slots.state())

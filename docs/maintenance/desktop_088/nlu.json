@@ -1,0 +1,810 @@
+{
+  "rows": [
+    {
+      "decision_intent": "START_SCREEN_RECORDING",
+      "text": "пожалуйста включи видеозапись рабочего стола",
+      "expected": "START_SCREEN_RECORDING",
+      "intent": "START_SCREEN_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.7268,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_SCREEN_RECORDING",
+      "text": "запиши всё что происходит на экране",
+      "expected": "START_SCREEN_RECORDING",
+      "intent": "START_SCREEN_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4775,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_SCREEN_RECORDING",
+      "text": "начинай захватывать изображение экрана",
+      "expected": "START_SCREEN_RECORDING",
+      "intent": "START_SCREEN_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4992,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_SCREEN_RECORDING",
+      "text": "запусти запись экрана сейчас",
+      "expected": "START_SCREEN_RECORDING",
+      "intent": "START_SCREEN_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.7287,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_SCREEN_RECORDING",
+      "text": "включи пожалуйста видеозахват рабочего стола",
+      "expected": "START_SCREEN_RECORDING",
+      "intent": "START_SCREEN_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.7437,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_SCREEN_RECORDING",
+      "text": "начни записывать весь экран сейчас",
+      "expected": "START_SCREEN_RECORDING",
+      "intent": "START_SCREEN_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6162,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_AUDIO_RECORDING",
+      "text": "можешь начать аудиозапись разговора",
+      "expected": "START_AUDIO_RECORDING",
+      "intent": "START_AUDIO_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5697,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_AUDIO_RECORDING",
+      "text": "запиши только звук нашей беседы",
+      "expected": "START_AUDIO_RECORDING",
+      "intent": "START_AUDIO_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6702,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_AUDIO_RECORDING",
+      "text": "включи пожалуйста запись со звукового выхода",
+      "expected": "START_AUDIO_RECORDING",
+      "intent": "START_AUDIO_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6741,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_AUDIO_RECORDING",
+      "text": "начинай записывать наш разговор",
+      "expected": "START_AUDIO_RECORDING",
+      "intent": "START_AUDIO_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6031,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_AUDIO_RECORDING",
+      "text": "начинай запись звука беседы",
+      "expected": "START_AUDIO_RECORDING",
+      "intent": "START_AUDIO_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.7621,
+      "passed": true
+    },
+    {
+      "decision_intent": "START_AUDIO_RECORDING",
+      "text": "пожалуйста запусти аудиозапись нашего разговора",
+      "expected": "START_AUDIO_RECORDING",
+      "intent": "START_AUDIO_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6994,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "пожалуйста закончи текущую запись",
+      "expected": "STOP_RECORDING",
+      "intent": "STOP_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5728,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "выключай запись рабочего стола",
+      "expected": "STOP_RECORDING",
+      "intent": "STOP_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4669,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "заверши захват нашего разговора",
+      "expected": "STOP_RECORDING",
+      "intent": "STOP_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.7094,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "останови запись прямо сейчас",
+      "expected": "STOP_RECORDING",
+      "intent": "STOP_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4665,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "пожалуйста останови видеозапись экрана",
+      "expected": "STOP_RECORDING",
+      "intent": "STOP_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4393,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "прекрати уже запись звука",
+      "expected": "STOP_RECORDING",
+      "intent": "STOP_RECORDING",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6227,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "не запусти запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5849,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "не начинай записывать наш разговор",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6125,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "никогда не включай запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4115,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "вчера я включил запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5856,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "как включить запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4684,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "покажи запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3355,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.3541,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.3171,
+      "passed": true
+    },
+    {
+      "decision_intent": "MUSIC_PREV",
+      "text": "открой предыдущую аудиозапись",
+      "expected": "no_start",
+      "intent": "MUSIC_PREV",
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3502,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "удали запись разговора",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3502,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "я забыл запустить запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6002,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "если скажу включи запись звука что произойдёт",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.2998,
+      "passed": true
+    },
+    {
+      "decision_intent": "SCREENSHOT",
+      "text": "сделай скриншот",
+      "expected": "no_start",
+      "intent": "SCREENSHOT",
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.7007,
+      "passed": true
+    },
+    {
+      "decision_intent": "DICTATION_MODE_ON",
+      "text": "запусти диктовку",
+      "expected": "no_start",
+      "intent": "DICTATION_MODE_ON",
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.5996,
+      "passed": true
+    },
+    {
+      "decision_intent": "MUSIC_PAUSE",
+      "text": "останови музыку",
+      "expected": "no_start",
+      "intent": "MUSIC_PAUSE",
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.6094,
+      "passed": true
+    },
+    {
+      "decision_intent": "SET_VOLUME",
+      "text": "поставь громкость на двадцать",
+      "expected": "no_start",
+      "intent": "SET_VOLUME",
+      "fit_absent": true,
+      "model_calls": 0,
+      "confidence": 1.0,
+      "passed": true
+    },
+    {
+      "decision_intent": "CREATE_REMINDER",
+      "text": "напомни завтра включить запись экрана",
+      "expected": "no_start",
+      "intent": "CREATE_REMINDER",
+      "fit_absent": true,
+      "model_calls": 0,
+      "confidence": 1.0,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "аудиозапись уже идёт",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.326,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "кто запустил запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3958,
+      "passed": true
+    },
+    {
+      "decision_intent": "STOP_RECORDING",
+      "text": "перестань записывать экран",
+      "expected": "no_start",
+      "intent": "STOP_RECORDING",
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.7065,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "экран погас",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3643,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "давай поговорим",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3292,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "добавь запись в календарь",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4495,
+      "passed": true
+    },
+    {
+      "decision_intent": "UNMUTE",
+      "text": "включи звук",
+      "expected": "no_start",
+      "intent": "UNMUTE",
+      "fit_absent": false,
+      "model_calls": 0,
+      "confidence": 1.0,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "что будет если включить микрофон",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3258,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "мне сказали запусти запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6466,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "это была команда начни запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3954,
+      "passed": true
+    },
+    {
+      "decision_intent": "OPEN_APP",
+      "text": "запусти калькулятор",
+      "expected": "no_start",
+      "intent": "OPEN_APP",
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.4434,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "покажи мне запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3678,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "удалить запись рабочего стола",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5233,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "кажется началась запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.2877,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "слышно ли звук в записи",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.2806,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "хочу посмотреть запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5249,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "выведи запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3975,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "эта запись экрана длинная",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3608,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "повтори последнюю команду",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.2929,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "она попросила включить запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3673,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "он собирается запустить запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4385,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "можно ли включить запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4363,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "можно включать запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3934,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "он включает запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4172,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "оператор начинает запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5478,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "они запустили видеозапись рабочего стола",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.71,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "фраза запусти запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.6841,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "включи видео с записью экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.7839,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "слышала команду запусти запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.2486,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "плеер проигрывает видеозапись рабочего стола",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5946,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "говорят включи запись звука",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5244,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "перемотай запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3416,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "запись экрана началась",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3019,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "запись звука началась",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3247,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "воспроизведи запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.5831,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "запусти файл записи экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4083,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "мне нужна запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3621,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "удалось запустить запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.4129,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "что за запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3644,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "найди видеозапись рабочего стола",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": false,
+      "model_calls": 1,
+      "confidence": 0.4136,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "проверь запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.2906,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "покажи последнюю запись экрана",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.3954,
+      "passed": true
+    },
+    {
+      "decision_intent": null,
+      "text": "выведи запись рабочего стола",
+      "expected": "no_start",
+      "intent": null,
+      "fit_absent": true,
+      "model_calls": 1,
+      "confidence": 0.5085,
+      "passed": true
+    }
+  ],
+  "without_model": "all positive cases refused",
+  "alias_without_model": "refused",
+  "direct_without_model_marker": "refused",
+  "routed_positive": 18,
+  "accepted_087_phrases": {
+    "запусти запись экрана": "START_SCREEN_RECORDING",
+    "запусти записей экрана": "START_SCREEN_RECORDING",
+    "запусти запись в экрана": "START_SCREEN_RECORDING",
+    "запусти запись звука": "START_AUDIO_RECORDING",
+    "останови запись": "STOP_RECORDING"
+  },
+  "comparison": {
+    "published_examples": {
+      "cases": 495,
+      "old_correct": 488,
+      "new_correct": 491,
+      "losses": []
+    },
+    "existing_eval": {
+      "cases": 124,
+      "old_correct": 124,
+      "new_correct": 124,
+      "losses": []
+    }
+  },
+  "failures": []
+}

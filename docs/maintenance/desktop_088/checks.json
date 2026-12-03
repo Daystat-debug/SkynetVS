@@ -1,0 +1,16 @@
+{
+  "nlu": {
+    "total_cases": 132,
+    "hard_fail_count": 0,
+    "warning_count": 0,
+    "coverage_fail_count": 0
+  },
+  "processor": {
+    "total_cases": 9,
+    "fail_count": 0
+  },
+  "runtime": {
+    "total_cases": 9,
+    "fail_count": 0
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "commands": [
+    {
+      "input": "скайнет не начинай записывать наш разговор",
+      "intent": null,
+      "model": false,
+      "reason": "not_accepted",
+      "actual": "не начинай записывать наш разговор",
+      "renders": [
+        {
+          "text": "Не распознал. Попробуй ещё раз.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 0,
+          "seconds": 2.652,
+          "rms": 1800,
+          "voice": "ruslan",
+          "speed": 85,
+          "volume": 40,
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "input": "скайнет запусти запись звука",
+      "intent": "START_AUDIO_RECORDING",
+      "model": true,
+      "reason": "executed",
+      "actual": "запусти запись звука",
+      "renders": [
+        {
+          "text": "Запись звука началась.",
+          "started": true,
+          "process_active": true,
+          "local_bytes": 0,
+          "seconds": 2.139,
+          "rms": 1186,
+          "voice": "ruslan",
+          "speed": 85,
+          "volume": 40,
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "input": "скайнет запиши только звук нашей беседы",
+      "intent": "START_AUDIO_RECORDING",
+      "model": true,
+      "reason": "action_failed",
+      "actual": "запиши только звук нашей беседы",
+      "renders": [
+        {
+          "text": "Уже идёт запись",
+          "started": true,
+          "process_active": true,
+          "local_bytes": 71512,
+          "seconds": 1.756,
+          "rms": 1481,
+          "voice": "ruslan",
+          "speed": 85,
+          "volume": 40,
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "input": "скайнет останови запись",
+      "intent": "STOP_RECORDING",
+      "model": true,
+      "reason": "executed",
+      "actual": "останови запись",
+      "renders": [
+        {
+          "text": "Запись завершена.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 150624,
+          "seconds": 1.841,
+          "rms": 1104,
+          "voice": "irina",
+          "speed": 120,
+          "volume": 72,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет пожалуйста закончи текущую запись",
+      "intent": "STOP_RECORDING",
+      "model": true,
+      "reason": "action_failed",
+      "actual": "пожалуйста закончи текущую запись",
+      "renders": [
+        {
+          "text": "Активной записи нет.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 150624,
+          "seconds": 2.054,
+          "rms": 1084,
+          "voice": "irina",
+          "speed": 120,
+          "volume": 72,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет пожалуйста закончи текущую запись",
+      "intent": "STOP_RECORDING",
+      "model": true,
+      "reason": "action_failed",
+      "actual": "пожалуйста закончи текущую запись",
+      "renders": [
+        {
+          "text": "Активной записи нет.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 150624,
+          "seconds": 2.054,
+          "rms": 542,
+          "voice": "irina",
+          "speed": 120,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет пожалуйста закончи текущую запись",
+      "intent": "STOP_RECORDING",
+      "model": true,
+      "reason": "action_failed",
+      "actual": "пожалуйста закончи текущую запись",
+      "renders": [
+        {
+          "text": "Активной записи нет.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 150624,
+          "seconds": 3.068,
+          "rms": 541,
+          "voice": "irina",
+          "speed": 80,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет начинай записывать наш разговор",
+      "intent": "START_AUDIO_RECORDING",
+      "model": true,
+      "reason": "action_failed",
+      "actual": "начинай записывать наш разговор",
+      "renders": [
+        {
+          "text": "Включите микрофон или системный звук в настройках записи",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 150624,
+          "seconds": 6.551,
+          "rms": 666,
+          "voice": "irina",
+          "speed": 80,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model": true,
+      "reason": "executed",
+      "actual": "начни записывать весь экран сейчас",
+      "renders": [
+        {
+          "text": "Запись экрана началась.",
+          "started": true,
+          "process_active": true,
+          "local_bytes": 83,
+          "seconds": 3.265,
+          "rms": 604,
+          "voice": "irina",
+          "speed": 80,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет останови запись прямо сейчас",
+      "intent": "STOP_RECORDING",
+      "model": true,
+      "reason": "executed",
+      "actual": "останови запись прямо сейчас",
+      "renders": [
+        {
+          "text": "Запись завершена.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 1773935,
+          "seconds": 2.751,
+          "rms": 550,
+          "voice": "irina",
+          "speed": 80,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет начинай записывать наш разговор",
+      "intent": "START_AUDIO_RECORDING",
+      "model": true,
+      "reason": "executed",
+      "actual": "начинай записывать наш разговор",
+      "renders": [
+        {
+          "text": "Запись звука началась.",
+          "started": true,
+          "process_active": true,
+          "local_bytes": 0,
+          "seconds": 3.175,
+          "rms": 546,
+          "voice": "irina",
+          "speed": 80,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    },
+    {
+      "input": "скайнет останови запись прямо сейчас",
+      "intent": "STOP_RECORDING",
+      "model": true,
+      "reason": "action_failed",
+      "actual": "останови запись прямо сейчас",
+      "renders": [
+        {
+          "text": "Модуль захвата не завершил запись вовремя. Процесс остановлен принудительно.",
+          "started": false,
+          "process_active": false,
+          "local_bytes": 60948,
+          "seconds": 9.009,
+          "rms": 703,
+          "voice": "irina",
+          "speed": 80,
+          "volume": 36,
+          "provider": "windows_local"
+        }
+      ]
+    }
+  ],
+  "playbacks": {
+    "piper": 3,
+    "windows_local": 9
+  },
+  "action_failures": 6,
+  "success_reply_on_failure": false,
+  "decoded": [
+    {
+      "container": ".m4a",
+      "bytes": 150624,
+      "audio_seconds": 8.768
+    },
+    {
+      "container": ".mp4",
+      "bytes": 1773935,
+      "video_frames": 92
+    },
+    {
+      "container": ".m4a",
+      "bytes": 60948,
+      "audio_seconds": 3.52
+    }
+  ]
+}
