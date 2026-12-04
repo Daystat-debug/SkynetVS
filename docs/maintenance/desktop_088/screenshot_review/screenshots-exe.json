@@ -1,0 +1,94 @@
+{
+  "exe_sha256": "ec39ef9f3db7b439b27eadd2d8d540a7c5b5b8c88022c20c5be47118a5583cef",
+  "input": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+  "manager_pid": 38812,
+  "commands": [
+    {
+      "command": "пока не делай скриншот экрана",
+      "fixture_sha256": "1a71071926b4cc501ad35fd976f585f1b9d6ae802f2c32bcd0dd6f08e134df17",
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "result": "Команда не распознана",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:42:31",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 1672
+        },
+        {
+          "ts": "2026-12-04T17:42:31",
+          "kind": "edge_voice_rendered",
+          "voice": "ru-RU-SvetlanaNeural",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:42:34",
+          "kind": "speech_phase_finished",
+          "phase": "edge_playback",
+          "outcome": "completed",
+          "elapsed_ms": 3532
+        },
+        {
+          "ts": "2026-12-04T17:42:34",
+          "kind": "speech_playback_completed",
+          "provider": "edge"
+        }
+      ],
+      "screenshots": 0
+    },
+    {
+      "command": "сделай скриншот",
+      "fixture_sha256": "4cf96881d6a11f73c5148c375e64605f760b85dd745a3890d41219e6cee172cd",
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "result": "Команда обработана",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:42:57",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 4265
+        },
+        {
+          "ts": "2026-12-04T17:42:57",
+          "kind": "edge_voice_rendered",
+          "voice": "ru-RU-SvetlanaNeural",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:43:00",
+          "kind": "speech_phase_finished",
+          "phase": "edge_playback",
+          "outcome": "completed",
+          "elapsed_ms": 3360
+        },
+        {
+          "ts": "2026-12-04T17:43:00",
+          "kind": "speech_playback_completed",
+          "provider": "edge"
+        }
+      ],
+      "screenshots": 1,
+      "png_size": [
+        3440,
+        1440
+      ],
+      "test_scene_verified": true
+    }
+  ],
+  "worker_pid": 24280,
+  "manager_exit": 0
+}

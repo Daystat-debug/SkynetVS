@@ -1,0 +1,68 @@
+{
+  "eval_command_processor": {
+    "total_cases": 9,
+    "fail_count": 0
+  },
+  "eval_command_runtime": {
+    "total_cases": 9,
+    "fail_count": 0
+  },
+  "eval_nlu": {
+    "total_cases": 132,
+    "hard_fail_count": 0,
+    "warning_count": 0,
+    "coverage_fail_count": 0
+  },
+  "raw_and_final": [
+    {
+      "intent": "SCREENSHOT",
+      "original": "пока не делай скриншот экрана",
+      "final": "сделай скриншот",
+      "accepted": false,
+      "reason": "screenshot_scope"
+    },
+    {
+      "intent": "SCREENSHOT",
+      "original": "сделай скриншот",
+      "final": "не делай скриншот",
+      "accepted": false,
+      "reason": "screenshot_scope"
+    },
+    {
+      "intent": "MUSIC_PREV",
+      "original": "покажи предыдущий снимок экрана",
+      "final": "предыдущий трек",
+      "accepted": false,
+      "reason": "screenshot_scope"
+    },
+    {
+      "intent": "SCREENSHOT",
+      "original": "",
+      "final": "сделай скриншот не закрывая окно",
+      "accepted": true,
+      "reason": null
+    },
+    {
+      "intent": "MUSIC_PREV",
+      "original": "",
+      "final": "включи предыдущий трек",
+      "accepted": true,
+      "reason": null
+    }
+  ],
+  "restored_tree": "57bf8acf7e713b405237be08cf870a23b14e1873",
+  "old_nlu_comparison": {
+    "published_examples": {
+      "cases": 495,
+      "old_correct": 488,
+      "new_correct": 491,
+      "losses": []
+    },
+    "existing_eval": {
+      "cases": 124,
+      "old_correct": 124,
+      "new_correct": 124,
+      "losses": []
+    }
+  }
+}

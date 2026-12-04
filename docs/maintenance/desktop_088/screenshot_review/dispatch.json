@@ -1,0 +1,708 @@
+{
+  "existing_phrases": 893,
+  "existing_dispatched": 612,
+  "changed_existing_results": 0,
+  "screenshot": [
+    {
+      "text": "сделай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "скрин экрана",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сфоткай экран",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сними экран",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "создай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скрин",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скриншот не закрывая окно",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "не забудь сделать скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скриншот но не записывай видео",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скриншот не меняя громкости",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "не забудь пожалуйста сделать снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "не надо закрывать окно сделай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "мне не нужен таймер сделай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скриншот но не делай запись звука",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скриншот чтобы посмотреть позже",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    }
+  ],
+  "refuse": [
+    {
+      "text": "пока не делай скриншот экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "пожалуйста не снимай экран",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "не надо делать снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "скриншот делать не нужно",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "можно без скриншота",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "не делайте пожалуйста снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "я не хочу скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "не фотографируй экран сейчас",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "давай обойдёмся без снимка экрана",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "не надо пока скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "скриншот сейчас не нужен",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "где мой скриншот экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "как сделать снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "вчера я сделал скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "он сказал сделай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "что такое снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "ты уже сделал скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "если сделать скриншот что произойдёт",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "удали старый скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "покажи предыдущий снимок экрана",
+      "intent": "MUSIC_PREV",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "MUSIC_PREV"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай не скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "отмени создание скриншота",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "я не просил делать скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "не сохраняй снимок экрана",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "не хочу чтобы ты делал скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "скриншот мне пока не нужен спасибо",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "нужно ли делать снимок экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "это просто пример сделай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "что будет если сделать скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "мне дали посмотреть скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "файл снимка экрана уже есть",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "предыдущий снимок экрана",
+      "intent": "MUSIC_PREV",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "MUSIC_PREV"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "сделай скриншот но пока не делай",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    }
+  ],
+  "review": [
+    {
+      "text": "мне прислали вчерашнюю запись созвона",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "ты уже записываешь наш разговор",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "не надо записывать мой экран",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "я только спросил про запись с микрофона",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "запиши это",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "запусти её",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "где искать сохранённую запись конференции",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "не выключай звук во время записи",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "пока не делай скриншот экрана",
+      "intent": "SCREENSHOT",
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    },
+    {
+      "text": "а если остановить запись сейчас",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "у меня в заметках написано запусти запись экрана",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "мне нужен файл а не новая запись",
+      "intent": null,
+      "reason": "not_accepted",
+      "dispatch": [],
+      "mode": [],
+      "before_dispatch": [],
+      "before_reason": "not_accepted"
+    },
+    {
+      "text": "сделай скриншот",
+      "intent": "SCREENSHOT",
+      "reason": "executed",
+      "dispatch": [
+        "SCREENSHOT"
+      ],
+      "mode": [],
+      "before_dispatch": [
+        "SCREENSHOT"
+      ],
+      "before_reason": "executed"
+    }
+  ]
+}
