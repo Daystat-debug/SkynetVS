@@ -1,0 +1,21 @@
+{
+  "channel": "lab",
+  "version": "0.8.8",
+  "sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+  "bytes": 201273916,
+  "source_commit": "35416b3e8c642fcd7cc13ba6b5c1abbdd07885d9",
+  "source_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "exe_sha256": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+  "zip": "SkynetVS-Desktop-Lab-0.8.8.zip",
+  "files": 1031,
+  "limit": 268435456,
+  "checkpoint": "7dd35149eb6e591ad37135bb828740a00bcf239e",
+  "exe_bytes": 14518050,
+  "model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "model_bytes": 6381445,
+  "delta": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923-b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560.delta",
+  "delta_bytes": 17031955,
+  "delta_sha256": "89befba10f0711ebdfa7156bbaeeda3778d8e6b55f2251f6cfcc65bde651d1f0",
+  "base_sha256": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560",
+  "directory": "D:\\SkynetVS-Lab\\desktop-088-final-7dd35149\\delivery"
+}

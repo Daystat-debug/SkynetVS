@@ -1,0 +1,19 @@
+{
+  "previous": {
+    "package": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560",
+    "exe_sha256": "0763a80a3e06030e2ddb3a25283fe1b8a11adb478abffa1a484ba4360c6b4ab7",
+    "slot": "b46c561702b251568d3d",
+    "ready": true
+  },
+  "active": {
+    "package": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+    "exe_sha256": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+    "slot": "2a803a9f2385f116161c",
+    "ready": true
+  },
+  "reconstructed_zip": {
+    "bytes": 201273916,
+    "sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923"
+  },
+  "http_body_bytes": 17033211
+}
