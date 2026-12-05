@@ -1,0 +1,78 @@
+<stdin>:30: trailing whitespace.
+"""Package precisely the pinned small Vosk data, independently of release ZIPs."""
+<stdin>:31: trailing whitespace.
+from pathlib import Path
+<stdin>:32: trailing whitespace.
+import sys
+<stdin>:33: trailing whitespace.
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+<stdin>:34: trailing whitespace.
+
+error: patch failed: desktop/build.py:36
+error: desktop/build.py: patch does not apply
+error: patch failed: desktop_preview.py:16
+error: desktop_preview.py: patch does not apply
+error: patch failed: modules/core/config.py:15
+error: modules/core/config.py: patch does not apply
+error: patch failed: modules/desktop_preview_check.py:61
+error: modules/desktop_preview_check.py: patch does not apply
+error: patch failed: modules/desktop_release.py:1
+error: modules/desktop_release.py: patch does not apply
+error: patch failed: modules/desktop_update_panel.py:11
+error: modules/desktop_update_panel.py: patch does not apply
+error: patch failed: modules/desktop_updates.py:16
+error: modules/desktop_updates.py: patch does not apply
+error: patch failed: server/desktop_updates/serve.py:11
+error: server/desktop_updates/serve.py: patch does not apply
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_086\restore.py", line 25, in <module>
+    restore(Path(sys.argv[1]).resolve())
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_086\restore.py", line 16, in restore
+    subprocess.run(["git","apply","--index","-"], input=(HERE/"candidate.patch").read_bytes(), cwd=dest, check=True)
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['git', 'apply', '--index', '-']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_087\restore.py", line 26, in <module>
+    restore(Path(sys.argv[1]).resolve())
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_087\restore.py", line 12, in restore
+    subprocess.run([sys.executable, "-B", HERE.parent/"desktop_086/restore.py", dest],
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/refs/docs/maintenance/desktop_086/restore.py'), WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/src-eol-lf')]' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_087_timeouts\restore.py", line 26, in <module>
+    restore(Path(sys.argv[1]).resolve())
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_087_timeouts\restore.py", line 12, in restore
+    subprocess.run([sys.executable, "-B", HERE.parent/"desktop_087/restore.py", dest],
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/refs/docs/maintenance/desktop_087/restore.py'), WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/src-eol-lf')]' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_088\restore.py", line 26, in <module>
+    restore(Path(sys.argv[1]).resolve())
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_088\restore.py", line 12, in restore
+    subprocess.run([sys.executable, "-B", HERE.parent/"desktop_087_timeouts/restore.py", dest],
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/refs/docs/maintenance/desktop_087_timeouts/restore.py'), WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/src-eol-lf')]' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_088\screenshot_review\restore.py", line 26, in <module>
+    restore(Path(sys.argv[1]).resolve())
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_088\screenshot_review\restore.py", line 12, in restore
+    subprocess.run([sys.executable, "-B", HERE.parent/"restore.py", dest],
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/refs/docs/maintenance/desktop_088/restore.py'), WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/src-eol-lf')]' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_088\screenshot_consent\restore.py", line 17, in <module>
+    subprocess.run([sys.executable, "-B", HERE.parent / "screenshot_review/restore.py", dest],
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/refs/docs/maintenance/desktop_088/screenshot_review/restore.py'), WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/src-eol-lf')]' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-93b95ee6\refs\docs\maintenance\desktop_088\screenshot_positive\restore.py", line 17, in <module>
+    subprocess.run([sys.executable, "-B", HERE.parent / "screenshot_consent/restore.py", dest],
+  File "C:\Users\User\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/refs/docs/maintenance/desktop_088/screenshot_consent/restore.py'), WindowsPath('D:/SkynetVS-Lab/main-integration-01-93b95ee6/src-eol-lf')]' returned non-zero exit status 1.

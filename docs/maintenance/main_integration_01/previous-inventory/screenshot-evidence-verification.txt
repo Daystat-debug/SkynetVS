@@ -1,0 +1,4 @@
+Five positive dispatches restored. Bare noun and six controls denied.
+Independent reviewer: all 23 denied on both trees; zero dispatch or mode events.
+Identical historical traces: 1027 + 5 native
+Standard checks: 12 passed; registered diagnostic reproduced on both trees.

@@ -1,0 +1,38 @@
+test_action_failures_skips_array (__main__.FeedbackJsonlShapeRegression.test_action_failures_skips_array) ... ok
+test_action_failures_skips_boolean (__main__.FeedbackJsonlShapeRegression.test_action_failures_skips_boolean) ... ok
+test_action_failures_skips_nested_array (__main__.FeedbackJsonlShapeRegression.test_action_failures_skips_nested_array) ... ok
+test_action_failures_skips_null (__main__.FeedbackJsonlShapeRegression.test_action_failures_skips_null) ... ok
+test_action_failures_skips_number (__main__.FeedbackJsonlShapeRegression.test_action_failures_skips_number) ... ok
+test_action_failures_skips_string (__main__.FeedbackJsonlShapeRegression.test_action_failures_skips_string) ... ok
+test_all_logs_missing (__main__.FeedbackJsonlShapeRegression.test_all_logs_missing) ... ok
+test_command_history_skips_array (__main__.FeedbackJsonlShapeRegression.test_command_history_skips_array) ... ok
+test_command_history_skips_boolean (__main__.FeedbackJsonlShapeRegression.test_command_history_skips_boolean) ... ok
+test_command_history_skips_nested_array (__main__.FeedbackJsonlShapeRegression.test_command_history_skips_nested_array) ... ok
+test_command_history_skips_null (__main__.FeedbackJsonlShapeRegression.test_command_history_skips_null) ... ok
+test_command_history_skips_number (__main__.FeedbackJsonlShapeRegression.test_command_history_skips_number) ... ok
+test_command_history_skips_string (__main__.FeedbackJsonlShapeRegression.test_command_history_skips_string) ... ok
+test_empty_lines_ignored (__main__.FeedbackJsonlShapeRegression.test_empty_lines_ignored) ... ok
+test_hard_cases_skips_array (__main__.FeedbackJsonlShapeRegression.test_hard_cases_skips_array) ... ok
+test_hard_cases_skips_boolean (__main__.FeedbackJsonlShapeRegression.test_hard_cases_skips_boolean) ... ok
+test_hard_cases_skips_nested_array (__main__.FeedbackJsonlShapeRegression.test_hard_cases_skips_nested_array) ... ok
+test_hard_cases_skips_null (__main__.FeedbackJsonlShapeRegression.test_hard_cases_skips_null) ... ok
+test_hard_cases_skips_number (__main__.FeedbackJsonlShapeRegression.test_hard_cases_skips_number) ... ok
+test_hard_cases_skips_string (__main__.FeedbackJsonlShapeRegression.test_hard_cases_skips_string) ... ok
+test_invalid_json_retains_valid_rows (__main__.FeedbackJsonlShapeRegression.test_invalid_json_retains_valid_rows) ... ok
+test_json_nonobject_with_malformed_and_object (__main__.FeedbackJsonlShapeRegression.test_json_nonobject_with_malformed_and_object) ... ok
+test_json_object_is_still_accepted (__main__.FeedbackJsonlShapeRegression.test_json_object_is_still_accepted) ... ok
+test_multiple_valid_records_preserved (__main__.FeedbackJsonlShapeRegression.test_multiple_valid_records_preserved) ... ok
+test_resolver_candidates_skips_array (__main__.FeedbackJsonlShapeRegression.test_resolver_candidates_skips_array) ... ok
+test_resolver_candidates_skips_boolean (__main__.FeedbackJsonlShapeRegression.test_resolver_candidates_skips_boolean) ... ok
+test_resolver_candidates_skips_nested_array (__main__.FeedbackJsonlShapeRegression.test_resolver_candidates_skips_nested_array) ... ok
+test_resolver_candidates_skips_null (__main__.FeedbackJsonlShapeRegression.test_resolver_candidates_skips_null) ... ok
+test_resolver_candidates_skips_number (__main__.FeedbackJsonlShapeRegression.test_resolver_candidates_skips_number) ... ok
+test_resolver_candidates_skips_string (__main__.FeedbackJsonlShapeRegression.test_resolver_candidates_skips_string) ... ok
+test_scattered_nonobjects_do_not_create_correction_pair (__main__.FeedbackJsonlShapeRegression.test_scattered_nonobjects_do_not_create_correction_pair) ... ok
+test_unicode_valid_record_preserved (__main__.FeedbackJsonlShapeRegression.test_unicode_valid_record_preserved) ... ok
+test_valid_correction_pair_semantics_unchanged (__main__.FeedbackJsonlShapeRegression.test_valid_correction_pair_semantics_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 0.083s
+
+OK

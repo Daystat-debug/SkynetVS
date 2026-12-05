@@ -1,0 +1,558 @@
+{
+  "python": "3.12.10",
+  "nlu_sha256": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307",
+  "results": [
+    {
+      "side": "M",
+      "name": "eval_command_processor",
+      "code": 0,
+      "elapsed_s": 1.812,
+      "output": "M-eval_command_processor.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_command_processor",
+      "code": 0,
+      "elapsed_s": 1.812,
+      "output": "F-eval_command_processor.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_command_understanding",
+      "code": 0,
+      "elapsed_s": 1.266,
+      "output": "M-eval_command_understanding.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_command_understanding",
+      "code": 0,
+      "elapsed_s": 3.125,
+      "output": "F-eval_command_understanding.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_command_runtime",
+      "code": 0,
+      "elapsed_s": 0.422,
+      "output": "M-eval_command_runtime.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_command_runtime",
+      "code": 0,
+      "elapsed_s": 0.437,
+      "output": "F-eval_command_runtime.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_command_decision",
+      "code": 0,
+      "elapsed_s": 1.297,
+      "output": "M-eval_command_decision.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_command_decision",
+      "code": 0,
+      "elapsed_s": 3.172,
+      "output": "F-eval_command_decision.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_confirmation_runtime",
+      "code": 0,
+      "elapsed_s": 0.328,
+      "output": "M-eval_confirmation_runtime.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_confirmation_runtime",
+      "code": 0,
+      "elapsed_s": 0.297,
+      "output": "F-eval_confirmation_runtime.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_runtime_architecture_audit",
+      "code": 0,
+      "elapsed_s": 2.391,
+      "output": "M-eval_runtime_architecture_audit.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_runtime_architecture_audit",
+      "code": 0,
+      "elapsed_s": 2.328,
+      "output": "F-eval_runtime_architecture_audit.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_package_boundaries",
+      "code": 0,
+      "elapsed_s": 3.64,
+      "output": "M-eval_package_boundaries.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_package_boundaries",
+      "code": 0,
+      "elapsed_s": 4.375,
+      "output": "A-eval_package_boundaries.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_package_boundaries",
+      "code": 0,
+      "elapsed_s": 3.344,
+      "output": "F-eval_package_boundaries.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_reminder_repository",
+      "code": 0,
+      "elapsed_s": 0.36,
+      "output": "M-eval_reminder_repository.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_reminder_repository",
+      "code": 0,
+      "elapsed_s": 0.265,
+      "output": "F-eval_reminder_repository.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_reminder_service",
+      "code": 0,
+      "elapsed_s": 2.141,
+      "output": "M-eval_reminder_service.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_reminder_service",
+      "code": 0,
+      "elapsed_s": 0.282,
+      "output": "F-eval_reminder_service.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_runtime_observation_trace",
+      "code": 0,
+      "elapsed_s": 0.421,
+      "output": "M-eval_runtime_observation_trace.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_runtime_observation_trace",
+      "code": 0,
+      "elapsed_s": 0.641,
+      "output": "F-eval_runtime_observation_trace.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "test_diagnostic_sync",
+      "code": 0,
+      "elapsed_s": 0.313,
+      "output": "M-test_diagnostic_sync.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "test_diagnostic_sync",
+      "code": 0,
+      "elapsed_s": 0.296,
+      "output": "F-test_diagnostic_sync.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "test_cs02_lifecycle",
+      "code": 0,
+      "elapsed_s": 0.906,
+      "output": "M-test_cs02_lifecycle.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "test_cs02_lifecycle",
+      "code": 0,
+      "elapsed_s": 2.735,
+      "output": "F-test_cs02_lifecycle.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "test_diagnostic_transactions",
+      "code": 0,
+      "elapsed_s": 1.609,
+      "output": "M-test_diagnostic_transactions.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "test_diagnostic_transactions",
+      "code": 0,
+      "elapsed_s": 3.188,
+      "output": "A-test_diagnostic_transactions.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "test_diagnostic_transactions",
+      "code": 0,
+      "elapsed_s": 3.187,
+      "output": "F-test_diagnostic_transactions.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_core_symbol_investigation",
+      "code": 1,
+      "elapsed_s": 0.484,
+      "output": "M-eval_core_symbol_investigation.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_core_symbol_investigation",
+      "code": 1,
+      "elapsed_s": 0.453,
+      "output": "F-eval_core_symbol_investigation.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_core_symbol_ui",
+      "code": 0,
+      "elapsed_s": 0.407,
+      "output": "M-eval_core_symbol_ui.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_core_symbol_ui",
+      "code": 0,
+      "elapsed_s": 0.391,
+      "output": "A-eval_core_symbol_ui.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_core_symbol_ui",
+      "code": 0,
+      "elapsed_s": 0.406,
+      "output": "F-eval_core_symbol_ui.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_core_candidate_review",
+      "code": 0,
+      "elapsed_s": 0.844,
+      "output": "M-eval_core_candidate_review.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_core_candidate_review",
+      "code": 0,
+      "elapsed_s": 0.625,
+      "output": "F-eval_core_candidate_review.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_core_candidate_ui",
+      "code": 0,
+      "elapsed_s": 0.89,
+      "output": "M-eval_core_candidate_ui.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_core_candidate_ui",
+      "code": 0,
+      "elapsed_s": 0.89,
+      "output": "A-eval_core_candidate_ui.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_core_candidate_ui",
+      "code": 0,
+      "elapsed_s": 0.829,
+      "output": "F-eval_core_candidate_ui.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_intent_examples",
+      "code": 0,
+      "elapsed_s": 0.5,
+      "output": "M-eval_intent_examples.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_intent_examples",
+      "code": 0,
+      "elapsed_s": 0.438,
+      "output": "F-eval_intent_examples.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_feedback_jsonl_shape",
+      "code": 0,
+      "elapsed_s": 0.343,
+      "output": "M-eval_feedback_jsonl_shape.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_feedback_jsonl_shape",
+      "code": 0,
+      "elapsed_s": 2.141,
+      "output": "F-eval_feedback_jsonl_shape.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_learning_event_identity",
+      "code": 0,
+      "elapsed_s": 1.094,
+      "output": "M-eval_learning_event_identity.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_learning_event_identity",
+      "code": 0,
+      "elapsed_s": 0.375,
+      "output": "F-eval_learning_event_identity.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_error_log",
+      "code": 0,
+      "elapsed_s": 0.359,
+      "output": "M-eval_error_log.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_error_log",
+      "code": 0,
+      "elapsed_s": 2.204,
+      "output": "F-eval_error_log.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_pipeline_effects",
+      "code": 0,
+      "elapsed_s": 0.796,
+      "output": "M-eval_pipeline_effects.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_pipeline_effects",
+      "code": 0,
+      "elapsed_s": 0.75,
+      "output": "F-eval_pipeline_effects.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_pipeline_status",
+      "code": 0,
+      "elapsed_s": 0.579,
+      "output": "M-eval_pipeline_status.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_pipeline_status",
+      "code": 0,
+      "elapsed_s": 0.562,
+      "output": "F-eval_pipeline_status.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_pipeline_summary",
+      "code": 0,
+      "elapsed_s": 0.812,
+      "output": "M-eval_pipeline_summary.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_pipeline_summary",
+      "code": 0,
+      "elapsed_s": 0.797,
+      "output": "F-eval_pipeline_summary.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_nlu",
+      "code": 1,
+      "elapsed_s": 3.563,
+      "output": "M-eval_nlu.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_nlu",
+      "code": 0,
+      "elapsed_s": 2.953,
+      "output": "A-eval_nlu.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_nlu",
+      "code": 1,
+      "elapsed_s": 3.625,
+      "output": "F-eval_nlu.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_nlu_risk_guard",
+      "code": 1,
+      "elapsed_s": 1.734,
+      "output": "M-eval_nlu_risk_guard.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_nlu_risk_guard",
+      "code": 1,
+      "elapsed_s": 1.812,
+      "output": "A-eval_nlu_risk_guard.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_nlu_risk_guard",
+      "code": 1,
+      "elapsed_s": 1.813,
+      "output": "F-eval_nlu_risk_guard.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_timer_action_runtime",
+      "code": 1,
+      "elapsed_s": 1.375,
+      "output": "M-eval_timer_action_runtime.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_timer_action_runtime",
+      "code": 1,
+      "elapsed_s": 1.094,
+      "output": "A-eval_timer_action_runtime.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_timer_action_runtime",
+      "code": 1,
+      "elapsed_s": 1.031,
+      "output": "F-eval_timer_action_runtime.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_volume_action_runtime",
+      "code": 1,
+      "elapsed_s": 1.015,
+      "output": "M-eval_volume_action_runtime.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "eval_volume_action_runtime",
+      "code": 1,
+      "elapsed_s": 1.063,
+      "output": "A-eval_volume_action_runtime.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_volume_action_runtime",
+      "code": 1,
+      "elapsed_s": 1.031,
+      "output": "F-eval_volume_action_runtime.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "probe_ui",
+      "code": 0,
+      "elapsed_s": 0.125,
+      "output": "M-probe_ui.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "probe_ui",
+      "code": 1,
+      "elapsed_s": 0.109,
+      "output": "A-probe_ui.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "probe_ui",
+      "code": 0,
+      "elapsed_s": 0.109,
+      "output": "F-probe_ui.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "probe_bootstrap",
+      "code": 0,
+      "elapsed_s": 1.547,
+      "output": "M-probe_bootstrap.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "probe_bootstrap",
+      "code": 0,
+      "elapsed_s": 1.25,
+      "output": "A-probe_bootstrap.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "probe_bootstrap",
+      "code": 0,
+      "elapsed_s": 1.094,
+      "output": "F-probe_bootstrap.out.txt"
+    },
+    {
+      "side": "M",
+      "name": "probe_nlu",
+      "code": 0,
+      "elapsed_s": 1.641,
+      "output": "M-probe_nlu.out.txt"
+    },
+    {
+      "side": "A",
+      "name": "probe_nlu",
+      "code": 0,
+      "elapsed_s": 1.625,
+      "output": "A-probe_nlu.out.txt"
+    },
+    {
+      "side": "F",
+      "name": "probe_nlu",
+      "code": 0,
+      "elapsed_s": 1.609,
+      "output": "F-probe_nlu.out.txt"
+    }
+  ],
+  "reruns": [
+    {
+      "side": "M",
+      "name": "probe_nlu",
+      "code": 0,
+      "elapsed_s": 1.672,
+      "output": "M-probe_nlu.recheck.txt"
+    },
+    {
+      "side": "M",
+      "name": "eval_core_symbol_investigation",
+      "code": 0,
+      "elapsed_s": 0.531,
+      "output": "M-eval_core_symbol_investigation.recheck.txt"
+    },
+    {
+      "side": "A",
+      "name": "probe_nlu",
+      "code": 0,
+      "elapsed_s": 1.609,
+      "output": "A-probe_nlu.recheck.txt"
+    },
+    {
+      "side": "F",
+      "name": "probe_nlu",
+      "code": 0,
+      "elapsed_s": 1.61,
+      "output": "F-probe_nlu.recheck.txt"
+    },
+    {
+      "side": "F",
+      "name": "eval_core_symbol_investigation",
+      "code": 0,
+      "elapsed_s": 0.484,
+      "output": "F-eval_core_symbol_investigation.recheck.txt"
+    }
+  ],
+  "rerun_reasons": {
+    "eval_core_symbol_investigation": "Expose the installed Git standard location through ProgramFiles in the fixture environment, without giving it any new authorization.",
+    "probe_nlu": "Freeze reminder_datetime_parser.datetime.now for a byte-comparable time-dependent field."
+  }
+}

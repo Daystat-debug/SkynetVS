@@ -1,0 +1,48 @@
+test_ambiguous_names_require_explicit_selection (__main__.CoreSymbolInvestigationTests.test_ambiguous_names_require_explicit_selection) ... ok
+test_assignment_after_call_is_local_binding (__main__.CoreSymbolInvestigationTests.test_assignment_after_call_is_local_binding) ... ok
+test_ast_and_output_budgets_report_partial_results (__main__.CoreSymbolInvestigationTests.test_ast_and_output_budgets_report_partial_results) ... ok
+test_class_global_and_descendant_nonlocal_rebindings_are_unknown (__main__.CoreSymbolInvestigationTests.test_class_global_and_descendant_nonlocal_rebindings_are_unknown) ... ok
+test_closure_and_nonlocal_are_not_global_edges (__main__.CoreSymbolInvestigationTests.test_closure_and_nonlocal_are_not_global_edges) ... ok
+test_conditional_definition_and_import_are_unknown (__main__.CoreSymbolInvestigationTests.test_conditional_definition_and_import_are_unknown) ... ok
+test_decorated_target_is_unknown (__main__.CoreSymbolInvestigationTests.test_decorated_target_is_unknown) ... ok
+test_definition_references_and_exact_source_identity (__main__.CoreSymbolInvestigationTests.test_definition_references_and_exact_source_identity) ... ok
+test_duplicate_definition_line_selection_does_not_resolve_rebinding (__main__.CoreSymbolInvestigationTests.test_duplicate_definition_line_selection_does_not_resolve_rebinding) ... ok
+test_dynamic_self_cls_callbacks_and_factory_results_are_unknown (__main__.CoreSymbolInvestigationTests.test_dynamic_self_cls_callbacks_and_factory_results_are_unknown) ... ok
+test_explicit_absolute_module_import_and_alias (__main__.CoreSymbolInvestigationTests.test_explicit_absolute_module_import_and_alias) ... ok
+test_explicit_relative_and_function_local_import (__main__.CoreSymbolInvestigationTests.test_explicit_relative_and_function_local_import) ... ok
+test_from_package_submodule_requires_observed_unambiguous_parent (__main__.CoreSymbolInvestigationTests.test_from_package_submodule_requires_observed_unambiguous_parent) ... ok
+test_generic_type_parameter_is_not_a_module_function (__main__.CoreSymbolInvestigationTests.test_generic_type_parameter_is_not_a_module_function) ... ok
+test_global_rebinding_elsewhere_invalidates_stable_module_target (__main__.CoreSymbolInvestigationTests.test_global_rebinding_elsewhere_invalidates_stable_module_target) ... ok
+test_imported_object_attribute_rebinding_is_unknown (__main__.CoreSymbolInvestigationTests.test_imported_object_attribute_rebinding_is_unknown) ... ok
+test_invalid_selectors_paths_and_budgets_refuse (__main__.CoreSymbolInvestigationTests.test_invalid_selectors_paths_and_budgets_refuse) ... ok
+test_lambda_comprehension_and_default_contexts_are_not_resolved (__main__.CoreSymbolInvestigationTests.test_lambda_comprehension_and_default_contexts_are_not_resolved) ... ok
+test_method_body_does_not_close_over_class_namespace (__main__.CoreSymbolInvestigationTests.test_method_body_does_not_close_over_class_namespace) ... ok
+test_module_reassignment_and_deletion_are_unknown (__main__.CoreSymbolInvestigationTests.test_module_reassignment_and_deletion_are_unknown) ... ok
+test_nested_functions_have_their_own_call_ownership (__main__.CoreSymbolInvestigationTests.test_nested_functions_have_their_own_call_ownership) ... ok
+test_owned_git_ignores_dirty_source_and_preserves_index_and_head (__main__.CoreSymbolInvestigationTests.test_owned_git_ignores_dirty_source_and_preserves_index_and_head) ... ERROR
+test_parameter_shadows_module_function (__main__.CoreSymbolInvestigationTests.test_parameter_shadows_module_function) ... ok
+test_parse_failure_and_scanner_skips_are_visible (__main__.CoreSymbolInvestigationTests.test_parse_failure_and_scanner_skips_are_visible) ... ok
+test_reexport_and_ambiguous_module_are_not_followed (__main__.CoreSymbolInvestigationTests.test_reexport_and_ambiguous_module_are_not_followed) ... ok
+test_source_is_data_and_report_omits_literals_and_goal (__main__.CoreSymbolInvestigationTests.test_source_is_data_and_report_omits_literals_and_goal) ... ok
+test_star_import_does_not_prove_binding (__main__.CoreSymbolInvestigationTests.test_star_import_does_not_prove_binding) ... ok
+test_wrapper_reads_one_snapshot_and_distinguishes_observed_provenance (__main__.CoreSymbolInvestigationTests.test_wrapper_reads_one_snapshot_and_distinguishes_observed_provenance) ... ok
+test_wrapper_refuses_expected_commit_and_final_head_drift (__main__.CoreSymbolInvestigationTests.test_wrapper_refuses_expected_commit_and_final_head_drift) ... ok
+
+======================================================================
+ERROR: test_owned_git_ignores_dirty_source_and_preserves_index_and_head (__main__.CoreSymbolInvestigationTests.test_owned_git_ignores_dirty_source_and_preserves_index_and_head)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_core_symbol_investigation.py", line 333, in test_owned_git_ignores_dirty_source_and_preserves_index_and_head
+    result = subject.investigate_repository(root, GOAL, "run")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\SkynetVS-Lab\main-integration-01-merge-93b95ee6\baseline\modules\developer_task_ui\app\symbol_investigation.py", line 667, in investigate_repository
+    reader = GitSourceReader(repository, find_git())
+                                         ^^^^^^^^^^
+  File "D:\SkynetVS-Lab\main-integration-01-merge-93b95ee6\baseline\modules\developer_task_ui\app\git_source.py", line 39, in find_git
+    raise GitReadError("Установленный Git не найден в стандартных каталогах. Ничего не скачано. Учебный пример доступен без Git.")
+modules.developer_task_ui.app.git_source.GitReadError: Установленный Git не найден в стандартных каталогах. Ничего не скачано. Учебный пример доступен без Git.
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.154s
+
+FAILED (errors=1)

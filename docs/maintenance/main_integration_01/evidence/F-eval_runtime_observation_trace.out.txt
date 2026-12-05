@@ -1,0 +1,11 @@
+test_closed_trace_payload_rejects_private_and_unknown_values (__main__.RuntimeObservationTraceTests.test_closed_trace_payload_rejects_private_and_unknown_values) ... ok
+test_diagnostic_failures_preserve_main_returns_and_original_errors (__main__.RuntimeObservationTraceTests.test_diagnostic_failures_preserve_main_returns_and_original_errors) ... ok
+test_early_voice_learning_nlu_error_is_reported_without_command (__main__.RuntimeObservationTraceTests.test_early_voice_learning_nlu_error_is_reported_without_command) ... ok
+test_main_wiring_preserves_composition_and_loop_boundaries (__main__.RuntimeObservationTraceTests.test_main_wiring_preserves_composition_and_loop_boundaries) ... ok
+test_refusal_and_unexpected_writer_errors_preserve_identity_and_lock_release (__main__.RuntimeObservationTraceTests.test_refusal_and_unexpected_writer_errors_preserve_identity_and_lock_release) ... ok
+test_session_phrase_command_and_writer_share_correlation_after_real_append (__main__.RuntimeObservationTraceTests.test_session_phrase_command_and_writer_share_correlation_after_real_append) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.072s
+
+OK

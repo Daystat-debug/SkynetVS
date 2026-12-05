@@ -1,0 +1,15 @@
+{
+  "entries": 37,
+  "unmanifested": [
+    "app/feedback_meta_repair.py",
+    "app/pinned_behavior_evidence.py",
+    "app/symbol_behavior_plan.py",
+    "app/task_symbol_feedback.py",
+    "app/task_symbol_shadow.py",
+    "app/task_symbol_shortlist.py"
+  ],
+  "verifiers": [
+    "M092_BUNDLE_ENTRY_SET_CHANGED",
+    "M092_BUNDLE_FILE_SET_MISMATCH"
+  ]
+}

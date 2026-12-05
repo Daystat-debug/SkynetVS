@@ -1,0 +1,31 @@
+=== NLU RISK GUARD REPORT ===
+
+{
+  "total_cases": 124,
+  "risk_count": 8,
+  "raw_risk_count": 17,
+  "blocked_risk_count": 1,
+  "by_recommendation": {
+    "add_training_examples": 1,
+    "keep_rule": 7
+  },
+  "by_severity": {
+    "high": 6,
+    "low": 2
+  },
+  "allowed_recommendations": [
+    "keep_rule"
+  ]
+}
+
+=== BLOCKED RISKS ===
+
+1. [low] model_confidence_near_threshold: стоп -> add_training_examples
+{"severity": "low", "kind": "model_confidence_near_threshold", "group": "base", "text": "стоп", "expected_intent": "STOP_LISTEN", "actual_intent": "STOP_LISTEN", "confidence": 1.0, "rule": "exact_intent_rule", "intent": "STOP_LISTEN", "covered_by_rule": false, "details": {"model_top": {"rank": 1, "intent": "STOP_LISTEN", "confidence": 0.3744, "source": "model", "slots": {}, "accepted_by_threshold": true}, "accept_conf": 0.35, "margin": 0.03, "delta": 0.0244}, "recommendation": "add_training_examples", "related_raw_risk_count": 1, "related_risk_kinds": ["model_confidence_near_threshold"], "related_recommendations": ["add_training_examples"], "covered_by_rule_any": false}
+
+=== SUMMARY ===
+{
+  "risk_count": 8,
+  "blocked_risk_count": 1,
+  "ok": false
+}

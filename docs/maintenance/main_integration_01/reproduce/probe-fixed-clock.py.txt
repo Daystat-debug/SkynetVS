@@ -1,0 +1,99 @@
+
+import hashlib
+import importlib.abc
+import json
+from pathlib import Path
+import random
+import sys
+import tempfile
+
+root=Path.cwd().resolve()
+inputs=Path(sys.argv[1])
+sys.path.insert(0,str(root))
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+if sys.argv[2]=="ui":
+    from modules.developer_task_ui_launcher import _verify_bundle, DeveloperTaskUiLaunchError
+    from modules.developer_task_ui.launch import verify_bundle
+    path=root/"modules/developer_task_ui"
+    manifest=json.loads((path/"BUNDLE_MANIFEST.json").read_bytes())["files"]
+    tracked_here={p.relative_to(path).as_posix() for p in path.rglob("*") if p.is_file()}
+    extra=sorted(tracked_here-set(manifest)-{"BUNDLE_MANIFEST.json"})
+    outcomes=[]
+    for verify in (_verify_bundle,verify_bundle):
+        try:
+            verify(path)
+        except (ValueError,DeveloperTaskUiLaunchError) as error:
+            outcomes.append(str(error))
+        else:
+            outcomes.append("PASS")
+    print(json.dumps({"entries":len(manifest),"unmanifested":extra,"verifiers":outcomes},indent=2))
+    raise SystemExit(int(outcomes!=["PASS","PASS"]))
+
+if sys.argv[2]=="bootstrap":
+    attempted=[]
+    class DenyResearch(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname, path=None, target=None):
+            if fullname=="tools" or fullname.startswith(("tools.","app.","modules.developer_task_ui.app")):
+                attempted.append(fullname)
+                raise ModuleNotFoundError(fullname)
+            return None
+    sys.meta_path.insert(0,DenyResearch())
+    import main
+    from modules.nlu import predict
+    from modules.learning.voice_learning_phrase_lookup import load_approved_greetings, VoicePhraseLookupError
+    modules={}
+    for name,value in sys.modules.copy().items():
+        if name.startswith("modules.") and getattr(value,"__file__",None):
+            modules[name]=Path(value.__file__).resolve().relative_to(root).as_posix()
+    assert not attempted
+    assert "modules.diagnostic_sync.client" not in modules
+    assert "modules.developer_task_ui.app.ui" not in modules
+    sync_root=Path(__import__("os").environ["LOCALAPPDATA"])/"SkynetVS/Preview/sync"
+    assert not sync_root.exists()
+    print(json.dumps({"blocked_imports_attempted": attempted, "local_project_modules": modules,
+                     "sync_client_imported":False,"sync_queue_exists":False},indent=2))
+    raise SystemExit(0)
+
+from modules.nlu import predict, predict_candidates, _load_model
+from modules.learning.voice_learning_phrase_lookup import load_approved_greetings, VoicePhraseLookupError
+from datetime import datetime
+import modules.reminder_datetime_parser as date_parser
+class FixedDateTime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        value=cls(2026,12,5,14,30,0)
+        return value if tz is None else value.astimezone(tz)
+date_parser.datetime=FixedDateTime
+texts=json.loads(inputs.read_bytes())
+random.seed(1239)
+model=_load_model()
+assert model is not None
+picks=[]
+for text in texts:
+    result=predict(text)
+    picks.append({
+        "text":text, "intent":result.get("intent"), "confidence":result.get("confidence"),
+        "slots":result.get("slots",{}),"alternatives":predict_candidates(text,limit=3),
+    })
+with tempfile.TemporaryDirectory() as name:
+    fixture=Path(name)
+    (fixture/"intents.json").write_bytes((root/"data/intents.json").read_bytes())
+    phrase="стоп приём команд"
+    rec={"text":phrase, "label":"GREET","approved":True,"added":True,
+         "source":"VOICE_LEARNING_USER_CONFIRMATION_CANDIDATE"}
+    (fixture/"inbox_labeled.jsonl").write_text(json.dumps(rec,ensure_ascii=False)+"\n",encoding="utf-8")
+    try:
+        labels=sorted(load_approved_greetings(fixture))
+    except VoicePhraseLookupError as error:
+        lookup={"status":str(error),"accepted":[]}
+    else:
+        lookup={"status":"ACCEPTED","accepted":labels}
+doc={"inputs":len(texts),"model_sha256":sha(root/"models/nlu_intent.joblib"),
+     "corpus_checkout_sha256":sha(root/"data/intents.json"),
+     "prediction_sha256":hashlib.sha256(json.dumps(picks,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),
+     "predictions":picks,"synthetic_existing_greet":lookup}
+print(json.dumps(doc,ensure_ascii=False,indent=2))
+

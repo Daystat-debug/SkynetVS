@@ -1,0 +1,105 @@
+{
+  "merge_base": "b7f78db7703bb58aa2e1819b5a2310171be07260",
+  "main": "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+  "experiment": "93b95ee6c89dbd0003130a2c03f548c28efb1aed",
+  "desktop": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "desktop_in_main_delta": {
+    "M": 20,
+    "A": 41
+  },
+  "main_paths": 691,
+  "experiment_paths": 1903,
+  "different_paths": 1250,
+  "both_changed_paths": 99,
+  "converged_both_changed_paths": 91,
+  "conflicts": [
+    "docs/maintenance/M154_CoreCandidateReview.md",
+    "docs/maintenance/M154_CoreSymbolInvestigation.md",
+    "docs/maintenance/M154_Workflow.md",
+    "modules/developer_task_ui/BUNDLE_MANIFEST.json",
+    "modules/developer_task_ui/app/ui.py",
+    "modules/developer_task_ui_launcher.py",
+    "tools/cs02_command_probe.py",
+    "tools/eval_client_server_02.py"
+  ],
+  "main_paths_preserved_by_ort_vs_experiment": [
+    "docs/maintenance/M154_CoreCandidateReview_MainReview.json",
+    "docs/maintenance/M154_CoreSymbolInvestigation_MainReview.json",
+    "docs/maintenance/M154_ErrorLogPath_MainReview.json",
+    "docs/maintenance/M154_LearningBoundary_MainReview.json",
+    "docs/maintenance/M154_LearningDataQuality_MainReview.json",
+    "docs/maintenance/M154_LearningEventProvenance_MainReview.json",
+    "docs/maintenance/M154_PipelineResults_MainReview.json",
+    "docs/maintenance/M158_FeedbackJsonlShapeFix_MainReview.json",
+    "server/diagnostic_sync/README.md",
+    "tools/diagnostic_test_support.py",
+    "tools/test_diagnostic_transactions.py"
+  ],
+  "automatic_delta_from_main_conflicts_chosen_main": {
+    "M": 8,
+    "A": 1223
+  },
+  "automatic_delta_topdirs": {
+    ".gitattributes": 1,
+    "AGENTS.md": 1,
+    "README.md": 1,
+    "data": 1,
+    "docs": 996,
+    "modules": 6,
+    "server": 8,
+    "tools": 217
+  },
+  "stop_listen_samples_delta": [
+    [
+      "STOP_LISTEN",
+      [
+        "выйди из режима прослушивания",
+        "заверши прослушивание",
+        "можешь перестать слушать",
+        "стоп приём команд",
+        "стоп, больше не слушай",
+        "хватит принимать команды"
+      ]
+    ]
+  ],
+  "main_py_oid": "66832836dabab968f1b10696ce3f26df71a8f0f1",
+  "A_commit_local_only": "4da87e9d35e197ad46570ef40d8c82c81372d273",
+  "A_tree": "70eb0cdaa69370220f05596e40269575458ec4fe",
+  "A_paths": 1914,
+  "F_commit_local_only": "7868614b6b1bd1a5818e39091bbcc0384ef0f1de",
+  "F_tree": "a8b9758c45385ddf6e024904d8fe9de09a6d8a22",
+  "F_paths": 1899,
+  "F_delta_from_main": {
+    "M": 4,
+    "A": 1208
+  },
+  "F_delta_topdirs": {
+    "README.md": 1,
+    "docs": 996,
+    "tools": 215
+  },
+  "F_exclusions_after_ours_conflicts": [
+    ".gitattributes",
+    "AGENTS.md",
+    "data/intents.json",
+    "modules/developer_task_ui/app/feedback_meta_repair.py",
+    "modules/developer_task_ui/app/pinned_behavior_evidence.py",
+    "modules/developer_task_ui/app/symbol_behavior_plan.py",
+    "modules/developer_task_ui/app/task_symbol_feedback.py",
+    "modules/developer_task_ui/app/task_symbol_shadow.py",
+    "modules/developer_task_ui/app/task_symbol_shortlist.py",
+    "server/desktop_updates/make_delta.py",
+    "server/desktop_updates/serve.py",
+    "server/local/Dockerfile",
+    "server/local/Dockerfile.dockerignore",
+    "server/local/README.md",
+    "server/local/compose.yaml",
+    "server/local/listen.py",
+    "server/local/prepare_catalog.py",
+    "tools/eval_developer_task_workspace.py",
+    "tools/eval_nlu.py"
+  ],
+  "F_runtime_other_changes": [
+    "README.md"
+  ]
+}

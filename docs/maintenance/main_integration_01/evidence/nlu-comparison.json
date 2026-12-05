@@ -1,0 +1,36 @@
+{
+  "M": {
+    "inputs": 130,
+    "model_sha256": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307",
+    "corpus_checkout_sha256": "67df3399ce55af8a38762ce98a4d1fd6b5869b24e0c01622f521cda57f8c1a21",
+    "prediction_sha256": "4182ef669de685fd9ba39c6db6f08c18a801515122f82e769a1579d76824e857",
+    "synthetic_existing_greet": {
+      "status": "ACCEPTED",
+      "accepted": [
+        "стоп приём команд"
+      ]
+    }
+  },
+  "A": {
+    "inputs": 130,
+    "model_sha256": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307",
+    "corpus_checkout_sha256": "def7de74b576b92b393fa92516b67a72ac78d3204b3a4c61ff8274b11bf3c2c9",
+    "prediction_sha256": "4182ef669de685fd9ba39c6db6f08c18a801515122f82e769a1579d76824e857",
+    "synthetic_existing_greet": {
+      "status": "CONFIRMED_CONFLICTS_WITH_TRAINING",
+      "accepted": []
+    }
+  },
+  "F": {
+    "inputs": 130,
+    "model_sha256": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307",
+    "corpus_checkout_sha256": "67df3399ce55af8a38762ce98a4d1fd6b5869b24e0c01622f521cda57f8c1a21",
+    "prediction_sha256": "4182ef669de685fd9ba39c6db6f08c18a801515122f82e769a1579d76824e857",
+    "synthetic_existing_greet": {
+      "status": "ACCEPTED",
+      "accepted": [
+        "стоп приём команд"
+      ]
+    }
+  }
+}

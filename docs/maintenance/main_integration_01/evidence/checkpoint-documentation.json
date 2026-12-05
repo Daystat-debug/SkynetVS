@@ -1,0 +1,9 @@
+{
+  "checked_pages": 9,
+  "links": {
+    "local": 256,
+    "external_or_scheme": 1
+  },
+  "new_issues": [],
+  "verifier": "docs/maintenance/documentation_01/check_links.py"
+}

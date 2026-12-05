@@ -1,0 +1,22 @@
+{
+  "base": "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+  "accepted_desktop_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "target_merge_tree": "a8b9758c45385ddf6e024904d8fe9de09a6d8a22",
+  "change_paths": 61,
+  "target_overlap": [],
+  "git_diff_binary_full_index_sha256": "d806a3159fa0d45e86ebb746651d8593ac0e16d35035f4983ff404cdcff4f62e",
+  "unchanged_desktop_paths": 61,
+  "expected_projection_paths": 1940,
+  "git_apply_cached_check_pass": true,
+  "projected_in_separate_index_only_tree": "876d02802f68509d7f94e26b71f0605b24d500a9",
+  "projection_paths": 1940,
+  "projection_changed_paths_all_equal_accepted_desktop": true,
+  "other_paths_preserved_from_filtered": true,
+  "experimental_auto_overlap": [
+    "data/intents.json",
+    "server/desktop_updates/make_delta.py",
+    "server/desktop_updates/serve.py",
+    "tools/eval_nlu.py"
+  ],
+  "projection_git_modes_verified": true
+}

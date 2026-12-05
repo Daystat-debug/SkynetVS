@@ -1,0 +1,19 @@
+test_child_text_is_not_used_as_a_step_status_protocol (__main__.PipelineStatusTests.test_child_text_is_not_used_as_a_step_status_protocol) ... ok
+test_interactive_results_keep_inherited_streams_and_integer_codes (__main__.PipelineStatusTests.test_interactive_results_keep_inherited_streams_and_integer_codes) ... ok
+test_interrupt_stops_child_and_marks_remaining_steps_not_run (__main__.PipelineStatusTests.test_interrupt_stops_child_and_marks_remaining_steps_not_run) ... ok
+test_known_windows_skip_never_becomes_pass_or_launches_child (__main__.PipelineStatusTests.test_known_windows_skip_never_becomes_pass_or_launches_child) ... ok
+test_launch_error_fails_and_does_not_run_remaining_steps (__main__.PipelineStatusTests.test_launch_error_fails_and_does_not_run_remaining_steps) ... ok
+test_legacy_run_step_still_returns_integer_exit_codes (__main__.PipelineStatusTests.test_legacy_run_step_still_returns_integer_exit_codes) ... ok
+test_main_records_summary_and_no_log_only_disables_runner_log (__main__.PipelineStatusTests.test_main_records_summary_and_no_log_only_disables_runner_log) ... ok
+test_mixed_pass_and_skip_flow_continues_but_is_incomplete (__main__.PipelineStatusTests.test_mixed_pass_and_skip_flow_continues_but_is_incomplete) ... ok
+test_nonzero_failure_retains_exit_code_and_marks_unstarted_steps (__main__.PipelineStatusTests.test_nonzero_failure_retains_exit_code_and_marks_unstarted_steps) ... ok
+test_platform_fail_gates_and_portable_windows_named_check_are_not_skipped (__main__.PipelineStatusTests.test_platform_fail_gates_and_portable_windows_named_check_are_not_skipped) ... ok
+test_real_child_pass_preserves_console_log_and_output (__main__.PipelineStatusTests.test_real_child_pass_preserves_console_log_and_output) ... ok
+test_registered_step_runs_on_supported_windows_host (__main__.PipelineStatusTests.test_registered_step_runs_on_supported_windows_host) ... ok
+test_registry_does_not_match_a_script_among_other_command_arguments (__main__.PipelineStatusTests.test_registry_does_not_match_a_script_among_other_command_arguments) ... ok
+test_unknown_flow_is_an_error_and_launches_nothing (__main__.PipelineStatusTests.test_unknown_flow_is_an_error_and_launches_nothing) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.446s
+
+OK

@@ -1,0 +1,219 @@
+{
+  "scope_identities": {
+    "main_and_production": {
+      "paths": 445,
+      "delta": []
+    },
+    "server_and_cs03": {
+      "paths": 15,
+      "delta": []
+    },
+    "operational_entrypoints_and_requirements": {
+      "paths": 8,
+      "delta": []
+    }
+  },
+  "protected_paths_changed": [],
+  "guest_design_profile": "skynetvs-v1c6-guest-source-check-v1",
+  "guest_pins_count": 101,
+  "guest_mismatches": {
+    "M": [],
+    "A": [
+      {
+        "path": "tools/eval_nlu.py",
+        "expected": "8e68dee84f1f9547776944b09b3a6b8c80c5bdb6",
+        "read": "68064cf3d14f5585ad5db194e8a8d3ba28a20184"
+      },
+      {
+        "path": "tools/eval_developer_task_workspace.py",
+        "expected": "6bef02a7e16edd676571742193a9a761e8c2f225",
+        "read": "68427ba1ae77b9a2cd12a1260f18f01017c98223"
+      }
+    ],
+    "F": []
+  },
+  "hwa_checkout_bytes": {
+    "M": {
+      "modules/action_authority.py": {
+        "sha256": "334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf",
+        "LF": 0,
+        "CRLF": 201
+      },
+      "modules/action_broker.py": {
+        "sha256": "d9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8",
+        "LF": 0,
+        "CRLF": 145
+      },
+      "modules/action_contract.py": {
+        "sha256": "a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63",
+        "LF": 0,
+        "CRLF": 399
+      },
+      "modules/timer_action_runtime.py": {
+        "sha256": "93055aa6a6c5de9a539e9e536af5c77f553599a586f6d70e70e90fc0227e4df9",
+        "LF": 0,
+        "CRLF": 308
+      },
+      "modules/actions.py": {
+        "sha256": "29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862",
+        "LF": 0,
+        "CRLF": 1514
+      },
+      "modules/audio_control.py": {
+        "sha256": "bcaa2f8dd54be259f55530e194c2fd2db308016bd4c59a6ae5d2a776027c6311",
+        "LF": 0,
+        "CRLF": 439
+      },
+      "modules/dialog_state.py": {
+        "sha256": "ba12b4ca1f0fee12e98c5815cab3ed7b084603337046774c8fd1206d4b0b55ca",
+        "LF": 0,
+        "CRLF": 39
+      },
+      "modules/media_control.py": {
+        "sha256": "80a8898fb4e362271bf58ed19d77fcf5803fc95d3a0880ff898d7d7fa577a8de",
+        "LF": 0,
+        "CRLF": 48
+      },
+      "modules/timer_service.py": {
+        "sha256": "01d046642fe99d17d0194279bd8d9575a79b6416b8354e9a2641700d0f55710a",
+        "LF": 0,
+        "CRLF": 316
+      }
+    },
+    "A": {
+      "modules/action_authority.py": {
+        "sha256": "0103888d91c03b4efa536a2fa8cdb741effe5f2a80f434276c74aaa74b96c87e",
+        "LF": 201,
+        "CRLF": 0
+      },
+      "modules/action_broker.py": {
+        "sha256": "fa3c1978fb7d19af4082a9407e45a80d946c9698cc6a30a0cd1377220dee3125",
+        "LF": 145,
+        "CRLF": 0
+      },
+      "modules/action_contract.py": {
+        "sha256": "f342508bcda04842a04267cbadc39b59b4b468ca45d348a0e8351f2b4016c64a",
+        "LF": 399,
+        "CRLF": 0
+      },
+      "modules/timer_action_runtime.py": {
+        "sha256": "82eca7935aad4f9410309ec9f1574d44ff44e432d618e39dfaa47148d58741b8",
+        "LF": 308,
+        "CRLF": 0
+      },
+      "modules/actions.py": {
+        "sha256": "29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862",
+        "LF": 0,
+        "CRLF": 1514
+      },
+      "modules/audio_control.py": {
+        "sha256": "bcaa2f8dd54be259f55530e194c2fd2db308016bd4c59a6ae5d2a776027c6311",
+        "LF": 0,
+        "CRLF": 439
+      },
+      "modules/dialog_state.py": {
+        "sha256": "ba12b4ca1f0fee12e98c5815cab3ed7b084603337046774c8fd1206d4b0b55ca",
+        "LF": 0,
+        "CRLF": 39
+      },
+      "modules/media_control.py": {
+        "sha256": "80a8898fb4e362271bf58ed19d77fcf5803fc95d3a0880ff898d7d7fa577a8de",
+        "LF": 0,
+        "CRLF": 48
+      },
+      "modules/timer_service.py": {
+        "sha256": "01d046642fe99d17d0194279bd8d9575a79b6416b8354e9a2641700d0f55710a",
+        "LF": 0,
+        "CRLF": 316
+      }
+    },
+    "F": {
+      "modules/action_authority.py": {
+        "sha256": "334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf",
+        "LF": 0,
+        "CRLF": 201
+      },
+      "modules/action_broker.py": {
+        "sha256": "d9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8",
+        "LF": 0,
+        "CRLF": 145
+      },
+      "modules/action_contract.py": {
+        "sha256": "a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63",
+        "LF": 0,
+        "CRLF": 399
+      },
+      "modules/timer_action_runtime.py": {
+        "sha256": "93055aa6a6c5de9a539e9e536af5c77f553599a586f6d70e70e90fc0227e4df9",
+        "LF": 0,
+        "CRLF": 308
+      },
+      "modules/actions.py": {
+        "sha256": "29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862",
+        "LF": 0,
+        "CRLF": 1514
+      },
+      "modules/audio_control.py": {
+        "sha256": "bcaa2f8dd54be259f55530e194c2fd2db308016bd4c59a6ae5d2a776027c6311",
+        "LF": 0,
+        "CRLF": 439
+      },
+      "modules/dialog_state.py": {
+        "sha256": "ba12b4ca1f0fee12e98c5815cab3ed7b084603337046774c8fd1206d4b0b55ca",
+        "LF": 0,
+        "CRLF": 39
+      },
+      "modules/media_control.py": {
+        "sha256": "80a8898fb4e362271bf58ed19d77fcf5803fc95d3a0880ff898d7d7fa577a8de",
+        "LF": 0,
+        "CRLF": 48
+      },
+      "modules/timer_service.py": {
+        "sha256": "01d046642fe99d17d0194279bd8d9575a79b6416b8354e9a2641700d0f55710a",
+        "LF": 0,
+        "CRLF": 316
+      }
+    }
+  },
+  "missing_context_links": [
+    {
+      "doc": "README.md",
+      "path": "AGENTS.md",
+      "present_at_E": true
+    },
+    {
+      "doc": "docs/project/README.md",
+      "path": "AGENTS.md",
+      "present_at_E": true
+    },
+    {
+      "doc": "docs/project/contracts.md",
+      "path": "server/local/README.md",
+      "present_at_E": true
+    },
+    {
+      "doc": "docs/project/operations.md",
+      "path": "AGENTS.md",
+      "present_at_E": true
+    }
+  ],
+  "diff_check_code": 2,
+  "diff_check_diagnostics_per_file": {
+    "docs/maintenance/desktop_05/desktop.patch": 21,
+    "docs/maintenance/desktop_06/candidate.patch": 86,
+    "docs/maintenance/desktop_06_stability/stability.patch": 11,
+    "docs/maintenance/desktop_086/README.md": 1,
+    "docs/maintenance/desktop_086/candidate.patch": 13,
+    "docs/maintenance/desktop_086/make_fixtures.py": 1,
+    "docs/maintenance/desktop_086/packaged_ui.py": 1,
+    "docs/maintenance/desktop_086/reproduce.md": 1,
+    "docs/maintenance/desktop_086/restore.py": 1,
+    "docs/maintenance/desktop_086/test_transport.py": 1,
+    "docs/maintenance/desktop_086/verify.py": 1,
+    "docs/maintenance/desktop_087/candidate.patch": 5,
+    "docs/maintenance/desktop_087_timeouts/candidate.patch": 4,
+    "docs/maintenance/desktop_08a/candidate.patch": 13,
+    "docs/maintenance/desktop_install_fix/candidate.patch": 1,
+    "tools/m154_workflow/preparation_history/qa001_isolated_import/repair.patch": 5
+  }
+}

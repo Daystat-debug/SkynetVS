@@ -1,0 +1,17 @@
+Auto-merging docs/maintenance/M154_CoreCandidateReview.md
+CONFLICT (add/add): Merge conflict in docs/maintenance/M154_CoreCandidateReview.md
+Auto-merging docs/maintenance/M154_CoreSymbolInvestigation.md
+CONFLICT (add/add): Merge conflict in docs/maintenance/M154_CoreSymbolInvestigation.md
+Auto-merging docs/maintenance/M154_Workflow.md
+CONFLICT (add/add): Merge conflict in docs/maintenance/M154_Workflow.md
+Auto-merging modules/developer_task_ui/BUNDLE_MANIFEST.json
+CONFLICT (content): Merge conflict in modules/developer_task_ui/BUNDLE_MANIFEST.json
+Auto-merging modules/developer_task_ui/app/ui.py
+CONFLICT (content): Merge conflict in modules/developer_task_ui/app/ui.py
+Auto-merging modules/developer_task_ui_launcher.py
+CONFLICT (content): Merge conflict in modules/developer_task_ui_launcher.py
+Auto-merging tools/cs02_command_probe.py
+CONFLICT (add/add): Merge conflict in tools/cs02_command_probe.py
+Auto-merging tools/eval_client_server_02.py
+CONFLICT (add/add): Merge conflict in tools/eval_client_server_02.py
+Automatic merge failed; fix conflicts and then commit the result.

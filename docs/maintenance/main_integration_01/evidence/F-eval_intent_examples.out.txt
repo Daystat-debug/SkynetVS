@@ -1,0 +1,14 @@
+test_creates_missing_intent (__main__.IntentExamplesTests.test_creates_missing_intent) ... ok
+test_documented_direct_cli (__main__.IntentExamplesTests.test_documented_direct_cli) ... ok
+test_duplicate_does_not_modify_data (__main__.IntentExamplesTests.test_duplicate_does_not_modify_data) ... ok
+test_empty_values_do_not_modify_data (__main__.IntentExamplesTests.test_empty_values_do_not_modify_data) ... ok
+test_legacy_import_is_the_same_helper (__main__.IntentExamplesTests.test_legacy_import_is_the_same_helper) ... ok
+test_module_cli (__main__.IntentExamplesTests.test_module_cli) ... ok
+test_normalizes_and_adds_to_existing_intent (__main__.IntentExamplesTests.test_normalizes_and_adds_to_existing_intent) ... ok
+test_preserves_replacement_of_non_list_examples (__main__.IntentExamplesTests.test_preserves_replacement_of_non_list_examples) ... ok
+test_voice_confirmation_works_without_tools_imports (__main__.IntentExamplesTests.test_voice_confirmation_works_without_tools_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.183s
+
+OK

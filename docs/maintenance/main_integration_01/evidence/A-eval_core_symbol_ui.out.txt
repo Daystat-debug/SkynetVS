@@ -1,0 +1,19 @@
+test_ambiguous_result_requires_selection_without_dtra (__main__.CoreSymbolUITests.test_ambiguous_result_requires_selection_without_dtra) ... ok
+test_cancelled_selector_keeps_current_report_and_does_not_scan (__main__.CoreSymbolUITests.test_cancelled_selector_keeps_current_report_and_does_not_scan) ... ok
+test_changed_report_cannot_reach_confirmation_or_capture (__main__.CoreSymbolUITests.test_changed_report_cannot_reach_confirmation_or_capture) ... ok
+test_choice_refinement_is_bound_to_displayed_head (__main__.CoreSymbolUITests.test_choice_refinement_is_bound_to_displayed_head) ... ok
+test_complete_result_saves_metadata_and_only_enables_request (__main__.CoreSymbolUITests.test_complete_result_saves_metadata_and_only_enables_request) ... ok
+test_explicit_selected_function_reuses_capture_and_prepares_evidence (__main__.CoreSymbolUITests.test_explicit_selected_function_reuses_capture_and_prepares_evidence) ... ok
+test_failure_clears_retained_symbol_and_context_request_state (__main__.CoreSymbolUITests.test_failure_clears_retained_symbol_and_context_request_state) ... ok
+test_goal_changed_while_confirmation_open_prevents_capture (__main__.CoreSymbolUITests.test_goal_changed_while_confirmation_open_prevents_capture) ... ok
+test_goal_edit_disables_shortcut_immediately (__main__.CoreSymbolUITests.test_goal_edit_disables_shortcut_immediately) ... ok
+test_goal_edit_during_scan_cannot_enable_stale_request (__main__.CoreSymbolUITests.test_goal_edit_during_scan_cannot_enable_stale_request) ... ok
+test_head_changed_after_investigation_prevents_request_write (__main__.CoreSymbolUITests.test_head_changed_after_investigation_prevents_request_write) ... ok
+test_new_existing_search_or_analysis_clears_symbol_binding (__main__.CoreSymbolUITests.test_new_existing_search_or_analysis_clears_symbol_binding) ... ok
+test_protected_definition_is_displayed_but_not_dtra_enabled (__main__.CoreSymbolUITests.test_protected_definition_is_displayed_but_not_dtra_enabled) ... ok
+test_read_only_goal_cannot_prepare_or_capture (__main__.CoreSymbolUITests.test_read_only_goal_cannot_prepare_or_capture) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.008s
+
+OK

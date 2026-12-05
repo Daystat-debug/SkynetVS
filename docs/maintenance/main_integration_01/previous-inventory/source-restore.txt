@@ -1,0 +1,35 @@
+main=69f5b37cacfe530a65905c13071a3367d3a7bac8
+experiment=93b95ee6c89dbd0003130a2c03f548c28efb1aed
+fetch_depth=1
+core.autocrlf=false
+original_build_commit_present_before=false
+original_build_tree_present_before=false
+a30b1e322e33eef181ce710cd77205a1fb093c7f
+52ef530a5e3097a32e79be9b0b28c84444697978
+71b3c91860829f79f0a6ff2925aed549c052f30b
+[detached HEAD 438b037] Restore Desktop install fix candidate
+ 4 files changed, 128 insertions(+), 12 deletions(-)
+1eeffba522ff795c9cd6302b2aeabbd9f16a3a95
+[detached HEAD 5282639] Restore Desktop 0.8.2 Lab voice candidate
+ 13 files changed, 442 insertions(+), 10 deletions(-)
+ create mode 100644 desktop/VOICE-NOTICES.md
+ create mode 100644 modules/desktop_piper.py
+ create mode 100644 modules/desktop_pronunciation.py
+ create mode 100644 modules/desktop_voice.py
+ create mode 100644 modules/desktop_voice_dialog.py
+ create mode 100644 modules/desktop_winvoice.py
+[detached HEAD a18b7d0] Restore Desktop 0.8.3 Lab voice candidate
+ 6 files changed, 97 insertions(+), 27 deletions(-)
+[detached HEAD c297612] Restore Lab 0.8.4 STT candidate
+ 8 files changed, 299 insertions(+), 3 deletions(-)
+ create mode 100644 modules/desktop_vosk.py
+ create mode 100644 modules/desktop_vosk_pins.py
+ create mode 100644 modules/desktop_vosk_store.py
+8db69119a24e76f130f5062ed4ac45cd68135fb5
+[detached HEAD 9bda703] Restore Lab 0.8.5 UI candidate
+ 15 files changed, 729 insertions(+), 170 deletions(-)
+ create mode 100644 desktop/make_icon.py
+ create mode 100644 modules/desktop_home.py
+ create mode 100644 modules/desktop_input.py
+ create mode 100644 modules/desktop_style.py
+405be21adb418b9707b4a98c861a13e6357c329f
