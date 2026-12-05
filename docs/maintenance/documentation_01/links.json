@@ -19,12 +19,12 @@
   "new_issues": [],
   "required_reading": {
     "AGENTS.md": {
-      "lines": 33,
-      "words": 405
+      "lines": 35,
+      "words": 449
     },
     "docs/project/README.md": {
       "lines": 29,
-      "words": 523
+      "words": 504
     }
   }
 }
