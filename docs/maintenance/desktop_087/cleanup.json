@@ -1,0 +1,111 @@
+{
+  "free_bytes": 139004088320,
+  "checked_dir_bytes": 7991755537,
+  "duplicate_catalog_files": [
+    {
+      "bytes": 15017230,
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\transport\\catalog\\lab\\9f0445e37e8b40271054f1cc4d6b9883ab42acc942e91dd726e9e6c7a3f86813-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta"
+    },
+    {
+      "bytes": 200976115,
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\transport\\catalog\\lab\\package.zip"
+    },
+    {
+      "bytes": 15015935,
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\final-update\\catalog\\lab\\0eefb30a5edd5d553abff79255bfe58dbabe445efda192e155d47323f8eeaf8e-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta"
+    },
+    {
+      "bytes": 200974820,
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\final-update\\catalog\\lab\\package.zip"
+    },
+    {
+      "bytes": 15015935,
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\repeat-update\\catalog\\lab\\0eefb30a5edd5d553abff79255bfe58dbabe445efda192e155d47323f8eeaf8e-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta"
+    },
+    {
+      "bytes": 200974820,
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\repeat-update\\catalog\\lab\\package.zip"
+    }
+  ],
+  "blocker": "Host automatic approval rejected batch removal and per-file removal before execution (blocked by policy).",
+  "cleanup_complete": false,
+  "prior_recipe_peak_gib": 25,
+  "removed": [
+    "verified clean restore-check worktree"
+  ],
+  "retained": [
+    "final candidate ZIP and delta",
+    "first package used for physical voice test",
+    "capture evidence and profiles",
+    "source checkout and reproduction material",
+    "test manifests and results"
+  ],
+  "verified_disposable_dirs": [
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\build",
+      "bytes": 596414338.0,
+      "files": 1315
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\final-build",
+      "bytes": 596420210.0,
+      "files": 1315
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\cache",
+      "bytes": null,
+      "files": 0
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\local\\SkynetVS-Models",
+      "bytes": 91289240.0,
+      "files": 14
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\transport\\manager",
+      "bytes": 439851675.0,
+      "files": 780
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\transport\\SkynetVS-Packages",
+      "bytes": 1704737926.0,
+      "files": 2070
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\transport\\SkynetVS-Models",
+      "bytes": 91289240.0,
+      "files": 14
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\final-update\\manager",
+      "bytes": 439851675.0,
+      "files": 780
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\final-update\\SkynetVS-Packages",
+      "bytes": 1704735539.0,
+      "files": 2070
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\final-update\\SkynetVS-Models",
+      "bytes": 91289240.0,
+      "files": 14
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\repeat-update\\manager",
+      "bytes": 439851675.0,
+      "files": 780
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\repeat-update\\SkynetVS-Packages",
+      "bytes": 1704735539.0,
+      "files": 2070
+    },
+    {
+      "path": "D:\\SkynetVS-Lab\\desktop-087-20261203\\repeat-update\\SkynetVS-Models",
+      "bytes": 91289240.0,
+      "files": 14
+    }
+  ],
+  "initial_available_gib": 137.98
+}

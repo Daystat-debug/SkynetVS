@@ -1,0 +1,14 @@
+{
+  "installed_exe_sha256": "c63005df20ef67f27a4f70b3a301a9d9291e5ab1d997703c28354a09d28cbaf4",
+  "ui": "Доступна версия 0.6.3 · Windows x64 · 166.0 МиБ",
+  "counts_before": {
+    "conflicts": 0,
+    "replays": 0,
+    "stored": 0
+  },
+  "counts_after": {
+    "conflicts": 0,
+    "replays": 0,
+    "stored": 0
+  }
+}

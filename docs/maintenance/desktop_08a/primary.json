@@ -1,0 +1,405 @@
+[
+  {
+    "engine": "piper",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 0.558,
+      "cpu_s": 0.641,
+      "peak_rss_mib": 109.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.148,
+      "cpu_s": 0.172,
+      "peak_rss_mib": 47.7,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 1.118,
+    "sample_sha256": "c882859dc33d3d216f4808f4416e38acc4e5a6f56be744dc638e2ba3b8b6e5ca"
+  },
+  {
+    "engine": "silero",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.666,
+      "cpu_s": 4.656,
+      "peak_rss_mib": 773.4,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.12,
+      "cpu_s": 0.219,
+      "peak_rss_mib": 47.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.957,
+    "sample_sha256": "a38c57e66eba4c8b006df249ae92cc6419b41a8d3fd00e72ea5dfe453ef4a575"
+  },
+  {
+    "engine": "edge",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.716,
+      "cpu_s": 0.625,
+      "peak_rss_mib": 56.8,
+      "code": 1,
+      "timeout": false,
+      "error": [
+        "NoAudioReceived"
+      ]
+    }
+  },
+  {
+    "engine": "silero",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.612,
+      "cpu_s": 4.641,
+      "peak_rss_mib": 769.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.979,
+      "cpu_s": 0.266,
+      "peak_rss_mib": 48.0,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 3.892,
+    "sample_sha256": "f236cddc9a768d9cafef2c52969790e9289243e8fdf443038c6f22657209e056"
+  },
+  {
+    "engine": "edge",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 1.737,
+      "cpu_s": 0.656,
+      "peak_rss_mib": 56.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.489,
+      "cpu_s": 0.359,
+      "peak_rss_mib": 111.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 2.271,
+    "sample_sha256": "42d809973ff24a360430c4c6274f422e74acf1bf700000e26af99bda63b2caec"
+  },
+  {
+    "engine": "piper",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 0.331,
+      "cpu_s": 0.859,
+      "peak_rss_mib": 137.0,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 3.059,
+      "cpu_s": 0.203,
+      "peak_rss_mib": 47.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 0.582,
+    "sample_sha256": "82fd1ef7bfe6cb96114bd1aa014d85da798c9b14c07f7ccc436dc559e231d536"
+  },
+  {
+    "engine": "edge",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 12.014,
+      "cpu_s": 0.625,
+      "peak_rss_mib": 57.3,
+      "code": 1,
+      "timeout": true,
+      "error": []
+    }
+  },
+  {
+    "engine": "piper",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 0.44,
+      "cpu_s": 1.641,
+      "peak_rss_mib": 129.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 6.413,
+      "cpu_s": 0.25,
+      "peak_rss_mib": 48.4,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 0.701,
+    "sample_sha256": "78caaa7cfd1c0c0c77652ee3f4cda5fb69fda96d2b258c83c5b6b63f3acec072"
+  },
+  {
+    "engine": "silero",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.557,
+      "cpu_s": 4.5,
+      "peak_rss_mib": 769.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.304,
+      "cpu_s": 0.203,
+      "peak_rss_mib": 47.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.838,
+    "sample_sha256": "0e408e77d3cac1f8a16ca55234ff46e9ed661da333d80e39e01e2b270c9c96e0"
+  },
+  {
+    "engine": "silero",
+    "phrase": 1,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 3.442,
+      "cpu_s": 4.5,
+      "peak_rss_mib": 772.1,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.121,
+      "cpu_s": 0.188,
+      "peak_rss_mib": 47.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.733,
+    "sample_sha256": "a38c57e66eba4c8b006df249ae92cc6419b41a8d3fd00e72ea5dfe453ef4a575"
+  },
+  {
+    "engine": "edge",
+    "phrase": 1,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 5.275,
+      "cpu_s": 0.656,
+      "peak_rss_mib": 57.0,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.215,
+      "cpu_s": 0.422,
+      "peak_rss_mib": 111.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 5.81,
+    "sample_sha256": "faf82d52ff91c539b14d64189aa4c866d71f6232882f68b45c979b8ee64e3b39"
+  },
+  {
+    "engine": "piper",
+    "phrase": 1,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 0.316,
+      "cpu_s": 0.719,
+      "peak_rss_mib": 108.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 1.907,
+      "cpu_s": 0.266,
+      "peak_rss_mib": 48.2,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 0.557,
+    "sample_sha256": "a9c32d2eb56f20da888d06403466dca841dae5ab17300b818fc3ea81714b503a"
+  },
+  {
+    "engine": "edge",
+    "phrase": 2,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 1.785,
+      "cpu_s": 0.625,
+      "peak_rss_mib": 57.4,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.503,
+      "cpu_s": 0.406,
+      "peak_rss_mib": 111.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 2.319,
+    "sample_sha256": "5ed8c9389b1e93ef6ef108c1af42e44fd9003a38ba602449c5ba4ba884aedb1c"
+  },
+  {
+    "engine": "piper",
+    "phrase": 2,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 0.347,
+      "cpu_s": 1.078,
+      "peak_rss_mib": 140.3,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.919,
+      "cpu_s": 0.266,
+      "peak_rss_mib": 47.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 0.613,
+    "sample_sha256": "d7347f7503e166fba88bf1795912829f8c8929ea3e5d7a4f83d88fcd9eace4d2"
+  },
+  {
+    "engine": "silero",
+    "phrase": 2,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 3.662,
+      "cpu_s": 4.797,
+      "peak_rss_mib": 769.2,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.985,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 48.3,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.942,
+    "sample_sha256": "f236cddc9a768d9cafef2c52969790e9289243e8fdf443038c6f22657209e056"
+  },
+  {
+    "engine": "piper",
+    "phrase": 3,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 0.424,
+      "cpu_s": 1.594,
+      "peak_rss_mib": 124.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 6.859,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 47.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 0.663,
+    "sample_sha256": "9b019aa6f54d49faead0c3e6f41cc019aa51e13dd02b62d90bae8f6b36585321"
+  },
+  {
+    "engine": "silero",
+    "phrase": 3,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 3.664,
+      "cpu_s": 4.625,
+      "peak_rss_mib": 770.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.3,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 48.1,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.943,
+    "sample_sha256": "0e408e77d3cac1f8a16ca55234ff46e9ed661da333d80e39e01e2b270c9c96e0"
+  },
+  {
+    "engine": "edge",
+    "phrase": 3,
+    "repeat": 2,
+    "synthesis": {
+      "wall_s": 3.735,
+      "cpu_s": 0.656,
+      "peak_rss_mib": 56.7,
+      "code": 1,
+      "timeout": false,
+      "error": [
+        "NoAudioReceived"
+      ]
+    }
+  }
+]

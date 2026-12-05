@@ -1,0 +1,141 @@
+[
+ {
+  "source": "def seal_copy(mode):\n    if mode:\n        return \"Тираж готов\"\n    return \"Тираж задержан\"\n\ndef print_batch():\n    seal_copy(False)\n    return seal_copy(True)\n\ndef relay_sheet(choice):\n    return seal_copy(choice)\n\ndef print_trial():\n    return relay_sheet(False)\n\ndef undecided_sheet(status):\n    return seal_copy(status)\n\ndef orphan_form():\n    return \"Формуляр пуст\"\n",
+  "questions": [
+   {
+    "id": "A01",
+    "question": "Где записано «Тираж готов»?"
+   },
+   {
+    "id": "A02",
+    "question": "Какая ветвь даёт «Тираж задержан»?"
+   },
+   {
+    "id": "A03",
+    "question": "Покажи прямой вызов из relay_sheet функции с сообщением «Тираж готов»?"
+   },
+   {
+    "id": "A04",
+    "question": "Найди совместимый маршрут от print_batch до «Тираж готов»?"
+   },
+   {
+    "id": "A05",
+    "question": "Есть ли противоречащий условию путь из print_batch до «Тираж готов»?"
+   },
+   {
+    "id": "A06",
+    "question": "Проверь цепочку от print_trial до «Тираж задержан»?"
+   },
+   {
+    "id": "A07",
+    "question": "Найди исключённую цепочку от print_trial до «Тираж готов»?"
+   },
+   {
+    "id": "A08",
+    "question": "Как передаётся аргумент из print_trial в параметр mode функции с сообщением «Тираж готов»?"
+   },
+   {
+    "id": "A09",
+    "question": "Можно ли показать совместимый путь от undecided_sheet до «Тираж готов»?"
+   },
+   {
+    "id": "A10",
+    "question": "Сколько раз реально появлялось «Тираж задержан»?"
+   },
+   {
+    "id": "A11",
+    "question": "Проверь маршрут от print_trial до «Тираж задержан»? Где записано «Формуляр пуст»?"
+   },
+   {
+    "id": "A12",
+    "question": "Кто вызывает функцию с сообщением «Формуляр пуст»?"
+   }
+  ]
+ },
+ {
+  "source": "def stitch_inner(red):\n    if red:\n        return \"Корешок закреплён\"\n    return \"Нить ослаблена\"\n\ndef glue_inner(dry):\n    if not dry:\n        return \"Корешок закреплён\"\n    return \"Слой высох\"\n\ndef bind_suite():\n    stitch_inner(False)\n    return glue_inner(False)\n\ndef glue_demo(wet):\n    return glue_inner(wet)\n\ndef bind_run():\n    return glue_demo(True)\n",
+  "questions": [
+   {
+    "id": "B01",
+    "question": "Где записано «Корешок закреплён»?"
+   },
+   {
+    "id": "B02",
+    "question": "Где внутри glue_inner записано «Корешок закреплён»?"
+   },
+   {
+    "id": "B03",
+    "question": "Есть ли совместимый путь из bind_suite до «Корешок закреплён»?"
+   },
+   {
+    "id": "B04",
+    "question": "Найди несовместимый маршрут от bind_suite до «Корешок закреплён»?"
+   },
+   {
+    "id": "B05",
+    "question": "Проверь путь от bind_suite до «Нить ослаблена»? Проверь исключённый маршрут от bind_suite до «Слой высох»?"
+   },
+   {
+    "id": "B06",
+    "question": "При каком условии появляется «Слой высох»? Где записано «Нить ослаблена»?"
+   },
+   {
+    "id": "B07",
+    "question": "Как именно поступает признак влажности на проверку высохшего слоя из bind_run?"
+   },
+   {
+    "id": "B08",
+    "question": "Что можно установить о «Слой высох» из bind_run?"
+   },
+   {
+    "id": "B09",
+    "question": "Проверь путь из bind_run до результата высыхания клея?"
+   },
+   {
+    "id": "B10",
+    "question": "Когда реально возникло «Корешок закреплён»?"
+   }
+  ]
+ },
+ {
+  "source": "def contour_end(height):\n    if height > 3:\n        return \"Рельеф выражен\"\n    return \"Профиль ровный\"\n\ndef contour_scale(raw):\n    return contour_end(raw + 1)\n\ndef survey_grid():\n    return contour_scale(3)\n\ndef plot_map():\n    return contour_end(8)\n\ndef dispatch_map(consumer):\n    return consumer(9)\n\ndef note_zone():\n    return \"Карта сверена\"\n\ndef note_copy():\n    return \"Карта свёрнута\"\n",
+  "questions": [
+   {
+    "id": "C01",
+    "question": "Проверь совместимость пути от plot_map до «Рельеф выражен»?"
+   },
+   {
+    "id": "C02",
+    "question": "Какое выражение передано из plot_map в параметр height для «Рельеф выражен»?"
+   },
+   {
+    "id": "C03",
+    "question": "Как проходит аргумент из survey_grid в параметр height для «Рельеф выражен»?"
+   },
+   {
+    "id": "C04",
+    "question": "Совместим ли путь из survey_grid до «Рельеф выражен»?"
+   },
+   {
+    "id": "C05",
+    "question": "Найди цепочку от dispatch_map до «Профиль ровный»?"
+   },
+   {
+    "id": "C06",
+    "question": "Какое место отвечает за сверку карты?"
+   },
+   {
+    "id": "C07",
+    "question": "Где записано «Карта свёрнута»? При каком условии появляется «Рельеф выражен»?"
+   },
+   {
+    "id": "C08",
+    "question": "Почему вчера появилась «Карта сверена»?"
+   },
+   {
+    "id": "C09",
+    "question": "Найди исключённый путь от plot_map до «Профиль ровный»? Покажи совместимую цепочку от plot_map до «Рельеф выражен»?"
+   }
+  ]
+ }
+]

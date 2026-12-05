@@ -1,0 +1,171 @@
+{
+  "profile": "switch2224",
+  "measures": [
+    {
+      "stage": "small_initial",
+      "available": 10954985472,
+      "procs": [
+        {
+          "pid": 18624,
+          "private": 28196864,
+          "rss": 46120960
+        },
+        {
+          "pid": 21308,
+          "private": 1187442688,
+          "rss": 355598336
+        }
+      ],
+      "bundled_mapped_images": 61,
+      "sklearn_images": 0,
+      "piper_images": 0,
+      "time": 1796483511.8528628
+    },
+    {
+      "stage": "loading",
+      "available": 10913112064,
+      "procs": [
+        {
+          "pid": 18624,
+          "private": 28196864,
+          "rss": 46120960
+        },
+        {
+          "pid": 21308,
+          "private": 1195454464,
+          "rss": 366694400
+        },
+        {
+          "pid": 21364,
+          "private": 26660864,
+          "rss": 43470848
+        }
+      ],
+      "bundled_mapped_images": 61,
+      "sklearn_images": 0,
+      "piper_images": 0,
+      "time": 1796483512.292125
+    },
+    {
+      "stage": "large_ready",
+      "available": 5473673216,
+      "procs": [
+        {
+          "pid": 18624,
+          "private": 28090368,
+          "rss": 46063616
+        },
+        {
+          "pid": 21308,
+          "private": 1213734912,
+          "rss": 383533056
+        },
+        {
+          "pid": 21364,
+          "private": 6331846656,
+          "rss": 5655916544
+        }
+      ],
+      "bundled_mapped_images": 61,
+      "sklearn_images": 0,
+      "piper_images": 0,
+      "time": 1796483594.0830822
+    },
+    {
+      "stage": "small_reselected",
+      "available": 11025522688,
+      "procs": [
+        {
+          "pid": 18624,
+          "private": 28090368,
+          "rss": 46063616
+        },
+        {
+          "pid": 21308,
+          "private": 1764958208,
+          "rss": 443949056
+        }
+      ],
+      "bundled_mapped_images": 192,
+      "sklearn_images": 37,
+      "piper_images": 0,
+      "time": 1796483599.6492858
+    },
+    {
+      "stage": "small_after_first_reply",
+      "available": 11060424704,
+      "procs": [
+        {
+          "pid": 18624,
+          "private": 28090368,
+          "rss": 46063616
+        },
+        {
+          "pid": 21308,
+          "private": 1767813120,
+          "rss": 446197760
+        }
+      ],
+      "bundled_mapped_images": 192,
+      "sklearn_images": 37,
+      "piper_images": 0,
+      "time": 1796483604.3032403
+    }
+  ],
+  "commands": [
+    {
+      "slot": "large",
+      "pcm": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+      "recognized": "скайнет привет",
+      "audio_bytes": 116736,
+      "model": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970",
+      "state": "ready",
+      "large_segment": true,
+      "entered": 1,
+      "returned": 1,
+      "result": "Команда обработана"
+    },
+    {
+      "slot": "small",
+      "pcm": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+      "recognized": "скайнет привет",
+      "audio_bytes": 98304,
+      "model": null,
+      "state": "off",
+      "large_segment": false,
+      "entered": 1,
+      "returned": 1,
+      "result": "Команда обработана"
+    }
+  ],
+  "saved_settings": [
+    {
+      "microphone": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+      "large": false
+    },
+    {
+      "voice": "ruslan",
+      "volume": 5,
+      "speed": 110
+    }
+  ],
+  "first_state": "loading",
+  "released": 6389059584,
+  "decoder_private": 6390583296,
+  "decoder_pid": 21364,
+  "decoder_gone": true,
+  "final_settings": [
+    {
+      "microphone": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+      "large": false
+    },
+    {
+      "voice": "ruslan",
+      "volume": 5,
+      "speed": 110
+    }
+  ],
+  "large_cycle": true,
+  "low_memory_fallback": false,
+  "manager_exit": 0
+}

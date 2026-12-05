@@ -1,0 +1,74 @@
+{
+  "screenshot": {
+    "cases": 17,
+    "dispatch_before": 17,
+    "dispatch_after": 17,
+    "mode_events_after": 0
+  },
+  "refuse": {
+    "cases": 33,
+    "dispatch_before": 0,
+    "dispatch_after": 0,
+    "mode_events_after": 0
+  },
+  "review13": {
+    "cases": 13,
+    "dispatch_before": 1,
+    "dispatch_after": 1,
+    "mode_events_after": 0
+  },
+  "review7": {
+    "cases": 7,
+    "dispatch_before": 6,
+    "dispatch_after": 1,
+    "mode_events_after": 0
+  },
+  "review7_plain": {
+    "cases": 7,
+    "dispatch_before": 6,
+    "dispatch_after": 1,
+    "mode_events_after": 0
+  },
+  "new_SCREENSHOT": {
+    "cases": 12,
+    "dispatch_before": 12,
+    "dispatch_after": 12,
+    "mode_events_after": 0
+  },
+  "new_refuse": {
+    "cases": 34,
+    "dispatch_before": 22,
+    "dispatch_after": 0,
+    "mode_events_after": 0
+  },
+  "new_MUSIC_PREV": {
+    "cases": 2,
+    "dispatch_before": 2,
+    "dispatch_after": 2,
+    "mode_events_after": 0
+  },
+  "new_MUSIC_NEXT": {
+    "cases": 2,
+    "dispatch_before": 2,
+    "dispatch_after": 2,
+    "mode_events_after": 0
+  },
+  "regression": {
+    "cases": 893,
+    "dispatch_before": 612,
+    "dispatch_after": 612,
+    "mode_events_after": 111
+  },
+  "refinement": {
+    "cases": 4,
+    "dispatch_before": 4,
+    "dispatch_after": 1,
+    "mode_events_after": 0
+  },
+  "transcripts": {
+    "cases": 3,
+    "dispatch_before": 3,
+    "dispatch_after": 1,
+    "mode_events_after": 0
+  }
+}

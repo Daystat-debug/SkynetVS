@@ -1,0 +1,9 @@
+{
+  "start_observed": true,
+  "stop_observed": true,
+  "stt_active": true,
+  "input": "Микрофон (6- USB Audio Device)",
+  "audio_seconds": 6.1013125,
+  "bytes": 105290,
+  "stop_words_in_recorded_audio": true
+}

@@ -1,0 +1,35 @@
+{
+  "scope": "separate process, release source and exact ZIP model; first vs cached model use",
+  "versions": {
+    "joblib": "1.5.3",
+    "numpy": "2.4.1",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0"
+  },
+  "samples": [
+    {
+      "stage": "before_first_prediction",
+      "private": 535527424,
+      "rss": 43905024,
+      "sklearn_images": 0,
+      "scipy_images": 0
+    },
+    {
+      "stage": "first",
+      "private": 1105887232,
+      "rss": 124526592,
+      "sklearn_images": 37,
+      "scipy_images": 83,
+      "prediction_seconds": 0.735
+    },
+    {
+      "stage": "second",
+      "private": 1106939904,
+      "rss": 125009920,
+      "sklearn_images": 37,
+      "scipy_images": 83,
+      "prediction_seconds": 0.015
+    }
+  ],
+  "exact_model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+}

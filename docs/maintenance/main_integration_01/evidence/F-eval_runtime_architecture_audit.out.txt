@@ -1,0 +1,353 @@
+
+=== ACTIONS DOES NOT CREATE HIDDEN RUNTIME SERVICES ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] ACTIONS DOES NOT CREATE HIDDEN RUNTIME SERVICES
+
+=== FALSEY DEPENDENCIES PRESERVE IDENTITY ===
+{
+  "actual": {
+    "audio": true,
+    "audio_output": true,
+    "screenshot": true,
+    "weather": true,
+    "typing": true,
+    "window": true,
+    "timer": true,
+    "reminder": true
+  },
+  "expected": {
+    "audio": true,
+    "audio_output": true,
+    "screenshot": true,
+    "weather": true,
+    "typing": true,
+    "window": true,
+    "timer": true,
+    "reminder": true
+  },
+  "ok": true
+}
+[OK] FALSEY DEPENDENCIES PRESERVE IDENTITY
+
+=== MAIN OWNS ONE INSTANCE AND SHARES IT WITH ACTIONS AND HEALTH ===
+{
+  "actual": {
+    "constructor_counts": {
+      "VoskSTT": 1,
+      "EdgeTTS": 1,
+      "AudioControl": 1,
+      "AudioOutputControl": 1,
+      "ScreenshotService": 1,
+      "WeatherService": 1,
+      "TypingService": 1,
+      "WindowContextService": 1,
+      "TimerService": 1,
+      "ReminderService": 1,
+      "RuntimeServiceHealthMonitor": 1,
+      "Actions": 1,
+      "Router": 1
+    },
+    "actions_call_count": 1,
+    "health_call_count": 1,
+    "shared": {
+      "audio": true,
+      "audio_output": true,
+      "weather_service": true,
+      "timer_service": true,
+      "reminder_service": true
+    }
+  },
+  "expected": {
+    "constructor_counts": {
+      "VoskSTT": 1,
+      "EdgeTTS": 1,
+      "AudioControl": 1,
+      "AudioOutputControl": 1,
+      "ScreenshotService": 1,
+      "WeatherService": 1,
+      "TypingService": 1,
+      "WindowContextService": 1,
+      "TimerService": 1,
+      "ReminderService": 1,
+      "RuntimeServiceHealthMonitor": 1,
+      "Actions": 1,
+      "Router": 1
+    },
+    "actions_call_count": 1,
+    "health_call_count": 1,
+    "shared": {
+      "audio": true,
+      "audio_output": true,
+      "weather_service": true,
+      "timer_service": true,
+      "reminder_service": true
+    }
+  },
+  "ok": true
+}
+[OK] MAIN OWNS ONE INSTANCE AND SHARES IT WITH ACTIONS AND HEALTH
+
+=== UNAVAILABLE CRITICAL SERVICES ARE EXPLICIT ACTION FAILURES ===
+{
+  "actual": [
+    {
+      "intent": "AUDIO_OUTPUT_HEADPHONES",
+      "error_code": "audio_output_unavailable",
+      "operation": "audio_output.switch",
+      "service": "audio_output",
+      "event_count": 1
+    },
+    {
+      "intent": "SET_TIMER",
+      "error_code": "timer_unavailable",
+      "operation": "timer.start",
+      "service": "timer",
+      "event_count": 0
+    },
+    {
+      "intent": "CANCEL_TIMER",
+      "error_code": "timer_unavailable",
+      "operation": "timer.cancel",
+      "service": "timer",
+      "event_count": 0
+    },
+    {
+      "intent": "CREATE_REMINDER",
+      "error_code": "reminder_unavailable",
+      "operation": "reminder.create",
+      "service": "reminder",
+      "event_count": 0
+    },
+    {
+      "intent": "CANCEL_REMINDER",
+      "error_code": "reminder_unavailable",
+      "operation": "reminder.cancel",
+      "service": "reminder",
+      "event_count": 0
+    }
+  ],
+  "expected": [
+    {
+      "intent": "AUDIO_OUTPUT_HEADPHONES",
+      "error_code": "audio_output_unavailable",
+      "operation": "audio_output.switch",
+      "service": "audio_output",
+      "event_count": 1
+    },
+    {
+      "intent": "SET_TIMER",
+      "error_code": "timer_unavailable",
+      "operation": "timer.start",
+      "service": "timer",
+      "event_count": 0
+    },
+    {
+      "intent": "CANCEL_TIMER",
+      "error_code": "timer_unavailable",
+      "operation": "timer.cancel",
+      "service": "timer",
+      "event_count": 0
+    },
+    {
+      "intent": "CREATE_REMINDER",
+      "error_code": "reminder_unavailable",
+      "operation": "reminder.create",
+      "service": "reminder",
+      "event_count": 0
+    },
+    {
+      "intent": "CANCEL_REMINDER",
+      "error_code": "reminder_unavailable",
+      "operation": "reminder.cancel",
+      "service": "reminder",
+      "event_count": 0
+    }
+  ],
+  "ok": true
+}
+[OK] UNAVAILABLE CRITICAL SERVICES ARE EXPLICIT ACTION FAILURES
+[AUDIO_OUTPUT] execute failed: Unexpected audio output status: unexpected_status
+
+=== UNEXPECTED AUDIO OUTPUT STATUS EMITS ONE FAILURE EVENT ===
+{
+  "actual": {
+    "error": "Unexpected audio output status: unexpected_status",
+    "events": [
+      {
+        "name": "audio_output_failed",
+        "status": "unexpected_error"
+      }
+    ]
+  },
+  "expected": {
+    "error": "Unexpected audio output status: unexpected_status",
+    "events": [
+      {
+        "name": "audio_output_failed",
+        "status": "unexpected_error"
+      }
+    ]
+  },
+  "ok": true
+}
+[OK] UNEXPECTED AUDIO OUTPUT STATUS EMITS ONE FAILURE EVENT
+
+=== FAILED REPEATABLE ACTION IS NOT STORED ===
+{
+  "actual": {
+    "failed_raised": true,
+    "after_failure": [
+      null,
+      true
+    ],
+    "after_success": [
+      "VOLUME_UP",
+      true
+    ]
+  },
+  "expected": {
+    "failed_raised": true,
+    "after_failure": [
+      null,
+      true
+    ],
+    "after_success": [
+      "VOLUME_UP",
+      true
+    ]
+  },
+  "ok": true
+}
+[OK] FAILED REPEATABLE ACTION IS NOT STORED
+
+=== HEALTH MONITOR DETECTS FAILURE AND RECOVERY WITHOUT DETAILS NOISE ===
+{
+  "actual": {
+    "degraded": [
+      "ready",
+      "degraded"
+    ],
+    "details_only_transition": false,
+    "recovered": [
+      "degraded",
+      "ready"
+    ]
+  },
+  "expected": {
+    "degraded": [
+      "ready",
+      "degraded"
+    ],
+    "details_only_transition": false,
+    "recovered": [
+      "degraded",
+      "ready"
+    ]
+  },
+  "ok": true
+}
+[OK] HEALTH MONITOR DETECTS FAILURE AND RECOVERY WITHOUT DETAILS NOISE
+
+=== SHUTDOWN ATTEMPTS SERVICES INDEPENDENTLY ===
+{
+  "actual": {
+    "events": [
+      "command_timer.cancel",
+      "tts.stop",
+      "timer.cancel",
+      "reminders.shutdown",
+      "reminders.status"
+    ],
+    "attempted": [
+      "command_timer.cancel",
+      "tts.stop",
+      "timer.cancel",
+      "reminders.shutdown",
+      "reminders.report_stopped"
+    ],
+    "succeeded": [
+      "reminders.shutdown",
+      "reminders.report_stopped"
+    ],
+    "failures": [
+      "command_timer.cancel",
+      "tts.stop",
+      "timer.cancel"
+    ],
+    "log_events": [
+      "runtime_shutdown_failed",
+      "runtime_shutdown_failed",
+      "runtime_shutdown_failed",
+      "reminder_service_stopped"
+    ],
+    "remaining_count": 3
+  },
+  "expected": {
+    "events": [
+      "command_timer.cancel",
+      "tts.stop",
+      "timer.cancel",
+      "reminders.shutdown",
+      "reminders.status"
+    ],
+    "attempted": [
+      "command_timer.cancel",
+      "tts.stop",
+      "timer.cancel",
+      "reminders.shutdown",
+      "reminders.report_stopped"
+    ],
+    "succeeded": [
+      "reminders.shutdown",
+      "reminders.report_stopped"
+    ],
+    "failures": [
+      "command_timer.cancel",
+      "tts.stop",
+      "timer.cancel"
+    ],
+    "log_events": [
+      "runtime_shutdown_failed",
+      "runtime_shutdown_failed",
+      "runtime_shutdown_failed",
+      "reminder_service_stopped"
+    ],
+    "remaining_count": 3
+  },
+  "ok": true
+}
+[OK] SHUTDOWN ATTEMPTS SERVICES INDEPENDENTLY
+
+=== PRODUCTION GUARDS REMAIN WIRED ===
+{
+  "actual": {
+    "missing_pipeline_checks": [],
+    "main_uses_runtime_shutdown": true,
+    "monitor_has_background_thread": false,
+    "stt_generation_guard": true,
+    "tts_generation_guard": true,
+    "command_action_failure_boundary": true,
+    "windows_audio_smoke_exists": true
+  },
+  "expected": {
+    "missing_pipeline_checks": [],
+    "main_uses_runtime_shutdown": true,
+    "monitor_has_background_thread": false,
+    "stt_generation_guard": true,
+    "tts_generation_guard": true,
+    "command_action_failure_boundary": true,
+    "windows_audio_smoke_exists": true
+  },
+  "ok": true
+}
+[OK] PRODUCTION GUARDS REMAIN WIRED
+
+=== SUMMARY ===
+{
+  "case_count": 9,
+  "fail_count": 0
+}

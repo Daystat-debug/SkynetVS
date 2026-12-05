@@ -1,0 +1,28 @@
+diff --git a/modules/screenshot_scope.py b/modules/screenshot_scope.py
+index 82896bc002892df20752255da7b3ca70a624682d..e10195ac371d973621de859c679912e0ce091e93 100644
+--- a/modules/screenshot_scope.py
++++ b/modules/screenshot_scope.py
+@@ -4,7 +4,8 @@ import re
+ SCOPED_INTENTS = frozenset({"SCREENSHOT", "MUSIC_PREV", "MUSIC_NEXT"})
+ 
+ # Only an explicitly named screen image is a standalone nominal command.
+-_IMAGE = r"(?:скрин(?:шот)?(?: экрана)?|снимок экрана)"
++_SURFACE = r"(?:экрана|рабочего стола)"
++_IMAGE = rf"(?:скрин(?:шот)?(?: {_SURFACE})?|снимок {_SURFACE})"
+ _OBJECT = rf"(?:новый )?{_IMAGE}"
+ _NOMINAL = r"(?:скрин(?:шот)?|снимок) экрана"
+ _REFERENCE = re.compile(r"\b(?:скрин(?:шот)?(?:а|ов|ы|ом|у|е|ам|ами|ах)?|сним(?:ок|к[а-яё]*) экрана)\b")
+@@ -15,10 +16,10 @@ _PLEASE = rf"(?:{_SEP}пожалуйста{_SEP}| )"
+ _CREATE = r"(?:сделай(?:те)?|создай(?:те)?)"
+ _CAPTURE = r"(?:сними(?:те)?|сфоткай(?:те)?|сфотографируй(?:те)?)"
+ _REQUEST = re.compile(
+-    rf"(?:{_CREATE}{_PLEASE}(?:мне )?{_OBJECT}"
++    rf"(?:{_CREATE}{_PLEASE}(?:мне{_PLEASE})?{_OBJECT}"
+     rf"|{_OBJECT}{_PLEASE}{_CREATE}"
+-    rf"|{_CAPTURE}{_PLEASE}экран"
+-    rf"|не забудь(?:те)?{_PLEASE}(?:сделать|создать) (?:мне )?{_OBJECT})"
++    rf"|{_CAPTURE}{_PLEASE}(?:мой )?экран"
++    rf"|не забудь(?:те)?{_PLEASE}(?:сделать|создать) (?:мне )?{_OBJECT})(?: сейчас)?"
+ )
+ # A subordinate prohibition needs its *own* action and object. An unbound
+ # prohibition, alternative, quotation or condition leaves unconsumed text.

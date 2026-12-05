@@ -1,0 +1,45 @@
+{
+  "source": "77652b669e7797de1d61ba37e71d179ac8a45862",
+  "tree": "5c573c81fbe7534f2e5e8764dfb13b7aa27d754a",
+  "exe_sha256": "a8d02dd813eee11aebd91b2c84709c0efe74e0c977f3f2d83046fdf843ffe27e",
+  "pe_subsystem": 2,
+  "live_stream_ready": true,
+  "reminder_while_hidden": true,
+  "same_window_double_click_menu_second_launch": true,
+  "opened": "new visible Notepad window",
+  "pause_survived_real_tts_resume": true,
+  "result_in_window": "У тебя 1 напоминание. 1. сегодня в 20:08 — проверить озвучку.",
+  "intents": [
+    "CREATE_REMINDER",
+    "OPEN_APP",
+    "LIST_REMINDERS"
+  ],
+  "tts_failures": [
+    "NoAudioReceived",
+    "NoAudioReceived",
+    "NoAudioReceived"
+  ],
+  "played": [
+    "windows_sapi",
+    "windows_sapi",
+    "windows_sapi"
+  ],
+  "clean_tray_exit": true,
+  "pause_persisted_through_restart": true,
+  "ordinary_restart_retained_reminder": true,
+  "model": {
+    "pipeline": "Pipeline",
+    "predict_returns": [
+      "OPEN_APP"
+    ],
+    "confidence": 0.5817651428388678,
+    "slots": {
+      "app": "notepad"
+    },
+    "rule": null
+  },
+  "missing_asset_message_and_profile_log": true,
+  "physical_microphone_voice_commands": false,
+  "actual_audio_output": true,
+  "input": "live input stream, fixed post-STT utterances in explicit QA profile"
+}

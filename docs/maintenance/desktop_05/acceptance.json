@@ -1,0 +1,199 @@
+{
+  "base_sha256": "1726aa770ab40a0838300c4e8cc398957107bb9577b553d6752013ca7ca158ec",
+  "package_sha256": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+  "cases": {
+    "cancel_kept_pid_and_base": true,
+    "wrong-key": "Не удалось подтвердить подпись или формат описания.",
+    "pending": "Выпуск не подтверждён владельцем канала.",
+    "incompatible": "Пакет несовместим с этой сборкой Windows x64.",
+    "wrong-receipt": "Пакет несовместим с форматом установки или профиля.",
+    "cache_changed_after_download": "SHA-256 или размер ZIP отличается от подписанного.",
+    "manager_killed_during_extraction_reopened_base": true,
+    "failed_trial_automatically_restarted_base": true,
+    "withdrawn_during_probation_reverted": true,
+    "installation_exact_exe_same_profile": true,
+    "restart_and_single_runtime": true,
+    "offline_rollback_preserved_post_upgrade_reminder": true,
+    "damaged_active_slot_offline_recovery": true
+  },
+  "reminders_before": 1,
+  "reminders_after": 2,
+  "confirmed_phrase_bytes_unchanged": true,
+  "diagnostic_events_unchanged": 18,
+  "base_exe_unchanged": true,
+  "transitions": [
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "request_refused",
+      "error": "Refused"
+    },
+    {
+      "event": "request_refused",
+      "error": "Refused"
+    },
+    {
+      "event": "request_refused",
+      "error": "Refused"
+    },
+    {
+      "event": "request_refused",
+      "error": "Refused"
+    },
+    {
+      "event": "request_refused",
+      "error": "Refused"
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "trial": true
+    },
+    {
+      "event": "worker_exited",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "code": 15
+    },
+    {
+      "event": "trial_reverted",
+      "slot": "base"
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "trial": true
+    },
+    {
+      "event": "trial_approval_lost",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "code": 0
+    },
+    {
+      "event": "trial_reverted",
+      "slot": "base"
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "trial": true
+    },
+    {
+      "event": "activation_committed",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "trial": false
+    },
+    {
+      "event": "prepared",
+      "operation": "rollback",
+      "target": "base"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": true
+    },
+    {
+      "event": "activation_committed",
+      "slot": "base"
+    },
+    {
+      "event": "prepared",
+      "operation": "install",
+      "target": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "base",
+      "code": 0
+    },
+    {
+      "event": "worker_started",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "trial": true
+    },
+    {
+      "event": "activation_committed",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_exited",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+      "code": 0
+    },
+    {
+      "event": "slot_rejected",
+      "slot": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896"
+    },
+    {
+      "event": "worker_started",
+      "slot": "base",
+      "trial": false
+    }
+  ]
+}

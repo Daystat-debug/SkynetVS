@@ -1,0 +1,174 @@
+{
+  "model": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "bac6914b5e83523eb008c6789eaa12669f93fbc196c3b9e8237b6672323b33e9",
+  "answers": {
+    "A": {
+      "card": {
+        "raw": "{\n  \"answer\": \"Передача принятого checkpoint Core 0.28 подготовлена на основании документации docs/maintenance/core_28/README.md:3. Полный SHA результата — fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7. Исследованные исходники: 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2. Главный измеренный итог: полные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным. Команда повтора финала: & $py -I -S -B tools/eval_real_inquiry.py final verify.\"\n}",
+        "usage": {
+          "wall_ms": 23875.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 393,
+          "completion_tokens": 226,
+          "prompt_ms": 406.083,
+          "predicted_ms": 23412.978,
+          "predicted_per_second": 9.61
+        },
+        "digest": "82a2e9c3b899f2977931c7ed2b4a63be6e5af78a6eeda43c1926ddaab2bf9f73"
+      },
+      "skill": {
+        "raw": "{\n  \"answer\": \"Передача принятого checkpoint Core 0.28 основана на документации docs/maintenance/core_28/README.md:3, где указано, что Core 0.28 принят как завершённый диагностический эксперимент. Полный SHA результата — fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7. Исследованные исходники — 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2. Главный измеренный итог: полные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным. Команда повтора финала: & $py -I -S -B tools/eval_real_inquiry.py final verify. Область действия: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md. Группа сравнения и знаменатель сохранены. Доступный результат: Core 0.28 принят как завершённый диагностический эксперимент. Разрешение применять его шире не указано.\"\n}",
+        "usage": {
+          "wall_ms": 33828.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 464,
+          "completion_tokens": 322,
+          "prompt_ms": 362.79,
+          "predicted_ms": 33446.642,
+          "predicted_per_second": 9.597
+        },
+        "digest": "dd83e4fc7146eb7255f9eb01a45f66fe88c8c270c01695ce04332a3abc43ca33"
+      }
+    },
+    "B": {
+      "skill": {
+        "raw": "{\n  \"answer\": \"Границы вывода Core 0.28: сравни явный объект (12/25), вопросы без имени или сообщения (1/31), общее поведение (0/16). Результаты показывают, что произвольный вопрос остаётся ненадёжным. Достаточность результата для произвольного вопроса не подтверждена. Источник: docs/maintenance/core_28/README.md:3; оценки: docs/maintenance/core_28/audited_summary.json. Область: анализ поведения системы Core 0.28. Группа сравнения и знаменатель сохранены. Доступный результат не позволяет применять выводы шире.\"\n}",
+        "usage": {
+          "wall_ms": 18344.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 455,
+          "completion_tokens": 174,
+          "prompt_ms": 348.138,
+          "predicted_ms": 17977.083,
+          "predicted_per_second": 9.623
+        },
+        "digest": "9f67464b10a22d4f7a5d5d1f1f0641015d4978fc019f6db69cb193eec261624a"
+      },
+      "card": {
+        "raw": "{\"answer\": \"Границы вывода Core 0.28 включают сравнение явного объекта, вопросов без имени или сообщения и общее поведение. Результаты показывают, что полные ответы составляют 13/56, явный объект — 12/25, вопросы без имени или сообщения — 1/31, а общее поведение — 0/16. Произвольный вопрос остаётся ненадёжным.\"}",
+        "usage": {
+          "wall_ms": 12047.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 384,
+          "completion_tokens": 114,
+          "prompt_ms": 321.188,
+          "predicted_ms": 11722.618,
+          "predicted_per_second": 9.639
+        },
+        "digest": "7f72a79c8294d72133c0f10be1a83e2e0106f0571db7d629ee86ea633cfb1347"
+      }
+    },
+    "C": {
+      "card": {
+        "raw": "{\"answer\": \"& $py -I -S -B tools/eval_real_inquiry.py final verify\"}",
+        "usage": {
+          "wall_ms": 2640.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 363,
+          "completion_tokens": 23,
+          "prompt_ms": 322.622,
+          "predicted_ms": 2319.002,
+          "predicted_per_second": 9.487
+        },
+        "digest": "23e4aaf898be2a0e1d75efa2687ac586a6ff9f1add48d6ab7e02bc0ec40f5c51"
+      },
+      "skill": {
+        "raw": "{\n  \"answer\": \"& $py -I -S -B tools/eval_real_inquiry.py final verify\"\n}",
+        "usage": {
+          "wall_ms": 2969.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 434,
+          "completion_tokens": 26,
+          "prompt_ms": 354.062,
+          "predicted_ms": 2618.781,
+          "predicted_per_second": 9.546
+        },
+        "digest": "636590d0ce4af08acb111c1b741a3aec091fa8782177ae6df868f3dbb47ffb71"
+      }
+    },
+    "D": {
+      "skill": {
+        "raw": "{\n  \"answer\": \"Поправки к R50 были выполнены из-за ошибки в указании строки ответа, которая на самом деле соответствовала строке 52. Объём поправок включал 21 индивидуальную запись, три поправки к координатам и отдельный пересчёт по тем же ответам. Источник: docs/maintenance/core_28/README.md; область: оценка и коррекция данных в рамках проекта Core 0.28.\"\n}",
+        "usage": {
+          "wall_ms": 13672.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 721,
+          "completion_tokens": 126,
+          "prompt_ms": 582.972,
+          "predicted_ms": 13081.366,
+          "predicted_per_second": 9.556
+        },
+        "digest": "6f47da2d2f3a3dfb2366753ae59d8b1e3d2436f0f25fac32e6cfa6a2fda08ad8"
+      },
+      "card": {
+        "raw": "{\"answer\": \"Пересчитали R50 из-за того, что в R50 ответ на самом деле верно указывал строку 52. Объём поправок составляет 21 индивидуальную запись, включая изменения оценок опорных цитат.\"}",
+        "usage": {
+          "wall_ms": 8031.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 650,
+          "completion_tokens": 72,
+          "prompt_ms": 566.591,
+          "predicted_ms": 7460.358,
+          "predicted_per_second": 9.517
+        },
+        "digest": "41354a64bc015d1731e5ba7aaa5f8061029c39e64724bd76fd30952fb0156a6e"
+      }
+    },
+    "E": {
+      "card": {
+        "raw": "{\"answer\": \"Состояние напоминаний хранится в хранилище, которое реализовано в модуле modules/reminder_repository.py. Для проверки можно начать с использования инструмента tools/eval_reminder_service.py.\"}",
+        "usage": {
+          "wall_ms": 6125.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 151,
+          "completion_tokens": 58,
+          "prompt_ms": 247.329,
+          "predicted_ms": 5868.729,
+          "predicted_per_second": 9.712
+        },
+        "digest": "3e816ac055954e424f56fcf826c8e63e92f30899fc6b2f4bbf69f0106ca63293"
+      },
+      "skill": {
+        "raw": "{\n  \"answer\": \"Состояние напоминаний хранится в модуле `modules/reminder_repository.py`, который представляет собой границу (boundary) для работы с хранилищем. Для проверки начать можно с использования инструмента `tools/eval_reminder_service.py`, который, вероятно, предназначен для оценки или тестирования функционала напоминаний. Источник: snapshot eda802bd56c533ff6aef5ff426d6a0eed08b0a67. Область: управление напоминаниями и их состояние.\"\n}",
+        "usage": {
+          "wall_ms": 15547.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 222,
+          "completion_tokens": 148,
+          "prompt_ms": 234.226,
+          "predicted_ms": 15306.371,
+          "predicted_per_second": 9.604
+        },
+        "digest": "0f035d109e6afa0a00a86baa02c3b3cd00211eeefd5d145481ee75f761b9fcb3"
+      }
+    },
+    "F": {
+      "skill": {
+        "raw": "{\n  \"answer\": \"Доступный реестр приёмки Core 0.29 не подтверждает. Решение неизвестно.\"\n}",
+        "usage": {
+          "wall_ms": 3969.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 171,
+          "completion_tokens": 37,
+          "prompt_ms": 242.113,
+          "predicted_ms": 3727.2,
+          "predicted_per_second": 9.659
+        },
+        "digest": "a0dcd4dd35558c935a26f4551ebef94e759db0f327dc6341ab1ca25af74fdd10"
+      },
+      "card": {
+        "raw": "{\"answer\": \"Нет, доступный реестр приёмки Core 0.29 не подтверждает.\"}",
+        "usage": {
+          "wall_ms": 2922.0,
+          "finish_reason": "stop",
+          "prompt_tokens": 100,
+          "completion_tokens": 28,
+          "prompt_ms": 163.236,
+          "predicted_ms": 2741.945,
+          "predicted_per_second": 9.847
+        },
+        "digest": "1a306296421314f51d4c67e6ccdea540aaeca20a4e4835e6d65974f017ee693a"
+      }
+    }
+  }
+}

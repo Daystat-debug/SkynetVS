@@ -1,0 +1,13 @@
+{
+  "default": "off",
+  "enabled": "small:low_memory",
+  "display": "Малая активна · большой требуется 9,5 ГиБ свободной памяти",
+  "seconds": 0.77,
+  "disabled": "off",
+  "active_mic": true,
+  "decoder_children": 0,
+  "states": [
+    "off",
+    "small:low_memory"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "checked_utc": "2026-12-03T14:57:52.187678+00:00",
+  "endpoint": "http://127.0.0.1:38742/v1/lab/",
+  "version": "0.8.6",
+  "source_tree": "ea9d1aef6fcdb66d80ea9a78602b9ca10d8fe98b",
+  "manifest": {
+    "bytes": 603,
+    "sha256": "ea73718db991bb213d92173ef4cfbbf8b353733935365413235d15eee5e22ee6",
+    "http": 200
+  },
+  "pinned_lab_signature_verified": true,
+  "expires_utc": "2027-01-02T14:56:46+00:00",
+  "package": {
+    "bytes": 200875745,
+    "sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+    "http": 200
+  },
+  "small_vosk": {
+    "bytes": 46104806,
+    "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "http": 200
+  },
+  "delta": {
+    "bytes": 14916860,
+    "sha256": "d3ac572e50f8361afbaebad7388014aefc38e3a254300062a7ff41f202d98a1e",
+    "http": 200
+  },
+  "reconstructed_sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+  "recovery": {
+    "version": "0.8.5",
+    "sha256": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f",
+    "bytes": 246974649,
+    "manifest_sha256": "84f757c0607e012c8066c602f647b5da69859cb80fa1ed07d55943193b44d41f",
+    "expires": 1798846050
+  }
+}

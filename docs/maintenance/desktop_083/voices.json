@@ -1,0 +1,119 @@
+{
+  "phrase": "Привет! Скайнет на связи. Я готов помочь.",
+  "piper_ipa": "prʲivʲˈet! skajnʲˈet nə svʲˈazʲɪ. ˈja ɡʌtˈof pʌmˈotʃʲ.",
+  "edge_input": "Привет! Скайнет на свя́зи. Я готов помочь.",
+  "voices": {
+    "ru-RU-SvetlanaNeural": {
+      "rendered": false,
+      "events": [
+        {
+          "name": "speech_phase_started",
+          "phase": "edge_synthesis",
+          "budget_s": 12
+        },
+        {
+          "name": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "failed",
+          "elapsed_ms": 3718
+        },
+        {
+          "name": "speech_provider_failed",
+          "provider": "edge",
+          "cause": "NoAudioReceived"
+        },
+        {
+          "name": "speech_synthesis_failed",
+          "provider": "edge",
+          "cause": "PhaseFailed"
+        }
+      ]
+    },
+    "ruslan": {
+      "file": "ruslan.wav",
+      "rendered": true,
+      "provider": "piper",
+      "sha256": "7078ab069ae1bc88b02ed725abe1d4df8d04bda8dc5aa06d56d7862d4a7e73b0",
+      "events": [
+        {
+          "name": "speech_phase_started",
+          "phase": "phonemization",
+          "budget_s": 5
+        },
+        {
+          "name": "speech_phase_finished",
+          "phase": "phonemization",
+          "outcome": "completed",
+          "elapsed_ms": 250
+        },
+        {
+          "name": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "name": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 313
+        },
+        {
+          "name": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 85
+        }
+      ]
+    },
+    "irina": {
+      "file": "irina.wav",
+      "rendered": true,
+      "provider": "windows_local",
+      "sha256": "3d989cac775c38928014921315191e3ff65afc571d8cb0a32c35a2887c4e0065",
+      "events": [
+        {
+          "name": "speech_phase_started",
+          "phase": "windows_local_synthesis",
+          "budget_s": 12
+        },
+        {
+          "name": "speech_phase_finished",
+          "phase": "windows_local_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 312
+        },
+        {
+          "name": "local_voice_rendered",
+          "voice": "irina",
+          "speed": 100,
+          "volume": 85
+        }
+      ]
+    },
+    "pavel": {
+      "file": "pavel.wav",
+      "rendered": true,
+      "provider": "windows_local",
+      "sha256": "45cc8e5321cbda5d456a2fa419f42ec51a7cb045fbc7e5048989e81519b312b4",
+      "events": [
+        {
+          "name": "speech_phase_started",
+          "phase": "windows_local_synthesis",
+          "budget_s": 12
+        },
+        {
+          "name": "speech_phase_finished",
+          "phase": "windows_local_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 375
+        },
+        {
+          "name": "local_voice_rendered",
+          "voice": "pavel",
+          "speed": 100,
+          "volume": 85
+        }
+      ]
+    }
+  }
+}

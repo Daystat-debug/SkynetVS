@@ -1,0 +1,285 @@
+[
+  {
+    "input": "Покажи мне пожалуйста предыдущий скриншот.",
+    "calls": [],
+    "model": [
+      {
+        "text": "покажи мне пожалуйста предыдущий скриншот.",
+        "top1": "MUSIC_PREV",
+        "confidence": 0.25270089920556255
+      },
+      {
+        "text": "сделай скриншот",
+        "top1": "SCREENSHOT",
+        "confidence": 0.7006949125730172
+      }
+    ],
+    "guard_calls": [
+      {
+        "intent": "SCREENSHOT",
+        "text": "сделай скриншот",
+        "rejected": false
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "покажи мне пожалуйста предыдущий скриншот.",
+        "rejected": true
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "сделай скриншот",
+        "rejected": false
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "покажи мне пожалуйста предыдущий скриншот.",
+        "rejected": true
+      }
+    ],
+    "before_refinement": "покажи мне пожалуйста предыдущий скриншот.",
+    "native_refinement": {
+      "offered": "сделай скриншот",
+      "reason": "accepted_refinement",
+      "changed": true,
+      "candidate": "сделай скриншот"
+    },
+    "decision": {
+      "accepted": false,
+      "runnable": false,
+      "requires_confirmation": false,
+      "missing_slots": [],
+      "reason": "screenshot_scope"
+    },
+    "outcome": "not_accepted",
+    "processor_input_normalized": "покажи мне пожалуйста предыдущий скриншот.",
+    "final_text": "сделай скриншот",
+    "intent": "SCREENSHOT",
+    "confidence": 0.7006949125730172,
+    "reason": "not_accepted",
+    "screenshot_service_calls": 0,
+    "mode_events": [],
+    "guard_forced_SCREENSHOT": true,
+    "reply_intents": []
+  },
+  {
+    "input": "Скриншот делать не нужно сейчас.",
+    "calls": [],
+    "model": [
+      {
+        "text": "скриншот делать не нужно сейчас.",
+        "top1": "SCREENSHOT",
+        "confidence": 0.5532540268460843
+      }
+    ],
+    "guard_calls": [
+      {
+        "intent": "SCREENSHOT",
+        "text": "скриншот делать не нужно сейчас.",
+        "rejected": true
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "скриншот делать не нужно сейчас.",
+        "rejected": true
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "скриншот делать не нужно сейчас.",
+        "rejected": true
+      }
+    ],
+    "before_refinement": "скриншот делать не нужно сейчас.",
+    "native_refinement": {
+      "offered": "сделай скриншот",
+      "reason": "confident_enough",
+      "changed": false,
+      "candidate": null
+    },
+    "decision": {
+      "accepted": false,
+      "runnable": false,
+      "requires_confirmation": false,
+      "missing_slots": [],
+      "reason": "screenshot_scope"
+    },
+    "outcome": "not_accepted",
+    "processor_input_normalized": "скриншот делать не нужно сейчас.",
+    "final_text": "скриншот делать не нужно сейчас.",
+    "intent": "SCREENSHOT",
+    "confidence": 0.5532540268460843,
+    "reason": "not_accepted",
+    "screenshot_service_calls": 0,
+    "mode_events": [],
+    "guard_forced_SCREENSHOT": true,
+    "reply_intents": []
+  },
+  {
+    "input": "Покажи мне пожалуйста предыдущий скриншот.",
+    "calls": [],
+    "model": [
+      {
+        "text": "покажи мне пожалуйста предыдущий скриншот.",
+        "top1": "MUSIC_PREV",
+        "confidence": 0.25270089920556255
+      },
+      {
+        "text": "предыдущий трек",
+        "top1": "MUSIC_PREV",
+        "confidence": 0.6980737074757638
+      }
+    ],
+    "guard_calls": [
+      {
+        "intent": "MUSIC_PREV",
+        "text": "предыдущий трек",
+        "rejected": false
+      },
+      {
+        "intent": "MUSIC_PREV",
+        "text": "покажи мне пожалуйста предыдущий скриншот.",
+        "rejected": true
+      },
+      {
+        "intent": "MUSIC_PREV",
+        "text": "предыдущий трек",
+        "rejected": false
+      },
+      {
+        "intent": "MUSIC_PREV",
+        "text": "покажи мне пожалуйста предыдущий скриншот.",
+        "rejected": true
+      }
+    ],
+    "before_refinement": "покажи мне пожалуйста предыдущий скриншот.",
+    "native_refinement": {
+      "offered": "предыдущий трек",
+      "reason": "accepted_refinement",
+      "changed": true,
+      "candidate": "предыдущий трек"
+    },
+    "decision": {
+      "accepted": false,
+      "runnable": false,
+      "requires_confirmation": false,
+      "missing_slots": [],
+      "reason": "screenshot_scope"
+    },
+    "outcome": "not_accepted",
+    "processor_input_normalized": "покажи мне пожалуйста предыдущий скриншот.",
+    "final_text": "предыдущий трек",
+    "intent": "MUSIC_PREV",
+    "confidence": 0.6980737074757638,
+    "reason": "not_accepted",
+    "screenshot_service_calls": 0,
+    "mode_events": [],
+    "guard_forced_SCREENSHOT": true,
+    "reply_intents": []
+  },
+  {
+    "input": "сделай скриншот",
+    "calls": [
+      {
+        "boundary": "Actions.execute",
+        "intent": "SCREENSHOT"
+      }
+    ],
+    "model": [
+      {
+        "text": "сделай скриншот",
+        "top1": "SCREENSHOT",
+        "confidence": 0.7006949125730172
+      }
+    ],
+    "guard_calls": [
+      {
+        "intent": "SCREENSHOT",
+        "text": "сделай скриншот",
+        "rejected": false
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "сделай скриншот",
+        "rejected": false
+      },
+      {
+        "intent": "SCREENSHOT",
+        "text": "сделай скриншот",
+        "rejected": false
+      }
+    ],
+    "before_refinement": "сделай скриншот",
+    "native_refinement": {
+      "offered": "не делай скриншот",
+      "reason": "accepted_complete",
+      "changed": false,
+      "candidate": null
+    },
+    "decision": {
+      "accepted": true,
+      "runnable": true,
+      "requires_confirmation": false,
+      "missing_slots": [],
+      "reason": null
+    },
+    "outcome": "execute",
+    "processor_input_normalized": "сделай скриншот",
+    "final_text": "сделай скриншот",
+    "intent": "SCREENSHOT",
+    "confidence": 0.7006949125730172,
+    "reason": "executed",
+    "screenshot_service_calls": 1,
+    "mode_events": [],
+    "guard_forced_SCREENSHOT": false,
+    "reply_intents": [
+      "SCREENSHOT"
+    ]
+  },
+  {
+    "input": "открой дискомфорт",
+    "calls": [
+      {
+        "boundary": "Actions.execute",
+        "intent": "OPEN_APP"
+      }
+    ],
+    "model": [
+      {
+        "text": "открой дискомфорт",
+        "top1": "OPEN_URL",
+        "confidence": 0.34129362891685755
+      },
+      {
+        "text": "открой дискорд",
+        "top1": "OPEN_APP",
+        "confidence": 0.49010937526809606
+      }
+    ],
+    "guard_calls": [],
+    "before_refinement": "открой дискорд",
+    "native_refinement": {
+      "offered": "сделай скриншот",
+      "reason": "accepted_complete",
+      "changed": false,
+      "candidate": null
+    },
+    "decision": {
+      "accepted": true,
+      "runnable": true,
+      "requires_confirmation": false,
+      "missing_slots": [],
+      "reason": null
+    },
+    "outcome": "execute",
+    "processor_input_normalized": "открой дискомфорт",
+    "final_text": "открой дискорд",
+    "intent": "OPEN_APP",
+    "confidence": 0.49010937526809606,
+    "reason": "executed",
+    "screenshot_service_calls": 0,
+    "mode_events": [],
+    "guard_forced_SCREENSHOT": true,
+    "reply_intents": [
+      "OPEN_APP"
+    ]
+  }
+]

@@ -1,0 +1,1489 @@
+{
+  "ACTIVE_WINDOW_INFO": {
+    "count": 7,
+    "outcomes": {
+      "executed": 7
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "какая программа сейчас открыта",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "ACTIVE_WINDOW_INFO"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "AUDIO_OUTPUT_HEADPHONES": {
+    "count": 5,
+    "outcomes": {
+      "executed": 5
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включи наушники",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "AUDIO_OUTPUT_HEADPHONES"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "AUDIO_OUTPUT_SPEAKERS": {
+    "count": 5,
+    "outcomes": {
+      "executed": 5
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включи колонки",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "AUDIO_OUTPUT_SPEAKERS"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "AUDIO_OUTPUT_TOGGLE": {
+    "count": 6,
+    "outcomes": {
+      "executed": 6
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "переключи аудио",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "AUDIO_OUTPUT_TOGGLE"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "CANCEL_REMINDER": {
+    "count": 7,
+    "outcomes": {
+      "missing_required_slots": 3,
+      "executed": 4
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "отмени все напоминания",
+        "reason": "missing_required_slots",
+        "decision": {
+          "accepted": true,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [
+            "cancel_mode"
+          ],
+          "reason": "missing_required_slots"
+        },
+        "calls": [],
+        "mode_events": []
+      },
+      {
+        "suite": "regression",
+        "input": "отмени напоминание про хлеб",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "CANCEL_REMINDER"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "CANCEL_TIMER": {
+    "count": 7,
+    "outcomes": {
+      "executed": 7
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выключи таймер",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "timer",
+            "intent": "CANCEL_TIMER"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "CLOSE_ACTIVE_WINDOW": {
+    "count": 6,
+    "outcomes": {
+      "executed": 6
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выход из окна",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "CLOSE_ACTIVE_WINDOW"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "CLOSE_APP": {
+    "count": 12,
+    "outcomes": {
+      "executed": 12
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выключи калькулятор",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "CLOSE_APP"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "CREATE_REMINDER": {
+    "count": 10,
+    "outcomes": {
+      "missing_required_slots": 4,
+      "executed": 6
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "напомни завтра в 25:00 проверить духовку",
+        "reason": "missing_required_slots",
+        "decision": {
+          "accepted": true,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [
+            "due_at_epoch",
+            "reminder_text"
+          ],
+          "reason": "missing_required_slots"
+        },
+        "calls": [],
+        "mode_events": []
+      },
+      {
+        "suite": "regression",
+        "input": "напомни позвонить сергею через час",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "CREATE_REMINDER"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "DICTATION_MODE_OFF": {
+    "count": 23,
+    "outcomes": {
+      "dictation_off": 23
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выйди из режима ввода текста",
+        "reason": "dictation_off",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [],
+        "mode_events": [
+          "exit_dictation_mode"
+        ]
+      }
+    ]
+  },
+  "DICTATION_MODE_ON": {
+    "count": 18,
+    "outcomes": {
+      "dictation_on": 18
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "активируй диктовку",
+        "reason": "dictation_on",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [],
+        "mode_events": [
+          "enter_dictation_mode",
+          "close_command_window"
+        ]
+      }
+    ]
+  },
+  "EMPTY_RECYCLE_BIN": {
+    "count": 5,
+    "outcomes": {
+      "confirmation_required": 5
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "очисти корзину",
+        "reason": "confirmation_required",
+        "decision": {
+          "accepted": true,
+          "runnable": false,
+          "requires_confirmation": true,
+          "missing_slots": [],
+          "reason": "requires_confirmation"
+        },
+        "calls": [],
+        "mode_events": [
+          "set_pending_confirmation:EMPTY_RECYCLE_BIN"
+        ]
+      }
+    ]
+  },
+  "EXIT_SKYNETVS": {
+    "count": 27,
+    "outcomes": {
+      "confirmation_required": 23,
+      "not_accepted": 4
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выйди из программы скайнет",
+        "reason": "confirmation_required",
+        "decision": {
+          "accepted": true,
+          "runnable": false,
+          "requires_confirmation": true,
+          "missing_slots": [],
+          "reason": "requires_confirmation"
+        },
+        "calls": [],
+        "mode_events": [
+          "set_pending_confirmation:EXIT_SKYNETVS"
+        ]
+      },
+      {
+        "suite": "regression",
+        "input": "выключись",
+        "reason": "not_accepted",
+        "decision": {
+          "accepted": false,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": "not_accepted"
+        },
+        "calls": [],
+        "mode_events": []
+      }
+    ]
+  },
+  "GREET": {
+    "count": 6,
+    "outcomes": {
+      "executed": 6
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "алло",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "GREET"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "LIST_REMINDERS": {
+    "count": 4,
+    "outcomes": {
+      "executed": 4
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "какие у меня напоминания",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "LIST_REMINDERS"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "LOCK_SCREEN": {
+    "count": 7,
+    "outcomes": {
+      "executed": 7
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "lock screen",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "LOCK_SCREEN"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "MUSIC_NEXT": {
+    "count": 13,
+    "outcomes": {
+      "not_accepted": 2,
+      "executed": 11
+    },
+    "examples": [
+      {
+        "suite": "new_refuse",
+        "input": "Покажи следующий скриншот.",
+        "reason": "not_accepted",
+        "decision": {
+          "accepted": false,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": "screenshot_scope"
+        },
+        "calls": [],
+        "mode_events": []
+      },
+      {
+        "suite": "new_MUSIC_NEXT",
+        "input": "следующий трек",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "MUSIC_NEXT"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "MUSIC_PAUSE": {
+    "count": 13,
+    "outcomes": {
+      "executed": 13
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "pause music",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "MUSIC_PAUSE"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "MUSIC_PLAY": {
+    "count": 7,
+    "outcomes": {
+      "executed": 7
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "play music",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "MUSIC_PLAY"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "MUSIC_PREV": {
+    "count": 13,
+    "outcomes": {
+      "not_accepted": 4,
+      "executed": 9
+    },
+    "examples": [
+      {
+        "suite": "refuse",
+        "input": "покажи предыдущий снимок экрана",
+        "reason": "not_accepted",
+        "decision": {
+          "accepted": false,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": "screenshot_scope"
+        },
+        "calls": [],
+        "mode_events": []
+      },
+      {
+        "suite": "new_MUSIC_PREV",
+        "input": "предыдущий трек",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "MUSIC_PREV"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "MUSIC_RESTART": {
+    "count": 10,
+    "outcomes": {
+      "executed": 10
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "в начало трека",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "MUSIC_RESTART"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "MUTE": {
+    "count": 5,
+    "outcomes": {
+      "executed": 5
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "без звука",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "MUTE"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "OPEN_APP": {
+    "count": 14,
+    "outcomes": {
+      "executed": 14
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включи notepad",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "OPEN_APP"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "OPEN_DEVELOPER_TASK": {
+    "count": 24,
+    "outcomes": {
+      "executed": 24
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включи режим программиста",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "OPEN_DEVELOPER_TASK"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "OPEN_FOLDER": {
+    "count": 12,
+    "outcomes": {
+      "executed": 12
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "открой desktop",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "OPEN_FOLDER"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "OPEN_SETTINGS": {
+    "count": 13,
+    "outcomes": {
+      "executed": 13
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "открой настройки",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "OPEN_SETTINGS"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "OPEN_TASK_MANAGER": {
+    "count": 5,
+    "outcomes": {
+      "executed": 5
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "запусти диспетчер задач",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "OPEN_TASK_MANAGER"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "OPEN_URL": {
+    "count": 24,
+    "outcomes": {
+      "executed": 24
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "открой chatgpt",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "OPEN_URL"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "PRESS_BACKSPACE": {
+    "count": 18,
+    "outcomes": {
+      "executed": 18
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "нажми backspace",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "PRESS_BACKSPACE"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "PRESS_ENTER": {
+    "count": 10,
+    "outcomes": {
+      "executed": 10
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "ввод",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "PRESS_ENTER"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "PRESS_TAB": {
+    "count": 9,
+    "outcomes": {
+      "executed": 9
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "вставь таб",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "PRESS_TAB"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "RECORDING_MENTION": {
+    "count": 1,
+    "scope": "negative top model class; final intent empty",
+    "outcomes": {
+      "not_accepted": 1
+    },
+    "examples": [
+      {
+        "input": "файл записи экрана",
+        "model": [
+          {
+            "text": "файл записи экрана",
+            "top1": "RECORDING_MENTION",
+            "confidence": 0.5256459163930551
+          }
+        ],
+        "decision": {
+          "accepted": false,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": "not_accepted"
+        },
+        "reason": "not_accepted",
+        "calls": [],
+        "mode_events": []
+      }
+    ]
+  },
+  "RESTART_SKYNETVS": {
+    "count": 25,
+    "outcomes": {
+      "confirmation_required": 24,
+      "not_accepted": 1
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выполни перезапуск скайнета",
+        "reason": "confirmation_required",
+        "decision": {
+          "accepted": true,
+          "runnable": false,
+          "requires_confirmation": true,
+          "missing_slots": [],
+          "reason": "requires_confirmation"
+        },
+        "calls": [],
+        "mode_events": [
+          "set_pending_confirmation:RESTART_SKYNETVS"
+        ]
+      },
+      {
+        "suite": "regression",
+        "input": "заверши работу и запустись снова",
+        "reason": "not_accepted",
+        "decision": {
+          "accepted": false,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": "not_accepted"
+        },
+        "calls": [],
+        "mode_events": []
+      }
+    ]
+  },
+  "SCREENSHOT": {
+    "count": 110,
+    "outcomes": {
+      "executed": 42,
+      "not_accepted": 68
+    },
+    "examples": [
+      {
+        "suite": "screenshot",
+        "input": "сделай скриншот",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "SCREENSHOT"
+          }
+        ],
+        "mode_events": []
+      },
+      {
+        "suite": "refuse",
+        "input": "пока не делай скриншот экрана",
+        "reason": "not_accepted",
+        "decision": {
+          "accepted": false,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": "screenshot_scope"
+        },
+        "calls": [],
+        "mode_events": []
+      }
+    ]
+  },
+  "SEARCH_WEB": {
+    "count": 12,
+    "outcomes": {
+      "executed": 12
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "найди в интернете как сварить рис",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "SEARCH_WEB"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "SEARCH_YOUTUBE": {
+    "count": 9,
+    "outcomes": {
+      "executed": 9
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "найди видео про kafka на ютубе",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "SEARCH_YOUTUBE"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "SET_TIMER": {
+    "count": 11,
+    "outcomes": {
+      "executed": 10,
+      "missing_required_slots": 1
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "запусти таймер на 1 час 20 минут",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "timer",
+            "intent": "SET_TIMER"
+          }
+        ],
+        "mode_events": []
+      },
+      {
+        "suite": "regression",
+        "input": "поставь таймер",
+        "reason": "missing_required_slots",
+        "decision": {
+          "accepted": true,
+          "runnable": false,
+          "requires_confirmation": false,
+          "missing_slots": [
+            "duration_seconds"
+          ],
+          "reason": "missing_required_slots"
+        },
+        "calls": [],
+        "mode_events": []
+      }
+    ]
+  },
+  "SET_VOLUME": {
+    "count": 5,
+    "outcomes": {
+      "executed": 5
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "громкость 50",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "SET_VOLUME"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "SHOW_IP": {
+    "count": 10,
+    "outcomes": {
+      "executed": 10
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "какой у меня ip",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "SHOW_IP"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "START_AUDIO_RECORDING": {
+    "count": 71,
+    "outcomes": {
+      "executed": 71
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включай аудиозапись звука",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "START_AUDIO_RECORDING"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "START_LEARNING": {
+    "count": 15,
+    "outcomes": {
+      "executed": 15
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включи режим обучения",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "START_LEARNING"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "START_SCREEN_RECORDING": {
+    "count": 72,
+    "outcomes": {
+      "executed": 72
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "включай видеозапись рабочего стола",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "START_SCREEN_RECORDING"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "STOP_LISTEN": {
+    "count": 4,
+    "outcomes": {
+      "executed": 4
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "всё",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "STOP_LISTEN"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "STOP_RECORDING": {
+    "count": 72,
+    "outcomes": {
+      "executed": 72
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "выключай аудиозапись разговора",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "STOP_RECORDING"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "STOP_TALKING": {
+    "count": 8,
+    "outcomes": {
+      "executed": 8
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "замолчи",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "STOP_TALKING"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "SYSTEM_STATUS": {
+    "count": 27,
+    "outcomes": {
+      "executed": 27
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "все ли сервисы работают",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "SYSTEM_STATUS"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "TIMER_STATUS": {
+    "count": 7,
+    "outcomes": {
+      "executed": 7
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "покажи таймер",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "TIMER_STATUS"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "UNMUTE": {
+    "count": 3,
+    "outcomes": {
+      "executed": 3
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "верни звук",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "Actions.execute",
+            "intent": "UNMUTE"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "VOLUME_DOWN": {
+    "count": 12,
+    "outcomes": {
+      "executed": 12
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "громкость вниз",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "volume",
+            "intent": "VOLUME_DOWN"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "VOLUME_UP": {
+    "count": 12,
+    "outcomes": {
+      "executed": 12
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "громкость вверх",
+        "reason": "executed",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [
+          {
+            "boundary": "volume",
+            "intent": "VOLUME_UP"
+          }
+        ],
+        "mode_events": []
+      }
+    ]
+  },
+  "WEATHER": {
+    "count": 11,
+    "outcomes": {
+      "interruptible_reply": 11
+    },
+    "examples": [
+      {
+        "suite": "regression",
+        "input": "какая погода",
+        "reason": "interruptible_reply",
+        "decision": {
+          "accepted": true,
+          "runnable": true,
+          "requires_confirmation": false,
+          "missing_slots": [],
+          "reason": null
+        },
+        "calls": [],
+        "mode_events": []
+      }
+    ]
+  }
+}

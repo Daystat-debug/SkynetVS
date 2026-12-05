@@ -1,0 +1,206 @@
+{
+  "exe_sha256": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+  "profile": "owner-001cce27",
+  "input": "Микрофон (6- USB Audio Device) · MME",
+  "output": "Динамики (Realtek High Definiti",
+  "commands": [
+    {
+      "step": 1,
+      "expected": "Скайнет",
+      "recognized_card_text": [
+        "скайнет"
+      ],
+      "other_utterances": 0,
+      "intents": [],
+      "observed": true,
+      "recorder_pids": [],
+      "new_png": 0,
+      "observed_at_epoch": 1796483686.5727022
+    },
+    {
+      "step": 2,
+      "expected": "Скайнет, напомни через двадцать минут проверить звук",
+      "recognized_card_text": [
+        "скайнет напомни через двадцать минут проверить звук"
+      ],
+      "other_utterances": 1,
+      "intents": [
+        null,
+        "CREATE_REMINDER"
+      ],
+      "observed": true,
+      "recorder_pids": [],
+      "new_png": 0,
+      "reminders": [
+        {
+          "expected_text": true,
+          "due_in_seconds": 1200.0
+        }
+      ],
+      "observed_at_epoch": 1796483711.8508196
+    },
+    {
+      "step": 3,
+      "expected": "Скайнет, начни записывать весь экран сейчас",
+      "recognized_card_text": [
+        "скайнет начни записывать весь экран сейчас"
+      ],
+      "other_utterances": 0,
+      "intents": [
+        "START_SCREEN_RECORDING"
+      ],
+      "observed": true,
+      "recorder_pids": [
+        9556
+      ],
+      "new_png": 0,
+      "observed_at_epoch": 1796483723.8857772
+    },
+    {
+      "step": 4,
+      "expected": "Скайнет, останови запись",
+      "recognized_card_text": [
+        "скайнет останови запись"
+      ],
+      "other_utterances": 0,
+      "intents": [
+        "STOP_RECORDING"
+      ],
+      "observed": true,
+      "recorder_pids": [],
+      "new_png": 0,
+      "observed_at_epoch": 1796483732.048256
+    },
+    {
+      "step": 5,
+      "expected": "Скайнет, не вздумай делать скриншот",
+      "recognized_card_text": [
+        "скайнет не вздумай делать скриншот"
+      ],
+      "other_utterances": 0,
+      "intents": [
+        "SCREENSHOT"
+      ],
+      "observed": true,
+      "recorder_pids": [],
+      "new_png": 0,
+      "observed_at_epoch": 1796483742.1719828
+    }
+  ],
+  "samples": [
+    {
+      "requested": "Светлана",
+      "volume": 30,
+      "speed": 100,
+      "provider": null,
+      "events": [
+        {
+          "ts": "2026-12-05T18:15:51",
+          "kind": "voice_sample_failed",
+          "error_type": "TTSSynthesisError"
+        }
+      ]
+    },
+    {
+      "requested": "Светлана",
+      "volume": 60,
+      "speed": 100,
+      "provider": null,
+      "events": [
+        {
+          "ts": "2026-12-05T18:15:57",
+          "kind": "voice_sample_failed",
+          "error_type": "TTSSynthesisError"
+        }
+      ]
+    },
+    {
+      "requested": "Руслан",
+      "volume": 30,
+      "speed": 100,
+      "provider": "piper",
+      "events": [
+        {
+          "ts": "2026-12-05T18:16:01",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "ts": "2026-12-05T18:16:06",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "requested": "Руслан",
+      "volume": 60,
+      "speed": 100,
+      "provider": "piper",
+      "events": [
+        {
+          "ts": "2026-12-05T18:16:09",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 60
+        },
+        {
+          "ts": "2026-12-05T18:16:14",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ]
+    }
+  ],
+  "videos": [
+    {
+      "bytes": 92431,
+      "sha256": "79d1175912d4de69a859af5933a059a3a375b123a75dc5c3a5fdfbd24effed47",
+      "decoded": true
+    }
+  ],
+  "total_png": 0,
+  "finished": true,
+  "provider_failures": [
+    {
+      "ts": "2026-12-05T18:15:51",
+      "kind": "speech_provider_failed",
+      "provider": "edge",
+      "cause": "NoAudioReceived"
+    },
+    {
+      "ts": "2026-12-05T18:15:51",
+      "kind": "speech_synthesis_failed",
+      "provider": "edge",
+      "cause": "PhaseFailed"
+    },
+    {
+      "ts": "2026-12-05T18:15:57",
+      "kind": "speech_provider_failed",
+      "provider": "edge",
+      "cause": "NoAudioReceived"
+    },
+    {
+      "ts": "2026-12-05T18:15:57",
+      "kind": "speech_synthesis_failed",
+      "provider": "edge",
+      "cause": "PhaseFailed"
+    }
+  ],
+  "refusal_ui": [
+    {
+      "command": "не вздумай делать скриншот",
+      "state": "Готов к команде",
+      "result": "Команда не распознана"
+    },
+    {
+      "command": "не вздумай делать скриншот",
+      "state": "Завершение",
+      "result": "Команда не распознана"
+    }
+  ],
+  "nlu_outside_card": []
+}

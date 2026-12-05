@@ -1,0 +1,47 @@
+{
+  "observed_utc": "2026-12-02T19:33:49.067179+00:00",
+  "project": "skynetvs",
+  "docker": "29.9.2",
+  "compose": "5.6.1",
+  "services": {
+    "diagnostics": {
+      "container": "skynetvs-diagnostics-1",
+      "id": "b2ee93af66f0646b583991b6bc18b9d56d90b48c0a0b6cdb4e7ccdc5783bf6ce",
+      "image": "sha256:ef276c1bdcc789234836695512a528dee0fbf17acd46e6070bdb42bd00f66291",
+      "health": "healthy",
+      "network": "skynetvs_diagnostics",
+      "storage": "skynetvs_events",
+      "endpoint": "127.0.0.1:38741",
+      "restart": "unless-stopped",
+      "application_files": [
+        "listen.py",
+        "modules/diagnostic_sync/__init__.py",
+        "modules/diagnostic_sync/schema.py",
+        "modules/runtime_observation_trace.py",
+        "receiver.py"
+      ]
+    },
+    "updates": {
+      "container": "skynetvs-updates-1",
+      "id": "ddd07af75cefc9994b1a5168bc5d1ceab9b3e4989da7156f1ccc47a883147421",
+      "image": "sha256:c39bd9300a4435ccee32023787c46b0d6ff03c59588e5ad6d589449e9a8c42b1",
+      "health": "healthy",
+      "network": "skynetvs_updates",
+      "storage": "read-only public catalog",
+      "endpoint": "127.0.0.1:38742",
+      "restart": "unless-stopped",
+      "application_files": [
+        "listen.py",
+        "serve.py"
+      ]
+    }
+  },
+  "diagnostics": {
+    "conflicts": 0,
+    "replays": 0,
+    "stored": 0
+  },
+  "preview_http": 404,
+  "cross_service_http_responses": 0,
+  "lab_zip_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+}

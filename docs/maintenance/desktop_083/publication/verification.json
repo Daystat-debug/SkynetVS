@@ -1,0 +1,28 @@
+{
+  "catalog": {
+    "lab": "0.8.3",
+    "served_sha256": "4dc8afce1dd58648a97341106f129169ecbb6543d5ea1245df1520ccec781904",
+    "served_bytes": 246978248,
+    "source_tree": "d329fc095f9011e93bc721c282aae1d70f94bd4e",
+    "previous_version": "0.6.3",
+    "backup": "catalog-0.6.3-c9219504700c",
+    "backup_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d",
+    "signed_manifest_sha256": "4332632d4d8f51f36c9d1c4135be58acb148fb6bc0e1aa5f4c435494fa6db616",
+    "expires": 1798839942,
+    "updates_healthy": true,
+    "diagnostics_container_unchanged": true
+  },
+  "desktop": {
+    "msi_version": "0.6.5",
+    "active_version": "0.6.2",
+    "active_before": "base",
+    "active_after": "base",
+    "runtime_ready": true,
+    "registration_and_both_shortcuts_match": true,
+    "profile": "existing_default",
+    "checked_profile_files_unchanged": true,
+    "reminder_store_present": false,
+    "update_installed_by_operator": false
+  },
+  "restoration": "Use the preserved catalog-0.6.3-c9219504700c with the updates-only rollback procedure in server/local/README.md while the previous signature is valid."
+}

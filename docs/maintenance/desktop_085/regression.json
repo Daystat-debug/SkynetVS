@@ -1,0 +1,80 @@
+[
+  {
+    "module": "eval_tts_settings",
+    "code": 0,
+    "tail": [
+      "{",
+      "  \"case_count\": 6,",
+      "  \"fail_count\": 0",
+      "}"
+    ],
+    "stderr": []
+  },
+  {
+    "module": "eval_speech_io",
+    "code": 0,
+    "tail": [
+      "=== SUMMARY ===",
+      "{",
+      "  \"fail_count\": 0",
+      "}"
+    ],
+    "stderr": []
+  },
+  {
+    "module": "test_desktop_spoken_commands",
+    "code": 0,
+    "tail": [
+      "[SPEECH] Обработчик действия завершился. Голосовой ответ недоступен."
+    ],
+    "stderr": [
+      "Ran 4 tests in 0.003s",
+      "",
+      "OK"
+    ]
+  },
+  {
+    "module": "eval_runtime_architecture_audit",
+    "code": 0,
+    "tail": [
+      "{",
+      "  \"case_count\": 9,",
+      "  \"fail_count\": 0",
+      "}"
+    ],
+    "stderr": []
+  },
+  {
+    "module": "eval_stt_lifecycle",
+    "code": 0,
+    "tail": [
+      "{",
+      "  \"case_count\": 12,",
+      "  \"fail_count\": 0",
+      "}"
+    ],
+    "stderr": []
+  },
+  {
+    "module": "eval_stt_diagnostics",
+    "code": 0,
+    "tail": [
+      "=== SUMMARY ===",
+      "{",
+      "  \"fail_count\": 0",
+      "}"
+    ],
+    "stderr": []
+  },
+  {
+    "module": "eval_stt_health_runtime",
+    "code": 0,
+    "tail": [
+      "{",
+      "  \"case_count\": 21,",
+      "  \"fail_count\": 0",
+      "}"
+    ],
+    "stderr": []
+  }
+]

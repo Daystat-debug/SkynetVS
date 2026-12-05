@@ -1,0 +1,2940 @@
+diff --git a/desktop/build.py b/desktop/build.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3f6b8e4b0e798874abc3234aee8fff489426e8a5
+--- /dev/null
++++ b/desktop/build.py
+@@ -0,0 +1,60 @@
++"""Build from a clean Git tree. All writable build outputs go outside that tree."""
++import argparse
++import hashlib
++from importlib.metadata import version
++import json
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT))
++from modules.desktop_assets import ASSETS
++from modules.desktop_release import VERSION, CHANNEL
++
++
++def git(*args):
++    return subprocess.check_output(["git", *args], cwd=ROOT)
++
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--models", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    output = args.output.resolve()
++    if output.is_relative_to(ROOT) or output.exists():
++        raise ValueError("Choose a fresh output directory outside the source tree")
++    if git("status", "--porcelain") or sys.version_info[:3] != (3, 12, 10):
++        raise ValueError("Expected clean sources and CPython 3.12.10")
++    for line in (ROOT / "desktop/requirements.lock").read_text().splitlines():
++        package, expected = line.split("==")
++        if version(package) != expected:
++            raise ValueError(f"{package} requires {expected}")
++    assets = output / "assets"
++    assets.mkdir(parents=True)
++    for name, digest in ASSETS.items():
++        dest = assets / name
++        dest.parent.mkdir(parents=True, exist_ok=True)
++        if name.startswith("models/"):
++            shutil.copyfile(args.models / Path(name).relative_to("models"), dest)
++        else:
++            dest.write_bytes(git("show", "HEAD:" + name))
++        if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
++            raise ValueError(f"Wrong asset: {name}")
++    receipt = dict(channel=CHANNEL, install_protocol=2, profile_schema=1, version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
++                   tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
++    (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
++    subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
++                    "--name", "SkynetVS", "--workpath", str(output / "work"),
++                    "--specpath", str(output), "--distpath", str(output / "dist"),
++                    "--paths", str(ROOT), "--add-data", f"{assets};.",
++                    "--collect-binaries", "vosk", "--hidden-import", "_cffi_backend",
++                    "--hidden-import", "sklearn.calibration", "--hidden-import", "sklearn.svm",
++                    "--hidden-import", "sklearn.pipeline", "--hidden-import", "sklearn.feature_extraction.text",
++                    str(ROOT / "desktop_preview.py")], check=True, cwd=output)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/desktop/build_msi.py b/desktop/build_msi.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..07d5e7143bfeae3c50689e2aa7c0a30bf852f8b3
+--- /dev/null
++++ b/desktop/build_msi.py
+@@ -0,0 +1,134 @@
++"""Build the standalone per-user MSI from a frozen onedir, with portable WiX 3.14.1."""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++import uuid
++import xml.etree.ElementTree as ET
++
++ROOT = Path(__file__).resolve().parents[1]
++NS = uuid.UUID("10b4286a-380b-404b-919e-1aeaae454ea6")
++
++
++def guid(name):
++    return str(uuid.uuid5(NS, name)).upper()
++
++
++def ident(prefix, value):
++    return prefix + hashlib.sha256(value.encode("utf8")).hexdigest()[:28]
++
++
++def node(parent, tag, **attrs):
++    return ET.SubElement(parent,tag,attrs)
++
++
++def dialog(ui, name, title, body, buttons):
++    d = node(ui,"Dialog",Id=name,Width="300",Height="118",Title=title)
++    node(d,"Control",Id="Info",Type="Text",X="14",Y="18",Width="272",Height="58",Text=body)
++    for position,(label,result) in enumerate(buttons):
++        btn=node(d,"Control",Id="Button"+str(position),Type="PushButton",X=str(130+80*position),
++                 Y="84",Width="72",Height="18",Text=label,**({"Default":"yes"} if not position else {"Cancel":"yes"}))
++        if name=="RepairDesktop" and position==0:
++            node(btn,"Publish",Property="REINSTALL",Value="ALL",Order="1").text="1"
++            node(btn,"Publish",Property="REINSTALLMODE",Value="amus",Order="2").text="1"
++        node(btn,"Publish",Event="EndDialog",Value=result,Order="3").text="1"
++
++
++def build(dist, wix, guard, out):
++    if out.exists():
++        raise FileExistsError(out)
++    receipt=json.loads((dist/"_internal/desktop-build.json").read_bytes())
++    version, lane = receipt["version"].split()[-1],receipt["channel"]
++    if lane not in ("lab","preview") or receipt["install_protocol"]!=2:
++        raise ValueError("Unexpected release identity")
++    head=subprocess.check_output(["git","rev-parse","HEAD^{tree}"],cwd=ROOT,text=True).strip()
++    if head!=receipt["tree"] or subprocess.check_output(["git","status","--porcelain"],cwd=ROOT):
++        raise ValueError("Build from the clean Desktop source tree identified by the frozen receipt")
++    out.mkdir(parents=True)
++    name="SkynetVS Desktop "+lane.title()
++    registry="Software\\SkynetVS\\DesktopInstaller\\"+lane
++    x=ET.Element("Wix",xmlns="http://schemas.microsoft.com/wix/2006/wi")
++    p=node(x,"Product",Id=guid(lane+"/"+version),UpgradeCode=guid(lane),Version=version,
++           Language="1049",Codepage="1251",Name=name,Manufacturer="SkynetVS")
++    node(p,"Package",InstallerVersion="500",Compressed="yes",InstallScope="perUser",InstallPrivileges="limited",
++         Platform="x64",SummaryCodepage="1251")
++    node(p,"MajorUpgrade",Schedule="afterInstallInitialize",DowngradeErrorMessage="Установлена более новая базовая версия.")
++    node(p,"MediaTemplate",EmbedCab="yes",CompressionLevel="mszip")
++    for key,value in (("DesktopChannel",lane),("MSIDISABLERMRESTART","1"),("ARPNOMODIFY","1")):
++        node(p,"Property",Id=key,Value=value)
++    node(p,"Condition",Message="Требуется установка для текущего пользователя Windows x64.").text="VersionNT64 AND NOT ALLUSERS"
++    root=node(p,"Directory",Id="TARGETDIR",Name="SourceDir")
++    local=node(root,"Directory",Id="LocalAppDataFolder")
++    app=node(local,"Directory",Id="AppFolder",Name=name)
++    menu=node(root,"Directory",Id="ProgramMenuFolder")
++    feature=node(p,"Feature",Id="Desktop",Title=name,Level="1")
++    icon=node(p,"Icon",Id="DesktopIcon.exe",SourceFile=str(dist/"SkynetVS.exe"))
++    node(p,"Property",Id="ARPPRODUCTICON",Value=icon.get("Id"))
++    dirs={"":app}
++    components={}
++    def directory(rel):
++        if rel not in dirs:
++            parent,_,leaf=rel.rpartition("/")
++            dirs[rel]=node(directory(parent),"Directory",Id=ident("D",rel),Name=leaf)
++        return dirs[rel]
++    def component(parent,key):
++        c=node(parent,"Component",Id=ident("C",key),Guid=guid(lane+"/"+key),Win64="yes")
++        node(c,"RegistryValue",Root="HKCU",Key=registry+"\\Components",Name=ident("K",key),
++             Type="integer",Value="1",KeyPath="yes")
++        node(feature,"ComponentRef",Id=c.get("Id"))
++        return c
++    for f in sorted(dist.rglob("*")):
++        if not f.is_file():
++            continue
++        rel=f.relative_to(dist).as_posix()
++        folder=rel.rpartition("/")[0]
++        if folder not in components:
++            c=components[folder]=component(directory(folder),"files/"+folder)
++            node(c,"RemoveFolder",Id=ident("R",folder),On="uninstall")
++        node(components[folder],"File",Id="DesktopExe" if rel=="SkynetVS.exe" else ident("F",rel),
++             Name=f.name,Source=str(f))
++    for folder in sorted(set(dirs)-set(components)):
++        node(components[""],"RemoveFolder",Id=ident("R",folder),Directory=dirs[folder].get("Id"),On="uninstall")
++    node(components[""],"Shortcut",Directory=menu.get("Id"),Id="LaunchDesktop",Name=name,Target="[#DesktopExe]",WorkingDirectory="AppFolder",Icon="DesktopIcon.exe")
++    node(p,"Binary",Id="MaintenanceGuard",SourceFile=str(guard))
++    node(p,"CustomAction",Id="CheckClosed",BinaryKey="MaintenanceGuard",DllEntry="CheckDesktopClosed",Return="check")
++    node(p,"CustomAction",Id="RemoveOwnedPackages",FileKey="DesktopExe",ExeCommand="--msi-cleanup",
++         Execute="deferred",Impersonate="yes",Return="check")
++    seq=node(p,"InstallExecuteSequence")
++    node(seq,"Custom",Action="CheckClosed",Before="CostInitialize").text="1"
++    node(seq,"Custom",Action="RemoveOwnedPackages",Before="RemoveFiles").text='REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE'
++    ui=node(p,"UI")
++    node(ui,"TextStyle",Id="Normal",FaceName="Segoe UI",Size="9")
++    node(p,"Property",Id="DefaultUIFont",Value="Normal")
++    dialog(ui,"StartDesktop",name,
++           "Установить [ProductName] для текущего пользователя? Ярлык появится в меню «Пуск». Данные хранятся отдельно.",
++           [("Установить","Return"),("Отмена","Exit")])
++    dialog(ui,"FinishDesktop",name,"Операция завершена. Для запуска используйте ярлык в меню «Пуск».",[("Готово","Return")])
++    dialog(ui,"RepairDesktop",name,"Повторно установить файлы приложения? Удаление доступно в параметрах Windows.",
++           [("Продолжить","Return"),("Отмена","Exit")])
++    for ref in ("ErrorDlg","FatalError","FilesInUse","MsiRMFilesInUse","ProgressDlg","UserExit"):
++        node(ui,"DialogRef",Id=ref)
++    node(p,"UIRef",Id="WixUI_Common")
++    for style,size in (("WixUI_Font_Normal","9"),("WixUI_Font_Bigger","12"),("WixUI_Font_Title","9")):
++        node(ui,"TextStyle",Id=style,FaceName="Segoe UI",Size=size)
++    node(node(ui,"AdminUISequence"),"Show",Dialog="FinishDesktop",OnExit="success")
++    seq=node(ui,"InstallUISequence")
++    node(seq,"Show",Dialog="StartDesktop",Before="ProgressDlg").text="NOT Installed"
++    node(seq,"Show",Dialog="RepairDesktop",After="StartDesktop").text="Installed AND NOT REMOVE"
++    node(seq,"Show",Dialog="FinishDesktop",OnExit="success")
++    wxs=out/"desktop.wxs"
++    ET.ElementTree(x).write(wxs,encoding="utf-8",xml_declaration=True)
++    obj=out/"desktop.wixobj"
++    subprocess.run([wix/"candle.exe","-nologo","-out",obj,wxs],check=True)
++    msi=out/(name.replace(" ","-")+"-"+version+"-x64.msi")
++    subprocess.run([wix/"light.exe","-nologo","-ext","WixUIExtension","-cultures:ru-ru","-out",msi,obj],check=True,cwd=out)
++    print(msi)
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser()
++    for arg in ("dist","wix","guard","out"):
++        parser.add_argument(arg,type=Path)
++    args=parser.parse_args()
++    build(*(p.resolve() for p in (args.dist,args.wix,args.guard,args.out)))
+diff --git a/desktop/requirements.lock b/desktop/requirements.lock
+new file mode 100644
+index 0000000000000000000000000000000000000000..7814b31a147c76baa150d4e1b66a3240095d63b1
+--- /dev/null
++++ b/desktop/requirements.lock
+@@ -0,0 +1,45 @@
++aiohappyeyeballs==2.6.1
++aiohttp==3.13.3
++aiosignal==1.4.0
++altgraph==0.17.5
++attrs==25.4.0
++certifi==2026.1.4
++cffi==2.0.0
++charset-normalizer==3.4.4
++colorama==0.4.6
++comtypes==1.4.15
++edge-tts==7.3.1
++frozenlist==1.8.0
++idna==3.11
++joblib==1.5.3
++multidict==6.7.0
++numpy==2.4.1
++packaging==26.0
++pefile==2023.2.7
++pip==25.0.1
++propcache==0.4.1
++psutil==7.2.1
++pycaw==20251023
++pycparser==2.23
++pydub==0.25.1
++pyinstaller-hooks-contrib==2026.10
++pyinstaller==6.16.0
++python-dotenv==1.2.1
++pywin32-ctypes==0.2.3
++requests==2.32.5
++scikit-learn==1.8.0
++scipy==1.17.0
++setuptools==80.10.1
++sounddevice==0.5.4
++srt==3.5.3
++tabulate==0.9.0
++threadpoolctl==3.6.0
++tqdm==4.67.1
++typing_extensions==4.15.0
++urllib3==2.6.3
++vosk==0.3.45
++websockets==16.0
++yarl==1.22.0
++PySide6-Essentials==6.8.3
++shiboken6==6.8.3
++PyNaCl==1.6.2
+diff --git a/desktop/setup_guard.c b/desktop/setup_guard.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..5788b8e7eca204d780f7f661cdf25f4f482f5176
+--- /dev/null
++++ b/desktop/setup_guard.c
+@@ -0,0 +1,25 @@
++/* Immediate per-user Windows Installer check. No shutdown or restart of the assistant. */
++#define UNICODE
++#define _UNICODE
++#include <windows.h>
++#include <msiquery.h>
++
++__declspec(dllexport) UINT __stdcall CheckDesktopClosed(MSIHANDLE install) {
++    WCHAR lane[16] = {0};
++    DWORD size = ARRAYSIZE(lane);
++    if (MsiGetPropertyW(install, L"DesktopChannel", lane, &size) != ERROR_SUCCESS)
++        return ERROR_INSTALL_FAILURE;
++    LPCWSTR name;
++    if (lstrcmpW(lane, L"lab") == 0) name = L"Local\\SkynetVS.Desktop06.lab";
++    else if (lstrcmpW(lane, L"preview") == 0) name = L"Local\\SkynetVS.Desktop06.preview";
++    else return ERROR_INSTALL_FAILURE;
++    HANDLE live = OpenMutexW(SYNCHRONIZE, FALSE, name);
++    if (!live && GetLastError() == ERROR_FILE_NOT_FOUND) return ERROR_SUCCESS;
++    if (live) CloseHandle(live);
++    MSIHANDLE message = MsiCreateRecord(1);
++    MsiRecordSetInteger(message, 1, 0);
++    MsiRecordSetStringW(message, 0, L"Close SkynetVS using its tray menu before setup or removal.");
++    MsiProcessMessage(install, INSTALLMESSAGE_ERROR, message);
++    MsiCloseHandle(message);
++    return ERROR_INSTALL_FAILURE;
++}
+diff --git a/desktop_preview.py b/desktop_preview.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9995290a56085106c8d8b877d931eb2707bdc8c5
+--- /dev/null
++++ b/desktop_preview.py
+@@ -0,0 +1,135 @@
++"""GUI entry point and explicit diagnostics for an isolated Desktop Preview profile."""
++import argparse
++import ctypes
++import hashlib
++import json
++import multiprocessing
++import os
++from pathlib import Path
++import sys
++import traceback
++
++
++_diagnostic_folder = None
++
++
++def run():
++    global _diagnostic_folder
++    parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
++    parser.add_argument("--profile", type=Path)
++    parser.add_argument("--update-lab",action="store_true",help="Тестовый каталог для отдельного профиля")
++    parser.add_argument("--recover-base",action="store_true",help="Восстановить базовую версию с подтверждением")
++    parser.add_argument("--preflight", action="store_true", help=argparse.SUPPRESS)
++    parser.add_argument("--msi-cleanup", action="store_true", help=argparse.SUPPRESS)
++    parser.add_argument("--desktop-worker", type=Path, help=argparse.SUPPRESS)
++    parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync", "spoken-sequence",
++                                            "model", "gui"))
++    args = parser.parse_args()
++    from modules.desktop_release import CHANNEL as channel
++    from modules.desktop_installation import installation_in_use, passive_probe, remove_packages
++    if (args.update_lab or args.probe) and channel != "lab":
++        raise ValueError("Этот режим доступен только в сборке Lab.")
++    if args.preflight and not args.desktop_worker:
++        raise ValueError("Пассивная проверка требует сеанса менеджера.")
++    if args.msi_cleanup:
++        if len(sys.argv) != 2:
++            raise ValueError("Недопустимые параметры удаления.")
++        remove_packages()
++        return
++    allowed = (Path(os.environ["LOCALAPPDATA"])/"SkynetVS-Profiles"/channel).absolute()
++    selected = args.profile or allowed/"Default"
++    if (not selected.is_absolute() or selected.resolve() != selected or allowed.resolve() != allowed
++            or selected.parent != allowed):
++        raise ValueError(f"Эта тестовая сборка работает с отдельным профилем внутри {allowed}")
++    if args.probe and args.profile is None:
++        parser.error("Для проверки укажите явный --profile")
++    os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(selected.resolve())
++    from modules.core.config import PATHS
++    _diagnostic_folder = PATHS.data / "logs"
++    from modules.desktop_assets import ASSETS
++    from modules.desktop_session import ProfileInstance
++    from modules.desktop_manager import WorkerLink, run_manager
++    link = None
++    if args.desktop_worker:
++        import psutil
++        from modules.desktop_slots import Slots, plain
++        parent = psutil.Process(os.getppid())
++        loc = args.desktop_worker
++        if (parent.name().lower() != "skynetvs.exe" or not loc.is_dir() or not loc.name.startswith("run-")
++                or plain(loc).resolve().parent != Slots(Path(parent.exe()), selected, channel).root):
++            raise ValueError("Недопустимый сеанс установщика.")
++        link = WorkerLink(loc)
++    elif args.probe in (None, "gui"):
++        with installation_in_use():
++            run_manager(PATHS.profile, channel, args.probe == "gui", args.recover_base)
++        return
++
++    def validate():
++        if getattr(sys, "frozen", False):
++            for name, digest in ASSETS.items():
++                path = PATHS.resources / name
++                if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
++                    raise ValueError(f"Отсутствует или изменён обязательный ресурс {name}")
++
++    if args.preflight:
++        import threading
++        import time
++
++        def watch_parent():
++            while not link.should_stop():
++                time.sleep(.2)
++            os._exit(2)
++        threading.Thread(target=watch_parent, daemon=True).start()
++        passive_probe(validate)
++        (link.path/"probe-ok").touch()
++        return
++
++    instance = ProfileInstance(PATHS.profile)
++    try:
++        if not instance.owner:
++            instance.request_show()
++            if args.probe:
++                raise RuntimeError("Профиль занят запущенным SkynetVS")
++            return
++        if args.probe and args.probe != "gui":
++            validate()
++            PATHS.data.mkdir(parents=True, exist_ok=True)
++            from modules.desktop_preview_check import exercise
++            result = exercise(args.probe, PATHS)
++            print("DESKTOP_RESULT=" + json.dumps(result, ensure_ascii=True), flush=True)
++            (PATHS.profile/"desktop-probe.json").write_text(json.dumps(result), encoding="utf8")
++        else:
++            PATHS.data.mkdir(parents=True, exist_ok=True)
++            if args.probe:
++                os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
++            from modules.desktop_window import run as run_window
++            run_window(PATHS, instance, validate, args.probe == "gui", channel == "lab", link)
++    finally:
++        instance.close()
++
++
++if __name__ == "__main__":
++    multiprocessing.freeze_support()
++    for stream in ("stdout", "stderr"):
++        handle = getattr(sys, stream)
++        if handle is None:
++            setattr(sys, stream, open(os.devnull, "w", encoding="utf8"))
++        elif not handle.isatty():
++            handle.reconfigure(encoding="utf8")
++    try:
++        run()
++    except Exception as error:
++        detail = traceback.format_exc()
++        print(detail, file=sys.stderr, flush=True)
++        try:
++            if _diagnostic_folder is None:
++                raise ValueError("Нет проверенного тестового профиля")
++            folder = _diagnostic_folder
++            folder.mkdir(parents=True, exist_ok=True)
++            with (folder/"desktop-errors.log").open("a", encoding="utf8") as f:
++                f.write(detail)
++        except Exception:
++            pass
++        if not {"--probe","--preflight","--msi-cleanup"}.intersection(sys.argv):
++            ctypes.windll.user32.MessageBoxW(None, str(error), "SkynetVS — ошибка запуска", 16)
++        sys.exit(1)
+diff --git a/main.py b/main.py
+index 66832836dabab968f1b10696ce3f26df71a8f0f1..39e38fdcef9c19b9631986aff9115c3a8ddf0bb8 100644
+--- a/main.py
++++ b/main.py
+@@ -5,6 +5,7 @@ import time
+ import json
+ import os
+ import queue
++from functools import partial
+ import threading
+ import warnings
+ from pathlib import Path
+@@ -12,8 +13,10 @@ from typing import Any, Dict
+ 
+ from colorama import init as colorama_init
+ from dotenv import load_dotenv
++from modules.core.config import PATHS
+ from modules.stt_vosk import VoskSTT
+ from modules.tts_edge import EdgeTTS
++from modules.speech_io import SpeechOutputError
+ from modules.nlu import predict, pick_named_response
+ from modules.audio_control import AudioControl
+ from modules.audio_output import AudioOutputControl
+@@ -90,7 +93,10 @@ from modules.runtime.runtime_shutdown import shutdown_runtime_services
+ from modules.runtime.voice_lifecycle import VoiceLifecycle, schedule_restart_after_exit
+ 
+ colorama_init()
+-load_dotenv()
++if PATHS.profile is None:
++    load_dotenv()
++else:
++    os.environ["ERROR_LOG_PATH"] = str(PATHS.data / "logs/errors.jsonl")
+ 
+ # подавляем шумные warnings от pycaw (не влияют на работу)
+ warnings.filterwarnings(
+@@ -172,7 +178,7 @@ def _reply_text(router: Router, meta: Dict[str, Any]) -> str:
+     )
+ 
+ 
+-def main():
++def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+     stt = VoskSTT(
+         model_path = SETTINGS.stt_model_small,
+         samplerate = 16000,
+@@ -192,7 +198,11 @@ def main():
+             inbox_path = Path(SETTINGS.inbox_path),
+         )
+     )
++    if PATHS.profile is not None:
++        tts.desktop_speech_event = logger.event
+     learning_base = "data/learning"
++    if PATHS.profile is not None:
++        learning_base = str(PATHS.learning)
+     diagnostic_sender = None
+     if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") == "1":
+         try:
+@@ -212,6 +222,8 @@ def main():
+     )
+ 
+     def emit_event(evt: dict) -> None:
++        if desktop is not None and evt.get("type") == "phrase":
++            evt = dict(evt, listening_epoch=desktop.epoch)
+         event_q.put(evt)
+ 
+     def on_timer_fired(
+@@ -243,7 +255,7 @@ def main():
+ 
+     reminder_service: ReminderService | None = None
+     reminder_error = ""
+-    reminder_path = Path(__file__).resolve().parent / "data" / "reminders.json"
++    reminder_path = PATHS.data / "reminders.json"
+ 
+     try:
+         reminder_path.parent.mkdir(parents=True, exist_ok=True)
+@@ -308,7 +320,7 @@ def main():
+         audio_output_error = str(e)
+         print(f"[AUDIO_OUTPUT] disabled: {e}")
+ 
+-    screenshot_service = ScreenshotService()
++    screenshot_service = ScreenshotService(str(PATHS.data / "screenshots") if PATHS.profile else "data/screenshots")
+     weather_service = WeatherService()
+     typing_service = TypingService()
+     window_context_service = WindowContextService()
+@@ -474,7 +486,18 @@ def main():
+         except Exception as e:
+             emit_event({"type": "stt_error", "error": str(e)})
+ 
+-    threading.Thread(target=stt_producer, daemon=True).start()
++    producer = None
++    if desktop is not None:
++        desktop.attach(stt, emit_event)
++    if probe_phrases is None:
++        producer = threading.Thread(target=stt_producer, daemon=True)
++        producer.start()
++
++    def command_reply(meta):
++        text = _reply_text(router, dict(meta))
++        if desktop is not None:
++            desktop.reply = text
++        return text
+ 
+     command_processor = CommandProcessor(
+         router=router,
+@@ -487,7 +510,7 @@ def main():
+         mode_manager=mode_manager,
+         say_func=say,
+         say_interruptible_func=say_interruptible,
+-        reply_text_func=lambda m: _reply_text(router, dict(m)),
++        reply_text_func=command_reply,
+         current_mode_name_func=current_mode_name,
+         cancel_cmd_timer_func=cancel_cmd_timer,
+         timer_actions=timer_actions,
+@@ -495,9 +518,11 @@ def main():
+         print_func=print,
+     )
+ 
+-    def handle_command_text(command_text: str, *, immediate_label: str) -> dict[str, Any]:
++    def handle_command_text(command_text: str, *, immediate_label: str, desktop=None) -> dict[str, Any]:
+         nonlocal last_tts_end
+ 
++        if desktop is not None:
++            desktop.begin(command_text)
+         with observation_trace.command():
+             result = command_processor.process(
+                 command_text,
+@@ -507,6 +532,8 @@ def main():
+         if result.last_tts_end is not None:
+             last_tts_end = result.last_tts_end
+ 
++        if desktop is not None:
++            desktop.finish(result)
+         return result.meta
+ 
+     # M084 preview: a single built-in control enters teaching of an existing,
+@@ -527,7 +554,8 @@ def main():
+             operator_allowed_intents=frozenset({"GREET"}),
+         )
+         learning_outbox = ConfirmedLearningOutbox(
+-            data_dir=Path(__file__).resolve().parent / "data",
++            data_dir=PATHS.data,
++            intents_path=PATHS.resources / "data" / "intents.json",
+             allowed_intents=frozenset({"GREET"}),
+         )
+         learning_bridge = VoiceLearningConfirmationBridge(
+@@ -572,7 +600,7 @@ def main():
+         is_confirmation_yes_func=is_confirmation_yes,
+         is_confirmation_no_func=is_confirmation_no,
+         current_mode_name_func=current_mode_name,
+-        handle_command_text_func=handle_command_text,
++        handle_command_text_func=partial(handle_command_text, desktop=desktop),
+         open_cmd_window_func=open_cmd_window,
+         extend_cmd_window_func=extend_cmd_window,
+         close_cmd_window_func=close_cmd_window,
+@@ -710,9 +738,17 @@ def main():
+                 print_func=print,
+             )
+ 
++    if probe_phrases is not None:
++        for phrase in probe_phrases:
++            emit_event({"type": "phrase", "text": phrase})
++        emit_event({"type": "preview_input_finished"})
+     observation_trace.loop_ready()
+     try:
+         while True:
++            if desktop is not None:
++                desktop.loop_ready = True
++                if desktop.stopping.is_set():
++                    break
+             handle_runtime_health_monitor_poll()
+ 
+             try:
+@@ -724,7 +760,14 @@ def main():
+ 
+             event_type = evt.get("type")
+ 
++            if probe_phrases is not None and event_type == "preview_input_finished":
++                break
++
++            if desktop is not None and desktop.stopping.is_set():
++                break
+             if event_type == "stt_error":
++                if desktop is not None:
++                    desktop.error("Микрофон недоступен", evt.get("error"))
+                 print(f"[STT] producer error: {evt.get('error')}")
+                 logger.event("stt_error", {"error": evt.get("error")})
+                 continue
+@@ -742,7 +785,21 @@ def main():
+                 continue
+ 
+             if event_type == "phrase":
+-                handle_phrase_event(evt)
++                if desktop is not None and (desktop.paused or evt.get("listening_epoch") != desktop.epoch):
++                    continue
++                try:
++                    handle_phrase_event(evt)
++                except SpeechOutputError as error:
++                    if desktop is not None:
++                        desktop.voice_failed()
++                    print(f"[SPEECH] Голосовой ответ недоступен ({type(error).__name__}). Ожидаю команду.")
++                    try:
++                        logger.event("phrase_speech_failed", {"error_type": type(error).__name__,
++                                                              "cause": type(error.__cause__ or error).__name__,
++                                                              "retry_queued": False})
++                    except Exception:
++                        pass
++                    continue
+                 if voice_lifecycle.requested is not None:
+                     print("[LIFECYCLE] confirmed " + voice_lifecycle.requested)
+                     break
+@@ -751,6 +808,10 @@ def main():
+         print("\n[STOP] SkynetVS")
+     finally:
+         observation_trace.loop_exited()
++        if desktop is not None:
++            stt.close_input()
++            if producer is not None:
++                producer.join()
+         if diagnostic_sender is not None:
+             diagnostic_sender.stop()
+         try:
+diff --git a/modules/actions.py b/modules/actions.py
+index 7ea6da7f1a01a492fea38d4230b5cb27125f07a0..be5c1ff94081c7551a368a27c4927133418c5540 100644
+--- a/modules/actions.py
++++ b/modules/actions.py
+@@ -27,6 +27,7 @@ from modules.audio_output import (
+ )
+ from modules.media_control import MediaControl
+ from modules.desktop.screenshot import ScreenshotService
++import sys
+ from modules.core.error_log import log_exception
+ from urllib.parse import quote_plus
+ from pathlib import Path
+@@ -241,7 +242,7 @@ class Actions:
+ 
+     def _exec_open_developer_task(self, slots: Dict[str, Any]) -> None:
+         _ = slots
+-        if self._developer_task_ui_launch is None:
++        if self._developer_task_ui_launch is None or getattr(sys, "frozen", False):
+             raise ActionExecutionError(
+                 intent="OPEN_DEVELOPER_TASK", operation="open_developer_task_ui",
+                 detail="DEVELOPER_UI_LAUNCH_NOT_CONFIGURED",
+@@ -270,6 +271,10 @@ class Actions:
+         self._lifecycle_request("exit")
+ 
+     def _exec_restart_skynetvs(self, slots: Dict[str, Any]) -> None:
++        if getattr(sys, "frozen", False):
++            raise ActionExecutionError(intent="RESTART_SKYNETVS", operation="restart",
++                                       detail="DESKTOP_PREVIEW", error_code="restart_unavailable",
++                                       user_message="Перезапуск недоступен в Desktop Preview.")
+         if self._lifecycle_request is None:
+             raise RuntimeError("LIFECYCLE_NOT_CONNECTED")
+         self._lifecycle_request("restart")
+@@ -581,17 +586,15 @@ class Actions:
+ 
+     def _open_app(self, app: str) -> None:
+         app_code = str(app or "").lower().strip()
+-        if not app_code:
+-            return
+-
+         command = get_app_open_command(app_code)
+         if not command:
+-            return
+-
++            raise ActionExecutionError(intent="OPEN_APP", operation="open_app", detail="unsupported_app",
++                                       error_code="app_unavailable", user_message="Это приложение недоступно.")
+         try:
+             subprocess.Popen(list(command))
+-        except Exception:
+-            return
++        except OSError as error:
++            raise ActionExecutionError(intent="OPEN_APP", operation="open_app", detail=type(error).__name__,
++                                       error_code="app_launch_failed", user_message="Не удалось запустить приложение.") from error
+ 
+     def _resolve_folder_path(self, folder_code: str) -> Optional[str]:
+         home = Path.home()
+@@ -1119,9 +1122,7 @@ class Actions:
+         )
+ 
+     def _exec_open_app(self, slots: Dict[str, Any]) -> None:
+-        app = (slots.get("app") or "").lower().strip()
+-        if app:
+-            self._open_app(app)
++        self._open_app(slots.get("app") or "")
+ 
+     def _exec_open_url(self, slots: Dict[str, Any]) -> None:
+         url = str(slots.get("url") or "").strip()
+diff --git a/modules/command_runtime.py b/modules/command_runtime.py
+index 44efa9de568449a2794a2da23376ccce110875a2..e70c51c13ec4e0d1a957f96e429b8ceff04784e6 100644
+--- a/modules/command_runtime.py
++++ b/modules/command_runtime.py
+@@ -18,6 +18,7 @@ from modules.command_outcome import (
+     OUTCOME_MISSING_SLOTS,
+     OUTCOME_NOT_ACCEPTED,
+ )
++from modules.speech_io import SpeechOutputError
+ from modules.confirmation import build_confirmation_prompt
+ 
+ 
+@@ -29,6 +30,7 @@ CancelTimerFunc = Callable[[], None]
+ 
+ 
+ PRE_SPEECH_EXECUTE_INTENTS = {
++    "OPEN_APP",
+     "OPEN_DEVELOPER_TASK",
+     "SET_TIMER",
+     "CANCEL_TIMER",
+@@ -398,7 +400,15 @@ def handle_command_runtime(
+                 success_reply_spoken=False,
+             )
+ 
+-        last_tts_end = say_func(stt, tts, text_out)
++        try:
++            last_tts_end = say_func(stt, tts, text_out)
++        except SpeechOutputError as error:
++            _safe_logger_event(logger, "command_reply_failed_after_execution", {
++                "intent": intent, "action_returned": True, "retry_queued": False,
++                "error_type": type(error).__name__, "cause": type(error.__cause__ or error).__name__,
++            })
++            print("[SPEECH] Обработчик действия завершился. Голосовой ответ недоступен.")
++            return CommandRuntimeResult(meta=meta_dict, reason="executed_reply_failed")
+ 
+         return CommandRuntimeResult(
+             meta=meta_dict,
+diff --git a/modules/core/config.py b/modules/core/config.py
+index 49b5dd612387f5902c35fed915dc84e335993278..f5e2ac807253cbd5a0c453f204a4cf884f3b5baf 100644
+--- a/modules/core/config.py
++++ b/modules/core/config.py
+@@ -5,6 +5,44 @@ from __future__ import annotations
+ import os
+ from dataclasses import dataclass
+ from typing import Tuple
++from pathlib import Path
++import sys
++
++
++@dataclass(frozen=True)
++class ApplicationPaths:
++    resources: Path
++    models: Path
++    profile: Path | None
++
++    @property
++    def data(self):
++        return (self.profile or self.resources) / "data"
++
++    @property
++    def learning(self):
++        return self.data / "learning" if self.profile else Path("data/learning")
++
++
++def select():
++    frozen = getattr(sys, "frozen", False)
++    resources = Path(sys._MEIPASS) if frozen else Path(__file__).resolve().parents[2]
++    selected = os.environ.get("SKYNETVS_DESKTOP_PROFILE")
++    if selected:
++        profile = Path(selected)
++    elif frozen:
++        profile = Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "DesktopPreview"
++    else:
++        return ApplicationPaths(resources, Path("models"), None)
++    if not profile.is_absolute():
++        raise ValueError("Требуется абсолютный путь к профилю")
++    profile = Path(os.path.abspath(profile))
++    if frozen and profile.resolve().is_relative_to(Path(sys.executable).resolve().parent):
++        raise ValueError("Профиль должен быть вне папки приложения")
++    return ApplicationPaths(resources, resources / "models", profile)
++
++
++PATHS = select()
+ 
+ 
+ DEFAULT_NLU_ACCEPT_CONF = 0.35
+@@ -67,8 +105,8 @@ class Settings:
+     @classmethod
+     def from_env(cls) -> "Settings":
+         return cls(
+-            stt_model_small=os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
+-            stt_model_large=os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
++            stt_model_small=str(PATHS.models / "model_small") if PATHS.profile else os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
++            stt_model_large="" if PATHS.profile else os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
+             stt_input_device=os.getenv("STT_DEVICE", "").strip(),
+ 
+             hotwords=cls._hotwords_from_env(),
+@@ -90,14 +128,14 @@ class Settings:
+             audio_output_speakers=os.getenv("AUDIO_OUTPUT_SPEAKERS",
+                                             "Динамики (Realtek High Definition Audio)").strip(),
+ 
+-            whisper_enable=os.getenv("WHISPER_ENABLE", "0").strip() == "1",
++            whisper_enable=False if PATHS.profile else os.getenv("WHISPER_ENABLE", "0").strip() == "1",
+             whisper_model=os.getenv("WHISPER_MODEL", "small").strip(),
+             whisper_lang=os.getenv("WHISPER_LANG", "ru").strip(),
+             whisper_trigger_conf=float(os.getenv("WHISPER_TRIGGER_CONF", "0.45")),
+ 
+             log_enable=os.getenv("LOG_ENABLE", "1").strip() == "1",
+-            log_path=os.getenv("LOG_PATH", "data/logs/runtime.jsonl").strip(),
+-            inbox_path=os.getenv("INBOX_PATH", "data/inbox_unlabeled.jsonl").strip(),
++            log_path=str(PATHS.data / "logs/runtime.jsonl") if PATHS.profile else os.getenv("LOG_PATH", "data/logs/runtime.jsonl").strip(),
++            inbox_path=str(PATHS.data / "inbox_unlabeled.jsonl") if PATHS.profile else os.getenv("INBOX_PATH", "data/inbox_unlabeled.jsonl").strip(),
+ 
+             exec_mode=os.getenv("EXEC_MODE", "direct").strip().lower(),
+             repeat_context_sec=float(os.getenv("REPEAT_CONTEXT_SEC", "15")),
+diff --git a/modules/desktop_assets.py b/modules/desktop_assets.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..163ba2f6b363422c7a0597201c87d154a92d176f
+--- /dev/null
++++ b/modules/desktop_assets.py
+@@ -0,0 +1,20 @@
++"""SHA-256 of the required Desktop Preview resources."""
++ASSETS = {
++    "data/intents.json": "d4df5b830ce705746f11b6b8617a83b4fc88a7659c3fd401cbe1cd39e76964d3",
++    "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
++    "models/model_small/README": "b662517cacda14945e159538d6dd8faff23bd706e024c4fb338b6013c9939b9e",
++    "models/model_small/am/final.mdl": "36d67b53dc90d96ea48097f9e17e7c5937689ad76cb8bed25091317bbaf25919",
++    "models/model_small/conf/mfcc.conf": "1e2228006d01d805ad1c267fee9f79709ca87ac51bd82b0e3f5c69ba543f0fc4",
++    "models/model_small/conf/model.conf": "dd7178da0e99fdbe489816c1e9702c3daa28e02accacc2993e0becb7af33b80c",
++    "models/model_small/graph/Gr.fst": "189b4f67c69eb34b9d8b47b12f184665e5445667ca5264579b61c6b9eb2cef1e",
++    "models/model_small/graph/HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
++    "models/model_small/graph/disambig_tid.int": "c3af3dbc5eb301c4b282480d785c04b1642a8db83210a12332e9790e50146fd2",
++    "models/model_small/graph/phones/word_boundary.int": "23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5",
++    "models/model_small/ivector/final.dubm": "7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8",
++    "models/model_small/ivector/final.ie": "94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e",
++    "models/model_small/ivector/final.mat": "956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f",
++    "models/model_small/ivector/global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
++    "models/model_small/ivector/online_cmvn.conf": "a2f3571754b64297cb7efb2e7ca3df61995c5a45fcbb97188f90613552bb2dfe",
++    "models/model_small/ivector/splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
++    "models/nlu_intent.joblib": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307"
++}
+diff --git a/modules/desktop_installation.py b/modules/desktop_installation.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f709efc3fadaea3239ca3c261c2dc978960e0e06
+--- /dev/null
++++ b/modules/desktop_installation.py
+@@ -0,0 +1,95 @@
++"""Channel-owned paths and a passive release probe. No router or user memory in the probe."""
++from contextlib import contextmanager
++import ctypes
++from ctypes import wintypes
++import os
++from pathlib import Path
++import shutil
++import stat
++
++from modules.desktop_release import CHANNEL
++
++
++def checked(path):
++    if path.exists() or path.is_symlink() or path.is_junction():
++        if path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
++            raise ValueError("Недопустимая ссылка в каталоге пакетов.")
++    return path
++
++
++def packages(*, create=True):
++    root = Path(os.environ["LOCALAPPDATA"]) / "SkynetVS-Packages" / CHANNEL
++    for part in (*reversed(root.parents), root):
++        checked(part)
++    marker = root / ".skynetvs-package-store"
++    identity = "SkynetVS Desktop packages v2 " + CHANNEL
++    if not root.exists():
++        if not create:
++            return None
++        root.mkdir(parents=True, exist_ok=True)
++    if not checked(marker).exists() and create and not any(root.iterdir()):
++        try:
++            with marker.open("x", encoding="ascii") as f:
++                f.write(identity)
++        except FileExistsError:
++            pass
++    if not marker.is_file() or marker.read_text("ascii") != identity:
++        raise ValueError("Каталог пакетов не принадлежит этой установке.")
++    return root
++
++
++def remove_packages():
++    import sys
++    expected = Path(os.environ["LOCALAPPDATA"]) / ("SkynetVS Desktop " + CHANNEL.title()) / "SkynetVS.exe"
++    if Path(sys.executable).resolve() != expected or expected.resolve() != expected:
++        raise ValueError("Удалить пакеты может только установленная базовая копия.")
++    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
++    kernel.OpenMutexW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
++    kernel.OpenMutexW.restype = wintypes.HANDLE
++    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
++    live = kernel.OpenMutexW(0x00100000, False, "Local\\SkynetVS.Desktop06." + CHANNEL)
++    if live:
++        kernel.CloseHandle(live)
++        raise ValueError("Сначала завершите SkynetVS через меню трея.")
++    if ctypes.get_last_error() != 2:
++        raise ctypes.WinError(ctypes.get_last_error())
++    root = packages(create=False)
++    if root is None:
++        return
++    for item in root.rglob("*"):
++        checked(item)
++    shutil.rmtree(root)
++
++
++@contextmanager
++def installation_in_use():
++    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
++    kernel.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
++    kernel.CreateMutexW.restype = wintypes.HANDLE
++    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
++    handle = kernel.CreateMutexW(None, False, "Local\\SkynetVS.Desktop06." + CHANNEL)
++    if not handle:
++        raise ctypes.WinError(ctypes.get_last_error())
++    try:
++        yield
++    finally:
++        kernel.CloseHandle(handle)
++
++
++def passive_probe(validate):
++    import sounddevice as sd
++    from vosk import KaldiRecognizer
++    from modules.stt_vosk import VoskSTT
++    from modules.core.config import Settings
++
++    validate()
++    settings = Settings.from_env()
++    stt = VoskSTT(settings.stt_model_small, samplerate=16000, blocksize=1024, device=settings.stt_input_device)
++    recognizer = KaldiRecognizer(stt.model, 16000)
++    with sd.RawInputStream(samplerate=16000, blocksize=1024, channels=1, dtype="int16",
++                           device=stt.device) as audio:
++        block, overflow = audio.read(1024)
++        if overflow or len(block) != 2048:
++            raise RuntimeError("Не удалось проверить вход микрофона.")
++    # The input block is discarded. No transcription, router, scheduler or profile writer.
++    del recognizer, stt
+diff --git a/modules/desktop_manager.py b/modules/desktop_manager.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..434de937afa8469bc0fe750b074065aa68caa3f1
+--- /dev/null
++++ b/modules/desktop_manager.py
+@@ -0,0 +1,233 @@
++"""Stable base process. Only it can select or commit an installed release."""
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import time
++
++import psutil
++
++from modules.desktop_session import ProfileInstance
++from modules.desktop_slots import Slots, read_json, write_json
++from modules.desktop_updates import Client, Refused
++
++
++class WorkerLink:
++    def __init__(self, path):
++        self.path=path
++        self.parent=psutil.Process(os.getppid())
++        self.informed=False
++        self.waiting=False
++
++    def send(self, operation, digest=None):
++        write_json(self.path/"request.json",dict(operation=operation,digest=digest))
++        self.waiting=True
++
++    def receive(self):
++        message=self.path/"reply.json"
++        if not message.exists():
++            return None
++        obj=read_json(message)
++        message.unlink()
++        self.waiting=False
++        return obj["message"]
++
++    def should_stop(self):
++        return not self.parent.is_running() or (self.path/"stop").exists()
++
++    def ready(self):
++        if not self.informed:
++            (self.path/"ready").touch()
++            self.informed=True
++
++
++def record(slots,event,**details):
++    with (slots.root/"manager.jsonl").open("a",encoding="utf8") as f:
++        f.write(json.dumps(dict(event=event,**details),ensure_ascii=True)+"\n")
++
++
++def reveal(profile):
++    live=ProfileInstance(profile)
++    try:
++        if not live.owner:
++            live.request_show()
++            return True
++        return False
++    finally:
++        live.close()
++
++
++def run_manager(profile, channel, qa, recover=False):
++    owner=ProfileInstance(profile,"SkynetVS.Desktop.Manager.")
++    try:
++        if not owner.owner:
++            owner.request_show()
++            reveal(profile)
++            return
++        slots=Slots(Path(sys.executable),profile,channel)
++        try:
++            state=slots.state()
++        except (ValueError, KeyError, TypeError, OSError):
++            slots.commit("base",None)
++            state=slots.state()
++            record(slots,"invalid_pointer_base")
++        current=state["active"]
++        trial=None
++        notice=""
++        if recover and current!="base":
++            import ctypes
++            choice=ctypes.windll.user32.MessageBoxW(None,
++                "Запустить базовую версию с тем же профилем и закрепить её после проверки готовности?",
++                "Восстановление SkynetVS", 0x124)
++            if choice!=6:
++                return
++            current,trial="base","rollback"
++        while True:
++            try:
++                program,version=slots.resolve(current)
++                if trial=="install":
++                    approved=Client(channel,profile,slots.base.parent).check()
++                    if approved.digest!=current or approved.version!=version:
++                        raise Refused("Выпуск отозван перед пробным запуском.")
++            except Exception:
++                record(slots,"slot_rejected",slot=current)
++                if trial:
++                    current,trial=state["active"],None
++                elif current!="base":
++                    current=state["previous"] or "base"
++                    slots.commit(current,None)
++                    state=slots.state()
++                else:
++                    raise
++                notice="Установленная версия не прошла проверку. Восстановлена предыдущая версия."
++                continue
++            # A recently interrupted supervisor may still have a child finishing its shutdown.
++            live=ProfileInstance(profile)
++            occupied=not live.owner
++            live.close()
++            if occupied:
++                deadline=time.monotonic()+12
++                while time.monotonic()<deadline:
++                    time.sleep(.15)
++                    live=ProfileInstance(profile)
++                    vacant=live.owner
++                    live.close()
++                    if vacant:
++                        break
++                else:
++                    reveal(profile)
++                    return
++            with tempfile.TemporaryDirectory(prefix="run-",dir=slots.root,ignore_cleanup_errors=True) as temp:
++                link=Path(temp)
++                args=[program,"--desktop-worker",str(link),"--profile",str(profile)]
++                if channel=="lab":
++                    args.append("--update-lab")
++                if qa:
++                    args.extend(["--probe","gui"])
++                env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1")
++                if trial:
++                    try:
++                        # No GUI, scheduler, command loop or microphone transcription in this process.
++                        record(slots,"passive_probe_started",slot=current)
++                        checked = subprocess.run([*args,"--preflight"],cwd=program.parent,env=env,timeout=45)
++                        if checked.returncode or not (link/"probe-ok").is_file():
++                            raise Refused("Пассивная проверка выпуска не пройдена.")
++                        record(slots,"passive_probe_passed",slot=current)
++                        if trial=="install" and Client(channel,profile,slots.base.parent).check()!=approved:
++                            raise Refused("Решение издателя изменилось до активации.")
++                        slots.commit(current,state["active"] if trial=="install" else None)
++                        state=slots.state()
++                        record(slots,"activation_committed",slot=current)
++                    except (OSError,ValueError,subprocess.TimeoutExpired) as error:
++                        current=state["active"]
++                        notice="Переход отменён. Восстановлена рабочая версия."
++                        record(slots,"trial_reverted",slot=current,reason=type(error).__name__)
++                        trial=None
++                        continue
++                    trial=None
++                write_json(link/"info.json",dict(rollback=state["previous"] is not None,notice=notice))
++                notice=""
++                try:
++                    process=subprocess.Popen(args,cwd=program.parent,env=env)
++                except OSError:
++                    if current=="base":
++                        raise
++                    slots.commit(state["previous"] or "base",None)
++                    state=slots.state()
++                    current=state["active"]
++                    trial=None
++                    notice="Не удалось запустить версию. Восстановлена предыдущая версия."
++                    continue
++                client=Client(channel,profile,program.parent)
++                pending=None
++                ready=False
++                show=False
++                deadline=time.monotonic()+60
++                record(slots,"worker_started",slot=current,pid=process.pid,trial=bool(trial))
++                try:
++                    while process.poll() is None:
++                        if owner.poll():
++                            show=True
++                        if show:
++                            show=not reveal(profile)
++                        if not ready and (link/"ready").exists():
++                            ready=True
++                            record(slots,"runtime_ready",slot=current)
++                        if current!="base" and not ready and (time.monotonic()>=deadline or (link/"failed").exists()):
++                            (link/"stop").touch()
++                            try:
++                                process.wait(12)
++                            except subprocess.TimeoutExpired:
++                                process.terminate()
++                            break
++                        request=link/"request.json"
++                        if ready and not pending and request.exists():
++                            try:
++                                req=read_json(request)
++                                request.unlink()
++                                action=req["operation"]
++                                if action=="install":
++                                    rel=slots.prepare(client,req["digest"],version)
++                                    # A withdrawn or expired decision cannot authorize handoff.
++                                    if client.check()!=rel:
++                                        raise Refused("Подтверждение выпуска изменилось.")
++                                    target=rel.digest
++                                elif action=="rollback" and state["previous"] is not None:
++                                    target=state["previous"]
++                                    slots.resolve(target)
++                                else:
++                                    raise Refused("Переход недоступен.")
++                                # A user exiting during preparation cancels the handoff.
++                                if process.poll() is None and not (link/"closing").exists():
++                                    pending=(action,target)
++                                    record(slots,"prepared",operation=action,target=target)
++                                    (link/"stop").touch()
++                            except Exception as error:
++                                record(slots,"request_refused",error=type(error).__name__)
++                                write_json(link/"reply.json",dict(message=str(error) if isinstance(error,Refused)
++                                           else "Переход отклонён. Проверьте пакет, место на диске и права записи."))
++                        time.sleep(.1)
++                finally:
++                    client.stop()
++                    if process.poll() is None:
++                        (link/"stop").touch()
++                        try:
++                            process.wait(20)
++                        except subprocess.TimeoutExpired:
++                            process.terminate()
++                            process.wait(10)
++                record(slots,"worker_exited",slot=current,code=process.returncode)
++                if not ready and current!="base" and not (link/"closing").is_file():
++                    current=state["previous"] or "base"
++                    slots.commit(current,None)
++                    state=slots.state()
++                    notice="Установленная версия не запустилась. Восстановлена рабочая версия."
++                    record(slots,"startup_reverted",slot=current)
++                elif pending and process.returncode==0 and (link/"handoff").is_file() and not (link/"closing").exists():
++                    trial,current=pending
++                else:
++                    return
++    finally:
++        owner.close()
+diff --git a/modules/desktop_preview_check.py b/modules/desktop_preview_check.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..dffadb2bc33b592efe94a826ddcc04fbbead54f7
+--- /dev/null
++++ b/modules/desktop_preview_check.py
+@@ -0,0 +1,152 @@
++"""Explicit, fixed-input acceptance probes; never installed in the voice route."""
++from contextlib import closing
++import json
++import os
++from pathlib import Path
++import sqlite3
++import sys
++from uuid import uuid4
++import time
++
++GREETING = "лазурный бархат шепчет рассвет"
++
++
++def write_denied(directory):
++    probe = directory / (".skynet-write-check-" + uuid4().hex)
++    try:
++        with probe.open("xb"):
++            pass
++    except PermissionError:
++        return True
++    probe.unlink()
++    return False
++
++
++def origins():
++    import psutil
++    files = [Path(m.__file__) for m in sys.modules.copy().values()
++             if getattr(m, "__file__", None) and not str(m.__file__).startswith("<")]
++    images = [Path(m.path).resolve() for m in psutil.Process().memory_maps()
++              if Path(m.path).suffix.lower() in {".dll", ".pyd", ".exe"}]
++    install = Path(sys.executable).resolve().parent
++    os_root = Path(os.environ["SystemRoot"]).resolve()
++    return dict(module_count=len(files),
++                relative_bootstrap=sorted(str(p) for p in files if not p.is_absolute()),
++                outside_modules=[str(p) for p in files if p.is_absolute() and not p.is_relative_to(install)],
++                search_path=sys.path,
++                bundled_images=sorted(str(p.relative_to(install)) for p in images if p.is_relative_to(install)),
++                other_images=sorted(str(p) for p in images if not p.is_relative_to(install) and not p.is_relative_to(os_root)))
++
++
++def inspect(paths):
++    from modules import nlu
++    from modules.developer_task_ui_launcher import DeveloperTaskUiLauncher, DeveloperTaskUiLaunchError
++    from modules.runtime.voice_lifecycle import VoiceLifecycle
++    from modules.diagnostic_sync.client import Outbox, profile
++    from modules.learning.correction_evidence_runtime import read_learning_evidence_control, RuntimeRefused
++    prediction = nlu.predict(GREETING)
++    try:
++        control = read_learning_evidence_control(paths.learning)["state"]
++    except RuntimeRefused as exc:
++        control = str(exc)
++    children = {}
++    if getattr(sys, "frozen", False):
++        for name, call in (("developer_ui", DeveloperTaskUiLauncher().open),
++                           ("restart", lambda: VoiceLifecycle().request("restart"))):
++            try:
++                call()
++            except (DeveloperTaskUiLaunchError, RuntimeError) as error:
++                children[name] = str(error)
++    reminders = paths.data / "reminders.json"
++    db = profile() / "outbox.sqlite3"
++    install = Path(sys.executable).resolve().parent
++    return dict(origins=origins(), executable=sys.executable, resources=str(paths.resources),
++                model=str(paths.models / "model_small"), python_prefix=sys.prefix,
++                root_write_denied=write_denied(install), resources_write_denied=write_denied(paths.resources),
++                data=str(paths.data), learning=str(paths.learning), sync=str(profile()), state=control,
++                reminders=len(json.loads(reminders.read_bytes())["reminders"]) if reminders.exists() else 0,
++                recalled=prediction.get("_rule") == "user_confirmed_voice_example" and prediction["intent"] == "GREET",
++                child_refusals=children, queue=Outbox.read_status(db) if db.exists() else None)
++
++
++def await_state(read, predicate):
++    until = time.monotonic() + 10
++    while time.monotonic() < until:
++        result = read()
++        if predicate(result):
++            return result
++        time.sleep(.025)
++    raise RuntimeError("Время ожидания диагностического состояния истекло")
++
++
++def sync_probe(paths):
++    from modules.diagnostic_sync.client import Sender, profile
++    from modules.runtime_observation_trace import RuntimeObservationTrace
++    from modules.core.logger import JsonlLogger, LoggerConfig
++    if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") != "1":
++        raise ValueError("Для проверки ACK включите диагностический канал")
++    sender = Sender(profile())
++    try:
++        delivered = await_state(sender.queue.status, lambda s: s["pending"] == 0)
++        trace = RuntimeObservationTrace(JsonlLogger(LoggerConfig(False)), project_root=paths.resources,
++                                        history_base=str(paths.learning), sync_sink=sender.enqueue)
++        with closing(sqlite3.connect(sender.queue.path)) as db:
++            db.execute("BEGIN IMMEDIATE")
++            begin = time.perf_counter()
++            with trace.command():
++                value = 42
++            elapsed = (time.perf_counter() - begin) * 1000
++            held = db.in_transaction
++            state = await_state(sender.session_status, lambda s: s["refused"].get("local_storage") == 2)
++            db.rollback()
++    finally:
++        stopped = sender.stop()
++    return dict(delivered=delivered, command_ms=elapsed, held_on_return=held, command_result=value,
++                before_commit_refusals=state["rejected_before_commit"], stop=stopped)
++
++
++def model_probe():
++    from modules import nlu
++    pipeline = nlu._load_model()
++    if pipeline is None:
++        raise RuntimeError("Модель интентов не загрузилась")
++    # Observe the actual pipeline returns, without replacing the implementation.
++    expected = pipeline.predict.__func__.__code__
++    predictions = []
++    def observe(frame, event, value):
++        if event == "return" and frame.f_code is expected and frame.f_locals.get("self") is pipeline:
++            predictions.append(str(value[0]))
++    previous = sys.getprofile()
++    try:
++        sys.setprofile(observe)
++        result = nlu.predict("открой блокнот")
++    finally:
++        sys.setprofile(previous)
++    if predictions != ["OPEN_APP"] or result.get("_rule") or result["intent"] != "OPEN_APP":
++        raise RuntimeError("Предсказание модели не подтверждено")
++    return dict(pipeline=type(pipeline).__name__, predict_returns=predictions,
++                confidence=result["confidence"], slots=result["slots"], rule=result.get("_rule"))
++
++
++def exercise(mode, paths):
++    if mode == "model":
++        return model_probe()
++    if mode == "inspect":
++        return inspect(paths)
++    if mode == "sync":
++        return sync_probe(paths)
++    os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
++    from main import main, EdgeTTS
++    if mode == "spoken-sequence":
++        # Ordinary synthesis/playback and ordinary actions. Only STT input is supplied.
++        phrases = ("скайнет напомни через двадцать минут проверить озвучку",
++                   "скайнет открой блокнот", "скайнет покажи напоминания")
++        main(probe_phrases=phrases)
++        return dict(mode=mode, phrase_count=len(phrases))
++    # The supplied phrases enter the ordinary event queue after LOOP_READY.
++    EdgeTTS.speak_blocking = lambda self, text: None
++    EdgeTTS.speak_interruptible = lambda self, text: None
++    phrases = ("скайнет напомни через 20 минут проверить сборку",) if mode == "reminder" else (
++        "скайнет начни обучение", GREETING, "да")
++    main(probe_phrases=phrases)
++    return dict(mode=mode, phrase_count=len(phrases), origins=origins())
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a5841d880a49fbf45f4ef5265f28e325f296f13
+--- /dev/null
++++ b/modules/desktop_release.py
+@@ -0,0 +1,8 @@
++"""Build-time identity and pinned update authorities. No key is supplied by the feed."""
++VERSION = "0.6.0"
++CHANNEL = "preview"
++PORT = 38742
++KEYS = {
++    "preview": "8cf719e7ca1d7acdc82cda359a6ec9741482b45b62b80855ba35c946599282d6",
++    "lab": "dd2f7bc63b328f58a766b19529d5b386bedbf602c5b9f3a8c9041e57b2fb9a97",
++}
+diff --git a/modules/desktop_session.py b/modules/desktop_session.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0f189d4f2924fda38ba3bcd49d2927987b0d754
+--- /dev/null
++++ b/modules/desktop_session.py
+@@ -0,0 +1,133 @@
++"""Desktop ownership of one runtime and its input gate. No recognition or actions here."""
++from __future__ import annotations
++
++import ctypes
++from ctypes import wintypes
++import hashlib
++import os
++import threading
++from datetime import datetime
++
++
++class ProfileInstance:
++    """An auto-reset Windows event elects the owner and queues a reveal during startup."""
++    def __init__(self, path, namespace="SkynetVS.Desktop."):
++        digest = hashlib.sha256(os.path.normcase(str(path.resolve())).encode("utf8")).hexdigest()
++        self.key = namespace + digest
++        self.api = ctypes.WinDLL("kernel32", use_last_error=True)
++        create = self.api.CreateEventW
++        create.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
++        create.restype = wintypes.HANDLE
++        self.api.SetEvent.argtypes = self.api.CloseHandle.argtypes = [wintypes.HANDLE]
++        self.api.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
++        ctypes.set_last_error(0)
++        self.handle = create(None, False, False, "Local\\" + self.key)
++        if not self.handle:
++            raise ctypes.WinError(ctypes.get_last_error())
++        self.owner = ctypes.get_last_error() != 183
++
++    def request_show(self):
++        ui = ctypes.windll.user32
++        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
++        def grant(hwnd, _):
++            if ui.GetPropW(hwnd, self.key):
++                pid = wintypes.DWORD()
++                ui.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
++                ui.AllowSetForegroundWindow(pid)
++                return False
++            return True
++        ui.EnumWindows(grant, 0)
++        if not self.api.SetEvent(self.handle):
++            raise ctypes.WinError(ctypes.get_last_error())
++
++    def poll(self):
++        return self.api.WaitForSingleObject(self.handle, 0) == 0
++
++    def close(self):
++        self.api.CloseHandle(self.handle)
++
++
++class Session:
++    def __init__(self, paths):
++        self.paths = paths
++        self.stt = self.emit = None
++        self.stopping = threading.Event()
++        self.pause_marker = paths.profile / ".listening-paused"
++        self.paused = self.pause_marker.exists()
++        self.loop_ready = self.busy = False
++        self.epoch = 0
++        self.command = self.result = self.reply = self.problem = ""
++
++    def attach(self, stt, emit):
++        stt.set_user_paused(self.paused)
++        self.stt, self.emit = stt, emit
++
++    def toggle(self):
++        if self.stt is None or self.stopping.is_set():
++            return
++        try:
++            if self.paused:
++                self.pause_marker.unlink(missing_ok=True)
++            else:
++                self.pause_marker.touch()
++        except OSError as error:
++            self.result = f"Не удалось сохранить режим прослушивания: {error.strerror}"
++            return
++        self.epoch += 1
++        self.paused = not self.paused
++        self.stt.set_user_paused(self.paused)
++
++    def stop(self):
++        self.stopping.set()
++        if self.emit:
++            self.emit({"type": "desktop_stop"})
++
++    def begin(self, command):
++        self.command, self.reply, self.result = command, "", "Выполняется…"
++        self.busy = True
++
++    def finish(self, result):
++        messages = {
++            "action_failed": "Действие завершилось ошибкой. Подробности в журнале.",
++            "executed_reply_failed": "Действие выполнено. Озвучить результат не удалось.",
++            "confirmation_required": "Ожидает подтверждения",
++            "missing_required_slots": "Требуется уточнение",
++            "not_accepted": "Команда не распознана",
++            "dictation_on": "Диктовка включена",
++            "dictation_off": "Диктовка выключена",
++            "interruptible_reply": "Озвучивание начато",
++        }
++        if result.reason == "executed":
++            intent = result.meta.get("intent")
++            self.result = {"OPEN_APP": "Запрос запуска передан Windows",
++                           "CREATE_REMINDER": "Напоминание создано",
++                           "LIST_REMINDERS": self.reply}.get(intent) or "Команда обработана"
++        else:
++            self.result = messages.get(result.reason, "Выполнение не подтверждено")
++            if result.reason == "executed_reply_failed" and result.meta.get("intent") == "OPEN_APP":
++                self.result = "Запрос запуска передан Windows. Озвучить ответ не удалось."
++        self.busy = False
++
++    def voice_failed(self):
++        self.busy = False
++        self.result = "Голосовой ответ недоступен. Результат действия не подтверждён."
++
++    def error(self, summary, details):
++        folder = self.paths.data / "logs"
++        self.problem, self.busy = summary, False
++        folder.mkdir(parents=True, exist_ok=True)
++        with (folder / "desktop-errors.log").open("a", encoding="utf8") as f:
++            f.write(f"{datetime.now().isoformat(timespec='seconds')} {summary}\n{details}\n")
++
++    def state(self):
++        if self.stopping.is_set():
++            return "Завершение"
++        if self.problem:
++            return self.problem
++        if self.busy:
++            return "Выполнение команды"
++        if self.loop_ready and self.stt:
++            live = self.stt.get_lifecycle_telemetry()
++            if live.stream_active and live.audio_block_count:
++                return "Прослушивание приостановлено" if self.paused else "Готов к команде"
++        return "Запуск"
+diff --git a/modules/desktop_slots.py b/modules/desktop_slots.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd83b2c30557210e7811f3037a0b4fd340e17818
+--- /dev/null
++++ b/modules/desktop_slots.py
+@@ -0,0 +1,190 @@
++"""Private, side-by-side installation slots. No archive-defined commands or profile writes."""
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import shutil
++import stat
++import tempfile
++from uuid import uuid4
++from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
++
++from modules.desktop_release import CHANNEL
++from modules.desktop_installation import packages
++from modules.desktop_updates import LIMIT, META_LIMIT, Refused, numeric_version, verify
++
++
++def plain(path):
++    if path.is_symlink() or path.is_junction() or (path.exists() and
++            path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
++        raise Refused("Недопустимая ссылка в каталоге установки.")
++    return path
++
++
++def bounded(path, limit):
++    with plain(path).open("rb") as f:
++        data = f.read(limit+1)
++    if len(data) > limit:
++        raise Refused("Некорректный размер служебного файла.")
++    return data
++
++
++def write_json(path, obj):
++    tmp = path.with_name("."+uuid4().hex+".tmp")
++    try:
++        with tmp.open("x", encoding="utf8") as f:
++            json.dump(obj,f,ensure_ascii=True)
++            f.flush()
++            os.fsync(f.fileno())
++        os.replace(tmp,path)
++    finally:
++        tmp.unlink(missing_ok=True)
++
++
++def read_json(path):
++    return json.loads(bounded(path,8192))
++
++
++def slot_id(value):
++    if value != "base" and (type(value) is not str or not re.fullmatch("[0-9a-f]{64}",value)):
++        raise Refused("Некорректная запись выбора версии.")
++    return value
++
++
++def members(z):
++    infos=z.infolist()
++    if not 2 <= len(infos) <= 4096 or sum(i.file_size for i in infos)>1024**3:
++        raise Refused("Архив превышает бюджет распаковки.")
++    result={}
++    roots=set()
++    used=set()
++    for i in infos:
++        parts=i.orig_filename.split("/")
++        if len(parts)<2 or len(parts)>24 or len(i.orig_filename)>230:
++            raise Refused("Некорректный путь в пакете.")
++        for part in parts:
++            if (not re.fullmatch("[A-Za-z0-9_+(). -]+",part) or part.endswith((".", " "))
++                    or re.fullmatch(r"(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?",part)):
++                raise Refused("Недопустимое имя файла в пакете.")
++        roots.add(parts[0])
++        rel="/".join(parts[1:])
++        if (len(roots)!=1 or rel.lower() in used or
++                (rel!="SkynetVS.exe" and not rel.startswith("_internal/")) or
++                i.flag_bits & 1 or i.compress_type not in (ZIP_DEFLATED,ZIP_STORED) or
++                i.external_attr >> 28 not in (0,8) or i.external_attr & 0x410 or i.file_size > LIMIT):
++            raise Refused("Неподдерживаемое содержимое архива.")
++        used.add(rel.lower())
++        result[rel]=i
++    if not {"SkynetVS.exe","_internal/desktop-build.json"} <= result.keys():
++        raise Refused("Комплект программы неполон.")
++    return result
++
++
++def inspect_archive(archive, app, release, *, extract):
++    with plain(archive).open("rb") as raw:
++        if os.fstat(raw.fileno()).st_size!=release.size or hashlib.file_digest(raw,"sha256").hexdigest()!=release.digest:
++            raise Refused("SHA-256 или размер ZIP отличается от подписанного.")
++        raw.seek(0)
++        with ZipFile(raw) as z:
++            files=members(z)
++            if any(len(str(app/rel)) >= 259 for rel in files):
++                raise Refused("Слишком длинный путь установки. Нужен более короткий локальный каталог.")
++            info=files["_internal/desktop-build.json"]
++            if info.file_size>65536:
++                raise Refused("Некорректная квитанция сборки.")
++            receipt=json.loads(z.read(info))
++            if (receipt.get("tree")!=release.tree or receipt.get("version")!="Desktop Preview "+release.version or
++                    type(receipt.get("profile_schema")) is not int or receipt["profile_schema"]!=1 or
++                    receipt.get("channel") != CHANNEL or
++                    type(receipt.get("install_protocol")) is not int or receipt["install_protocol"]!=2):
++                raise Refused("Пакет несовместим с форматом установки или профиля.")
++            if not extract:
++                actual=set()
++                for path in plain(app).rglob("*"):
++                    plain(path)
++                    if path.is_file():
++                        actual.add(path.relative_to(app).as_posix())
++                if actual!=files.keys():
++                    raise Refused("Состав установленной версии изменился.")
++            for rel, item in files.items():
++                dest=app/rel
++                with z.open(item) as source:
++                    if extract:
++                        dest.parent.mkdir(parents=True,exist_ok=True)
++                        with dest.open("xb") as target:
++                            shutil.copyfileobj(source,target,256*1024)
++                    else:
++                        with plain(dest).open("rb") as target:
++                            if hashlib.file_digest(source,"sha256").digest()!=hashlib.file_digest(target,"sha256").digest():
++                                raise Refused("Файлы установленной версии изменились.")
++
++
++class Slots:
++    def __init__(self, base, profile, channel):
++        self.base=base.resolve()
++        self.channel=channel
++        self.profile=profile.resolve()
++        identity = "\n".join((os.path.normcase(str(self.base)),channel,os.path.normcase(str(self.profile))))
++        key = hashlib.sha256(identity.encode("utf8")).hexdigest()[:24]
++        if channel != CHANNEL:
++            raise Refused("Недопустимый канал установки.")
++        self.root=packages()/key
++        if any(self.root.is_relative_to(p) or p.is_relative_to(self.root) for p in (self.base.parent,self.profile)):
++            raise Refused("Каталог версий пересекается с приложением или профилем.")
++        for parent in (*reversed(self.root.parents),self.root):
++            plain(parent)
++        self.root.mkdir(parents=True,exist_ok=True)
++
++    def state(self):
++        path=self.root/"active.json"
++        if not path.exists():
++            return {"active":"base","previous":None}
++        data=read_json(path)
++        return dict(active=slot_id(data["active"]),previous=slot_id(data["previous"]) if data["previous"] is not None else None)
++
++    def commit(self, active, previous):
++        write_json(self.root/"active.json",dict(active=slot_id(active),previous=slot_id(previous) if previous is not None else None))
++
++    def resolve(self, tag):
++        from modules.desktop_release import VERSION
++        if slot_id(tag)=="base":
++            return self.base, VERSION
++        folder=plain(self.root/tag[:20])
++        rel=verify(bounded(folder/"release.json",META_LIMIT),self.channel,installed=True)
++        if rel.digest!=tag:
++            raise Refused("Неверная идентичность слота.")
++        inspect_archive(folder/"source.zip",folder/"app",rel,extract=False)
++        return folder/"app/SkynetVS.exe",rel.version
++
++    def prepare(self, client, digest, version):
++        raw,release=client.signed_offer()
++        if release.digest!=slot_id(digest) or numeric_version(release.version)<=numeric_version(version):
++            raise Refused("Предложение изменилось или версия не новее установленной.")
++        cache=packages()/"downloads"
++        path=cache/f"SkynetVS-{release.version}-{digest[:16]}.zip"
++        if path.resolve()!=path:
++            raise Refused("Недопустимый путь к загруженному пакету.")
++        stage=Path(tempfile.mkdtemp(prefix=".prepare-"+uuid4().hex[:8]+"-",dir=self.root))
++        try:
++            with plain(path).open("rb") as src, (stage/"source.zip").open("xb") as dst:
++                if os.fstat(src.fileno()).st_size!=release.size:
++                    raise Refused("Размер ZIP отличается от подписанного.")
++                left=release.size
++                while left:
++                    block=src.read(min(left,256*1024))
++                    if not block:
++                        raise Refused("Неполный ZIP.")
++                    dst.write(block)
++                    left-=len(block)
++            (stage/"release.json").write_bytes(raw)
++            inspect_archive(stage/"source.zip",stage/"app",release,extract=True)
++            final=self.root/digest[:20]
++            if final.exists():
++                self.resolve(digest)
++            else:
++                stage.rename(final)
++            return release
++        finally:
++            if stage.exists():
++                shutil.rmtree(stage)
+diff --git a/modules/desktop_update_panel.py b/modules/desktop_update_panel.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a34d3ba70af3fabef48c702ec46b5344b160c371
+--- /dev/null
++++ b/modules/desktop_update_panel.py
+@@ -0,0 +1,132 @@
++"""On-demand update controls. All network and archive I/O stays off the Qt thread."""
++from pathlib import Path
++import sys
++import threading
++from PySide6.QtCore import Qt, Signal
++from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel, QMessageBox
++
++from modules.desktop_release import VERSION
++from modules.desktop_updates import Client, Refused, numeric_version
++
++
++class UpdatePanel(QWidget):
++    completed = Signal(object, str)
++
++    def __init__(self, paths, lab, link):
++        super().__init__()
++        self.client = Client("lab" if lab else "preview", paths.profile, Path(sys.executable).parent)
++        self.link = link
++        self.verified = self.downloading = None
++        self.worker = None
++        self.offered = None
++        layout = QVBoxLayout(self)
++        layout.setContentsMargins(0,0,0,0)
++        buttons = QHBoxLayout()
++        self.check_button = QPushButton("Проверить обновления")
++        self.download_button = QPushButton("Скачать пакет")
++        buttons.addWidget(self.check_button)
++        buttons.addWidget(self.download_button)
++        self.install_button = QPushButton("Установить обновление")
++        self.rollback_button = QPushButton("Откатить обновление")
++        buttons.addWidget(self.install_button)
++        buttons.addWidget(self.rollback_button)
++        self.install_button.hide()
++        self.rollback_button.hide()
++        self.install_button.clicked.connect(lambda: self.confirm(False))
++        self.rollback_button.clicked.connect(lambda: self.confirm(True))
++        buttons.addStretch()
++        layout.addLayout(buttons)
++        self.message = QLabel("Тестовый канал обновлений" if lab else "")
++        self.message.setWordWrap(True)
++        self.message.setTextFormat(Qt.PlainText)
++        self.message.setTextInteractionFlags(Qt.TextSelectableByMouse)
++        layout.addWidget(self.message)
++        self.download_button.hide()
++        self.check_button.clicked.connect(lambda: self.start(False))
++        self.download_button.clicked.connect(lambda: self.start(True))
++        self.completed.connect(self.finish, Qt.QueuedConnection)
++        self.info = None
++
++    def poll_link(self):
++        from modules.desktop_slots import read_json
++        # The supervisor writes this atomically only on startup and successful activation.
++        stamp=(self.link.path/"info.json").stat().st_mtime_ns
++        if self.info != stamp:
++            info=read_json(self.link.path/"info.json")
++            self.rollback_button.setVisible(info["rollback"])
++            if info["notice"]:
++                self.message.setText(info["notice"])
++            self.info=stamp
++        if self.link.waiting:
++            message=self.link.receive()
++            if message:
++                self.message.setText(message)
++                self.check_button.setEnabled(True)
++                self.rollback_button.setEnabled(True)
++
++    def confirm(self, rollback):
++        if not self.link or self.link.waiting or (not rollback and not self.verified):
++            return
++        box=QMessageBox(self)
++        box.setWindowTitle("Откат версии" if rollback else "Установка обновления")
++        box.setText("Вернуться к предыдущей рабочей версии с этим профилем?" if rollback else
++                    f"Установить версию {self.verified.version} и перезапустить SkynetVS с этим профилем?")
++        accept=box.addButton("Откатить" if rollback else "Установить", QMessageBox.AcceptRole)
++        cancel=box.addButton("Отмена", QMessageBox.RejectRole)
++        box.setDefaultButton(cancel)
++        box.exec()
++        if box.clickedButton() != accept:
++            return
++        self.link.send("rollback" if rollback else "install",None if rollback else self.verified.digest)
++        self.message.setText("Проверка предыдущей версии…" if rollback else "Подготовка проверенной версии…")
++        self.install_button.hide()
++        self.download_button.hide()
++        self.check_button.setEnabled(False)
++        self.rollback_button.setEnabled(False)
++
++    def start(self, download):
++        if self.client.stopped.is_set() or (self.worker and self.worker.is_alive()):
++            return
++        self.install_button.hide()
++        self.verified = None
++        offered = self.offered
++        self.downloading = offered if download else None
++        self.offered = None
++        self.download_button.hide()
++        self.check_button.setEnabled(False)
++        self.message.setText("Загрузка и проверка пакета…" if download else "Проверка локального каталога…")
++
++        def run():
++            result = None
++            try:
++                if download:
++                    path = self.client.download(offered)
++                    result = path
++                    text = f"Пакет {offered.version} проверен и сохранён:\n{path}"
++                else:
++                    release = self.client.check()
++                    if numeric_version(release.version) > numeric_version(VERSION):
++                        result = release
++                        text = f"Доступна версия {release.version} · Windows x64 · {release.size/1048576:.1f} МиБ"
++                    else:
++                        text = f"Более новой версии нет. Установлена {VERSION}."
++            except Refused as error:
++                text = str(error)
++            except OSError:
++                text = "Не удалось сохранить пакет. Проверьте место на диске и права записи."
++            except Exception:
++                text = "Проверка обновления не завершена."
++            self.completed.emit(result,text)
++
++        self.worker = threading.Thread(target=run,name="SkynetVS-updates")
++        self.worker.start()
++
++    def finish(self, release, message):
++        if isinstance(release, Path):
++            self.verified = self.downloading
++            self.install_button.setVisible(self.link is not None)
++            release = None
++        self.offered = release
++        self.message.setText(message)
++        self.download_button.setVisible(release is not None)
++        self.check_button.setEnabled(not self.client.stopped.is_set())
+diff --git a/modules/desktop_updates.py b/modules/desktop_updates.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..98a2594f70df7e04ace3d1dd1fe9a3a2ae3000c0
+--- /dev/null
++++ b/modules/desktop_updates.py
+@@ -0,0 +1,194 @@
++"""On-demand loopback retrieval. Only verified, unopened ZIP files leave staging."""
++import base64
++from contextlib import contextmanager
++from dataclasses import dataclass
++import hashlib
++from http.client import HTTPConnection, HTTPException
++import json
++import os
++from pathlib import Path
++import re
++import socket
++import tempfile
++import threading
++import time
++
++from nacl.exceptions import BadSignatureError
++from nacl.signing import VerifyKey
++
++from modules.desktop_release import VERSION, KEYS, PORT, CHANNEL
++from modules.desktop_installation import packages
++
++LIMIT = 256 * 1024 * 1024
++META_LIMIT = 8192
++FIELDS = set("schema product channel status platform format version tree size sha256 issued expires".split())
++
++
++class Refused(ValueError):
++    pass
++
++
++def strict_object(pairs):
++    result = dict(pairs)
++    if len(result) != len(pairs):
++        raise Refused("В описании повторяются поля.")
++    return result
++
++
++def numeric_version(value):
++    if type(value) is not str or not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}", value):
++        raise Refused("Некорректная версия выпуска.")
++    return tuple(map(int, value.split(".")))
++
++
++@dataclass(frozen=True)
++class Release:
++    version: str
++    digest: str
++    size: int
++    expires: int
++    tree: str
++
++
++def verify(raw, channel, *, installed=False):
++    try:
++        if len(raw) > META_LIMIT:
++            raise ValueError()
++        outer = json.loads(raw, object_pairs_hook=strict_object)
++        if type(outer) is not dict or set(outer) != {"payload","signature"}:
++            raise ValueError()
++        payload = base64.b64decode(outer["payload"], validate=True)
++        signature = bytes.fromhex(outer["signature"])
++        VerifyKey(bytes.fromhex(KEYS[channel])).verify(payload, signature)
++        obj = json.loads(payload, object_pairs_hook=strict_object)
++        if type(obj) is not dict or set(obj) != FIELDS:
++            raise ValueError()
++    except (ValueError,TypeError,BadSignatureError,RecursionError) as error:
++        raise Refused("Не удалось подтвердить подпись или формат описания.") from error
++    if type(obj["schema"]) is not int or obj["schema"] != 1 or obj["product"] != "SkynetVS-Desktop" or obj["channel"] != channel:
++        raise Refused("Описание относится к другому продукту или каналу.")
++    if obj["status"] != "accepted":
++        raise Refused("Выпуск не подтверждён владельцем канала.")
++    if obj["platform"] != "windows-x64" or obj["format"] != "onedir-zip":
++        raise Refused("Пакет несовместим с этой сборкой Windows x64.")
++    if any(type(obj[k]) is not int for k in ("issued","expires","size")):
++        raise Refused("Некорректные ограничения выпуска.")
++    if not (obj["issued"] < obj["expires"] <= obj["issued"] + 31*86400) or (
++            not installed and not obj["issued"] <= time.time() < obj["expires"]):
++        raise Refused("Описание выпуска вне срока действия. Проверьте часы и каталог.")
++    for key, width in (("sha256",64),("tree",40)):
++        if type(obj[key]) is not str or not re.fullmatch("[0-9a-f]{"+str(width)+"}", obj[key]):
++            raise Refused("Некорректный отпечаток выпуска.")
++    if not 0 < obj["size"] <= LIMIT:
++        raise Refused("Недопустимый размер пакета.")
++    numeric_version(obj["version"])
++    return Release(obj["version"],obj["sha256"],obj["size"],obj["expires"],obj["tree"])
++
++
++def interrupt(sock):
++    if sock is not None:
++        try:
++            sock.shutdown(socket.SHUT_RDWR)
++        except OSError:
++            pass
++
++
++class Client:
++    def __init__(self, channel, profile, install):
++        if channel != CHANNEL:
++            raise Refused("Канал отличается от канала сборки.")
++        self.channel = channel
++        self.profile = profile.resolve()
++        self.install = install.resolve()
++        self.stopped = threading.Event()
++        self.sock = None
++
++    def stop(self):
++        self.stopped.set()
++        interrupt(self.sock)
++
++    @contextmanager
++    def response(self, resource, timeout):
++        conn = HTTPConnection("127.0.0.1", PORT, timeout=4)
++        timer = None
++        try:
++            conn.connect()
++            self.sock = conn.sock
++            self.ensure_running()
++            timer = threading.Timer(timeout, interrupt, args=(self.sock,))
++            timer.daemon = True
++            timer.start()
++            conn.request("GET", f"/v1/{self.channel}/{resource}", headers={"Connection":"close"})
++            with conn.getresponse() as reply:
++                if reply.status != 200:
++                    raise Refused(f"Сервер обновлений вернул HTTP {reply.status}.")
++                if reply.getheader("Transfer-Encoding") or reply.getheader("Content-Encoding"):
++                    raise Refused("Неподдерживаемая передача пакета.")
++                length = reply.getheader("Content-Length","")
++                if not re.fullmatch("[0-9]{1,10}", length):
++                    raise Refused("Сервер не подтвердил размер данных.")
++                yield reply, int(length)
++        except (OSError,HTTPException) as error:
++            raise Refused("Локальный сервер обновлений недоступен или передача прервана.") from error
++        finally:
++            if timer:
++                timer.cancel()
++            conn.close()
++            self.sock = None
++
++    def ensure_running(self):
++        if self.stopped.is_set():
++            raise Refused("Получение обновления остановлено.")
++
++    def signed_offer(self):
++        with self.response("release.json", 10) as (reply, length):
++            if not 0 < length <= META_LIMIT:
++                raise Refused("Некорректный размер описания.")
++            raw = reply.read(length)
++            if len(raw) != length:
++                raise Refused("Описание выпуска получено не полностью.")
++        return raw, verify(raw, self.channel)
++
++    def check(self):
++        return self.signed_offer()[1]
++
++    def download(self, offered):
++        current = self.check()
++        if offered != current or numeric_version(current.version) <= numeric_version(VERSION):
++            raise Refused("Предложение изменилось. Проверьте обновления снова.")
++        folder = packages()/"downloads"
++        resolved = folder.resolve()
++        if (resolved != folder or any(resolved.is_relative_to(p) or p.is_relative_to(resolved)
++                                      for p in (self.profile,self.install))):
++            raise Refused("Недопустимое расположение каталога загрузок.")
++        folder.mkdir(parents=True, exist_ok=True)
++        target = folder/f"SkynetVS-{current.version}-{current.digest[:16]}.zip"
++        tmp = None
++        try:
++            with self.response(current.digest+".zip", 90) as (reply, length):
++                if length != current.size:
++                    raise Refused("Размер пакета отличается от подписанного.")
++                with tempfile.NamedTemporaryFile(dir=folder,prefix=".download-",suffix=".part",delete=False) as out:
++                    tmp = Path(out.name)
++                    digest = hashlib.sha256()
++                    left = length
++                    while left:
++                        self.ensure_running()
++                        block = reply.read(min(left, 256*1024))
++                        if not block:
++                            raise Refused("Пакет получен не полностью.")
++                        left -= len(block)
++                        digest.update(block)
++                        out.write(block)
++                    out.flush()
++                    os.fsync(out.fileno())
++            if digest.hexdigest() != current.digest:
++                raise Refused("SHA-256 пакета отличается от подписанного. Загрузка отклонена.")
++            if time.time() >= current.expires:
++                raise Refused("Срок действия описания истёк во время загрузки.")
++            self.ensure_running()
++            os.replace(tmp,target)
++            return target
++        finally:
++            if tmp:
++                tmp.unlink(missing_ok=True)
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..65a2a6ba701ad3f415e98410ae63c482482b8b0f
+--- /dev/null
++++ b/modules/desktop_window.py
+@@ -0,0 +1,246 @@
++"""Windows desktop shell. The Qt thread owns all widgets and the notification icon."""
++import ctypes
++import json
++import os
++import subprocess
++import threading
++import traceback
++
++from PySide6.QtCore import Qt, QTimer, QSize
++from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
++from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMenu,
++                               QPushButton, QSystemTrayIcon, QVBoxLayout, QWidget)
++
++from modules.desktop_session import Session
++from modules.desktop_release import VERSION
++from modules.desktop_update_panel import UpdatePanel
++
++
++def app_icon():
++    pix = QPixmap(64, 64)
++    pix.fill(Qt.transparent)
++    p = QPainter(pix)
++    p.setRenderHint(QPainter.Antialiasing)
++    p.setPen(Qt.NoPen)
++    p.setBrush(QColor("#163d38"))
++    p.drawRoundedRect(1, 1, 62, 62, 17, 17)
++    p.setBrush(QColor("#a1f0c4"))
++    for x, height in ((12, 14), (22, 32), (32, 43), (42, 24), (52, 10)):
++        p.drawRoundedRect(x-2, (64-height)//2, 5, height, 2, 2)
++    p.end()
++    return QIcon(pix)
++
++
++class Window(QWidget):
++    def __init__(self, paths, instance, validate, qa=False, update_lab=False, link=None):
++        super().__init__()
++        self.paths, self.instance = paths, instance
++        self.session = Session(paths)
++        self.link = link
++        self.qa = qa
++        if qa:
++            for name in ("desktop-qa-step", "desktop-qa-ack"):
++                (paths.profile/name).unlink(missing_ok=True)
++        self.qa_step = 0
++        self.snapshot = None
++        self.setWindowTitle("SkynetVS Desktop")
++        self.setWindowIcon(app_icon())
++        self.resize(448, 320)
++        self.setMinimumSize(398, 306)
++        self.setFont(QFont("Segoe UI", 10))
++        self.setStyleSheet("""
++            QWidget { background: #f5f7f5; color: #172f2c }
++            QLabel#title { font-size: 26px; font-weight: 650 }
++            QLabel#version, QLabel#label { color: #516861; font-size: 13px }
++            QFrame#card { background: white; border: 1px solid #d5dfd9; border-radius: 12px }
++            QFrame#card QLabel { background: transparent }
++            QLabel#state { color: #12634c; font-weight: 650; font-size: 16px }
++            QPushButton { background: white; border: 1px solid #aebfb7; border-radius: 7px;
++                          padding: 8px 13px; color: #183e34 }
++            QPushButton:hover { background: #e6efe9 }
++            QPushButton#pause { background: #195c4b; color: white; border-color: #195c4b }
++            QPushButton#pause:hover { background: #124a3c }
++            QPushButton:disabled { background: #dde4df; color: #56665c; border-color: #cdd8d1 }
++        """)
++        outer = QVBoxLayout(self)
++        outer.setContentsMargins(23, 18, 23, 18)
++        outer.setSpacing(12)
++        top = QHBoxLayout()
++        logo = QLabel()
++        logo.setPixmap(self.windowIcon().pixmap(QSize(33, 33)))
++        top.addWidget(logo)
++        title = QLabel("SkynetVS")
++        title.setObjectName("title")
++        top.addWidget(title)
++        top.addStretch()
++        version = QLabel(f"Desktop Preview {VERSION}" + (" · Lab" if update_lab else ""))
++        version.setObjectName("version")
++        top.addWidget(version)
++        outer.addLayout(top)
++        card = QFrame()
++        card.setObjectName("card")
++        body = QVBoxLayout(card)
++        body.setContentsMargins(16, 13, 16, 13)
++        self.status = QLabel("Запуск")
++        self.status.setObjectName("state")
++        body.addWidget(self.status)
++        label = QLabel("Последняя команда")
++        label.setObjectName("label")
++        body.addSpacing(8)
++        body.addWidget(label)
++        self.command = QLabel("Пока нет команд")
++        self.result = QLabel()
++        for widget in (self.command, self.result):
++            widget.setWordWrap(True)
++            widget.setTextFormat(Qt.PlainText)
++            widget.setTextInteractionFlags(Qt.TextSelectableByMouse)
++            body.addWidget(widget)
++        outer.addWidget(card, 1)
++        buttons = QHBoxLayout()
++        self.pause = QPushButton("Приостановить")
++        self.pause.setObjectName("pause")
++        self.pause.setEnabled(False)
++        self.pause.clicked.connect(self.session.toggle)
++        buttons.addWidget(self.pause)
++        logs = QPushButton("Журнал диагностики")
++        logs.clicked.connect(self.open_logs)
++        buttons.addWidget(logs)
++        outer.addLayout(buttons)
++        self.updates = UpdatePanel(paths, update_lab, link)
++        outer.addWidget(self.updates)
++
++        self.tray = QSystemTrayIcon(self.windowIcon(), self)
++        self.tray.setToolTip("SkynetVS Desktop")
++        self.menu = QMenu()
++        self.menu.addAction("Раскрыть", self.reveal)
++        self.menu.addAction("Выйти", self.exit_app)
++        self.tray.setContextMenu(self.menu)
++        self.tray.activated.connect(self.activated)
++        self.tray.show()
++        ctypes.windll.user32.SetPropW(int(self.winId()), instance.key, 1)
++        self.worker = threading.Thread(target=self.run_runtime, args=(validate,), name="SkynetVS-runtime")
++        self.worker.start()
++        self.timer = QTimer(self)
++        self.timer.timeout.connect(self.update_view)
++        self.timer.start(100)
++
++    def run_runtime(self, validate):
++        try:
++            validate()
++            from main import main
++            main(desktop=self.session)
++        except BaseException as error:
++            self.session.error("Ошибка запуска или работы", traceback.format_exc())
++            self.session.result = str(error)
++
++    def open_logs(self):
++        folder = self.paths.data / "logs"
++        folder.mkdir(parents=True, exist_ok=True)
++        name = "desktop-errors.log" if self.session.problem else "runtime.jsonl"
++        path = folder / name
++        if path.is_file():
++            try:
++                editor = os.path.join(os.environ["SystemRoot"], "System32", "notepad.exe")
++                subprocess.Popen([editor, str(path)])
++                return
++            except OSError:
++                pass
++        os.startfile(str(folder))
++
++    def reveal(self):
++        self.showNormal()
++        self.raise_()
++        self.activateWindow()
++        ctypes.windll.user32.SetForegroundWindow(int(self.winId()))
++
++    def activated(self, reason):
++        if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
++            self.reveal()
++
++    def closeEvent(self, event):
++        event.ignore()
++        if not self.tray.isSystemTrayAvailable():
++            self.exit_app()
++            return
++        self.hide()
++        marker = self.paths.profile / ".tray-notice-shown"
++        if not marker.exists():
++            self.tray.showMessage("SkynetVS", "Ассистент продолжает работать в трее.",
++                                  QSystemTrayIcon.MessageIcon.Information, 3500)
++            marker.touch()
++
++    def exit_app(self, *, handoff=False):
++        if self.link:
++            (self.link.path/("handoff" if handoff else "closing")).touch()
++        self.updates.client.stop()
++        self.session.stop()
++        self.pause.setEnabled(False)
++        self.update_view()
++
++    def update_view(self):
++        s = self.session
++        if self.instance.poll() and not s.stopping.is_set():
++            self.reveal()
++        alive = self.worker.is_alive()
++        if not alive and (s.stopping.is_set() or not s.problem):
++            self.updates.client.stop()
++            if self.updates.worker and self.updates.worker.is_alive():
++                return
++            self.tray.hide()
++            QApplication.quit()
++            return
++        state = s.state()
++        if self.link and not s.stopping.is_set():
++            if self.link.should_stop():
++                self.exit_app(handoff=True)
++                return
++            if s.problem:
++                if not (self.link.path/"failed").exists():
++                    (self.link.path/"failed").touch()
++            elif state in ("Готов к команде", "Прослушивание приостановлено"):
++                self.link.ready()
++            self.updates.poll_link()
++        self.status.setText(state)
++        self.status.setStyleSheet("color:#993923" if s.problem else "")
++        self.command.setText(s.command or "Пока нет команд")
++        self.result.setText(s.result)
++        self.pause.setText("Возобновить" if s.paused else "Приостановить")
++        self.pause.setEnabled(alive and s.loop_ready and not s.problem and not s.stopping.is_set())
++        if self.qa:
++            self.probe(state)
++
++    def probe(self, state):
++        # Explicit lab profile only. The driver can select fixed inputs, never arbitrary commands.
++        s = self.session
++        row = dict(state=state, command=s.command, result=s.result, visible=self.isVisible(),
++                   paused=s.paused, console_attached=bool(ctypes.windll.kernel32.GetConsoleWindow()),
++                   active_input=bool(s.stt and s.stt.get_lifecycle_telemetry().stream_active))
++        if row != self.snapshot:
++            with (self.paths.profile/"desktop-qa.jsonl").open("a", encoding="utf8") as f:
++                f.write(json.dumps(row, ensure_ascii=False) + "\n")
++            self.snapshot = row
++        trigger = self.paths.profile / "desktop-qa-step"
++        if not s.emit or not trigger.exists():
++            return
++        step = trigger.read_text(encoding="ascii").strip()
++        if step != str(self.qa_step + 1):
++            return
++        phrases = ("скайнет привет", "скайнет напомни через двадцать минут проверить озвучку",
++                   "скайнет открой блокнот", "скайнет покажи напоминания")
++        if self.qa_step < len(phrases):
++            s.emit({"type": "phrase", "text": phrases[self.qa_step]})
++            self.qa_step += 1
++            (self.paths.profile/"desktop-qa-ack").write_text(step, encoding="ascii")
++
++
++def run(paths, instance, validate, qa, update_lab=False, link=None):
++    app = QApplication([])
++    app.setQuitOnLastWindowClosed(False)
++    window = Window(paths, instance, validate, qa, update_lab, link)
++    window.show()
++    app.exec()
++    window.session.stop()
++    window.worker.join()
++    window.updates.client.stop()
++    if window.updates.worker:
++        window.updates.worker.join()
+diff --git a/modules/developer_task_ui_launcher.py b/modules/developer_task_ui_launcher.py
+index b014ab3ba4cd3946cb182b8e0b78e2c586cb0445..281923896f08ec7726c4f1799ca25b6d388200bf 100644
+--- a/modules/developer_task_ui_launcher.py
++++ b/modules/developer_task_ui_launcher.py
+@@ -118,6 +118,8 @@ class DeveloperTaskUiLauncher:
+         self._process: subprocess.Popen | None = None
+ 
+     def open(self) -> str:
++        if getattr(sys, "frozen", False):
++            raise DeveloperTaskUiLaunchError("Режим разработки недоступен в Desktop Preview")
+         with self._guard:
+             if self._process is not None and self._process.poll() is None:
+                 return "ALREADY_RUNNING"
+diff --git a/modules/diagnostic_sync/client.py b/modules/diagnostic_sync/client.py
+index ea12384e948f09a78b822d19812ff911b1aab40c..4dcceac0ebee76c8b8bd18232f2c08dd1c3da8ec 100644
+--- a/modules/diagnostic_sync/client.py
++++ b/modules/diagnostic_sync/client.py
+@@ -28,6 +28,9 @@ def event_row(kind, payload):
+ 
+ 
+ def profile():
++    from modules.core.config import PATHS
++    if PATHS.profile:
++        return PATHS.profile / "sync"
+     return Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "Preview" / "sync"
+ 
+ 
+diff --git a/modules/learning/voice_learning_labeled_store.py b/modules/learning/voice_learning_labeled_store.py
+index 0f4449f905f5d52ce35e139abeacbdf30471e020..b7b99ab7da78095e661413ff90e00689ffb1cc84 100644
+--- a/modules/learning/voice_learning_labeled_store.py
++++ b/modules/learning/voice_learning_labeled_store.py
+@@ -61,13 +61,14 @@ class ConfirmedLearningOutbox:
+     All three statuses do NOT imply training or model activation.
+     """
+ 
+-    def __init__(self, *, data_dir: Path, allowed_intents: frozenset[str]) -> None:
++    def __init__(self, *, data_dir: Path, allowed_intents: frozenset[str], intents_path: Path | None = None) -> None:
+         if not isinstance(allowed_intents, frozenset) or not allowed_intents:
+             raise ValueError("ALLOWED_INTENTS_REQUIRED")
+         if not all(isinstance(x, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{1,63}", x) for x in allowed_intents):
+             raise ValueError("INVALID_ALLOWED_INTENT")
+         self._data_dir = Path(data_dir)
+         self._allowed = allowed_intents
++        self._intents_path = intents_path or self._data_dir / "intents.json"
+ 
+     def __call__(self, row: dict[str, Any]) -> str:
+         if not isinstance(row, dict) or row.get("approved") is not True or row.get("added") is not True:
+@@ -84,7 +85,7 @@ class ConfirmedLearningOutbox:
+         if phrase != normalized or not re.search(r"[а-яёa-z]", normalized) or any(ord(c) < 32 or ord(c) == 127 for c in phrase):
+             raise VoiceLearningStoreError("PHRASE_UNSAFE")
+         _check_directory(self._data_dir)
+-        intents_path = self._data_dir / "intents.json"
++        intents_path = self._intents_path
+         outbox_path = self._data_dir / "inbox_labeled.jsonl"
+         _check_regular(intents_path)
+         try:
+diff --git a/modules/learning/voice_learning_phrase_lookup.py b/modules/learning/voice_learning_phrase_lookup.py
+index f0079e2a08ecd5f017c083fa52d23cc0c8941652..5441642e7df30e11f132e3911acb9174f1e2e126 100644
+--- a/modules/learning/voice_learning_phrase_lookup.py
++++ b/modules/learning/voice_learning_phrase_lookup.py
+@@ -47,7 +47,7 @@ def _directory(path: Path) -> None:
+         raise VoicePhraseLookupError('DIRECTORY_REPARSE_REFUSED')
+ 
+ 
+-def load_approved_greetings(data_dir: Path) -> set[str]:
++def load_approved_greetings(data_dir: Path, intents_path: Path | None = None) -> set[str]:
+     """Validate complete JSONL and return only approved exact GREET phrases.
+ 
+     A damaged or conflicting queue raises instead of serving partially trusted data.
+@@ -55,7 +55,7 @@ def load_approved_greetings(data_dir: Path) -> set[str]:
+     """
+     data_dir = Path(data_dir)
+     _directory(data_dir)
+-    training = data_dir / 'intents.json'
++    training = intents_path or data_dir / 'intents.json'
+     outbox = data_dir / 'inbox_labeled.jsonl'
+     _regular(training)
+     if not _regular(outbox, missing_ok=True):
+@@ -157,14 +157,15 @@ def load_approved_greetings(data_dir: Path) -> set[str]:
+ 
+ 
+ class ApprovedPhraseLookup:
+-    def __init__(self, *, data_dir: Path) -> None:
++    def __init__(self, *, data_dir: Path, intents_path: Path | None = None) -> None:
+         self.data_dir = Path(data_dir)
++        self.intents_path = intents_path or self.data_dir / 'intents.json'
+         self._stamp: tuple[int,int,int,int] | None = None
+         self._known: frozenset[str] = frozenset()
+         self._valid = False
+ 
+     def _current_stamp(self) -> tuple[int,int,int,int]:
+-        training = self.data_dir/'intents.json'
++        training = self.intents_path
+         outbox = self.data_dir/'inbox_labeled.jsonl'
+         a = os.stat(training)
+         try:
+@@ -180,7 +181,7 @@ class ApprovedPhraseLookup:
+         try:
+             stamp = self._current_stamp()
+             if stamp != self._stamp or not self._valid:
+-                values = load_approved_greetings(self.data_dir)
++                values = load_approved_greetings(self.data_dir, self.intents_path)
+                 self._known = frozenset(values)
+                 self._stamp = stamp
+                 self._valid = True
+@@ -200,5 +201,6 @@ def match_approved_voice_phrase(text: str) -> str | None:
+     global _DEFAULT
+     if _DEFAULT is None:
+         # Path independent from the application's working directory.
+-        _DEFAULT = ApprovedPhraseLookup(data_dir=Path(__file__).resolve().parents[2] / 'data')
++        from modules.core.config import PATHS
++        _DEFAULT = ApprovedPhraseLookup(data_dir=PATHS.data, intents_path=PATHS.resources / 'data/intents.json')
+     return _DEFAULT.match(text)
+diff --git a/modules/nlu.py b/modules/nlu.py
+index 3d58a1e91207e41c63dbee6a780cd17c21162e83..6f8563c64ff44a325e5fe463e85a4d1e29834601 100644
+--- a/modules/nlu.py
++++ b/modules/nlu.py
+@@ -8,6 +8,7 @@ import re
+ from datetime import datetime
+ from pathlib import Path
+ from typing import Optional, Dict, Any, Callable
++from modules.core.config import PATHS
+ from modules.core.config import DEFAULT_NLU_ACCEPT_CONF
+ from modules.intent_rules import (
+     build_incomplete_command_meta,
+@@ -45,10 +46,10 @@ from modules.reminder_command_parser import (
+ )
+ 
+ _MODEL = None
+-_MODEL_PATH = Path("models/nlu_intent.joblib")
++_MODEL_PATH = PATHS.models / "nlu_intent.joblib"
+ 
+ _TEMPLATES = None
+-_TEMPLATES_PATH = Path("data/say_templates.json")
++_TEMPLATES_PATH = (PATHS.resources if PATHS.profile else Path(".")) / "data/say_templates.json"
+ 
+ 
+ def _env_float(name: str, default: str) -> float:
+diff --git a/modules/runtime/voice_lifecycle.py b/modules/runtime/voice_lifecycle.py
+index 4f59fdec4f7d19b5e7041ec9f0f6b2cabb5cea1b..0b1e6a846fdd911ee4d4c4cb145581781c51b901 100644
+--- a/modules/runtime/voice_lifecycle.py
++++ b/modules/runtime/voice_lifecycle.py
+@@ -30,6 +30,8 @@ class VoiceLifecycle:
+             raise ValueError("LIFECYCLE_ACTION_INVALID")
+         if self._requested is not None:
+             raise RuntimeError("LIFECYCLE_REQUEST_ALREADY_PENDING")
++        if action == RESTART and getattr(sys, "frozen", False):
++            raise RuntimeError("Перезапуск недоступен в Desktop Preview")
+         self._requested = action
+ 
+ 
+@@ -43,6 +45,8 @@ def _project_paths() -> tuple[Path, Path]:
+ 
+ def schedule_restart_after_exit(*, parent_pid: int) -> None:
+     """Run a short-lived helper, never start the second assistant now."""
++    if getattr(sys, "frozen", False):
++        raise RuntimeError("Перезапуск недоступен в Desktop Preview")
+     if os.name != "nt":
+         raise RuntimeError("LIFECYCLE_RESTART_WINDOWS_ONLY")
+     if type(parent_pid) is not int or parent_pid != os.getpid():
+diff --git a/modules/speech_io.py b/modules/speech_io.py
+index eb268bec5cb34dcb0b5cdb4be0718fc90311a2e5..b8af09786abe2d46a3d2639ed7751521e53f8ac6 100644
+--- a/modules/speech_io.py
++++ b/modules/speech_io.py
+@@ -4,6 +4,10 @@ import time
+ from typing import Any
+ 
+ 
++class SpeechOutputError(RuntimeError):
++    """Speech failed; this exception alone says nothing about the action outcome."""
++
++
+ def say(
+     stt: Any,
+     tts: Any,
+diff --git a/modules/stt_vosk.py b/modules/stt_vosk.py
+index 528566dbbf84b153c355d5e7cb805fe0dbd13b18..34d8f1d2070b37ec1a634e56db69879cb728a56b 100644
+--- a/modules/stt_vosk.py
++++ b/modules/stt_vosk.py
+@@ -75,6 +75,8 @@ class VoskSTT:
+         self.device = self._resolve_input_device(device)
+         self._q: queue.Queue[bytes] = queue.Queue()
+         self._paused = threading.Event()
++        self._user_paused = threading.Event()
++        self._closing = threading.Event()
+         self._reset_event = threading.Event()
+         self._time_func = time_func
+ 
+@@ -273,7 +275,7 @@ class VoskSTT:
+                 stream_active=self._stream_active,
+                 stream_generation=self._stream_generation,
+                 stream_phase=self._stream_phase,
+-                paused=self._paused.is_set(),
++                paused=self._paused.is_set() or self._user_paused.is_set(),
+                 last_stream_started_at=self._last_stream_started_at,
+                 last_stream_stopped_at=self._last_stream_stopped_at,
+                 last_audio_block_at=self._last_audio_block_at,
+@@ -370,6 +372,20 @@ class VoskSTT:
+         except Exception:
+             return None
+ 
++    def set_user_paused(self, paused: bool) -> None:
++        # Independent of the temporary TTS mute. Reset partial audio at both edges.
++        with self._lifecycle_lock:
++            if paused:
++                self._user_paused.set()
++            else:
++                self._reset_event.set()
++                self._user_paused.clear()
++        self._drain_queue(max_items=200)
++
++    def close_input(self) -> None:
++        self._closing.set()
++        self._q.put(b"")
++
+     def pause(self) -> None:
+         with self._lifecycle_lock:
+             self._paused.set()
+@@ -413,7 +429,7 @@ class VoskSTT:
+ 
+         accepted = self._record_audio_block(generation, data, status)
+ 
+-        if accepted and not self._paused.is_set():
++        if accepted and not self._paused.is_set() and not self._user_paused.is_set():
+             self._q.put(data)
+ 
+     def load_model_async(
+@@ -567,8 +583,8 @@ class VoskSTT:
+             ):
+                 self._mark_stream_active(generation)
+ 
+-                while True:
+-                    if self._paused.is_set():
++                while not self._closing.is_set():
++                    if self._paused.is_set() or self._user_paused.is_set():
+                         utt_pcm.clear()
+                         time.sleep(0.02)
+                         continue
+@@ -580,7 +596,10 @@ class VoskSTT:
+                         self._reset_event.clear()
+                         utt_pcm.clear()
+ 
+-                    data = self._q.get()
++                    try:
++                        data = self._q.get(timeout=0.25)
++                    except queue.Empty:
++                        continue
+ 
+                     if data:
+                         utt_pcm.extend(data)
+diff --git a/modules/tts_edge.py b/modules/tts_edge.py
+index a93d9550270e7e66b087d1248009a2fb9e97c134..3b70a58a0b2305659e2f35e382e877697c45fafb 100644
+--- a/modules/tts_edge.py
++++ b/modules/tts_edge.py
+@@ -14,13 +14,14 @@ from typing import Callable
+ import edge_tts
+ 
+ from modules.core.operation_telemetry import OperationTelemetry, OperationTelemetrySnapshot
++from modules.speech_io import SpeechOutputError
+ 
+ 
+-class TTSSynthesisError(RuntimeError):
++class TTSSynthesisError(SpeechOutputError):
+     pass
+ 
+ 
+-class TTSPlaybackError(RuntimeError):
++class TTSPlaybackError(SpeechOutputError):
+     pass
+ 
+ 
+@@ -152,6 +153,7 @@ class EdgeTTS:
+         time_func: Callable[[], float] = time.time,
+         monotonic_func: Callable[[], float] = time.monotonic,
+     ):
++        self.desktop_speech_event: Callable[[str, dict], None] | None = None
+         self.voice = (voice or "ru-RU-SvetlanaNeural").strip()
+         self.rate = (rate or "+0%").strip()
+         self.volume = (volume or "+20%").strip()
+@@ -307,6 +309,7 @@ class EdgeTTS:
+                     "-Command",
+                     ps_script,
+                 ],
++                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                 stdout=subprocess.DEVNULL,
+                 stderr=subprocess.DEVNULL,
+             )
+@@ -329,6 +332,7 @@ class EdgeTTS:
+                 stdout=subprocess.DEVNULL,
+                 stderr=subprocess.DEVNULL,
+                 check=False,
++                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                 timeout=self._player_timeout_sec,
+             )
+         except subprocess.TimeoutExpired as e:
+@@ -717,6 +721,35 @@ class EdgeTTS:
+                 if not is_windows:
+                     self._cleanup_temp_file(out_path)
+ 
++    def _speech_event(self, kind: str, **fields) -> None:
++        if self.desktop_speech_event is not None:
++            try:
++                self.desktop_speech_event(kind, fields)
++            except Exception:
++                pass  # Logging cannot change speech or command outcomes.
++
++    def _speak_locally(self, text: str) -> None:
++        # Fixed script. Text travels through stdin, not PowerShell code or XML.
++        import base64
++        script = """
++            $ErrorActionPreference = 'Stop'
++            $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))
++            $voice = New-Object -ComObject SAPI.SpVoice
++            $voices = $voice.GetVoices('Language=419', '')
++            if ($voices.Count -gt 0) { $voice.Voice = $voices.Item(0) }
++            [void]$voice.Speak($text, 16)
++        """
++        try:
++            subprocess.run(
++                [os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
++                 "-NoProfile", "-NonInteractive", "-Command", script],
++                input=base64.b64encode(text.encode("utf-8")), stdout=subprocess.DEVNULL,
++                stderr=subprocess.DEVNULL, check=True, timeout=self._player_timeout_sec,
++                creationflags=subprocess.CREATE_NO_WINDOW,
++            )
++        except (OSError, subprocess.SubprocessError) as error:
++            raise TTSPlaybackError("Локальная озвучка Windows недоступна.") from error
++
+     def speak_blocking(self, text: str) -> None:
+         text = (text or "").strip()
+ 
+@@ -741,7 +774,20 @@ class EdgeTTS:
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+-                self._run_synthesis(text, out_path)
++                try:
++                    self._run_synthesis(text, out_path)
++                except TTSSynthesisError as error:
++                    if not is_windows or self.desktop_speech_event is None:
++                        raise
++                    self._speech_event("speech_synthesis_failed", provider="edge",
++                                       cause=type(error.__cause__ or error).__name__)
++                    with self._play_lock:
++                        operation.phase = "playing"
++                    self._speak_locally(text)
++                    with self._play_lock:
++                        self._finalize_operation_locked(operation, return_code=0)
++                    self._speech_event("speech_playback_completed", provider="windows_sapi")
++                    return
+ 
+                 if not is_windows:
+                     print(f"[TTS] audio saved: {out_path}")
+@@ -756,6 +802,7 @@ class EdgeTTS:
+ 
+                 try:
+                     self._play_mp3_blocking_windows(out_path)
++                    self._speech_event("speech_playback_completed", provider="edge")
+                 finally:
+                     self._ducker.restore()
+ 
+diff --git a/server/desktop_updates/serve.py b/server/desktop_updates/serve.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c372b7de9dd24d5ab86d996bfb49c63851f66ea6
+--- /dev/null
++++ b/server/desktop_updates/serve.py
+@@ -0,0 +1,71 @@
++"""Read-only local release catalog. Run with the standard Python library."""
++import argparse
++import base64
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++import json
++from pathlib import Path
++import re
++import shutil
++import socket
++
++
++class Handler(BaseHTTPRequestHandler):
++    def do_GET(self):
++        match = re.fullmatch(r"/v1/(preview|lab)/(release\.json|[0-9a-f]{64}\.zip)", self.path)
++        if not match:
++            self.send_error(404)
++            return
++        channel, name = match.groups()
++        folder = self.server.catalog/channel
++        try:
++            if name == "release.json":
++                path = folder/"release.json"
++            else:
++                manifest = json.loads((folder/"release.json").read_bytes())
++                release = json.loads(base64.b64decode(manifest["payload"],validate=True))
++                if name != release["sha256"]+".zip":
++                    self.send_error(404)
++                    return
++                path = folder/"package.zip"
++            with path.open("rb") as file:
++                file.seek(0,2)
++                size = file.tell()
++                file.seek(0)
++                self.send_response(200)
++                self.send_header("Content-Length",str(size))
++                self.send_header("Content-Type","application/json" if name=="release.json" else "application/zip")
++                self.end_headers()
++                shutil.copyfileobj(file,self.wfile,256*1024)
++        except (BrokenPipeError,ConnectionResetError):
++            return
++        except (OSError,ValueError,TypeError,KeyError):
++            self.send_error(404)
++
++    def log_message(self, fmt, *args):
++        pass
++
++
++class CatalogServer(ThreadingHTTPServer):
++    def server_bind(self):
++        if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):
++            self.allow_reuse_address = False
++            self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
++        super().server_bind()
++
++    def get_request(self):
++        client, address = super().get_request()
++        client.settimeout(8)
++        return client, address
++
++
++if __name__ == "__main__":
++    parser=argparse.ArgumentParser()
++    parser.add_argument("--catalog", type=Path, default=Path(__file__).parent/"catalog")
++    args=parser.parse_args()
++    with CatalogServer(("127.0.0.1",38742),Handler) as server:
++        server.catalog=args.catalog.resolve(strict=True)
++        print("SkynetVS updates • 127.0.0.1:38742",flush=True)
++        try:
++            server.serve_forever()
++        except KeyboardInterrupt:
++            pass
+diff --git a/server/desktop_updates/sign_release.py b/server/desktop_updates/sign_release.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..da8a28a12593ffefd6b11bb5b4e8082f13dab88a
+--- /dev/null
++++ b/server/desktop_updates/sign_release.py
+@@ -0,0 +1,86 @@
++"""Offline release-owner operation on Windows. The HTTP server never imports this module."""
++import argparse
++import base64
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++import time
++from zipfile import ZipFile
++
++from nacl.signing import SigningKey
++
++
++def dpapi(data, operation):
++    if operation not in {"Protect", "Unprotect"}:
++        raise ValueError("Invalid DPAPI operation")
++    script = """
++        $ErrorActionPreference = 'Stop'
++        Add-Type -AssemblyName System.Security
++        $data = [Convert]::FromBase64String([Console]::In.ReadToEnd())
++        $out = [Security.Cryptography.ProtectedData]::OPERATION(
++            $data, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
++        [Console]::Write([Convert]::ToBase64String($out))
++    """.replace("OPERATION", operation)
++    import os
++    shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
++    result = subprocess.run([shell,"-NoProfile","-NonInteractive","-Command",script],
++                            input=base64.b64encode(data), capture_output=True, check=True, timeout=15)
++    return base64.b64decode(result.stdout, validate=True)
++
++
++def generate(path):
++    key = SigningKey.generate()
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with path.open("xb") as file:
++        file.write(dpapi(bytes(key), "Protect"))
++    print(bytes(key.verify_key).hex())
++
++
++def envelope(key, release):
++    payload = json.dumps(release, sort_keys=True, separators=(",",":")).encode("ascii")
++    sig = key.sign(payload).signature
++    return json.dumps(dict(payload=base64.b64encode(payload).decode("ascii"),
++                           signature=sig.hex()), indent=2).encode("ascii") + b"\n"
++
++
++def describe(archive, expected, channel, version):
++    with archive.open("rb") as file:
++        digest = hashlib.file_digest(file,"sha256").hexdigest()
++    if digest != expected:
++        raise ValueError("Package digest differs from the operator-approved digest")
++    with ZipFile(archive) as z:
++        receipts = [name for name in z.namelist() if name.endswith("/_internal/desktop-build.json")]
++        if len(receipts) != 1 or z.getinfo(receipts[0]).file_size > 65536:
++            raise ValueError("Missing or ambiguous Desktop receipt")
++        receipt = json.loads(z.read(receipts[0]))
++    built = receipt["version"].removeprefix("Desktop Preview ").split(".")
++    if len(built)==2:
++        built.append("0")
++    if ".".join(built) != version:
++        raise ValueError("Release version differs from the package receipt")
++    now = int(time.time())
++    return dict(schema=1, product="SkynetVS-Desktop", channel=channel, status="accepted",
++                platform="windows-x64", format="onedir-zip", version=version, tree=receipt["tree"],
++                size=archive.stat().st_size, sha256=digest, issued=now, expires=now+30*86400)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    sub = parser.add_subparsers(dest="action",required=True)
++    sub.add_parser("keygen").add_argument("key",type=Path)
++    sign = sub.add_parser("accept")
++    sign.add_argument("key",type=Path)
++    sign.add_argument("channel",choices=["preview","lab"])
++    sign.add_argument("version")
++    sign.add_argument("zip",type=Path)
++    sign.add_argument("approved_sha256")
++    sign.add_argument("output",type=Path)
++    args = parser.parse_args()
++    if args.action == "keygen":
++        generate(args.key)
++    else:
++        release = describe(args.zip,args.approved_sha256,args.channel,args.version)
++        key = SigningKey(dpapi(args.key.read_bytes(),"Unprotect"))
++        with args.output.open("xb") as output:
++            output.write(envelope(key,release))
+diff --git a/tools/build_correction_memory.py b/tools/build_correction_memory.py
+index 96b71e51ecad821aefffb9523ad3a669352db3b9..ccddac796a52add30e1f8fa65aefb98845fd0168 100644
+--- a/tools/build_correction_memory.py
++++ b/tools/build_correction_memory.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import argparse
++import os
+ from pathlib import Path
+ 
+ from modules.learning.correction_evidence_runtime import (
+@@ -8,8 +9,12 @@ from modules.learning.correction_evidence_runtime import (
+ 
+ 
+ def main(argv=None) -> int:
++    default_root = Path.cwd()
++    if os.environ.get("SKYNETVS_DESKTOP_PROFILE"):
++        from modules.core.config import PATHS
++        default_root = PATHS.profile
+     parser = argparse.ArgumentParser(description="Build correction memory, or explicitly activate event evidence.")
+-    parser.add_argument("--repo", default=str(Path.cwd()), help="Local project root (default: current directory).")
++    parser.add_argument("--repo", default=str(default_root), help="Explicit profile root or local project root (default: selected profile or cwd).")
+     parser.add_argument("--activate-evidence", action="store_true",
+                         help="Freeze legacy counting and initialize a new event epoch; stop older app/builder processes first.")
+     args = parser.parse_args(argv)
+diff --git a/tools/test_desktop_spoken_commands.py b/tools/test_desktop_spoken_commands.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..317920ef22560cd5d850c9cdd4f5edef8d52508d
+--- /dev/null
++++ b/tools/test_desktop_spoken_commands.py
+@@ -0,0 +1,85 @@
++"""Run with python -m tools.test_desktop_spoken_commands on Windows."""
++import unittest
++from unittest.mock import Mock, patch
++
++from edge_tts.exceptions import NoAudioReceived
++from modules.actions import Actions
++from modules.action_error import ActionExecutionError
++from modules.command_decision import build_command_decision
++from modules.command_outcome import classify_command_outcome
++from modules.command_runtime import handle_command_runtime
++from modules.tts_edge import EdgeTTS, TTSPlaybackError, TTSSynthesisError
++
++
++def no_audio(*args):
++    try:
++        raise NoAudioReceived("no audio")
++    except NoAudioReceived as error:
++        raise TTSSynthesisError("synthesis failed") from error
++
++
++class SpokenCommands(unittest.TestCase):
++    def setUp(self):
++        self.tts = EdgeTTS(ducking_enable=False)
++        self.logger = Mock()
++        self.router = Mock()
++        self.tts.desktop_speech_event = self.logger.event
++
++    def command(self, intent, say):
++        meta = dict(intent=intent, slots={"app": "notepad"} if intent == "OPEN_APP" else {},
++                    confidence=1.0)
++        decision = build_command_decision(meta, accept_conf=0.35)
++        return handle_command_runtime(
++            raw_text="", final_text="", meta=meta, decision=decision,
++            outcome=classify_command_outcome(meta, decision), router=self.router,
++            learning_memory=Mock(), logger=self.logger, mode_manager=Mock(),
++            stt=None, tts=self.tts, say_func=say, say_interruptible_func=Mock(),
++            reply_text_func=lambda m: m["intent"], current_mode_name_func=lambda: "direct",
++            cancel_cmd_timer_func=Mock())
++
++    def test_synthesis_failure_then_local_speech(self):
++        with patch.object(self.tts, "_run_synthesis", side_effect=no_audio), \
++             patch.object(self.tts, "_speak_locally") as local:
++            self.tts.speak_blocking("ответ")
++        local.assert_called_once_with("ответ")
++        events = self.logger.event.call_args_list
++        self.assertEqual(events[0].args, ("speech_synthesis_failed", dict(provider="edge", cause="NoAudioReceived")))
++        self.assertEqual(events[1].args, ("speech_playback_completed", dict(provider="windows_sapi")))
++
++    def test_failed_playback_is_not_replayed(self):
++        with patch.object(self.tts, "_run_synthesis"), patch.object(self.tts, "_speak_locally") as local, \
++             patch.object(self.tts, "_play_mp3_blocking_windows", side_effect=TTSPlaybackError("player")):
++            with self.assertRaises(TTSPlaybackError):
++                self.tts.speak_blocking("ответ")
++        local.assert_not_called()
++
++    def test_two_voice_failures_preserve_action_and_next_command(self):
++        def speak(stt, tts, phrase):
++            self.router.execute.assert_called_once()
++            tts.speak_blocking(phrase)
++        with patch.object(self.tts, "_run_synthesis", side_effect=no_audio), \
++             patch.object(self.tts, "_speak_locally", side_effect=TTSPlaybackError("sapi")):
++            first = self.command("OPEN_APP", speak)
++        self.assertEqual(first.reason, "executed_reply_failed")
++        _, fields = self.logger.event.call_args.args
++        self.assertTrue(fields["action_returned"])
++        self.assertFalse(fields["retry_queued"])
++        self.assertEqual(self.command("LIST_REMINDERS", Mock(return_value=1)).reason, "executed")
++        self.assertEqual([call.args[0]["intent"] for call in self.router.execute.call_args_list],
++                         ["OPEN_APP", "LIST_REMINDERS"])
++
++    def test_rejected_launch_never_speaks_success(self):
++        self.router.execute.side_effect = lambda meta: Actions._open_app(None, "notepad")
++        say = Mock(return_value=1)
++        with patch("modules.actions.subprocess.Popen", side_effect=FileNotFoundError) as launch:
++            result = self.command("OPEN_APP", say)
++        self.assertEqual(result.reason, "action_failed")
++        launch.assert_called_once()
++        say.assert_called_once()
++        self.assertEqual(say.call_args.args[2], "Не удалось запустить приложение.")
++        with self.assertRaises(ActionExecutionError):
++            Actions._open_app(None, "")
++
++
++if __name__ == "__main__":
++    unittest.main()

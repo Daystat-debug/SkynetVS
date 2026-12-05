@@ -1,0 +1,186 @@
+[REMINDER] enabled: active=0
+[AUDIO] disabled: fixture: Windows audio disabled
+[AUDIO_OUTPUT] disabled: fixture: Windows audio disabled
+[BOOT] SkynetVS
+[INFO] Скажи: 'Скайнет' / 'Skynet'
+[STT] small model: models/model_small
+[HEALTH] Runtime services
+[HEALTH] DEGRADED stt: engine=STT, model_path=models/model_small, samplerate=0, blocksize=0, device=; error=STT service does not expose lifecycle telemetry
+[HEALTH] DEGRADED tts: engine=TTS, voice=, rate=, volume=, pitch=; error=TTS service does not expose lifecycle telemetry
+[HEALTH] DISABLED audio_control: error=fixture: Windows audio disabled
+[HEALTH] DISABLED audio_output: error=fixture: Windows audio disabled
+[HEALTH] UNKNOWN weather: engine=WeatherService, reason=not_checked, ttl_seconds=1800.0
+[HEALTH] READY timer: engine=TimerService, active=False, remaining_seconds=0, token=0
+[HEALTH] READY reminders: engine=ReminderService, path=D:\SkynetVS-Lab\main-integration-01-merge-93b95ee6\cs03-pass-M-offline\data\reminders.json, active_count=0, scheduled_reminder_id=
+[HEALTH] summary: status=degraded ready=2 degraded=2 disabled=2 unknown=1 total=7
+[HEALTH] monitor disabled
+🎧 распознано: скайнет напомни через 20 минут проверить доставку
+✅ команда сразу: напомни через 20 минут проверить доставку
+[NLU] intent=CREATE_REMINDER conf=1.00 slots={'due_at_epoch': 1796493416.124133, 'reminder_text': 'проверить доставку', 'reminder_time_kind': 'relative', 'matched_time_text': 'через 20 минут'}
+
+[STOP] SkynetVS
+=== REHEARSAL RESULT ===
+{
+  "mode": "offline",
+  "ready": true,
+  "reminder_count": 1,
+  "reminder_text": "проверить доставку",
+  "reminder_delay_s": 1200.0,
+  "speech_calls": 1,
+  "loop_events": [
+    "SESSION_STARTED",
+    "LOOP_READY",
+    "PHRASE_ENTERED",
+    "COMMAND_ENTERED",
+    "OBSERVATION_ATTEMPTED",
+    "OBSERVATION_APPEND_RETURNED",
+    "COMMAND_RETURNED",
+    "PHRASE_RETURNED",
+    "LOOP_EXITED"
+  ],
+  "forbidden_imports_attempted": [],
+  "queue_exists": true,
+  "loopback_connection_attempts": 2,
+  "durable_before_recovery": 9,
+  "confirmed_after_recovery": 9,
+  "all_ids_and_payloads_equal": true,
+  "recovered_events": [
+    {
+      "id": "9c2d2d6cadb04a878d42e09a74d82713",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "SESSION_STARTED",
+        "event_id": "9c2d2d6cadb04a878d42e09a74d82713",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": null,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "c2dc62ff4c4fe218e8836a0d7f9b8fb5a51bf945cd18b75b19e8e0877fd3d2d4"
+    },
+    {
+      "id": "9364b9da44ae40d891068ddfdfe08d8f",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "LOOP_READY",
+        "event_id": "9364b9da44ae40d891068ddfdfe08d8f",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": null,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "a5afa0c81783d01c6ce29fdb1acdecc1956824a03b459fff5640b2d5a3009f6c"
+    },
+    {
+      "id": "73fc24783f94444cb6e49cd3d0896269",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "PHRASE_ENTERED",
+        "event_id": "73fc24783f94444cb6e49cd3d0896269",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "161bf6dd73f618280dc5f58bd8780faa09547086f5ad79a09d203687b4d9a21a"
+    },
+    {
+      "id": "c4bd066d29814607ae2e5c75dea14e5e",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "COMMAND_ENTERED",
+        "event_id": "c4bd066d29814607ae2e5c75dea14e5e",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "7b9141df053697c6d426af7b0d49893a61e5979791a113d28de418b8a06becae"
+    },
+    {
+      "id": "f89f87abd7ed4bedb17eaa5fd34e3d91",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "OBSERVATION_ATTEMPTED",
+        "event_id": "f89f87abd7ed4bedb17eaa5fd34e3d91",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "511b321b738a26643799cb2955d9c6e75ce7fe0236300f75ebf568c398cbe30e"
+    },
+    {
+      "id": "b2a70bd4e978492498a5351a77be11e2",
+      "body": {
+        "control_state": "LEGACY",
+        "event": "OBSERVATION_APPEND_RETURNED",
+        "event_id": "b2a70bd4e978492498a5351a77be11e2",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "83671bed662a1ca8f95c87cb43cc3187aac6be46056c870c2348adcf4309d2d7"
+    },
+    {
+      "id": "b0716396404a40149795080af3ce3554",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "COMMAND_RETURNED",
+        "event_id": "b0716396404a40149795080af3ce3554",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "039e1a9f6264aad802db5d74b80940e52daa0d3b5881daf97df282e2cbc23402"
+    },
+    {
+      "id": "e2b92e0f9f2b48408c6faf2fcd5699f1",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "PHRASE_RETURNED",
+        "event_id": "e2b92e0f9f2b48408c6faf2fcd5699f1",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "immediate_hotword_command",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "42455312ca6e97e6c6158e6cb57509563cc322b11fa4f9409b1a12ef886d514f"
+    },
+    {
+      "id": "31a1b113ee6e4f19ae57a536dd7ec8b0",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "LOOP_EXITED",
+        "event_id": "31a1b113ee6e4f19ae57a536dd7ec8b0",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": null,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "e8289d7fcfe1429cb0c9e94a93976e33"
+      },
+      "sha256": "cdf2448f158df43d1533056c4850731714396941d7d41336ba635f79f51d3360"
+    }
+  ]
+}
+[sync] shutdown {"active": [], "admitted_memory": 9, "attempted": 9, "durable_session": 9, "last_error": "", "max_to_commit_ms": 7.996100001037121, "mean_to_commit_ms": 3.9385222205762855, "peak_volatile": 3, "refused": {}, "rejected_before_commit": 0, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+[sync] shutdown {"active": [], "admitted_memory": 0, "attempted": 0, "durable_session": 0, "last_error": "", "max_to_commit_ms": 0.0, "mean_to_commit_ms": 0, "peak_volatile": 0, "refused": {}, "rejected_before_commit": 0, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}

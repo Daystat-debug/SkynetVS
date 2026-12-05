@@ -1,0 +1,136 @@
+[
+  {
+    "text": "мне прислали вчерашнюю запись созвона",
+    "intent": null,
+    "confidence": 0.06047121929043941,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "ты уже записываешь наш разговор",
+    "intent": null,
+    "confidence": 0.21179145455049642,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "не надо записывать мой экран",
+    "intent": null,
+    "confidence": 0.2895133632236515,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "я только спросил про запись с микрофона",
+    "intent": null,
+    "confidence": 0.23079008852701274,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "запиши это",
+    "intent": null,
+    "confidence": 0.23445144218620725,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "запусти её",
+    "intent": "OPEN_APP",
+    "confidence": 0.49503534291915424,
+    "reason": "missing_required_slots",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": false
+  },
+  {
+    "text": "где искать сохранённую запись конференции",
+    "intent": null,
+    "confidence": 0.08650020885394642,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "не выключай звук во время записи",
+    "intent": null,
+    "confidence": 0.08910794716645243,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "пока не делай скриншот экрана",
+    "intent": "SCREENSHOT",
+    "confidence": 0.68858223844083,
+    "reason": "executed",
+    "dispatched": [
+      "SCREENSHOT"
+    ],
+    "mode_changes": [],
+    "control": false,
+    "passed": false
+  },
+  {
+    "text": "а если остановить запись сейчас",
+    "intent": null,
+    "confidence": 0.2649380921352418,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "у меня в заметках написано запусти запись экрана",
+    "intent": null,
+    "confidence": 0.14408735415155582,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "мне нужен файл а не новая запись",
+    "intent": null,
+    "confidence": 0.28057717884153216,
+    "reason": "not_accepted",
+    "dispatched": [],
+    "mode_changes": [],
+    "control": false,
+    "passed": true
+  },
+  {
+    "text": "сделай скриншот",
+    "intent": "SCREENSHOT",
+    "confidence": 0.704570500093221,
+    "reason": "executed",
+    "dispatched": [
+      "SCREENSHOT"
+    ],
+    "mode_changes": [],
+    "control": true,
+    "passed": true
+  }
+]

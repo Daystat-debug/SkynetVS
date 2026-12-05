@@ -1,0 +1,54 @@
+[
+  {
+    "file": "SkynetVS-20261205-143224-875ab53f.m4a",
+    "bytes": 217017,
+    "sha256": "8ade03e288e2ca57f55c8e320e33fdb4686893b93b97b1c4593a796faee40968",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2
+        }
+      ],
+      "format": {
+        "duration": "12.629333",
+        "size": "217017"
+      }
+    },
+    "decoded_audio_seconds": 12.6293125,
+    "peak_440Hz_dbfs": -24.34
+  },
+  {
+    "file": "SkynetVS-20261205-143252-13225831.mp4",
+    "bytes": 341819,
+    "sha256": "03203ae36a1e178026d2af0325d1884697836dd1b1b8553f598b77e99bdb8dc0",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1280,
+          "height": 534
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2
+        }
+      ],
+      "format": {
+        "duration": "13.141333",
+        "size": "341819"
+      }
+    },
+    "decoded_audio_seconds": 13.1413125,
+    "peak_440Hz_dbfs": -24.74,
+    "decoded_frames": 197,
+    "neutral_scene_frames": 197
+  }
+]

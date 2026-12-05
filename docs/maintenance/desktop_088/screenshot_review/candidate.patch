@@ -1,0 +1,121 @@
+diff --git a/modules/command_decision.py b/modules/command_decision.py
+index 485e444802f6dfb90d4709b457ae7f093c66c776..a9dade56017880cd1e458e6a909512641b1c6590 100644
+--- a/modules/command_decision.py
++++ b/modules/command_decision.py
+@@ -5,6 +5,9 @@ from dataclasses import asdict, dataclass
+ from typing import Any, Dict, Iterable, List, Mapping, Sequence
+ 
+ 
++from modules.screenshot_scope import SCOPED_INTENTS, rejects_screenshot_interpretation
++
++
+ DEFAULT_REQUIRED_SLOTS: Dict[str, Sequence[str]] = {
+     "OPEN_APP": ("app",),
+     "CLOSE_APP": ("app",),
+@@ -130,6 +133,12 @@ def build_command_decision(
+ ) -> CommandDecision:
+     accepted = is_accepted(meta, accept_conf=accept_conf)
+ 
++    intent = _intent(meta)
++    if accepted and intent in SCOPED_INTENTS:
++        texts = (meta.get("_text"), meta.get("_original_text"))
++        if any(rejects_screenshot_interpretation(intent, text) for text in texts if text):
++            return CommandDecision(False, False, False, [], "screenshot_scope")
++
+     # Two protected actions must be both confidently classified and explicitly
+     # about SkynetVS itself. Deny OS/media/other-app requests regardless of NLU.
+     if accepted and _intent(meta) in _LIFECYCLE_INTENTS:
+diff --git a/modules/command_understanding.py b/modules/command_understanding.py
+index 7d9e15bebf1ba94f9235585661844bb0030a4e61..03dac12858879d0d001089bc0f5c7a554cf46d4f 100644
+--- a/modules/command_understanding.py
++++ b/modules/command_understanding.py
+@@ -16,6 +16,7 @@ from modules.hotword_utils import (
+     norm_text,
+     split_hotword_prefix,
+ )
++from modules.screenshot_scope import SCOPED_INTENTS
+ from modules.recording_intents import RECORDING_MODES, permits_capture
+ from modules.nlu import predict
+ from modules.stt_refinement import maybe_refine_with_whisper
+@@ -684,6 +685,9 @@ def understand_command_text(
+             },
+         )
+ 
++    if meta.get("intent") in SCOPED_INTENTS and raw_text_in != meta.get("_text"):
++        meta = {**meta, "_original_text": raw_text_in}
++
+     if meta.get("intent") in RECORDING_MODES and (
+         meta.get("_from_history") or not meta.get("_recording_model") or not permits_capture(raw_text_in)
+     ):
+diff --git a/modules/reply_builder.py b/modules/reply_builder.py
+index f4ad60faa1dc996c28c427e7ac8c610bc28a8fe9..632fd2c6c2ca2cfe0217b1084635267d3cecbfd0 100644
+--- a/modules/reply_builder.py
++++ b/modules/reply_builder.py
+@@ -55,6 +55,9 @@ def build_reply_text(
+         accept_conf=accept_conf,
+     )
+ 
++    if decision.reason == "screenshot_scope":
++        return "Действие не выполнено."
++
+     if decision.accepted:
+         base = router.reply(meta_dict) or (meta.get("say") or "...")
+ 
+diff --git a/modules/screenshot_scope.py b/modules/screenshot_scope.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..11d97da48e05af84055c309129c79cfa02a8b066
+--- /dev/null
++++ b/modules/screenshot_scope.py
+@@ -0,0 +1,52 @@
++"""Veto unsafe interpretations of requests about a screenshot after NLU prediction."""
++import re
++
++SCOPED_INTENTS = frozenset({"SCREENSHOT", "MUSIC_PREV", "MUSIC_NEXT"})
++
++_OBJECT = r"(?:скрин(?:шот)?(?:а|ов|ы|ом|у|е)?|сним(?:ок|к\w*)\s+экрана)"
++# Acting on an existing screenshot is different from capturing one. Check the
++# direct object: a reminder, web search or folder containing screenshots can
++# still be handled by its own skill.
++_EXISTING_FILE = re.compile(
++    rf"^(?:(?:пожалуйста|сейчас|ты|можешь)\s+)*"
++    rf"(?:покаж\w*|откро\w*|открыть|найди|найти|удал\w*|пришли|перешли)\s+"
++    rf"(?:(?:мне|мой|этот|тот|последн\w*|предыдущ\w*|стар\w*|сохран[её]нн\w*)\s+)*{_OBJECT}\b"
++)
++_MODIFIER = r"(?:(?:сейчас|пока|пожалуйста|больше|вообще|пока что)\s+)*"
++_CAPTURE_VERB = r"(?:с?дел|созда|сним|сфот|фотографир|сохраня)\w*"
++_MODAL = r"(?:надо|нуж\w*|стоит|хоч\w*|хот\w*|следует|смей\w*)"
++_NEGATED = re.compile(
++    rf"\bне\s+(?:{_MODIFIER}(?:{_CAPTURE_VERB}|{_OBJECT})\b|"
++    rf"{_MODAL}(?:$|\s+спасибо\b|\s+(?:чтобы\s+(?:ты\s+|вы\s+)?)?{_MODIFIER}(?:{_CAPTURE_VERB}|{_OBJECT})\b))|"
++    rf"\b(?:без\s+(?:нового\s+)?{_OBJECT}|нельзя\s+{_CAPTURE_VERB}|"
++    rf"отмен\w*\s+(?:создание\s+)?{_OBJECT})\b"
++)
++_INDIRECT = re.compile(
++    r"^(?:как\b|где\b|что\b|если\b|кто\b|зачем\b|почему\b|"
++    r"вчера\b|ты (?:уже )?(?:сделал\w*|снял\w*)\b)|"
++    r"\b(?:сказал\w*|говорил\w*|просил\w*|спросил\w*|ли)\b|"
++    r"^(?:это (?:просто )?(?:пример|цитата)|мне дали посмотреть)\b"
++)
++
++_ARCHIVED = re.compile(rf"^(?:предыдущ\w*|прошл\w*|последн\w*|стар\w*)\s+{_OBJECT}\b")
++
++
++def rejects_screenshot_interpretation(intent: str, text: str) -> bool:
++    text = " ".join(re.findall(r"[\w-]+", text.casefold()))
++    if _EXISTING_FILE.match(text) or _ARCHIVED.match(text):
++        # There is no action to retrieve or edit a saved screenshot yet.
++        return True
++    if intent != "SCREENSHOT":
++        return False
++    if _INDIRECT.search(text):
++        return True
++    # In a contrast, attach a prohibition to its own object. A trailing
++    # unqualified "не делай" still cancels the proposed capture.
++    clauses = re.split(r"\s+(?:но|а)\s+", text)
++    return any(
++        _NEGATED.search(clause) and (
++            len(clauses) == 1 or re.search(_OBJECT, clause) or
++            re.search(rf"\bне\s+(?:{_CAPTURE_VERB}|{_MODAL})$", clause)
++        )
++        for clause in clauses
++    )

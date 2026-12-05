@@ -1,0 +1,11 @@
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 926706573a34dbf621754d2757f63c9eb136ca1c..308c8c3ba54caf390b3c19508d235fa5861442e3 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.5.0"
++VERSION = "0.5.1"
+ PORT = 38742
+ KEYS = {
+     "preview": "8cf719e7ca1d7acdc82cda359a6ec9741482b45b62b80855ba35c946599282d6",

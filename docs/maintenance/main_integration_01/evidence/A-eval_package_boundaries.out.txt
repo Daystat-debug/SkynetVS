@@ -1,0 +1,840 @@
+
+=== DEVELOPER PACKAGE FILES EXIST ===
+{
+  "actual": {
+    "modules/developer/__init__.py": true,
+    "modules/developer/developer_task_check_static.py": true,
+    "modules/developer/developer_task_check_static_git.py": true,
+    "modules/developer/developer_task_check_static_python.py": true,
+    "modules/developer/developer_task_contract.py": true,
+    "modules/developer/developer_task_execution_backend_host.py": true,
+    "modules/developer/developer_task_execution_backend_lifecycle.py": true,
+    "modules/developer/developer_task_execution_backend_lifecycle_payload.py": true,
+    "modules/developer/developer_task_execution_backend_lifecycle_windows.py": true,
+    "modules/developer/developer_task_execution_backend_policy.py": true,
+    "modules/developer/developer_task_execution_boundary_composition.py": true,
+    "modules/developer/developer_task_execution_boundary_composition_payload.py": true,
+    "modules/developer/developer_task_execution_boundary_contract.py": true,
+    "modules/developer/developer_task_execution_boundary_crypto.py": true,
+    "modules/developer/developer_task_execution_boundary_policy.py": true,
+    "modules/developer/developer_task_execution_boundary_verifier.py": true,
+    "modules/developer/developer_task_execution_boundary_worker.py": true,
+    "modules/developer/developer_task_execution_boundary_worker_payload.py": true,
+    "modules/developer/developer_task_execution_compile_ast_claim_transaction.py": true,
+    "modules/developer/developer_task_execution_compile_ast_claim_transaction_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_composition.py": true,
+    "modules/developer/developer_task_execution_compile_ast_composition_fs.py": true,
+    "modules/developer/developer_task_execution_compile_ast_composition_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_contract.py": true,
+    "modules/developer/developer_task_execution_compile_ast_contract_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_controller_worker.py": true,
+    "modules/developer/developer_task_execution_compile_ast_controller_worker_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_plan.py": true,
+    "modules/developer/developer_task_execution_compile_ast_plan_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_runner.py": true,
+    "modules/developer/developer_task_execution_compile_ast_runner_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_verifier.py": true,
+    "modules/developer/developer_task_execution_compile_ast_verifier_policy.py": true,
+    "modules/developer/developer_task_execution_dependency_acquisition.py": true,
+    "modules/developer/developer_task_execution_dependency_acquisition_policy.py": true,
+    "modules/developer/developer_task_execution_dependency_profile.py": true,
+    "modules/developer/developer_task_execution_dependency_profile_policy.py": true,
+    "modules/developer/developer_task_execution_environment_inventory.py": true,
+    "modules/developer/developer_task_execution_environment_inventory_policy.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_contract.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_payload.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_policy.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_verifier.py": true,
+    "modules/developer/developer_task_execution_runtime_bundle.py": true,
+    "modules/developer/developer_task_execution_runtime_composition.py": true,
+    "modules/developer/developer_task_execution_runtime_composition_fs.py": true,
+    "modules/developer/developer_task_execution_runtime_lease.py": true,
+    "modules/developer/developer_task_execution_runtime_lease_policy.py": true,
+    "modules/developer/developer_task_execution_runtime_policy.py": true,
+    "modules/developer/developer_task_execution_toolchain_observation.py": true,
+    "modules/developer/developer_task_execution_toolchain_observation_policy.py": true,
+    "modules/developer/developer_task_execution_workspace_snapshot.py": true,
+    "modules/developer/developer_task_execution_workspace_snapshot_policy.py": true,
+    "modules/developer/developer_task_patch_apply.py": true,
+    "modules/developer/developer_task_patch_apply_git.py": true,
+    "modules/developer/developer_task_patch_index.py": true,
+    "modules/developer/developer_task_patch_integrity.py": true,
+    "modules/developer/developer_task_patch_scope.py": true,
+    "modules/developer/developer_task_preflight.py": true,
+    "modules/developer/developer_task_preflight_composition.py": true,
+    "modules/developer/developer_task_proposal_contract.py": true,
+    "modules/developer/developer_task_proposal_intake.py": true,
+    "modules/developer/developer_task_rehearsal.py": true,
+    "modules/developer/developer_task_rehearsal_contract.py": true,
+    "modules/developer/developer_task_rehearsal_fs.py": true,
+    "modules/developer/developer_task_validator.py": true,
+    "modules/developer/developer_task_workspace.py": true,
+    "modules/developer/developer_task_workspace_cleanup.py": true,
+    "modules/developer/developer_task_workspace_cleanup_fs.py": true,
+    "modules/developer/developer_task_workspace_git.py": true,
+    "modules/developer/developer_task_workspace_source.py": true
+  },
+  "expected": {
+    "modules/developer/__init__.py": true,
+    "modules/developer/developer_task_check_static.py": true,
+    "modules/developer/developer_task_check_static_git.py": true,
+    "modules/developer/developer_task_check_static_python.py": true,
+    "modules/developer/developer_task_contract.py": true,
+    "modules/developer/developer_task_execution_backend_host.py": true,
+    "modules/developer/developer_task_execution_backend_lifecycle.py": true,
+    "modules/developer/developer_task_execution_backend_lifecycle_payload.py": true,
+    "modules/developer/developer_task_execution_backend_lifecycle_windows.py": true,
+    "modules/developer/developer_task_execution_backend_policy.py": true,
+    "modules/developer/developer_task_execution_boundary_composition.py": true,
+    "modules/developer/developer_task_execution_boundary_composition_payload.py": true,
+    "modules/developer/developer_task_execution_boundary_contract.py": true,
+    "modules/developer/developer_task_execution_boundary_crypto.py": true,
+    "modules/developer/developer_task_execution_boundary_policy.py": true,
+    "modules/developer/developer_task_execution_boundary_verifier.py": true,
+    "modules/developer/developer_task_execution_boundary_worker.py": true,
+    "modules/developer/developer_task_execution_boundary_worker_payload.py": true,
+    "modules/developer/developer_task_execution_compile_ast_claim_transaction.py": true,
+    "modules/developer/developer_task_execution_compile_ast_claim_transaction_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_composition.py": true,
+    "modules/developer/developer_task_execution_compile_ast_composition_fs.py": true,
+    "modules/developer/developer_task_execution_compile_ast_composition_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_contract.py": true,
+    "modules/developer/developer_task_execution_compile_ast_contract_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_controller_worker.py": true,
+    "modules/developer/developer_task_execution_compile_ast_controller_worker_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_plan.py": true,
+    "modules/developer/developer_task_execution_compile_ast_plan_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_runner.py": true,
+    "modules/developer/developer_task_execution_compile_ast_runner_policy.py": true,
+    "modules/developer/developer_task_execution_compile_ast_verifier.py": true,
+    "modules/developer/developer_task_execution_compile_ast_verifier_policy.py": true,
+    "modules/developer/developer_task_execution_dependency_acquisition.py": true,
+    "modules/developer/developer_task_execution_dependency_acquisition_policy.py": true,
+    "modules/developer/developer_task_execution_dependency_profile.py": true,
+    "modules/developer/developer_task_execution_dependency_profile_policy.py": true,
+    "modules/developer/developer_task_execution_environment_inventory.py": true,
+    "modules/developer/developer_task_execution_environment_inventory_policy.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_contract.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_payload.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_policy.py": true,
+    "modules/developer/developer_task_execution_runtime_attestation_verifier.py": true,
+    "modules/developer/developer_task_execution_runtime_bundle.py": true,
+    "modules/developer/developer_task_execution_runtime_composition.py": true,
+    "modules/developer/developer_task_execution_runtime_composition_fs.py": true,
+    "modules/developer/developer_task_execution_runtime_lease.py": true,
+    "modules/developer/developer_task_execution_runtime_lease_policy.py": true,
+    "modules/developer/developer_task_execution_runtime_policy.py": true,
+    "modules/developer/developer_task_execution_toolchain_observation.py": true,
+    "modules/developer/developer_task_execution_toolchain_observation_policy.py": true,
+    "modules/developer/developer_task_execution_workspace_snapshot.py": true,
+    "modules/developer/developer_task_execution_workspace_snapshot_policy.py": true,
+    "modules/developer/developer_task_patch_apply.py": true,
+    "modules/developer/developer_task_patch_apply_git.py": true,
+    "modules/developer/developer_task_patch_index.py": true,
+    "modules/developer/developer_task_patch_integrity.py": true,
+    "modules/developer/developer_task_patch_scope.py": true,
+    "modules/developer/developer_task_preflight.py": true,
+    "modules/developer/developer_task_preflight_composition.py": true,
+    "modules/developer/developer_task_proposal_contract.py": true,
+    "modules/developer/developer_task_proposal_intake.py": true,
+    "modules/developer/developer_task_rehearsal.py": true,
+    "modules/developer/developer_task_rehearsal_contract.py": true,
+    "modules/developer/developer_task_rehearsal_fs.py": true,
+    "modules/developer/developer_task_validator.py": true,
+    "modules/developer/developer_task_workspace.py": true,
+    "modules/developer/developer_task_workspace_cleanup.py": true,
+    "modules/developer/developer_task_workspace_cleanup_fs.py": true,
+    "modules/developer/developer_task_workspace_git.py": true,
+    "modules/developer/developer_task_workspace_source.py": true
+  },
+  "ok": true
+}
+[OK] DEVELOPER PACKAGE FILES EXIST
+
+=== LEGACY DEVELOPER FILES ARE ABSENT ===
+{
+  "actual": {
+    "modules/developer_task_check_static.py": false,
+    "modules/developer_task_check_static_git.py": false,
+    "modules/developer_task_check_static_python.py": false,
+    "modules/developer_task_contract.py": false,
+    "modules/developer_task_execution_backend_host.py": false,
+    "modules/developer_task_execution_backend_lifecycle.py": false,
+    "modules/developer_task_execution_backend_lifecycle_payload.py": false,
+    "modules/developer_task_execution_backend_lifecycle_windows.py": false,
+    "modules/developer_task_execution_backend_policy.py": false,
+    "modules/developer_task_execution_boundary_composition.py": false,
+    "modules/developer_task_execution_boundary_composition_payload.py": false,
+    "modules/developer_task_execution_boundary_contract.py": false,
+    "modules/developer_task_execution_boundary_crypto.py": false,
+    "modules/developer_task_execution_boundary_policy.py": false,
+    "modules/developer_task_execution_boundary_verifier.py": false,
+    "modules/developer_task_execution_boundary_worker.py": false,
+    "modules/developer_task_execution_boundary_worker_payload.py": false,
+    "modules/developer_task_execution_compile_ast_claim_transaction.py": false,
+    "modules/developer_task_execution_compile_ast_claim_transaction_policy.py": false,
+    "modules/developer_task_execution_compile_ast_composition.py": false,
+    "modules/developer_task_execution_compile_ast_composition_fs.py": false,
+    "modules/developer_task_execution_compile_ast_composition_policy.py": false,
+    "modules/developer_task_execution_compile_ast_contract.py": false,
+    "modules/developer_task_execution_compile_ast_contract_policy.py": false,
+    "modules/developer_task_execution_compile_ast_controller_worker.py": false,
+    "modules/developer_task_execution_compile_ast_controller_worker_policy.py": false,
+    "modules/developer_task_execution_compile_ast_plan.py": false,
+    "modules/developer_task_execution_compile_ast_plan_policy.py": false,
+    "modules/developer_task_execution_compile_ast_runner.py": false,
+    "modules/developer_task_execution_compile_ast_runner_policy.py": false,
+    "modules/developer_task_execution_compile_ast_verifier.py": false,
+    "modules/developer_task_execution_compile_ast_verifier_policy.py": false,
+    "modules/developer_task_execution_environment_inventory.py": false,
+    "modules/developer_task_execution_environment_inventory_policy.py": false,
+    "modules/developer_task_execution_runtime_attestation.py": false,
+    "modules/developer_task_execution_runtime_attestation_contract.py": false,
+    "modules/developer_task_execution_runtime_attestation_payload.py": false,
+    "modules/developer_task_execution_runtime_attestation_policy.py": false,
+    "modules/developer_task_execution_runtime_attestation_verifier.py": false,
+    "modules/developer_task_execution_runtime_bundle.py": false,
+    "modules/developer_task_execution_runtime_composition.py": false,
+    "modules/developer_task_execution_runtime_composition_fs.py": false,
+    "modules/developer_task_execution_runtime_lease.py": false,
+    "modules/developer_task_execution_runtime_lease_policy.py": false,
+    "modules/developer_task_execution_runtime_policy.py": false,
+    "modules/developer_task_execution_toolchain_observation.py": false,
+    "modules/developer_task_execution_toolchain_observation_policy.py": false,
+    "modules/developer_task_execution_workspace_snapshot.py": false,
+    "modules/developer_task_execution_workspace_snapshot_policy.py": false,
+    "modules/developer_task_patch_apply.py": false,
+    "modules/developer_task_patch_apply_git.py": false,
+    "modules/developer_task_patch_index.py": false,
+    "modules/developer_task_patch_integrity.py": false,
+    "modules/developer_task_patch_scope.py": false,
+    "modules/developer_task_preflight.py": false,
+    "modules/developer_task_preflight_composition.py": false,
+    "modules/developer_task_proposal_contract.py": false,
+    "modules/developer_task_proposal_intake.py": false,
+    "modules/developer_task_rehearsal.py": false,
+    "modules/developer_task_rehearsal_contract.py": false,
+    "modules/developer_task_rehearsal_fs.py": false,
+    "modules/developer_task_validator.py": false,
+    "modules/developer_task_workspace.py": false,
+    "modules/developer_task_workspace_cleanup.py": false,
+    "modules/developer_task_workspace_cleanup_fs.py": false,
+    "modules/developer_task_workspace_git.py": false,
+    "modules/developer_task_workspace_source.py": false
+  },
+  "expected": {
+    "modules/developer_task_check_static.py": false,
+    "modules/developer_task_check_static_git.py": false,
+    "modules/developer_task_check_static_python.py": false,
+    "modules/developer_task_contract.py": false,
+    "modules/developer_task_execution_backend_host.py": false,
+    "modules/developer_task_execution_backend_lifecycle.py": false,
+    "modules/developer_task_execution_backend_lifecycle_payload.py": false,
+    "modules/developer_task_execution_backend_lifecycle_windows.py": false,
+    "modules/developer_task_execution_backend_policy.py": false,
+    "modules/developer_task_execution_boundary_composition.py": false,
+    "modules/developer_task_execution_boundary_composition_payload.py": false,
+    "modules/developer_task_execution_boundary_contract.py": false,
+    "modules/developer_task_execution_boundary_crypto.py": false,
+    "modules/developer_task_execution_boundary_policy.py": false,
+    "modules/developer_task_execution_boundary_verifier.py": false,
+    "modules/developer_task_execution_boundary_worker.py": false,
+    "modules/developer_task_execution_boundary_worker_payload.py": false,
+    "modules/developer_task_execution_compile_ast_claim_transaction.py": false,
+    "modules/developer_task_execution_compile_ast_claim_transaction_policy.py": false,
+    "modules/developer_task_execution_compile_ast_composition.py": false,
+    "modules/developer_task_execution_compile_ast_composition_fs.py": false,
+    "modules/developer_task_execution_compile_ast_composition_policy.py": false,
+    "modules/developer_task_execution_compile_ast_contract.py": false,
+    "modules/developer_task_execution_compile_ast_contract_policy.py": false,
+    "modules/developer_task_execution_compile_ast_controller_worker.py": false,
+    "modules/developer_task_execution_compile_ast_controller_worker_policy.py": false,
+    "modules/developer_task_execution_compile_ast_plan.py": false,
+    "modules/developer_task_execution_compile_ast_plan_policy.py": false,
+    "modules/developer_task_execution_compile_ast_runner.py": false,
+    "modules/developer_task_execution_compile_ast_runner_policy.py": false,
+    "modules/developer_task_execution_compile_ast_verifier.py": false,
+    "modules/developer_task_execution_compile_ast_verifier_policy.py": false,
+    "modules/developer_task_execution_environment_inventory.py": false,
+    "modules/developer_task_execution_environment_inventory_policy.py": false,
+    "modules/developer_task_execution_runtime_attestation.py": false,
+    "modules/developer_task_execution_runtime_attestation_contract.py": false,
+    "modules/developer_task_execution_runtime_attestation_payload.py": false,
+    "modules/developer_task_execution_runtime_attestation_policy.py": false,
+    "modules/developer_task_execution_runtime_attestation_verifier.py": false,
+    "modules/developer_task_execution_runtime_bundle.py": false,
+    "modules/developer_task_execution_runtime_composition.py": false,
+    "modules/developer_task_execution_runtime_composition_fs.py": false,
+    "modules/developer_task_execution_runtime_lease.py": false,
+    "modules/developer_task_execution_runtime_lease_policy.py": false,
+    "modules/developer_task_execution_runtime_policy.py": false,
+    "modules/developer_task_execution_toolchain_observation.py": false,
+    "modules/developer_task_execution_toolchain_observation_policy.py": false,
+    "modules/developer_task_execution_workspace_snapshot.py": false,
+    "modules/developer_task_execution_workspace_snapshot_policy.py": false,
+    "modules/developer_task_patch_apply.py": false,
+    "modules/developer_task_patch_apply_git.py": false,
+    "modules/developer_task_patch_index.py": false,
+    "modules/developer_task_patch_integrity.py": false,
+    "modules/developer_task_patch_scope.py": false,
+    "modules/developer_task_preflight.py": false,
+    "modules/developer_task_preflight_composition.py": false,
+    "modules/developer_task_proposal_contract.py": false,
+    "modules/developer_task_proposal_intake.py": false,
+    "modules/developer_task_rehearsal.py": false,
+    "modules/developer_task_rehearsal_contract.py": false,
+    "modules/developer_task_rehearsal_fs.py": false,
+    "modules/developer_task_validator.py": false,
+    "modules/developer_task_workspace.py": false,
+    "modules/developer_task_workspace_cleanup.py": false,
+    "modules/developer_task_workspace_cleanup_fs.py": false,
+    "modules/developer_task_workspace_git.py": false,
+    "modules/developer_task_workspace_source.py": false
+  },
+  "ok": true
+}
+[OK] LEGACY DEVELOPER FILES ARE ABSENT
+
+=== CORE PACKAGE FILES EXIST ===
+{
+  "actual": {
+    "modules/core/__init__.py": true,
+    "modules/core/config.py": true,
+    "modules/core/error_log.py": true,
+    "modules/core/logger.py": true,
+    "modules/core/operation_telemetry.py": true
+  },
+  "expected": {
+    "modules/core/__init__.py": true,
+    "modules/core/config.py": true,
+    "modules/core/error_log.py": true,
+    "modules/core/logger.py": true,
+    "modules/core/operation_telemetry.py": true
+  },
+  "ok": true
+}
+[OK] CORE PACKAGE FILES EXIST
+
+=== LEGACY CORE FILES ARE ABSENT ===
+{
+  "actual": {
+    "modules/config.py": false,
+    "modules/error_log.py": false,
+    "modules/logger.py": false,
+    "modules/operation_telemetry.py": false
+  },
+  "expected": {
+    "modules/config.py": false,
+    "modules/error_log.py": false,
+    "modules/logger.py": false,
+    "modules/operation_telemetry.py": false
+  },
+  "ok": true
+}
+[OK] LEGACY CORE FILES ARE ABSENT
+
+=== RUNTIME PACKAGE FILES EXIST ===
+{
+  "actual": {
+    "modules/runtime/__init__.py": true,
+    "modules/runtime/mode_manager.py": true,
+    "modules/runtime/runtime_shutdown.py": true
+  },
+  "expected": {
+    "modules/runtime/__init__.py": true,
+    "modules/runtime/mode_manager.py": true,
+    "modules/runtime/runtime_shutdown.py": true
+  },
+  "ok": true
+}
+[OK] RUNTIME PACKAGE FILES EXIST
+
+=== LEGACY RUNTIME FILES ARE ABSENT ===
+{
+  "actual": {
+    "modules/mode_manager.py": false,
+    "modules/runtime_shutdown.py": false
+  },
+  "expected": {
+    "modules/mode_manager.py": false,
+    "modules/runtime_shutdown.py": false
+  },
+  "ok": true
+}
+[OK] LEGACY RUNTIME FILES ARE ABSENT
+
+=== LEARNING PACKAGE FILES EXIST ===
+{
+  "actual": {
+    "modules/learning/__init__.py": true,
+    "modules/learning/correction_memory.py": true,
+    "modules/learning/feedback_analyzer.py": true,
+    "modules/learning/learning_memory.py": true,
+    "modules/learning/promotion_engine.py": true
+  },
+  "expected": {
+    "modules/learning/__init__.py": true,
+    "modules/learning/correction_memory.py": true,
+    "modules/learning/feedback_analyzer.py": true,
+    "modules/learning/learning_memory.py": true,
+    "modules/learning/promotion_engine.py": true
+  },
+  "ok": true
+}
+[OK] LEARNING PACKAGE FILES EXIST
+
+=== LEGACY LEARNING FILES ARE ABSENT ===
+{
+  "actual": {
+    "modules/correction_memory.py": false,
+    "modules/feedback_analyzer.py": false,
+    "modules/learning_memory.py": false,
+    "modules/promotion_engine.py": false
+  },
+  "expected": {
+    "modules/correction_memory.py": false,
+    "modules/feedback_analyzer.py": false,
+    "modules/learning_memory.py": false,
+    "modules/promotion_engine.py": false
+  },
+  "ok": true
+}
+[OK] LEGACY LEARNING FILES ARE ABSENT
+
+=== DESKTOP PACKAGE FILES EXIST ===
+{
+  "actual": {
+    "modules/desktop/__init__.py": true,
+    "modules/desktop/screenshot.py": true,
+    "modules/desktop/typing_service.py": true,
+    "modules/desktop/window_context_service.py": true
+  },
+  "expected": {
+    "modules/desktop/__init__.py": true,
+    "modules/desktop/screenshot.py": true,
+    "modules/desktop/typing_service.py": true,
+    "modules/desktop/window_context_service.py": true
+  },
+  "ok": true
+}
+[OK] DESKTOP PACKAGE FILES EXIST
+
+=== LEGACY DESKTOP FILES ARE ABSENT ===
+{
+  "actual": {
+    "modules/screenshot.py": false,
+    "modules/typing_service.py": false,
+    "modules/window_context_service.py": false
+  },
+  "expected": {
+    "modules/screenshot.py": false,
+    "modules/typing_service.py": false,
+    "modules/window_context_service.py": false
+  },
+  "ok": true
+}
+[OK] LEGACY DESKTOP FILES ARE ABSENT
+
+=== LEGACY DEVELOPER MODULE REFERENCES ARE ABSENT ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEGACY DEVELOPER MODULE REFERENCES ARE ABSENT
+
+=== LEGACY CORE REFERENCES ARE ABSENT ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEGACY CORE REFERENCES ARE ABSENT
+
+=== LEGACY RUNTIME REFERENCES ARE ABSENT ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEGACY RUNTIME REFERENCES ARE ABSENT
+
+=== LEGACY LEARNING REFERENCES ARE ABSENT ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEGACY LEARNING REFERENCES ARE ABSENT
+
+=== LEGACY DESKTOP REFERENCES ARE ABSENT ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEGACY DESKTOP REFERENCES ARE ABSENT
+
+=== DEVELOPER PACKAGE DEPENDS ONLY ON ITSELF AND STDLIB ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] DEVELOPER PACKAGE DEPENDS ONLY ON ITSELF AND STDLIB
+
+=== CORE PACKAGE HAS NO PROJECT LAYER DEPENDENCIES ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] CORE PACKAGE HAS NO PROJECT LAYER DEPENDENCIES
+
+=== RUNTIME PACKAGE DEPENDS ONLY ON CORE AND ITSELF ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] RUNTIME PACKAGE DEPENDS ONLY ON CORE AND ITSELF
+
+=== LEARNING PACKAGE DEPENDS ONLY ON CORE AND ITSELF ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEARNING PACKAGE DEPENDS ONLY ON CORE AND ITSELF
+
+=== DESKTOP PACKAGE DEPENDS ONLY ON CORE AND ITSELF ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] DESKTOP PACKAGE DEPENDS ONLY ON CORE AND ITSELF
+
+=== PRODUCTION MODULES DO NOT IMPORT TOOLS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] PRODUCTION MODULES DO NOT IMPORT TOOLS
+
+=== DEVELOPER PACKAGE INIT HAS NO REEXPORTS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] DEVELOPER PACKAGE INIT HAS NO REEXPORTS
+
+=== CORE PACKAGE INIT HAS NO REEXPORTS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] CORE PACKAGE INIT HAS NO REEXPORTS
+
+=== RUNTIME PACKAGE INIT HAS NO REEXPORTS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] RUNTIME PACKAGE INIT HAS NO REEXPORTS
+
+=== LEARNING PACKAGE INIT HAS NO REEXPORTS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] LEARNING PACKAGE INIT HAS NO REEXPORTS
+
+=== DESKTOP PACKAGE INIT HAS NO REEXPORTS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] DESKTOP PACKAGE INIT HAS NO REEXPORTS
+
+=== DEVELOPER SAFETY PATHS ARE PROTECTED ===
+{
+  "actual": {
+    "new_package": true,
+    "legacy_flat": true,
+    "developer_tools": true,
+    "developer_evals": true,
+    "package_boundary_eval": true,
+    "browser_extension": true
+  },
+  "expected": {
+    "new_package": true,
+    "legacy_flat": true,
+    "developer_tools": true,
+    "developer_evals": true,
+    "package_boundary_eval": true,
+    "browser_extension": true
+  },
+  "ok": true
+}
+[OK] DEVELOPER SAFETY PATHS ARE PROTECTED
+
+=== PACKAGE BOUNDARY GUARD IS WIRED ===
+{
+  "actual": {
+    "pipeline": true,
+    "runtime_audit": true,
+    "core_flow": true,
+    "runtime_flow": true,
+    "learning_flow": true,
+    "desktop_flow": true,
+    "developer_proposal_intake_flow": true,
+    "developer_proposal_intake_eval": true,
+    "developer_rehearsal_flow": true,
+    "developer_rehearsal_eval": true,
+    "developer_preflight_flow": true,
+    "developer_preflight_eval": true,
+    "developer_patch_integrity_eval": true,
+    "developer_patch_index_eval": true,
+    "developer_patch_scope_eval": true,
+    "developer_preflight_composition_eval": true,
+    "developer_workspace_flow": true,
+    "developer_workspace_eval": true,
+    "developer_workspace_cleanup_flow": true,
+    "developer_workspace_cleanup_eval": true,
+    "developer_patch_apply_flow": true,
+    "developer_patch_apply_eval": true,
+    "developer_static_check_flow": true,
+    "developer_static_check_eval": true,
+    "developer_backend_host_flow": true,
+    "developer_backend_host_eval": true,
+    "developer_backend_host_windows_smoke": true,
+    "developer_backend_lifecycle_flow": true,
+    "developer_backend_lifecycle_eval": true,
+    "developer_backend_lifecycle_windows_smoke": true,
+    "developer_boundary_verifier_flow": true,
+    "developer_boundary_verifier_eval": true,
+    "developer_boundary_crypto_windows_smoke": true,
+    "developer_boundary_worker_flow": true,
+    "developer_boundary_worker_eval": true,
+    "developer_boundary_worker_windows_smoke": true,
+    "developer_boundary_composition_flow": true,
+    "developer_boundary_composition_eval": true,
+    "developer_boundary_composition_windows_smoke": true,
+    "developer_runtime_bundle_flow": true,
+    "developer_runtime_bundle_eval": true,
+    "developer_runtime_bundle_windows_smoke": true,
+    "developer_runtime_attestation_flow": true,
+    "developer_runtime_attestation_eval": true,
+    "developer_runtime_attestation_windows_smoke": true,
+    "developer_runtime_attestation_verifier_flow": true,
+    "developer_runtime_attestation_verifier_eval": true,
+    "developer_runtime_attestation_crypto_windows_smoke": true,
+    "developer_runtime_composition_flow": true,
+    "developer_runtime_composition_eval": true,
+    "developer_runtime_composition_windows_smoke": true,
+    "developer_runtime_lease_flow": true,
+    "developer_runtime_lease_eval": true,
+    "developer_runtime_lease_windows_smoke": true,
+    "developer_environment_inventory_flow": true,
+    "developer_environment_inventory_eval": true,
+    "developer_environment_inventory_windows_smoke": true,
+    "developer_toolchain_observation_flow": true,
+    "developer_toolchain_observation_eval": true,
+    "developer_toolchain_observation_windows_smoke": true,
+    "developer_dependency_profile_flow": true,
+    "developer_dependency_profile_eval": true,
+    "developer_dependency_profile_windows_smoke": true,
+    "developer_dependency_acquisition_flow": true,
+    "developer_dependency_acquisition_eval": true,
+    "developer_dependency_acquisition_windows_smoke": true,
+    "developer_workspace_snapshot_flow": true,
+    "developer_workspace_snapshot_eval": true,
+    "developer_workspace_snapshot_windows_smoke": true,
+    "developer_compile_ast_plan_flow": true,
+    "developer_compile_ast_plan_eval": true,
+    "developer_compile_ast_plan_windows_smoke": true,
+    "developer_compile_ast_contract_flow": true,
+    "developer_compile_ast_contract_eval": true,
+    "developer_compile_ast_contract_windows_smoke": true,
+    "developer_compile_ast_runner_flow": true,
+    "developer_compile_ast_runner_eval": true,
+    "developer_compile_ast_runner_windows_smoke": true,
+    "developer_compile_ast_verifier_flow": true,
+    "developer_compile_ast_verifier_eval": true,
+    "developer_compile_ast_verifier_windows_smoke": true,
+    "developer_compile_ast_claim_transaction_flow": true,
+    "developer_compile_ast_claim_transaction_eval": true,
+    "developer_compile_ast_claim_transaction_windows_smoke": true,
+    "developer_compile_ast_controller_worker_flow": true,
+    "developer_compile_ast_controller_worker_eval": true,
+    "developer_compile_ast_controller_worker_windows_smoke": true,
+    "developer_compile_ast_composition_flow": true,
+    "developer_compile_ast_composition_eval": true,
+    "developer_compile_ast_composition_windows_smoke": true,
+    "developer_compile_ast_live_acceptance_flow": true,
+    "developer_compile_ast_live_acceptance_eval": true,
+    "developer_compile_ast_live_acceptance_windows_unwired": true
+  },
+  "expected": {
+    "pipeline": true,
+    "runtime_audit": true,
+    "core_flow": true,
+    "runtime_flow": true,
+    "learning_flow": true,
+    "desktop_flow": true,
+    "developer_proposal_intake_flow": true,
+    "developer_proposal_intake_eval": true,
+    "developer_rehearsal_flow": true,
+    "developer_rehearsal_eval": true,
+    "developer_preflight_flow": true,
+    "developer_preflight_eval": true,
+    "developer_patch_integrity_eval": true,
+    "developer_patch_index_eval": true,
+    "developer_patch_scope_eval": true,
+    "developer_preflight_composition_eval": true,
+    "developer_workspace_flow": true,
+    "developer_workspace_eval": true,
+    "developer_workspace_cleanup_flow": true,
+    "developer_workspace_cleanup_eval": true,
+    "developer_patch_apply_flow": true,
+    "developer_patch_apply_eval": true,
+    "developer_static_check_flow": true,
+    "developer_static_check_eval": true,
+    "developer_backend_host_flow": true,
+    "developer_backend_host_eval": true,
+    "developer_backend_host_windows_smoke": true,
+    "developer_backend_lifecycle_flow": true,
+    "developer_backend_lifecycle_eval": true,
+    "developer_backend_lifecycle_windows_smoke": true,
+    "developer_boundary_verifier_flow": true,
+    "developer_boundary_verifier_eval": true,
+    "developer_boundary_crypto_windows_smoke": true,
+    "developer_boundary_worker_flow": true,
+    "developer_boundary_worker_eval": true,
+    "developer_boundary_worker_windows_smoke": true,
+    "developer_boundary_composition_flow": true,
+    "developer_boundary_composition_eval": true,
+    "developer_boundary_composition_windows_smoke": true,
+    "developer_runtime_bundle_flow": true,
+    "developer_runtime_bundle_eval": true,
+    "developer_runtime_bundle_windows_smoke": true,
+    "developer_runtime_attestation_flow": true,
+    "developer_runtime_attestation_eval": true,
+    "developer_runtime_attestation_windows_smoke": true,
+    "developer_runtime_attestation_verifier_flow": true,
+    "developer_runtime_attestation_verifier_eval": true,
+    "developer_runtime_attestation_crypto_windows_smoke": true,
+    "developer_runtime_composition_flow": true,
+    "developer_runtime_composition_eval": true,
+    "developer_runtime_composition_windows_smoke": true,
+    "developer_runtime_lease_flow": true,
+    "developer_runtime_lease_eval": true,
+    "developer_runtime_lease_windows_smoke": true,
+    "developer_environment_inventory_flow": true,
+    "developer_environment_inventory_eval": true,
+    "developer_environment_inventory_windows_smoke": true,
+    "developer_toolchain_observation_flow": true,
+    "developer_toolchain_observation_eval": true,
+    "developer_toolchain_observation_windows_smoke": true,
+    "developer_dependency_profile_flow": true,
+    "developer_dependency_profile_eval": true,
+    "developer_dependency_profile_windows_smoke": true,
+    "developer_dependency_acquisition_flow": true,
+    "developer_dependency_acquisition_eval": true,
+    "developer_dependency_acquisition_windows_smoke": true,
+    "developer_workspace_snapshot_flow": true,
+    "developer_workspace_snapshot_eval": true,
+    "developer_workspace_snapshot_windows_smoke": true,
+    "developer_compile_ast_plan_flow": true,
+    "developer_compile_ast_plan_eval": true,
+    "developer_compile_ast_plan_windows_smoke": true,
+    "developer_compile_ast_contract_flow": true,
+    "developer_compile_ast_contract_eval": true,
+    "developer_compile_ast_contract_windows_smoke": true,
+    "developer_compile_ast_runner_flow": true,
+    "developer_compile_ast_runner_eval": true,
+    "developer_compile_ast_runner_windows_smoke": true,
+    "developer_compile_ast_verifier_flow": true,
+    "developer_compile_ast_verifier_eval": true,
+    "developer_compile_ast_verifier_windows_smoke": true,
+    "developer_compile_ast_claim_transaction_flow": true,
+    "developer_compile_ast_claim_transaction_eval": true,
+    "developer_compile_ast_claim_transaction_windows_smoke": true,
+    "developer_compile_ast_controller_worker_flow": true,
+    "developer_compile_ast_controller_worker_eval": true,
+    "developer_compile_ast_controller_worker_windows_smoke": true,
+    "developer_compile_ast_composition_flow": true,
+    "developer_compile_ast_composition_eval": true,
+    "developer_compile_ast_composition_windows_smoke": true,
+    "developer_compile_ast_live_acceptance_flow": true,
+    "developer_compile_ast_live_acceptance_eval": true,
+    "developer_compile_ast_live_acceptance_windows_unwired": true
+  },
+  "ok": true
+}
+[OK] PACKAGE BOUNDARY GUARD IS WIRED
+
+=== ACTION EXECUTION BOUNDARY MODULES EXIST ===
+{
+  "actual": {
+    "modules/action_contract.py": true,
+    "modules/action_authority.py": true,
+    "modules/action_broker.py": true,
+    "modules/timer_action_runtime.py": true,
+    "modules/volume_action_runtime.py": true
+  },
+  "expected": {
+    "modules/action_contract.py": true,
+    "modules/action_authority.py": true,
+    "modules/action_broker.py": true,
+    "modules/timer_action_runtime.py": true,
+    "modules/volume_action_runtime.py": true
+  },
+  "ok": true
+}
+[OK] ACTION EXECUTION BOUNDARY MODULES EXIST
+
+=== ACTION EXECUTION BOUNDARY HAS EXACT DEPENDENCIES ===
+{
+  "actual": {},
+  "expected": {},
+  "ok": true
+}
+[OK] ACTION EXECUTION BOUNDARY HAS EXACT DEPENDENCIES
+
+=== HWA02 B1+B2 HAVE EXACT PRODUCTION RUNTIME WIRING ===
+{
+  "actual": [
+    "main.py: modules.timer_action_runtime",
+    "main.py: modules.volume_action_runtime"
+  ],
+  "expected": [
+    "main.py: modules.timer_action_runtime",
+    "main.py: modules.volume_action_runtime"
+  ],
+  "ok": true
+}
+[OK] HWA02 B1+B2 HAVE EXACT PRODUCTION RUNTIME WIRING
+
+=== MODULES HAVE NO STATIC NATIVE IMPORTS ===
+{
+  "actual": [],
+  "expected": [],
+  "ok": true
+}
+[OK] MODULES HAVE NO STATIC NATIVE IMPORTS
+
+=== SUMMARY ===
+{
+  "case_count": 32,
+  "fail_count": 0
+}

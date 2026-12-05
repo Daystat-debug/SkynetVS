@@ -1,0 +1,6 @@
+snapshot 7868614b6b1bd1a5818e39091bbcc0384ef0f1de
+topic reminders
+Напоминания, состояние и хранилище
+entry: modules/reminder_service.py
+boundary: modules/reminder_repository.py
+check: tools/eval_reminder_service.py

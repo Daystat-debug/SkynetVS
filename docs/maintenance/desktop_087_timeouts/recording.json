@@ -1,0 +1,40 @@
+{
+  "normal": {
+    "stop_seconds": 0.016,
+    "decoded_seconds": 2.155,
+    "bytes": 37583,
+    "result": "Запись сохранена: <local file>"
+  },
+  "frozen_start": {
+    "grace_started_seconds": 10.0,
+    "total_seconds": 15.016,
+    "result": "Ошибка записи: Модуль захвата не подтвердил запуск вовремя. Процесс остановлен принудительно."
+  },
+  "frozen_stop": {
+    "stop_seconds": 5.015,
+    "decoded_seconds": 1.92,
+    "bytes": 33376,
+    "result": "Ошибка записи: Модуль захвата не завершил запись вовремя. Процесс остановлен принудительно. · Материал: <local file>"
+  },
+  "frozen_screen_stop": {
+    "stop_seconds": 5.079,
+    "decoded_seconds": 11.797,
+    "bytes": 337149,
+    "result": "Ошибка записи: Модуль захвата не завершил запись вовремя. Процесс остановлен принудительно. · Материал: <local file>",
+    "decoded_video_frames": 178
+  },
+  "restart_after_timeout": {
+    "stop_seconds": 0.015,
+    "decoded_seconds": 2.155,
+    "bytes": 37583,
+    "result": "Запись сохранена: <local file>"
+  },
+  "exit_with_frozen_encoder": {
+    "stop_seconds": 5.016,
+    "decoded_seconds": 1.92,
+    "bytes": 33376,
+    "result": "Ошибка записи: Модуль захвата не завершил запись вовремя. Процесс остановлен принудительно. · Материал: <local file>",
+    "runtime_and_tray_closed": true
+  },
+  "driver_exit_code": 0
+}

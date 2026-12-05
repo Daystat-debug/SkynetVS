@@ -1,0 +1,264 @@
+[
+  {
+    "case": "live",
+    "primary": false,
+    "exit_s": 0.844,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "failed",
+        "elapsed_ms": 3766
+      },
+      {
+        "kind": "speech_provider_failed",
+        "provider": "edge",
+        "cause": "NoAudioReceived"
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "sapi_playback",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "sapi_playback",
+        "outcome": "completed",
+        "elapsed_ms": 2859
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "windows_sapi"
+      }
+    ]
+  },
+  {
+    "case": "network_cancel",
+    "exit_s": 0.921,
+    "connections": 1,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "cancelled",
+        "elapsed_ms": 6250
+      }
+    ]
+  },
+  {
+    "case": "synthesis_cancel",
+    "exit_s": 0.906,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "cancelled",
+        "elapsed_ms": 5515
+      }
+    ]
+  },
+  {
+    "case": "player_timeout",
+    "exit_s": 0.687,
+    "reminders": 1,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "failed",
+        "elapsed_ms": 609
+      },
+      {
+        "kind": "speech_provider_failed",
+        "provider": "edge",
+        "cause": "ValueError"
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "sapi_playback",
+        "budget_s": 12.375
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "sapi_playback",
+        "outcome": "timeout",
+        "elapsed_ms": 12375
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "failed",
+        "elapsed_ms": 625
+      },
+      {
+        "kind": "speech_provider_failed",
+        "provider": "edge",
+        "cause": "ValueError"
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "sapi_playback",
+        "budget_s": 12.625
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "sapi_playback",
+        "outcome": "completed",
+        "elapsed_ms": 8969
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "windows_sapi"
+      }
+    ]
+  },
+  {
+    "case": "player_cancel",
+    "exit_s": 0.86,
+    "reminders": 1,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "failed",
+        "elapsed_ms": 609
+      },
+      {
+        "kind": "speech_provider_failed",
+        "provider": "edge",
+        "cause": "ValueError"
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "sapi_playback",
+        "budget_s": 12.375
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "sapi_playback",
+        "outcome": "cancelled",
+        "elapsed_ms": 5484
+      }
+    ]
+  },
+  {
+    "case": "network_timeout",
+    "connections": 2,
+    "next_reminders": 1,
+    "exit_s": 0.953,
+    "phases": [
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "timeout",
+        "elapsed_ms": 12000
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "sapi_playback",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "sapi_playback",
+        "outcome": "completed",
+        "elapsed_ms": 2609
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "windows_sapi"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "edge_synthesis",
+        "budget_s": 12
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "edge_synthesis",
+        "outcome": "timeout",
+        "elapsed_ms": 12000
+      },
+      {
+        "kind": "speech_synthesis_failed",
+        "provider": "edge",
+        "cause": "PhaseFailed"
+      },
+      {
+        "kind": "speech_phase_started",
+        "phase": "sapi_playback",
+        "budget_s": 12.375
+      },
+      {
+        "kind": "speech_phase_finished",
+        "phase": "sapi_playback",
+        "outcome": "completed",
+        "elapsed_ms": 5875
+      },
+      {
+        "kind": "speech_playback_completed",
+        "provider": "windows_sapi"
+      }
+    ]
+  }
+]

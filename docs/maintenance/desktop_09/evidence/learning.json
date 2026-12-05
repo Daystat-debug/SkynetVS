@@ -1,0 +1,37 @@
+{
+  "negative_events": [
+    "AWAIT_PHRASE",
+    "CONFIRM_REQUIRED",
+    "CANCELLED"
+  ],
+  "negative_rows": 0,
+  "prepared_label": "GREET",
+  "prepared_unique": 1,
+  "negative_occurrences": 0,
+  "weighted_rows_added": 41,
+  "input_blobs": {
+    "data/intents.json": [
+      "e2a2719fd68e2e14d6d559fe897da7b0d8a17985",
+      "e2a2719fd68e2e14d6d559fe897da7b0d8a17985"
+    ],
+    "data/nlu_training_recipe.json": [
+      "f4e20b304716359502da20d859e4d8dcd3624c68",
+      "f4e20b304716359502da20d859e4d8dcd3624c68"
+    ],
+    "train/train_nlu.py": [
+      "328924c225b0ddd57e976b1ba027255102c52ee8",
+      "328924c225b0ddd57e976b1ba027255102c52ee8"
+    ],
+    "desktop/requirements.lock": [
+      "7814b31a147c76baa150d4e1b66a3240095d63b1",
+      "7814b31a147c76baa150d4e1b66a3240095d63b1"
+    ]
+  },
+  "compared_commits": [
+    "62e5e59b3a6e9065711e802c0082c00708c8191a",
+    "35416b3e8c642fcd7cc13ba6b5c1abbdd07885d9"
+  ],
+  "model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "historical_retraining": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "prepared_dataset": "2b75d33e50b89901707f74323054f0fd6bf4d63c973f728d70e085c789e7f896"
+}

@@ -1,0 +1,86 @@
+{
+  "installed_exe_sha256": "c63005df20ef67f27a4f70b3a301a9d9291e5ab1d997703c28354a09d28cbaf4",
+  "verified_lab_download_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d",
+  "offline_events": 8,
+  "exact_ids_and_bodies_recovered": 8,
+  "drain_from_start_request_s": 0.75,
+  "pending_after_ack": 0,
+  "diagnostic_events_with_updates_stopped": 6,
+  "created_reminders": 1,
+  "initial": {
+    "containers": {
+      "diagnostics": "c5750fc6b79890b9077b41f78d1c85f0c3597b8aced36c72fd5c5a43ad99363a",
+      "updates": "717ef64dec8b772bd4d430806c237f142e87bb6656329258203ecae39c4a6e7e"
+    },
+    "stats": {
+      "conflicts": 0,
+      "replays": 0,
+      "stored": 0
+    },
+    "events_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "manifest_sha256": "146035ae130aa92acc7a208de2f528a6f324e260bd2a38a6b3c294b5cba34eff",
+    "archive_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+  },
+  "before_restart": {
+    "containers": {
+      "diagnostics": "c5750fc6b79890b9077b41f78d1c85f0c3597b8aced36c72fd5c5a43ad99363a",
+      "updates": "717ef64dec8b772bd4d430806c237f142e87bb6656329258203ecae39c4a6e7e"
+    },
+    "stats": {
+      "conflicts": 0,
+      "replays": 0,
+      "stored": 15
+    },
+    "events_sha256": "b9d396e343ae8b5f07b23e8b01b32ce6ca981c674789067edcde91fe4f50ddbc",
+    "manifest_sha256": "146035ae130aa92acc7a208de2f528a6f324e260bd2a38a6b3c294b5cba34eff",
+    "archive_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+  },
+  "restarted": {
+    "containers": {
+      "diagnostics": "c5750fc6b79890b9077b41f78d1c85f0c3597b8aced36c72fd5c5a43ad99363a",
+      "updates": "717ef64dec8b772bd4d430806c237f142e87bb6656329258203ecae39c4a6e7e"
+    },
+    "stats": {
+      "conflicts": 0,
+      "replays": 0,
+      "stored": 15
+    },
+    "events_sha256": "b9d396e343ae8b5f07b23e8b01b32ce6ca981c674789067edcde91fe4f50ddbc",
+    "manifest_sha256": "146035ae130aa92acc7a208de2f528a6f324e260bd2a38a6b3c294b5cba34eff",
+    "archive_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+  },
+  "recreated": {
+    "containers": {
+      "diagnostics": "165423fa6051b0b7f69dc2b909a55aba373df34279b4e4aa879d62c3592dc3ec",
+      "updates": "b971429f350d402fcc9b572ac71d605ec319e149d3f1f59797bac9b3fe08118e"
+    },
+    "stats": {
+      "conflicts": 0,
+      "replays": 0,
+      "stored": 15
+    },
+    "events_sha256": "b9d396e343ae8b5f07b23e8b01b32ce6ca981c674789067edcde91fe4f50ddbc",
+    "manifest_sha256": "146035ae130aa92acc7a208de2f528a6f324e260bd2a38a6b3c294b5cba34eff",
+    "archive_sha256": "c9219504700c8b7e17e3fa57fb5db96136dc3271332be0c27079262b86c4700d"
+  },
+  "negative_http": [
+    [
+      38741,
+      "/v1/lab/release.json",
+      "GET",
+      404
+    ],
+    [
+      38742,
+      "/v1/events",
+      "POST",
+      501
+    ],
+    [
+      38742,
+      "/v1/preview/release.json",
+      "GET",
+      404
+    ]
+  ]
+}

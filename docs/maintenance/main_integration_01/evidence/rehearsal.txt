@@ -1,0 +1,7 @@
+M=69f5b37cacfe530a65905c13071a3367d3a7bac8
+E=93b95ee6c89dbd0003130a2c03f548c28efb1aed
+Git=git version 2.45.1.windows.1
+merge_base=b7f78db7703bb58aa2e1819b5a2310171be07260
+merge_tree_code=1
+merge_code=1
+checkout_autocrlf=true

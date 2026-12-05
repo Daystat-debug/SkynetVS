@@ -1,0 +1,31 @@
+{
+  "exe_sha256": "a8d02dd813eee11aebd91b2c84709c0efe74e0c977f3f2d83046fdf843ffe27e",
+  "source": "77652b669e7797de1d61ba37e71d179ac8a45862",
+  "tree": "5c573c81fbe7534f2e5e8764dfb13b7aa27d754a",
+  "cases": {
+    "offline": "Локальный сервер обновлений недоступен или передача прервана.",
+    "next_voice_command_returned": "GREET",
+    "accepted_older": "Более новой версии нет. Установлена 0.4.0.",
+    "lab_key_in_normal_client": "Не удалось подтвердить подпись или формат описания.",
+    "pending": "Выпуск не подтверждён владельцем канала.",
+    "incompatible": "Пакет несовместим с этой сборкой Windows x64.",
+    "expired": "Описание выпуска вне срока действия. Проверьте часы и каталог.",
+    "tampered_signature": "Не удалось подтвердить подпись или формат описания.",
+    "offered": "Доступна версия 0.4.1 · Windows x64 · 166.0 МиБ",
+    "approval_changed_between_clicks": "Выпуск не подтверждён владельцем канала.",
+    "changed_archive_same_size": "SHA-256 пакета отличается от подписанного. Загрузка отклонена.",
+    "running_install_unchanged": true,
+    "equal_version": "Более новой версии нет. Установлена 0.4.1.",
+    "no_requests_before_click": true
+  },
+  "received_sha256": "6954c9c2052c000791abf02a2dfcdc04424c370c8a85928e6d0143ef837cc7a3",
+  "received_exe": {
+    "sha256": "1bd26cfba7bebc2c44c2aa1b6aa4e41d73b560d65cf18d2c405714f3220f19f3",
+    "commit": "576d1f9a3a62fed7752ce514007aabcab6bec888",
+    "tree": "2476f2fd65080586342ea213a23a0c2dc0845718"
+  },
+  "requests": {
+    "metadata": 13,
+    "packages": 2
+  }
+}

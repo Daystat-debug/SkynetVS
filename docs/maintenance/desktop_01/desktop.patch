@@ -1,0 +1,718 @@
+diff --git a/desktop/build.py b/desktop/build.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ef73ca62cce5ad226ebb59681c3b88a03ed0623
+--- /dev/null
++++ b/desktop/build.py
+@@ -0,0 +1,59 @@
++"""Build from a clean Git tree. All writable build outputs go outside that tree."""
++import argparse
++import hashlib
++from importlib.metadata import version
++import json
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT))
++from modules.desktop_assets import ASSETS
++
++
++def git(*args):
++    return subprocess.check_output(["git", *args], cwd=ROOT)
++
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--models", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    output = args.output.resolve()
++    if output.is_relative_to(ROOT) or output.exists():
++        raise ValueError("Choose a fresh output directory outside the source tree")
++    if git("status", "--porcelain") or sys.version_info[:3] != (3, 12, 10):
++        raise ValueError("Expected clean sources and CPython 3.12.10")
++    for line in (ROOT / "desktop/requirements.lock").read_text().splitlines():
++        package, expected = line.split("==")
++        if version(package) != expected:
++            raise ValueError(f"{package} requires {expected}")
++    assets = output / "assets"
++    assets.mkdir(parents=True)
++    for name, digest in ASSETS.items():
++        dest = assets / name
++        dest.parent.mkdir(parents=True, exist_ok=True)
++        if name.startswith("models/"):
++            shutil.copyfile(args.models / Path(name).relative_to("models"), dest)
++        else:
++            dest.write_bytes(git("show", "HEAD:" + name))
++        if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
++            raise ValueError(f"Wrong asset: {name}")
++    receipt = dict(version="Desktop Preview 0.1", commit=git("rev-parse","HEAD").decode().strip(),
++                   tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
++    (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
++    subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--console", "--noupx",
++                    "--name", "SkynetVS", "--workpath", str(output / "work"),
++                    "--specpath", str(output), "--distpath", str(output / "dist"),
++                    "--paths", str(ROOT), "--add-data", f"{assets};.",
++                    "--collect-binaries", "vosk", "--hidden-import", "_cffi_backend",
++                    "--hidden-import", "sklearn.calibration", "--hidden-import", "sklearn.svm",
++                    "--hidden-import", "sklearn.pipeline", "--hidden-import", "sklearn.feature_extraction.text",
++                    str(ROOT / "desktop_preview.py")], check=True, cwd=output)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/desktop/requirements.lock b/desktop/requirements.lock
+new file mode 100644
+index 0000000000000000000000000000000000000000..efc6aa9b380c5cbede9ef7f75e7a3934350efee5
+--- /dev/null
++++ b/desktop/requirements.lock
+@@ -0,0 +1,42 @@
++aiohappyeyeballs==2.6.1
++aiohttp==3.13.3
++aiosignal==1.4.0
++altgraph==0.17.5
++attrs==25.4.0
++certifi==2026.1.4
++cffi==2.0.0
++charset-normalizer==3.4.4
++colorama==0.4.6
++comtypes==1.4.15
++edge-tts==7.3.1
++frozenlist==1.8.0
++idna==3.11
++joblib==1.5.3
++multidict==6.7.0
++numpy==2.4.1
++packaging==26.0
++pefile==2023.2.7
++pip==25.0.1
++propcache==0.4.1
++psutil==7.2.1
++pycaw==20251023
++pycparser==2.23
++pydub==0.25.1
++pyinstaller-hooks-contrib==2026.10
++pyinstaller==6.16.0
++python-dotenv==1.2.1
++pywin32-ctypes==0.2.3
++requests==2.32.5
++scikit-learn==1.8.0
++scipy==1.17.0
++setuptools==80.10.1
++sounddevice==0.5.4
++srt==3.5.3
++tabulate==0.9.0
++threadpoolctl==3.6.0
++tqdm==4.67.1
++typing_extensions==4.15.0
++urllib3==2.6.3
++vosk==0.3.45
++websockets==16.0
++yarl==1.22.0
+diff --git a/desktop_preview.py b/desktop_preview.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..38cb2ddc9dcc099e4fb3e974890c1f7c00d98fb3
+--- /dev/null
++++ b/desktop_preview.py
+@@ -0,0 +1,49 @@
++"""Console entry point for the standalone Windows preview."""
++import argparse
++import hashlib
++import json
++import multiprocessing
++import os
++from pathlib import Path
++import sys
++
++
++def run():
++    parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
++    parser.add_argument("--profile", type=Path, help="Абсолютный путь к отдельному профилю")
++    parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync"),
++                        help="Воспроизводимая проверка на выделенном профиле")
++    args = parser.parse_args()
++    if args.profile is not None:
++        os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(args.profile)
++    if args.probe and args.profile is None:
++        parser.error("Для проверки укажите явный --profile")
++    from modules.core.config import PATHS
++    from modules.desktop_assets import ASSETS
++    if PATHS.profile is None:
++        parser.error("При запуске preview из исходников укажите --profile")
++    if getattr(sys, "frozen", False):
++        for name, digest in ASSETS.items():
++            path = PATHS.resources / name
++            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
++                raise ValueError(f"Отсутствует или изменён обязательный ресурс {name}")
++    PATHS.data.mkdir(parents=True, exist_ok=True)
++    print(f"SkynetVS Desktop Preview 0.1 | Профиль: {PATHS.profile}", flush=True)
++    if args.probe:
++        from modules.desktop_preview_check import exercise
++        result = exercise(args.probe, PATHS)
++        print("DESKTOP_RESULT=" + json.dumps(result, ensure_ascii=True), flush=True)
++    else:
++        from main import main
++        main()
++
++
++if __name__ == "__main__":
++    multiprocessing.freeze_support()
++    if not sys.stdout.isatty():
++        sys.stdout.reconfigure(encoding="utf-8")
++    try:
++        run()
++    except Exception as error:
++        print(f"SkynetVS: {error}", file=sys.stderr, flush=True)
++        sys.exit(1)
+diff --git a/main.py b/main.py
+index 66832836dabab968f1b10696ce3f26df71a8f0f1..760c065e9734c5edb4df6618c84b1981293a0be7 100644
+--- a/main.py
++++ b/main.py
+@@ -12,6 +12,7 @@ from typing import Any, Dict
+
+ from colorama import init as colorama_init
+ from dotenv import load_dotenv
++from modules.core.config import PATHS
+ from modules.stt_vosk import VoskSTT
+ from modules.tts_edge import EdgeTTS
+ from modules.nlu import predict, pick_named_response
+@@ -90,7 +91,10 @@ from modules.runtime.runtime_shutdown import shutdown_runtime_services
+ from modules.runtime.voice_lifecycle import VoiceLifecycle, schedule_restart_after_exit
+
+ colorama_init()
+-load_dotenv()
++if PATHS.profile is None:
++    load_dotenv()
++else:
++    os.environ["ERROR_LOG_PATH"] = str(PATHS.data / "logs/errors.jsonl")
+
+ # подавляем шумные warnings от pycaw (не влияют на работу)
+ warnings.filterwarnings(
+@@ -172,7 +176,7 @@ def _reply_text(router: Router, meta: Dict[str, Any]) -> str:
+     )
+
+
+-def main():
++def main(*, probe_phrases: tuple[str, ...] | None = None):
+     stt = VoskSTT(
+         model_path = SETTINGS.stt_model_small,
+         samplerate = 16000,
+@@ -193,6 +197,8 @@ def main():
+         )
+     )
+     learning_base = "data/learning"
++    if PATHS.profile is not None:
++        learning_base = str(PATHS.learning)
+     diagnostic_sender = None
+     if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") == "1":
+         try:
+@@ -243,7 +249,7 @@ def main():
+
+     reminder_service: ReminderService | None = None
+     reminder_error = ""
+-    reminder_path = Path(__file__).resolve().parent / "data" / "reminders.json"
++    reminder_path = PATHS.data / "reminders.json"
+
+     try:
+         reminder_path.parent.mkdir(parents=True, exist_ok=True)
+@@ -308,7 +314,7 @@ def main():
+         audio_output_error = str(e)
+         print(f"[AUDIO_OUTPUT] disabled: {e}")
+
+-    screenshot_service = ScreenshotService()
++    screenshot_service = ScreenshotService(str(PATHS.data / "screenshots") if PATHS.profile else "data/screenshots")
+     weather_service = WeatherService()
+     typing_service = TypingService()
+     window_context_service = WindowContextService()
+@@ -474,7 +480,8 @@ def main():
+         except Exception as e:
+             emit_event({"type": "stt_error", "error": str(e)})
+
+-    threading.Thread(target=stt_producer, daemon=True).start()
++    if probe_phrases is None:
++        threading.Thread(target=stt_producer, daemon=True).start()
+
+     command_processor = CommandProcessor(
+         router=router,
+@@ -527,7 +534,8 @@ def main():
+             operator_allowed_intents=frozenset({"GREET"}),
+         )
+         learning_outbox = ConfirmedLearningOutbox(
+-            data_dir=Path(__file__).resolve().parent / "data",
++            data_dir=PATHS.data,
++            intents_path=PATHS.resources / "data" / "intents.json",
+             allowed_intents=frozenset({"GREET"}),
+         )
+         learning_bridge = VoiceLearningConfirmationBridge(
+@@ -710,6 +718,10 @@ def main():
+                 print_func=print,
+             )
+
++    if probe_phrases is not None:
++        for phrase in probe_phrases:
++            emit_event({"type": "phrase", "text": phrase})
++        emit_event({"type": "preview_input_finished"})
+     observation_trace.loop_ready()
+     try:
+         while True:
+@@ -724,6 +736,9 @@ def main():
+
+             event_type = evt.get("type")
+
++            if probe_phrases is not None and event_type == "preview_input_finished":
++                break
++
+             if event_type == "stt_error":
+                 print(f"[STT] producer error: {evt.get('error')}")
+                 logger.event("stt_error", {"error": evt.get("error")})
+diff --git a/modules/actions.py b/modules/actions.py
+index 7ea6da7f1a01a492fea38d4230b5cb27125f07a0..c8c2af821d0b07200e3c33c520b45789beb6f1cd 100644
+--- a/modules/actions.py
++++ b/modules/actions.py
+@@ -27,6 +27,7 @@ from modules.audio_output import (
+ )
+ from modules.media_control import MediaControl
+ from modules.desktop.screenshot import ScreenshotService
++import sys
+ from modules.core.error_log import log_exception
+ from urllib.parse import quote_plus
+ from pathlib import Path
+@@ -241,7 +242,7 @@ class Actions:
+
+     def _exec_open_developer_task(self, slots: Dict[str, Any]) -> None:
+         _ = slots
+-        if self._developer_task_ui_launch is None:
++        if self._developer_task_ui_launch is None or getattr(sys, "frozen", False):
+             raise ActionExecutionError(
+                 intent="OPEN_DEVELOPER_TASK", operation="open_developer_task_ui",
+                 detail="DEVELOPER_UI_LAUNCH_NOT_CONFIGURED",
+@@ -270,6 +271,10 @@ class Actions:
+         self._lifecycle_request("exit")
+
+     def _exec_restart_skynetvs(self, slots: Dict[str, Any]) -> None:
++        if getattr(sys, "frozen", False):
++            raise ActionExecutionError(intent="RESTART_SKYNETVS", operation="restart",
++                                       detail="DESKTOP_PREVIEW", error_code="restart_unavailable",
++                                       user_message="Перезапуск недоступен в Desktop Preview.")
+         if self._lifecycle_request is None:
+             raise RuntimeError("LIFECYCLE_NOT_CONNECTED")
+         self._lifecycle_request("restart")
+diff --git a/modules/core/config.py b/modules/core/config.py
+index 49b5dd612387f5902c35fed915dc84e335993278..f5e2ac807253cbd5a0c453f204a4cf884f3b5baf 100644
+--- a/modules/core/config.py
++++ b/modules/core/config.py
+@@ -5,6 +5,44 @@ from __future__ import annotations
+ import os
+ from dataclasses import dataclass
+ from typing import Tuple
++from pathlib import Path
++import sys
++
++
++@dataclass(frozen=True)
++class ApplicationPaths:
++    resources: Path
++    models: Path
++    profile: Path | None
++
++    @property
++    def data(self):
++        return (self.profile or self.resources) / "data"
++
++    @property
++    def learning(self):
++        return self.data / "learning" if self.profile else Path("data/learning")
++
++
++def select():
++    frozen = getattr(sys, "frozen", False)
++    resources = Path(sys._MEIPASS) if frozen else Path(__file__).resolve().parents[2]
++    selected = os.environ.get("SKYNETVS_DESKTOP_PROFILE")
++    if selected:
++        profile = Path(selected)
++    elif frozen:
++        profile = Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "DesktopPreview"
++    else:
++        return ApplicationPaths(resources, Path("models"), None)
++    if not profile.is_absolute():
++        raise ValueError("Требуется абсолютный путь к профилю")
++    profile = Path(os.path.abspath(profile))
++    if frozen and profile.resolve().is_relative_to(Path(sys.executable).resolve().parent):
++        raise ValueError("Профиль должен быть вне папки приложения")
++    return ApplicationPaths(resources, resources / "models", profile)
++
++
++PATHS = select()
+
+
+ DEFAULT_NLU_ACCEPT_CONF = 0.35
+@@ -67,8 +105,8 @@ class Settings:
+     @classmethod
+     def from_env(cls) -> "Settings":
+         return cls(
+-            stt_model_small=os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
+-            stt_model_large=os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
++            stt_model_small=str(PATHS.models / "model_small") if PATHS.profile else os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
++            stt_model_large="" if PATHS.profile else os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
+             stt_input_device=os.getenv("STT_DEVICE", "").strip(),
+
+             hotwords=cls._hotwords_from_env(),
+@@ -90,14 +128,14 @@ class Settings:
+             audio_output_speakers=os.getenv("AUDIO_OUTPUT_SPEAKERS",
+                                             "Динамики (Realtek High Definition Audio)").strip(),
+
+-            whisper_enable=os.getenv("WHISPER_ENABLE", "0").strip() == "1",
++            whisper_enable=False if PATHS.profile else os.getenv("WHISPER_ENABLE", "0").strip() == "1",
+             whisper_model=os.getenv("WHISPER_MODEL", "small").strip(),
+             whisper_lang=os.getenv("WHISPER_LANG", "ru").strip(),
+             whisper_trigger_conf=float(os.getenv("WHISPER_TRIGGER_CONF", "0.45")),
+
+             log_enable=os.getenv("LOG_ENABLE", "1").strip() == "1",
+-            log_path=os.getenv("LOG_PATH", "data/logs/runtime.jsonl").strip(),
+-            inbox_path=os.getenv("INBOX_PATH", "data/inbox_unlabeled.jsonl").strip(),
++            log_path=str(PATHS.data / "logs/runtime.jsonl") if PATHS.profile else os.getenv("LOG_PATH", "data/logs/runtime.jsonl").strip(),
++            inbox_path=str(PATHS.data / "inbox_unlabeled.jsonl") if PATHS.profile else os.getenv("INBOX_PATH", "data/inbox_unlabeled.jsonl").strip(),
+
+             exec_mode=os.getenv("EXEC_MODE", "direct").strip().lower(),
+             repeat_context_sec=float(os.getenv("REPEAT_CONTEXT_SEC", "15")),
+diff --git a/modules/desktop_assets.py b/modules/desktop_assets.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..163ba2f6b363422c7a0597201c87d154a92d176f
+--- /dev/null
++++ b/modules/desktop_assets.py
+@@ -0,0 +1,20 @@
++"""SHA-256 of the required Desktop Preview resources."""
++ASSETS = {
++    "data/intents.json": "d4df5b830ce705746f11b6b8617a83b4fc88a7659c3fd401cbe1cd39e76964d3",
++    "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
++    "models/model_small/README": "b662517cacda14945e159538d6dd8faff23bd706e024c4fb338b6013c9939b9e",
++    "models/model_small/am/final.mdl": "36d67b53dc90d96ea48097f9e17e7c5937689ad76cb8bed25091317bbaf25919",
++    "models/model_small/conf/mfcc.conf": "1e2228006d01d805ad1c267fee9f79709ca87ac51bd82b0e3f5c69ba543f0fc4",
++    "models/model_small/conf/model.conf": "dd7178da0e99fdbe489816c1e9702c3daa28e02accacc2993e0becb7af33b80c",
++    "models/model_small/graph/Gr.fst": "189b4f67c69eb34b9d8b47b12f184665e5445667ca5264579b61c6b9eb2cef1e",
++    "models/model_small/graph/HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
++    "models/model_small/graph/disambig_tid.int": "c3af3dbc5eb301c4b282480d785c04b1642a8db83210a12332e9790e50146fd2",
++    "models/model_small/graph/phones/word_boundary.int": "23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5",
++    "models/model_small/ivector/final.dubm": "7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8",
++    "models/model_small/ivector/final.ie": "94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e",
++    "models/model_small/ivector/final.mat": "956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f",
++    "models/model_small/ivector/global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
++    "models/model_small/ivector/online_cmvn.conf": "a2f3571754b64297cb7efb2e7ca3df61995c5a45fcbb97188f90613552bb2dfe",
++    "models/model_small/ivector/splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
++    "models/nlu_intent.joblib": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307"
++}
+diff --git a/modules/desktop_preview_check.py b/modules/desktop_preview_check.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..de2cb32ec618f7a524e004060ad67fec1236f2ce
+--- /dev/null
++++ b/modules/desktop_preview_check.py
+@@ -0,0 +1,121 @@
++"""Explicit, fixed-input acceptance probes; never installed in the voice route."""
++from contextlib import closing
++import json
++import os
++from pathlib import Path
++import sqlite3
++import sys
++from uuid import uuid4
++import time
++
++GREETING = "лазурный бархат шепчет рассвет"
++
++
++def write_denied(directory):
++    probe = directory / (".skynet-write-check-" + uuid4().hex)
++    try:
++        with probe.open("xb"):
++            pass
++    except PermissionError:
++        return True
++    probe.unlink()
++    return False
++
++
++def origins():
++    import psutil
++    files = [Path(m.__file__) for m in sys.modules.copy().values()
++             if getattr(m, "__file__", None) and not str(m.__file__).startswith("<")]
++    images = [Path(m.path).resolve() for m in psutil.Process().memory_maps()
++              if Path(m.path).suffix.lower() in {".dll", ".pyd", ".exe"}]
++    install = Path(sys.executable).resolve().parent
++    os_root = Path(os.environ["SystemRoot"]).resolve()
++    return dict(module_count=len(files),
++                relative_bootstrap=sorted(str(p) for p in files if not p.is_absolute()),
++                outside_modules=[str(p) for p in files if p.is_absolute() and not p.is_relative_to(install)],
++                search_path=sys.path,
++                bundled_images=sorted(str(p.relative_to(install)) for p in images if p.is_relative_to(install)),
++                other_images=sorted(str(p) for p in images if not p.is_relative_to(install) and not p.is_relative_to(os_root)))
++
++
++def inspect(paths):
++    from modules import nlu
++    from modules.developer_task_ui_launcher import DeveloperTaskUiLauncher, DeveloperTaskUiLaunchError
++    from modules.runtime.voice_lifecycle import VoiceLifecycle
++    from modules.diagnostic_sync.client import Outbox, profile
++    from modules.learning.correction_evidence_runtime import read_learning_evidence_control, RuntimeRefused
++    prediction = nlu.predict(GREETING)
++    try:
++        control = read_learning_evidence_control(paths.learning)["state"]
++    except RuntimeRefused as exc:
++        control = str(exc)
++    children = {}
++    if getattr(sys, "frozen", False):
++        for name, call in (("developer_ui", DeveloperTaskUiLauncher().open),
++                           ("restart", lambda: VoiceLifecycle().request("restart"))):
++            try:
++                call()
++            except (DeveloperTaskUiLaunchError, RuntimeError) as error:
++                children[name] = str(error)
++    reminders = paths.data / "reminders.json"
++    db = profile() / "outbox.sqlite3"
++    install = Path(sys.executable).resolve().parent
++    return dict(origins=origins(), executable=sys.executable, resources=str(paths.resources),
++                model=str(paths.models / "model_small"), python_prefix=sys.prefix,
++                root_write_denied=write_denied(install), resources_write_denied=write_denied(paths.resources),
++                data=str(paths.data), learning=str(paths.learning), sync=str(profile()), state=control,
++                reminders=len(json.loads(reminders.read_bytes())["reminders"]) if reminders.exists() else 0,
++                recalled=prediction.get("_rule") == "user_confirmed_voice_example" and prediction["intent"] == "GREET",
++                child_refusals=children, queue=Outbox.read_status(db) if db.exists() else None)
++
++
++def await_state(read, predicate):
++    until = time.monotonic() + 10
++    while time.monotonic() < until:
++        result = read()
++        if predicate(result):
++            return result
++        time.sleep(.025)
++    raise RuntimeError("Время ожидания диагностического состояния истекло")
++
++
++def sync_probe(paths):
++    from modules.diagnostic_sync.client import Sender, profile
++    from modules.runtime_observation_trace import RuntimeObservationTrace
++    from modules.core.logger import JsonlLogger, LoggerConfig
++    if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") != "1":
++        raise ValueError("Для проверки ACK включите диагностический канал")
++    sender = Sender(profile())
++    try:
++        delivered = await_state(sender.queue.status, lambda s: s["pending"] == 0)
++        trace = RuntimeObservationTrace(JsonlLogger(LoggerConfig(False)), project_root=paths.resources,
++                                        history_base=str(paths.learning), sync_sink=sender.enqueue)
++        with closing(sqlite3.connect(sender.queue.path)) as db:
++            db.execute("BEGIN IMMEDIATE")
++            begin = time.perf_counter()
++            with trace.command():
++                value = 42
++            elapsed = (time.perf_counter() - begin) * 1000
++            held = db.in_transaction
++            state = await_state(sender.session_status, lambda s: s["refused"].get("local_storage") == 2)
++            db.rollback()
++    finally:
++        stopped = sender.stop()
++    return dict(delivered=delivered, command_ms=elapsed, held_on_return=held, command_result=value,
++                before_commit_refusals=state["rejected_before_commit"], stop=stopped)
++
++
++def exercise(mode, paths):
++    if mode == "inspect":
++        return inspect(paths)
++    if mode == "sync":
++        return sync_probe(paths)
++    os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
++    from main import main, EdgeTTS
++    # The supplied phrases enter the ordinary event queue after LOOP_READY.
++    EdgeTTS.speak_blocking = lambda self, text: None
++    EdgeTTS.speak_interruptible = lambda self, text: None
++    phrases = ("скайнет напомни через 20 минут проверить сборку",) if mode == "reminder" else (
++        "скайнет начни обучение", GREETING, "да")
++    main(probe_phrases=phrases)
++    return dict(mode=mode, phrase_count=len(phrases), origins=origins())
+diff --git a/modules/developer_task_ui_launcher.py b/modules/developer_task_ui_launcher.py
+index b014ab3ba4cd3946cb182b8e0b78e2c586cb0445..281923896f08ec7726c4f1799ca25b6d388200bf 100644
+--- a/modules/developer_task_ui_launcher.py
++++ b/modules/developer_task_ui_launcher.py
+@@ -118,6 +118,8 @@ class DeveloperTaskUiLauncher:
+         self._process: subprocess.Popen | None = None
+
+     def open(self) -> str:
++        if getattr(sys, "frozen", False):
++            raise DeveloperTaskUiLaunchError("Режим разработки недоступен в Desktop Preview")
+         with self._guard:
+             if self._process is not None and self._process.poll() is None:
+                 return "ALREADY_RUNNING"
+diff --git a/modules/diagnostic_sync/client.py b/modules/diagnostic_sync/client.py
+index ea12384e948f09a78b822d19812ff911b1aab40c..4dcceac0ebee76c8b8bd18232f2c08dd1c3da8ec 100644
+--- a/modules/diagnostic_sync/client.py
++++ b/modules/diagnostic_sync/client.py
+@@ -28,6 +28,9 @@ def event_row(kind, payload):
+
+
+ def profile():
++    from modules.core.config import PATHS
++    if PATHS.profile:
++        return PATHS.profile / "sync"
+     return Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "Preview" / "sync"
+
+
+diff --git a/modules/learning/voice_learning_labeled_store.py b/modules/learning/voice_learning_labeled_store.py
+index 0f4449f905f5d52ce35e139abeacbdf30471e020..b7b99ab7da78095e661413ff90e00689ffb1cc84 100644
+--- a/modules/learning/voice_learning_labeled_store.py
++++ b/modules/learning/voice_learning_labeled_store.py
+@@ -61,13 +61,14 @@ class ConfirmedLearningOutbox:
+     All three statuses do NOT imply training or model activation.
+     """
+
+-    def __init__(self, *, data_dir: Path, allowed_intents: frozenset[str]) -> None:
++    def __init__(self, *, data_dir: Path, allowed_intents: frozenset[str], intents_path: Path | None = None) -> None:
+         if not isinstance(allowed_intents, frozenset) or not allowed_intents:
+             raise ValueError("ALLOWED_INTENTS_REQUIRED")
+         if not all(isinstance(x, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{1,63}", x) for x in allowed_intents):
+             raise ValueError("INVALID_ALLOWED_INTENT")
+         self._data_dir = Path(data_dir)
+         self._allowed = allowed_intents
++        self._intents_path = intents_path or self._data_dir / "intents.json"
+
+     def __call__(self, row: dict[str, Any]) -> str:
+         if not isinstance(row, dict) or row.get("approved") is not True or row.get("added") is not True:
+@@ -84,7 +85,7 @@ class ConfirmedLearningOutbox:
+         if phrase != normalized or not re.search(r"[а-яёa-z]", normalized) or any(ord(c) < 32 or ord(c) == 127 for c in phrase):
+             raise VoiceLearningStoreError("PHRASE_UNSAFE")
+         _check_directory(self._data_dir)
+-        intents_path = self._data_dir / "intents.json"
++        intents_path = self._intents_path
+         outbox_path = self._data_dir / "inbox_labeled.jsonl"
+         _check_regular(intents_path)
+         try:
+diff --git a/modules/learning/voice_learning_phrase_lookup.py b/modules/learning/voice_learning_phrase_lookup.py
+index f0079e2a08ecd5f017c083fa52d23cc0c8941652..5441642e7df30e11f132e3911acb9174f1e2e126 100644
+--- a/modules/learning/voice_learning_phrase_lookup.py
++++ b/modules/learning/voice_learning_phrase_lookup.py
+@@ -47,7 +47,7 @@ def _directory(path: Path) -> None:
+         raise VoicePhraseLookupError('DIRECTORY_REPARSE_REFUSED')
+
+
+-def load_approved_greetings(data_dir: Path) -> set[str]:
++def load_approved_greetings(data_dir: Path, intents_path: Path | None = None) -> set[str]:
+     """Validate complete JSONL and return only approved exact GREET phrases.
+
+     A damaged or conflicting queue raises instead of serving partially trusted data.
+@@ -55,7 +55,7 @@ def load_approved_greetings(data_dir: Path) -> set[str]:
+     """
+     data_dir = Path(data_dir)
+     _directory(data_dir)
+-    training = data_dir / 'intents.json'
++    training = intents_path or data_dir / 'intents.json'
+     outbox = data_dir / 'inbox_labeled.jsonl'
+     _regular(training)
+     if not _regular(outbox, missing_ok=True):
+@@ -157,14 +157,15 @@ def load_approved_greetings(data_dir: Path) -> set[str]:
+
+
+ class ApprovedPhraseLookup:
+-    def __init__(self, *, data_dir: Path) -> None:
++    def __init__(self, *, data_dir: Path, intents_path: Path | None = None) -> None:
+         self.data_dir = Path(data_dir)
++        self.intents_path = intents_path or self.data_dir / 'intents.json'
+         self._stamp: tuple[int,int,int,int] | None = None
+         self._known: frozenset[str] = frozenset()
+         self._valid = False
+
+     def _current_stamp(self) -> tuple[int,int,int,int]:
+-        training = self.data_dir/'intents.json'
++        training = self.intents_path
+         outbox = self.data_dir/'inbox_labeled.jsonl'
+         a = os.stat(training)
+         try:
+@@ -180,7 +181,7 @@ class ApprovedPhraseLookup:
+         try:
+             stamp = self._current_stamp()
+             if stamp != self._stamp or not self._valid:
+-                values = load_approved_greetings(self.data_dir)
++                values = load_approved_greetings(self.data_dir, self.intents_path)
+                 self._known = frozenset(values)
+                 self._stamp = stamp
+                 self._valid = True
+@@ -200,5 +201,6 @@ def match_approved_voice_phrase(text: str) -> str | None:
+     global _DEFAULT
+     if _DEFAULT is None:
+         # Path independent from the application's working directory.
+-        _DEFAULT = ApprovedPhraseLookup(data_dir=Path(__file__).resolve().parents[2] / 'data')
++        from modules.core.config import PATHS
++        _DEFAULT = ApprovedPhraseLookup(data_dir=PATHS.data, intents_path=PATHS.resources / 'data/intents.json')
+     return _DEFAULT.match(text)
+diff --git a/modules/nlu.py b/modules/nlu.py
+index 3d58a1e91207e41c63dbee6a780cd17c21162e83..6f8563c64ff44a325e5fe463e85a4d1e29834601 100644
+--- a/modules/nlu.py
++++ b/modules/nlu.py
+@@ -8,6 +8,7 @@ import re
+ from datetime import datetime
+ from pathlib import Path
+ from typing import Optional, Dict, Any, Callable
++from modules.core.config import PATHS
+ from modules.core.config import DEFAULT_NLU_ACCEPT_CONF
+ from modules.intent_rules import (
+     build_incomplete_command_meta,
+@@ -45,10 +46,10 @@ from modules.reminder_command_parser import (
+ )
+
+ _MODEL = None
+-_MODEL_PATH = Path("models/nlu_intent.joblib")
++_MODEL_PATH = PATHS.models / "nlu_intent.joblib"
+
+ _TEMPLATES = None
+-_TEMPLATES_PATH = Path("data/say_templates.json")
++_TEMPLATES_PATH = (PATHS.resources if PATHS.profile else Path(".")) / "data/say_templates.json"
+
+
+ def _env_float(name: str, default: str) -> float:
+diff --git a/modules/runtime/voice_lifecycle.py b/modules/runtime/voice_lifecycle.py
+index 4f59fdec4f7d19b5e7041ec9f0f6b2cabb5cea1b..0b1e6a846fdd911ee4d4c4cb145581781c51b901 100644
+--- a/modules/runtime/voice_lifecycle.py
++++ b/modules/runtime/voice_lifecycle.py
+@@ -30,6 +30,8 @@ class VoiceLifecycle:
+             raise ValueError("LIFECYCLE_ACTION_INVALID")
+         if self._requested is not None:
+             raise RuntimeError("LIFECYCLE_REQUEST_ALREADY_PENDING")
++        if action == RESTART and getattr(sys, "frozen", False):
++            raise RuntimeError("Перезапуск недоступен в Desktop Preview")
+         self._requested = action
+
+
+@@ -43,6 +45,8 @@ def _project_paths() -> tuple[Path, Path]:
+
+ def schedule_restart_after_exit(*, parent_pid: int) -> None:
+     """Run a short-lived helper, never start the second assistant now."""
++    if getattr(sys, "frozen", False):
++        raise RuntimeError("Перезапуск недоступен в Desktop Preview")
+     if os.name != "nt":
+         raise RuntimeError("LIFECYCLE_RESTART_WINDOWS_ONLY")
+     if type(parent_pid) is not int or parent_pid != os.getpid():
+diff --git a/tools/build_correction_memory.py b/tools/build_correction_memory.py
+index 96b71e51ecad821aefffb9523ad3a669352db3b9..ccddac796a52add30e1f8fa65aefb98845fd0168 100644
+--- a/tools/build_correction_memory.py
++++ b/tools/build_correction_memory.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+
+ import argparse
++import os
+ from pathlib import Path
+
+ from modules.learning.correction_evidence_runtime import (
+@@ -8,8 +9,12 @@ from modules.learning.correction_evidence_runtime import (
+
+
+ def main(argv=None) -> int:
++    default_root = Path.cwd()
++    if os.environ.get("SKYNETVS_DESKTOP_PROFILE"):
++        from modules.core.config import PATHS
++        default_root = PATHS.profile
+     parser = argparse.ArgumentParser(description="Build correction memory, or explicitly activate event evidence.")
+-    parser.add_argument("--repo", default=str(Path.cwd()), help="Local project root (default: current directory).")
++    parser.add_argument("--repo", default=str(default_root), help="Explicit profile root or local project root (default: selected profile or cwd).")
+     parser.add_argument("--activate-evidence", action="store_true",
+                         help="Freeze legacy counting and initialize a new event epoch; stop older app/builder processes first.")
+     args = parser.parse_args(argv)

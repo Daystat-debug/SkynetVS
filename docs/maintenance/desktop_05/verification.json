@@ -1,0 +1,43 @@
+{
+  "builds": {
+    "base": {
+      "build_commit": "d05047692e766bdc036e5722b73c1319347b215b",
+      "verified_build_tree": "2a38e69d28285b8e6f1046bf8c6faa5fde04689b",
+      "restored_tree": "2a38e69d28285b8e6f1046bf8c6faa5fde04689b",
+      "version": "Desktop Preview 0.5.0"
+    },
+    "fixture": {
+      "build_commit": "4c68ded783224a22aba02015abab78426365555d",
+      "verified_build_tree": "7863262f4b63308c3a59c5d8004d4551922b456c",
+      "restored_tree": "7863262f4b63308c3a59c5d8004d4551922b456c",
+      "version": "Desktop Preview 0.5.1"
+    }
+  },
+  "tests": {
+    "test_slots.py": [
+      "test_changed_file_and_added_file_quarantine",
+      "test_lab_approval_cannot_authorize_preview_even_offline",
+      "test_reject_unsafe_and_ambiguous_paths_before_writes",
+      "test_schema_version_tree_checked_before_extraction",
+      "test_short_slot_name_never_substitutes_for_full_signed_identity"
+    ],
+    "test_previous.py": [
+      "test_cache_refuses_overlap_with_profile",
+      "test_numeric_version_order_and_format",
+      "test_only_bounded_compatible_signed_commitments",
+      "test_short_body_and_cancel_leave_no_visible_package"
+    ]
+  },
+  "restored_server_files": {
+    "serve-local.cmd": "e01eeea3bfbd4b60d30eac1dc32647b3183c7cfbe9836bc13e14f5a30455dc02",
+    "serve.py": "ab2da037e1db640976d83cb0e1ecc7139a6923d6130d8b1564b136c49c266763",
+    "catalog\\lab\\package.zip": "6184660fecc2b8a26b00f3869b97dc2605667a3c2df583f5acf3db0294c31896",
+    "catalog\\lab\\release.json": "73bd9052171a9c4bef6ea4d152bae815ab5c8eca695c00a26655d556cb21e02a",
+    "catalog\\preview\\package.zip": "ad831e772ec300e2f85624b6083053e9f5e63e6b2482d74eb3c1046e098dbd12",
+    "catalog\\preview\\release.json": "6c426fe0ecb5195694abdf8968cc4d7ed206da4129b94d288ebbbed43ceefd1f"
+  },
+  "desktop04_exe_zip_sha256": [
+    "a8d02dd813eee11aebd91b2c84709c0efe74e0c977f3f2d83046fdf843ffe27e",
+    "cdd04e40ce55a0016b89cca1a2854cf1f79a68313a72a21996efb2394eaa0a26"
+  ]
+}

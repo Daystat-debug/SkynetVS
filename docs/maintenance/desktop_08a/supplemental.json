@@ -1,0 +1,42 @@
+[
+  {
+    "engine": "edge",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "code": 1,
+      "timeout": false,
+      "wall_s": 3.783
+    }
+  },
+  {
+    "engine": "edge",
+    "phrase": 3,
+    "repeat": 2,
+    "synthesis": {
+      "code": -1,
+      "timeout": true,
+      "wall_s": 12.017
+    }
+  },
+  {
+    "engine": "edge",
+    "phrase": 3,
+    "repeat": 3,
+    "synthesis": {
+      "code": 1,
+      "timeout": false,
+      "wall_s": 3.607
+    }
+  },
+  {
+    "engine": "edge",
+    "phrase": 3,
+    "repeat": 4,
+    "synthesis": {
+      "code": 1,
+      "timeout": false,
+      "wall_s": 3.673
+    }
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "package": {
+    "http": 200,
+    "bytes": 200977120,
+    "sha256": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"
+  },
+  "delta": {
+    "http": 200,
+    "bytes": 15018235,
+    "sha256": "727e2bb0c764d04693ea2b106e0a1eac672e8a5874d6bbba84a2544566f8a656"
+  },
+  "small_vosk": {
+    "http": 200,
+    "bytes": 46104806,
+    "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb"
+  },
+  "version": "0.8.7",
+  "channel": "lab",
+  "endpoint": "http://127.0.0.1:38742/v1/lab/",
+  "checked_utc": "2026-12-03T16:47:23.513216+00:00",
+  "expires_utc": "2027-01-02T16:47:17+00:00",
+  "tree": "90d6253b1696cbabc669b6a1d2e53674687c52c5",
+  "manifest_sha256": "48401a6b58771aa25b7bf8c08b5f72ddffd6ab0d26abcd6832e7da2551939374",
+  "pinned_signature_verified": true,
+  "reconstructed_bytes": 200977120,
+  "reconstructed_sha256": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560",
+  "image": "sha256:3d0c8c2562cd4de49ed96aef3c66641cc3421da1b7f51e2dcd5603ecba69b55d",
+  "health": "healthy",
+  "recovery": {
+    "version": "0.8.6",
+    "catalog": "catalog-0.8.6-608ca829e477",
+    "bytes": 200875745,
+    "sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+    "signed_manifest_sha256": "ea73718db991bb213d92173ef4cfbbf8b353733935365413235d15eee5e22ee6",
+    "compose": "deploy\\updates-0.8.6-608ca829e477\\updates.yaml"
+  },
+  "diagnostics_unchanged": true
+}

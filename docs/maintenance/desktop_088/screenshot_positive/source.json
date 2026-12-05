@@ -1,0 +1,32 @@
+{
+  "model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "original_delivery": {
+    "zip": {
+      "name": "SkynetVS-Desktop-Lab-0.8.8.zip",
+      "size": 201274510,
+      "sha256": "fad74c36533d86c411425073d71925f4f9b69c0278eeddc8e85b65aed5ae94ce"
+    },
+    "delta": {
+      "name": "fad74c36533d86c411425073d71925f4f9b69c0278eeddc8e85b65aed5ae94ce-b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560.delta",
+      "size": 17032549,
+      "sha256": "efc436902b27cccc1919b5c1bbbcc1af4a06cbb620d0028c607b121fded03932"
+    }
+  },
+  "checkpoint_base": "68d350015f85f048b1eaa64a6e1fd2c62f3bd842",
+  "source_base": "e31781eceffcc7e1224b9e7687f3c7c047d3f638",
+  "local_source_commit": "35416b3e8c642fcd7cc13ba6b5c1abbdd07885d9",
+  "source_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "restored_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "evidence_sha256": {
+    "candidate.patch": "d9791277143d4d0fa01c6160069a51e5d268b958d365e0278f2690670ad725fa",
+    "phrases.json": "97db32f9f1d2a8db1e49167575df93990c225a7dfe255160d81c3195851b1cc3",
+    "original.json": "5297b7095e5fd7a1b8e8a75f6a6ffff6885fac0b63a4ba646098470f25886dd8",
+    "accepted.json": "c7fcd829ff3fddeb8ce882a7b3377d25a04bc45823a472ca396e55d76ba2b67c",
+    "fixed.json": "0b9d84d790f210e6ab54cfb3525c4ddf58f9a91eb9d39afc231b4501c4faf797",
+    "suite.json": "c0d0ad3769222ce0c5339b52174404f71006f5ea04dd1efbd63dad3c8da4b0ff",
+    "native.json": "ff08d011dc770a1bb2d24ce381d2ab8bb0c1e21b084c9d9e6f5803c7ea74611b",
+    "reviewer23.json": "3877d3d14e250c693eeac915cfb440b9a9cabca029082e8f7d09f1d178936638",
+    "reviewer23_before.json": "56fdf3c1c63d5b81546fb7bbeeb11c3758dc75dc56acc15885d6148abfe80129",
+    "reviewer23_after.json": "97878248bde9517e5be54b01ceb0b8c3ab0135b053560e604b583aae720610c0"
+  }
+}

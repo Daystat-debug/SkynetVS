@@ -1,0 +1,17 @@
+{"event": "worker_started", "slot": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b", "pid": 7968, "trial": false}
+{"event": "runtime_ready", "slot": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b"}
+{"event": "prepared", "operation": "install", "target": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"}
+{"event": "worker_exited", "slot": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b", "code": 0}
+{"event": "passive_probe_started", "slot": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"}
+{"event": "passive_probe_passed", "slot": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"}
+{"event": "activation_committed", "slot": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"}
+{"event": "worker_started", "slot": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560", "pid": 36460, "trial": false}
+{"event": "runtime_ready", "slot": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560"}
+{"event": "prepared", "operation": "install", "target": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d"}
+{"event": "worker_exited", "slot": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560", "code": 0}
+{"event": "passive_probe_started", "slot": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d"}
+{"event": "passive_probe_passed", "slot": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d"}
+{"event": "activation_committed", "slot": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d"}
+{"event": "worker_started", "slot": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d", "pid": 28848, "trial": false}
+{"event": "runtime_ready", "slot": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d"}
+{"event": "worker_exited", "slot": "a90bd84a1bf7259319c7cf08988cd9b68afd691aa18b7d97fc3825bffa3ded9d", "code": 0}

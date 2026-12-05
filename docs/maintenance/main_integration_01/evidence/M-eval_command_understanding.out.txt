@@ -1,0 +1,55 @@
+=== COMMAND UNDERSTANDING EVAL REPORT ===
+
+1. open url understanding
+{"text": "открой ютуб", "raw_text": "открой ютуб", "final_text": "открой ютуб", "meta": {"intent": "OPEN_URL", "confidence": 0.6374753641006133, "slots": {"site": "youtube", "site_title": "ютуб", "url": "https://www.youtube.com"}, "say": "Запускаю сайт ютуб.", "_text": "открой ютуб"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_URL", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_URL", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+2. open github dot com understanding
+{"text": "открой github точка com", "raw_text": "открой github точка com", "final_text": "открой github точка com", "meta": {"intent": "OPEN_URL", "confidence": 0.7312628944406865, "slots": {"site": "github", "site_title": "гитхаб", "url": "https://github.com"}, "say": "Открываю гитхаб.", "_text": "открой github точка com"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_URL", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_URL", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+3. open network settings understanding
+{"text": "открой настройки интернета", "raw_text": "открой настройки интернета", "final_text": "открой настройки интернета", "meta": {"intent": "OPEN_SETTINGS", "confidence": 0.69881007879399, "slots": {"section": "network", "section_title": "настройки сети"}, "say": "Запускаю настройки сети.", "_text": "открой настройки интернета"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_SETTINGS", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_SETTINGS", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+4. open downloads folder accusative understanding
+{"text": "открой папку загрузок", "raw_text": "открой папку загрузок", "final_text": "открой папку загрузок", "meta": {"intent": "OPEN_FOLDER", "confidence": 0.6886034923612391, "slots": {"folder": "downloads", "folder_title": "загрузки"}, "say": "Открываю загрузки.", "_text": "открой папку загрузок"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_FOLDER", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_FOLDER", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+5. open chrome app understanding
+{"text": "открой хром", "raw_text": "открой хром", "final_text": "открой хром", "meta": {"intent": "OPEN_APP", "confidence": 0.5826935403479404, "slots": {"app": "chrome"}, "say": "Сейчас открою браузер.", "_text": "открой хром"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_APP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_APP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+6. open browser app understanding
+{"text": "открой браузер", "raw_text": "открой браузер", "final_text": "открой браузер", "meta": {"intent": "OPEN_APP", "confidence": 0.5109058699371445, "slots": {"app": "chrome"}, "say": "Запускаю браузер.", "_text": "открой браузер"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_APP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_APP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+7. open explorer app understanding
+{"text": "открой проводник", "raw_text": "открой проводник", "final_text": "открой проводник", "meta": {"intent": "OPEN_APP", "confidence": 0.486871443071302, "slots": {"app": "explorer"}, "say": "Открываю проводник.", "_text": "открой проводник"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "OPEN_APP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "OPEN_APP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+8. set volume understanding
+{"text": "громкость 50", "raw_text": "громкость 50", "final_text": "громкость 50", "meta": {"intent": "SET_VOLUME", "confidence": 1.0, "slots": {"volume": 50}, "_rule": "set_volume_rule", "say": "Ставлю громкость 50 процентов.", "_text": "громкость 50"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 2, "actual": {"intent": "SET_VOLUME", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "SET_VOLUME", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+9. incomplete command understanding
+{"text": "открой", "raw_text": "открой", "final_text": "открой", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule", "_text": "открой"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "events_count": 2, "actual": {"intent": null, "accepted": false, "runnable": false, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": null, "accepted": false, "runnable": false, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+10. confirmation command understanding
+{"text": "очисти корзину", "raw_text": "очисти корзину", "final_text": "очисти корзину", "meta": {"intent": "EMPTY_RECYCLE_BIN", "confidence": 0.6975341821289431, "slots": {}, "say": "Очищаю корзину.", "_text": "очисти корзину"}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": true, "missing_slots": [], "reason": "requires_confirmation"}, "events_count": 2, "actual": {"intent": "EMPTY_RECYCLE_BIN", "accepted": true, "runnable": false, "missing_slots": [], "requires_confirmation": true}, "expected": {"intent": "EMPTY_RECYCLE_BIN", "accepted": true, "runnable": false, "missing_slots": [], "requires_confirmation": true}}
+[OK] command understanding case
+
+11. router repeat preprocess understanding
+{"text": "ещё", "raw_text": "ещё", "final_text": "ещё", "meta": {"intent": "VOLUME_UP", "confidence": 1.0, "slots": {}, "_text": "ещё", "_from_history": true}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "events_count": 3, "actual": {"intent": "VOLUME_UP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}, "expected": {"intent": "VOLUME_UP", "accepted": true, "runnable": true, "missing_slots": [], "requires_confirmation": false}}
+[OK] command understanding case
+
+12. accepted complete command skips whisper
+{"actual": {"intent": "MUSIC_PLAY", "final_text": "запусти музыку", "accepted": true, "whisper_calls": 0, "refinement_reason": "accepted_complete", "changed_by_refinement": false}, "expected": {"intent": "MUSIC_PLAY", "final_text": "запусти музыку", "accepted": true, "whisper_calls": 0, "refinement_reason": "accepted_complete", "changed_by_refinement": false}, "diagnostic_payload": {"raw_text": "запусти музыку", "text_before_refinement": "запусти музыку", "final_text": "запусти музыку", "changed_by_refinement": false, "refinement_reason": "accepted_complete", "refinement_trigger_reason": "accepted_complete", "refinement_candidate_text": null, "refinement_candidate_meta": {"intent": null, "confidence": 0.0, "slots": {}, "rule": null}, "refinement_error": null, "original_meta": {"intent": "MUSIC_PLAY", "confidence": 0.4215, "slots": {}, "rule": null}, "final_meta": {"intent": "MUSIC_PLAY", "confidence": 0.4215, "slots": {}, "rule": null}, "stt": {"engine": "FakeSTTWithAudio", "samplerate": 16000, "last_utterance_text": "", "last_utterance_audio_bytes": 5, "last_utterance_duration_sec": 0.0}}}
+[OK] accepted complete command skips whisper
+
+=== SUMMARY ===
+{
+  "total_cases": 12,
+  "fail_count": 0
+}

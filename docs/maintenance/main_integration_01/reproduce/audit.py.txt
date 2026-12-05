@@ -1,0 +1,124 @@
+
+import ast
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+import subprocess
+import sys
+from urllib.parse import unquote
+
+root=Path(sys.argv[1])
+logs=root/"logs"
+f=root/"filtered"
+m="69f5b37cacfe530a65905c13071a3367d3a7bac8"
+e="93b95ee6c89dbd0003130a2c03f548c28efb1aed"
+d="b4bb9fdca23390362b52de0a6083f636db50e0d8"
+merge=json.loads((logs/"merge-summary.json").read_bytes())
+a=merge["A_tree"]
+t=merge["F_tree"]
+
+def git(*args,env=None):
+    return subprocess.check_output(["git","-C",str(f),*args],env=env)
+
+def ls(ref):
+    return {path: meta.split()[2] for line in git("ls-tree","-r",ref).decode().splitlines() for meta,path in [line.split("\t",1)]}
+
+M,A,F,D=map(ls,(m,a,t,d))
+def diffs(one,other):
+    return sorted(p for p in set(one)|set(other) if one.get(p)!=other.get(p))
+fd=diffs(M,F)
+delta=diffs(M,D)
+scopes=[
+    ("main_and_production",lambda p: p=="main.py" or p.startswith(("modules/","data/","train/","native/","browser_extension/"))),
+    ("server_and_cs03",lambda p: p.startswith(("server/","modules/diagnostic_sync/")) or
+     p in ("modules/runtime_observation_trace.py","tools/cs02_command_probe.py","tools/eval_client_server_02.py",
+           "tools/test_cs02_lifecycle.py","tools/test_diagnostic_sync.py","tools/test_diagnostic_transactions.py","tools/diagnostic_test_support.py")),
+    ("operational_entrypoints_and_requirements",lambda p:p in (".gitattributes",".gitignore",".env.example","test.py","tools/pipeline.py") or p.startswith((".github/","requirements"))),
+]
+scope_summary={name:{"paths":sum(predicate(p) for p in M),"delta":[p for p in fd if predicate(p)]} for name,predicate in scopes}
+assert all(not x["delta"] for x in scope_summary.values())
+snapshot=lambda path: git("show",m+":"+path)
+validator=ast.parse(snapshot("modules/developer/developer_task_validator.py"))
+rule_keys=("_PROTECTED_EXACT_PATHS","_PROTECTED_PATH_PREFIXES")
+rules={node.targets[0].id:ast.literal_eval(node.value) for node in validator.body
+       if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name) and node.targets[0].id in rule_keys}
+protected=[p for p in fd if p in rules[rule_keys[0]] or p.startswith(rules[rule_keys[1]])]
+profile=ast.parse(snapshot("modules/developer/developer_task_guest_profile_document.py"))
+obj=next(json.loads(n.value) for n in ast.walk(profile)
+         if isinstance(n,ast.Constant) and isinstance(n.value,bytes) and b'"git_blob_oid"' in n.value)
+steps=obj["steps"]
+guest={}
+for key, files in [("M",M),("A",A),("F",F)]:
+    guest[key]=[{"path":x["path"],"expected":x["git_blob_oid"],"read":files.get(x["path"])}
+                for x in steps if x["git_blob_oid"]!=files.get(x["path"])]
+assert guest["M"]==guest["F"]
+hints={}
+for s,rel in (("M","baseline"),("A","auto-main-conflicts"),("F","filtered")):
+    wt=root/rel
+    hints[s]={}
+    for path in [
+        "modules/action_authority.py","modules/action_broker.py","modules/action_contract.py",
+        "modules/timer_action_runtime.py","modules/actions.py","modules/audio_control.py",
+        "modules/dialog_state.py","modules/media_control.py","modules/timer_service.py",
+    ]:
+        blob=(wt/path).read_bytes()
+        hints[s][path]={"sha256":hashlib.sha256(blob).hexdigest(),
+                       "LF":blob.count(b"\n")-blob.count(b"\r\n"),"CRLF":blob.count(b"\r\n")}
+assert hints["M"]==hints["F"]
+
+patch=git("diff","--binary","--full-index",m,d)
+idx=root/"desktop-projection.index"
+assert not idx.exists()
+env=os.environ | {"GIT_INDEX_FILE":str(idx)}
+git("read-tree",t,env=env)
+subprocess.run(["git","-C",str(f),"apply","--cached","--check","--whitespace=nowarn","-"],input=patch,env=env,check=True)
+subprocess.run(["git","-C",str(f),"apply","--cached","--whitespace=nowarn","-"],input=patch,env=env,check=True)
+projected_tree=git("write-tree",env=env).decode().strip()
+P=ls(projected_tree)
+assert diffs(F,P)==delta
+assert all(P.get(p)==D.get(p) for p in delta)
+assert git("rev-parse","HEAD^{tree}").decode().strip()==t
+receipt_path=logs/"desktop-delta-receipt.json"
+receipt=json.loads(receipt_path.read_bytes())
+receipt.update({
+    "git_apply_cached_check_pass":True,
+    "projected_in_separate_index_only_tree":projected_tree,
+    "projection_paths":len(P),
+    "projection_changed_paths_all_equal_accepted_desktop":True,
+    "other_paths_preserved_from_filtered":True,
+    "experimental_auto_overlap":diffs(M,A) and sorted(set(diffs(M,A)) & set(delta)),
+})
+receipt_path.write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+
+missing=[]
+def exists(files,path):
+    return path in files or any(p.startswith(path.rstrip("/")+"/") for p in files)
+for doc in ["README.md","docs/project/README.md","docs/project/contracts.md","docs/project/research.md","docs/project/operations.md"]:
+    content=git("show",t+":"+doc).decode("utf8")
+    for link in re.findall(r"\]\(([^)]+)\)",content):
+        if link.startswith(("#","https:","http:","mailto:")):
+            continue
+        path=posixpath.normpath(posixpath.join(posixpath.dirname(doc),unquote(link.split("#")[0])))
+        if path and not exists(F,path):
+            missing.append({"doc":doc,"path":path,"present_at_E":exists(ls(e),path)})
+result=subprocess.run(["git","-C",str(f),"diff","--check",m,t],capture_output=True,encoding="utf-8")
+(logs/"filtered-diff-check.txt").write_text(result.stdout+result.stderr,encoding="utf8")
+diff_check_paths=Counter(line.split(":",1)[0] for line in result.stdout.splitlines()
+                         if line.startswith(("docs/","tools/","README.md")))
+audit={
+    "scope_identities":scope_summary,"protected_paths_changed":protected,
+    "guest_design_profile":obj["profile_id"],"guest_pins_count":len(steps),"guest_mismatches":guest,
+    "hwa_checkout_bytes":hints,"missing_context_links":missing,
+    "diff_check_code":result.returncode,"diff_check_diagnostics_per_file":dict(sorted(diff_check_paths.items())),
+}
+(logs/"boundary-audit.json").write_text(json.dumps(audit,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+print(json.dumps({
+    "scope_identities":scope_summary,"protected_paths_changed":protected,"guest_mismatches":guest,
+    "F_missing_context_links":missing,"F_git_diff_check_paths":list(diff_check_paths),
+    "desktop":receipt,
+},indent=2))
+

@@ -1,0 +1,213 @@
+[
+  {
+    "ts": "2026-12-05T18:14:44",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 1,
+    "event": "PHRASE_ENTERED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:44",
+    "kind": "stt_phrase",
+    "text": "скайнет"
+  },
+  {
+    "ts": "2026-12-05T18:14:44",
+    "kind": "speech_phase_started",
+    "phase": "piper_synthesis",
+    "budget_s": 12
+  },
+  {
+    "ts": "2026-12-05T18:14:45",
+    "kind": "speech_phase_finished",
+    "phase": "piper_synthesis",
+    "outcome": "completed",
+    "elapsed_ms": 297
+  },
+  {
+    "ts": "2026-12-05T18:14:45",
+    "kind": "local_voice_rendered",
+    "voice": "ruslan",
+    "speed": 100,
+    "volume": 30
+  },
+  {
+    "ts": "2026-12-05T18:14:45",
+    "kind": "speech_phase_started",
+    "phase": "piper_playback",
+    "budget_s": 10
+  },
+  {
+    "ts": "2026-12-05T18:14:46",
+    "kind": "speech_phase_finished",
+    "phase": "piper_playback",
+    "outcome": "completed",
+    "elapsed_ms": 1234
+  },
+  {
+    "ts": "2026-12-05T18:14:46",
+    "kind": "speech_playback_completed",
+    "provider": "piper"
+  },
+  {
+    "ts": "2026-12-05T18:14:46",
+    "kind": "cmd_window_open",
+    "deadline_sec": 7.0,
+    "ack": "Слушаю"
+  },
+  {
+    "ts": "2026-12-05T18:14:46",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 1,
+    "event": "PHRASE_RETURNED",
+    "reason": "command_window_opened",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:47",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 2,
+    "event": "PHRASE_ENTERED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:47",
+    "kind": "stt_phrase",
+    "text": "слушаю"
+  },
+  {
+    "ts": "2026-12-05T18:14:47",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 2,
+    "event": "COMMAND_ENTERED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "nlu",
+    "text": "слушаю",
+    "meta": {
+      "intent": null,
+      "confidence": 0.1820805225546401,
+      "slots": {},
+      "say": "Не распознал. Попробуй ещё раз.",
+      "_text": "слушаю"
+    }
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "stt_diagnostic",
+    "stt": {
+      "last_utterance_text": "слушаю",
+      "last_utterance_audio_bytes": 83968,
+      "last_utterance_duration_sec": 2.624,
+      "last_utterance_age_sec": 0.503
+    }
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 2,
+    "event": "OBSERVATION_ATTEMPTED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 2,
+    "event": "OBSERVATION_APPEND_RETURNED",
+    "reason": "NONE",
+    "control_state": "LEGACY",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "speech_phase_started",
+    "phase": "piper_synthesis",
+    "budget_s": 12
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "speech_phase_finished",
+    "phase": "piper_synthesis",
+    "outcome": "completed",
+    "elapsed_ms": 375
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "local_voice_rendered",
+    "voice": "ruslan",
+    "speed": 100,
+    "volume": 30
+  },
+  {
+    "ts": "2026-12-05T18:14:48",
+    "kind": "speech_phase_started",
+    "phase": "piper_playback",
+    "budget_s": 10
+  },
+  {
+    "ts": "2026-12-05T18:14:51",
+    "kind": "speech_phase_finished",
+    "phase": "piper_playback",
+    "outcome": "completed",
+    "elapsed_ms": 2844
+  },
+  {
+    "ts": "2026-12-05T18:14:51",
+    "kind": "speech_playback_completed",
+    "provider": "piper"
+  },
+  {
+    "ts": "2026-12-05T18:14:51",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 2,
+    "event": "COMMAND_RETURNED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:51",
+    "kind": "cmd_window_extend",
+    "deadline_sec": 7.0
+  },
+  {
+    "ts": "2026-12-05T18:14:51",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "6e1ec0e86f0a4608a9d656ad0b7e7973",
+    "phrase_sequence": 2,
+    "event": "PHRASE_RETURNED",
+    "reason": "command_executed_window_extended",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:14:58",
+    "kind": "cmd_window_close_timeout"
+  }
+]

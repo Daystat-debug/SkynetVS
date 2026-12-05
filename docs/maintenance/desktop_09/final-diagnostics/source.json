@@ -1,0 +1,163 @@
+{
+  "commit": "35416b3e8c642fcd7cc13ba6b5c1abbdd07885d9",
+  "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "files": {
+    "desktop_preview.py": {
+      "blob": "59041c607a7f76ef0c857ef126186acf7513a5e6",
+      "extracts": [
+        {
+          "line": 128,
+          "text": "            result = exercise(args.probe, PATHS)\n            print(\"DESKTOP_RESULT=\" + json.dumps(result, ensure_ascii=True), flush=True)\n            (PATHS.profile/\"desktop-probe.json\").write_text(json.dumps(result), encoding=\"utf8\")\n        else:\n            PATHS.data.mkdir(parents=True, exist_ok=True)\n            if args.probe:\n                os.environ.update(HOTWORDS=\"скайнет\", IGNORE_AFTER_TTS_SEC=\"0\", ACK_IGNORE_SEC=\"0\")\n            from modules.desktop_window import run as run_window\n            run_window(PATHS, instance, validate, args.probe == \"gui\", channel == \"lab\", link)\n    finally:"
+        }
+      ]
+    },
+    "main.py": {
+      "blob": "5a5969d127ad509070fd87bfbf9b9318c8591bbd",
+      "extracts": [
+        {
+          "line": 95,
+          "text": "colorama_init()\nif PATHS.profile is None:\n    load_dotenv()\nelse:\n    os.environ[\"ERROR_LOG_PATH\"] = str(PATHS.data / \"logs/errors.jsonl\")\n"
+        },
+        {
+          "line": 462,
+          "text": "            cmd_timer = None\n\n    def schedule_cmd_timeout() -> None:\n        nonlocal cmd_timer, cmd_window_token\n        cancel_cmd_timer()\n        cmd_window_token += 1\n        token = cmd_window_token\n\n        def _fire() -> None:\n            emit_event({\"type\": \"cmd_timeout\", \"token\": token})\n\n        cmd_timer = threading.Timer(SETTINGS.command_window_sec, _fire)\n        cmd_timer.daemon = True\n        cmd_timer.start()\n\n    def open_cmd_window() -> None:\n        mode_manager.open_command_window()\n        logger.event(\"cmd_window_open\", {\"deadline_sec\": SETTINGS.command_window_sec, \"ack\": SETTINGS.ack_text})\n        schedule_cmd_timeout()\n\n    def extend_cmd_window() -> None:\n        if mode_manager.is_command_window_open():\n            schedule_cmd_timeout()\n            logger.event(\"cmd_window_extend\", {\"deadline_sec\": SETTINGS.command_window_sec})"
+        },
+        {
+          "line": 498,
+          "text": "    def stt_producer() -> None:\n        try:\n            for phrase in stt.listen_phrases():\n                emit_event({\"type\": \"phrase\", \"text\": phrase})\n        except Exception as e:\n            emit_event({\"type\": \"stt_error\", \"error\": str(e)})\n\n    producer = None\n    if desktop is not None:\n        desktop.attach(stt, emit_event)\n    if probe_phrases is None:\n        producer = threading.Thread(target=stt_producer, daemon=True)\n        producer.start()"
+        },
+        {
+          "line": 630,
+          "text": "        time_func=time.time,\n        pending_confirmation_func=learning_confirmation_hook,\n    )\n\n    def handle_cmd_timeout_event(evt: dict) -> None:\n        if mode_manager.is_command_window_open() and int(evt.get(\"token\") or -1) == cmd_window_token:\n            close_cmd_window(\"cmd_window_close_timeout\", speak_close=True)\n\n    def handle_phrase_event(evt: dict) -> None:\n        nonlocal last_tts_end, ack_ignore_until\n\n        with observation_trace.phrase():\n            result = phrase_event_processor.process_phrase(\n                evt.get(\"text\") or \"\",\n                last_tts_end=last_tts_end,\n                ack_ignore_until=ack_ignore_until,\n            )\n            observation_trace.phrase_returned(result.reason)\n\n        if result.last_tts_end is not None:\n            last_tts_end = result.last_tts_end\n\n        if result.ack_ignore_until is not None:\n            ack_ignore_until = result.ack_ignore_until\n\n    def handle_timer_fired_event("
+        },
+        {
+          "line": 783,
+          "text": "                break\n            if desktop is not None and event_type == \"desktop_voice_sample\":\n                from modules.desktop_voice import SAMPLE, sample_choice\n                token = sample_choice.set(evt[\"choice\"])\n                try:\n                    desktop.sample_result = \"Воспроизведение…\"\n                    speech_say(stt, tts, SAMPLE)\n                    desktop.sample_result = \"Пример завершён.\"\n                except SpeechOutputError as error:\n                    desktop.sample_result = \"Не удалось воспроизвести пример. Проверьте голос и аудиовыход.\"\n                    logger.event(\"voice_sample_failed\", {\"error_type\": type(error).__name__})\n                finally:\n                    sample_choice.reset(token)"
+        }
+      ]
+    },
+    "modules/desktop_piper.py": {
+      "blob": "8e9491b70b1ae709de07de45c41ed2ab16598b76",
+      "extracts": [
+        {
+          "line": 65,
+          "text": "            with open(path, \"wb\") as out:\n                self.pipe(command(), json.dumps(payload).encode(\"ascii\"), out, \"windows_local_synthesis\", 12)\n        PiperSupervisor.media_budget(path)\n        if choice.volume != 100:\n            with wave.open(str(path), \"rb\") as wav:\n                params = wav.getparams()\n                frames = wav.readframes(params.nframes)\n            with wave.open(str(path), \"wb\") as wav:\n                wav.setparams(params)\n                wav.writeframes(audioop.mul(frames, 2, choice.volume / 100))\n        self.event(\"local_voice_rendered\", voice=choice.voice, speed=choice.speed, volume=choice.volume)"
+        },
+        {
+          "line": 94,
+          "text": "        self.ensure_running()\n        try:\n            with open(path, \"rb\") as inp:\n                return subprocess.Popen([sys.executable, \"--play-wave\"], stdin=inp,\n                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,\n                                        creationflags=subprocess.CREATE_NO_WINDOW)\n        except OSError as error:\n            raise PhaseFailed(\"Не удалось запустить локальное воспроизведение.\") from error"
+        },
+        {
+          "line": 125,
+          "text": "        except (OSError, PhaseFailed) as error:\n            self.ensure_running()\n            self.event(\"speech_synthesis_failed\", provider=\"edge\", cause=type(error).__name__)\n            if settings.sample_choice.get() is not None:\n                raise\n            self.event(\"speech_fallback\", requested=\"edge\", actual=\"piper\")\n            self.synthesize_local(request, path, replace(choice, voice=\"ruslan\"))\n            return"
+        }
+      ]
+    },
+    "modules/desktop_voice.py": {
+      "blob": "464ca48c1fd4cd9ccab2b6de97100d03df6a5e87",
+      "extracts": [
+        {
+          "line": 12,
+          "text": "sample_choice = ContextVar(\"sample_choice\", default=None)\nSAMPLE = \"Привет! Скайнет на связи. Напомню проверить микрофон через двадцать минут.\""
+        }
+      ]
+    },
+    "modules/core/config.py": {
+      "blob": "5a4ee0bc8903a03693f149aea8287577d84a5104",
+      "extracts": [
+        {
+          "line": 118,
+          "text": "\n            hotwords=cls._hotwords_from_env(),\n            command_window_sec=float(os.getenv(\"COMMAND_WINDOW_SEC\", \"7.0\")),\n            ignore_after_tts_sec=float(os.getenv(\"IGNORE_AFTER_TTS_SEC\", \"1.0\")),\n            ack_text=os.getenv(\"ACK_TEXT\", \"Слушаю\").strip(),\n            ack_ignore_sec=float(os.getenv(\"ACK_IGNORE_SEC\", \"1.2\")),"
+        }
+      ]
+    },
+    "modules/hotword_activation_runtime.py": {
+      "blob": "3ca5a4a11d9c72853f8d8d8254cb8bc911354775",
+      "extracts": [
+        {
+          "line": 78,
+          "text": "        last_tts_end = say_func(\n            stt,\n            tts,\n            ack_text,\n            mute_stt=False,\n        )\n\n        ack_ignore_until = now + max(0.2, ack_ignore_sec)\n\n        open_cmd_window_func()\n\n        return HotwordActivationResult(\n            handled=True,\n            phrase=phrase,\n            reason=\"command_window_opened\",\n            last_tts_end=last_tts_end,\n            ack_ignore_until=ack_ignore_until,\n        )\n"
+        }
+      ]
+    },
+    "modules/speech_io.py": {
+      "blob": "b8af09786abe2d46a3d2639ed7751521e53f8ac6",
+      "extracts": [
+        {
+          "line": 28,
+          "text": "        try:\n            tts.speak_blocking(text)\n        finally:\n            stt.resume()\n    else:\n        tts.speak_blocking(text)\n\n    return time.time()\n\n\ndef say_interruptible(tts: Any, text: str) -> float:\n    \"\"\"\n    Прерываемая речь ассистента."
+        }
+      ]
+    },
+    "modules/phrase_event_processor.py": {
+      "blob": "15312837ef94581caeec61c24253bd7e2443c474",
+      "extracts": [
+        {
+          "line": 162,
+          "text": "            )\n\n        phrase_guard = self._phrase_guard_func(\n            phrase,\n            now=self._time_func(),\n            ack_ignore_until=ack_ignore_until,\n            last_tts_end=last_tts_end,\n            ignore_after_tts_sec=self._settings.ignore_after_tts_sec,\n            is_dictation_mode=self._mode_manager.is_dictation_mode(),\n            should_ignore_during_ack_window_func=self._should_ignore_during_ack_window_func,\n        )\n\n        if phrase_guard.ignored:\n            reason = phrase_guard.reason or \"stt_ignored\"\n            self._logger.event(reason, {\"text\": phrase})\n\n            return PhraseEventProcessorResult(\n                handled=True,\n                reason=reason,\n            )\n\n        self._print(f\"🎧 распознано: {phrase}\")\n        self._logger.event(\"stt_phrase\", {\"text\": phrase})\n"
+        },
+        {
+          "line": 234,
+          "text": "        hotword_activation = self._hotword_activation_func(\n            phrase,\n            mode_manager=self._mode_manager,\n            stt=self._stt,\n            tts=self._tts,\n            now=self._time_func(),\n            ack_text=self._settings.ack_text,\n            ack_ignore_sec=self._settings.ack_ignore_sec,\n            say_func=self._say_func,\n            has_hotword_func=self._has_hotword_func,"
+        }
+      ]
+    },
+    "modules/phrase_guards.py": {
+      "blob": "3cce3d73b0ccbd6896e1eeed2fc24d7a9ab11610",
+      "extracts": [
+        {
+          "line": 30,
+          "text": "    if now < ack_ignore_until and should_ignore_during_ack_window_func(phrase):\n        return PhraseGuardResult(\n            ignored=True,\n            reason=\"stt_ignored_ack_window\",\n        )\n\n    if not is_dictation_mode and (now - last_tts_end) < ignore_after_tts_sec:\n        return PhraseGuardResult(\n            ignored=True,\n            reason=\"stt_ignored_after_tts\",\n        )\n\n    return PhraseGuardResult(\n        ignored=False,"
+        }
+      ]
+    },
+    "modules/hotword_utils.py": {
+      "blob": "085fa9bd37e4be72819bcbd6e43470d5f334e317",
+      "extracts": [
+        {
+          "line": 103,
+          "text": "\n    ack_variants = {\n        ack,\n        \"слушаю\",\n        \"слушай\",\n    }\n\n    return t in ack_variants\n"
+        },
+        {
+          "line": 122,
+          "text": "      - bare hotword.\n    \"\"\"\n    return is_ack_echo(text, ack_text=ack_text) or is_only_hotword(\n        text,\n        hotwords=hotwords,\n    )"
+        }
+      ]
+    },
+    "modules/command_window_runtime.py": {
+      "blob": "baf669dfe49a6978ec58e678727070f4a9ea8799",
+      "extracts": [
+        {
+          "line": 50,
+          "text": "            handled=False,\n            reason=\"command_window_not_open\",\n        )\n\n    if is_only_hotword_func(phrase):\n        logger.event(\"cmd_ignore_bare_hotword\", {\"text\": phrase})\n        extend_cmd_window_func()\n\n        return CommandWindowRuntimeResult(\n            handled=True,"
+        },
+        {
+          "line": 88,
+          "text": "        cmd_candidate = pending_text\n        mode_manager.clear_pending_command()\n\n    if looks_incomplete_command_func(cmd_candidate):\n        mode_manager.set_pending_command(cmd_candidate, now)\n        extend_cmd_window_func()\n        logger.event(\"cmd_pending_fragment\", {\"text\": cmd_candidate})\n\n        return CommandWindowRuntimeResult(\n            handled=True,\n            reason=\"pending_fragment_set\",\n        )\n\n    cmd = norm_func(cmd_candidate)\n\n    meta = handle_command_text_func(\n        cmd,\n        immediate_label=\"window\",\n    )\n\n    if (meta.get(\"intent\") or \"\").upper() == \"STOP_LISTEN\":\n        close_cmd_window_func(\n            \"cmd_window_close_stop_intent\",\n            speak_close=False,\n        )\n\n        return CommandWindowRuntimeResult(\n            handled=True,\n            reason=\"stop_listen_closed_window\",\n            meta=meta,\n        )\n\n    extend_cmd_window_func()\n\n    return CommandWindowRuntimeResult(\n        handled=True,\n        reason=\"command_executed_window_extended\",\n        meta=meta,"
+        }
+      ]
+    },
+    "modules/speech_interrupt.py": {
+      "blob": "b3a443d3cda63a403fbcba092394e5d14b55a662",
+      "extracts": [
+        {
+          "line": 35,
+          "text": "    Поведение:\n      - если TTS не говорит -> handled=False;\n      - если пользователь сказал STOP_TALKING -> остановить TTS;\n      - иначе проигнорировать фразу, чтобы ассистент не реагировал на шум/эхо.\n    \"\"\"\n    if not tts.is_speaking():\n        return SpeechInterruptResult(\n            handled=False,\n            stopped=False,\n            reason=\"tts_not_speaking\","
+        },
+        {
+          "line": 68,
+          "text": "\n    logger.event(\"stt_ignored_while_tts_speaking\", {\"text\": phrase})\n\n    return SpeechInterruptResult(\n        handled=True,\n        stopped=False,\n        reason=\"ignored_while_tts_speaking\",\n        stop_text=stop_text,"
+        }
+      ]
+    },
+    "modules/stt_vosk.py": {
+      "blob": "b3a53e623714742cf486844a3df4f2dd4ab58e9b",
+      "extracts": [
+        {
+          "line": 684,
+          "text": "                    is_final = rec.AcceptWaveform(data)\n                    boundary = bool(is_final)\n                    self._record_processed_audio_block(generation)\n\n                    text = \"\"\n                    if is_final:\n                        try:\n                            res = json.loads(rec.Result())\n                        except Exception:\n                            res = {}\n\n                        text = (res.get(\"text\") or \"\").strip()\n\n                    if self.desktop_decoder:\n                        text = self.desktop_decoder.frame(data, is_final, text)\n                    if is_final:\n                        if text:\n                            audio = bytes(utt_pcm)\n                            utt_pcm.clear()\n\n                            if self._record_phrase(generation, text, audio):\n                                yield text\n                        else:\n                            utt_pcm.clear()\n        except Exception as e:"
+        }
+      ]
+    }
+  }
+}

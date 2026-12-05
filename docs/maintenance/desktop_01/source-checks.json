@@ -1,0 +1,48 @@
+{
+  "tree": "25cc00144cfcf55baefe6207e755e2cd35328210",
+  "base_tree": "eb86d86b9db945cadd3ba6704d54fd101151a2fd",
+  "replayed_patch_tree": "25cc00144cfcf55baefe6207e755e2cd35328210",
+  "legacy_source_private_fixture": "Default data, models, learning, logs and inbox paths plus source-only project dotenv verified with isolated source snapshot.",
+  "suites": {
+    "trace": {
+      "args": "-I -S -B tools/eval_runtime_observation_trace.py",
+      "exit": 0,
+      "summary": "Ran 6 tests in 0.135s\r\n\r\nOK"
+    },
+    "runtime": {
+      "args": "-B -m tools.eval_runtime_architecture_audit",
+      "exit": 0,
+      "summary": "{\r\n  \"case_count\": 9,\r\n  \"fail_count\": 0\r\n}"
+    },
+    "boundaries": {
+      "args": "-I -S -B tools/eval_package_boundaries.py",
+      "exit": 0,
+      "summary": "{\r\n  \"case_count\": 32,\r\n  \"fail_count\": 0\r\n}"
+    },
+    "control": {
+      "args": "-I -S -B tools/eval_correction_evidence_runtime.py",
+      "exit": 0,
+      "summary": "Ran 36 tests in 2.194s\r\n\r\nOK"
+    },
+    "client": {
+      "args": "-I -S -B tools/test_diagnostic_sync.py",
+      "exit": 0,
+      "summary": "Ran 4 tests in 0.003s\r\n\r\nOK"
+    },
+    "stop": {
+      "args": "-I -S -B tools/test_cs02_lifecycle.py",
+      "exit": 0,
+      "summary": "Ran 2 tests in 0.565s\r\n\r\nOK"
+    },
+    "transactions": {
+      "args": "-I -S -B tools/test_diagnostic_transactions.py",
+      "exit": 0,
+      "summary": "Ran 2 tests in 1.066s\r\n\r\nOK"
+    },
+    "reminders": {
+      "args": "-B -m tools.eval_reminder_service",
+      "exit": 0,
+      "summary": "{\r\n  \"case_count\": 12,\r\n  \"fail_count\": 0\r\n}"
+    }
+  }
+}

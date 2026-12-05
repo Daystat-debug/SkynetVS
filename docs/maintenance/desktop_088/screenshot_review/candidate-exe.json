@@ -1,0 +1,281 @@
+{
+  "exe_sha256": "ec39ef9f3db7b439b27eadd2d8d540a7c5b5b8c88022c20c5be47118a5583cef",
+  "input": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+  "manager_pid": 35100,
+  "commands": [
+    {
+      "command": "привет",
+      "fixture_sha256": null,
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "result": "Команда обработана",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:39:57",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "failed",
+          "elapsed_ms": 3844
+        },
+        {
+          "ts": "2026-12-04T17:39:57",
+          "kind": "speech_provider_failed",
+          "provider": "edge",
+          "cause": "NoAudioReceived"
+        },
+        {
+          "ts": "2026-12-04T17:39:57",
+          "kind": "speech_synthesis_failed",
+          "provider": "edge",
+          "cause": "PhaseFailed"
+        },
+        {
+          "ts": "2026-12-04T17:39:57",
+          "kind": "speech_fallback",
+          "requested": "edge",
+          "actual": "piper"
+        },
+        {
+          "ts": "2026-12-04T17:39:58",
+          "kind": "speech_phase_finished",
+          "phase": "phonemization",
+          "outcome": "completed",
+          "elapsed_ms": 250
+        },
+        {
+          "ts": "2026-12-04T17:39:58",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 297
+        },
+        {
+          "ts": "2026-12-04T17:39:58",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:40:00",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1657
+        },
+        {
+          "ts": "2026-12-04T17:40:00",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "screenshots": 0
+    },
+    {
+      "command": "напомни через двадцать минут проверить озвучку",
+      "fixture_sha256": null,
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "result": "Напоминание создано",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:40:05",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "failed",
+          "elapsed_ms": 3640
+        },
+        {
+          "ts": "2026-12-04T17:40:05",
+          "kind": "speech_provider_failed",
+          "provider": "edge",
+          "cause": "NoAudioReceived"
+        },
+        {
+          "ts": "2026-12-04T17:40:05",
+          "kind": "speech_synthesis_failed",
+          "provider": "edge",
+          "cause": "PhaseFailed"
+        },
+        {
+          "ts": "2026-12-04T17:40:05",
+          "kind": "speech_fallback",
+          "requested": "edge",
+          "actual": "piper"
+        },
+        {
+          "ts": "2026-12-04T17:40:06",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 359
+        },
+        {
+          "ts": "2026-12-04T17:40:06",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:40:09",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 3641
+        },
+        {
+          "ts": "2026-12-04T17:40:09",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "screenshots": 0
+    },
+    {
+      "command": "запусти запись звука",
+      "fixture_sha256": "fc17a133c675128d2557b8b9f285e2348d466e0f94677f66e1b2a2475f92a83a",
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [
+        25084
+      ],
+      "result": "Запись звука началась.",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:40:18",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 1672
+        },
+        {
+          "ts": "2026-12-04T17:40:18",
+          "kind": "edge_voice_rendered",
+          "voice": "ru-RU-SvetlanaNeural",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:40:21",
+          "kind": "speech_phase_finished",
+          "phase": "edge_playback",
+          "outcome": "completed",
+          "elapsed_ms": 3579
+        },
+        {
+          "ts": "2026-12-04T17:40:21",
+          "kind": "speech_playback_completed",
+          "provider": "edge"
+        }
+      ],
+      "screenshots": 0
+    },
+    {
+      "command": "останови запись",
+      "fixture_sha256": "4d3a75d9dd305e6072ed7c74ef810be09502b4a95c92916ee547f50335a1e595",
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "result": "Запись сохранена",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:40:35",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 7875
+        },
+        {
+          "ts": "2026-12-04T17:40:35",
+          "kind": "edge_voice_rendered",
+          "voice": "ru-RU-SvetlanaNeural",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:40:39",
+          "kind": "speech_phase_finished",
+          "phase": "edge_playback",
+          "outcome": "completed",
+          "elapsed_ms": 3313
+        },
+        {
+          "ts": "2026-12-04T17:40:39",
+          "kind": "speech_playback_completed",
+          "provider": "edge"
+        }
+      ],
+      "screenshots": 0
+    },
+    {
+      "command": "пока не делай скриншот экрана",
+      "fixture_sha256": "1a71071926b4cc501ad35fd976f585f1b9d6ae802f2c32bcd0dd6f08e134df17",
+      "selected": {
+        "voice": "ru-RU-SvetlanaNeural",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "result": "Команда не распознана",
+      "timeline": [
+        {
+          "ts": "2026-12-04T17:40:53",
+          "kind": "speech_phase_finished",
+          "phase": "edge_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 4328
+        },
+        {
+          "ts": "2026-12-04T17:40:53",
+          "kind": "edge_voice_rendered",
+          "voice": "ru-RU-SvetlanaNeural",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-04T17:40:57",
+          "kind": "speech_phase_finished",
+          "phase": "edge_playback",
+          "outcome": "completed",
+          "elapsed_ms": 3531
+        },
+        {
+          "ts": "2026-12-04T17:40:57",
+          "kind": "speech_playback_completed",
+          "provider": "edge"
+        }
+      ],
+      "screenshots": 0
+    }
+  ],
+  "worker_pid": 19040,
+  "manager_exit": 0,
+  "harness_note": "Combined run timed out matching the last positive Vosk transcript. The action and PNG are verified independently below.",
+  "m4a_bytes": 200222,
+  "decoded_seconds": 11.648,
+  "positive_control": {
+    "actual": "сделай и скриншот",
+    "files": 1,
+    "png_bytes": 22747,
+    "png_size": [
+      3440,
+      1440
+    ],
+    "center": "#204060"
+  }
+}

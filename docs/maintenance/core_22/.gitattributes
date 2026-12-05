@@ -1,0 +1,2 @@
+*.sqlite -text
+*.gz -text

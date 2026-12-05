@@ -1,0 +1,429 @@
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 33a1337db5bde2f105485d28c1f44e7368ef6def..0391a4845a2b5ce26303008cbbdbc11ba59a6637 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -19,6 +19,8 @@ def run():
+     parser.add_argument("--profile", type=Path)
+     parser.add_argument("--update-lab",action="store_true",help="Тестовый каталог для отдельного профиля")
+     parser.add_argument("--recover-base",action="store_true",help="Восстановить базовую версию с подтверждением")
++    parser.add_argument("--import-vosk", type=Path, help="Установить отдельную проверенную модель Lab")
++    parser.add_argument("--vosk-manifest", type=Path, help="Подписанное описание обновления модели")
+     parser.add_argument("--preflight", action="store_true", help=argparse.SUPPRESS)
+     parser.add_argument("--msi-cleanup", action="store_true", help=argparse.SUPPRESS)
+     parser.add_argument("--desktop-worker", type=Path, help=argparse.SUPPRESS)
+@@ -26,6 +28,13 @@ def run():
+                                             "model", "gui"))
+     args = parser.parse_args()
+     from modules.desktop_release import CHANNEL as channel
++    if args.import_vosk or args.vosk_manifest:
++        if channel != "lab" or not args.import_vosk or any((args.profile, args.update_lab, args.probe,
++                args.preflight, args.msi_cleanup, args.recover_base, args.desktop_worker)):
++            raise ValueError("Недопустимый режим установки модели.")
++        from modules.desktop_vosk_store import install
++        install(args.import_vosk, args.vosk_manifest)
++        return
+     from modules.desktop_installation import installation_in_use, passive_probe, remove_packages
+     if (args.update_lab or args.probe) and channel != "lab":
+         raise ValueError("Этот режим доступен только в сборке Lab.")
+diff --git a/main.py b/main.py
+index 8de8ecea405176d8d4d382b2839c4ed202123561..61df3f93f0370af3b177b5b0d139ce83ee25d76a 100644
+--- a/main.py
++++ b/main.py
+@@ -185,6 +185,9 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+         blocksize = 1024,
+         device = SETTINGS.stt_input_device,
+     )
++    if desktop is not None:
++        from modules.desktop_release import CHANNEL
++        stt.desktop_large_enabled = CHANNEL == "lab"
+     tts = EdgeTTS(
+         voice=SETTINGS.tts_voice,
+         rate=SETTINGS.tts_rate,
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 35384dc0bc0ee7fb67a6e7db48094339fb078291..22d0b4c23f37cb70464aea455d49a2d8d0f30bd5 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.8.3"
++VERSION = "0.8.4"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/desktop_vosk.py b/modules/desktop_vosk.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..82883d9c5a2e992c3266d1447ca7da16075eb4d4
+--- /dev/null
++++ b/modules/desktop_vosk.py
+@@ -0,0 +1,123 @@
++"""One cancellable decoder with no device, command dispatcher or profile access."""
++import json
++import multiprocessing
++import time
++
++from modules.desktop_vosk_store import selected, store
++
++
++def worker(conn, rate):
++    try:
++        from vosk import Model, KaldiRecognizer, SetLogLevel
++        SetLogLevel(-1)
++        path = selected()
++        model = Model(str(path))
++        rec = KaldiRecognizer(model, rate)
++        parts = []
++        conn.send_bytes(b"+" + path.name.encode("ascii"))
++        while True:
++            frame = conn.recv_bytes(65536)
++            flags, pcm = frame[0], frame[1:]
++            if flags & 2:
++                rec.Reset()
++                parts.clear()
++            endpoint = rec.AcceptWaveform(pcm)
++            if endpoint:
++                parts.append(json.loads(rec.Result())["text"])
++            if flags & 1:
++                parts.append(json.loads(rec.FinalResult())["text"])
++                conn.send_bytes(" ".join(filter(None, parts)).encode("utf8"))
++                parts.clear()
++                rec.Reset()
++            else:
++                conn.send_bytes(b"")
++    except (EOFError, BrokenPipeError):
++        pass
++    except Exception as error:
++        try:
++            conn.send_bytes(b"!" + type(error).__name__.encode("ascii"))
++        except OSError:
++            pass
++    finally:
++        conn.close()
++
++
++class LargeDecoder:
++    def __init__(self, closing, rate):
++        self.closing = closing
++        self.proc = None
++        self.conn = None
++        self.state = "absent"
++        self.model_id = None
++        self.using = False
++        self.fresh = True
++        self.deadline = 0
++        try:
++            if not (store() / "active.json").is_file():
++                return
++            import psutil
++            # 8.27 GiB measured peak plus headroom for the running desktop.
++            if psutil.virtual_memory().available < 9.5 * 1024**3:
++                self.state = "small:low_memory"
++                return
++            ctx = multiprocessing.get_context("spawn")
++            self.conn, child = ctx.Pipe()
++            try:
++                self.proc = ctx.Process(target=worker, args=(child, rate), daemon=True)
++                self.proc.start()
++            finally:
++                child.close()
++            self.state = "loading"
++            self.deadline = time.monotonic() + 120
++        except Exception as error:
++            self.fail(type(error).__name__)
++
++    def fail(self, reason):
++        self.state = "failed:" + reason
++        self.close()
++
++    def close(self):
++        if self.proc is not None and self.proc.pid is not None:
++            if self.proc.is_alive():
++                self.proc.terminate()
++            self.proc.join(2)
++        if self.conn is not None:
++            self.conn.close()
++        self.using = False
++
++    def reset_segment(self):
++        self.fresh = True
++
++    def frame(self, pcm, final, small):
++        """One consumer calls this. Small owns boundaries even if the worker dies mid-word."""
++        if self.state.startswith("failed:") or self.state in {"absent", "small:low_memory"}:
++            return small
++        try:
++            if self.state == "loading":
++                if self.conn.poll():
++                    msg = self.conn.recv_bytes(256)
++                    if not msg.startswith(b"+"):
++                        raise ValueError(msg.decode(errors="replace"))
++                    self.model_id = msg[1:].decode("ascii")
++                    self.state = "ready"
++                elif time.monotonic() >= self.deadline:
++                    raise TimeoutError("load")
++            if self.fresh:
++                self.using = self.state == "ready"
++            result = small
++            if self.using and not self.closing.is_set():
++                self.conn.send_bytes(bytes([int(final) | (2 if self.fresh else 0)]) + pcm)
++                end = time.monotonic() + 2.5
++                while not self.conn.poll(.04):
++                    if self.closing.is_set() or time.monotonic() >= end:
++                        raise TimeoutError("decode")
++                reply = self.conn.recv_bytes(16384).decode("utf8")
++                if reply.startswith("!"):
++                    raise ValueError(reply)
++                if final and reply:
++                    result = reply
++            self.fresh = bool(final)
++            return result
++        except (ValueError, OSError, EOFError, TimeoutError) as error:
++            self.fail(str(error)[:80] or type(error).__name__)
++            return small
+diff --git a/modules/desktop_vosk_pins.py b/modules/desktop_vosk_pins.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2c457da66f0bfa6ed19893f55d5bd13369ef77bc
+--- /dev/null
++++ b/modules/desktop_vosk_pins.py
+@@ -0,0 +1,39 @@
++"""Pinned decoder data of the local Russian Vosk 0.42 Lab candidate."""
++FILES = {'am/final.mdl': (118675405, '7453936e3cf00709d5304e994a4bebf02dddbb311abf935ae62f10c946fe15c6'),
++ 'am/frame_subsampling_factor': (1, '4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce'),
++ 'am/tree': (359200, 'c98f7f9411ce81ff31575dbfba65beea43c550485a57c80a2937bb9fbe48abd3'),
++ 'conf/ivector_extractor.conf': (219, '7a2a867d936992b10368fd7e079f5cb0bff4a2beb1b7fdce5b85e0e5e55eb203'),
++ 'conf/mfcc.conf': (128, 'cdb0d516e5b8886092f1d840c628107703a65b571dc3b16b888a9a3978958b96'),
++ 'conf/model.conf': (289, '5be64db91cc7895d29a61dafc88e61d7de9c2ffba9d2f7bffc0f16df02ece6aa'),
++ 'conf/online.conf': (152, '00f841a7097f5b97a85dec922ed0ccb5cf80e56638913f4bbd39be993ca8de9a'),
++ 'graph/HCLG.fst': (847501561, '7f3dbf0adfe8de87044c69deb179dea86da01eea3f988da056b55d91159b2146'),
++ 'graph/disambig_tid.int': (35, '3aa1f7e4bd0c9f38965488654310a8e0c99a1e972abc25736980caff86387c78'),
++ 'graph/num_pdfs': (5, '7323520392ed07482f4a69546eb13a11b8c1e8e8f88d20230981aec95818acfe'),
++ 'graph/phones.txt': (1716, 'ac16734061a9e0ee7ed413d0bee17f2a95cbb40bfe205a4dc23e8e783eab0ff9'),
++ 'graph/phones/align_lexicon.int': (102428000, '615f2e25c8e969c8ac0c0aabc9b07f34092dbb71d438d5b5f84f2e35ac62394e'),
++ 'graph/phones/align_lexicon.txt': (178428428, '6f26e79ef3bab96338f6a61edb6971e95d3e690e328022f5388fb6d7be816a3f'),
++ 'graph/phones/disambig.int': (32, 'd08ff41ca84fe94518d568a335e8eec118bd3e912f1f20096ea1ab710b57c746'),
++ 'graph/phones/disambig.txt': (24, '65e9717d74b5f906d96e56508df0b7810cdf09eb406417bff0d510dd0836e38b'),
++ 'graph/phones/optional_silence.csl': (2, '4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865'),
++ 'graph/phones/optional_silence.int': (2, '4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865'),
++ 'graph/phones/optional_silence.txt': (4, 'ebe5d1c9a1dc955e8b0e9d16062b2d6fede3ba741afdb9a6aec65810009bee11'),
++ 'graph/phones/silence.csl': (21, '8d99bf63ef15987b60950cfd42d9484d3a4b16e679cd355ac98b439bb8f16147'),
++ 'graph/phones/word_boundary.int': (2166, '23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5'),
++ 'graph/phones/word_boundary.txt': (2418, '19694be4c8bd1c6301e377e7b5424e3d1bf60b555a12386c6e4efebab268612f'),
++ 'graph/words.txt': (57267033, '7ae70db4258f026df57fb19b4ba9d77be5a93ff7fc94970922ed5e89f51a99a6'),
++ 'ivector/final.dubm': (168048, '7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8'),
++ 'ivector/final.ie': (9927287, '94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e'),
++ 'ivector/final.mat': (44975, '956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f'),
++ 'ivector/global_cmvn.stats': (1077, 'c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8'),
++ 'ivector/online_cmvn.conf': (0, 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'),
++ 'ivector/splice.conf': (35, '9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756'),
++ 'rescore/G.carpa': (1576629248, '8014a71ba71af04085e06bae5d1db9c1cb8353736e22ccffca4976d4fb961095'),
++ 'rescore/G.fst': (153493714, '33eb66517cc52b260a71585eaece2dada533d9f8bb499fd4f3bd8ece53dc41f2'),
++ 'rnnlm/feat_embedding.final.mat': (13838095, 'bb6860903cece23f1fa8ff50cee4ad415c3fb8671111ce33034641124184546b'),
++ 'rnnlm/features.txt': (249266, '49d52f5c9225baeb3afc68728eb00df6997816d46c473d5c4606acfcdc6ff1a1'),
++ 'rnnlm/final.raw': (83806525, '361b0c7b1a632db99608d2c502217fd06bfb3fbcdf269d246df3c9f3922345d8'),
++ 'rnnlm/oov.txt': (6, 'f577fde80148652a470eb4a0e87c9c2ae907ae3039051017832419ae463bd9be'),
++ 'rnnlm/special_symbol_opts.conf': (64, '429e59a7a2dc13b4931d76f75567a441adff46229b7c06bbdec23ac37ec56808'),
++ 'rnnlm/special_symbol_opts.txt': (64, '34b5b605d765ae619288c934d57611e827f7d42957bd93e7c942666e3fb5a3db'),
++ 'rnnlm/unigram_probs.txt': (59948505, '66587ec79742e6e95d8fdcd6ec1a8dd24fb1adc2405b949846ae0b92a2c882f1'),
++ 'rnnlm/word_feats.txt': (488866585, '67c3e08c49e4fb8f603cff0ad17fbec4d6c4481420395a889ee0406c50f537b4')}
+diff --git a/modules/desktop_vosk_store.py b/modules/desktop_vosk_store.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9698647969affcf15221df642919e36aa13c9b82
+--- /dev/null
++++ b/modules/desktop_vosk_store.py
+@@ -0,0 +1,102 @@
++"""Versioned Lab-only STT data; model updates never enter application slots."""
++import base64
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import shutil
++import tempfile
++
++from nacl.signing import VerifyKey
++
++from modules.desktop_release import CHANNEL, KEYS
++from modules.desktop_slots import bounded, plain, write_json
++from modules.desktop_vosk_pins import FILES
++
++
++def store():
++    if CHANNEL != "lab":
++        raise ValueError("Lab models only")
++    base = plain(Path(os.environ["LOCALAPPDATA"]))
++    return plain(plain(base / "SkynetVS-Models") / "lab")
++
++
++def inventory(record):
++    if record == {"builtin": "ru-0.42"}:
++        return FILES
++    if not isinstance(record, dict) or set(record) != {"payload", "signature"}:
++        raise ValueError("Unknown model descriptor")
++    raw = base64.b64decode(record["payload"], validate=True)
++    VerifyKey(bytes.fromhex(KEYS["lab"])).verify(b"SkynetVS/Lab/Vosk/v1\0" + raw,
++                                               bytes.fromhex(record["signature"]))
++    files = json.loads(raw)
++    if not isinstance(files, dict) or set(files) != set(FILES):
++        raise ValueError("Unsupported model layout")
++    for size, digest in files.values():
++        if type(size) != int or not 0 <= size <= 2**31 or not re.fullmatch("[0-9a-f]{64}", digest):
++            raise ValueError("Invalid model asset")
++    if sum(size for size, _ in files.values()) > 6 * 1024**3:
++        raise ValueError("Model exceeds disk budget")
++    return files
++
++
++def version(files):
++    return hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
++
++
++def verify(folder, files):
++    plain(folder)
++    seen = set()
++    for root, dirs, names in folder.walk(on_error=raise_io):
++        for name in dirs:
++            plain(root / name)
++        for name in names:
++            path = plain(root / name)
++            rel = path.relative_to(folder).as_posix()
++            if rel not in files or path.stat().st_size != files[rel][0]:
++                raise ValueError("Unexpected model data: " + rel)
++            with path.open("rb") as stream:
++                if hashlib.file_digest(stream, "sha256").hexdigest() != files[rel][1]:
++                    raise ValueError("Modified model data: " + rel)
++            seen.add(rel)
++    if seen != set(files):
++        raise ValueError("Incomplete model")
++
++
++def raise_io(error):
++    raise error
++
++
++def selected():
++    root = store()
++    files = inventory(json.loads(bounded(root / "active.json", 32768)))
++    folder = root / version(files)
++    verify(folder, files)
++    return folder
++
++
++def install(source, descriptor=None):
++    files_record = {"builtin": "ru-0.42"} if descriptor is None else json.loads(bounded(descriptor, 32768))
++    files = inventory(files_record)
++    root = store()
++    root.mkdir(exist_ok=True, parents=True)
++    target = plain(root / version(files))
++    if not target.exists():
++        with tempfile.TemporaryDirectory(dir=root) as temp:
++            stage = Path(temp) / "model"
++            for rel, (size, _) in files.items():
++                path = plain(source)
++                for part in Path(rel).parts:
++                    path = plain(path / part)
++                if path.stat().st_size != size:
++                    raise ValueError("Unexpected source size: " + rel)
++                dest = stage / rel
++                dest.parent.mkdir(parents=True, exist_ok=True)
++                shutil.copyfile(path, dest)
++            verify(stage, files)
++            stage.rename(target)
++    else:
++        verify(target, files)
++    write_json(root / "active.json", files_record)
++    return target
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index 8094406b61092c1d1663e81cb4da660380e688df..3ff793041ee364d7852935c5306752b5fc1615a3 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -233,6 +233,9 @@ class Window(QWidget):
+         row = dict(state=state, command=s.command, result=s.result, visible=self.isVisible(),
+                    paused=s.paused, console_attached=bool(ctypes.windll.kernel32.GetConsoleWindow()),
+                    active_input=bool(s.stt and s.stt.get_lifecycle_telemetry().stream_active))
++        decoder = s.stt.desktop_decoder if s.stt else None
++        row["large_stt"] = decoder.state if decoder else "off"
++        row["large_model_id"] = decoder.model_id if decoder else None
+         if row != self.snapshot:
+             with (self.paths.profile/"desktop-qa.jsonl").open("a", encoding="utf8") as f:
+                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
+diff --git a/modules/stt_vosk.py b/modules/stt_vosk.py
+index 34d8f1d2070b37ec1a634e56db69879cb728a56b..fa01b6d8aeac80cf68e491df99f4e4e31f0be5e7 100644
+--- a/modules/stt_vosk.py
++++ b/modules/stt_vosk.py
+@@ -77,6 +77,8 @@ class VoskSTT:
+         self._paused = threading.Event()
+         self._user_paused = threading.Event()
+         self._closing = threading.Event()
++        self.desktop_large_enabled = False
++        self.desktop_decoder = None
+         self._reset_event = threading.Event()
+         self._time_func = time_func
+ 
+@@ -495,6 +497,9 @@ class VoskSTT:
+ 
+         return {
+             "engine": "vosk",
++            "desktop_large_state": self.desktop_decoder.state if self.desktop_decoder else "off",
++            "desktop_large_id": self.desktop_decoder.model_id if self.desktop_decoder else None,
++            "desktop_large_segment": bool(self.desktop_decoder and self.desktop_decoder.using),
+             "active_model_path": active_model_path,
+             "pending_model": pending_model,
+             "pending_model_path": pending_model_path,
+@@ -582,6 +587,9 @@ class VoskSTT:
+                     device=self.device,
+             ):
+                 self._mark_stream_active(generation)
++                if self.desktop_large_enabled:
++                    from modules.desktop_vosk import LargeDecoder
++                    self.desktop_decoder = LargeDecoder(self._closing, self.samplerate)
+ 
+                 while not self._closing.is_set():
+                     if self._paused.is_set() or self._user_paused.is_set():
+@@ -594,6 +602,8 @@ class VoskSTT:
+                         rec.SetWords(False)
+                         self._drain_queue(max_items=200)
+                         self._reset_event.clear()
++                        if self.desktop_decoder:
++                            self.desktop_decoder.reset_segment()
+                         utt_pcm.clear()
+ 
+                     try:
+@@ -601,8 +611,9 @@ class VoskSTT:
+                     except queue.Empty:
+                         continue
+ 
+-                    if data:
+-                        utt_pcm.extend(data)
++                    if not data:
++                        continue
++                    utt_pcm.extend(data)
+ 
+                     if self._swap_event.is_set():
+                         with self._lock:
+@@ -623,6 +634,7 @@ class VoskSTT:
+                     is_final = rec.AcceptWaveform(data)
+                     self._record_processed_audio_block(generation)
+ 
++                    text = ""
+                     if is_final:
+                         try:
+                             res = json.loads(rec.Result())
+@@ -631,6 +643,9 @@ class VoskSTT:
+ 
+                         text = (res.get("text") or "").strip()
+ 
++                    if self.desktop_decoder:
++                        text = self.desktop_decoder.frame(data, is_final, text)
++                    if is_final:
+                         if text:
+                             audio = bytes(utt_pcm)
+                             utt_pcm.clear()
+@@ -644,5 +659,7 @@ class VoskSTT:
+             self._mark_stream_failed(generation, e)
+             raise
+         finally:
++            if self.desktop_decoder:
++                self.desktop_decoder.close()
+             if not failed:
+                 self._mark_stream_stopped(generation)
+\ No newline at end of file

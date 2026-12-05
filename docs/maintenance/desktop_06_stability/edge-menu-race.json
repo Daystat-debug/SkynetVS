@@ -1,0 +1,34 @@
+{
+  "driver": "UIA menu lookup failed before cancellation could be asserted",
+  "phase_events": [
+    {
+      "kind": "speech_phase_started",
+      "phase": "edge_synthesis",
+      "budget_s": 12
+    },
+    {
+      "kind": "speech_phase_finished",
+      "phase": "edge_synthesis",
+      "outcome": "completed",
+      "elapsed_ms": 2219
+    },
+    {
+      "kind": "speech_phase_started",
+      "phase": "edge_playback",
+      "budget_s": 10.68
+    },
+    {
+      "kind": "speech_phase_finished",
+      "phase": "edge_playback",
+      "outcome": "timeout",
+      "elapsed_ms": 10687
+    },
+    {
+      "kind": "command_reply_failed_after_execution",
+      "action_returned": true,
+      "retry_queued": false,
+      "cause": "PhaseFailed"
+    }
+  ],
+  "reminders": 1
+}

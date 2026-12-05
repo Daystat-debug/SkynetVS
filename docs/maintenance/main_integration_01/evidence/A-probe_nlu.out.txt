@@ -1,0 +1,4890 @@
+{
+  "inputs": 130,
+  "model_sha256": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307",
+  "corpus_checkout_sha256": "def7de74b576b92b393fa92516b67a72ac78d3204b3a4c61ff8274b11bf3c2c9",
+  "prediction_sha256": "496085d09d02ba378ef813b961675c492e88de590c043f921c19f65c2e107d26",
+  "predictions": [
+    {
+      "text": "привет",
+      "intent": "GREET",
+      "confidence": 0.6953923749299727,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "GREET",
+          "confidence": 0.6954,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0135,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.0126,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "какая погода",
+      "intent": "WEATHER",
+      "confidence": 0.7164098937529276,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "WEATHER",
+          "confidence": 0.7164,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0126,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.0101,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "какая погода в минске",
+      "intent": "WEATHER",
+      "confidence": 0.706760078080908,
+      "slots": {
+        "city": "Минске"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "WEATHER",
+          "confidence": 0.7068,
+          "source": "model",
+          "slots": {
+            "city": "Минске"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_TIMER",
+          "confidence": 0.0128,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.0117,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сделай скриншот",
+      "intent": "SCREENSHOT",
+      "confidence": 0.704570500093221,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SCREENSHOT",
+          "confidence": 0.7046,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0145,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.011,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сними экран",
+      "intent": "SCREENSHOT",
+      "confidence": 0.6114679482232894,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SCREENSHOT",
+          "confidence": 0.6115,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "LOCK_SCREEN",
+          "confidence": 0.095,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0117,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сделай скрин",
+      "intent": "SCREENSHOT",
+      "confidence": 0.6784103392643107,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SCREENSHOT",
+          "confidence": 0.6784,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.019,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0124,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "стоп",
+      "intent": "STOP_LISTEN",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "STOP_LISTEN",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "STOP_LISTEN",
+          "confidence": 0.3744,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.1558,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0211,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой блокнот",
+      "intent": "OPEN_APP",
+      "confidence": 0.5817651428388678,
+      "slots": {
+        "app": "notepad"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_APP",
+          "confidence": 0.5818,
+          "source": "model",
+          "slots": {
+            "app": "notepad"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.1098,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CLOSE_APP",
+          "confidence": 0.0443,
+          "source": "model",
+          "slots": {
+            "app": "notepad"
+          },
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой хром",
+      "intent": "OPEN_APP",
+      "confidence": 0.5826935403479404,
+      "slots": {
+        "app": "chrome"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_APP",
+          "confidence": 0.5827,
+          "source": "model",
+          "slots": {
+            "app": "chrome"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.1773,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.0215,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой браузер",
+      "intent": "OPEN_APP",
+      "confidence": 0.5109058699371445,
+      "slots": {
+        "app": "chrome"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_APP",
+          "confidence": 0.5109,
+          "source": "model",
+          "slots": {
+            "app": "chrome"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.1679,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.0214,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой проводник",
+      "intent": "OPEN_APP",
+      "confidence": 0.486871443071302,
+      "slots": {
+        "app": "explorer"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_APP",
+          "confidence": 0.4869,
+          "source": "model",
+          "slots": {
+            "app": "explorer"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.1593,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.0219,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой блокнот",
+      "intent": "CLOSE_APP",
+      "confidence": 0.5767837599534711,
+      "slots": {
+        "app": "notepad"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "CLOSE_APP",
+          "confidence": 0.5768,
+          "source": "model",
+          "slots": {
+            "app": "notepad"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.1218,
+          "source": "model",
+          "slots": {
+            "app": "notepad"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.024,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой проводник",
+      "intent": "CLOSE_APP",
+      "confidence": 0.4722390617493449,
+      "slots": {
+        "app": "explorer"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "CLOSE_APP",
+          "confidence": 0.4722,
+          "source": "model",
+          "slots": {
+            "app": "explorer"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.1302,
+          "source": "model",
+          "slots": {
+            "app": "explorer"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.028,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "останови музыку",
+      "intent": "MUSIC_PAUSE",
+      "confidence": 0.6908154168481181,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.6908,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0392,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "STOP_TALKING",
+          "confidence": 0.0223,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "включи музыку",
+      "intent": "MUSIC_PLAY",
+      "confidence": 0.5172680136956538,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.5173,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.1364,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_RESTART",
+          "confidence": 0.0757,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "поставь музыку на паузу",
+      "intent": "MUSIC_PAUSE",
+      "confidence": 0.7173794963535803,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.7174,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.0411,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "SET_VOLUME",
+          "confidence": 0.0256,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "следующий трек",
+      "intent": "MUSIC_NEXT",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "MUSIC_NEXT",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.7215,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_RESTART",
+          "confidence": 0.0143,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.0134,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "предыдущий трек",
+      "intent": "MUSIC_PREV",
+      "confidence": 0.6955967167708917,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "MUSIC_PREV",
+          "confidence": 0.6956,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_RESTART",
+          "confidence": 0.0163,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.0119,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "перезапусти музыку",
+      "intent": "MUSIC_RESTART",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "MUSIC_RESTART",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "MUSIC_RESTART",
+          "confidence": 0.675,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "RESTART_SKYNETVS",
+          "confidence": 0.0562,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.048,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "приостанови музыку",
+      "intent": "MUSIC_PAUSE",
+      "confidence": 0.6919068981662421,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.6919,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.02,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.018,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "включи следующий трек",
+      "intent": "MUSIC_NEXT",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "MUSIC_NEXT",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.7198,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.0163,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.014,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "перезапусти трек",
+      "intent": "MUSIC_RESTART",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "MUSIC_RESTART",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "MUSIC_RESTART",
+          "confidence": 0.6626,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "RESTART_SKYNETVS",
+          "confidence": 0.1381,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0167,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми бэк спайс",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.7158,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0124,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0095,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми бэк спейс",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.7167,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0119,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0095,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми бэкспейс",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.7123,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0121,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0096,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "удали символ",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.7138,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_TIMER",
+          "confidence": 0.0145,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0122,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "режим диктовки",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.5357,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.3004,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0069,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "режим ввода текста",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.399,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.3642,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0215,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "выключи режим диктовки",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.5968,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.1831,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0141,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой режим диктовки",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.5402,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.239,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CLOSE_APP",
+          "confidence": 0.0241,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми enter",
+      "intent": "PRESS_ENTER",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_ENTER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.6966,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0127,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.01,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "новая строка",
+      "intent": "PRESS_ENTER",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_ENTER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.6542,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0131,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0124,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми tab",
+      "intent": "PRESS_TAB",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "PRESS_TAB",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "PRESS_TAB",
+          "confidence": 0.6346,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.0181,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0153,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "отступ",
+      "intent": "PRESS_TAB",
+      "confidence": 0.6974466983231573,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_TAB",
+          "confidence": 0.6974,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0142,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0102,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой режим ввода текста",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.6025,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.1177,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CLOSE_APP",
+          "confidence": 0.0223,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми клавишу enter",
+      "intent": "PRESS_ENTER",
+      "confidence": 0.6785709680288012,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.6786,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_TAB",
+          "confidence": 0.0229,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.0178,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми клавишу tab",
+      "intent": "PRESS_TAB",
+      "confidence": 0.6207227225270184,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_TAB",
+          "confidence": 0.6207,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0376,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.0303,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сделай отступ",
+      "intent": "PRESS_TAB",
+      "confidence": 0.6799179924731348,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_TAB",
+          "confidence": 0.6799,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.0196,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "SCREENSHOT",
+          "confidence": 0.0144,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "включи диктовку",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 0.7215703015842599,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.7216,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0314,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.0154,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "запусти режим диктовки",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 0.620486767371729,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.6205,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.1412,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.035,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "активируй режим диктовки",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 0.6203012527158827,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.6203,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0748,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "ACTIVE_WINDOW_INFO",
+          "confidence": 0.0412,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "включи голосовой ввод",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 0.5997720951304922,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.5998,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.1257,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0167,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "начни ввод текста голосом",
+      "intent": "DICTATION_MODE_ON",
+      "confidence": 0.633039374830148,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.633,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.1307,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0147,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "отключи диктовку",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 0.48542774636012,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.4854,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.228,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.026,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "выключи голосовой ввод",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 0.6913299056696443,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.6913,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.0505,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0169,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "останови голосовой ввод",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 0.6917603457607729,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.6918,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.0307,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.0293,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "заверши ввод текста голосом",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 0.6802332670657026,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.6802,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.046,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.0267,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой ввод текста голосом",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 0.5587238853714304,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.5587,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.1433,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CLOSE_APP",
+          "confidence": 0.0565,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми клавишу backspace",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 0.6676173588433114,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.6676,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0187,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_TAB",
+          "confidence": 0.0166,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми клавишу бэкспейс",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 0.6921267664365193,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.6921,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0167,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_TAB",
+          "confidence": 0.0146,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "нажми клавишу бэк спайс",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 0.6948010803513099,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.6948,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0171,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_TAB",
+          "confidence": 0.0155,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сотри символ",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 0.7169499684249135,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.7169,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0123,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0095,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "удали предыдущий символ",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 0.5925867343308434,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.5926,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PREV",
+          "confidence": 0.1584,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0124,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сотри последний символ",
+      "intent": "PRESS_BACKSPACE",
+      "confidence": 0.7214291558055886,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.7214,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0129,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0094,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "включи звук",
+      "intent": "UNMUTE",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "UNMUTE",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "UNMUTE",
+          "confidence": 0.1989,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.0818,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.0612,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "выключи звук",
+      "intent": "MUTE",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "MUTE",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "MUTE",
+          "confidence": 0.1332,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.1203,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0817,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "переключи звук на наушники",
+      "intent": "AUDIO_OUTPUT_HEADPHONES",
+      "confidence": 0.60473536997046,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "AUDIO_OUTPUT_HEADPHONES",
+          "confidence": 0.6047,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.0936,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.0184,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "переключи звук на колонки",
+      "intent": "AUDIO_OUTPUT_SPEAKERS",
+      "confidence": 0.6013889615334875,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "AUDIO_OUTPUT_SPEAKERS",
+          "confidence": 0.6014,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.1081,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.019,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "переключи устройство вывода звука",
+      "intent": "AUDIO_OUTPUT_TOGGLE",
+      "confidence": 0.742938772308202,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.7429,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.0122,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0121,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сделай громче",
+      "intent": "VOLUME_UP",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "VOLUME_UP",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "VOLUME_UP",
+          "confidence": 0.709,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.0144,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0136,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сделай тише",
+      "intent": "VOLUME_DOWN",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "VOLUME_DOWN",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.7063,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SCREENSHOT",
+          "confidence": 0.0126,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0124,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "прибавь звук",
+      "intent": "VOLUME_UP",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "VOLUME_UP",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "VOLUME_UP",
+          "confidence": 0.6829,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "UNMUTE",
+          "confidence": 0.0217,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.0154,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "убавь звук",
+      "intent": "VOLUME_DOWN",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "VOLUME_DOWN",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.664,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "UNMUTE",
+          "confidence": 0.0525,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "VOLUME_UP",
+          "confidence": 0.0217,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "громкость 50",
+      "intent": "SET_VOLUME",
+      "confidence": 1.0,
+      "slots": {
+        "volume": 50
+      },
+      "alternatives": [
+        {
+          "intent": "SET_VOLUME",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "set_volume_rule",
+          "slots": {
+            "volume": 50
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "SET_VOLUME",
+          "confidence": 0.476,
+          "source": "model",
+          "slots": {
+            "volume": 50
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "VOLUME_UP",
+          "confidence": 0.1279,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.0701,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "поставь звук на 30",
+      "intent": "SET_VOLUME",
+      "confidence": 1.0,
+      "slots": {
+        "volume": 30
+      },
+      "alternatives": [
+        {
+          "intent": "SET_VOLUME",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "set_volume_rule",
+          "slots": {
+            "volume": 30
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "SET_VOLUME",
+          "confidence": 0.4852,
+          "source": "model",
+          "slots": {
+            "volume": 30
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_TIMER",
+          "confidence": 0.0815,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.072,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "прибавь громкость",
+      "intent": "VOLUME_UP",
+      "confidence": 0.6375161113834331,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "VOLUME_UP",
+          "confidence": 0.6375,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_VOLUME",
+          "confidence": 0.059,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.0564,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сделай звук потише",
+      "intent": "VOLUME_DOWN",
+      "confidence": 0.7254647565813194,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.7255,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "VOLUME_UP",
+          "confidence": 0.0121,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0105,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой ютуб",
+      "intent": "OPEN_URL",
+      "confidence": 0.6374753641006133,
+      "slots": {
+        "site": "youtube",
+        "site_title": "ютуб",
+        "url": "https://www.youtube.com"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_URL",
+          "confidence": 0.6375,
+          "source": "model",
+          "slots": {
+            "site": "youtube",
+            "site_title": "ютуб",
+            "url": "https://www.youtube.com"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_YOUTUBE",
+          "confidence": 0.0967,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0348,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой гугл",
+      "intent": "OPEN_URL",
+      "confidence": 0.6770998711563424,
+      "slots": {
+        "site": "google",
+        "site_title": "гугл",
+        "url": "https://www.google.com"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_URL",
+          "confidence": 0.6771,
+          "source": "model",
+          "slots": {
+            "site": "google",
+            "site_title": "гугл",
+            "url": "https://www.google.com"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.037,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.0269,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "найди котиков",
+      "intent": "SEARCH_WEB",
+      "confidence": 0.6603855584737075,
+      "slots": {
+        "query": "котиков"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.6604,
+          "source": "model",
+          "slots": {
+            "query": "котиков"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_YOUTUBE",
+          "confidence": 0.0695,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0114,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "найди на ютубе музыку",
+      "intent": "SEARCH_YOUTUBE",
+      "confidence": 0.5492155442584901,
+      "slots": {
+        "query": "музыку"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SEARCH_YOUTUBE",
+          "confidence": 0.5492,
+          "source": "model",
+          "slots": {
+            "query": "музыку"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.1213,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.1177,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "найди в интернете про python",
+      "intent": "SEARCH_WEB",
+      "confidence": 0.7108949373432623,
+      "slots": {
+        "query": "python"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.7109,
+          "source": "model",
+          "slots": {
+            "query": "python"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_YOUTUBE",
+          "confidence": 0.0185,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0133,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой github точка com",
+      "intent": "OPEN_URL",
+      "confidence": 0.7312628944406865,
+      "slots": {
+        "site": "github",
+        "site_title": "гитхаб",
+        "url": "https://github.com"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_URL",
+          "confidence": 0.7313,
+          "source": "model",
+          "slots": {
+            "site": "github",
+            "site_title": "гитхаб",
+            "url": "https://github.com"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0125,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0099,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой openai точка com",
+      "intent": "OPEN_URL",
+      "confidence": 0.688971609964845,
+      "slots": {
+        "site": "openai",
+        "site_title": "openai",
+        "url": "https://openai.com"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_URL",
+          "confidence": 0.689,
+          "source": "model",
+          "slots": {
+            "site": "openai",
+            "site_title": "openai",
+            "url": "https://openai.com"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0214,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.012,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой почту джимейл",
+      "intent": "OPEN_URL",
+      "confidence": 0.6685390178009439,
+      "slots": {
+        "site": "gmail",
+        "site_title": "gmail",
+        "url": "https://mail.google.com"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_URL",
+          "confidence": 0.6685,
+          "source": "model",
+          "slots": {
+            "site": "gmail",
+            "site_title": "gmail",
+            "url": "https://mail.google.com"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0281,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.0149,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой загрузки",
+      "intent": "OPEN_FOLDER",
+      "confidence": 0.5732423537301458,
+      "slots": {
+        "folder": "downloads",
+        "folder_title": "загрузки"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.5732,
+          "source": "model",
+          "slots": {
+            "folder": "downloads",
+            "folder_title": "загрузки"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.0826,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "RESTART_SKYNETVS",
+          "confidence": 0.0447,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой рабочий стол",
+      "intent": "OPEN_FOLDER",
+      "confidence": 0.49150908630105006,
+      "slots": {
+        "folder": "desktop",
+        "folder_title": "рабочий стол"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.4915,
+          "source": "model",
+          "slots": {
+            "folder": "desktop",
+            "folder_title": "рабочий стол"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.1275,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0348,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой настройки звука",
+      "intent": "OPEN_SETTINGS",
+      "confidence": 0.7264908852478283,
+      "slots": {
+        "section": "sound",
+        "section_title": "настройки звука"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_SETTINGS",
+          "confidence": 0.7265,
+          "source": "model",
+          "slots": {
+            "section": "sound",
+            "section_title": "настройки звука"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUTE",
+          "confidence": 0.0182,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.0155,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой настройки bluetooth",
+      "intent": "OPEN_SETTINGS",
+      "confidence": 0.6827017773472918,
+      "slots": {
+        "section": "bluetooth",
+        "section_title": "настройки bluetooth"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_SETTINGS",
+          "confidence": 0.6827,
+          "source": "model",
+          "slots": {
+            "section": "bluetooth",
+            "section_title": "настройки bluetooth"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0165,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0117,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой папку загрузок",
+      "intent": "OPEN_FOLDER",
+      "confidence": 0.6886034923612391,
+      "slots": {
+        "folder": "downloads",
+        "folder_title": "загрузки"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.6886,
+          "source": "model",
+          "slots": {
+            "folder": "downloads",
+            "folder_title": "загрузки"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.02,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_URL",
+          "confidence": 0.0189,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой папку документы",
+      "intent": "OPEN_FOLDER",
+      "confidence": 0.7375659208736369,
+      "slots": {
+        "folder": "documents",
+        "folder_title": "документы"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.7376,
+          "source": "model",
+          "slots": {
+            "folder": "documents",
+            "folder_title": "документы"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0127,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0105,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой настройки интернета",
+      "intent": "OPEN_SETTINGS",
+      "confidence": 0.69881007879399,
+      "slots": {
+        "section": "network",
+        "section_title": "настройки сети"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_SETTINGS",
+          "confidence": 0.6988,
+          "source": "model",
+          "slots": {
+            "section": "network",
+            "section_title": "настройки сети"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.0288,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0189,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой параметры интернета",
+      "intent": "OPEN_SETTINGS",
+      "confidence": 0.667570711724779,
+      "slots": {
+        "section": "network",
+        "section_title": "настройки сети"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_SETTINGS",
+          "confidence": 0.6676,
+          "source": "model",
+          "slots": {
+            "section": "network",
+            "section_title": "настройки сети"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.0292,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0191,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой диспетчер задач",
+      "intent": "OPEN_TASK_MANAGER",
+      "confidence": 0.6718587871819639,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_TASK_MANAGER",
+          "confidence": 0.6719,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_URL",
+          "confidence": 0.0345,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.0168,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой активное окно",
+      "intent": "CLOSE_ACTIVE_WINDOW",
+      "confidence": 0.5666177851196502,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "CLOSE_ACTIVE_WINDOW",
+          "confidence": 0.5666,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "ACTIVE_WINDOW_INFO",
+          "confidence": 0.1129,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CLOSE_APP",
+          "confidence": 0.0237,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "что за окно открыто",
+      "intent": "ACTIVE_WINDOW_INFO",
+      "confidence": 0.48220104975736716,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "ACTIVE_WINDOW_INFO",
+          "confidence": 0.4822,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CLOSE_ACTIVE_WINDOW",
+          "confidence": 0.196,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0386,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "покажи мой ip",
+      "intent": "SHOW_IP",
+      "confidence": 0.6900618027235579,
+      "slots": {
+        "ip_scope": "local"
+      },
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SHOW_IP",
+          "confidence": 0.6901,
+          "source": "model",
+          "slots": {
+            "ip_scope": "local"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.0431,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.0159,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "очисти корзину",
+      "intent": "EMPTY_RECYCLE_BIN",
+      "confidence": 0.6975341821289431,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "EMPTY_RECYCLE_BIN",
+          "confidence": 0.6975,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0173,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0098,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "заблокируй компьютер",
+      "intent": "LOCK_SCREEN",
+      "confidence": 0.6318093668728179,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "LOCK_SCREEN",
+          "confidence": 0.6318,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0187,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "PRESS_ENTER",
+          "confidence": 0.0135,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "состояние системы",
+      "intent": "SYSTEM_STATUS",
+      "confidence": 0.7349149458943098,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SYSTEM_STATUS",
+          "confidence": 0.7349,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0112,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUTE",
+          "confidence": 0.0096,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "проверь сервисы",
+      "intent": "SYSTEM_STATUS",
+      "confidence": 0.7025266263792141,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SYSTEM_STATUS",
+          "confidence": 0.7025,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.0466,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0173,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "покажи текущий статус системы",
+      "intent": "SYSTEM_STATUS",
+      "confidence": 0.6402086230760534,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SYSTEM_STATUS",
+          "confidence": 0.6402,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CLOSE_ACTIVE_WINDOW",
+          "confidence": 0.0508,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.0481,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "есть ли сейчас проблемы с сервисами",
+      "intent": "SYSTEM_STATUS",
+      "confidence": 0.5627364090806489,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "SYSTEM_STATUS",
+          "confidence": 0.5627,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "ACTIVE_WINDOW_INFO",
+          "confidence": 0.1579,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "WEATHER",
+          "confidence": 0.0121,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "замолчи",
+      "intent": "STOP_TALKING",
+      "confidence": 0.6655228492319752,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "STOP_TALKING",
+          "confidence": 0.6655,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0135,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PLAY",
+          "confidence": 0.0119,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "прекрати говорить",
+      "intent": "STOP_TALKING",
+      "confidence": 0.7118211828918785,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "STOP_TALKING",
+          "confidence": 0.7118,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0172,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0133,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "остановись говорить",
+      "intent": "STOP_TALKING",
+      "confidence": 0.707760118941312,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "STOP_TALKING",
+          "confidence": 0.7078,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.0246,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0244,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "назад",
+      "intent": null,
+      "confidence": 0.059623768047259856,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0596,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_YOUTUBE",
+          "confidence": 0.035,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_TASK_MANAGER",
+          "confidence": 0.0328,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой режим",
+      "intent": null,
+      "confidence": 0.2060962012396769,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "CLOSE_APP",
+          "confidence": 0.2061,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.1686,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "STOP_LISTEN",
+          "confidence": 0.1632,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "открой",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "OPEN_URL",
+          "confidence": 0.546,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.1666,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.1143,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "громкость",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "SET_VOLUME",
+          "confidence": 0.3326,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "VOLUME_UP",
+          "confidence": 0.1905,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "VOLUME_DOWN",
+          "confidence": 0.1802,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "звук",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "SET_VOLUME",
+          "confidence": 0.3146,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "UNMUTE",
+          "confidence": 0.1715,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.103,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "закрой",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "CLOSE_APP",
+          "confidence": 0.5016,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.106,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.0989,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "найди",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "SEARCH_WEB",
+          "confidence": 0.6776,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SEARCH_YOUTUBE",
+          "confidence": 0.0829,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0097,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "переключи",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "AUDIO_OUTPUT_TOGGLE",
+          "confidence": 0.5618,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.1898,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "RESTART_SKYNETVS",
+          "confidence": 0.0108,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "таймер",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_TIMER",
+          "confidence": 0.4151,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.3368,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "SET_TIMER",
+          "confidence": 0.137,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напоминание",
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": null,
+          "confidence": 0.0,
+          "source": "rule",
+          "rule": "incomplete_command_rule",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.5168,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.1953,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.0904,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "поставь таймер на 30 секунд",
+      "intent": "SET_TIMER",
+      "confidence": 1.0,
+      "slots": {
+        "duration_seconds": 30
+      },
+      "alternatives": [
+        {
+          "intent": "SET_TIMER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "set_timer_rule",
+          "slots": {
+            "duration_seconds": 30
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "SET_TIMER",
+          "confidence": 0.6827,
+          "source": "model",
+          "slots": {
+            "duration_seconds": 30
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_VOLUME",
+          "confidence": 0.0435,
+          "source": "model",
+          "slots": {
+            "volume": 30
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.0231,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "таймер на 5 минут",
+      "intent": "SET_TIMER",
+      "confidence": 1.0,
+      "slots": {
+        "duration_seconds": 300
+      },
+      "alternatives": [
+        {
+          "intent": "SET_TIMER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "set_timer_rule",
+          "slots": {
+            "duration_seconds": 300
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "SET_TIMER",
+          "confidence": 0.7042,
+          "source": "model",
+          "slots": {
+            "duration_seconds": 300
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_TIMER",
+          "confidence": 0.0487,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.0385,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "запусти таймер на 1 час 20 минут",
+      "intent": "SET_TIMER",
+      "confidence": 1.0,
+      "slots": {
+        "duration_seconds": 4800
+      },
+      "alternatives": [
+        {
+          "intent": "SET_TIMER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "set_timer_rule",
+          "slots": {
+            "duration_seconds": 4800
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "SET_TIMER",
+          "confidence": 0.727,
+          "source": "model",
+          "slots": {
+            "duration_seconds": 4800
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0348,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.0177,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "поставь таймер",
+      "intent": "SET_TIMER",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "SET_TIMER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "SET_TIMER",
+          "confidence": 0.3004,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_TIMER",
+          "confidence": 0.2222,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.1291,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "сколько осталось на таймере",
+      "intent": "TIMER_STATUS",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "TIMER_STATUS",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.5384,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_TIMER",
+          "confidence": 0.0548,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "SET_TIMER",
+          "confidence": 0.0348,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "отмени таймер",
+      "intent": "CANCEL_TIMER",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "CANCEL_TIMER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "exact_intent_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_TIMER",
+          "confidence": 0.6111,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.1008,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.0406,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напомни через 20 минут проверить духовку",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "due_at_epoch": 1796493203.784396,
+        "reminder_text": "проверить духовку",
+        "reminder_time_kind": "relative",
+        "matched_time_text": "через 20 минут"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "due_at_epoch": 1796493203.784396,
+            "reminder_text": "проверить духовку",
+            "reminder_time_kind": "relative",
+            "matched_time_text": "через 20 минут"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.6722,
+          "source": "model",
+          "slots": {
+            "due_at_epoch": 1796493203.786405,
+            "reminder_text": "проверить духовку",
+            "reminder_time_kind": "relative",
+            "matched_time_text": "через 20 минут"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_TIMER",
+          "confidence": 0.0221,
+          "source": "model",
+          "slots": {
+            "duration_seconds": 1200
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "STOP_TALKING",
+          "confidence": 0.0136,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напомню через двадцать секунд проверить духовку",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "due_at_epoch": 1796492023.786405,
+        "reminder_text": "проверить духовку",
+        "reminder_time_kind": "relative",
+        "matched_time_text": "через двадцать секунд"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "due_at_epoch": 1796492023.786405,
+            "reminder_text": "проверить духовку",
+            "reminder_time_kind": "relative",
+            "matched_time_text": "через двадцать секунд"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.6104,
+          "source": "model",
+          "slots": {
+            "due_at_epoch": 1796492023.788403,
+            "reminder_text": "проверить духовку",
+            "reminder_time_kind": "relative",
+            "matched_time_text": "через двадцать секунд"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_TIMER",
+          "confidence": 0.0191,
+          "source": "model",
+          "slots": {
+            "duration_seconds": 20
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_ON",
+          "confidence": 0.0175,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напомнить через минуту купить хлеб",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "due_at_epoch": 1796492063.788403,
+        "reminder_text": "купить хлеб",
+        "reminder_time_kind": "relative",
+        "matched_time_text": "через минуту"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "due_at_epoch": 1796492063.788403,
+            "reminder_text": "купить хлеб",
+            "reminder_time_kind": "relative",
+            "matched_time_text": "через минуту"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.659,
+          "source": "model",
+          "slots": {
+            "due_at_epoch": 1796492063.790405,
+            "reminder_text": "купить хлеб",
+            "reminder_time_kind": "relative",
+            "matched_time_text": "через минуту"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "SET_TIMER",
+          "confidence": 0.0538,
+          "source": "model",
+          "slots": {
+            "duration_seconds": 60
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "RESTART_SKYNETVS",
+          "confidence": 0.011,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "создай напоминание завтра в 9 купить хлеб",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "due_at_epoch": 1796536800.0,
+        "reminder_text": "купить хлеб",
+        "reminder_time_kind": "tomorrow",
+        "matched_time_text": "завтра в 9"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "due_at_epoch": 1796536800.0,
+            "reminder_text": "купить хлеб",
+            "reminder_time_kind": "tomorrow",
+            "matched_time_text": "завтра в 9"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.4768,
+          "source": "model",
+          "slots": {
+            "due_at_epoch": 1796536800.0,
+            "reminder_text": "купить хлеб",
+            "reminder_time_kind": "tomorrow",
+            "matched_time_text": "завтра в 9"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.1956,
+          "source": "model",
+          "slots": {
+            "due_at_epoch": 1796536800.0,
+            "reminder_text": "купить хлеб",
+            "reminder_time_kind": "tomorrow",
+            "matched_time_text": "завтра в 9"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.0157,
+          "source": "model",
+          "slots": {
+            "due_at_epoch": 1796536800.0,
+            "reminder_text": "купить хлеб",
+            "reminder_time_kind": "tomorrow",
+            "matched_time_text": "завтра в 9"
+          },
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напомни купить хлеб",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "reminder_error": "missing_reminder_time"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "reminder_error": "missing_reminder_time"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.6153,
+          "source": "model",
+          "slots": {
+            "reminder_error": "missing_reminder_time"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.0219,
+          "source": "model",
+          "slots": {
+            "reminder_error": "missing_reminder_time"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0152,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напомни завтра в 9",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "reminder_time_kind": "tomorrow",
+        "matched_time_text": "завтра в 9",
+        "reminder_error": "missing_reminder_text"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "reminder_time_kind": "tomorrow",
+            "matched_time_text": "завтра в 9",
+            "reminder_error": "missing_reminder_text"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.6215,
+          "source": "model",
+          "slots": {
+            "reminder_time_kind": "tomorrow",
+            "matched_time_text": "завтра в 9",
+            "reminder_error": "missing_reminder_text"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "OPEN_APP",
+          "confidence": 0.0138,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "LOCK_SCREEN",
+          "confidence": 0.0135,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "напомни завтра в 25:00 проверить духовку",
+      "intent": "CREATE_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "reminder_error": "invalid_reminder_time"
+      },
+      "alternatives": [
+        {
+          "intent": "CREATE_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_create_rule",
+          "slots": {
+            "reminder_error": "invalid_reminder_time"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.6678,
+          "source": "model",
+          "slots": {
+            "reminder_error": "invalid_reminder_time"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "TIMER_STATUS",
+          "confidence": 0.0193,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "STOP_TALKING",
+          "confidence": 0.0147,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "покажи мои напоминания",
+      "intent": "LIST_REMINDERS",
+      "confidence": 1.0,
+      "slots": {},
+      "alternatives": [
+        {
+          "intent": "LIST_REMINDERS",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_list_rule",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.6387,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.0504,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_FOLDER",
+          "confidence": 0.014,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "отмени последнее напоминание",
+      "intent": "CANCEL_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "cancel_mode": "latest"
+      },
+      "alternatives": [
+        {
+          "intent": "CANCEL_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_cancel_rule",
+          "slots": {
+            "cancel_mode": "latest"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.6938,
+          "source": "model",
+          "slots": {
+            "cancel_mode": "latest"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "PRESS_BACKSPACE",
+          "confidence": 0.0171,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.0141,
+          "source": "model",
+          "slots": {
+            "cancel_mode": "latest"
+          },
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "отмени напоминание про хлеб",
+      "intent": "CANCEL_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "cancel_mode": "query",
+        "reminder_query": "хлеб"
+      },
+      "alternatives": [
+        {
+          "intent": "CANCEL_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_cancel_rule",
+          "slots": {
+            "cancel_mode": "query",
+            "reminder_query": "хлеб"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.6562,
+          "source": "model",
+          "slots": {
+            "cancel_mode": "query",
+            "reminder_query": "хлеб"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.0746,
+          "source": "model",
+          "slots": {
+            "cancel_mode": "query",
+            "reminder_query": "хлеб"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0133,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "отмени напоминание",
+      "intent": "CANCEL_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "reminder_error": "missing_reminder_target"
+      },
+      "alternatives": [
+        {
+          "intent": "CANCEL_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_cancel_rule",
+          "slots": {
+            "reminder_error": "missing_reminder_target"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.6935,
+          "source": "model",
+          "slots": {
+            "reminder_error": "missing_reminder_target"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.031,
+          "source": "model",
+          "slots": {
+            "reminder_error": "missing_reminder_target"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CREATE_REMINDER",
+          "confidence": 0.0282,
+          "source": "model",
+          "slots": {
+            "reminder_error": "missing_reminder_target"
+          },
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "удали все напоминания",
+      "intent": "CANCEL_REMINDER",
+      "confidence": 1.0,
+      "slots": {
+        "reminder_error": "bulk_cancel_not_supported"
+      },
+      "alternatives": [
+        {
+          "intent": "CANCEL_REMINDER",
+          "confidence": 1.0,
+          "source": "rule",
+          "rule": "reminder_cancel_rule",
+          "slots": {
+            "reminder_error": "bulk_cancel_not_supported"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 1,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.5673,
+          "source": "model",
+          "slots": {
+            "reminder_error": "bulk_cancel_not_supported"
+          },
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "LIST_REMINDERS",
+          "confidence": 0.1269,
+          "source": "model",
+          "slots": {
+            "reminder_error": "bulk_cancel_not_supported"
+          },
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_APP",
+          "confidence": 0.0137,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "выйди из режима прослушивания",
+      "intent": "DICTATION_MODE_OFF",
+      "confidence": 0.4127947008580371,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.4128,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.0705,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "OPEN_DEVELOPER_TASK",
+          "confidence": 0.0489,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "заверши прослушивание",
+      "intent": null,
+      "confidence": 0.320849322730908,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.3208,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.3079,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "CANCEL_REMINDER",
+          "confidence": 0.0397,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "можешь перестать слушать",
+      "intent": null,
+      "confidence": 0.14231589458888264,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "RESTART_SKYNETVS",
+          "confidence": 0.1423,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "EXIT_SKYNETVS",
+          "confidence": 0.0673,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "DICTATION_MODE_OFF",
+          "confidence": 0.0369,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "стоп приём команд",
+      "intent": "START_LEARNING",
+      "confidence": 0.39194000431084314,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "START_LEARNING",
+          "confidence": 0.3919,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": true
+        },
+        {
+          "rank": 2,
+          "intent": "STOP_LISTEN",
+          "confidence": 0.1411,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.0638,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "стоп, больше не слушай",
+      "intent": null,
+      "confidence": 0.14728491850777672,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "MUSIC_NEXT",
+          "confidence": 0.1473,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "STOP_LISTEN",
+          "confidence": 0.0829,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "MUSIC_PAUSE",
+          "confidence": 0.0391,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    },
+    {
+      "text": "хватит принимать команды",
+      "intent": null,
+      "confidence": 0.3157613710889348,
+      "slots": {},
+      "alternatives": [
+        {
+          "rank": 1,
+          "intent": "START_LEARNING",
+          "confidence": 0.3158,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 2,
+          "intent": "STOP_LISTEN",
+          "confidence": 0.1494,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        },
+        {
+          "rank": 3,
+          "intent": "STOP_TALKING",
+          "confidence": 0.0527,
+          "source": "model",
+          "slots": {},
+          "accepted_by_threshold": false
+        }
+      ]
+    }
+  ],
+  "synthetic_existing_greet": {
+    "status": "CONFIRMED_CONFLICTS_WITH_TRAINING",
+    "accepted": []
+  }
+}

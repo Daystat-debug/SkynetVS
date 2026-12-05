@@ -1,0 +1,33 @@
+{
+  "lab_exe_sha256": "d19c3f15b9d0eff61c3e55e95461b89347c547c5992c0458d40b42af1e73dfcc",
+  "lab_receipt": {
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "version": "Desktop Preview 0.6.0",
+    "commit": "d9ea81d41c0a3172c58db4d313e12a0f91acd724",
+    "tree": "2d4cc08f45ac7eb63ed7b8cd9dac8c126d49128f"
+  },
+  "lab_msi_sha256": "d0a6120669d14a199ac3bf6ab61c39b43be3eb4edd4c833cf09fb7b2db94cbd9",
+  "preview_exe_sha256": "1a51b215d67a7fefbf5dfb1d8892a999f0838a3e464543cb62569e558e150d9f",
+  "preview_receipt": {
+    "channel": "preview",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "version": "Desktop Preview 0.6.0",
+    "commit": "d56d50ed756f0d7fbb980732ced691a2c1c03426",
+    "tree": "a30b1e322e33eef181ce710cd77205a1fb093c7f"
+  },
+  "preview_msi_sha256": "a863a21ce860152d5dab9300b2c1683d6832678509ffd1fe2bef9d2ad12ea21c",
+  "fixture_exe_sha256": "d8306ab065b1edb78afab7c1b9a7ef0e11d443d3850747ee89c5d96bd00744f3",
+  "fixture_receipt": {
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "version": "Desktop Preview 0.6.1",
+    "commit": "4ecdfc7c1bf9b9cb6d0d952c39729880cbea031f",
+    "tree": "80d186758d3c2de590b028aaaa814d081a012b0f"
+  },
+  "lab_package_sha256": "192771b81d80129133232827b11f9fde12551d03029938eea45fe722294d7c1c",
+  "catalog_exe_sha256": "e6674225be0a3ad0ff6e5107bf990c23ad32169dc4cffad501faf844881061b9"
+}

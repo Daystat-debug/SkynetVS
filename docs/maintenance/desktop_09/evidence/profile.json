@@ -1,0 +1,47 @@
+[
+  {
+    "mode": "inspect",
+    "profile": "second",
+    "exit": 0,
+    "available": 1833156608,
+    "reminders": 0,
+    "recalled": false,
+    "state": "DIRECTORY_MISSING",
+    "queue": null,
+    "sync": "D:\\SkynetVS-Lab\\desktop-09-f0a9c51\\local\\SkynetVS-Profiles\\lab\\second\\sync"
+  },
+  {
+    "mode": "teach",
+    "profile": "qa",
+    "exit": 0,
+    "available": 2163687424
+  },
+  {
+    "mode": "reminder",
+    "profile": "qa",
+    "exit": 0,
+    "available": 2126827520
+  },
+  {
+    "mode": "inspect",
+    "profile": "qa",
+    "exit": 0,
+    "available": 2123644928,
+    "reminders": 1,
+    "recalled": true,
+    "state": "LEGACY",
+    "queue": null,
+    "sync": "D:\\SkynetVS-Lab\\desktop-09-f0a9c51\\local\\SkynetVS-Profiles\\lab\\qa\\sync"
+  },
+  {
+    "mode": "inspect",
+    "profile": "second",
+    "exit": 0,
+    "available": 2166607872,
+    "reminders": 0,
+    "recalled": false,
+    "state": "DIRECTORY_MISSING",
+    "queue": null,
+    "sync": "D:\\SkynetVS-Lab\\desktop-09-f0a9c51\\local\\SkynetVS-Profiles\\lab\\second\\sync"
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "tree": "cb9b2539ebbbfbd6b7895556349a69b319d7901b",
+  "checks": [
+    {
+      "module": "tools.test_desktop_spoken_commands",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_command_runtime",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_command_processor",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_speech_io",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_tts_runtime",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_tts_health_runtime",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_tts_lifecycle",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_runtime_observation_trace",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_stt_lifecycle",
+      "exit_code": 0
+    },
+    {
+      "module": "tools.eval_stt_health_runtime",
+      "exit_code": 0
+    }
+  ]
+}

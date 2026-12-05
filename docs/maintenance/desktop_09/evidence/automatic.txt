@@ -1,0 +1,158 @@
+tools.test_diagnostic_sync
+test_duplicate_keys_and_invalid_values (tools.test_diagnostic_sync.DiagnosticSyncTests.test_duplicate_keys_and_invalid_values) ... ok
+test_local_log_failure_does_not_skip_sync (tools.test_diagnostic_sync.DiagnosticSyncTests.test_local_log_failure_does_not_skip_sync) ... ok
+test_sink_error_preserves_command_return_and_primary_exception (tools.test_diagnostic_sync.DiagnosticSyncTests.test_sink_error_preserves_command_return_and_primary_exception) ... ok
+test_wrong_ack_is_never_confirmation (tools.test_diagnostic_sync.DiagnosticSyncTests.test_wrong_ack_is_never_confirmation) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+SUCCESS True
+tools.test_diagnostic_transactions
+test_ack_update_rolls_back_delete_then_replays_original_batch (tools.test_diagnostic_transactions.DiagnosticTransactionTests.test_ack_update_rolls_back_delete_then_replays_original_batch) ... [sync] shutdown {"active": [], "admitted_memory": 0, "attempted": 0, "durable_session": 0, "last_error": "local_storage", "max_to_commit_ms": 0.0, "mean_to_commit_ms": 0, "peak_volatile": 0, "refused": {}, "rejected_before_commit": 0, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+ok
+test_partial_capacity_commits_first_two_of_five (tools.test_diagnostic_transactions.DiagnosticTransactionTests.test_partial_capacity_commits_first_two_of_five) ... [sync] shutdown {"active": [], "admitted_memory": 5, "attempted": 5, "durable_session": 2, "last_error": "queue_full", "max_to_commit_ms": 7.3154999990947545, "mean_to_commit_ms": 7.305099999939557, "peak_volatile": 5, "refused": {"queue_full": 3}, "rejected_before_commit": 3, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.027s
+
+OK
+SUCCESS True
+tools.test_cs02_lifecycle
+test_continuously_arriving_body_does_not_extend_deadline (tools.test_cs02_lifecycle.LifecycleTests.test_continuously_arriving_body_does_not_extend_deadline) ... ok
+test_writer_keeps_its_connection_until_drain_finishes (tools.test_cs02_lifecycle.LifecycleTests.test_writer_keeps_its_connection_until_drain_finishes) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.571s
+
+OK
+SUCCESS True
+tools.test_desktop_spoken_commands
+test_failed_playback_is_not_replayed (tools.test_desktop_spoken_commands.SpokenCommands.test_failed_playback_is_not_replayed) ... ok
+test_rejected_launch_never_speaks_success (tools.test_desktop_spoken_commands.SpokenCommands.test_rejected_launch_never_speaks_success) ... ok
+test_synthesis_failure_then_local_speech (tools.test_desktop_spoken_commands.SpokenCommands.test_synthesis_failure_then_local_speech) ... ok
+test_two_voice_failures_preserve_action_and_next_command (tools.test_desktop_spoken_commands.SpokenCommands.test_two_voice_failures_preserve_action_and_next_command) ... [SPEECH] Обработчик действия завершился. Голосовой ответ недоступен.
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+SUCCESS True
+eval_command_processor
+=== COMMAND PROCESSOR EVAL REPORT ===
+
+1. open url command
+{"text": "открой ютуб", "expected": {"intent": "OPEN_URL", "reason": "executed", "router_events": ["execute:OPEN_URL"], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": "OPEN_URL", "reason": "executed", "router_events": ["execute:OPEN_URL"], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+2. not accepted command
+{"text": "открой", "expected": {"intent": null, "reason": "not_accepted", "router_events": [], "mode_events": [], "learning_events": ["log_command", "log_nlu_hard_case"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": null, "reason": "not_accepted", "router_events": [], "mode_events": [], "learning_events": ["log_command", "log_nlu_hard_case"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+3. confirmation command
+{"text": "очисти корзину", "expected": {"intent": "EMPTY_RECYCLE_BIN", "reason": "confirmation_required", "router_events": [], "mode_events": ["set_pending_confirmation:EMPTY_RECYCLE_BIN"], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": "EMPTY_RECYCLE_BIN", "reason": "confirmation_required", "router_events": [], "mode_events": ["set_pending_confirmation:EMPTY_RECYCLE_BIN"], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+4. dictation on command
+{"text": "режим диктовки", "expected": {"intent": "DICTATION_MODE_ON", "reason": "dictation_on", "router_events": [], "mode_events": ["enter_dictation_mode", "close_command_window"], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 1, "last_tts_end": 100.0}, "actual": {"intent": "DICTATION_MODE_ON", "reason": "dictation_on", "router_events": [], "mode_events": ["enter_dictation_mode", "close_command_window"], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 1, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+5. weather interruptible command
+{"text": "какая погода", "expected": {"intent": "WEATHER", "reason": "interruptible_reply", "router_events": [], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say_interruptible"], "cancel_calls": 0, "last_tts_end": 200.0}, "actual": {"intent": "WEATHER", "reason": "interruptible_reply", "router_events": [], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say_interruptible"], "cancel_calls": 0, "last_tts_end": 200.0}, "ok": true}
+[OK] command processor case
+
+6. set timer command
+{"text": "поставь таймер на 30 секунд", "expected": {"intent": "SET_TIMER", "reason": "executed", "router_events": ["execute:SET_TIMER"], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": "SET_TIMER", "reason": "executed", "router_events": ["execute:SET_TIMER"], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+7. set timer missing duration
+{"text": "поставь таймер", "expected": {"intent": "SET_TIMER", "reason": "missing_required_slots", "router_events": ["reply:SET_TIMER"], "mode_events": [], "learning_events": ["log_command", "log_resolver_candidate"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": "SET_TIMER", "reason": "missing_required_slots", "router_events": ["reply:SET_TIMER"], "mode_events": [], "learning_events": ["log_command", "log_resolver_candidate"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+8. timer status command
+{"text": "сколько осталось на таймере", "expected": {"intent": "TIMER_STATUS", "reason": "executed", "router_events": ["execute:TIMER_STATUS"], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": "TIMER_STATUS", "reason": "executed", "router_events": ["execute:TIMER_STATUS"], "mode_events": [], "learning_events": ["log_command"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+9. cancel timer action failure
+{"text": "отмени таймер", "expected": {"intent": "CANCEL_TIMER", "reason": "action_failed", "router_events": ["execute:CANCEL_TIMER"], "mode_events": [], "learning_events": ["log_command", "log_action_failure"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "actual": {"intent": "CANCEL_TIMER", "reason": "action_failed", "router_events": ["execute:CANCEL_TIMER"], "mode_events": [], "learning_events": ["log_command", "log_action_failure"], "speech_events": ["say"], "cancel_calls": 0, "last_tts_end": 100.0}, "ok": true}
+[OK] command processor case
+
+=== SUMMARY ===
+{
+  "total_cases": 9,
+  "fail_count": 0
+}
+exit 0
+eval_dictation_runtime
+=== DICTATION RUNTIME EVAL REPORT ===
+
+1. not dictation mode
+{"phrase": "любой текст", "expected": {"handled": false, "reason": "not_dictation_mode", "mode_events": [], "typing_events": [], "logger_events": [], "last_tts_end": null}, "actual": {"handled": false, "reason": "not_dictation_mode", "mode_events": [], "typing_events": [], "logger_events": [], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+2. bare hotword ignored
+{"phrase": "скайнет", "expected": {"handled": true, "reason": "bare_hotword_ignored", "mode_events": [], "typing_events": [], "logger_events": ["dictation_ignore_bare_hotword"], "last_tts_end": null}, "actual": {"handled": true, "reason": "bare_hotword_ignored", "mode_events": [], "typing_events": [], "logger_events": ["dictation_ignore_bare_hotword"], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+3. dictation stop phrase
+{"phrase": "заверши диктовку", "expected": {"handled": true, "reason": "dictation_stop_phrase", "mode_events": ["mode.exit_dictation"], "typing_events": [], "logger_events": ["dictation_mode_off"], "last_tts_end": 123.0}, "actual": {"handled": true, "reason": "dictation_stop_phrase", "mode_events": ["mode.exit_dictation"], "typing_events": [], "logger_events": ["dictation_mode_off"], "last_tts_end": 123.0}, "ok": true}
+[OK] dictation runtime case
+
+4. press enter
+{"phrase": "нажми enter", "expected": {"handled": true, "reason": "press_enter", "mode_events": ["mode.reset_separator"], "typing_events": ["typing.enter"], "logger_events": ["dictation_editor_action"], "last_tts_end": null}, "actual": {"handled": true, "reason": "press_enter", "mode_events": ["mode.reset_separator"], "typing_events": ["typing.enter"], "logger_events": ["dictation_editor_action"], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+5. press backspace
+{"phrase": "нажми бэкспейс", "expected": {"handled": true, "reason": "press_backspace", "mode_events": [], "typing_events": ["typing.backspace"], "logger_events": ["dictation_editor_action"], "last_tts_end": null}, "actual": {"handled": true, "reason": "press_backspace", "mode_events": [], "typing_events": ["typing.backspace"], "logger_events": ["dictation_editor_action"], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+6. press tab
+{"phrase": "нажми tab", "expected": {"handled": true, "reason": "press_tab", "mode_events": ["mode.reset_separator"], "typing_events": ["typing.tab"], "logger_events": ["dictation_editor_action"], "last_tts_end": null}, "actual": {"handled": true, "reason": "press_tab", "mode_events": ["mode.reset_separator"], "typing_events": ["typing.tab"], "logger_events": ["dictation_editor_action"], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+7. type normal text
+{"phrase": "привет мир", "expected": {"handled": true, "reason": "typed_text", "mode_events": ["mode.mark_typed"], "typing_events": ["typing.text:привет мир"], "logger_events": ["dictation_typed"], "last_tts_end": null}, "actual": {"handled": true, "reason": "typed_text", "mode_events": ["mode.mark_typed"], "typing_events": ["typing.text:привет мир"], "logger_events": ["dictation_typed"], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+8. type normal text with hotword prefix
+{"phrase": "скайнет привет мир", "expected": {"handled": true, "reason": "typed_text", "mode_events": ["mode.mark_typed"], "typing_events": ["typing.text:привет мир"], "logger_events": ["dictation_typed"], "last_tts_end": null}, "actual": {"handled": true, "reason": "typed_text", "mode_events": ["mode.mark_typed"], "typing_events": ["typing.text:привет мир"], "logger_events": ["dictation_typed"], "last_tts_end": null}, "ok": true}
+[OK] dictation runtime case
+
+=== SUMMARY ===
+{
+  "total_cases": 8,
+  "fail_count": 0
+}
+exit 0
+eval_hotword_activation_runtime
+=== HOTWORD ACTIVATION RUNTIME EVAL REPORT ===
+
+1. no hotword does nothing
+{"phrase": "открой блокнот", "expected": {"handled": false, "phrase": "открой блокнот", "reason": "no_hotword_activation", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": []}, "actual": {"handled": false, "phrase": "открой блокнот", "reason": "no_hotword_activation", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": []}, "ok": true}
+[OK] hotword activation case
+
+2. hotword with command outside window runs immediately
+{"phrase": "скайнет открой блокнот", "expected": {"handled": true, "phrase": "скайнет открой блокнот", "reason": "immediate_hotword_command", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": [{"command_text": "открой блокнот", "immediate_label": "immediate"}]}, "actual": {"handled": true, "phrase": "скайнет открой блокнот", "reason": "immediate_hotword_command", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": [{"command_text": "открой блокнот", "immediate_label": "immediate"}]}, "ok": true}
+[OK] hotword activation case
+
+3. bare hotword outside window opens command window
+{"phrase": "скайнет", "expected": {"handled": true, "phrase": "скайнет", "reason": "command_window_opened", "last_tts_end": 222.0, "ack_ignore_until": 10.5, "open_calls": 1, "immediate_calls": []}, "actual": {"handled": true, "phrase": "скайнет", "reason": "command_window_opened", "last_tts_end": 222.0, "ack_ignore_until": 10.5, "open_calls": 1, "immediate_calls": []}, "ok": true}
+[OK] hotword activation case
+
+4. hotword with command inside window strips hotword and continues
+{"phrase": "скайнет открой блокнот", "expected": {"handled": false, "phrase": "открой блокнот", "reason": "hotword_stripped_in_command_window", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": []}, "actual": {"handled": false, "phrase": "открой блокнот", "reason": "hotword_stripped_in_command_window", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": []}, "ok": true}
+[OK] hotword activation case
+
+5. bare hotword inside window stays phrase for command-window block
+{"phrase": "скайнет", "expected": {"handled": false, "phrase": "скайнет", "reason": "hotword_stripped_in_command_window", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": []}, "actual": {"handled": false, "phrase": "скайнет", "reason": "hotword_stripped_in_command_window", "last_tts_end": null, "ack_ignore_until": null, "open_calls": 0, "immediate_calls": []}, "ok": true}
+[OK] hotword activation case
+
+=== SUMMARY ===
+{
+  "total_cases": 5,
+  "fail_count": 0
+}
+exit 0

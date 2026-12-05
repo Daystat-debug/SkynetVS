@@ -1,0 +1,106 @@
+{
+  "M": {
+    "off": {
+      "mode": "off",
+      "ready": true,
+      "reminder_count": 1,
+      "reminder_text": "проверить доставку",
+      "reminder_delay_s": 1200.0,
+      "speech_calls": 1,
+      "loop_events": [
+        "SESSION_STARTED",
+        "LOOP_READY",
+        "PHRASE_ENTERED",
+        "COMMAND_ENTERED",
+        "OBSERVATION_ATTEMPTED",
+        "OBSERVATION_APPEND_RETURNED",
+        "COMMAND_RETURNED",
+        "PHRASE_RETURNED",
+        "LOOP_EXITED"
+      ],
+      "forbidden_imports_attempted": [],
+      "queue_exists": false,
+      "loopback_connection_attempts": 0,
+      "durable_before_recovery": 0,
+      "confirmed_after_recovery": 0,
+      "all_ids_and_payloads_equal": true
+    },
+    "offline": {
+      "mode": "offline",
+      "ready": true,
+      "reminder_count": 1,
+      "reminder_text": "проверить доставку",
+      "reminder_delay_s": 1200.0,
+      "speech_calls": 1,
+      "loop_events": [
+        "SESSION_STARTED",
+        "LOOP_READY",
+        "PHRASE_ENTERED",
+        "COMMAND_ENTERED",
+        "OBSERVATION_ATTEMPTED",
+        "OBSERVATION_APPEND_RETURNED",
+        "COMMAND_RETURNED",
+        "PHRASE_RETURNED",
+        "LOOP_EXITED"
+      ],
+      "forbidden_imports_attempted": [],
+      "queue_exists": true,
+      "loopback_connection_attempts": 2,
+      "durable_before_recovery": 9,
+      "confirmed_after_recovery": 9,
+      "all_ids_and_payloads_equal": true
+    }
+  },
+  "F": {
+    "off": {
+      "mode": "off",
+      "ready": true,
+      "reminder_count": 1,
+      "reminder_text": "проверить доставку",
+      "reminder_delay_s": 1200.0,
+      "speech_calls": 1,
+      "loop_events": [
+        "SESSION_STARTED",
+        "LOOP_READY",
+        "PHRASE_ENTERED",
+        "COMMAND_ENTERED",
+        "OBSERVATION_ATTEMPTED",
+        "OBSERVATION_APPEND_RETURNED",
+        "COMMAND_RETURNED",
+        "PHRASE_RETURNED",
+        "LOOP_EXITED"
+      ],
+      "forbidden_imports_attempted": [],
+      "queue_exists": false,
+      "loopback_connection_attempts": 0,
+      "durable_before_recovery": 0,
+      "confirmed_after_recovery": 0,
+      "all_ids_and_payloads_equal": true
+    },
+    "offline": {
+      "mode": "offline",
+      "ready": true,
+      "reminder_count": 1,
+      "reminder_text": "проверить доставку",
+      "reminder_delay_s": 1200.0,
+      "speech_calls": 1,
+      "loop_events": [
+        "SESSION_STARTED",
+        "LOOP_READY",
+        "PHRASE_ENTERED",
+        "COMMAND_ENTERED",
+        "OBSERVATION_ATTEMPTED",
+        "OBSERVATION_APPEND_RETURNED",
+        "COMMAND_RETURNED",
+        "PHRASE_RETURNED",
+        "LOOP_EXITED"
+      ],
+      "forbidden_imports_attempted": [],
+      "queue_exists": true,
+      "loopback_connection_attempts": 2,
+      "durable_before_recovery": 9,
+      "confirmed_after_recovery": 9,
+      "all_ids_and_payloads_equal": true
+    }
+  }
+}

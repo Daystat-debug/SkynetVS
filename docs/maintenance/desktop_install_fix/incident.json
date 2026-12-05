@@ -1,0 +1,27 @@
+{
+  "base": "Desktop Lab 0.6.2",
+  "offered": "0.6.3",
+  "source": "installed manager.jsonl, profile runtime.jsonl, Windows Application events 1000 and 1001, local worker minidump",
+  "date_local": "2026-12-02",
+  "attempts": [
+    {"prepared_install": true, "wer_local_time": "23:19:20", "worker_exit": 3221225477},
+    {"prepared_install": false, "wer_local_time": "23:19:50", "worker_exit": 3221225477},
+    {"prepared_install": true, "wer_local_time": "23:21:14", "worker_exit": 3221225477}
+  ],
+  "runtime_observed": ["LOOP_EXITED", "reminder_service_stopped"],
+  "candidate_slot_staged": true,
+  "candidate_activated_before_repair": false,
+  "active_pointer_before_repair": "absent, defaults to base",
+  "fault": {"module": "qwindows.dll", "version": "6.8.3.0", "exception": "0xc0000005", "offset": "0x3fae"},
+  "representative_exception_stack": [
+    "qwindows.dll + 0x3fae",
+    "Qt6Core!detail::QWinRTFactoryCacheRegistration::clearAllCaches + 0x5a",
+    "qwindows.dll (platform teardown)",
+    "Qt6Gui!QGuiApplicationPrivate::~QGuiApplicationPrivate + 0x226",
+    "Qt6Core!QObject::~QObject + 0x7f7",
+    "pyside6_abi3!PySide::destroyQCoreApplication + 0x79",
+    "pyside6_abi3!PySide::runCleanupFunctions + 0x4c",
+    "python312!Py_FinalizeEx + 0x63"
+  ],
+  "stack_method": "Local DbgEng exception context and stack frames, export symbols only. Selected frames in unwind order. No dump, transcript or profile contents published."
+}

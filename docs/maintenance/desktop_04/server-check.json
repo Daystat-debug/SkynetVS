@@ -1,0 +1,13 @@
+{
+  "preview": {
+    "version": "0.3.0",
+    "zip_sha256": "ad831e772ec300e2f85624b6083053e9f5e63e6b2482d74eb3c1046e098dbd12"
+  },
+  "lab": {
+    "version": "0.4.1",
+    "zip_sha256": "6954c9c2052c000791abf02a2dfcdc04424c370c8a85928e6d0143ef837cc7a3"
+  },
+  "post_status": 501,
+  "unknown_path_status": 404,
+  "script_sha256": "d97d9514576d9e5a546b5bf5358c6ccb9110a00c76bffe697d846b682ccd8c64"
+}

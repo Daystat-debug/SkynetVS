@@ -1,0 +1,876 @@
+diff --git a/data/intents.json b/data/intents.json
+index fb2cb275818f8c00848e693d54ac12850c446a23..e2a2719fd68e2e14d6d559fe897da7b0d8a17985 100644
+--- a/data/intents.json
++++ b/data/intents.json
+@@ -729,6 +729,330 @@
+         "перезапустить скайнет",
+         "переоткрой себя"
+       ]
++    },
++    {
++      "intent": "START_SCREEN_RECORDING",
++      "examples": [
++        "запусти запись экрана",
++        "запусти видеозапись экрана",
++        "запусти запись рабочего стола",
++        "запусти захват экрана",
++        "запусти запись видео с экрана",
++        "запусти видеозахват рабочего стола",
++        "включи запись экрана",
++        "включи видеозапись экрана",
++        "включи запись рабочего стола",
++        "включи захват экрана",
++        "включи запись видео с экрана",
++        "включи видеозахват рабочего стола",
++        "начни запись экрана",
++        "начни видеозапись экрана",
++        "начни запись рабочего стола",
++        "начни захват экрана",
++        "начни запись видео с экрана",
++        "начни видеозахват рабочего стола",
++        "начинай запись экрана",
++        "начинай видеозапись экрана",
++        "начинай запись рабочего стола",
++        "начинай захват экрана",
++        "начинай запись видео с экрана",
++        "начинай видеозахват рабочего стола",
++        "запиши рабочий стол",
++        "запиши экран",
++        "запиши происходящее на экране",
++        "запиши видео с экрана",
++        "запиши мою работу на экране",
++        "начни записывать рабочий стол",
++        "начни записывать экран",
++        "начни записывать происходящее на экране",
++        "начни записывать видео с экрана",
++        "начни записывать мою работу на экране",
++        "записывай рабочий стол",
++        "записывай экран",
++        "записывай происходящее на экране",
++        "записывай видео с экрана",
++        "записывай мою работу на экране",
++        "сними на видео рабочий стол",
++        "сними на видео экран",
++        "сними на видео происходящее на экране",
++        "сними на видео мою работу на экране",
++        "начни пожалуйста видеозапись рабочего стола",
++        "начни пожалуйста запись экрана компьютера",
++        "начни пожалуйста запись видео с рабочего стола",
++        "запусти пожалуйста видеозапись рабочего стола",
++        "запусти пожалуйста запись экрана компьютера",
++        "запусти пожалуйста запись видео с рабочего стола",
++        "включай видеозапись рабочего стола",
++        "включай запись экрана компьютера",
++        "включай запись видео с рабочего стола",
++        "можешь включить видеозапись рабочего стола",
++        "можешь включить запись экрана компьютера",
++        "можешь включить запись видео с рабочего стола",
++        "пора начать видеозапись рабочего стола",
++        "пора начать запись экрана компьютера",
++        "пора начать запись видео с рабочего стола",
++        "сейчас запусти запись экрана компьютера",
++        "сейчас запусти видеозахват экрана сейчас",
++        "сейчас запусти запись в экрана",
++        "сейчас запусти записей экрана",
++        "запусти запись экрана компьютера",
++        "запусти видеозахват экрана сейчас",
++        "запусти запись в экрана",
++        "запусти записей экрана"
++      ]
++    },
++    {
++      "intent": "START_AUDIO_RECORDING",
++      "examples": [
++        "запусти запись звука",
++        "запусти аудиозапись",
++        "запусти запись разговора",
++        "запусти запись голоса",
++        "запусти аудиозапись беседы",
++        "запусти запись системного звука",
++        "включи запись звука",
++        "включи аудиозапись",
++        "включи запись разговора",
++        "включи запись голоса",
++        "включи аудиозапись беседы",
++        "включи запись системного звука",
++        "начни запись звука",
++        "начни аудиозапись",
++        "начни запись разговора",
++        "начни запись голоса",
++        "начни аудиозапись беседы",
++        "начни запись системного звука",
++        "начинай запись звука",
++        "начинай аудиозапись",
++        "начинай запись разговора",
++        "начинай запись голоса",
++        "начинай аудиозапись беседы",
++        "начинай запись системного звука",
++        "запиши звук",
++        "запиши голос",
++        "запиши наш разговор",
++        "запиши только аудио",
++        "запиши звук с микрофона",
++        "запиши нашу беседу",
++        "начни записывать звук",
++        "начни записывать голос",
++        "начни записывать наш разговор",
++        "начни записывать только аудио",
++        "начни записывать звук с микрофона",
++        "начни записывать нашу беседу",
++        "записывай звук",
++        "записывай голос",
++        "записывай наш разговор",
++        "записывай только аудио",
++        "записывай звук с микрофона",
++        "записывай нашу беседу",
++        "начни пожалуйста запись с микрофона",
++        "начни пожалуйста запись с аудиовыхода",
++        "начни пожалуйста аудиозапись звука",
++        "начни пожалуйста аудиозапись нашей беседы",
++        "начни пожалуйста запись звукового выхода",
++        "включай запись с микрофона",
++        "включай запись с аудиовыхода",
++        "включай аудиозапись звука",
++        "включай аудиозапись нашей беседы",
++        "включай запись звукового выхода",
++        "можешь включить запись с микрофона",
++        "можешь включить запись с аудиовыхода",
++        "можешь включить аудиозапись звука",
++        "можешь включить аудиозапись нашей беседы",
++        "можешь включить запись звукового выхода",
++        "можешь начать запись с микрофона",
++        "можешь начать запись с аудиовыхода",
++        "можешь начать аудиозапись звука",
++        "можешь начать аудиозапись нашей беседы",
++        "можешь начать запись звукового выхода",
++        "включи пожалуйста запись с микрофона",
++        "включи пожалуйста запись с аудиовыхода",
++        "включи пожалуйста аудиозапись звука",
++        "включи пожалуйста аудиозапись нашей беседы",
++        "включи пожалуйста запись звукового выхода"
++      ]
++    },
++    {
++      "intent": "STOP_RECORDING",
++      "examples": [
++        "останови запись",
++        "останови запись экрана",
++        "останови аудиозапись",
++        "останови запись звука",
++        "останови видеозапись",
++        "останови запись разговора",
++        "останови захват экрана",
++        "закончи запись",
++        "закончи запись экрана",
++        "закончи аудиозапись",
++        "закончи запись звука",
++        "закончи видеозапись",
++        "закончи запись разговора",
++        "закончи захват экрана",
++        "прекрати запись",
++        "прекрати запись экрана",
++        "прекрати аудиозапись",
++        "прекрати запись звука",
++        "прекрати видеозапись",
++        "прекрати запись разговора",
++        "прекрати захват экрана",
++        "заверши запись",
++        "заверши запись экрана",
++        "заверши аудиозапись",
++        "заверши запись звука",
++        "заверши видеозапись",
++        "заверши запись разговора",
++        "заверши захват экрана",
++        "выключи запись",
++        "выключи запись экрана",
++        "выключи аудиозапись",
++        "выключи запись звука",
++        "выключи видеозапись",
++        "выключи запись разговора",
++        "выключи захват экрана",
++        "останови текущую запись",
++        "останови текущую запись экрана",
++        "останови текущую аудиозапись",
++        "останови текущую запись звука",
++        "останови текущую видеозапись",
++        "останови текущую запись разговора",
++        "останови текущую захват экрана",
++        "перестань записывать экран",
++        "перестань записывать звук",
++        "перестань записывать разговор",
++        "перестань снимать рабочий стол",
++        "прекрати записывать экран",
++        "прекрати записывать звук",
++        "прекрати записывать разговор",
++        "прекрати снимать рабочий стол",
++        "выключай запись экрана",
++        "выключай захват рабочего стола",
++        "выключай запись звука",
++        "выключай аудиозапись разговора",
++        "заканчивай запись экрана",
++        "заканчивай захват рабочего стола",
++        "заканчивай запись звука",
++        "заканчивай аудиозапись разговора",
++        "останавливай запись экрана",
++        "останавливай захват рабочего стола",
++        "останавливай запись звука",
++        "останавливай аудиозапись разговора",
++        "завершай запись экрана",
++        "завершай захват рабочего стола",
++        "завершай запись звука",
++        "завершай аудиозапись разговора"
++      ]
++    },
++    {
++      "intent": "RECORDING_MENTION",
++      "examples": [
++        "найди запись экрана",
++        "найди аудиозапись",
++        "найди запись звука",
++        "найди видеозапись рабочего стола",
++        "открой сохранённую запись экрана",
++        "открой сохранённую аудиозапись",
++        "открой сохранённую запись звука",
++        "открой сохранённую видеозапись рабочего стола",
++        "удали старую запись экрана",
++        "удали старую аудиозапись",
++        "удали старую запись звука",
++        "удали старую видеозапись рабочего стола",
++        "посмотри запись экрана",
++        "посмотри аудиозапись",
++        "посмотри запись звука",
++        "посмотри видеозапись рабочего стола",
++        "воспроизведи запись экрана",
++        "воспроизведи аудиозапись",
++        "воспроизведи запись звука",
++        "воспроизведи видеозапись рабочего стола",
++        "переименуй запись экрана",
++        "переименуй аудиозапись",
++        "переименуй запись звука",
++        "переименуй видеозапись рабочего стола",
++        "где лежит запись экрана",
++        "где лежит аудиозапись",
++        "где лежит запись звука",
++        "где лежит видеозапись рабочего стола",
++        "как запустить запись экрана",
++        "как запустить аудиозапись",
++        "как запустить запись разговора",
++        "как запустить запись рабочего стола",
++        "кто включил запись экрана",
++        "кто включил аудиозапись",
++        "кто включил запись разговора",
++        "кто включил запись рабочего стола",
++        "вчера включал запись экрана",
++        "вчера включал аудиозапись",
++        "вчера включал запись разговора",
++        "вчера включал запись рабочего стола",
++        "зачем запускать запись экрана",
++        "зачем запускать аудиозапись",
++        "зачем запускать запись разговора",
++        "зачем запускать запись рабочего стола",
++        "забыл включить запись экрана",
++        "забыл включить аудиозапись",
++        "забыл включить запись разговора",
++        "забыл включить запись рабочего стола",
++        "не включай запись экрана",
++        "не включай аудиозапись",
++        "не включай запись разговора",
++        "не включай запись рабочего стола",
++        "не запускай запись экрана",
++        "не запускай аудиозапись",
++        "не запускай запись разговора",
++        "не запускай запись рабочего стола",
++        "запись экрана",
++        "запись звука",
++        "запись",
++        "аудиозапись",
++        "запись экрана закончена",
++        "сегодня записывал звук",
++        "файл записи экрана",
++        "история записи",
++        "есть запись разговора",
++        "запись в журнале",
++        "готовая запись на диске",
++        "записка о встрече",
++        "сохрани мой телефон",
++        "сохрани номер в блокнот",
++        "сохрани адрес",
++        "сохрани последнюю запись на диске",
++        "найди мой телефон",
++        "найди номер в блокнот",
++        "найди адрес",
++        "найди последнюю запись на диске",
++        "запиши номер телефона",
++        "запиши текст в блокнот",
++        "запиши адрес доставки",
++        "запиши мои заметки",
++        "запиши напоминание в календарь",
++        "запиши пароль в блокноте",
++        "запиши имя контакта",
++        "записывай номер телефона",
++        "записывай текст в блокнот",
++        "записывай адрес доставки",
++        "записывай мои заметки",
++        "записывай напоминание в календарь",
++        "записывай пароль в блокноте",
++        "записывай имя контакта",
++        "сохрани номер телефона",
++        "сохрани текст в блокнот",
++        "сохрани адрес доставки",
++        "сохрани мои заметки",
++        "сохрани напоминание в календарь",
++        "сохрани пароль в блокноте",
++        "сохрани имя контакта",
++        "включи микрофон",
++        "выключи микрофон",
++        "проверь мой микрофон",
++        "покажи рабочий стол",
++        "погас экран",
++        "переключи монитор",
++        "звук на выходе",
++        "выбери звуковой выход"
++      ]
+     }
+   ]
+ }
+diff --git a/data/nlu_training_recipe.json b/data/nlu_training_recipe.json
+index 9d651c968e4fbba8a8aedf92a7ee2493b64e0ea7..f4e20b304716359502da20d859e4d8dcd3624c68 100644
+--- a/data/nlu_training_recipe.json
++++ b/data/nlu_training_recipe.json
+@@ -20,6 +20,46 @@
+       "intent": "MUSIC_RESTART",
+       "normalized_text_sha256": "6f37a032e393f4375acab8b9d05489dc2cd5cbaf50cef437d9b082118204e1b2",
+       "fit_repeats": 4
++    },
++    {
++      "intent": "OPEN_FOLDER",
++      "normalized_text_sha256": "a7b155bbe72a6c26f20035843a0a0fc9a1952250fe8daaa1e0a4693c8155b5b3",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "MUTE",
++      "normalized_text_sha256": "98819064483d173d13fade31c7153c654e7c66e8b684d5a11815c8b7d072fe56",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "MUTE",
++      "normalized_text_sha256": "bf40d94ad976fc8916bf8ce71a1cb2df5bf24f7f91c8b7788a4b7bc25496f1af",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "MUTE",
++      "normalized_text_sha256": "aeb38a9d5bb661fd9b7ab210d87a5951462c587cc0dae555bf40e42d24aad1c7",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "UNMUTE",
++      "normalized_text_sha256": "07874f0e701d55ed196ee0bf5f2d8235538bb3bd743bce84c533190a24d202ae",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "LOCK_SCREEN",
++      "normalized_text_sha256": "d8f6857ccb8690b04b93716e0f730c9019571d47717ddec2a8be934d61214911",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "STOP_TALKING",
++      "normalized_text_sha256": "8998ae6000d1c3798b092c0b409b52facc8bb069db40f849dd2436022ca4933e",
++      "fit_repeats": 5
++    },
++    {
++      "intent": "MUSIC_PLAY",
++      "normalized_text_sha256": "f3ac9bfa752ffe18a3a250e019457862396db25f4bec35d1001b9b680bbfc09d",
++      "fit_repeats": 3
+     }
+   ]
+ }
+diff --git a/main.py b/main.py
+index 29565dd3cbabf03210d69acf46d9d2277dba6996..5a5969d127ad509070fd87bfbf9b9318c8591bbd 100644
+--- a/main.py
++++ b/main.py
+@@ -371,6 +371,7 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+         volume_step=SETTINGS.volume_step,
+         audio_output=audio_output,
+         screenshot_service=screenshot_service,
++        recording_action=desktop.record_command if desktop is not None else None,
+         weather_service=weather_service,
+         typing_service=typing_service,
+         window_context_service=window_context_service,
+@@ -538,8 +539,6 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+ 
+         if desktop is not None:
+             desktop.begin(command_text)
+-            if desktop.request_recording(command_text):
+-                return {"intent": "DESKTOP_RECORDING"}
+         with observation_trace.command():
+             result = command_processor.process(
+                 command_text,
+diff --git a/modules/actions.py b/modules/actions.py
+index be5c1ff94081c7551a368a27c4927133418c5540..f5c9bfeaf5a595f7b3e5a873fe3bc986946ba3ac 100644
+--- a/modules/actions.py
++++ b/modules/actions.py
+@@ -11,6 +11,7 @@ import socket
+ import urllib.request
+ 
+ from typing import Optional, Dict, Any, Callable
++from modules.recording_intents import RECORDING_MODES, RECORDING_REPLIES
+ from modules.action_error import ActionExecutionError
+ from modules.audio_control import (
+     AudioControl,
+@@ -73,6 +74,7 @@ class Actions:
+         audio: Optional[AudioControl],
+         volume_step: int = 10,
+         audio_output: Optional[AudioOutputControl] = None,
++        recording_action: Optional[Callable[[str], None]] = None,
+         screenshot_service: Optional[ScreenshotService] = None,
+         weather_service: Optional[WeatherService] = None,
+         typing_service: Optional[TypingService] = None,
+@@ -90,6 +92,7 @@ class Actions:
+         self._runtime_health_provider = runtime_health_provider
+         self._developer_task_ui_launch = developer_task_ui_launch
+         self._lifecycle_request = lifecycle_request
++        self._recording_action = recording_action
+         self._screenshot_service = screenshot_service
+         self._weather_service = weather_service
+         self._volume_step = int(volume_step)
+@@ -578,6 +581,9 @@ class Actions:
+         intent = (meta.get("intent") or "").upper()
+         slots = meta.get("slots") or {}
+ 
++        if intent in RECORDING_REPLIES:
++            return RECORDING_REPLIES[intent]
++
+         handler: Optional[Callable[[Dict[str, Any], Dict[str, Any]], str]] = self._reply_handlers.get(intent)
+         if handler:
+             return handler(meta, slots)
+@@ -1507,6 +1513,13 @@ class Actions:
+         intent = (meta.get("intent") or "").upper()
+         slots = meta.get("slots") or {}
+ 
++        if intent in RECORDING_MODES:
++            if meta.get("_recording_model") is not True or self._recording_action is None:
++                raise ActionExecutionError(intent=intent, operation="recording", detail="unavailable",
++                                           user_message="Управление записью недоступно.")
++            self._recording_action(intent)
++            return
++
+         if intent in {"EXIT_SKYNETVS", "RESTART_SKYNETVS"}:
+             if meta.get("_voice_lifecycle_confirmed") is not True:
+                 raise RuntimeError("LIFECYCLE_CONFIRMATION_REQUIRED")
+diff --git a/modules/command_runtime.py b/modules/command_runtime.py
+index e70c51c13ec4e0d1a957f96e429b8ceff04784e6..58486616315076e672a644e7183557b97998ef36 100644
+--- a/modules/command_runtime.py
++++ b/modules/command_runtime.py
+@@ -4,6 +4,7 @@ from dataclasses import dataclass
+ from typing import Any, Callable, Mapping, Protocol
+ 
+ from modules.action_error import ActionExecutionError, DEFAULT_ACTION_FAILURE_MESSAGE
++from modules.recording_intents import RECORDING_MODES
+ from modules.command_decision import CommandDecision
+ from modules.command_learning import (
+     log_command_action_failure,
+@@ -30,6 +31,7 @@ CancelTimerFunc = Callable[[], None]
+ 
+ 
+ PRE_SPEECH_EXECUTE_INTENTS = {
++    *RECORDING_MODES,
+     "OPEN_APP",
+     "OPEN_DEVELOPER_TASK",
+     "SET_TIMER",
+@@ -366,7 +368,7 @@ def handle_command_runtime(
+                 success_reply_spoken=False,
+             )
+ 
+-    text_out = reply_text_func(meta_dict)
++    text_out = None if intent in RECORDING_MODES else reply_text_func(meta_dict)
+ 
+     if outcome.kind == OUTCOME_INTERRUPTIBLE_REPLY:
+         last_tts_end = say_interruptible_func(tts, text_out)
+@@ -400,6 +402,8 @@ def handle_command_runtime(
+                 success_reply_spoken=False,
+             )
+ 
++        if intent in RECORDING_MODES:
++            text_out = reply_text_func(meta_dict)
+         try:
+             last_tts_end = say_func(stt, tts, text_out)
+         except SpeechOutputError as error:
+diff --git a/modules/command_understanding.py b/modules/command_understanding.py
+index fefe09f0a03c8f9e9951a4de8a80217ff84d5938..7d9e15bebf1ba94f9235585661844bb0030a4e61 100644
+--- a/modules/command_understanding.py
++++ b/modules/command_understanding.py
+@@ -16,6 +16,7 @@ from modules.hotword_utils import (
+     norm_text,
+     split_hotword_prefix,
+ )
++from modules.recording_intents import RECORDING_MODES, permits_capture
+ from modules.nlu import predict
+ from modules.stt_refinement import maybe_refine_with_whisper
+ from modules.text_normalizer import normalize_command_text
+@@ -683,6 +684,11 @@ def understand_command_text(
+             },
+         )
+ 
++    if meta.get("intent") in RECORDING_MODES and (
++        meta.get("_from_history") or not meta.get("_recording_model") or not permits_capture(raw_text_in)
++    ):
++        meta = {**meta, "intent": None, "confidence": 0.0, "_recording_model": False}
++
+     decision = build_command_decision(
+         meta,
+         accept_conf=accept_conf,
+diff --git a/modules/desktop_assets.py b/modules/desktop_assets.py
+index 163ba2f6b363422c7a0597201c87d154a92d176f..d49ff151b23494ce3842517fea111d6471d2315b 100644
+--- a/modules/desktop_assets.py
++++ b/modules/desktop_assets.py
+@@ -1,6 +1,6 @@
+ """SHA-256 of the required Desktop Preview resources."""
+ ASSETS = {
+-    "data/intents.json": "d4df5b830ce705746f11b6b8617a83b4fc88a7659c3fd401cbe1cd39e76964d3",
++    "data/intents.json": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+     "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
+     "models/model_small/README": "b662517cacda14945e159538d6dd8faff23bd706e024c4fb338b6013c9939b9e",
+     "models/model_small/am/final.mdl": "36d67b53dc90d96ea48097f9e17e7c5937689ad76cb8bed25091317bbaf25919",
+@@ -16,5 +16,5 @@ ASSETS = {
+     "models/model_small/ivector/global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
+     "models/model_small/ivector/online_cmvn.conf": "a2f3571754b64297cb7efb2e7ca3df61995c5a45fcbb97188f90613552bb2dfe",
+     "models/model_small/ivector/splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
+-    "models/nlu_intent.joblib": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307"
++    "models/nlu_intent.joblib": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+ }
+diff --git a/modules/desktop_recording.py b/modules/desktop_recording.py
+index b09fa704caa523116f7d314150b9107d48f79345..ff8ad9d0ca6477d3a1131ab5abdfeff1f2f080c0 100644
+--- a/modules/desktop_recording.py
++++ b/modules/desktop_recording.py
+@@ -6,6 +6,9 @@ import shutil
+ import sys
+ import tempfile
+ import time
++from concurrent.futures import Future
++from modules.action_error import ActionExecutionError
++from modules.recording_intents import RECORDING_MODES
+ from dataclasses import asdict, dataclass
+ from datetime import datetime
+ from pathlib import Path
+@@ -100,7 +103,7 @@ class RecordingTab(QWidget):
+ 
+ 
+ class Recorder(QWidget):
+-    requested = Signal(str)
++    requested = Signal(str, object)
+     START_TIMEOUT_MS = 10000
+     STOP_TIMEOUT_MS = 5000
+ 
+@@ -110,6 +113,7 @@ class Recorder(QWidget):
+         self.window = window
+         self.drafts = window.paths.profile/"Записи"
+         self.proc = None
++        self.voice_result = None
+         icon = QPixmap(32, 32)
+         icon.fill(Qt.transparent)
+         painter = QPainter(icon)
+@@ -150,15 +154,50 @@ class Recorder(QWidget):
+         if not self.window.isVisible():
+             self.window.tray.showMessage("Запись SkynetVS", text)
+ 
+-    def command(self, mode):
++    def execute_voice(self, intent):
++        # Called on the command thread. Qt owns all recorder and widget state.
++        result = Future()
++        self.requested.emit(RECORDING_MODES[intent], result)
++        try:
++            error = result.result(timeout=(self.START_TIMEOUT_MS + self.STOP_TIMEOUT_MS)/1000 + 2)
++        except TimeoutError:
++            result.cancel()
++            error = "Не удалось подтвердить состояние записи."
++        if error:
++            raise ActionExecutionError(intent=intent, operation="recording", detail="not_confirmed",
++                                       user_message=error)
++
++    def complete_voice(self, error=None):
++        result, self.voice_result = self.voice_result, None
++        if result is not None:
++            result.set_result(error)
++
++    def command(self, mode, result=None):
++        if result is not None and not result.set_running_or_notify_cancel():
++            return
++        if self.window.session.stopping.is_set() or self.saving:
++            if result is not None:
++                self.report("Управление записью сейчас недоступно.")
++                result.set_result("Управление записью сейчас недоступно.")
++            return
+         if mode == "stop":
++            if result is not None:
++                if not self.proc or self.finishing:
++                    message = "Запись уже завершается." if self.proc else "Активной записи нет."
++                    self.report(message)
++                    result.set_result(message)
++                    return
++                self.complete_voice("Запуск записи прерван.")
++                self.voice_result = result
+             self.stop()
+             return
+         if self.proc:
+-            self.report("Уже идёт запись" if self.started else "Запись готовится или завершается")
+-            return
+-        if self.window.session.stopping.is_set() or self.saving:
++            message = "Уже идёт запись" if self.started and not self.finishing else "Запись готовится или завершается"
++            if result is not None:
++                result.set_result(message)
++            self.report(message)
+             return
++        self.voice_result = result
+         try:
+             options = read(self.window.paths.profile)
+             if mode == "audio" and not (options.microphone or options.system):
+@@ -193,6 +232,7 @@ class Recorder(QWidget):
+             self.deadline.start(self.START_TIMEOUT_MS)
+             self.proc.start()
+         except (OSError, ValueError, TypeError) as exc:
++            self.complete_voice(str(exc) if isinstance(exc, ValueError) else "Не удалось начать запись.")
+             self.report(str(exc))
+ 
+     def ready(self):
+@@ -203,6 +243,7 @@ class Recorder(QWidget):
+             self.window.tray.setIcon(self.record_icon)
+             self.tick()
+             self.clock.start()
++            self.complete_voice()
+ 
+     def tick(self):
+         if self.started is None or self.finishing:
+@@ -257,10 +298,13 @@ class Recorder(QWidget):
+         self.window.stop_record.setEnabled(False)
+         self.window.tray.setIcon(self.window.windowIcon())
+         self.window.tray.setToolTip("SkynetVS Desktop")
+-        if self.timeout_error or code or not self.path.is_file():
++        if self.timeout_error or code or not self.path.is_file() or not self.path.stat().st_size:
+             retained = f" · Материал: {self.path}" if self.path.is_file() and self.path.stat().st_size else ""
++            self.complete_voice(self.timeout_error or "Ошибка модуля записи.")
+             self.report("Ошибка записи: "+(detail or "модуль захвата недоступен")+retained)
+             return
++        # Finalization is confirmed and the local file already exists, even if Save As is canceled.
++        self.complete_voice(None if self.started is not None else "Запуск записи прерван.")
+         if self.ask and not self.window.session.stopping.is_set():
+             self.saving = True
+             try:
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index b2b00bfaa9baa53e2ba24d899e4214f5f500d18e..af694c382555f41e0e571124fa9539f14ba32be9 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.8.7"
++VERSION = "0.8.8"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/desktop_session.py b/modules/desktop_session.py
+index c07fb501fc61959afb4e5b94125d507ba200c8a1..81eea10854661dfd724ac05562121271aced58a6 100644
+--- a/modules/desktop_session.py
++++ b/modules/desktop_session.py
+@@ -8,6 +8,8 @@ import os
+ import threading
+ from datetime import datetime
+ 
++from modules.recording_intents import RECORDING_MODES
++
+ 
+ class ProfileInstance:
+     """An auto-reset Windows event elects the owner and queues a reveal during startup."""
+@@ -89,19 +91,6 @@ class Session:
+         self.command, self.reply, self.result = command, "", "Выполняется…"
+         self.busy = True
+ 
+-    def request_recording(self, text):
+-        # Exact alternatives observed with the pinned small Vosk model.
+-        modes = {"запусти запись экрана": "screen", "запусти записей экрана": "screen",
+-                 "запусти запись в экрана": "screen", "запусти запись звука": "audio",
+-                 "останови запись": "stop"}
+-        mode = modes.get(text.strip().casefold())
+-        if not mode or not self.record_command:
+-            return False
+-        self.busy = False
+-        self.result = "Команда записи передана"
+-        self.record_command(mode)
+-        return True
+-
+     def finish(self, result):
+         messages = {
+             "action_failed": "Действие завершилось ошибкой. Подробности в журнале.",
+@@ -113,6 +102,13 @@ class Session:
+             "dictation_off": "Диктовка выключена",
+             "interruptible_reply": "Озвучивание начато",
+         }
++        if result.meta.get("intent") in RECORDING_MODES and result.reason in {
++            "executed", "action_failed", "executed_reply_failed"
++        }:
++            if self.result == "Выполняется…":
++                self.result = self.reply or messages.get(result.reason, "Команда обработана")
++            self.busy = False
++            return
+         if result.reason == "executed":
+             intent = result.meta.get("intent")
+             self.result = {"OPEN_APP": "Запрос запуска передан Windows",
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index 18aefd2f69dbb3772acaa5deed57753a25a264af..00b0612947fb2c2d97eafc37926e1dfe18d75de1 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -40,7 +40,7 @@ class Window(QWidget):
+         from modules.desktop_voice_dialog import VoiceDialog
+         from modules.desktop_recording import Recorder
+         self.recorder = Recorder(self)
+-        self.session.record_command = self.recorder.requested.emit
++        self.session.record_command = self.recorder.execute_voice
+         self.voice_dialog = VoiceDialog(self)
+ 
+         self.tray = QSystemTrayIcon(self.windowIcon(), self)
+diff --git a/modules/nlu.py b/modules/nlu.py
+index 6f8563c64ff44a325e5fe463e85a4d1e29834601..f6ecda95e3789e5ab7bc961e79a50e5dbf6bf1b5 100644
+--- a/modules/nlu.py
++++ b/modules/nlu.py
+@@ -22,6 +22,8 @@ from modules.duration_parser import (
+     parse_duration_seconds,
+ )
+ 
++from modules.recording_intents import RECORDING_MODES, permits_capture
++
+ import joblib
+ 
+ from modules.learning.voice_learning_phrase_lookup import match_approved_voice_phrase
+@@ -856,7 +858,7 @@ def predict(text: str) -> Dict[str, Any]:
+     # M088: recall a user-approved phrase from the EXISTING label inbox.
+     # Built-in rules, reminders, and numeric commands take precedence.
+     learned_intent = match_approved_voice_phrase(t)
+-    if learned_intent:
++    if learned_intent and learned_intent not in RECORDING_MODES:
+         slots = _extract_slots_for_intent(learned_intent, t)
+         return {
+             "intent": learned_intent,
+@@ -889,6 +891,13 @@ def predict(text: str) -> Dict[str, Any]:
+         intent = None
+         conf = 0.0
+ 
++    if intent == "RECORDING_MENTION" or (
++        intent in RECORDING_MODES and (
++            not permits_capture(t) or (intent != "STOP_RECORDING" and conf < 0.45)
++        )
++    ):
++        intent = None
++
+     # ---- Порог уверенности ----
+     if (intent is None) or (conf < _nlu_min_conf()):
+         slots: Dict[str, Any] = {}
+@@ -902,5 +911,8 @@ def predict(text: str) -> Dict[str, Any]:
+ 
+     say = _pick_response(intent, slots)
+ 
+-    return {"intent": intent, "confidence": conf, "slots": slots, "say": say}
++    result = {"intent": intent, "confidence": conf, "slots": slots, "say": say}
++    if intent in RECORDING_MODES:
++        result["_recording_model"] = True
++    return result
+ 
+diff --git a/modules/recording_intents.py b/modules/recording_intents.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..e665598e2a693cc3892cdd55ddd05179249cd278
+--- /dev/null
++++ b/modules/recording_intents.py
+@@ -0,0 +1,33 @@
++"""Desktop capture actions exposed to the command processor."""
++import re
++
++RECORDING_MODES = {
++    "START_SCREEN_RECORDING": "screen",
++    "START_AUDIO_RECORDING": "audio",
++    "STOP_RECORDING": "stop",
++}
++RECORDING_REPLIES = {
++    "START_SCREEN_RECORDING": "Запись экрана началась.",
++    "START_AUDIO_RECORDING": "Запись звука началась.",
++    "STOP_RECORDING": "Запись завершена.",
++}
++
++# An additional precision guard can only refuse a model prediction. It never
++# selects a mode. Merely mentioning a device is not consent to capture it.
++_CAPTURE = re.compile(r"\b(?:аудиозапис|видеозапис|запис|запиш|видеозахват|захват|снимать\b|сним\w* на видео)")
++# Reject indirect speech before considering a capture. This tests the form of
++# a direct request, independently of the action or its object.
++_DIRECT_REQUEST = re.compile(
++    r"^(?:(?:ну|пожалуйста|давай|сейчас|теперь|ты)\s+)*"
++    r"(?:можешь|можете|пора|прошу|\w+(?:и|й|нь|ите|йте|ьте))\b"
++)
++_NON_COMMAND = re.compile(
++    r"\b(?:не|нет|без|нельзя|никогда|если|когда|как|зачем|кто|где|почему|вчера|"
++    r"завтра|потом|напомни|пример|фраз\w*|команд[ауые]|цитат\w*|слова|"
++    r"он[аи]?|они|ли|сказал\w*|говорил\w*|забыл\w*|попросил\w*|"
++    r"\w+(?:ает|ают|яет|яют|или|ила)|с\s+(?:видео|аудио)?записью)\b"
++)
++
++
++def permits_capture(text):
++    return bool(_DIRECT_REQUEST.match(text) and _CAPTURE.search(text) and not _NON_COMMAND.search(text))
+diff --git a/modules/reply_builder.py b/modules/reply_builder.py
+index b7a0948bcfd6df4aab3123b7e08fa678edf2cdfd..f4ad60faa1dc996c28c427e7ac8c610bc28a8fe9 100644
+--- a/modules/reply_builder.py
++++ b/modules/reply_builder.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ from typing import Any, Iterable, Mapping, Protocol
+ 
++from modules.recording_intents import RECORDING_MODES
+ from modules.command_decision import build_command_decision
+ from modules.nlu import (
+     pick_generic_uncertain_response,
+@@ -15,6 +16,7 @@ class ReplyRouter(Protocol):
+ 
+ 
+ DEFAULT_FORCE_BASE_REPLY_INTENTS = {
++    *RECORDING_MODES,
+     "SHOW_IP",
+     "WEATHER",
+     "SET_TIMER",
+diff --git a/tools/eval_nlu.py b/tools/eval_nlu.py
+index 8e68dee84f1f9547776944b09b3a6b8c80c5bdb6..075dad9889a2b9de43fa3da97380f322da66ec9c 100644
+--- a/tools/eval_nlu.py
++++ b/tools/eval_nlu.py
+@@ -805,6 +805,16 @@ CASE_GROUPS: List[tuple[str, List[Case]]] = [
+     ("open_search", OPEN_SEARCH_CASES),
+     ("folder_settings", FOLDER_SETTINGS_CASES),
+     ("window_system", WINDOW_SYSTEM_CASES),
++    ("desktop", [
++        {"text": "пожалуйста включи видеозапись рабочего стола", "intent": "START_SCREEN_RECORDING"},
++        {"text": "запиши только звук нашей беседы", "intent": "START_AUDIO_RECORDING"},
++        {"text": "пожалуйста закончи текущую запись", "intent": "STOP_RECORDING"},
++        {"text": "файл записи экрана", "model_class": "RECORDING_MENTION", "intent": None},
++        {"text": "открой режим разработки", "intent": "OPEN_DEVELOPER_TASK"},
++        {"text": "начни обучение", "intent": "START_LEARNING"},
++        {"text": "заверши свою работу", "intent": "EXIT_SKYNETVS"},
++        {"text": "перезапусти себя", "intent": "RESTART_SKYNETVS"},
++    ]),
+     ("tts", TTS_CASES),
+     ("negative", NEGATIVE_CASES),
+     ("timer", TIMER_CASES),
+@@ -896,9 +906,8 @@ def build_intent_coverage() -> Dict[str, Any]:
+     project_intents = load_project_intents()
+ 
+     covered_intents = {
+-        str(case.get("intent") or "").upper()
++        str(case.get("model_class") or case.get("intent") or "").upper()
+         for case in TEST_CASES
+-        if case.get("intent") is not None
+     }
+     covered_intents = {intent for intent in covered_intents if intent}
+ 
+@@ -943,6 +952,10 @@ def check_case(case: Dict[str, Any]) -> Dict[str, Any]:
+     hard_fail_reasons: List[str] = []
+     warnings: List[str] = []
+ 
++    if case.get("model_class"):
++        model_rows = [c for c in top_candidates if c.get("source") == "model"]
++        if not model_rows or model_rows[0]["intent"] != case["model_class"]:
++            hard_fail_reasons.append("wrong model class before rejection")
+     if has_expected_intent:
+         if expected_intent is None:
+             if actual_intent:

@@ -1,0 +1,182 @@
+
+import hashlib
+import importlib.abc
+from contextlib import closing
+from dataclasses import replace
+from http.server import ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import queue
+import shutil
+import socket
+import sqlite3
+import sys
+import threading
+import time
+from types import SimpleNamespace
+from unittest.mock import patch
+
+source=Path.cwd().resolve()
+stand=Path(sys.argv[1]).resolve()
+mode=sys.argv[2]
+assert mode in ("off","offline")
+stand.mkdir()
+profile=stand/"profile"
+profile.mkdir()
+data=stand/"data"
+data.mkdir()
+for name in ("intents.json","say_templates.json"):
+    shutil.copyfile(source/"data"/name,data/name)
+os.chdir(stand)
+os.environ.update(LOCALAPPDATA=str(profile),APPDATA=str(profile),USERPROFILE=str(profile),
+                  LOG_ENABLE="1",LOG_PATH=str(stand/"runtime.jsonl"),INBOX_PATH=str(stand/"inbox.jsonl"),
+                  ERROR_LOG_PATH=str(stand/"errors.jsonl"), HOTWORDS="скайнет",STT_MODEL_LARGE="",
+                  WHISPER_ENABLE="0",PYTHON_DOTENV_DISABLED="1")
+if mode=="off":
+    os.environ.pop("SKYNETVS_DIAGNOSTIC_SYNC",None)
+else:
+    os.environ["SKYNETVS_DIAGNOSTIC_SYNC"]="1"
+sys.path.insert(0,str(source))
+
+class DenyResearch(importlib.abc.MetaPathFinder):
+    def find_spec(self,fullname,path=None,target=None):
+        if fullname=="tools" or fullname.startswith(("tools.","modules.developer_task_ui.app")):
+            forbidden_imports.append(fullname)
+            raise ModuleNotFoundError(fullname)
+        return None
+
+forbidden_imports=[]
+connections=[]
+port=None
+sys.meta_path.insert(0,DenyResearch())
+def watch(event,args):
+    if event=="socket.connect":
+        target=args[1]
+        if target != ("127.0.0.1",port):
+            raise AssertionError("Unexpected network destination")
+        connections.append(target[0])
+    elif event=="subprocess.Popen":
+        raise AssertionError("Unexpected child process")
+sys.addaudithook(watch)
+
+import main
+import modules.nlu as nlu
+from modules.runtime_observation_trace import EVENT_KIND
+main.__file__=str(stand/"main.py")
+nlu._MODEL_PATH=source/"models/nlu_intent.joblib"
+main.SETTINGS=replace(main.SETTINGS,runtime_health_monitor_enable=False)
+ready=threading.Event()
+spoken=[]
+phrase="скайнет напомни через 20 минут проверить доставку"
+
+class STT:
+    def __init__(self,**_): pass
+    def pause(self): pass
+    def resume(self): pass
+    def listen_phrases(self):
+        assert ready.wait(8)
+        yield phrase
+
+class TTS:
+    def __init__(self,**_): pass
+    def is_speaking(self): return False
+    def speak_blocking(self,text): spoken.append(text)
+    def speak_interruptible(self,text): spoken.append(text)
+    def stop(self): return True
+
+class InputQueue(queue.Queue):
+    delivered=False
+    def get(self,*args,**kwargs):
+        if self.delivered:
+            raise KeyboardInterrupt
+        item=super().get(timeout=8)
+        assert item["type"]=="phrase",item
+        self.delivered=True
+        return item
+
+def disabled(*_,**__):
+    raise OSError("fixture: Windows audio disabled")
+
+original_ready=main.RuntimeObservationTrace.loop_ready
+def mark_ready(self):
+    original_ready(self)
+    ready.set()
+
+main.VoskSTT=STT
+main.EdgeTTS=TTS
+main.AudioControl=disabled
+main.AudioOutputControl=disabled
+main.queue=SimpleNamespace(Queue=InputQueue,Empty=queue.Empty)
+
+class NoExperimentLauncher(main.DeveloperTaskUiLauncher):
+    def open(self):
+        raise AssertionError("Unexpected Developer Tasks launch")
+main.DeveloperTaskUiLauncher=NoExperimentLauncher
+
+holder=socket.socket()
+holder.bind(("127.0.0.1",0))
+port=holder.getsockname()[1]
+sync_dir=profile/"SkynetVS/Preview/sync"
+if mode=="off":
+    with patch.object(main.RuntimeObservationTrace,"loop_ready",mark_ready):
+        main.main()
+    assert not connections and not sync_dir.exists()
+    assert "modules.diagnostic_sync.client" not in sys.modules
+    holder.close()
+    delivered=[]
+    durable=[]
+else:
+    from modules.diagnostic_sync import client,schema
+    from server.diagnostic_sync import receiver
+    original_sender=client.Sender
+    def test_sender(directory):
+        assert directory==sync_dir
+        return original_sender(directory,port=port)
+    with patch.object(client,"Sender",test_sender), patch.object(main.RuntimeObservationTrace,"loop_ready",mark_ready):
+        main.main()
+    outbox=client.Outbox(sync_dir)
+    with closing(sqlite3.connect(outbox.path)) as db:
+        durable=db.execute("select id,body from pending order by rowid").fetchall()
+    assert durable
+    assert outbox.status()["confirmed"]==0
+    holder.close()
+    receiver.DATABASE=stand/"receiver.sqlite"
+    receiver.initialize()
+    with ThreadingHTTPServer(("127.0.0.1",port),receiver.Receiver) as server:
+        thread=threading.Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        replay=original_sender(sync_dir,port=port)
+        try:
+            until=time.monotonic()+10
+            while time.monotonic()<until and outbox.status()["pending"]:
+                time.sleep(.025)
+            assert outbox.status()["pending"]==0
+            assert outbox.status()["confirmed"]==len(durable)
+        finally:
+            replay.stop()
+            server.shutdown()
+            thread.join(3)
+    with closing(sqlite3.connect(receiver.DATABASE)) as db:
+        delivered=db.execute("select id,body from events order by rowid").fetchall()
+    assert durable==delivered
+assert not forbidden_imports
+reminders=json.loads((data/"reminders.json").read_bytes())["reminders"]
+assert len(reminders)==1 and reminders[0]["text"]=="проверить доставку"
+delay=reminders[0]["due_at_epoch"]-reminders[0]["created_at_epoch"]
+assert abs(delay-1200)<10
+assert spoken
+phases=[]
+for line in (stand/"runtime.jsonl").read_bytes().splitlines():
+    obj=json.loads(line)
+    if obj["kind"]==EVENT_KIND:
+        phases.append(obj["event"])
+assert {"LOOP_READY","COMMAND_RETURNED","LOOP_EXITED"}.issubset(phases)
+payloads=[{"id":key,"body":json.loads(raw),"sha256":hashlib.sha256(raw).hexdigest()} for key,raw in delivered]
+print("=== REHEARSAL RESULT ===")
+print(json.dumps({"mode":mode,"ready":True,"reminder_count":len(reminders),"reminder_text":reminders[0]["text"],
+  "reminder_delay_s":round(delay,2),"speech_calls":len(spoken),"loop_events":phases,"forbidden_imports_attempted":forbidden_imports,
+  "queue_exists":sync_dir.exists(),"loopback_connection_attempts":len(connections),
+  "durable_before_recovery":len(durable),"confirmed_after_recovery":len(delivered),
+  "all_ids_and_payloads_equal":True,"recovered_events":payloads},ensure_ascii=False,indent=2))
+

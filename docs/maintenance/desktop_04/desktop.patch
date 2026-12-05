@@ -1,0 +1,592 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index 0a498c6e3c4ca8600a64cd23326b9538df298738..05fe6b6850709f096e6bd96efd3eceeeb217eaa6 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -11,6 +11,7 @@ import sys
+ ROOT = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(ROOT))
+ from modules.desktop_assets import ASSETS
++from modules.desktop_release import VERSION
+
+
+ def git(*args):
+@@ -42,7 +43,7 @@ def main():
+             dest.write_bytes(git("show", "HEAD:" + name))
+         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
+             raise ValueError(f"Wrong asset: {name}")
+-    receipt = dict(version="Desktop Preview 0.3", commit=git("rev-parse","HEAD").decode().strip(),
++    receipt = dict(version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
+                    tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+     subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
+diff --git a/desktop/requirements.lock b/desktop/requirements.lock
+index 1aefba7d9490d1410fe2153c195dbdb62453413f..7814b31a147c76baa150d4e1b66a3240095d63b1 100644
+--- a/desktop/requirements.lock
++++ b/desktop/requirements.lock
+@@ -42,3 +42,4 @@ websockets==16.0
+ yarl==1.22.0
+ PySide6-Essentials==6.8.3
+ shiboken6==6.8.3
++PyNaCl==1.6.2
+diff --git a/desktop_preview.py b/desktop_preview.py
+index bfd6ed69f09b917e295bac92a1bc3d75ad150d9c..6687754c8624a89c630ec798f94e95ff1640c951 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -13,6 +13,7 @@ import traceback
+ def run():
+     parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
+     parser.add_argument("--profile", type=Path)
++    parser.add_argument("--update-lab",action="store_true",help="Тестовый каталог для отдельного профиля")
+     parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync", "spoken-sequence",
+                                             "model", "gui"))
+     args = parser.parse_args()
+@@ -21,6 +22,9 @@ def run():
+     if args.probe and args.profile is None:
+         parser.error("Для проверки укажите явный --profile")
+     from modules.core.config import PATHS
++    if args.update_lab and (args.profile is None or PATHS.profile.resolve() ==
++                            (Path(os.environ["LOCALAPPDATA"])/"SkynetVS/DesktopPreview").resolve()):
++        parser.error("Тестовому каналу нужен отдельный явный профиль")
+     from modules.desktop_assets import ASSETS
+     from modules.desktop_session import ProfileInstance
+     if PATHS.profile is None:
+@@ -52,7 +56,7 @@ def run():
+             if args.probe:
+                 os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
+             from modules.desktop_window import run as run_window
+-            run_window(PATHS, instance, validate, args.probe == "gui")
++            run_window(PATHS, instance, validate, args.probe == "gui", args.update_lab)
+     finally:
+         instance.close()
+
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ead9dd3ef62f2b53b05c8bd4571e216ae625806
+--- /dev/null
++++ b/modules/desktop_release.py
+@@ -0,0 +1,7 @@
++"""Build-time identity and pinned update authorities. No key is supplied by the feed."""
++VERSION = "0.4.0"
++PORT = 38742
++KEYS = {
++    "preview": "8cf719e7ca1d7acdc82cda359a6ec9741482b45b62b80855ba35c946599282d6",
++    "lab": "dd2f7bc63b328f58a766b19529d5b386bedbf602c5b9f3a8c9041e57b2fb9a97",
++}
+diff --git a/modules/desktop_update_panel.py b/modules/desktop_update_panel.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b19618a99cfed16c9225c75d3432eba3cf36cbcd
+--- /dev/null
++++ b/modules/desktop_update_panel.py
+@@ -0,0 +1,76 @@
++"""On-demand update controls. All network and archive I/O stays off the Qt thread."""
++from pathlib import Path
++import sys
++import threading
++from PySide6.QtCore import Qt, Signal
++from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel
++
++from modules.desktop_release import VERSION
++from modules.desktop_updates import Client, Refused, numeric_version
++
++
++class UpdatePanel(QWidget):
++    completed = Signal(object, str)
++
++    def __init__(self, paths, lab):
++        super().__init__()
++        self.client = Client("lab" if lab else "preview", paths.profile, Path(sys.executable).parent)
++        self.worker = None
++        self.offered = None
++        layout = QVBoxLayout(self)
++        layout.setContentsMargins(0,0,0,0)
++        buttons = QHBoxLayout()
++        self.check_button = QPushButton("Проверить обновления")
++        self.download_button = QPushButton("Скачать пакет")
++        buttons.addWidget(self.check_button)
++        buttons.addWidget(self.download_button)
++        buttons.addStretch()
++        layout.addLayout(buttons)
++        self.message = QLabel("Тестовый канал обновлений" if lab else "")
++        self.message.setWordWrap(True)
++        self.message.setTextFormat(Qt.PlainText)
++        self.message.setTextInteractionFlags(Qt.TextSelectableByMouse)
++        layout.addWidget(self.message)
++        self.download_button.hide()
++        self.check_button.clicked.connect(lambda: self.start(False))
++        self.download_button.clicked.connect(lambda: self.start(True))
++        self.completed.connect(self.finish, Qt.QueuedConnection)
++
++    def start(self, download):
++        if self.client.stopped.is_set() or (self.worker and self.worker.is_alive()):
++            return
++        offered = self.offered
++        self.offered = None
++        self.download_button.hide()
++        self.check_button.setEnabled(False)
++        self.message.setText("Загрузка и проверка пакета…" if download else "Проверка локального каталога…")
++
++        def run():
++            result = None
++            try:
++                if download:
++                    path = self.client.download(offered)
++                    text = f"Пакет {offered.version} проверен и сохранён:\n{path}"
++                else:
++                    release = self.client.check()
++                    if numeric_version(release.version) > numeric_version(VERSION):
++                        result = release
++                        text = f"Доступна версия {release.version} · Windows x64 · {release.size/1048576:.1f} МиБ"
++                    else:
++                        text = f"Более новой версии нет. Установлена {VERSION}."
++            except Refused as error:
++                text = str(error)
++            except OSError:
++                text = "Не удалось сохранить пакет. Проверьте место на диске и права записи."
++            except Exception:
++                text = "Проверка обновления не завершена."
++            self.completed.emit(result,text)
++
++        self.worker = threading.Thread(target=run,name="SkynetVS-updates")
++        self.worker.start()
++
++    def finish(self, release, message):
++        self.offered = release
++        self.message.setText(message)
++        self.download_button.setVisible(release is not None)
++        self.check_button.setEnabled(not self.client.stopped.is_set())
+diff --git a/modules/desktop_updates.py b/modules/desktop_updates.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3c22039620fd63c04b46fc64b2401d0df6bf7d80
+--- /dev/null
++++ b/modules/desktop_updates.py
+@@ -0,0 +1,186 @@
++"""On-demand loopback retrieval. Only verified, unopened ZIP files leave staging."""
++import base64
++from contextlib import contextmanager
++from dataclasses import dataclass
++import hashlib
++from http.client import HTTPConnection, HTTPException
++import json
++import os
++from pathlib import Path
++import re
++import socket
++import tempfile
++import threading
++import time
++
++from nacl.exceptions import BadSignatureError
++from nacl.signing import VerifyKey
++
++from modules.desktop_release import VERSION, KEYS, PORT
++
++LIMIT = 256 * 1024 * 1024
++META_LIMIT = 8192
++FIELDS = set("schema product channel status platform format version tree size sha256 issued expires".split())
++
++
++class Refused(ValueError):
++    pass
++
++
++def strict_object(pairs):
++    result = dict(pairs)
++    if len(result) != len(pairs):
++        raise Refused("В описании повторяются поля.")
++    return result
++
++
++def numeric_version(value):
++    if type(value) is not str or not re.fullmatch(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}", value):
++        raise Refused("Некорректная версия выпуска.")
++    return tuple(map(int, value.split(".")))
++
++
++@dataclass(frozen=True)
++class Release:
++    version: str
++    digest: str
++    size: int
++    expires: int
++
++
++def verify(raw, channel):
++    try:
++        if len(raw) > META_LIMIT:
++            raise ValueError()
++        outer = json.loads(raw, object_pairs_hook=strict_object)
++        if type(outer) is not dict or set(outer) != {"payload","signature"}:
++            raise ValueError()
++        payload = base64.b64decode(outer["payload"], validate=True)
++        signature = bytes.fromhex(outer["signature"])
++        VerifyKey(bytes.fromhex(KEYS[channel])).verify(payload, signature)
++        obj = json.loads(payload, object_pairs_hook=strict_object)
++        if type(obj) is not dict or set(obj) != FIELDS:
++            raise ValueError()
++    except (ValueError,TypeError,BadSignatureError,RecursionError) as error:
++        raise Refused("Не удалось подтвердить подпись или формат описания.") from error
++    if type(obj["schema"]) is not int or obj["schema"] != 1 or obj["product"] != "SkynetVS-Desktop" or obj["channel"] != channel:
++        raise Refused("Описание относится к другому продукту или каналу.")
++    if obj["status"] != "accepted":
++        raise Refused("Выпуск не подтверждён владельцем канала.")
++    if obj["platform"] != "windows-x64" or obj["format"] != "onedir-zip":
++        raise Refused("Пакет несовместим с этой сборкой Windows x64.")
++    if any(type(obj[k]) is not int for k in ("issued","expires","size")):
++        raise Refused("Некорректные ограничения выпуска.")
++    if not (obj["issued"] <= time.time() < obj["expires"] <= obj["issued"] + 31*86400):
++        raise Refused("Описание выпуска вне срока действия. Проверьте часы и каталог.")
++    for key, width in (("sha256",64),("tree",40)):
++        if type(obj[key]) is not str or not re.fullmatch("[0-9a-f]{"+str(width)+"}", obj[key]):
++            raise Refused("Некорректный отпечаток выпуска.")
++    if not 0 < obj["size"] <= LIMIT:
++        raise Refused("Недопустимый размер пакета.")
++    numeric_version(obj["version"])
++    return Release(obj["version"],obj["sha256"],obj["size"],obj["expires"])
++
++
++def interrupt(sock):
++    if sock is not None:
++        try:
++            sock.shutdown(socket.SHUT_RDWR)
++        except OSError:
++            pass
++
++
++class Client:
++    def __init__(self, channel, profile, install):
++        self.channel = channel
++        self.profile = profile.resolve()
++        self.install = install.resolve()
++        self.stopped = threading.Event()
++        self.sock = None
++
++    def stop(self):
++        self.stopped.set()
++        interrupt(self.sock)
++
++    @contextmanager
++    def response(self, resource, timeout):
++        conn = HTTPConnection("127.0.0.1", PORT, timeout=4)
++        timer = None
++        try:
++            conn.connect()
++            self.sock = conn.sock
++            self.ensure_running()
++            timer = threading.Timer(timeout, interrupt, args=(self.sock,))
++            timer.daemon = True
++            timer.start()
++            conn.request("GET", f"/v1/{self.channel}/{resource}", headers={"Connection":"close"})
++            with conn.getresponse() as reply:
++                if reply.status != 200:
++                    raise Refused(f"Сервер обновлений вернул HTTP {reply.status}.")
++                if reply.getheader("Transfer-Encoding") or reply.getheader("Content-Encoding"):
++                    raise Refused("Неподдерживаемая передача пакета.")
++                length = reply.getheader("Content-Length","")
++                if not re.fullmatch("[0-9]{1,10}", length):
++                    raise Refused("Сервер не подтвердил размер данных.")
++                yield reply, int(length)
++        except (OSError,HTTPException) as error:
++            raise Refused("Локальный сервер обновлений недоступен или передача прервана.") from error
++        finally:
++            if timer:
++                timer.cancel()
++            conn.close()
++            self.sock = None
++
++    def ensure_running(self):
++        if self.stopped.is_set():
++            raise Refused("Получение обновления остановлено.")
++
++    def check(self):
++        with self.response("release.json", 10) as (reply, length):
++            if not 0 < length <= META_LIMIT:
++                raise Refused("Некорректный размер описания.")
++            raw = reply.read(length)
++            if len(raw) != length:
++                raise Refused("Описание выпуска получено не полностью.")
++        return verify(raw, self.channel)
++
++    def download(self, offered):
++        current = self.check()
++        if offered != current or numeric_version(current.version) <= numeric_version(VERSION):
++            raise Refused("Предложение изменилось. Проверьте обновления снова.")
++        folder = Path(os.environ["LOCALAPPDATA"])/"SkynetVS-Updates"/self.channel
++        resolved = folder.resolve()
++        if (resolved != folder or any(resolved.is_relative_to(p) or p.is_relative_to(resolved)
++                                      for p in (self.profile,self.install))):
++            raise Refused("Недопустимое расположение каталога загрузок.")
++        folder.mkdir(parents=True, exist_ok=True)
++        target = folder/f"SkynetVS-{current.version}-{current.digest[:16]}.zip"
++        tmp = None
++        try:
++            with self.response(current.digest+".zip", 90) as (reply, length):
++                if length != current.size:
++                    raise Refused("Размер пакета отличается от подписанного.")
++                with tempfile.NamedTemporaryFile(dir=folder,prefix=".download-",suffix=".part",delete=False) as out:
++                    tmp = Path(out.name)
++                    digest = hashlib.sha256()
++                    left = length
++                    while left:
++                        self.ensure_running()
++                        block = reply.read(min(left, 256*1024))
++                        if not block:
++                            raise Refused("Пакет получен не полностью.")
++                        left -= len(block)
++                        digest.update(block)
++                        out.write(block)
++                    out.flush()
++                    os.fsync(out.fileno())
++            if digest.hexdigest() != current.digest:
++                raise Refused("SHA-256 пакета отличается от подписанного. Загрузка отклонена.")
++            if time.time() >= current.expires:
++                raise Refused("Срок действия описания истёк во время загрузки.")
++            self.ensure_running()
++            os.replace(tmp,target)
++            return target
++        finally:
++            if tmp:
++                tmp.unlink(missing_ok=True)
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index 1071ad8e54ac3ccb0b57b1f58616d77381b88dd5..43c9a597485b4fa817cfafe264481d0ca2d41093 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMenu,
+                                QPushButton, QSystemTrayIcon, QVBoxLayout, QWidget)
+
+ from modules.desktop_session import Session
++from modules.desktop_release import VERSION
++from modules.desktop_update_panel import UpdatePanel
+
+
+ def app_icon():
+@@ -30,7 +32,7 @@ def app_icon():
+
+
+ class Window(QWidget):
+-    def __init__(self, paths, instance, validate, qa=False):
++    def __init__(self, paths, instance, validate, qa=False, update_lab=False):
+         super().__init__()
+         self.paths, self.instance = paths, instance
+         self.session = Session(paths)
+@@ -67,7 +69,7 @@ class Window(QWidget):
+         title.setObjectName("title")
+         top.addWidget(title)
+         top.addStretch()
+-        version = QLabel("Desktop Preview 0.3")
++        version = QLabel(f"Desktop Preview {VERSION}" + (" · Lab" if update_lab else ""))
+         version.setObjectName("version")
+         top.addWidget(version)
+         outer.addLayout(top)
+@@ -100,6 +102,8 @@ class Window(QWidget):
+         logs.clicked.connect(self.open_logs)
+         buttons.addWidget(logs)
+         outer.addLayout(buttons)
++        self.updates = UpdatePanel(paths, update_lab)
++        outer.addWidget(self.updates)
+
+         self.tray = QSystemTrayIcon(self.windowIcon(), self)
+         self.tray.setToolTip("SkynetVS Desktop")
+@@ -162,6 +166,7 @@ class Window(QWidget):
+             marker.touch()
+
+     def exit_app(self):
++        self.updates.client.stop()
+         self.session.stop()
+         self.pause.setEnabled(False)
+         self.update_view()
+@@ -172,6 +177,9 @@ class Window(QWidget):
+             self.reveal()
+         alive = self.worker.is_alive()
+         if not alive and (s.stopping.is_set() or not s.problem):
++            self.updates.client.stop()
++            if self.updates.worker and self.updates.worker.is_alive():
++                return
+             self.tray.hide()
+             QApplication.quit()
+             return
+@@ -209,11 +217,14 @@ class Window(QWidget):
+             (self.paths.profile/"desktop-qa-ack").write_text(step, encoding="ascii")
+
+
+-def run(paths, instance, validate, qa):
++def run(paths, instance, validate, qa, update_lab=False):
+     app = QApplication([])
+     app.setQuitOnLastWindowClosed(False)
+-    window = Window(paths, instance, validate, qa)
++    window = Window(paths, instance, validate, qa, update_lab)
+     window.show()
+     app.exec()
+     window.session.stop()
+     window.worker.join()
++    window.updates.client.stop()
++    if window.updates.worker:
++        window.updates.worker.join()
+diff --git a/server/desktop_updates/serve.py b/server/desktop_updates/serve.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c372b7de9dd24d5ab86d996bfb49c63851f66ea6
+--- /dev/null
++++ b/server/desktop_updates/serve.py
+@@ -0,0 +1,71 @@
++"""Read-only local release catalog. Run with the standard Python library."""
++import argparse
++import base64
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++import json
++from pathlib import Path
++import re
++import shutil
++import socket
++
++
++class Handler(BaseHTTPRequestHandler):
++    def do_GET(self):
++        match = re.fullmatch(r"/v1/(preview|lab)/(release\.json|[0-9a-f]{64}\.zip)", self.path)
++        if not match:
++            self.send_error(404)
++            return
++        channel, name = match.groups()
++        folder = self.server.catalog/channel
++        try:
++            if name == "release.json":
++                path = folder/"release.json"
++            else:
++                manifest = json.loads((folder/"release.json").read_bytes())
++                release = json.loads(base64.b64decode(manifest["payload"],validate=True))
++                if name != release["sha256"]+".zip":
++                    self.send_error(404)
++                    return
++                path = folder/"package.zip"
++            with path.open("rb") as file:
++                file.seek(0,2)
++                size = file.tell()
++                file.seek(0)
++                self.send_response(200)
++                self.send_header("Content-Length",str(size))
++                self.send_header("Content-Type","application/json" if name=="release.json" else "application/zip")
++                self.end_headers()
++                shutil.copyfileobj(file,self.wfile,256*1024)
++        except (BrokenPipeError,ConnectionResetError):
++            return
++        except (OSError,ValueError,TypeError,KeyError):
++            self.send_error(404)
++
++    def log_message(self, fmt, *args):
++        pass
++
++
++class CatalogServer(ThreadingHTTPServer):
++    def server_bind(self):
++        if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):
++            self.allow_reuse_address = False
++            self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
++        super().server_bind()
++
++    def get_request(self):
++        client, address = super().get_request()
++        client.settimeout(8)
++        return client, address
++
++
++if __name__ == "__main__":
++    parser=argparse.ArgumentParser()
++    parser.add_argument("--catalog", type=Path, default=Path(__file__).parent/"catalog")
++    args=parser.parse_args()
++    with CatalogServer(("127.0.0.1",38742),Handler) as server:
++        server.catalog=args.catalog.resolve(strict=True)
++        print("SkynetVS updates • 127.0.0.1:38742",flush=True)
++        try:
++            server.serve_forever()
++        except KeyboardInterrupt:
++            pass
+diff --git a/server/desktop_updates/sign_release.py b/server/desktop_updates/sign_release.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..da8a28a12593ffefd6b11bb5b4e8082f13dab88a
+--- /dev/null
++++ b/server/desktop_updates/sign_release.py
+@@ -0,0 +1,86 @@
++"""Offline release-owner operation on Windows. The HTTP server never imports this module."""
++import argparse
++import base64
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++import time
++from zipfile import ZipFile
++
++from nacl.signing import SigningKey
++
++
++def dpapi(data, operation):
++    if operation not in {"Protect", "Unprotect"}:
++        raise ValueError("Invalid DPAPI operation")
++    script = """
++        $ErrorActionPreference = 'Stop'
++        Add-Type -AssemblyName System.Security
++        $data = [Convert]::FromBase64String([Console]::In.ReadToEnd())
++        $out = [Security.Cryptography.ProtectedData]::OPERATION(
++            $data, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
++        [Console]::Write([Convert]::ToBase64String($out))
++    """.replace("OPERATION", operation)
++    import os
++    shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
++    result = subprocess.run([shell,"-NoProfile","-NonInteractive","-Command",script],
++                            input=base64.b64encode(data), capture_output=True, check=True, timeout=15)
++    return base64.b64decode(result.stdout, validate=True)
++
++
++def generate(path):
++    key = SigningKey.generate()
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with path.open("xb") as file:
++        file.write(dpapi(bytes(key), "Protect"))
++    print(bytes(key.verify_key).hex())
++
++
++def envelope(key, release):
++    payload = json.dumps(release, sort_keys=True, separators=(",",":")).encode("ascii")
++    sig = key.sign(payload).signature
++    return json.dumps(dict(payload=base64.b64encode(payload).decode("ascii"),
++                           signature=sig.hex()), indent=2).encode("ascii") + b"\n"
++
++
++def describe(archive, expected, channel, version):
++    with archive.open("rb") as file:
++        digest = hashlib.file_digest(file,"sha256").hexdigest()
++    if digest != expected:
++        raise ValueError("Package digest differs from the operator-approved digest")
++    with ZipFile(archive) as z:
++        receipts = [name for name in z.namelist() if name.endswith("/_internal/desktop-build.json")]
++        if len(receipts) != 1 or z.getinfo(receipts[0]).file_size > 65536:
++            raise ValueError("Missing or ambiguous Desktop receipt")
++        receipt = json.loads(z.read(receipts[0]))
++    built = receipt["version"].removeprefix("Desktop Preview ").split(".")
++    if len(built)==2:
++        built.append("0")
++    if ".".join(built) != version:
++        raise ValueError("Release version differs from the package receipt")
++    now = int(time.time())
++    return dict(schema=1, product="SkynetVS-Desktop", channel=channel, status="accepted",
++                platform="windows-x64", format="onedir-zip", version=version, tree=receipt["tree"],
++                size=archive.stat().st_size, sha256=digest, issued=now, expires=now+30*86400)
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser()
++    sub = parser.add_subparsers(dest="action",required=True)
++    sub.add_parser("keygen").add_argument("key",type=Path)
++    sign = sub.add_parser("accept")
++    sign.add_argument("key",type=Path)
++    sign.add_argument("channel",choices=["preview","lab"])
++    sign.add_argument("version")
++    sign.add_argument("zip",type=Path)
++    sign.add_argument("approved_sha256")
++    sign.add_argument("output",type=Path)
++    args = parser.parse_args()
++    if args.action == "keygen":
++        generate(args.key)
++    else:
++        release = describe(args.zip,args.approved_sha256,args.channel,args.version)
++        key = SigningKey(dpapi(args.key.read_bytes(),"Unprotect"))
++        with args.output.open("xb") as output:
++            output.write(envelope(key,release))

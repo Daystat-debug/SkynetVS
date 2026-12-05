@@ -1,0 +1,4 @@
+evidence/* -text whitespace=cr-at-eol
+closure/*.json -text whitespace=cr-at-eol
+closure/*.jsonl -text whitespace=cr-at-eol
+SHA256SUMS text eol=lf

@@ -1,0 +1,708 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index df0a3997d8c210b296f58fadf1c591be21cf6402..6a986eda269551dee6b730c50b1d1cb9c55d4069 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -77,6 +77,8 @@ def main():
+     config["phoneme_type"] = "text"
+     (voice / "ruslan-ipa.json").write_text(json.dumps(config), encoding="utf8")
+     shutil.copyfile(ROOT / "desktop/VOICE-NOTICES.md", voice / "NOTICES.md")
++    subprocess.run([str(ROOT/"desktop/build_recorder.cmd"), str(assets/"recorder.exe")],
++                   cwd=output, check=True)
+     icon = output/"SkynetVS.ico"
+     subprocess.run([sys.executable,"-B",ROOT/"desktop/make_icon.py",icon],check=True)
+     receipt = dict(channel=CHANNEL, install_protocol=2, profile_schema=1, version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
+diff --git a/desktop/build_recorder.cmd b/desktop/build_recorder.cmd
+new file mode 100644
+index 0000000000000000000000000000000000000000..d11002f9fcd40d5b2f08d5f043f83c17f2ecaacc
+--- /dev/null
++++ b/desktop/build_recorder.cmd
+@@ -0,0 +1,5 @@
++@echo off
++setlocal
++for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
++call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
++cl /nologo /std:c++17 /EHsc /O2 /MT /utf-8 "%~dp0recorder.cpp" /Fe:"%~1" /link mfreadwrite.lib mfplat.lib mfuuid.lib ole32.lib user32.lib gdi32.lib
+diff --git a/desktop/recorder.cpp b/desktop/recorder.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..f9ccdb84263bc3acb6e2229d1b5cce280bae8958
+--- /dev/null
++++ b/desktop/recorder.cpp
+@@ -0,0 +1,206 @@
++// The Desktop UI owns stdin. Closing it (including a parent crash) finalizes the file.
++#define NOMINMAX
++#include <windows.h>
++#include <mmdeviceapi.h>
++#include <audioclient.h>
++#include <mfapi.h>
++#include <mfidl.h>
++#include <mfreadwrite.h>
++#include <wrl/client.h>
++#include <algorithm>
++#include <vector>
++#include <cstdio>
++#include <cmath>
++#include <filesystem>
++
++using Microsoft::WRL::ComPtr;
++using Tick = long long;
++constexpr int rate = 48000;
++constexpr Tick second = 10000000;
++struct Failure { const char* stage; HRESULT code; };
++void check(HRESULT code, const char* stage) { if (FAILED(code)) throw Failure{stage, code}; }
++#define OK(expr) check((expr), #expr)
++
++Tick now() {
++    LARGE_INTEGER tick, frequency;
++    QueryPerformanceCounter(&tick);
++    QueryPerformanceFrequency(&frequency);
++    return Tick(double(tick.QuadPart) * second / frequency.QuadPart);
++}
++
++// Timestamp samples on the same QPC clock as video. An absent loopback packet
++// represents silence. A bounded ring absorbs device scheduling jitter.
++struct Source {
++    ComPtr<IAudioClient> client;
++    ComPtr<IAudioCaptureClient> reader;
++    std::vector<short> ring = std::vector<short>(rate * 2);
++    Tick origin = 0;
++    void open(bool loop) {
++        ComPtr<IMMDeviceEnumerator> devices;
++        ComPtr<IMMDevice> device;
++        OK(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&devices)));
++        check(devices->GetDefaultAudioEndpoint(loop ? eRender : eCapture, eConsole, &device),loop?"playback device":"microphone");
++        OK(device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, &client));
++        WAVEFORMATEX fmt{WAVE_FORMAT_PCM,2,rate,rate*4,4,16,0};
++        DWORD flags = AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
++        if (loop) flags |= AUDCLNT_STREAMFLAGS_LOOPBACK;
++        OK(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, second/2, 0, &fmt, nullptr));
++        OK(client->GetService(IID_PPV_ARGS(&reader)));
++        OK(client->Start());
++    }
++    void drain(Tick consumed) {
++        if (!reader) return;
++        UINT32 n;
++        for (;;) {
++            OK(reader->GetNextPacketSize(&n));
++            if (!n) break;
++            BYTE* bytes; DWORD flags; UINT64 stamp;
++            OK(reader->GetBuffer(&bytes,&n,&flags,nullptr,&stamp));
++            Tick start = ((flags & AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR ? now()-Tick(n)*second/rate : Tick(stamp))-origin)*rate/second;
++            auto data = reinterpret_cast<const short*>(bytes);
++            for (UINT32 i=0;i<n;++i) {
++                Tick pos=start+i;
++                if (pos<consumed || pos>=consumed+rate) continue;
++                for(int ch=0;ch<2;++ch) ring[(pos%rate)*2+ch]=(flags&AUDCLNT_BUFFERFLAGS_SILENT)?0:data[2*i+ch];
++            }
++            OK(reader->ReleaseBuffer(n));
++        }
++    }
++    int take(Tick frame,int ch) {
++        auto& sample=ring[(frame%rate)*2+ch];
++        int value=sample; sample=0; return value;
++    }
++};
++
++struct Screen {
++    HDC screen=nullptr, context=nullptr;
++    HBITMAP image=nullptr;
++    HGDIOBJ previous=nullptr;
++    int width=0,height=0,sw=0,sh=0;
++    void* pixels=nullptr;
++    void open(int limit) {
++        SetProcessDPIAware();
++        sw=GetSystemMetrics(SM_CXSCREEN); sh=GetSystemMetrics(SM_CYSCREEN);
++        double scale=std::min({1.,double(limit)/sh,double(limit)*16/9/sw});
++        width=int(sw*scale)/2*2; height=int(sh*scale)/2*2;
++        screen=GetDC(nullptr); context=CreateCompatibleDC(screen);
++        BITMAPINFO info{}; auto& h=info.bmiHeader;
++        h.biSize=sizeof(h); h.biWidth=width; h.biHeight=-height;
++        h.biPlanes=1; h.biBitCount=32; h.biCompression=BI_RGB;
++        image=CreateDIBSection(screen,&info,DIB_RGB_COLORS,&pixels,nullptr,0);
++        if (!context || !image) throw Failure{"screen buffer",E_FAIL};
++        previous=SelectObject(context,image);
++        SetStretchBltMode(context,COLORONCOLOR);
++    }
++    void grab() {
++        if (!StretchBlt(context,0,0,width,height,screen,0,0,sw,sh,SRCCOPY|CAPTUREBLT)) throw Failure{"screen capture",E_FAIL};
++        GdiFlush();
++    }
++    ~Screen() {
++        if(previous) SelectObject(context,previous);
++        if(image) DeleteObject(image);
++        if(context) DeleteDC(context);
++        if(screen) ReleaseDC(nullptr,screen);
++    }
++};
++
++ComPtr<IMFMediaType> type(GUID major,GUID format) {
++    ComPtr<IMFMediaType> t; OK(MFCreateMediaType(&t));
++    OK(t->SetGUID(MF_MT_MAJOR_TYPE,major)); OK(t->SetGUID(MF_MT_SUBTYPE,format)); return t;
++}
++void sample(IMFSinkWriter* writer,DWORD stream,void* data,DWORD size,Tick start,Tick duration) {
++    ComPtr<IMFMediaBuffer> buffer; OK(MFCreateMemoryBuffer(size,&buffer));
++    BYTE* dest; OK(buffer->Lock(&dest,nullptr,nullptr)); memcpy(dest,data,size);
++    OK(buffer->Unlock()); OK(buffer->SetCurrentLength(size));
++    ComPtr<IMFSample> s; OK(MFCreateSample(&s)); OK(s->AddBuffer(buffer.Get()));
++    OK(s->SetSampleTime(start)); OK(s->SetSampleDuration(duration)); OK(writer->WriteSample(stream,s.Get()));
++}
++DWORD configure(IMFSinkWriter* writer, bool video, Screen& screen,int fps,int bitrate) {
++    DWORD index=0;
++    for(bool encoded : {true,false}) {
++        auto t=video?type(MFMediaType_Video,encoded?MFVideoFormat_H264:MFVideoFormat_RGB32):
++                     type(MFMediaType_Audio,encoded?MFAudioFormat_AAC:MFAudioFormat_PCM);
++        if(video) {
++            OK(MFSetAttributeSize(t.Get(),MF_MT_FRAME_SIZE,screen.width,screen.height));
++            OK(MFSetAttributeRatio(t.Get(),MF_MT_FRAME_RATE,fps,1));
++            OK(MFSetAttributeRatio(t.Get(),MF_MT_PIXEL_ASPECT_RATIO,1,1));
++            OK(t->SetUINT32(MF_MT_INTERLACE_MODE,MFVideoInterlace_Progressive));
++            if(encoded) OK(t->SetUINT32(MF_MT_AVG_BITRATE,bitrate));
++            else OK(t->SetUINT32(MF_MT_DEFAULT_STRIDE,screen.width*4));
++        } else {
++            OK(t->SetUINT32(MF_MT_AUDIO_NUM_CHANNELS,2)); OK(t->SetUINT32(MF_MT_AUDIO_SAMPLES_PER_SECOND,rate));
++            OK(t->SetUINT32(MF_MT_AUDIO_BITS_PER_SAMPLE,16));
++            OK(t->SetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND,encoded?bitrate/8:rate*4));
++            if(!encoded) OK(t->SetUINT32(MF_MT_AUDIO_BLOCK_ALIGNMENT,4));
++        }
++        if(encoded) OK(writer->AddStream(t.Get(),&index));
++        else OK(writer->SetInputMediaType(index,t.Get(),nullptr));
++    }
++    return index;
++}
++
++void capture(wchar_t** argv) {
++    HANDLE control=GetStdHandle(STD_INPUT_HANDLE);
++    if(GetFileType(control)!=FILE_TYPE_PIPE) throw Failure{"desktop control pipe",E_INVALIDARG};
++    const bool video=_wtoi(argv[2])!=0,mic=_wtoi(argv[3])!=0,loop=_wtoi(argv[4])!=0;
++    int quality=_wtoi(argv[5]),audioRate=_wtoi(argv[6]);
++    int fps=quality?30:15;
++    Screen screen;
++    Source microphone,playback;
++    if(video) screen.open(quality?1080:720);
++    if(mic) microphone.open(false);
++    if(loop) playback.open(true);
++    ComPtr<IMFAttributes> attrs; OK(MFCreateAttributes(&attrs,2));
++    OK(attrs->SetGUID(MF_TRANSCODE_CONTAINERTYPE,MFTranscodeContainerType_FMPEG4));
++    OK(attrs->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,TRUE));
++    ComPtr<IMFByteStream> file;
++    OK(MFCreateFile(MF_ACCESSMODE_WRITE,MF_OPENMODE_FAIL_IF_EXIST,MF_FILEFLAGS_NONE,argv[1],&file));
++    ComPtr<IMFSinkWriter> writer; OK(MFCreateSinkWriterFromURL(nullptr,file.Get(),attrs.Get(),&writer));
++    DWORD vs=video?configure(writer.Get(),true,screen,fps,quality?8000000:2500000):0;
++    DWORD as=(mic||loop)?configure(writer.Get(),false,screen,fps,audioRate):0;
++    OK(writer->BeginWriting());
++    Tick origin=now(),frame=0,consumed=0,nextSpace=0;
++    microphone.origin=playback.origin=origin;
++    std::vector<short> mixed(960*2);
++    bool ready=false;
++    try {
++        for(;;) {
++            Tick elapsed=now()-origin;
++            DWORD available=0;
++            bool stop=!PeekNamedPipe(control,nullptr,0,nullptr,&available,nullptr)||available;
++            if(elapsed>=nextSpace) {
++                ULARGE_INTEGER free{};
++                auto folder=std::filesystem::path(argv[1]).parent_path();
++                if(!GetDiskFreeSpaceExW(folder.c_str(),&free,nullptr,nullptr)||free.QuadPart<128ull*1024*1024)
++                    throw Failure{"free disk space",HRESULT_FROM_WIN32(ERROR_DISK_FULL)};
++                nextSpace=elapsed+second;
++            }
++            microphone.drain(consumed); playback.drain(consumed);
++            if(video && elapsed>=frame*second/fps && !stop) {
++                frame=elapsed*fps/second;
++                screen.grab(); sample(writer.Get(),vs,screen.pixels,screen.width*screen.height*4,frame*second/fps,second/fps);
++                ++frame;
++            }
++            Tick until=(elapsed-(stop?0:second/10))*rate/second;
++            while((mic||loop) && consumed+960<=until) {
++                for(int i=0;i<960;++i) for(int ch=0;ch<2;++ch) {
++                    int value=microphone.take(consumed+i,ch)+playback.take(consumed+i,ch);
++                    mixed[2*i+ch]=short(std::clamp(value,-32768,32767));
++                }
++                sample(writer.Get(),as,mixed.data(),3840,consumed*second/rate,second/50);
++                consumed+=960;
++            }
++            if(!ready && (consumed || (!(mic||loop) && frame))) { puts("READY"); fflush(stdout); ready=true; }
++            if(stop) break;
++            Sleep(4);
++        }
++    } catch(...) { writer->Finalize(); throw; }
++    OK(writer->Finalize());
++}
++int wmain(int argc,wchar_t** argv) {
++    if(argc!=7) return 2;
++    try {
++        OK(CoInitializeEx(nullptr,COINIT_MULTITHREADED)); OK(MFStartup(MF_VERSION));
++        capture(argv); MFShutdown(); CoUninitialize(); return 0;
++    } catch(const Failure& error) { fprintf(stderr,"%s (0x%08lx)\n",error.stage,error.code); return 1; }
++}
+diff --git a/main.py b/main.py
+index b8a5228a5f2b83285d6196200ee875cf8ceebbd3..29565dd3cbabf03210d69acf46d9d2277dba6996 100644
+--- a/main.py
++++ b/main.py
+@@ -538,6 +538,8 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+ 
+         if desktop is not None:
+             desktop.begin(command_text)
++            if desktop.request_recording(command_text):
++                return {"intent": "DESKTOP_RECORDING"}
+         with observation_trace.command():
+             result = command_processor.process(
+                 command_text,
+diff --git a/modules/desktop_recording.py b/modules/desktop_recording.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2fd6113e10e009d65608f7fff6a9214ddd351cc8
+--- /dev/null
++++ b/modules/desktop_recording.py
+@@ -0,0 +1,272 @@
++"""Local-only recording. The GUI thread owns the single capture process and its indicator."""
++import ctypes
++import json
++import os
++import shutil
++import sys
++import tempfile
++import time
++from dataclasses import asdict, dataclass
++from datetime import datetime
++from pathlib import Path
++from uuid import uuid4
++
++from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
++from PySide6.QtCore import QProcess, Qt, QTimer, Signal
++from PySide6.QtWidgets import (QCheckBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
++                               QLineEdit, QPushButton, QVBoxLayout, QWidget)
++from modules.desktop_slots import bounded, write_json
++from modules.desktop_style import ChevronCombo
++
++
++@dataclass(frozen=True)
++class Options:
++    folder: str = ""
++    video: int = 0
++    audio: int = 128000
++    microphone: bool = True
++    system: bool = True
++
++    def __post_init__(self):
++        if (not isinstance(self.folder, str) or self.video not in (0, 1)
++                or self.audio not in (96000, 128000, 192000)
++                or any(type(v) is not bool for v in (self.microphone, self.system))):
++            raise ValueError("Недопустимые параметры записи")
++
++
++def read(profile):
++    try:
++        return Options(**json.loads(bounded(profile/"recording.json", 32768)))
++    except FileNotFoundError:
++        return Options()
++
++
++def local_folder(path):
++    resolved = path.resolve(strict=True)
++    if not resolved.is_dir() or ctypes.windll.kernel32.GetDriveTypeW(resolved.anchor) not in (2, 3, 6):
++        raise ValueError("Выберите папку на локальном диске")
++    return resolved
++
++
++class RecordingTab(QWidget):
++    def __init__(self, recorder):
++        super().__init__()
++        layout = QVBoxLayout(self)
++        form = QFormLayout()
++        layout.addLayout(form)
++        self.folder = QLineEdit()
++        self.folder.setPlaceholderText("Спрашивать после остановки")
++        browse = QPushButton("Обзор…")
++        browse.clicked.connect(self.browse)
++        line = QHBoxLayout()
++        line.addWidget(self.folder)
++        line.addWidget(browse)
++        form.addRow("Сохранять в", line)
++        self.video = ChevronCombo()
++        self.video.addItems(["До 720p · 15 кадров/с", "До 1080p · 30 кадров/с"])
++        form.addRow("Видео", self.video)
++        self.audio = ChevronCombo()
++        for rate in (96, 128, 192):
++            self.audio.addItem(f"AAC · {rate} кбит/с", rate*1000)
++        form.addRow("Звук", self.audio)
++        self.mic = QCheckBox("Системный микрофон")
++        self.system = QCheckBox("Звук воспроизведения Windows")
++        layout.addWidget(self.mic)
++        layout.addWidget(self.system)
++        for title, mode in (("Запустить запись экрана", "screen"), ("Запустить запись звука", "audio")):
++            button = QPushButton(title)
++            button.clicked.connect(lambda checked=False, m=mode: recorder.command(m))
++            layout.addWidget(button)
++        recovery = QPushButton("Открыть папку несохранённых записей")
++        recovery.clicked.connect(recorder.open_drafts)
++        layout.addWidget(recovery)
++        layout.addStretch()
++
++    def browse(self):
++        path = QFileDialog.getExistingDirectory(self, "Папка записей", self.folder.text())
++        if path:
++            self.folder.setText(path)
++
++    def set_options(self, v):
++        self.folder.setText(v.folder)
++        self.video.setCurrentIndex(v.video)
++        self.audio.setCurrentIndex(self.audio.findData(v.audio))
++        self.mic.setChecked(v.microphone)
++        self.system.setChecked(v.system)
++
++    def choice(self):
++        return Options(self.folder.text().strip(), self.video.currentIndex(), self.audio.currentData(),
++                       self.mic.isChecked(), self.system.isChecked())
++
++
++class Recorder(QWidget):
++    requested = Signal(str)
++
++    def __init__(self, window):
++        super().__init__(None, Qt.Tool | Qt.WindowStaysOnTopHint | Qt.CustomizeWindowHint | Qt.WindowTitleHint)
++        self.setWindowTitle("Запись SkynetVS")
++        self.window = window
++        self.drafts = window.paths.profile/"Записи"
++        self.proc = None
++        icon = QPixmap(32, 32)
++        icon.fill(Qt.transparent)
++        painter = QPainter(icon)
++        painter.setRenderHint(QPainter.Antialiasing)
++        painter.setBrush(QColor("#e54848"))
++        painter.setPen(Qt.white)
++        painter.drawEllipse(3, 3, 26, 26)
++        painter.end()
++        self.record_icon = QIcon(icon)
++        self.setWindowIcon(self.record_icon)
++        self.started = None
++        self.finishing = False
++        self.saving = False
++        self.notice = QLabel()
++        self.button = QPushButton("Остановить")
++        self.button.clicked.connect(self.stop)
++        row = QHBoxLayout(self)
++        row.addWidget(self.notice)
++        row.addWidget(self.button)
++        self.requested.connect(self.command, Qt.QueuedConnection)
++        self.clock = QTimer(self)
++        self.clock.setInterval(250)
++        self.clock.timeout.connect(self.tick)
++
++    def open_drafts(self):
++        try:
++            self.drafts.mkdir(exist_ok=True)
++            os.startfile(self.drafts)
++        except OSError as exc:
++            self.report(str(exc))
++
++    def report(self, text):
++        self.window.session.result = text
++        if not self.window.isVisible():
++            self.window.tray.showMessage("Запись SkynetVS", text)
++
++    def command(self, mode):
++        if mode == "stop":
++            self.stop()
++            return
++        if self.proc:
++            self.report("Уже идёт запись" if self.started else "Запись готовится или завершается")
++            return
++        if self.window.session.stopping.is_set() or self.saving:
++            return
++        try:
++            options = read(self.window.paths.profile)
++            if mode == "audio" and not (options.microphone or options.system):
++                raise ValueError("Включите микрофон или системный звук в настройках записи")
++            if options.folder:
++                folder = local_folder(Path(options.folder))
++            else:
++                self.drafts.mkdir(exist_ok=True)
++                folder = local_folder(self.drafts)
++            if shutil.disk_usage(folder).free < 128*1024**2:
++                raise ValueError("Для начала записи требуется 128 МиБ свободного места")
++            suffix = ".mp4" if mode == "screen" else ".m4a"
++            self.path = folder/(datetime.now().strftime("SkynetVS-%Y%m%d-%H%M%S-")+uuid4().hex[:8]+suffix)
++            self.ask = not options.folder
++            helper = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))/"recorder.exe"
++            self.proc = QProcess(self)
++            self.proc.setProgram(str(helper))
++            self.proc.setArguments([str(self.path), str(int(mode == "screen")), str(int(options.microphone)),
++                                    str(int(options.system)), str(options.video), str(options.audio)])
++            self.proc.readyReadStandardOutput.connect(self.ready)
++            self.proc.finished.connect(self.finished)
++            self.proc.errorOccurred.connect(self.error)
++            self.finishing = False
++            self.started = None
++            self.button.setEnabled(True)
++            self.notice.setText("Подготовка записи…")
++            self.adjustSize()
++            self.show()
++            self.raise_()
++            self.window.stop_record.setEnabled(True)
++            self.proc.start()
++        except (OSError, ValueError, TypeError) as exc:
++            self.report(str(exc))
++
++    def ready(self):
++        if self.proc and b"READY" in bytes(self.proc.readAllStandardOutput()):
++            self.started = time.monotonic()
++            self.window.tray.setIcon(self.record_icon)
++            self.tick()
++            self.clock.start()
++
++    def tick(self):
++        if self.started is None or self.finishing:
++            return
++        elapsed = int(time.monotonic()-self.started)
++        text = f"●  Запись  {elapsed//3600:02}:{elapsed//60%60:02}:{elapsed%60:02}"
++        self.notice.setText(text)
++        self.window.tray.setToolTip(text)
++
++    def stop(self):
++        if self.proc and not self.finishing:
++            self.finishing = True
++            self.notice.setText("Завершение записи…")
++            self.button.setEnabled(False)
++            self.proc.closeWriteChannel()
++        elif not self.proc:
++            self.report("Активной записи нет")
++
++    def closeEvent(self, event):
++        if self.proc:
++            self.stop()
++            event.ignore()
++        else:
++            event.accept()
++
++    def error(self, code):
++        if code == QProcess.FailedToStart:
++            self.finished(1)
++
++    def finished(self, code, *_):
++        proc, self.proc = self.proc, None
++        if not proc:
++            return
++        detail = bytes(proc.readAllStandardError()).decode("ascii", "replace").strip()
++        proc.deleteLater()
++        self.clock.stop()
++        self.hide()
++        self.window.stop_record.setEnabled(False)
++        self.window.tray.setIcon(self.window.windowIcon())
++        self.window.tray.setToolTip("SkynetVS Desktop")
++        if code or not self.path.is_file():
++            retained = f" · Материал: {self.path}" if self.path.is_file() and self.path.stat().st_size else ""
++            self.report("Ошибка записи: "+(detail or "модуль захвата недоступен")+retained)
++            return
++        if self.ask and not self.window.session.stopping.is_set():
++            self.saving = True
++            try:
++                self.choose_destination()
++            except (OSError, ValueError) as exc:
++                self.report(f"Ошибка сохранения ({exc}). Исходная запись: {self.path}")
++                return
++            finally:
++                self.saving = False
++        self.report(f"Запись сохранена: {self.path}")
++
++    def choose_destination(self):
++        suffix = self.path.suffix
++        name, _ = QFileDialog.getSaveFileName(self.window, "Сохранить как", self.path.name,
++                                               f"{suffix[1:].upper()} (*{suffix})")
++        if not name:
++            return
++        dest = Path(name)
++        local_folder(dest.parent)
++        if dest.resolve() == self.path.resolve():
++            return
++        if dest.drive.lower() == self.path.drive.lower():
++            os.replace(self.path, dest)
++        else:
++            with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as out:
++                temp = Path(out.name)
++            try:
++                shutil.copyfile(self.path, temp)
++                os.replace(temp, dest)
++                self.path.unlink()
++            finally:
++                temp.unlink(missing_ok=True)
++        self.path = dest
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 6b144af9b84df42aba319d3a655d5104fe35f702..b2b00bfaa9baa53e2ba24d899e4214f5f500d18e 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.8.6"
++VERSION = "0.8.7"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/desktop_session.py b/modules/desktop_session.py
+index 81a1cf9fd4aa078babb886079e28c2ca4eedf8dc..c07fb501fc61959afb4e5b94125d507ba200c8a1 100644
+--- a/modules/desktop_session.py
++++ b/modules/desktop_session.py
+@@ -54,6 +54,7 @@ class Session:
+         self.stopping = threading.Event()
+         self.sample_pending = False
+         self.sample_result = ""
++        self.record_command = None
+         self.pause_marker = paths.profile / ".listening-paused"
+         self.paused = self.pause_marker.exists()
+         self.loop_ready = self.busy = False
+@@ -88,6 +89,19 @@ class Session:
+         self.command, self.reply, self.result = command, "", "Выполняется…"
+         self.busy = True
+ 
++    def request_recording(self, text):
++        # Exact alternatives observed with the pinned small Vosk model.
++        modes = {"запусти запись экрана": "screen", "запусти записей экрана": "screen",
++                 "запусти запись в экрана": "screen", "запусти запись звука": "audio",
++                 "останови запись": "stop"}
++        mode = modes.get(text.strip().casefold())
++        if not mode or not self.record_command:
++            return False
++        self.busy = False
++        self.result = "Команда записи передана"
++        self.record_command(mode)
++        return True
++
+     def finish(self, result):
+         messages = {
+             "action_failed": "Действие завершилось ошибкой. Подробности в журнале.",
+diff --git a/modules/desktop_voice_dialog.py b/modules/desktop_voice_dialog.py
+index d0d1ed07687d9d47972a05aab0828060a24bf07d..cf9dae4c8a6cb944180e57557aceb29d9beb3673 100644
+--- a/modules/desktop_voice_dialog.py
++++ b/modules/desktop_voice_dialog.py
+@@ -4,6 +4,8 @@ from pathlib import Path
+ from PySide6.QtCore import Qt, QTimer, Signal
+ from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
+                                QMessageBox, QPushButton, QSlider, QTabWidget, QVBoxLayout, QWidget)
++from modules import desktop_recording as rec
++from dataclasses import asdict
+ from modules import desktop_input as inputs, desktop_voice as voices
+ from modules.desktop_style import TitleBar, label, ChevronCombo
+ from modules.desktop_vosk_store import store, install
+@@ -43,7 +45,7 @@ class VoiceDialog(QDialog):
+         heading.addStretch()
+         body.addLayout(heading)
+         self.tabs = QTabWidget()
+-        self.tabs.tabBar().setStyleSheet("QTabBar::tab {min-width:129px;}")
++        self.tabs.tabBar().setStyleSheet("QTabBar::tab {min-width:86px;}")
+         body.addWidget(self.tabs,1)
+         page = QWidget()
+         form = QVBoxLayout(page)
+@@ -105,6 +107,8 @@ class VoiceDialog(QDialog):
+         column.addWidget(logs)
+         column.addStretch()
+         self.tabs.addTab(diag,"Диагностика")
++        self.recording = rec.RecordingTab(parent.recorder)
++        self.tabs.addTab(self.recording,"Запись")
+         footer=QHBoxLayout()
+         self.message=label("","minor")
+         self.message.setWordWrap(True)
+@@ -140,7 +144,7 @@ class VoiceDialog(QDialog):
+ 
+     def choice(self):
+         return (voices.Voice(self.voice.currentData(),self.speed.value(),self.volume.value()),
+-                inputs.Input(self.mic.currentData(),self.large.isChecked()))
++                inputs.Input(self.mic.currentData(),self.large.isChecked()), self.recording.choice())
+ 
+     def set_large(self, enabled):
+         self.large.setChecked(enabled)
+@@ -151,13 +155,14 @@ class VoiceDialog(QDialog):
+         super().showEvent(event)
+         profile=self.session.paths.profile
+         try:
+-            v,i=voices.read(profile),inputs.read(profile)
++            v,i,r=voices.read(profile),inputs.read(profile),rec.read(profile)
+         except (ValueError,TypeError,OSError) as exc:
+             self.saved=None
+             self.message.setText(f"Ошибка чтения настроек: {type(exc).__name__}")
+             self.apply.setEnabled(False)
+             return
+-        self.saved=(v,i)
++        self.recording.set_options(r)
++        self.saved=(v,i,r)
+         self.message.clear()
+         if self.voice.findData(v.voice)<0:
+             self.voice.addItem(v.voice+" · недоступен",v.voice)
+@@ -238,21 +243,27 @@ class VoiceDialog(QDialog):
+         if not self.saved:
+             return
+         profile=self.session.paths.profile
+-        v,i=self.choice()
++        v,i,r=self.choice()
+         try:
++            if r.folder:
++                rec.local_folder(Path(r.folder))
+             if i!=self.saved[1]:
+                 inputs.save(profile,i)
+             try:
+                 if v!=self.saved[0]:
+                     voices.save(profile,v)
++                if r!=self.saved[2]:
++                    rec.write_json(profile/"recording.json",asdict(r))
+             except Exception:
++                if v!=self.saved[0]:
++                    voices.save(profile,self.saved[0])
+                 if i!=self.saved[1]:
+                     inputs.save(profile,self.saved[1])
+                 raise
+         except (OSError,ValueError):
+             self.message.setText("Не удалось сохранить настройки.")
+             return
+-        self.saved=(v,i)
++        self.saved=(v,i,r)
+         if self.session.stt:
+             self.session.stt.configure_input(i)
+         self.session.sample_result=""
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index a2dea4891bbac58bd60136e9e34e9f21a40443ee..18aefd2f69dbb3772acaa5deed57753a25a264af 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -38,12 +38,17 @@ class Window(QWidget):
+         desktop_home.build(self)
+         self.updates = UpdatePanel(paths, update_lab, link)
+         from modules.desktop_voice_dialog import VoiceDialog
++        from modules.desktop_recording import Recorder
++        self.recorder = Recorder(self)
++        self.session.record_command = self.recorder.requested.emit
+         self.voice_dialog = VoiceDialog(self)
+ 
+         self.tray = QSystemTrayIcon(self.windowIcon(), self)
+         self.tray.setToolTip("SkynetVS Desktop")
+         self.menu = QMenu()
+         self.menu.addAction("Раскрыть", self.reveal)
++        self.stop_record = self.menu.addAction("Остановить запись", self.recorder.stop)
++        self.stop_record.setEnabled(False)
+         self.menu.addAction("Выйти", lambda: self.exit_app(reason="tray_exit"))
+         self.tray.setContextMenu(self.menu)
+         self.tray.activated.connect(self.activated)
+@@ -119,6 +124,8 @@ class Window(QWidget):
+     def exit_app(self, *, reason, handoff=False):
+         if self.session.stopping.is_set():
+             return
++        if self.recorder.proc:
++            self.recorder.stop()
+         self.shutdown_event(reason)
+         if self.link:
+             (self.link.path/("handoff" if handoff else "closing")).touch()
+@@ -137,6 +144,9 @@ class Window(QWidget):
+             if ((self.updates.worker and self.updates.worker.is_alive()) or
+                     (self.voice_dialog.job and self.voice_dialog.job.is_alive())):
+                 return
++            if self.recorder.proc:
++                self.recorder.stop()
++                return
+             self.tray.hide()
+             QApplication.quit()
+             return
+@@ -164,6 +174,9 @@ class Window(QWidget):
+         row = dict(state=state, command=s.command, result=s.result, visible=self.isVisible(),
+                    paused=s.paused, console_attached=bool(ctypes.windll.kernel32.GetConsoleWindow()),
+                    active_input=bool(s.stt and s.stt.get_lifecycle_telemetry().stream_active))
++        # Delivery probes need the state only. Keep recording locations out of QA traces.
++        if row["result"].startswith(("Запись сохранена:", "Ошибка записи:", "Ошибка сохранения")):
++            row["result"] = row["result"].split(":", 1)[0]
+         decoder = s.stt.desktop_decoder if s.stt else None
+         row["large_stt"] = decoder.state if decoder else "off"
+         row["large_model_id"] = decoder.model_id if decoder else None

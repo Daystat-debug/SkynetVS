@@ -1,0 +1,13 @@
+{
+  "text": "Привет! Скайнет на свя́зи. Я готов помочь.",
+  "voice": "ru-RU-SvetlanaNeural",
+  "attempts": [
+    {
+      "ok": true,
+      "cause": null,
+      "sha256": "80517a6bd941b777ec4bc2d356b7d1419817f56c0607f2a245eb21813e78a516",
+      "attempt": 1,
+      "seconds": 10.312
+    }
+  ]
+}

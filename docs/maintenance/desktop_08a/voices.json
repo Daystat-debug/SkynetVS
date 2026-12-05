@@ -1,0 +1,290 @@
+[
+  {
+    "engine": "irina",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 0.301,
+      "cpu_s": 0.625,
+      "peak_rss_mib": 115.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.354,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 48.0,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0,
+    "endpoint_onset_s": 0.568,
+    "sample_sha256": "a634f35cc7e6ebac19016453d4a8086262c540388c7767c0303ddb68dfa9dcbd"
+  },
+  {
+    "engine": "baya",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.522,
+      "cpu_s": 4.391,
+      "peak_rss_mib": 772.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.132,
+      "cpu_s": 0.172,
+      "peak_rss_mib": 47.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.771,
+    "sample_sha256": "acced379e5531aead9de1b60067ad3abcf3c80395936b7906ee9a82079130446"
+  },
+  {
+    "engine": "eugene",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.526,
+      "cpu_s": 4.422,
+      "peak_rss_mib": 772.3,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 1.904,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 47.7,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.803,
+    "sample_sha256": "6a7f8a3e8a97ecee2dfb111d9f8a456479c3abe9bad26d9c01471972818c2cd1"
+  },
+  {
+    "engine": "aidar",
+    "phrase": 1,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.6,
+      "cpu_s": 4.641,
+      "peak_rss_mib": 772.5,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.047,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 47.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.839,
+    "sample_sha256": "acb54825a41ade7cb9254fc5f8fad28d6c3f8c2a074bbe9a8ccd319f4e2ffc03"
+  },
+  {
+    "engine": "baya",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.461,
+      "cpu_s": 4.484,
+      "peak_rss_mib": 769.4,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 3.376,
+      "cpu_s": 0.203,
+      "peak_rss_mib": 48.0,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 3.714,
+    "sample_sha256": "6c3c77b881f30c70a601374fbad1416a5cc9ecc71aa287b0a3601296185b154c"
+  },
+  {
+    "engine": "eugene",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 4.464,
+      "cpu_s": 5.422,
+      "peak_rss_mib": 769.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 2.935,
+      "cpu_s": 0.328,
+      "peak_rss_mib": 48.1,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.51,
+    "endpoint_onset_s": 4.86,
+    "sample_sha256": "038628b9bb37b68fb4ac6f724d774889d3f018de96b9a2083f0f3a8647847d2b"
+  },
+  {
+    "engine": "aidar",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.962,
+      "cpu_s": 5.141,
+      "peak_rss_mib": 769.3,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 3.522,
+      "cpu_s": 0.203,
+      "peak_rss_mib": 50.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 4.208,
+    "sample_sha256": "3cbb23aabf6d5a0f0b841c78d6268579bd98bacbd7b2d849f637f5b735c7cbf2"
+  },
+  {
+    "engine": "irina",
+    "phrase": 2,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 0.362,
+      "cpu_s": 0.922,
+      "peak_rss_mib": 123.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 3.447,
+      "cpu_s": 0.266,
+      "peak_rss_mib": 48.6,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 0.644,
+    "sample_sha256": "ed321ce145436bd1611bf25c0b91463bf45404b5eb3da41e029daaade6e87bf9"
+  },
+  {
+    "engine": "eugene",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.791,
+      "cpu_s": 4.938,
+      "peak_rss_mib": 770.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 3.985,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 47.9,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 4.064,
+    "sample_sha256": "ff07d52435633bccb67fe396462235881318a73e5c71f6c762587049d8a9810e"
+  },
+  {
+    "engine": "aidar",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.974,
+      "cpu_s": 5.016,
+      "peak_rss_mib": 771.2,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.547,
+      "cpu_s": 0.219,
+      "peak_rss_mib": 48.1,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 4.236,
+    "sample_sha256": "4c5039aa266f11f60e5dfa3c5cde709742aa07496f25e7ba5e9918eb74f0fd1c"
+  },
+  {
+    "engine": "irina",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 0.424,
+      "cpu_s": 1.688,
+      "peak_rss_mib": 138.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 7.003,
+      "cpu_s": 0.203,
+      "peak_rss_mib": 60.7,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.0,
+    "endpoint_onset_s": 0.666,
+    "sample_sha256": "8a501ec682eba92a37dcf74621a7dfe8d681edf57c7bb514d66fa278a3de023c"
+  },
+  {
+    "engine": "baya",
+    "phrase": 3,
+    "repeat": 1,
+    "synthesis": {
+      "wall_s": 3.696,
+      "cpu_s": 4.625,
+      "peak_rss_mib": 771.0,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "playback": {
+      "wall_s": 4.606,
+      "cpu_s": 0.234,
+      "peak_rss_mib": 57.8,
+      "code": 0,
+      "timeout": false,
+      "error": []
+    },
+    "preplay_max_rms": 0.51,
+    "endpoint_onset_s": 3.935,
+    "sample_sha256": "7435be87e7305cdbf7d1ab1a5e8376c5d9b8ac756379e05068a517830653b5db"
+  }
+]

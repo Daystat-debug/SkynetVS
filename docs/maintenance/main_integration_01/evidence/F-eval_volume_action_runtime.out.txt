@@ -1,0 +1,124 @@
+test_down_uses_port (__main__.CommandRuntimeTests.test_down_uses_port) ... ok
+test_history_failure_is_action_failed_after_success_tts (__main__.CommandRuntimeTests.test_history_failure_is_action_failed_after_success_tts) ... ok
+test_prepare_before_reply_meta_mutation (__main__.CommandRuntimeTests.test_prepare_before_reply_meta_mutation) ... ok
+test_tts_failure_before_dispatch_has_no_effect_or_history (__main__.CommandRuntimeTests.test_tts_failure_before_dispatch_has_no_effect_or_history) ... ok
+test_volume_failure_has_no_router_fallback (__main__.CommandRuntimeTests.test_volume_failure_has_no_router_fallback) ... ok
+test_volume_none_port_preserves_legacy_router (__main__.CommandRuntimeTests.test_volume_none_port_preserves_legacy_router) ... ok
+test_volume_runs_after_success_tts_without_router (__main__.CommandRuntimeTests.test_volume_runs_after_success_tts_without_router) ... ok
+test_boundary_history_sink_only_allows_pair (__main__.RouterRepeatTests.test_boundary_history_sink_only_allows_pair) ... ok
+test_failed_attempt_cannot_enter_history_via_port (__main__.RouterRepeatTests.test_failed_attempt_cannot_enter_history_via_port) ... ok
+test_generic_repeat_uses_minimal_record (__main__.RouterRepeatTests.test_generic_repeat_uses_minimal_record) ... ok
+test_repeat_variant_does_not_need_history (__main__.RouterRepeatTests.test_repeat_variant_does_not_need_history) ... ok
+test_success_then_generic_repeat_gets_new_request (__main__.RouterRepeatTests.test_success_then_generic_repeat_gets_new_request) ... ok
+test_command_processor_passes_volume_port (__main__.SourceTopologyTests.test_command_processor_passes_volume_port) ... ok
+test_command_runtime_migration_allowlists (__main__.SourceTopologyTests.test_command_runtime_migration_allowlists) ... ok
+test_main_wires_volume_once_and_no_general_actions_execute (__main__.SourceTopologyTests.test_main_wires_volume_once_and_no_general_actions_execute) ... ok
+test_no_native_imports (__main__.SourceTopologyTests.test_no_native_imports) ... ok
+test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) ... 
+  test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/actions.py') ... FAIL
+  test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/timer_action_runtime.py') ... FAIL
+  test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_contract.py') ... FAIL
+  test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_authority.py') ... FAIL
+  test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_broker.py') ... FAIL
+test_volume_runtime_import_allowlist (__main__.SourceTopologyTests.test_volume_runtime_import_allowlist) ... ok
+test_audio_control_internal_retry_is_inside_one_adapter_dispatch (__main__.VolumeBoundaryTests.test_audio_control_internal_retry_is_inside_one_adapter_dispatch) ... ok
+test_capability_not_pickleable_or_copyable (__main__.VolumeBoundaryTests.test_capability_not_pickleable_or_copyable) ... ok
+test_changed_record_denied_without_effect (__main__.VolumeBoundaryTests.test_changed_record_denied_without_effect) ... ok
+test_changed_request_delta_denied_without_effect (__main__.VolumeBoundaryTests.test_changed_request_delta_denied_without_effect) ... ok
+test_close_after_prepare_blocks_dispatch (__main__.VolumeBoundaryTests.test_close_after_prepare_blocks_dispatch) ... ok
+test_closed_port_blocks_future_effect (__main__.VolumeBoundaryTests.test_closed_port_blocks_future_effect) ... ok
+test_concurrent_attempt_refused (__main__.VolumeBoundaryTests.test_concurrent_attempt_refused) ... ok
+test_down_success (__main__.VolumeBoundaryTests.test_down_success) ... ok
+test_exception_subclass_becomes_unknown (__main__.VolumeBoundaryTests.test_exception_subclass_becomes_unknown) ... ok
+test_execute_success_commits_history_once (__main__.VolumeBoundaryTests.test_execute_success_commits_history_once) ... ok
+test_executor_and_verifier_do_not_hold_issuer (__main__.VolumeBoundaryTests.test_executor_and_verifier_do_not_hold_issuer) ... ok
+test_failed_is_bounded (__main__.VolumeBoundaryTests.test_failed_is_bounded) ... ok
+test_history_failure_does_not_repeat_audio (__main__.VolumeBoundaryTests.test_history_failure_does_not_repeat_audio) ... ok
+test_invalid_observed_shape_is_unknown (__main__.VolumeBoundaryTests.test_invalid_observed_shape_is_unknown) ... ok
+test_invalid_observed_types_are_unknown (__main__.VolumeBoundaryTests.test_invalid_observed_types_are_unknown) ... ok
+test_invalid_request_from_trusted_callback_is_internal (__main__.VolumeBoundaryTests.test_invalid_request_from_trusted_callback_is_internal) ... ok
+test_only_volume_pair (__main__.VolumeBoundaryTests.test_only_volume_pair) ... ok
+test_other_scope_denied (__main__.VolumeBoundaryTests.test_other_scope_denied) ... ok
+test_policy_mentions_current_default_endpoint_refresh (__main__.VolumeBoundaryTests.test_policy_mentions_current_default_endpoint_refresh) ... ok
+test_prepare_freezes_signed_delta (__main__.VolumeBoundaryTests.test_prepare_freezes_signed_delta) ... ok
+test_prepare_is_data_only (__main__.VolumeBoundaryTests.test_prepare_is_data_only) ... ok
+test_reconstructed_request_not_authority (__main__.VolumeBoundaryTests.test_reconstructed_request_not_authority) ... ok
+test_reentrant_call_is_refused (__main__.VolumeBoundaryTests.test_reentrant_call_is_refused) ... ok
+test_request_specs_bind_exact_delta (__main__.VolumeBoundaryTests.test_request_specs_bind_exact_delta) ... ok
+test_same_plan_replay_no_audio_no_history (__main__.VolumeBoundaryTests.test_same_plan_replay_no_audio_no_history) ... ok
+test_slots_must_be_exact_empty_dict (__main__.VolumeBoundaryTests.test_slots_must_be_exact_empty_dict) ... ok
+test_step_exact_type_and_bounds (__main__.VolumeBoundaryTests.test_step_exact_type_and_bounds) ... ok
+test_success_contains_verified_observed_state (__main__.VolumeBoundaryTests.test_success_contains_verified_observed_state) ... ok
+test_unavailable_is_bounded (__main__.VolumeBoundaryTests.test_unavailable_is_bounded) ... ok
+test_unexpected_exception_after_effect_unknown_no_retry (__main__.VolumeBoundaryTests.test_unexpected_exception_after_effect_unknown_no_retry) ... ok
+test_unexpected_structured_error_is_bounded (__main__.VolumeBoundaryTests.test_unexpected_structured_error_is_bounded) ... ok
+test_wrong_intent_cannot_borrow_failure (__main__.VolumeBoundaryTests.test_wrong_intent_cannot_borrow_failure) ... ok
+test_wrong_operation_is_unclassified (__main__.VolumeBoundaryTests.test_wrong_operation_is_unclassified) ... ok
+
+======================================================================
+FAIL: test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/actions.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_volume_action_runtime.py", line 396, in test_preserved_production_sources
+    with self.subTest(path=rel):self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862' != 'dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661'
+- 29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862
++ dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661
+
+
+======================================================================
+FAIL: test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/timer_action_runtime.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_volume_action_runtime.py", line 396, in test_preserved_production_sources
+    with self.subTest(path=rel):self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '93055aa6a6c5de9a539e9e536af5c77f553599a586f6d70e70e90fc0227e4df9' != '82eca7935aad4f9410309ec9f1574d44ff44e432d618e39dfaa47148d58741b8'
+- 93055aa6a6c5de9a539e9e536af5c77f553599a586f6d70e70e90fc0227e4df9
++ 82eca7935aad4f9410309ec9f1574d44ff44e432d618e39dfaa47148d58741b8
+
+
+======================================================================
+FAIL: test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_contract.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_volume_action_runtime.py", line 396, in test_preserved_production_sources
+    with self.subTest(path=rel):self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63' != 'f342508bcda04842a04267cbadc39b59b4b468ca45d348a0e8351f2b4016c64a'
+- a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63
++ f342508bcda04842a04267cbadc39b59b4b468ca45d348a0e8351f2b4016c64a
+
+
+======================================================================
+FAIL: test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_authority.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_volume_action_runtime.py", line 396, in test_preserved_production_sources
+    with self.subTest(path=rel):self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf' != '0103888d91c03b4efa536a2fa8cdb741effe5f2a80f434276c74aaa74b96c87e'
+- 334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf
++ 0103888d91c03b4efa536a2fa8cdb741effe5f2a80f434276c74aaa74b96c87e
+
+
+======================================================================
+FAIL: test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_broker.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_volume_action_runtime.py", line 396, in test_preserved_production_sources
+    with self.subTest(path=rel):self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'd9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8' != 'fa3c1978fb7d19af4082a9407e45a80d946c9698cc6a30a0cd1377220dee3125'
+- d9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8
++ fa3c1978fb7d19af4082a9407e45a80d946c9698cc6a30a0cd1377220dee3125
+
+
+----------------------------------------------------------------------
+Ran 51 tests in 0.567s
+
+FAILED (failures=5)
+
+=== HWA02-B2 SUMMARY ===
+{"discovered_tests": 51, "errors": 0, "expected_tests": 51, "failures": 5, "host_worker_launched": false, "kind": "HWA02B2_VOLUME_ACTION_RUNTIME_EVAL_V1", "migrated_actions": ["VOLUME_UP", "VOLUME_DOWN"], "native_execution_authorized": false, "real_audio_changed": false, "result": "FAIL", "runtime_wired": true, "skipped": 0, "subtests": 35, "tests_run": 51}

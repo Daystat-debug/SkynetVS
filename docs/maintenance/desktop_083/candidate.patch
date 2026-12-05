@@ -1,0 +1,307 @@
+diff --git a/modules/desktop_manager.py b/modules/desktop_manager.py
+index f80979e055da8e5b08df864bb93739ec5ae34bbc..4f8b26dfa4c399f514b693415d929ab4669ece70 100644
+--- a/modules/desktop_manager.py
++++ b/modules/desktop_manager.py
+@@ -34,8 +34,15 @@ class WorkerLink:
+         self.waiting=False
+         return obj["message"]
+ 
++    def stop_reason(self):
++        if (self.path/"stop").exists():
++            return "manager_stop_marker"
++        if not self.parent.is_running():
++            return "manager_gone"
++        return None
++
+     def should_stop(self):
+-        return not self.parent.is_running() or (self.path/"stop").exists()
++        return self.stop_reason() is not None
+ 
+     def ready(self):
+         if not self.informed:
+diff --git a/modules/desktop_piper.py b/modules/desktop_piper.py
+index 4c60d235c00b6e5ed29509aae8ff2407fa801844..8e9491b70b1ae709de07de45c41ed2ab16598b76 100644
+--- a/modules/desktop_piper.py
++++ b/modules/desktop_piper.py
+@@ -1,4 +1,4 @@
+-"""Local-only speech in the Desktop listening candidate."""
++"""Bounded Desktop renderers. Each utterance uses one snapshot of its voice settings."""
+ import audioop
+ import json
+ from pathlib import Path
+@@ -37,17 +37,13 @@ class PiperSupervisor(SpeechSupervisor):
+                                     creationflags=subprocess.CREATE_NO_WINDOW)
+             self.wait(proc, phase, seconds)
+ 
+-    def synthesize(self, request, path):
++    def synthesize_local(self, request, path, choice):
+         from modules import desktop_voice as settings
+         self.ensure_running()
+         text = " ".join(request["text"].split())
+         encoded = text.encode("utf8")
+         if not 0 < len(encoded) <= 32768:
+             raise PhaseFailed("Недопустимый размер речевого ответа.")
+-        try:
+-            choice = settings.sample_choice.get() or settings.read(self.profile)
+-        except (ValueError, TypeError, OSError) as error:
+-            raise PhaseFailed("Проверьте настройки голоса.") from error
+         self.provider = "piper" if choice.voice == "ruslan" else "windows_local"
+         if choice.voice == "ruslan":
+             folder = Path(sys._MEIPASS) / "voice"
+@@ -68,7 +64,7 @@ class PiperSupervisor(SpeechSupervisor):
+             payload = dict(token=settings.WINDOWS[choice.voice][0], speed=choice.speed, ssml=settings.ssml(text))
+             with open(path, "wb") as out:
+                 self.pipe(command(), json.dumps(payload).encode("ascii"), out, "windows_local_synthesis", 12)
+-        self.media_budget(path)
++        PiperSupervisor.media_budget(path)
+         if choice.volume != 100:
+             with wave.open(str(path), "rb") as wav:
+                 params = wav.getparams()
+@@ -103,3 +99,43 @@ class PiperSupervisor(SpeechSupervisor):
+                                         creationflags=subprocess.CREATE_NO_WINDOW)
+         except OSError as error:
+             raise PhaseFailed("Не удалось запустить локальное воспроизведение.") from error
++
++
++class DesktopVoiceSupervisor(PiperSupervisor):
++    def prepare(self):
++        from modules import desktop_voice as settings
++        self.ensure_running()
++        try:
++            self.choice = settings.sample_choice.get() or settings.read(self.profile)
++        except (ValueError, TypeError, OSError) as error:
++            raise PhaseFailed("Проверьте настройки голоса.") from error
++        return ".mp3" if self.choice.voice == settings.SVETLANA else ".wav"
++
++    def synthesize(self, request, path):
++        from dataclasses import replace
++        from modules import desktop_voice as settings
++        choice = self.choice
++        if choice.voice != settings.SVETLANA:
++            return self.synthesize_local(request, path, choice)
++        self.provider = "edge"
++        try:
++            SpeechSupervisor.synthesize(self, dict(text=settings.edge_text(request["text"]),
++                voice=settings.SVETLANA, rate=f"{choice.speed-100:+d}%",
++                volume=f"{choice.volume-100:+d}%", pitch="+0Hz"), path)
++        except (OSError, PhaseFailed) as error:
++            self.ensure_running()
++            self.event("speech_synthesis_failed", provider="edge", cause=type(error).__name__)
++            if settings.sample_choice.get() is not None:
++                raise
++            self.event("speech_fallback", requested="edge", actual="piper")
++            self.synthesize_local(request, path, replace(choice, voice="ruslan"))
++            return
++        self.event("edge_voice_rendered", voice=choice.voice, speed=choice.speed, volume=choice.volume)
++
++    @staticmethod
++    def media_budget(path):
++        # The offline fallback writes RIFF even when a temporary MP3 name was reserved.
++        with open(path, "rb") as stream:
++            if stream.read(4) == b"RIFF":
++                return PiperSupervisor.media_budget(path)
++        return SpeechSupervisor.media_budget(path)
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 151c8324878779462394204bfe8a523ad0c08902..35384dc0bc0ee7fb67a6e7db48094339fb078291 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.8.2"
++VERSION = "0.8.3"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/desktop_voice.py b/modules/desktop_voice.py
+index 4dc90b01279656ddd390ba24b6092317bcf60665..464ca48c1fd4cd9ccab2b6de97100d03df6a5e87 100644
+--- a/modules/desktop_voice.py
++++ b/modules/desktop_voice.py
+@@ -12,7 +12,8 @@ from modules.desktop_slots import write_json
+ sample_choice = ContextVar("sample_choice", default=None)
+ SAMPLE = "Привет! Скайнет на связи. Напомню проверить микрофон через двадцать минут."
+ # Whole phrases; each value is spoken IPA. Plain display text never changes.
+-PRONUNCIATIONS = {"на связи": "nə svʲɪˈzʲi"}
++SVETLANA = "ru-RU-SvetlanaNeural"
++PRONUNCIATIONS = {"на связи": ("nə svʲˈazʲɪ", "на свя́зи")}
+ PATTERN = re.compile(r"(?<!\w)(" + "|".join(re.escape(p).replace(r"\ ", r"\s+")
+                      for p in sorted(PRONUNCIATIONS, key=len, reverse=True)) + r")(?!\w)", re.I)
+ WINDOWS = {"irina": ("MSTTS_V110_ruRU_IrinaM", "Ирина · Windows"),
+@@ -24,11 +25,16 @@ def segments(text):
+     for hit in PATTERN.finditer(text):
+         yield text[end:hit.start()], None
+         phrase = hit[0]
+-        yield phrase, PRONUNCIATIONS[" ".join(phrase.lower().split())]
++        yield phrase, PRONUNCIATIONS[" ".join(phrase.lower().split())][0]
+         end = hit.end()
+     yield text[end:], None
+ 
+ 
++def edge_text(text):
++    # Edge's public client accepts plain text. Do not send unsupported SSML tags.
++    return PATTERN.sub(lambda m: PRONUNCIATIONS[" ".join(m[0].lower().split())][1], text)
++
++
+ def ssml(text):
+     parts = [escape(chunk) if ipa is None else
+              f'<phoneme alphabet="ipa" ph="{ipa}">{escape(chunk)}</phoneme>'
+@@ -38,7 +44,7 @@ def ssml(text):
+ 
+ 
+ def voices():
+-    result = {"ruslan": "Руслан · Piper"}
++    result = {SVETLANA: "Светлана · Edge · интернет", "ruslan": "Руслан · Piper"}
+     for key, (token, title) in WINDOWS.items():
+         try:
+             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+@@ -51,12 +57,12 @@ def voices():
+ 
+ @dataclass(frozen=True)
+ class Voice:
+-    voice: str = "ruslan"
++    voice: str = SVETLANA
+     speed: int = 100
+     volume: int = 85
+ 
+     def __post_init__(self):
+-        if (self.voice not in ("ruslan", *WINDOWS)
++        if (self.voice not in (SVETLANA, "ruslan", *WINDOWS)
+                 or type(self.speed) is not int or not 70 <= self.speed <= 140
+                 or type(self.volume) is not int or not 0 <= self.volume <= 100):
+             raise ValueError("Недопустимые параметры голоса.")
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index a36bdbaf4e9a349e6f72145fde5a98e2788adb6e..8094406b61092c1d1663e81cb4da660380e688df 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -4,6 +4,7 @@ import json
+ import os
+ import subprocess
+ import threading
++import time
+ import traceback
+ 
+ from PySide6.QtCore import Qt, QTimer, QSize
+@@ -118,7 +119,7 @@ class Window(QWidget):
+         self.tray.setToolTip("SkynetVS Desktop")
+         self.menu = QMenu()
+         self.menu.addAction("Раскрыть", self.reveal)
+-        self.menu.addAction("Выйти", self.exit_app)
++        self.menu.addAction("Выйти", lambda: self.exit_app(reason="tray_exit"))
+         self.tray.setContextMenu(self.menu)
+         self.tray.activated.connect(self.activated)
+         self.tray.show()
+@@ -165,7 +166,7 @@ class Window(QWidget):
+     def closeEvent(self, event):
+         event.ignore()
+         if not self.tray.isSystemTrayAvailable():
+-            self.exit_app()
++            self.exit_app(reason="close_without_tray")
+             return
+         self.hide()
+         marker = self.paths.profile / ".tray-notice-shown"
+@@ -174,7 +175,18 @@ class Window(QWidget):
+                                   QSystemTrayIcon.MessageIcon.Information, 3500)
+             marker.touch()
+ 
+-    def exit_app(self, *, handoff=False):
++    def shutdown_event(self, reason):
++        # Keep the initiating reason after the manager disposes of its worker link.
++        try:
++            with (self.paths.data / "logs/desktop-lifecycle.jsonl").open("a", encoding="utf8") as f:
++                f.write(json.dumps(dict(pid=os.getpid(), time=time.time(), reason=reason)) + "\n")
++        except OSError:
++            pass
++
++    def exit_app(self, *, reason, handoff=False):
++        if self.session.stopping.is_set():
++            return
++        self.shutdown_event(reason)
+         if self.link:
+             (self.link.path/("handoff" if handoff else "closing")).touch()
+         self.updates.client.stop()
+@@ -196,8 +208,9 @@ class Window(QWidget):
+             return
+         state = s.state()
+         if self.link and not s.stopping.is_set():
+-            if self.link.should_stop():
+-                self.exit_app(handoff=True)
++            reason = self.link.stop_reason()
++            if reason:
++                self.exit_app(reason=reason, handoff=True)
+                 return
+             if s.problem:
+                 if not (self.link.path/"failed").exists():
+@@ -243,6 +256,7 @@ def run(paths, instance, validate, qa, update_lab=False, link=None):
+     app.setQuitOnLastWindowClosed(False)
+     window = Window(paths, instance, validate, qa, update_lab, link)
+     window.show()
++    app.aboutToQuit.connect(lambda: window.shutdown_event("qt_about_to_quit"))
+     app.exec()
+     window.session.stop()
+     window.worker.join()
+diff --git a/modules/tts_edge.py b/modules/tts_edge.py
+index 604d2ff90cfef29c834ba8cc7dce9214df793101..38afdcc4fd2abfc3f3494b3890f9f341228dd094 100644
+--- a/modules/tts_edge.py
++++ b/modules/tts_edge.py
+@@ -193,10 +193,10 @@ class EdgeTTS:
+     def manage_desktop_speech(self, stopping: threading.Event, profile=None) -> None:
+         # External mixer COM calls cannot be cancelled or safely undone on forced exit.
+         self._ducker = _AudioDucker(enabled=False)
+-        from modules.desktop_piper import PiperSupervisor
+-        self._supervisor = PiperSupervisor(stopping, self._speech_event, profile)
++        from modules.desktop_piper import DesktopVoiceSupervisor
++        self._supervisor = DesktopVoiceSupervisor(stopping, self._speech_event, profile)
+         self._provider = "piper"
+-        self._suffix = ".wav"
++
+ 
+     @property
+     def health_ttl_sec(self) -> float:
+@@ -235,13 +235,20 @@ class EdgeTTS:
+         )
+         await communicate.save(out_path)
+ 
++    def _output_suffix(self):
++        if self._supervisor is None:
++            return self._suffix
++        try:
++            return self._supervisor.prepare()
++        except PhaseFailed as error:
++            raise TTSSynthesisError("Не удалось выбрать голос.") from error
++
+     def _run_synthesis(self, text: str, out_path: str) -> None:
+         if self._supervisor is not None:
+             try:
+                 self._supervisor.synthesize(dict(text=text,voice=self.voice,rate=self.rate,
+                                                 volume=self.volume,pitch=self.pitch),out_path)
+-                if self._provider != "edge":
+-                    self._provider = self._supervisor.provider
++                self._provider = self._supervisor.provider
+             except (PhaseFailed,OSError) as error:
+                 raise TTSSynthesisError("Синтез речи не завершён.") from error
+             return
+@@ -702,7 +709,7 @@ class EdgeTTS:
+             try:
+                 with tempfile.NamedTemporaryFile(
+                     delete=False,
+-                    suffix=self._suffix,
++                    suffix=self._output_suffix(),
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+@@ -810,14 +817,14 @@ class EdgeTTS:
+             try:
+                 with tempfile.NamedTemporaryFile(
+                     delete=False,
+-                    suffix=self._suffix,
++                    suffix=self._output_suffix(),
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+                 try:
+                     self._run_synthesis(text, out_path)
+                 except TTSSynthesisError as error:
+-                    if self._provider != "edge" or not is_windows or self.desktop_speech_event is None:
++                    if self._supervisor is not None or not is_windows or self.desktop_speech_event is None:
+                         raise
+                     self._speech_event("speech_synthesis_failed", provider="edge",
+                                        cause=type(error.__cause__ or error).__name__)

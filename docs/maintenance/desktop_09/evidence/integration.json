@@ -1,0 +1,147 @@
+{
+  "profile": "integration-1812",
+  "port": 57833,
+  "unconfirmed_rows": 0,
+  "off_connections": 0,
+  "off_queue": false,
+  "fixture_dictation": "янтарный ветер тихо шелестит",
+  "reminder": {
+    "id": "843b05a93adf47abbded282a578657ca",
+    "text": "проверить сборку",
+    "due_at_epoch": 1796483165.933135,
+    "created_at_epoch": 1796481965.9346347
+  },
+  "refused_endpoint_calls": [
+    [
+      "127.0.0.1",
+      57833
+    ]
+  ],
+  "offline_queue": {
+    "pending": 9,
+    "durably_accepted": 9,
+    "confirmed": 0,
+    "refused": 0,
+    "last_error": ""
+  },
+  "committed_ids": [
+    "5a529bcabf534d238c8878ca65a5b016",
+    "5bcd648050db46bca2f3307cc58a3b15",
+    "ce5f23b94b9d480ea333b2ddedbc53db",
+    "4a2d76198ff745398ede44db7d1481b5",
+    "7cf7790a35b94993902ef9e89889fe73",
+    "8a687d990b704fecb0430c5ea2cee213",
+    "cbce161971684a80b4627a871f5ff5c2",
+    "8d3f1a89a3394c6fb5bc699cd44a8764",
+    "45237ba7f1464abc80cb08056fdd5f6d"
+  ],
+  "acked_queue": {
+    "pending": 0,
+    "durably_accepted": 9,
+    "confirmed": 9,
+    "refused": 0,
+    "last_error": ""
+  },
+  "received": [
+    {
+      "control_state": "UNKNOWN",
+      "event": "LOOP_EXITED",
+      "event_id": "45237ba7f1464abc80cb08056fdd5f6d",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": null,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "PHRASE_RETURNED",
+      "event_id": "8d3f1a89a3394c6fb5bc699cd44a8764",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": 1,
+      "reason": "immediate_hotword_command",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "COMMAND_RETURNED",
+      "event_id": "cbce161971684a80b4627a871f5ff5c2",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": 1,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "LEGACY",
+      "event": "OBSERVATION_APPEND_RETURNED",
+      "event_id": "8a687d990b704fecb0430c5ea2cee213",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": 1,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "OBSERVATION_ATTEMPTED",
+      "event_id": "7cf7790a35b94993902ef9e89889fe73",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": 1,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "COMMAND_ENTERED",
+      "event_id": "4a2d76198ff745398ede44db7d1481b5",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": 1,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "PHRASE_ENTERED",
+      "event_id": "ce5f23b94b9d480ea333b2ddedbc53db",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": 1,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "LOOP_READY",
+      "event_id": "5bcd648050db46bca2f3307cc58a3b15",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": null,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    },
+    {
+      "control_state": "UNKNOWN",
+      "event": "SESSION_STARTED",
+      "event_id": "5a529bcabf534d238c8878ca65a5b016",
+      "history_scope": "OTHER",
+      "kind": "runtime_observation_trace",
+      "phrase_sequence": null,
+      "reason": "NONE",
+      "schema": 1,
+      "session_id": "05e10295242647eb98c22e2f270c9a01"
+    }
+  ],
+  "passed": true
+}

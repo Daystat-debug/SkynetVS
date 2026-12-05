@@ -1,0 +1,25 @@
+[
+  {
+    "stage": "installed_prior_after_restart",
+    "state": {
+      "active": "0cfb3b5242972c4c56ac12dceaf7cd211f327624f6cae459c74aeaa8a3e7f3e0",
+      "previous": "base"
+    }
+  },
+  {
+    "stage": "updated",
+    "state": {
+      "active": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f",
+      "previous": "0cfb3b5242972c4c56ac12dceaf7cd211f327624f6cae459c74aeaa8a3e7f3e0"
+    },
+    "profile_preserved": true
+  },
+  {
+    "stage": "rollback",
+    "state": {
+      "active": "0cfb3b5242972c4c56ac12dceaf7cd211f327624f6cae459c74aeaa8a3e7f3e0",
+      "previous": null
+    },
+    "profile_preserved": true
+  }
+]

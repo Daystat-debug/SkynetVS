@@ -1,0 +1,56 @@
+[
+  {
+    "case": "native_import",
+    "seconds": 10.0
+  },
+  {
+    "case": "cancel_load",
+    "ready_input_s": 3.063000000001921,
+    "large_ready_s": null,
+    "exit_s": 0.3280000000013388,
+    "manager_code": 0,
+    "settings_sha256": "f6d0ab74e5209ecf06d41fd12938a445c54775a74221dfd2accc1c05c12bc91d",
+    "states": [
+      "off",
+      "loading"
+    ]
+  },
+  {
+    "case": "ready_restart",
+    "ready_input_s": 2.0939999999973224,
+    "large_ready_s": 77.17199999999866,
+    "exit_s": 0.7030000000013388,
+    "manager_code": 0,
+    "settings_sha256": "f6d0ab74e5209ecf06d41fd12938a445c54775a74221dfd2accc1c05c12bc91d",
+    "states": [
+      "off",
+      "loading",
+      "ready"
+    ]
+  },
+  {
+    "case": "missing",
+    "ready_input_s": 2.3590000000040163,
+    "large_ready_s": null,
+    "exit_s": 0.39099999999598367,
+    "manager_code": 0,
+    "settings_sha256": "f6d0ab74e5209ecf06d41fd12938a445c54775a74221dfd2accc1c05c12bc91d",
+    "states": [
+      "off",
+      "absent"
+    ]
+  },
+  {
+    "case": "damaged",
+    "ready_input_s": 2.0309999999954016,
+    "large_ready_s": null,
+    "exit_s": 0.35900000000401633,
+    "manager_code": 0,
+    "settings_sha256": "f6d0ab74e5209ecf06d41fd12938a445c54775a74221dfd2accc1c05c12bc91d",
+    "states": [
+      "off",
+      "loading",
+      "failed:!ValueError"
+    ]
+  }
+]

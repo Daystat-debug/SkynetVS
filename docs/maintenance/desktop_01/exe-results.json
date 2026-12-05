@@ -1,0 +1,135 @@
+{
+  "base": "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+  "source": "a4617cddfd16a17402be612f268fd59dc223fb6c",
+  "tree": "25cc00144cfcf55baefe6207e755e2cd35328210",
+  "version": "Desktop Preview 0.1",
+  "executable": "%USERPROFILE%/Downloads/SkynetVS-DesktopPreview-01/SkynetVS.exe",
+  "exe_sha256": "c8db8e0edf67c3135a9b1b10a03142ec48a90160f161eae80f3dee86e3f63492",
+  "default_start": {
+    "loop_ready": true,
+    "queue_created": false,
+    "profile": "%LOCALAPPDATA%/SkynetVS/DesktopPreview"
+  },
+  "origins": {
+    "modules": 786,
+    "bundled_images": [
+      "SkynetVS.exe",
+      "_internal/VCRUNTIME140.dll",
+      "_internal/VCRUNTIME140_1.dll",
+      "_internal/_asyncio.pyd",
+      "_internal/_bz2.pyd",
+      "_internal/_cffi_backend.cp312-win_amd64.pyd",
+      "_internal/_ctypes.pyd",
+      "_internal/_decimal.pyd",
+      "_internal/_hashlib.pyd",
+      "_internal/_lzma.pyd",
+      "_internal/_multiprocessing.pyd",
+      "_internal/_overlapped.pyd",
+      "_internal/_queue.pyd",
+      "_internal/_socket.pyd",
+      "_internal/_sounddevice_data/portaudio-binaries/libportaudio64bit.dll",
+      "_internal/_sqlite3.pyd",
+      "_internal/_ssl.pyd",
+      "_internal/_uuid.pyd",
+      "_internal/_wmi.pyd",
+      "_internal/aiohttp/_http_parser.cp312-win_amd64.pyd",
+      "_internal/aiohttp/_http_writer.cp312-win_amd64.pyd",
+      "_internal/aiohttp/_websocket/mask.cp312-win_amd64.pyd",
+      "_internal/aiohttp/_websocket/reader_c.cp312-win_amd64.pyd",
+      "_internal/charset_normalizer/md.cp312-win_amd64.pyd",
+      "_internal/charset_normalizer/md__mypyc.cp312-win_amd64.pyd",
+      "_internal/frozenlist/_frozenlist.cp312-win_amd64.pyd",
+      "_internal/libcrypto-3.dll",
+      "_internal/libffi-8.dll",
+      "_internal/libssl-3.dll",
+      "_internal/multidict/_multidict.cp312-win_amd64.pyd",
+      "_internal/numpy.libs/libscipy_openblas64_-9e3e5a4229c1ca39f10dc82bba9e2b2b.dll",
+      "_internal/numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+      "_internal/numpy/_core/_multiarray_umath.cp312-win_amd64.pyd",
+      "_internal/numpy/linalg/_umath_linalg.cp312-win_amd64.pyd",
+      "_internal/propcache/_helpers_c.cp312-win_amd64.pyd",
+      "_internal/psutil/_psutil_windows.pyd",
+      "_internal/python3.dll",
+      "_internal/python312.dll",
+      "_internal/select.pyd",
+      "_internal/sqlite3.dll",
+      "_internal/ucrtbase.dll",
+      "_internal/unicodedata.pyd",
+      "_internal/vosk/libgcc_s_seh-1.dll",
+      "_internal/vosk/libstdc++-6.dll",
+      "_internal/vosk/libvosk.dll",
+      "_internal/vosk/libwinpthread-1.dll",
+      "_internal/yarl/_quoting_c.cp312-win_amd64.pyd"
+    ],
+    "embedded_bootstrap": [
+      "pyimod01_archive.py",
+      "pyimod02_importers.py",
+      "pyimod03_ctypes.py",
+      "pyimod04_pywin32.py",
+      "struct.py"
+    ],
+    "additional_system_images": [
+      "MpOAV.dll"
+    ],
+    "nonpackage_python_files": 0,
+    "root_and_resources_deny_write": true
+  },
+  "children": {
+    "developer_ui": "\u0420\u0435\u0436\u0438\u043c \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u043a\u0438 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d \u0432 Desktop Preview",
+    "restart": "\u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u043a \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d \u0432 Desktop Preview"
+  },
+  "profile_isolation": {
+    "reminders_after_restart": [
+      1,
+      0
+    ],
+    "approved_greet_recalled": [
+      true,
+      false
+    ],
+    "confirmed_rows": 1,
+    "actual_due_and_text_verified": true
+  },
+  "invalid_control": {
+    "refused": "CONTROL_INVALID",
+    "history_unchanged": true,
+    "control_preserved": true
+  },
+  "active_fixture": {
+    "same_epoch": true,
+    "explicit_ledger_and_projection_builder_succeeded": true
+  },
+  "sync": {
+    "durable_offline": 9,
+    "exact_events_after_restart": 9,
+    "delivered": {
+      "pending": 0,
+      "durably_accepted": 9,
+      "confirmed": 9,
+      "refused": 0,
+      "last_error": ""
+    },
+    "command_ms": 0.08909999814932235,
+    "held_on_return": true,
+    "command_result": 42,
+    "before_commit_refusals": 2,
+    "stop": {
+      "stopped": true,
+      "active": [],
+      "attempted": 2,
+      "admitted_memory": 2,
+      "durable_session": 0,
+      "rejected_before_commit": 2,
+      "volatile": 0,
+      "peak_volatile": 2,
+      "refused": {
+        "local_storage": 2
+      },
+      "unpersisted_refusals": 0,
+      "last_error": "local_storage",
+      "mean_to_commit_ms": 0,
+      "max_to_commit_ms": 0.0
+    }
+  },
+  "foreign_cwd_unchanged": true
+}

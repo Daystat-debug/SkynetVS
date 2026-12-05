@@ -1,0 +1,25 @@
+{
+  "base": "1c6ac3040471661837fd6ff900652ef6b4a5e0b3",
+  "accepted_source": "e9fc625caeea0490e08fe2e503117041bd2e09d6",
+  "tree": "eb86d86b9db945cadd3ba6704d54fd101151a2fd",
+  "patch_sha256": "4c3abcd7e5e2fb8494533a4a297745e4745196e4dec54b89ce7b945e85d278ef",
+  "changed_paths": [
+    "main.py",
+    "modules/diagnostic_sync/__init__.py",
+    "modules/diagnostic_sync/client.py",
+    "modules/diagnostic_sync/schema.py",
+    "modules/runtime_observation_trace.py",
+    "server/diagnostic_sync/Dockerfile",
+    "server/diagnostic_sync/Dockerfile.dockerignore",
+    "server/diagnostic_sync/README.md",
+    "server/diagnostic_sync/compose.yaml",
+    "server/diagnostic_sync/receiver.py",
+    "tools/cs02_command_probe.py",
+    "tools/diagnostic_test_support.py",
+    "tools/eval_client_server_02.py",
+    "tools/test_cs02_lifecycle.py",
+    "tools/test_diagnostic_sync.py",
+    "tools/test_diagnostic_transactions.py"
+  ],
+  "latency_protocol": "CS02: three rotations, 200 two-event commands per mode, each enabled mode <= off +1 ms median and +5 ms p95, all 400 events committed, all online events confirmed."
+}

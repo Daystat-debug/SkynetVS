@@ -1,0 +1,29 @@
+{
+  "shortcuts": [
+    "Desktop",
+    "Programs"
+  ],
+  "installed_lab_files": 780,
+  "preview_image_files": 780,
+  "preview_rejected_lab": 1,
+  "installed_product": "0.6.5",
+  "runtime_base": "0.6.2",
+  "lanes": {
+    "lab": {
+      "msi": "SkynetVS-Desktop-Lab-Setup-0.6.5-x64.msi",
+      "bytes": 186442208,
+      "sha256": "244da6f252927902c6c178d75a35e40834dc436096804b431e4f689b721d8f5a",
+      "exe_sha256": "5d3e36a0646f68681ca6357ca29fd1ad6ee083b71634b05bec94ab2c97d8c43c",
+      "commit": "feeebe1958414d7b05ab66cd632b56f4e582a47f",
+      "tree": "1eeffba522ff795c9cd6302b2aeabbd9f16a3a95"
+    },
+    "preview": {
+      "msi": "SkynetVS-Desktop-Preview-Setup-0.6.5-x64.msi",
+      "bytes": 186442208,
+      "sha256": "763abcce8da2a3f2e4dd2e2fb1fe92f1fd7d3f9890e215dade31c2aa89c7630c",
+      "exe_sha256": "01fe5ac49b26ed69d0310efa48d7de97a945296a75240c55274c2973753bec3d",
+      "commit": "4c74c7fe11bbe7726dc86226890c30c29b3d997b",
+      "tree": "dabe967bd543d6f0dcc7237ef7698557d25590cd"
+    }
+  }
+}

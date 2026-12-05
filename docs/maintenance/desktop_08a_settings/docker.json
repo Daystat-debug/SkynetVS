@@ -1,0 +1,7 @@
+{
+  "image": "sha256:c39bd9300a4435ccee32023787c46b0d6ff03c59588e5ad6d589449e9a8c42b1",
+  "bytes": 246974591,
+  "served_sha256": "8e660e4ebf8611e79898add1e2cad7a2b240dc4527f7f83081bac287cb8f6ec6",
+  "manifest_bytes_match": true,
+  "isolated_lab_authority": true
+}

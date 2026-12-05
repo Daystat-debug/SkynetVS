@@ -1,0 +1,35 @@
+{
+  "tested_source": "a4617cddfd16a17402be612f268fd59dc223fb6c",
+  "tree": "25cc00144cfcf55baefe6207e755e2cd35328210",
+  "test": "unchanged 0.1 main.main with fixed post-STT phrase in disposable profile, release assets, actual Edge synthesis",
+  "intent": "OPEN_APP",
+  "slot": "notepad",
+  "voice": "ru-RU-SvetlanaNeural",
+  "edge_tts": "7.3.1",
+  "exit_code": 1,
+  "exception": "TTSSynthesisError",
+  "cause": "NoAudioReceived",
+  "message": "No audio was received. Please verify that your parameters are correct.",
+  "frames": [
+    "main.py:760 main",
+    "main.py:606 handle_phrase_event",
+    "process_phrase:234",
+    "handle_hotword_activation_phrase:66",
+    "main.py:509 handle_command_text",
+    "modules/command_processor.py:165 process",
+    "modules/command_runtime.py:409 handle_command_runtime",
+    "main.py:138 say",
+    "modules/speech_io.py:25 say",
+    "modules/tts_edge.py:744 speak_blocking",
+    "modules/tts_edge.py:228 _run_synthesis",
+    "modules/tts_edge.py:244 _run_synthesis_without_running_loop"
+  ],
+  "old_action_dispatch": "modules/command_runtime.py:415, after the throwing call",
+  "runtime_tail": [
+    "COMMAND_RAISED",
+    "PHRASE_RAISED",
+    "LOOP_EXITED"
+  ],
+  "historic_exe": "same intent/slot and trace tail; exception class was not recorded in that run",
+  "provider_internal_root_cause": "unknown"
+}

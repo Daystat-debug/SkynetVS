@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "small",
+    "id": "irina-00.pcm",
+    "text": "открой блокнот",
+    "elapsed_after_file_s": 0.02618420000013444
+  },
+  {
+    "mode": "small",
+    "id": "ruslan-04.pcm",
+    "text": "напомнить через двадцать минут проверить микрофон",
+    "elapsed_after_file_s": 0.5194774999972434
+  },
+  {
+    "mode": "small",
+    "id": "irina-06.pcm",
+    "text": "открой калькулятор",
+    "elapsed_after_file_s": 0.14688929999683742
+  },
+  {
+    "mode": "small",
+    "id": "ruslan-07.pcm",
+    "text": "поставь тайна на пятнадцать секунд",
+    "elapsed_after_file_s": 0.6710940000015544
+  },
+  {
+    "mode": "desktop",
+    "id": "irina-00.pcm",
+    "text": "открой блокнот",
+    "elapsed_after_file_s": 0.22436229999962976
+  },
+  {
+    "mode": "desktop",
+    "id": "ruslan-04.pcm",
+    "text": "напомни через двадцать минут проверить микрофон",
+    "elapsed_after_file_s": 0.7107994000025211
+  },
+  {
+    "mode": "desktop",
+    "id": "irina-06.pcm",
+    "text": "открой калькулятор",
+    "elapsed_after_file_s": 0.30856150000035987
+  },
+  {
+    "mode": "desktop",
+    "id": "ruslan-07.pcm",
+    "text": "поставь таймер на пятнадцать секунд",
+    "elapsed_after_file_s": 0.8518420000004117
+  }
+]

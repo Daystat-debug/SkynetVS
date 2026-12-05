@@ -1,0 +1,323 @@
+docs/maintenance/desktop_05/desktop.patch:20: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:21: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:69: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:80: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:347: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:559: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:565: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:632: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:653: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:671: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:672: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:694: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:695: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:700: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:714: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:722: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:723: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:741: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:746: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:773: trailing whitespace.
++ 
+docs/maintenance/desktop_05/desktop.patch:774: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:443: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:455: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:462: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:467: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:468: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:488: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:493: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:496: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:501: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:507: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:516: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:530: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:545: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:549: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:558: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:562: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:586: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:599: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:602: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:604: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:618: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:663: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:673: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:683: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:702: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:707: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:713: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:726: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:727: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:729: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:730: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:739: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:750: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:799: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:800: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:811: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:816: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:822: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:828: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2300: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2312: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2313: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2319: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2320: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2328: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2338: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2356: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2357: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2361: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2373: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2374: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2383: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2421: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2425: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2429: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2430: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2443: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2444: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2446: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2460: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2461: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2481: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2494: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2513: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2515: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2519: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2524: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2535: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2541: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2550: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2553: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2554: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2558: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2559: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2563: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2564: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2592: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2624: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2628: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2644: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2648: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2654: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2830: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2834: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2837: trailing whitespace.
++ 
+docs/maintenance/desktop_06/candidate.patch:2838: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:6: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:185: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:189: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:190: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:203: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:214: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:237: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:249: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:260: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:267: trailing whitespace.
++ 
+docs/maintenance/desktop_06_stability/stability.patch:297: trailing whitespace.
++ 
+docs/maintenance/desktop_086/README.md:39: new blank line at EOF.
+docs/maintenance/desktop_086/candidate.patch:73: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:101: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:120: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:312: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:317: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:332: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:375: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:379: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:382: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:383: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:396: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:411: trailing whitespace.
++ 
+docs/maintenance/desktop_086/candidate.patch:622: trailing whitespace.
++ 
+docs/maintenance/desktop_086/make_fixtures.py:39: new blank line at EOF.
+docs/maintenance/desktop_086/packaged_ui.py:52: new blank line at EOF.
+docs/maintenance/desktop_086/reproduce.md:48: new blank line at EOF.
+docs/maintenance/desktop_086/restore.py:26: new blank line at EOF.
+docs/maintenance/desktop_086/test_transport.py:59: new blank line at EOF.
+docs/maintenance/desktop_086/verify.py:318: new blank line at EOF.
+docs/maintenance/desktop_087/candidate.patch:242: trailing whitespace.
++ 
+docs/maintenance/desktop_087/candidate.patch:554: trailing whitespace.
++ 
+docs/maintenance/desktop_087/candidate.patch:603: trailing whitespace.
++ 
+docs/maintenance/desktop_087/candidate.patch:608: trailing whitespace.
++ 
+docs/maintenance/desktop_087/candidate.patch:670: trailing whitespace.
++ 
+docs/maintenance/desktop_087_timeouts/candidate.patch:6: trailing whitespace.
++ 
+docs/maintenance/desktop_087_timeouts/candidate.patch:11: trailing whitespace.
++ 
+docs/maintenance/desktop_087_timeouts/candidate.patch:41: trailing whitespace.
++ 
+docs/maintenance/desktop_087_timeouts/candidate.patch:58: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:10: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:57: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:152: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:157: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:158: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:178: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:183: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:188: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:207: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:216: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:226: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:233: trailing whitespace.
++ 
+docs/maintenance/desktop_08a/candidate.patch:233: new blank line at EOF.
+docs/maintenance/desktop_install_fix/candidate.patch:94: trailing whitespace.
++ 
+tools/m154_workflow/preparation_history/qa001_isolated_import/repair.patch:10: trailing whitespace.
++ 
+tools/m154_workflow/preparation_history/qa001_isolated_import/repair.patch:13: trailing whitespace.
++ 
+tools/m154_workflow/preparation_history/qa001_isolated_import/repair.patch:14: trailing whitespace.
++ 
+tools/m154_workflow/preparation_history/qa001_isolated_import/repair.patch:24: trailing whitespace.
++ 
+tools/m154_workflow/preparation_history/qa001_isolated_import/repair.patch:24: new blank line at EOF.

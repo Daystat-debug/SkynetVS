@@ -1,0 +1,27 @@
+=== CONFIRMATION RUNTIME EVAL REPORT ===
+
+1. no pending confirmation
+{"phrase": "да", "expected": {"handled": false, "reason": "no_pending_confirmation", "mode_events": [], "router_events": [], "learning_events": [], "extend_calls": 0, "last_tts_end": null}, "actual": {"handled": false, "reason": "no_pending_confirmation", "mode_events": [], "router_events": [], "learning_events": [], "extend_calls": 0, "last_tts_end": null}, "ok": true}
+[OK] confirmation runtime case
+
+2. yes executes pending command
+{"phrase": "да", "expected": {"handled": true, "reason": "confirmed_executed", "mode_events": ["mode.clear_pending_confirmation"], "router_events": ["router.execute:OPEN_URL"], "learning_events": [], "extend_calls": 1, "last_tts_end": 111.0}, "actual": {"handled": true, "reason": "confirmed_executed", "mode_events": ["mode.clear_pending_confirmation"], "router_events": ["router.execute:OPEN_URL"], "learning_events": [], "extend_calls": 1, "last_tts_end": 111.0}, "ok": true}
+[OK] confirmation runtime case
+
+3. yes does not execute if missing slots
+{"phrase": "да", "expected": {"handled": true, "reason": "confirmed_not_runnable", "mode_events": ["mode.clear_pending_confirmation"], "router_events": [], "learning_events": [], "extend_calls": 0, "last_tts_end": 111.0}, "actual": {"handled": true, "reason": "confirmed_not_runnable", "mode_events": ["mode.clear_pending_confirmation"], "router_events": [], "learning_events": [], "extend_calls": 0, "last_tts_end": 111.0}, "ok": true}
+[OK] confirmation runtime case
+
+4. no cancels pending confirmation
+{"phrase": "нет", "expected": {"handled": true, "reason": "confirmation_cancelled", "mode_events": ["mode.clear_pending_confirmation"], "router_events": [], "learning_events": [], "extend_calls": 1, "last_tts_end": 111.0}, "actual": {"handled": true, "reason": "confirmation_cancelled", "mode_events": ["mode.clear_pending_confirmation"], "router_events": [], "learning_events": [], "extend_calls": 1, "last_tts_end": 111.0}, "ok": true}
+[OK] confirmation runtime case
+
+5. unclear answer asks repeat
+{"phrase": "может быть", "expected": {"handled": true, "reason": "confirmation_repeat", "mode_events": [], "router_events": [], "learning_events": [], "extend_calls": 1, "last_tts_end": 111.0}, "actual": {"handled": true, "reason": "confirmation_repeat", "mode_events": [], "router_events": [], "learning_events": [], "extend_calls": 1, "last_tts_end": 111.0}, "ok": true}
+[OK] confirmation runtime case
+
+=== SUMMARY ===
+{
+  "total_cases": 5,
+  "fail_count": 0
+}

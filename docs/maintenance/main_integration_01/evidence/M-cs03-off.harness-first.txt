@@ -1,0 +1,27 @@
+[REMINDER] enabled: active=0
+[AUDIO] disabled: fixture: Windows audio disabled
+[AUDIO_OUTPUT] disabled: fixture: Windows audio disabled
+[BOOT] SkynetVS
+[INFO] Скажи: 'Скайнет' / 'Skynet'
+[STT] small model: models/model_small
+[HEALTH] Runtime services
+[HEALTH] DEGRADED stt: engine=STT, model_path=models/model_small, samplerate=0, blocksize=0, device=; error=STT service does not expose lifecycle telemetry
+[HEALTH] DEGRADED tts: engine=TTS, voice=, rate=, volume=, pitch=; error=TTS service does not expose lifecycle telemetry
+[HEALTH] DISABLED audio_control: error=fixture: Windows audio disabled
+[HEALTH] DISABLED audio_output: error=fixture: Windows audio disabled
+[HEALTH] UNKNOWN weather: engine=WeatherService, reason=not_checked, ttl_seconds=1800.0
+[HEALTH] READY timer: engine=TimerService, active=False, remaining_seconds=0, token=0
+[HEALTH] READY reminders: engine=ReminderService, path=D:\SkynetVS-Lab\main-integration-01-merge-93b95ee6\cs03-M-off\data\reminders.json, active_count=0, scheduled_reminder_id=
+[HEALTH] summary: status=degraded ready=2 degraded=2 disabled=2 unknown=1 total=7
+[HEALTH] monitor disabled
+🎧 распознано: скайнет напомни через 20 минут проверить доставку
+✅ команда сразу: напомни через 20 минут проверить доставку
+[NLU] intent=CREATE_REMINDER conf=1.00 slots={'due_at_epoch': 1796493357.881458, 'reminder_text': 'проверить доставку', 'reminder_time_kind': 'relative', 'matched_time_text': 'через 20 минут'}
+
+[STOP] SkynetVS
+[SHUTDOWN] tts.stop failed: TTS stop returned false
+Traceback (most recent call last):
+  File "D:\SkynetVS-Lab\main-integration-01-merge-93b95ee6\cs03-probe.py", line 173, in <module>
+    phases.append(obj["payload"]["event"])
+                  ~~~^^^^^^^^^^^
+KeyError: 'payload'

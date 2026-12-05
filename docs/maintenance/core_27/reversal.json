@@ -1,0 +1,186 @@
+{
+ "origin": "Purpose-built reversal probe after final measurement, derived from historical C09; excluded from all transfer metrics",
+ "source": "def reed_tip(loaded):\n    if loaded:\n        return \"Гребень натянут\"\n    return \"Гребень свободен\"\n\ndef hollow_pipe(weight):\n    return reed_tip(not weight)\n\ndef pipe_walk():\n    return hollow_pipe(True)\n\ndef reed_desk():\n    return reed_tip(True)\n\ndef check_desk():\n    pipe_walk()\n    return reed_desk()\n",
+ "truth": {
+  "as": {
+   "owner": "reed_tip",
+   "label": "Гребень свободен",
+   "site_line": "return \"Гребень свободен\"",
+   "pins": [
+    [
+     "reed_tip",
+     "return \"Гребень свободен\""
+    ]
+   ],
+   "kind": "site"
+  },
+  "ag": {
+   "owner": "reed_tip",
+   "label": "Гребень свободен",
+   "site_line": "return \"Гребень свободен\"",
+   "pins": [
+    [
+     "reed_tip",
+     "return \"Гребень свободен\""
+    ],
+    [
+     "reed_tip",
+     "if loaded:"
+    ]
+   ],
+   "kind": "condition"
+  },
+  "aw": {
+   "owner": "reed_tip",
+   "label": "Гребень свободен",
+   "site_line": "return \"Гребень свободен\"",
+   "pins": [
+    [
+     "reed_tip",
+     "return \"Гребень свободен\""
+    ],
+    [
+     "reed_tip",
+     "if loaded:"
+    ],
+    [
+     "reed_desk",
+     "return reed_tip(True)"
+    ]
+   ],
+   "kind": "excluded",
+   "origin": "reed_desk",
+   "edges": [
+    [
+     "reed_desk",
+     "reed_tip"
+    ]
+   ]
+  },
+  "bs": {
+   "owner": "reed_tip",
+   "label": "Гребень натянут",
+   "site_line": "return \"Гребень натянут\"",
+   "pins": [
+    [
+     "reed_tip",
+     "return \"Гребень натянут\""
+    ]
+   ],
+   "kind": "site"
+  },
+  "bg": {
+   "owner": "reed_tip",
+   "label": "Гребень натянут",
+   "site_line": "return \"Гребень натянут\"",
+   "pins": [
+    [
+     "reed_tip",
+     "return \"Гребень натянут\""
+    ],
+    [
+     "reed_tip",
+     "if loaded:"
+    ]
+   ],
+   "kind": "condition"
+  },
+  "bw": {
+   "owner": "reed_tip",
+   "label": "Гребень натянут",
+   "site_line": "return \"Гребень натянут\"",
+   "pins": [
+    [
+     "reed_tip",
+     "return \"Гребень натянут\""
+    ],
+    [
+     "reed_tip",
+     "if loaded:"
+    ],
+    [
+     "reed_desk",
+     "return reed_tip(True)"
+    ]
+   ],
+   "kind": "compatible",
+   "origin": "reed_desk",
+   "edges": [
+    [
+     "reed_desk",
+     "reed_tip"
+    ]
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "X1",
+   "question": "Какой путь из reed_desk до «Гребень свободен» исключён? Найди совместимый путь из reed_desk до «Гребень натянут»?",
+   "rubric": [
+    {
+     "label": "Гребень свободен",
+     "kind": "excluded",
+     "owners": [
+      "reed_tip"
+     ],
+     "direct": [
+      "aw"
+     ],
+     "support": [
+      "as",
+      "ag"
+     ]
+    },
+    {
+     "label": "Гребень натянут",
+     "kind": "compatible",
+     "owners": [
+      "reed_tip"
+     ],
+     "direct": [
+      "bw"
+     ],
+     "support": [
+      "bs",
+      "bg"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "X2",
+   "question": "Найди совместимый путь из reed_desk до «Гребень натянут»? Какой путь из reed_desk до «Гребень свободен» исключён?",
+   "rubric": [
+    {
+     "label": "Гребень натянут",
+     "kind": "compatible",
+     "owners": [
+      "reed_tip"
+     ],
+     "direct": [
+      "bw"
+     ],
+     "support": [
+      "bs",
+      "bg"
+     ]
+    },
+    {
+     "label": "Гребень свободен",
+     "kind": "excluded",
+     "owners": [
+      "reed_tip"
+     ],
+     "direct": [
+      "aw"
+     ],
+     "support": [
+      "as",
+      "ag"
+     ]
+    }
+   ]
+  }
+ ]
+}

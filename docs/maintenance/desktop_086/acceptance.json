@@ -1,0 +1,209 @@
+{
+  "085_to_086_legacy_full": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.zip",
+        "bytes": 200875745
+      }
+    ],
+    "ui_progress_final": [
+      200875745,
+      200875745
+    ],
+    "verified_sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b"
+  },
+  "model_migration": {
+    "verified_pinned_files": 14,
+    "model_requests": 0,
+    "vosk_models_in_app_zip": 0
+  },
+  "086_activated": {
+    "slot": {
+      "active": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+      "previous": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f"
+    },
+    "profile_files": [
+      "desktop-voice.json",
+      "reminders.json",
+      "inbox_labeled.jsonl"
+    ],
+    "model_files_verified": 38,
+    "manager_exe_sha256": "bdae06e226ed625326069629684ac26d023f27f27979d97354e52e05050def4f"
+  },
+  "missing_delta_full_fallback": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta",
+        "bytes": 330
+      },
+      {
+        "path": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a.zip",
+        "bytes": 200876846
+      }
+    ],
+    "ui_progress_final": [
+      200876846,
+      200876846
+    ],
+    "verified_sha256": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a"
+  },
+  "086_to_test_successor_delta": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta",
+        "bytes": 14917961
+      }
+    ],
+    "ui_progress_final": [
+      14917961,
+      14917961
+    ],
+    "verified_sha256": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a"
+  },
+  "qt_bytes": {
+    "message": "\u041f\u0430\u043a\u0435\u0442 0.8.7 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d \u00b7 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043e 14917961 \u0431\u0430\u0439\u0442:",
+    "final": [
+      14917961,
+      14917961
+    ],
+    "progress_signals": 59
+  },
+  "delta": {
+    "copied_bytes": 185977226,
+    "wire_bytes": 14917961,
+    "sha256": "77bcdb8165eb708ae9363a90f1ad9af09f6544278ffe150054bf1a88e35a7e0a"
+  },
+  "interrupted": {
+    "reason": "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u043d\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u044b \u0438\u043b\u0438 \u043d\u0435 \u043f\u0440\u043e\u0448\u043b\u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443. \u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0443 \u0434\u043b\u044f \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f \u043f\u043e\u043b\u043d\u043e\u0433\u043e \u043f\u0430\u043a\u0435\u0442\u0430.",
+    "partial_files": 0
+  },
+  "corrupt_delta": {
+    "reason": "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u043d\u0435 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u044b \u0438\u043b\u0438 \u043d\u0435 \u043f\u0440\u043e\u0448\u043b\u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443. \u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0443 \u0434\u043b\u044f \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u0438\u044f \u043f\u043e\u043b\u043d\u043e\u0433\u043e \u043f\u0430\u043a\u0435\u0442\u0430.",
+    "partial_files": 0
+  },
+  "explicit_retry_full": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a.zip",
+        "bytes": 200876846
+      }
+    ],
+    "ui_progress_final": [
+      200876846,
+      200876846
+    ],
+    "verified_sha256": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a"
+  },
+  "invalid_signature": {
+    "reason": "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044c \u043f\u043e\u0434\u043f\u0438\u0441\u044c \u0438\u043b\u0438 \u0444\u043e\u0440\u043c\u0430\u0442 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f.",
+    "partial_files": 0
+  },
+  "rollback": {
+    "slot": {
+      "active": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f",
+      "previous": null
+    },
+    "profile_and_model_preserved": true
+  },
+  "seed_ui_fixture": {
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "2adc5574941d67bcf58d13e3d9e946f919801e7f93d6aab249c4f6404a946123.zip",
+        "bytes": 200876927
+      }
+    ],
+    "ui_progress_final": [
+      200876927,
+      200876927
+    ],
+    "verified_sha256": "2adc5574941d67bcf58d13e3d9e946f919801e7f93d6aab249c4f6404a946123"
+  },
+  "packaged_ui": {
+    "display": "\u041f\u0430\u043a\u0435\u0442 0.8.7 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d \u00b7 \u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043e 14917961 \u0431\u0430\u0439\u0442:",
+    "successor_activated": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a",
+    "rollback": {
+      "active": "2adc5574941d67bcf58d13e3d9e946f919801e7f93d6aab249c4f6404a946123",
+      "previous": null
+    },
+    "response_bodies": [
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "58cb365a3e5da5cc14485322ef0ab8018936681697e45cc35ef8926c39ad6f9a-2adc5574941d67bcf58d13e3d9e946f919801e7f93d6aab249c4f6404a946123.delta",
+        "bytes": 14917961
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      },
+      {
+        "path": "release.json",
+        "bytes": 628
+      }
+    ]
+  },
+  "independent_model": {
+    "bytes_once": 46104806,
+    "second_fetch": 0,
+    "large_absent": true
+  },
+  "cache_cleanup": {
+    "expired_files_removed": 2,
+    "slots_preserved": 2,
+    "unknown_and_recent_preserved": true
+  }
+}

@@ -1,0 +1,771 @@
+diff --git a/desktop/build.py b/desktop/build.py
+index 5528cb15f7110f19c02c91d5db6b5718f99f8f32..0a498c6e3c4ca8600a64cd23326b9538df298738 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -42,10 +42,10 @@ def main():
+             dest.write_bytes(git("show", "HEAD:" + name))
+         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
+             raise ValueError(f"Wrong asset: {name}")
+-    receipt = dict(version="Desktop Preview 0.2", commit=git("rev-parse","HEAD").decode().strip(),
++    receipt = dict(version="Desktop Preview 0.3", commit=git("rev-parse","HEAD").decode().strip(),
+                    tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+-    subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--console", "--noupx",
++    subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
+                     "--name", "SkynetVS", "--workpath", str(output / "work"),
+                     "--specpath", str(output), "--distpath", str(output / "dist"),
+                     "--paths", str(ROOT), "--add-data", f"{assets};.",
+diff --git a/desktop/requirements.lock b/desktop/requirements.lock
+index efc6aa9b380c5cbede9ef7f75e7a3934350efee5..1aefba7d9490d1410fe2153c195dbdb62453413f 100644
+--- a/desktop/requirements.lock
++++ b/desktop/requirements.lock
+@@ -40,3 +40,5 @@ urllib3==2.6.3
+ vosk==0.3.45
+ websockets==16.0
+ yarl==1.22.0
++PySide6-Essentials==6.8.3
++shiboken6==6.8.3
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 5077dc61176a5e63336d9d437bc445c75fcfb6d1..bfd6ed69f09b917e295bac92a1bc3d75ad150d9c 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -1,18 +1,20 @@
+-"""Console entry point for the standalone Windows preview."""
++"""GUI entry point and explicit diagnostics for an isolated Desktop Preview profile."""
+ import argparse
++import ctypes
+ import hashlib
+ import json
+ import multiprocessing
+ import os
+ from pathlib import Path
+ import sys
++import traceback
+
+
+ def run():
+     parser = argparse.ArgumentParser(description="SkynetVS Desktop Preview")
+-    parser.add_argument("--profile", type=Path, help="Абсолютный путь к отдельному профилю")
+-    parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync", "spoken-sequence"),
+-                        help="Воспроизводимая проверка на выделенном профиле")
++    parser.add_argument("--profile", type=Path)
++    parser.add_argument("--probe", choices=("reminder", "teach", "inspect", "sync", "spoken-sequence",
++                                            "model", "gui"))
+     args = parser.parse_args()
+     if args.profile is not None:
+         os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(args.profile)
+@@ -20,30 +22,62 @@ def run():
+         parser.error("Для проверки укажите явный --profile")
+     from modules.core.config import PATHS
+     from modules.desktop_assets import ASSETS
++    from modules.desktop_session import ProfileInstance
+     if PATHS.profile is None:
+-        parser.error("При запуске preview из исходников укажите --profile")
+-    if getattr(sys, "frozen", False):
+-        for name, digest in ASSETS.items():
+-            path = PATHS.resources / name
+-            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+-                raise ValueError(f"Отсутствует или изменён обязательный ресурс {name}")
+-    PATHS.data.mkdir(parents=True, exist_ok=True)
+-    print(f"SkynetVS Desktop Preview 0.2 | Профиль: {PATHS.profile}", flush=True)
+-    if args.probe:
+-        from modules.desktop_preview_check import exercise
+-        result = exercise(args.probe, PATHS)
+-        print("DESKTOP_RESULT=" + json.dumps(result, ensure_ascii=True), flush=True)
+-    else:
+-        from main import main
+-        main()
++        parser.error("При запуске из исходников укажите --profile")
++
++    def validate():
++        if getattr(sys, "frozen", False):
++            for name, digest in ASSETS.items():
++                path = PATHS.resources / name
++                if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
++                    raise ValueError(f"Отсутствует или изменён обязательный ресурс {name}")
++
++    instance = ProfileInstance(PATHS.profile)
++    try:
++        if not instance.owner:
++            instance.request_show()
++            if args.probe:
++                raise RuntimeError("Профиль занят запущенным SkynetVS")
++            return
++        if args.probe and args.probe != "gui":
++            validate()
++            PATHS.data.mkdir(parents=True, exist_ok=True)
++            from modules.desktop_preview_check import exercise
++            result = exercise(args.probe, PATHS)
++            print("DESKTOP_RESULT=" + json.dumps(result, ensure_ascii=True), flush=True)
++            (PATHS.profile/"desktop-probe.json").write_text(json.dumps(result), encoding="utf8")
++        else:
++            PATHS.data.mkdir(parents=True, exist_ok=True)
++            if args.probe:
++                os.environ.update(HOTWORDS="скайнет", IGNORE_AFTER_TTS_SEC="0", ACK_IGNORE_SEC="0")
++            from modules.desktop_window import run as run_window
++            run_window(PATHS, instance, validate, args.probe == "gui")
++    finally:
++        instance.close()
+
+
+ if __name__ == "__main__":
+     multiprocessing.freeze_support()
+-    if not sys.stdout.isatty():
+-        sys.stdout.reconfigure(encoding="utf-8")
++    for stream in ("stdout", "stderr"):
++        handle = getattr(sys, stream)
++        if handle is None:
++            setattr(sys, stream, open(os.devnull, "w", encoding="utf8"))
++        elif not handle.isatty():
++            handle.reconfigure(encoding="utf8")
+     try:
+         run()
+     except Exception as error:
+-        print(f"SkynetVS: {error}", file=sys.stderr, flush=True)
++        detail = traceback.format_exc()
++        print(detail, file=sys.stderr, flush=True)
++        try:
++            from modules.core.config import PATHS
++            folder = PATHS.data / "logs"
++            folder.mkdir(parents=True, exist_ok=True)
++            with (folder/"desktop-errors.log").open("a", encoding="utf8") as f:
++                f.write(detail)
++        except Exception:
++            pass
++        if "--probe" not in sys.argv:
++            ctypes.windll.user32.MessageBoxW(None, str(error), "SkynetVS — ошибка запуска", 16)
+         sys.exit(1)
+diff --git a/main.py b/main.py
+index d84f9a4af9afb4b396af43062d7eb4093edad9e1..39e38fdcef9c19b9631986aff9115c3a8ddf0bb8 100644
+--- a/main.py
++++ b/main.py
+@@ -5,6 +5,7 @@ import time
+ import json
+ import os
+ import queue
++from functools import partial
+ import threading
+ import warnings
+ from pathlib import Path
+@@ -177,7 +178,7 @@ def _reply_text(router: Router, meta: Dict[str, Any]) -> str:
+     )
+
+
+-def main(*, probe_phrases: tuple[str, ...] | None = None):
++def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+     stt = VoskSTT(
+         model_path = SETTINGS.stt_model_small,
+         samplerate = 16000,
+@@ -221,6 +222,8 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+     )
+
+     def emit_event(evt: dict) -> None:
++        if desktop is not None and evt.get("type") == "phrase":
++            evt = dict(evt, listening_epoch=desktop.epoch)
+         event_q.put(evt)
+
+     def on_timer_fired(
+@@ -483,8 +486,18 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+         except Exception as e:
+             emit_event({"type": "stt_error", "error": str(e)})
+
++    producer = None
++    if desktop is not None:
++        desktop.attach(stt, emit_event)
+     if probe_phrases is None:
+-        threading.Thread(target=stt_producer, daemon=True).start()
++        producer = threading.Thread(target=stt_producer, daemon=True)
++        producer.start()
++
++    def command_reply(meta):
++        text = _reply_text(router, dict(meta))
++        if desktop is not None:
++            desktop.reply = text
++        return text
+
+     command_processor = CommandProcessor(
+         router=router,
+@@ -497,7 +510,7 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+         mode_manager=mode_manager,
+         say_func=say,
+         say_interruptible_func=say_interruptible,
+-        reply_text_func=lambda m: _reply_text(router, dict(m)),
++        reply_text_func=command_reply,
+         current_mode_name_func=current_mode_name,
+         cancel_cmd_timer_func=cancel_cmd_timer,
+         timer_actions=timer_actions,
+@@ -505,9 +518,11 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+         print_func=print,
+     )
+
+-    def handle_command_text(command_text: str, *, immediate_label: str) -> dict[str, Any]:
++    def handle_command_text(command_text: str, *, immediate_label: str, desktop=None) -> dict[str, Any]:
+         nonlocal last_tts_end
+
++        if desktop is not None:
++            desktop.begin(command_text)
+         with observation_trace.command():
+             result = command_processor.process(
+                 command_text,
+@@ -517,6 +532,8 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+         if result.last_tts_end is not None:
+             last_tts_end = result.last_tts_end
+
++        if desktop is not None:
++            desktop.finish(result)
+         return result.meta
+
+     # M084 preview: a single built-in control enters teaching of an existing,
+@@ -583,7 +600,7 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+         is_confirmation_yes_func=is_confirmation_yes,
+         is_confirmation_no_func=is_confirmation_no,
+         current_mode_name_func=current_mode_name,
+-        handle_command_text_func=handle_command_text,
++        handle_command_text_func=partial(handle_command_text, desktop=desktop),
+         open_cmd_window_func=open_cmd_window,
+         extend_cmd_window_func=extend_cmd_window,
+         close_cmd_window_func=close_cmd_window,
+@@ -728,6 +745,10 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+     observation_trace.loop_ready()
+     try:
+         while True:
++            if desktop is not None:
++                desktop.loop_ready = True
++                if desktop.stopping.is_set():
++                    break
+             handle_runtime_health_monitor_poll()
+
+             try:
+@@ -742,7 +763,11 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+             if probe_phrases is not None and event_type == "preview_input_finished":
+                 break
+
++            if desktop is not None and desktop.stopping.is_set():
++                break
+             if event_type == "stt_error":
++                if desktop is not None:
++                    desktop.error("Микрофон недоступен", evt.get("error"))
+                 print(f"[STT] producer error: {evt.get('error')}")
+                 logger.event("stt_error", {"error": evt.get("error")})
+                 continue
+@@ -760,9 +785,13 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+                 continue
+
+             if event_type == "phrase":
++                if desktop is not None and (desktop.paused or evt.get("listening_epoch") != desktop.epoch):
++                    continue
+                 try:
+                     handle_phrase_event(evt)
+                 except SpeechOutputError as error:
++                    if desktop is not None:
++                        desktop.voice_failed()
+                     print(f"[SPEECH] Голосовой ответ недоступен ({type(error).__name__}). Ожидаю команду.")
+                     try:
+                         logger.event("phrase_speech_failed", {"error_type": type(error).__name__,
+@@ -779,6 +808,10 @@ def main(*, probe_phrases: tuple[str, ...] | None = None):
+         print("\n[STOP] SkynetVS")
+     finally:
+         observation_trace.loop_exited()
++        if desktop is not None:
++            stt.close_input()
++            if producer is not None:
++                producer.join()
+         if diagnostic_sender is not None:
+             diagnostic_sender.stop()
+         try:
+diff --git a/modules/desktop_preview_check.py b/modules/desktop_preview_check.py
+index e0f878f85ec215c621e1ccd067b90128c179b799..dffadb2bc33b592efe94a826ddcc04fbbead54f7 100644
+--- a/modules/desktop_preview_check.py
++++ b/modules/desktop_preview_check.py
+@@ -105,7 +105,32 @@ def sync_probe(paths):
+                 before_commit_refusals=state["rejected_before_commit"], stop=stopped)
+
+
++def model_probe():
++    from modules import nlu
++    pipeline = nlu._load_model()
++    if pipeline is None:
++        raise RuntimeError("Модель интентов не загрузилась")
++    # Observe the actual pipeline returns, without replacing the implementation.
++    expected = pipeline.predict.__func__.__code__
++    predictions = []
++    def observe(frame, event, value):
++        if event == "return" and frame.f_code is expected and frame.f_locals.get("self") is pipeline:
++            predictions.append(str(value[0]))
++    previous = sys.getprofile()
++    try:
++        sys.setprofile(observe)
++        result = nlu.predict("открой блокнот")
++    finally:
++        sys.setprofile(previous)
++    if predictions != ["OPEN_APP"] or result.get("_rule") or result["intent"] != "OPEN_APP":
++        raise RuntimeError("Предсказание модели не подтверждено")
++    return dict(pipeline=type(pipeline).__name__, predict_returns=predictions,
++                confidence=result["confidence"], slots=result["slots"], rule=result.get("_rule"))
++
++
+ def exercise(mode, paths):
++    if mode == "model":
++        return model_probe()
+     if mode == "inspect":
+         return inspect(paths)
+     if mode == "sync":
+diff --git a/modules/desktop_session.py b/modules/desktop_session.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..d54b6976372bde2959d918d699672e812d2f7719
+--- /dev/null
++++ b/modules/desktop_session.py
+@@ -0,0 +1,133 @@
++"""Desktop ownership of one runtime and its input gate. No recognition or actions here."""
++from __future__ import annotations
++
++import ctypes
++from ctypes import wintypes
++import hashlib
++import os
++import threading
++from datetime import datetime
++
++
++class ProfileInstance:
++    """An auto-reset Windows event elects the owner and queues a reveal during startup."""
++    def __init__(self, path):
++        digest = hashlib.sha256(os.path.normcase(str(path.resolve())).encode("utf8")).hexdigest()
++        self.key = "SkynetVS.Desktop." + digest
++        self.api = ctypes.WinDLL("kernel32", use_last_error=True)
++        create = self.api.CreateEventW
++        create.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
++        create.restype = wintypes.HANDLE
++        self.api.SetEvent.argtypes = self.api.CloseHandle.argtypes = [wintypes.HANDLE]
++        self.api.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
++        ctypes.set_last_error(0)
++        self.handle = create(None, False, False, "Local\\" + self.key)
++        if not self.handle:
++            raise ctypes.WinError(ctypes.get_last_error())
++        self.owner = ctypes.get_last_error() != 183
++
++    def request_show(self):
++        ui = ctypes.windll.user32
++        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
++        def grant(hwnd, _):
++            if ui.GetPropW(hwnd, self.key):
++                pid = wintypes.DWORD()
++                ui.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
++                ui.AllowSetForegroundWindow(pid)
++                return False
++            return True
++        ui.EnumWindows(grant, 0)
++        if not self.api.SetEvent(self.handle):
++            raise ctypes.WinError(ctypes.get_last_error())
++
++    def poll(self):
++        return self.api.WaitForSingleObject(self.handle, 0) == 0
++
++    def close(self):
++        self.api.CloseHandle(self.handle)
++
++
++class Session:
++    def __init__(self, paths):
++        self.paths = paths
++        self.stt = self.emit = None
++        self.stopping = threading.Event()
++        self.pause_marker = paths.profile / ".listening-paused"
++        self.paused = self.pause_marker.exists()
++        self.loop_ready = self.busy = False
++        self.epoch = 0
++        self.command = self.result = self.reply = self.problem = ""
++
++    def attach(self, stt, emit):
++        stt.set_user_paused(self.paused)
++        self.stt, self.emit = stt, emit
++
++    def toggle(self):
++        if self.stt is None or self.stopping.is_set():
++            return
++        try:
++            if self.paused:
++                self.pause_marker.unlink(missing_ok=True)
++            else:
++                self.pause_marker.touch()
++        except OSError as error:
++            self.result = f"Не удалось сохранить режим прослушивания: {error.strerror}"
++            return
++        self.epoch += 1
++        self.paused = not self.paused
++        self.stt.set_user_paused(self.paused)
++
++    def stop(self):
++        self.stopping.set()
++        if self.emit:
++            self.emit({"type": "desktop_stop"})
++
++    def begin(self, command):
++        self.command, self.reply, self.result = command, "", "Выполняется…"
++        self.busy = True
++
++    def finish(self, result):
++        messages = {
++            "action_failed": "Действие завершилось ошибкой. Подробности в журнале.",
++            "executed_reply_failed": "Действие выполнено. Озвучить результат не удалось.",
++            "confirmation_required": "Ожидает подтверждения",
++            "missing_required_slots": "Требуется уточнение",
++            "not_accepted": "Команда не распознана",
++            "dictation_on": "Диктовка включена",
++            "dictation_off": "Диктовка выключена",
++            "interruptible_reply": "Озвучивание начато",
++        }
++        if result.reason == "executed":
++            intent = result.meta.get("intent")
++            self.result = {"OPEN_APP": "Запрос запуска передан Windows",
++                           "CREATE_REMINDER": "Напоминание создано",
++                           "LIST_REMINDERS": self.reply}.get(intent) or "Команда обработана"
++        else:
++            self.result = messages.get(result.reason, "Выполнение не подтверждено")
++            if result.reason == "executed_reply_failed" and result.meta.get("intent") == "OPEN_APP":
++                self.result = "Запрос запуска передан Windows. Озвучить ответ не удалось."
++        self.busy = False
++
++    def voice_failed(self):
++        self.busy = False
++        self.result = "Голосовой ответ недоступен. Результат действия не подтверждён."
++
++    def error(self, summary, details):
++        folder = self.paths.data / "logs"
++        self.problem, self.busy = summary, False
++        folder.mkdir(parents=True, exist_ok=True)
++        with (folder / "desktop-errors.log").open("a", encoding="utf8") as f:
++            f.write(f"{datetime.now().isoformat(timespec='seconds')} {summary}\n{details}\n")
++
++    def state(self):
++        if self.stopping.is_set():
++            return "Завершение"
++        if self.problem:
++            return self.problem
++        if self.busy:
++            return "Выполнение команды"
++        if self.loop_ready and self.stt:
++            live = self.stt.get_lifecycle_telemetry()
++            if live.stream_active and live.audio_block_count:
++                return "Прослушивание приостановлено" if self.paused else "Готов к команде"
++        return "Запуск"
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..1071ad8e54ac3ccb0b57b1f58616d77381b88dd5
+--- /dev/null
++++ b/modules/desktop_window.py
+@@ -0,0 +1,219 @@
++"""Windows desktop shell. The Qt thread owns all widgets and the notification icon."""
++import ctypes
++import json
++import os
++import subprocess
++import threading
++import traceback
++
++from PySide6.QtCore import Qt, QTimer, QSize
++from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
++from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QMenu,
++                               QPushButton, QSystemTrayIcon, QVBoxLayout, QWidget)
++
++from modules.desktop_session import Session
++
++
++def app_icon():
++    pix = QPixmap(64, 64)
++    pix.fill(Qt.transparent)
++    p = QPainter(pix)
++    p.setRenderHint(QPainter.Antialiasing)
++    p.setPen(Qt.NoPen)
++    p.setBrush(QColor("#163d38"))
++    p.drawRoundedRect(1, 1, 62, 62, 17, 17)
++    p.setBrush(QColor("#a1f0c4"))
++    for x, height in ((12, 14), (22, 32), (32, 43), (42, 24), (52, 10)):
++        p.drawRoundedRect(x-2, (64-height)//2, 5, height, 2, 2)
++    p.end()
++    return QIcon(pix)
++
++
++class Window(QWidget):
++    def __init__(self, paths, instance, validate, qa=False):
++        super().__init__()
++        self.paths, self.instance = paths, instance
++        self.session = Session(paths)
++        self.qa = qa
++        self.qa_step = 0
++        self.snapshot = None
++        self.setWindowTitle("SkynetVS Desktop")
++        self.setWindowIcon(app_icon())
++        self.resize(448, 320)
++        self.setMinimumSize(398, 306)
++        self.setFont(QFont("Segoe UI", 10))
++        self.setStyleSheet("""
++            QWidget { background: #f5f7f5; color: #172f2c }
++            QLabel#title { font-size: 26px; font-weight: 650 }
++            QLabel#version, QLabel#label { color: #516861; font-size: 13px }
++            QFrame#card { background: white; border: 1px solid #d5dfd9; border-radius: 12px }
++            QFrame#card QLabel { background: transparent }
++            QLabel#state { color: #12634c; font-weight: 650; font-size: 16px }
++            QPushButton { background: white; border: 1px solid #aebfb7; border-radius: 7px;
++                          padding: 8px 13px; color: #183e34 }
++            QPushButton:hover { background: #e6efe9 }
++            QPushButton#pause { background: #195c4b; color: white; border-color: #195c4b }
++            QPushButton#pause:hover { background: #124a3c }
++            QPushButton:disabled { background: #dde4df; color: #56665c; border-color: #cdd8d1 }
++        """)
++        outer = QVBoxLayout(self)
++        outer.setContentsMargins(23, 18, 23, 18)
++        outer.setSpacing(12)
++        top = QHBoxLayout()
++        logo = QLabel()
++        logo.setPixmap(self.windowIcon().pixmap(QSize(33, 33)))
++        top.addWidget(logo)
++        title = QLabel("SkynetVS")
++        title.setObjectName("title")
++        top.addWidget(title)
++        top.addStretch()
++        version = QLabel("Desktop Preview 0.3")
++        version.setObjectName("version")
++        top.addWidget(version)
++        outer.addLayout(top)
++        card = QFrame()
++        card.setObjectName("card")
++        body = QVBoxLayout(card)
++        body.setContentsMargins(16, 13, 16, 13)
++        self.status = QLabel("Запуск")
++        self.status.setObjectName("state")
++        body.addWidget(self.status)
++        label = QLabel("Последняя команда")
++        label.setObjectName("label")
++        body.addSpacing(8)
++        body.addWidget(label)
++        self.command = QLabel("Пока нет команд")
++        self.result = QLabel()
++        for widget in (self.command, self.result):
++            widget.setWordWrap(True)
++            widget.setTextFormat(Qt.PlainText)
++            widget.setTextInteractionFlags(Qt.TextSelectableByMouse)
++            body.addWidget(widget)
++        outer.addWidget(card, 1)
++        buttons = QHBoxLayout()
++        self.pause = QPushButton("Приостановить")
++        self.pause.setObjectName("pause")
++        self.pause.setEnabled(False)
++        self.pause.clicked.connect(self.session.toggle)
++        buttons.addWidget(self.pause)
++        logs = QPushButton("Журнал диагностики")
++        logs.clicked.connect(self.open_logs)
++        buttons.addWidget(logs)
++        outer.addLayout(buttons)
++
++        self.tray = QSystemTrayIcon(self.windowIcon(), self)
++        self.tray.setToolTip("SkynetVS Desktop")
++        self.menu = QMenu()
++        self.menu.addAction("Раскрыть", self.reveal)
++        self.menu.addAction("Выйти", self.exit_app)
++        self.tray.setContextMenu(self.menu)
++        self.tray.activated.connect(self.activated)
++        self.tray.show()
++        ctypes.windll.user32.SetPropW(int(self.winId()), instance.key, 1)
++        self.worker = threading.Thread(target=self.run_runtime, args=(validate,), name="SkynetVS-runtime")
++        self.worker.start()
++        self.timer = QTimer(self)
++        self.timer.timeout.connect(self.update_view)
++        self.timer.start(100)
++
++    def run_runtime(self, validate):
++        try:
++            validate()
++            from main import main
++            main(desktop=self.session)
++        except BaseException as error:
++            self.session.error("Ошибка запуска или работы", traceback.format_exc())
++            self.session.result = str(error)
++
++    def open_logs(self):
++        folder = self.paths.data / "logs"
++        folder.mkdir(parents=True, exist_ok=True)
++        name = "desktop-errors.log" if self.session.problem else "runtime.jsonl"
++        path = folder / name
++        if path.is_file():
++            try:
++                editor = os.path.join(os.environ["SystemRoot"], "System32", "notepad.exe")
++                subprocess.Popen([editor, str(path)])
++                return
++            except OSError:
++                pass
++        os.startfile(str(folder))
++
++    def reveal(self):
++        self.showNormal()
++        self.raise_()
++        self.activateWindow()
++        ctypes.windll.user32.SetForegroundWindow(int(self.winId()))
++
++    def activated(self, reason):
++        if reason == QSystemTrayIcon.ActivationReason.DoubleClick:
++            self.reveal()
++
++    def closeEvent(self, event):
++        event.ignore()
++        if not self.tray.isSystemTrayAvailable():
++            self.exit_app()
++            return
++        self.hide()
++        marker = self.paths.profile / ".tray-notice-shown"
++        if not marker.exists():
++            self.tray.showMessage("SkynetVS", "Ассистент продолжает работать в трее.",
++                                  QSystemTrayIcon.MessageIcon.Information, 3500)
++            marker.touch()
++
++    def exit_app(self):
++        self.session.stop()
++        self.pause.setEnabled(False)
++        self.update_view()
++
++    def update_view(self):
++        s = self.session
++        if self.instance.poll() and not s.stopping.is_set():
++            self.reveal()
++        alive = self.worker.is_alive()
++        if not alive and (s.stopping.is_set() or not s.problem):
++            self.tray.hide()
++            QApplication.quit()
++            return
++        state = s.state()
++        self.status.setText(state)
++        self.status.setStyleSheet("color:#993923" if s.problem else "")
++        self.command.setText(s.command or "Пока нет команд")
++        self.result.setText(s.result)
++        self.pause.setText("Возобновить" if s.paused else "Приостановить")
++        self.pause.setEnabled(alive and s.loop_ready and not s.problem and not s.stopping.is_set())
++        if self.qa:
++            self.probe(state)
++
++    def probe(self, state):
++        # Explicit lab profile only. The driver can select fixed inputs, never arbitrary commands.
++        s = self.session
++        row = dict(state=state, command=s.command, result=s.result, visible=self.isVisible(),
++                   paused=s.paused, console_attached=bool(ctypes.windll.kernel32.GetConsoleWindow()),
++                   active_input=bool(s.stt and s.stt.get_lifecycle_telemetry().stream_active))
++        if row != self.snapshot:
++            with (self.paths.profile/"desktop-qa.jsonl").open("a", encoding="utf8") as f:
++                f.write(json.dumps(row, ensure_ascii=False) + "\n")
++            self.snapshot = row
++        trigger = self.paths.profile / "desktop-qa-step"
++        if not s.emit or not trigger.exists():
++            return
++        step = trigger.read_text(encoding="ascii").strip()
++        if step != str(self.qa_step + 1):
++            return
++        phrases = ("скайнет привет", "скайнет напомни через двадцать минут проверить озвучку",
++                   "скайнет открой блокнот", "скайнет покажи напоминания")
++        if self.qa_step < len(phrases):
++            s.emit({"type": "phrase", "text": phrases[self.qa_step]})
++            self.qa_step += 1
++            (self.paths.profile/"desktop-qa-ack").write_text(step, encoding="ascii")
++
++
++def run(paths, instance, validate, qa):
++    app = QApplication([])
++    app.setQuitOnLastWindowClosed(False)
++    window = Window(paths, instance, validate, qa)
++    window.show()
++    app.exec()
++    window.session.stop()
++    window.worker.join()
+diff --git a/modules/stt_vosk.py b/modules/stt_vosk.py
+index 528566dbbf84b153c355d5e7cb805fe0dbd13b18..34d8f1d2070b37ec1a634e56db69879cb728a56b 100644
+--- a/modules/stt_vosk.py
++++ b/modules/stt_vosk.py
+@@ -75,6 +75,8 @@ class VoskSTT:
+         self.device = self._resolve_input_device(device)
+         self._q: queue.Queue[bytes] = queue.Queue()
+         self._paused = threading.Event()
++        self._user_paused = threading.Event()
++        self._closing = threading.Event()
+         self._reset_event = threading.Event()
+         self._time_func = time_func
+
+@@ -273,7 +275,7 @@ class VoskSTT:
+                 stream_active=self._stream_active,
+                 stream_generation=self._stream_generation,
+                 stream_phase=self._stream_phase,
+-                paused=self._paused.is_set(),
++                paused=self._paused.is_set() or self._user_paused.is_set(),
+                 last_stream_started_at=self._last_stream_started_at,
+                 last_stream_stopped_at=self._last_stream_stopped_at,
+                 last_audio_block_at=self._last_audio_block_at,
+@@ -370,6 +372,20 @@ class VoskSTT:
+         except Exception:
+             return None
+
++    def set_user_paused(self, paused: bool) -> None:
++        # Independent of the temporary TTS mute. Reset partial audio at both edges.
++        with self._lifecycle_lock:
++            if paused:
++                self._user_paused.set()
++            else:
++                self._reset_event.set()
++                self._user_paused.clear()
++        self._drain_queue(max_items=200)
++
++    def close_input(self) -> None:
++        self._closing.set()
++        self._q.put(b"")
++
+     def pause(self) -> None:
+         with self._lifecycle_lock:
+             self._paused.set()
+@@ -413,7 +429,7 @@ class VoskSTT:
+
+         accepted = self._record_audio_block(generation, data, status)
+
+-        if accepted and not self._paused.is_set():
++        if accepted and not self._paused.is_set() and not self._user_paused.is_set():
+             self._q.put(data)
+
+     def load_model_async(
+@@ -567,8 +583,8 @@ class VoskSTT:
+             ):
+                 self._mark_stream_active(generation)
+
+-                while True:
+-                    if self._paused.is_set():
++                while not self._closing.is_set():
++                    if self._paused.is_set() or self._user_paused.is_set():
+                         utt_pcm.clear()
+                         time.sleep(0.02)
+                         continue
+@@ -580,7 +596,10 @@ class VoskSTT:
+                         self._reset_event.clear()
+                         utt_pcm.clear()
+
+-                    data = self._q.get()
++                    try:
++                        data = self._q.get(timeout=0.25)
++                    except queue.Empty:
++                        continue
+
+                     if data:
+                         utt_pcm.extend(data)
+diff --git a/modules/tts_edge.py b/modules/tts_edge.py
+index 25655d6d19b82b0e05abb20e25994f604fdfdd56..3b70a58a0b2305659e2f35e382e877697c45fafb 100644
+--- a/modules/tts_edge.py
++++ b/modules/tts_edge.py
+@@ -309,6 +309,7 @@ class EdgeTTS:
+                     "-Command",
+                     ps_script,
+                 ],
++                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                 stdout=subprocess.DEVNULL,
+                 stderr=subprocess.DEVNULL,
+             )
+@@ -331,6 +332,7 @@ class EdgeTTS:
+                 stdout=subprocess.DEVNULL,
+                 stderr=subprocess.DEVNULL,
+                 check=False,
++                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                 timeout=self._player_timeout_sec,
+             )
+         except subprocess.TimeoutExpired as e:

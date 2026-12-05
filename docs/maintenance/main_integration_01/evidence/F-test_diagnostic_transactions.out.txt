@@ -1,0 +1,9 @@
+test_ack_update_rolls_back_delete_then_replays_original_batch (__main__.DiagnosticTransactionTests.test_ack_update_rolls_back_delete_then_replays_original_batch) ... [sync] shutdown {"active": [], "admitted_memory": 0, "attempted": 0, "durable_session": 0, "last_error": "local_storage", "max_to_commit_ms": 0.0, "mean_to_commit_ms": 0, "peak_volatile": 0, "refused": {}, "rejected_before_commit": 0, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+ok
+test_partial_capacity_commits_first_two_of_five (__main__.DiagnosticTransactionTests.test_partial_capacity_commits_first_two_of_five) ... [sync] shutdown {"active": [], "admitted_memory": 5, "attempted": 5, "durable_session": 2, "last_error": "queue_full", "max_to_commit_ms": 6.841299997176975, "mean_to_commit_ms": 6.831349997810321, "peak_volatile": 5, "refused": {"queue_full": 3}, "rejected_before_commit": 3, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.009s
+
+OK

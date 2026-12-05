@@ -1,0 +1,19 @@
+{
+  "checkpoint": "a95ff9a10c1470b27fad159b64c3da462102130c",
+  "original_regression_count": 893,
+  "regression_fields": [
+    "text",
+    "intent",
+    "reason",
+    "dispatch",
+    "mode"
+  ],
+  "differences": 0,
+  "sha256": {
+    "after.json": "da6185ab20109041ddee45ede12172a6df1801e0c3512c4e5b915f71bf763c30",
+    "before.json": "d5d25d9c5c99f5ac8ccfade75080ffd7b70675403414bd89a72742d9c336d22b",
+    "current.json": "67ef3ab45a7eac893c4e750bb5384bc60d3cd9578adf076580e38572f6f14c61",
+    "previous.json": "0fbdde15cb138007f09a482238397768a4996e2ff86eae50d177df6a2e06dc3f",
+    "probe.py": "96b540f9b75c0e88f03fe51d54f4defc65d7fdcfbc10106bacbc2c5f1d27527d"
+  }
+}

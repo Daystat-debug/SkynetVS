@@ -1,0 +1,125 @@
+{
+  "exe_sha256": "2372ae5a294b1760f2be0f7a1aec6b238b43ec7c6319757c81b4250ab5b8b84f",
+  "zip_sha256": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f",
+  "measurements": [
+    {
+      "stage": "small_before",
+      "seconds": 4.875,
+      "available": 10280378368,
+      "total_private": 1217691648,
+      "total_rss": 407482368,
+      "processes": [
+        {
+          "pid": 20648,
+          "private": 28844032,
+          "rss": 47964160
+        },
+        {
+          "pid": 28628,
+          "private": 1188847616,
+          "rss": 359518208
+        }
+      ]
+    },
+    {
+      "stage": "loading",
+      "seconds": 10.297,
+      "available": 10281275392,
+      "total_private": 1239138304,
+      "total_rss": 440135680,
+      "processes": [
+        {
+          "pid": 20648,
+          "private": 28844032,
+          "rss": 47964160
+        },
+        {
+          "pid": 28628,
+          "private": 1195937792,
+          "rss": 369352704
+        },
+        {
+          "pid": 23936,
+          "private": 14356480,
+          "rss": 22818816
+        }
+      ]
+    },
+    {
+      "stage": "ready",
+      "seconds": 88.062,
+      "available": 4814286848,
+      "total_private": 7296937984,
+      "total_rss": 6083719168,
+      "processes": [
+        {
+          "pid": 20648,
+          "private": 28733440,
+          "rss": 47902720
+        },
+        {
+          "pid": 28628,
+          "private": 1205317632,
+          "rss": 378707968
+        },
+        {
+          "pid": 23936,
+          "private": 6062886912,
+          "rss": 5657108480
+        }
+      ]
+    },
+    {
+      "stage": "large_active",
+      "seconds": 92.812,
+      "available": 4785180672,
+      "total_private": 7322435584,
+      "total_rss": 6106558464,
+      "processes": [
+        {
+          "pid": 20648,
+          "private": 28733440,
+          "rss": 47902720
+        },
+        {
+          "pid": 28628,
+          "private": 1206128640,
+          "rss": 379584512
+        },
+        {
+          "pid": 23936,
+          "private": 6087573504,
+          "rss": 5679071232
+        }
+      ]
+    },
+    {
+      "stage": "small_after",
+      "seconds": 99.64,
+      "available": 10484187136,
+      "total_private": 1235927040,
+      "total_rss": 428552192,
+      "processes": [
+        {
+          "pid": 20648,
+          "private": 28733440,
+          "rss": 47902720
+        },
+        {
+          "pid": 28628,
+          "private": 1207193600,
+          "rss": 380649472
+        }
+      ]
+    }
+  ],
+  "model_id": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970",
+  "active_model_label": "Большая активна · малая в резерве",
+  "released_private_bytes": 6086508544,
+  "decoder_pid": 23936,
+  "decoder_exited": true,
+  "input_pcm_sha256": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+  "passed": false,
+  "error": "AssertionError: timeout at 130",
+  "manager_exit": 0
+}

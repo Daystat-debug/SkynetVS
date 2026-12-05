@@ -1,0 +1,55 @@
+
+import hashlib
+import json
+from pathlib import Path
+import os
+import subprocess
+import sys
+import time
+
+root=Path(sys.argv[1])
+logs=root/"logs"
+py=[sys.executable,"-I","-B","-X","utf8"]
+base_env={k:v for k,v in os.environ.items() if k.upper() in {
+    "SYSTEMROOT","WINDIR","COMSPEC","PATH","PATHEXT","SYSTEMDRIVE","PROCESSOR_ARCHITECTURE","NUMBER_OF_PROCESSORS",
+    "PROGRAMFILES","PROGRAMFILES(X86)","PROGRAMW6432","TEMP","TMP","TMPDIR","LOCALAPPDATA",
+    "PYINSTALLER_CONFIG_DIR","PIP_CACHE_DIR","XDG_CACHE_HOME","NUMBA_CACHE_DIR","MPLCONFIGDIR","GIT_CONFIG_GLOBAL","GIT_CONFIG_NOSYSTEM",
+}}
+base_env.update(SKYNETVS_DIAGNOSTIC_SYNC="0",PYTHON_DOTENV_DISABLED="1")
+sides={"M":"baseline","A":"auto-main-conflicts","F":"filtered"}
+results=json.loads((logs/"test-results.json").read_bytes())
+again=[]
+for s,rel in sides.items():
+    for name in ("probe_nlu","eval_core_symbol_investigation"):
+        if s=="A" and name!="probe_nlu":
+            continue
+        profile=root/"local"/f"{s}-recheck-{name}"
+        profile.mkdir()
+        state=base_env | {"LOCALAPPDATA":str(profile),"APPDATA":str(profile),"USERPROFILE":str(profile),"LOG_ENABLE":"0"}
+        path=logs/("nlu-inputs.json")
+        if name=="probe_nlu":
+            cmd=[*py,str(root/"probe-fixed-clock.py"),str(path),"nlu"]
+        else:
+            cmd=[*py,"-c","import runpy,sys; from pathlib import Path; sys.path[:0]=[str(Path.cwd()),str(Path.cwd()/'tools')]; sys.argv=['tools/eval_core_symbol_investigation.py']; runpy.run_path(sys.argv[0],run_name='__main__')"]
+        begun=time.monotonic()
+        result=subprocess.run(cmd,cwd=root/rel,env=state,capture_output=True,encoding="utf-8",timeout=75)
+        output=f"{s}-{name}.recheck.txt"
+        (logs/output).write_text(result.stdout+result.stderr,encoding="utf-8")
+        again.append({"side":s,"name":name,"code":result.returncode,
+                      "elapsed_s":round(time.monotonic()-begun,3),"output":output})
+        print(s,name,result.returncode)
+results["reruns"]=again
+results["rerun_reasons"]={
+    "eval_core_symbol_investigation":"Expose the installed Git standard location through ProgramFiles in the fixture environment, without giving it any new authorization.",
+    "probe_nlu":"Freeze reminder_datetime_parser.datetime.now for a byte-comparable time-dependent field."
+}
+(logs/"test-results.json").write_text(json.dumps(results,indent=2)+"\n",encoding="utf8")
+assert all(x["code"]==0 for x in again)
+runs={s:json.loads((logs/f"{s}-probe_nlu.recheck.txt").read_bytes()) for s in sides}
+assert all(r["predictions"]==runs["M"]["predictions"] for r in runs.values())
+assert [r["synthetic_existing_greet"]["status"] for r in runs.values()]==[
+    "ACCEPTED","CONFIRMED_CONFLICTS_WITH_TRAINING","ACCEPTED"]
+report={s:{k:v for k,v in row.items() if k!="predictions"} for s,row in runs.items()}
+(logs/"nlu-comparison.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+print(json.dumps(report, ensure_ascii=False))
+

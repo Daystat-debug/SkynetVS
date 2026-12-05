@@ -1,0 +1,74 @@
+{
+  "tree": "eb86d86b9db945cadd3ba6704d54fd101151a2fd",
+  "environment": {
+    "os": "Windows 10.0.26200",
+    "python": "3.12.10",
+    "sqlite": "3.49.1",
+    "docker_engine": "29.9.2",
+    "docker_compose": "5.6.1"
+  },
+  "checks": {
+    "client": {
+      "args": "-I -S -B tools/test_diagnostic_sync.py",
+      "exit": 0,
+      "summary": "------\nRan 4 tests in 0.003s\n\nOK"
+    },
+    "lifecycle": {
+      "args": "-I -S -B tools/test_cs02_lifecycle.py",
+      "exit": 0,
+      "summary": "------\nRan 2 tests in 0.576s\n\nOK"
+    },
+    "transactions": {
+      "args": "-I -S -B tools/test_diagnostic_transactions.py",
+      "exit": 0,
+      "summary": "------\nRan 2 tests in 1.030s\n\nOK"
+    },
+    "trace": {
+      "args": "-I -S -B -X utf8 tools/eval_runtime_observation_trace.py",
+      "exit": 0,
+      "summary": "------\nRan 6 tests in 0.130s\n\nOK"
+    },
+    "runtime": {
+      "args": "-I -B -X utf8 -c \"import runpy,sys; from pathlib import Path; sys.path.insert(0,str(Path.cwd())); runpy.run_module('tools.eval_runtime_architecture_audit',run_name='__main__'); assert all(Path(m.__file__).resolve().is_relative_to(Path.cwd()) for n,m in sys.modules.copy().items() if n.startswith('modules.') and getattr(m,'__file__',None))\"",
+      "exit": 0,
+      "summary": "=== SUMMARY ===\n{\n  \"case_count\": 9,\n  \"fail_count\": 0\n}"
+    },
+    "boundaries": {
+      "args": "-I -S -B -X utf8 tools/eval_package_boundaries.py",
+      "exit": 0,
+      "summary": "=== SUMMARY ===\n{\n  \"case_count\": 32,\n  \"fail_count\": 0\n}"
+    }
+  },
+  "review_cases": {
+    "partial_capacity": {
+      "already_stored": 4094,
+      "submitted_together": 5,
+      "committed_in_order": 2,
+      "queue_full": 3,
+      "unchanged_existing": 4094
+    },
+    "ack_transaction": {
+      "original_rows": 2,
+      "sqlite_trigger": "BEFORE UPDATE OF confirmed RAISE(ABORT), after real DELETE in the same transaction",
+      "at_paused_retry": {
+        "client_pending_original_bytes": 2,
+        "confirmed": 0,
+        "server_original_rows": 2
+      },
+      "after_retry": {
+        "pending": 0,
+        "confirmed": 2,
+        "server_original_rows": 2,
+        "server_replays": 2
+      }
+    }
+  },
+  "restoration": {
+    "base": "1c6ac3040471661837fd6ff900652ef6b4a5e0b3",
+    "patch_blob": "2fc3953405d2f8cc862604d4ae60c39c04644a1e",
+    "clean_detached_checkout": true,
+    "operation": "git apply --index; git write-tree; git diff --exit-code",
+    "result_tree": "eb86d86b9db945cadd3ba6704d54fd101151a2fd",
+    "unstaged_diff_exit": 0
+  }
+}

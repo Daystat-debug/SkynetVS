@@ -1,0 +1,199 @@
+{
+  "sample_format": [
+    "elapsed_s",
+    "host_available_B",
+    "stand_volume_free_B",
+    "processes [PID,image,private_B,RSS_B,cpu_seconds]"
+  ],
+  "duration": 1811.89,
+  "logical_cpus": 16,
+  "cold": {
+    "interval": [
+      35,
+      335
+    ],
+    "samples": 100,
+    "median_private_MiB": 1823.08,
+    "median_RSS_MiB": 355.54,
+    "one_core_cpu_percent": 3.068
+  },
+  "warm": {
+    "interval": [
+      1160,
+      1460
+    ],
+    "samples": 100,
+    "median_private_MiB": 2374.4,
+    "median_RSS_MiB": 241.98,
+    "one_core_cpu_percent": 3.125
+  },
+  "last": {
+    "interval": [
+      1490,
+      1790
+    ],
+    "samples": 99,
+    "median_private_MiB": 2394.93,
+    "median_RSS_MiB": 266.05,
+    "one_core_cpu_percent": 3.051
+  },
+  "cold_to_last_MiB": 571.85,
+  "warm_to_last_MiB": 20.53,
+  "min_host_available": 619917312,
+  "max_host_available": 12037398528,
+  "min_volume_free": 121175605248,
+  "peak_tree_private": 2717843456,
+  "peak_tree_RSS": 588992512,
+  "max_simultaneous_processes": 6,
+  "recording_bytes": 8479407,
+  "all_files_decoded": true,
+  "n_files": 11,
+  "actions": [
+    {
+      "time": "2026-12-05T17:36:26",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:36:38",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:37:45",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:37:54",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:39:07",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:39:16",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:40:28",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:40:38",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:41:51",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:42:00",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:43:12",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:43:22",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:44:35",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:44:44",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:45:56",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:46:06",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:47:18",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:47:28",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:48:41",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T17:48:50",
+      "text": "останови запись",
+      "intent": "STOP_RECORDING",
+      "model_route": true
+    },
+    {
+      "time": "2026-12-05T18:00:32",
+      "text": "начни записывать весь экран сейчас",
+      "intent": "START_SCREEN_RECORDING",
+      "model_route": true
+    }
+  ],
+  "tts_completed": 21,
+  "command_entered": 21,
+  "command_returned": 21,
+  "shutdown": [
+    {
+      "pid": 28292,
+      "time": 1796482840.6552136,
+      "reason": "tray_exit"
+    },
+    {
+      "pid": 28292,
+      "time": 1796482840.744352,
+      "reason": "qt_about_to_quit"
+    }
+  ],
+  "last_driver_event": {
+    "seconds": 1813.81,
+    "exit": 0
+  },
+  "surviving_test_binary_pids": []
+}

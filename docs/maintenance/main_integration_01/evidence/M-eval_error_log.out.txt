@@ -1,0 +1,14 @@
+test_absolute_path_appends_jsonl_and_preserves_fields (__main__.ErrorLogTests.test_absolute_path_appends_jsonl_and_preserves_fields) ... ok
+test_destination_changes_between_calls (__main__.ErrorLogTests.test_destination_changes_between_calls) ... ok
+test_import_does_not_create_logs (__main__.ErrorLogTests.test_import_does_not_create_logs) ... ok
+test_io_failure_does_not_escape_or_redirect_to_default (__main__.ErrorLogTests.test_io_failure_does_not_escape_or_redirect_to_default) ... ok
+test_log_exception_preserves_type_traceback_and_extra (__main__.ErrorLogTests.test_log_exception_preserves_type_traceback_and_extra) ... ok
+test_missing_empty_and_whitespace_paths_use_default (__main__.ErrorLogTests.test_missing_empty_and_whitespace_paths_use_default) ... ok
+test_path_set_after_import_is_used (__main__.ErrorLogTests.test_path_set_after_import_is_used) ... ok
+test_relative_path_preserves_spaces_and_unicode (__main__.ErrorLogTests.test_relative_path_preserves_spaces_and_unicode) ... ok
+test_serialization_failure_does_not_stop_later_logging (__main__.ErrorLogTests.test_serialization_failure_does_not_stop_later_logging) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.051s
+
+OK

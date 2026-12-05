@@ -1,0 +1,648 @@
+diff --git a/desktop/VOICE-NOTICES.md b/desktop/VOICE-NOTICES.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..af987d6b04f60e14bfc3a0e8dfc6dadc926ad088
+--- /dev/null
++++ b/desktop/VOICE-NOTICES.md
+@@ -0,0 +1,7 @@
++# Голоса SkynetVS Desktop Lab 0.8.2
++
++Этот пакет подготовлен для локального некоммерческого испытания. Для Руслана используются исходные веса и конфигурация ru_RU-ruslan-medium. Дополнительная конфигурация включает режим подачи фонем. Веса сохранены без изменений. В карточке корпуса RUSLAN указана CC BY-NC-SA 4.0. Источник отмечает дообучение от lessac. Использование в коммерческом выпуске требует отдельной проверки. [Карточка голоса](https://huggingface.co/rhasspy/piper-voices/blob/670c4b326e8dfbdbbe6c14a9c5f56d4bb93dcd05/ru/ru_RU/ruslan/medium/MODEL_CARD) · [Корпус](https://ruslan-corpus.github.io/) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
++
++Piper, Michael Hansen и участники rhasspy, версия 2023.11.14-2 (MIT). В составе официального архива поставляются piper-phonemize, ONNX Runtime (MIT), eSpeak NG и данные произношения (GPLv3 или более поздняя). Файлы установлены из проверенного архива. [Исходники и выпуск](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2) · [Фонемизация](https://github.com/rhasspy/piper-phonemize) · [eSpeak NG](https://github.com/espeak-ng/espeak-ng) · [ONNX Runtime](https://github.com/microsoft/onnxruntime).
++
++Ирина и Павел предоставляются локальным русским речевым пакетом Microsoft Windows. Доступность определяется на компьютере пользователя. В ZIP находятся только компоненты интеграции с Windows.
+diff --git a/desktop/build.py b/desktop/build.py
+index 3f6b8e4b0e798874abc3234aee8fff489426e8a5..a17d73f81a231a121cbec2c3dacaee1eebe19914 100644
+--- a/desktop/build.py
++++ b/desktop/build.py
+@@ -7,6 +7,7 @@ from pathlib import Path
+ import shutil
+ import subprocess
+ import sys
++from zipfile import ZipFile
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(ROOT))
+@@ -22,6 +23,7 @@ def main():
+     parser = argparse.ArgumentParser()
+     parser.add_argument("--models", type=Path, required=True)
+     parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--voice-files", type=Path, required=True)
+     args = parser.parse_args()
+     output = args.output.resolve()
+     if output.is_relative_to(ROOT) or output.exists():
+@@ -43,6 +45,37 @@ def main():
+             dest.write_bytes(git("show", "HEAD:" + name))
+         if hashlib.sha256(dest.read_bytes()).hexdigest() != digest:
+             raise ValueError(f"Wrong asset: {name}")
++    voice = assets / "voice"
++    voice.mkdir()
++    for name, expected in {
++        "piper.zip": "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea",
++        "ruslan.onnx": "72a5f88e0b20928064eb45d88e1daa21f8af62d18613580d32cbb4aed48dcf7f",
++        "ruslan.onnx.json": "706a4fb17bc304abd07809b552deae615e64dcbffbfbd09854ba37ca59e88117",
++    }.items():
++        source = args.voice_files / name
++        with source.open("rb") as f:
++            if hashlib.file_digest(f, "sha256").hexdigest() != expected:
++                raise ValueError(f"Unexpected voice asset: {name}")
++            f.seek(0)
++            if name == "piper.zip":
++                with ZipFile(f) as archive:
++                    for member in archive.infolist():
++                        rel = Path(member.filename).relative_to("piper")
++                        # Variant eSpeak voices are unused by the pinned Russian neural voice.
++                        if rel.parts[:3] == ("espeak-ng-data", "voices", "!v"):
++                            continue
++                        if member.is_dir() or not (rel.suffix in {".dll", ".exe"} or rel.parts[0] == "espeak-ng-data"):
++                            continue
++                        dest = voice / rel
++                        dest.parent.mkdir(parents=True, exist_ok=True)
++                        dest.write_bytes(archive.read(member))
++            else:
++                with (voice / name).open("wb") as target:
++                    shutil.copyfileobj(f, target)
++    config = json.loads((voice / "ruslan.onnx.json").read_bytes())
++    config["phoneme_type"] = "text"
++    (voice / "ruslan-ipa.json").write_text(json.dumps(config), encoding="utf8")
++    shutil.copyfile(ROOT / "desktop/VOICE-NOTICES.md", voice / "NOTICES.md")
+     receipt = dict(channel=CHANNEL, install_protocol=2, profile_schema=1, version=f"Desktop Preview {VERSION}", commit=git("rev-parse","HEAD").decode().strip(),
+                    tree=git("rev-parse","HEAD^{tree}").decode().strip(), sha256=ASSETS)
+     (assets / "desktop-build.json").write_text(json.dumps(receipt, indent=2), encoding="utf8")
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 719b03f49a8a6c568b9e2d53a17a46a44bc56d4f..33a1337db5bde2f105485d28c1f44e7368ef6def 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -110,6 +110,12 @@ def run():
+ 
+ if __name__ == "__main__":
+     multiprocessing.freeze_support()
++    if sys.argv[1:] == ["--voice-phonemes"]:
++        from modules.desktop_pronunciation import run as pronunciation
++        sys.exit(pronunciation())
++    if sys.argv[1:] == ["--play-wave"]:
++        from modules.desktop_piper import play_wave
++        sys.exit(play_wave())
+     if sys.argv[1:] == ["--speech-render"]:
+         from modules.desktop_speech import render
+         sys.exit(render())
+diff --git a/main.py b/main.py
+index 3eb9c66df5c0c2b1b14238b73fb6d286cc96372f..8de8ecea405176d8d4d382b2839c4ed202123561 100644
+--- a/main.py
++++ b/main.py
+@@ -192,7 +192,7 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+         pitch=SETTINGS.tts_pitch,
+     )
+     if desktop is not None:
+-        tts.manage_desktop_speech(desktop.stopping)
++        tts.manage_desktop_speech(desktop.stopping, desktop.paths.profile)
+     logger = JsonlLogger(
+         LoggerConfig(
+             enabled = SETTINGS.log_enable,
+@@ -767,6 +767,20 @@ def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
+ 
+             if desktop is not None and desktop.stopping.is_set():
+                 break
++            if desktop is not None and event_type == "desktop_voice_sample":
++                from modules.desktop_voice import SAMPLE, sample_choice
++                token = sample_choice.set(evt["choice"])
++                try:
++                    desktop.sample_result = "Воспроизведение…"
++                    speech_say(stt, tts, SAMPLE)
++                    desktop.sample_result = "Пример завершён."
++                except SpeechOutputError as error:
++                    desktop.sample_result = "Не удалось воспроизвести пример. Проверьте голос и аудиовыход."
++                    logger.event("voice_sample_failed", {"error_type": type(error).__name__})
++                finally:
++                    sample_choice.reset(token)
++                    desktop.sample_pending = False
++                continue
+             if event_type == "stt_error":
+                 if desktop is not None:
+                     desktop.error("Микрофон недоступен", evt.get("error"))
+diff --git a/modules/desktop_piper.py b/modules/desktop_piper.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c60d235c00b6e5ed29509aae8ff2407fa801844
+--- /dev/null
++++ b/modules/desktop_piper.py
+@@ -0,0 +1,105 @@
++"""Local-only speech in the Desktop listening candidate."""
++import audioop
++import json
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import wave
++import winsound
++
++from modules.desktop_speech import PhaseFailed, SpeechSupervisor
++
++MAX_WAVE = 16 * 1024 * 1024
++
++
++def play_wave():
++    # An owned, disposable player lets the parent interrupt even a blocked driver.
++    data = sys.stdin.buffer.read(MAX_WAVE + 1)
++    if not 44 < len(data) <= MAX_WAVE:
++        return 2
++    winsound.PlaySound(data, winsound.SND_MEMORY | winsound.SND_NODEFAULT)
++    return 0
++
++
++class PiperSupervisor(SpeechSupervisor):
++    def __init__(self, stopping, event, profile):
++        super().__init__(stopping, event)
++        self.profile = profile
++        self.provider = "piper"
++
++    def pipe(self, args, data, out, phase, seconds):
++        self.ensure_running()
++        with tempfile.TemporaryFile() as inp:
++            inp.write(data)
++            inp.seek(0)
++            proc = subprocess.Popen(args, stdin=inp, stdout=out, stderr=subprocess.DEVNULL,
++                                    creationflags=subprocess.CREATE_NO_WINDOW)
++            self.wait(proc, phase, seconds)
++
++    def synthesize(self, request, path):
++        from modules import desktop_voice as settings
++        self.ensure_running()
++        text = " ".join(request["text"].split())
++        encoded = text.encode("utf8")
++        if not 0 < len(encoded) <= 32768:
++            raise PhaseFailed("Недопустимый размер речевого ответа.")
++        try:
++            choice = settings.sample_choice.get() or settings.read(self.profile)
++        except (ValueError, TypeError, OSError) as error:
++            raise PhaseFailed("Проверьте настройки голоса.") from error
++        self.provider = "piper" if choice.voice == "ruslan" else "windows_local"
++        if choice.voice == "ruslan":
++            folder = Path(sys._MEIPASS) / "voice"
++            args = [folder / "piper.exe", "-q", "-m", folder / "ruslan.onnx",
++                    "--espeak_data", folder / "espeak-ng-data",
++                    "--length_scale", str(100 / choice.speed), "-f", path]
++            if settings.PATTERN.search(text):
++                with tempfile.TemporaryFile() as phones:
++                    self.pipe([sys.executable, "--voice-phonemes"], encoded, phones, "phonemization", 5)
++                    phones.seek(0)
++                    encoded = phones.read(256 * 1024 + 1)
++                if not 0 < len(encoded) <= 256 * 1024:
++                    raise PhaseFailed("Некорректный результат фонемизации.")
++                args.extend(["--config", folder / "ruslan-ipa.json"])
++            self.pipe(args, encoded + b"\n", subprocess.DEVNULL, "piper_synthesis", 12)
++        else:
++            from modules.desktop_winvoice import command
++            payload = dict(token=settings.WINDOWS[choice.voice][0], speed=choice.speed, ssml=settings.ssml(text))
++            with open(path, "wb") as out:
++                self.pipe(command(), json.dumps(payload).encode("ascii"), out, "windows_local_synthesis", 12)
++        self.media_budget(path)
++        if choice.volume != 100:
++            with wave.open(str(path), "rb") as wav:
++                params = wav.getparams()
++                frames = wav.readframes(params.nframes)
++            with wave.open(str(path), "wb") as wav:
++                wav.setparams(params)
++                wav.writeframes(audioop.mul(frames, 2, choice.volume / 100))
++        self.event("local_voice_rendered", voice=choice.voice, speed=choice.speed, volume=choice.volume)
++
++    @staticmethod
++    def media_budget(path):
++        size = Path(path).stat().st_size
++        if not 44 < size <= MAX_WAVE:
++            raise PhaseFailed("Локальный голос вернул некорректный звук.")
++        try:
++            with wave.open(str(path), "rb") as wav:
++                if wav.getframerate() not in (16000, 22050, 24000, 44100, 48000) or (wav.getnchannels(), wav.getsampwidth()) != (1, 2):
++                    raise PhaseFailed("Неподдерживаемый формат локального голоса.")
++                frames = wav.getnframes()
++                if not 0 < frames <= (size - 44) // 2:
++                    raise PhaseFailed("Неполная речевая операция.")
++                return min(120, max(10, 4 + frames / wav.getframerate()))
++        except (wave.Error, EOFError) as error:
++            raise PhaseFailed("Повреждён заголовок звука.") from error
++
++    def player(self, path):
++        self.ensure_running()
++        try:
++            with open(path, "rb") as inp:
++                return subprocess.Popen([sys.executable, "--play-wave"], stdin=inp,
++                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
++                                        creationflags=subprocess.CREATE_NO_WINDOW)
++        except OSError as error:
++            raise PhaseFailed("Не удалось запустить локальное воспроизведение.") from error
+diff --git a/modules/desktop_pronunciation.py b/modules/desktop_pronunciation.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..23705e8f46ac3e0172e1811413c13028cf738c30
+--- /dev/null
++++ b/modules/desktop_pronunciation.py
+@@ -0,0 +1,50 @@
++"""Produce Piper's text-mode IPA input for utterances containing a dictionary hit."""
++import ctypes
++import os
++from pathlib import Path
++import re
++import sys
++import unicodedata
++
++from modules.desktop_voice import segments
++
++
++def phonemize(folder, text):
++    # Runs only in the bounded helper. eSpeak's global state is private to this process.
++    with os.add_dll_directory(str(folder)):
++        api = ctypes.CDLL(str(folder / "espeak-ng.dll"))
++        if api.espeak_Initialize(2, 0, os.fsencode(folder), 0) <= 0 or api.espeak_SetVoiceByName(b"ru") != 0:
++            raise RuntimeError("Russian phonemizer unavailable")
++        api.espeak_TextToPhonemes.argtypes = [ctypes.POINTER(ctypes.c_char_p), ctypes.c_int, ctypes.c_int]
++        api.espeak_TextToPhonemes.restype = ctypes.c_char_p
++        output = []
++        for part, override in segments(text):
++            if override is not None:
++                output.append(override)
++                continue
++            for phrase in re.split(r"([.,!?;:…]+)", part):
++                if not phrase:
++                    continue
++                if not phrase.strip() or re.fullmatch(r"[.,!?;:…]+", phrase):
++                    output.append(phrase)
++                    continue
++                raw = phrase.encode("utf8")
++                cursor = ctypes.c_char_p(raw)
++                if phrase[0].isspace():
++                    output.append(" ")
++                while cursor.value:
++                    phones = api.espeak_TextToPhonemes(ctypes.byref(cursor), 1, 2)
++                    if not phones:
++                        break
++                    output.append(phones.decode("utf8"))
++                if phrase[-1].isspace():
++                    output.append(" ")
++        return unicodedata.normalize("NFD", "".join(output))
++
++
++def run():
++    data = sys.stdin.buffer.read(32769)
++    if not 0 < len(data) <= 32768:
++        return 2
++    sys.stdout.buffer.write(phonemize(Path(sys._MEIPASS) / "voice", data.decode("utf8")).encode("utf8"))
++    return 0
+diff --git a/modules/desktop_release.py b/modules/desktop_release.py
+index 15a9219d6a60d1fd7cf64f174b4cbb33dd6cba47..151c8324878779462394204bfe8a523ad0c08902 100644
+--- a/modules/desktop_release.py
++++ b/modules/desktop_release.py
+@@ -1,5 +1,5 @@
+ """Build-time identity and pinned update authorities. No key is supplied by the feed."""
+-VERSION = "0.6.2"
++VERSION = "0.8.2"
+ CHANNEL = "lab"
+ PORT = 38742
+ KEYS = {
+diff --git a/modules/desktop_session.py b/modules/desktop_session.py
+index f0f189d4f2924fda38ba3bcd49d2927987b0d754..4e76edb3cf2e8fc27d4235d6a589d689803b3518 100644
+--- a/modules/desktop_session.py
++++ b/modules/desktop_session.py
+@@ -52,6 +52,8 @@ class Session:
+         self.paths = paths
+         self.stt = self.emit = None
+         self.stopping = threading.Event()
++        self.sample_pending = False
++        self.sample_result = ""
+         self.pause_marker = paths.profile / ".listening-paused"
+         self.paused = self.pause_marker.exists()
+         self.loop_ready = self.busy = False
+diff --git a/modules/desktop_voice.py b/modules/desktop_voice.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4dc90b01279656ddd390ba24b6092317bcf60665
+--- /dev/null
++++ b/modules/desktop_voice.py
+@@ -0,0 +1,83 @@
++"""Local voice choices, profile preferences and a phrase-scoped pronunciation lexicon."""
++from contextvars import ContextVar
++from dataclasses import asdict, dataclass
++import json
++from pathlib import Path
++import re
++import winreg
++from xml.sax.saxutils import escape
++
++from modules.desktop_slots import write_json
++
++sample_choice = ContextVar("sample_choice", default=None)
++SAMPLE = "Привет! Скайнет на связи. Напомню проверить микрофон через двадцать минут."
++# Whole phrases; each value is spoken IPA. Plain display text never changes.
++PRONUNCIATIONS = {"на связи": "nə svʲɪˈzʲi"}
++PATTERN = re.compile(r"(?<!\w)(" + "|".join(re.escape(p).replace(r"\ ", r"\s+")
++                     for p in sorted(PRONUNCIATIONS, key=len, reverse=True)) + r")(?!\w)", re.I)
++WINDOWS = {"irina": ("MSTTS_V110_ruRU_IrinaM", "Ирина · Windows"),
++           "pavel": ("MSTTS_V110_ruRU_PavelM", "Павел · Windows")}
++
++
++def segments(text):
++    end = 0
++    for hit in PATTERN.finditer(text):
++        yield text[end:hit.start()], None
++        phrase = hit[0]
++        yield phrase, PRONUNCIATIONS[" ".join(phrase.lower().split())]
++        end = hit.end()
++    yield text[end:], None
++
++
++def ssml(text):
++    parts = [escape(chunk) if ipa is None else
++             f'<phoneme alphabet="ipa" ph="{ipa}">{escape(chunk)}</phoneme>'
++             for chunk, ipa in segments(text)]
++    return ('<speak version="1.0" xml:lang="ru-RU" xmlns="http://www.w3.org/2001/10/synthesis">'
++            + "".join(parts) + "</speak>")
++
++
++def voices():
++    result = {"ruslan": "Руслан · Piper"}
++    for key, (token, title) in WINDOWS.items():
++        try:
++            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
++                                "SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens\\" + token):
++                result[key] = title
++        except FileNotFoundError:
++            pass
++    return result
++
++
++@dataclass(frozen=True)
++class Voice:
++    voice: str = "ruslan"
++    speed: int = 100
++    volume: int = 85
++
++    def __post_init__(self):
++        if (self.voice not in ("ruslan", *WINDOWS)
++                or type(self.speed) is not int or not 70 <= self.speed <= 140
++                or type(self.volume) is not int or not 0 <= self.volume <= 100):
++            raise ValueError("Недопустимые параметры голоса.")
++
++
++def read(profile):
++    if profile is None:
++        return Voice()
++    try:
++        path = Path(profile) / "desktop-voice.json"
++        with path.open("rb") as f:
++            raw = f.read(2049)
++        if len(raw) > 2048:
++            raise ValueError()
++        data = json.loads(raw)
++        if set(data) != {"voice", "speed", "volume"}:
++            raise ValueError()
++        return Voice(**data)
++    except FileNotFoundError:
++        return Voice()
++
++
++def save(profile, voice):
++    write_json(Path(profile) / "desktop-voice.json", asdict(voice))
+diff --git a/modules/desktop_voice_dialog.py b/modules/desktop_voice_dialog.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f5baccee756c6577ac45135fd5073406ac90a1c
+--- /dev/null
++++ b/modules/desktop_voice_dialog.py
+@@ -0,0 +1,81 @@
++from PySide6.QtCore import QTimer
++from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
++                               QPushButton, QSpinBox, QVBoxLayout)
++from modules import desktop_voice as settings
++
++
++class VoiceDialog(QDialog):
++    def __init__(self, parent):
++        super().__init__(parent)
++        self.session = parent.session
++        self.setWindowTitle("Озвучивание")
++        layout = QVBoxLayout(self)
++        form = QFormLayout()
++        self.voice = QComboBox()
++        for key, title in settings.voices().items():
++            self.voice.addItem(title, key)
++        self.speed = QSpinBox()
++        self.speed.setRange(70, 140)
++        self.volume = QSpinBox()
++        self.volume.setRange(0, 100)
++        for label, widget in (("Голос", self.voice), ("Скорость", self.speed), ("Громкость", self.volume)):
++            if isinstance(widget, QSpinBox):
++                widget.setSuffix(" %")
++            widget.setAccessibleName(label)
++            form.addRow(label, widget)
++        layout.addLayout(form)
++        self.preview = QPushButton("Прослушать пример")
++        layout.addWidget(self.preview)
++        self.message = QLabel()
++        self.message.setWordWrap(True)
++        layout.addWidget(self.message)
++        buttons = QDialogButtonBox()
++        buttons.addButton("Сохранить", QDialogButtonBox.AcceptRole)
++        buttons.addButton("Отмена", QDialogButtonBox.RejectRole)
++        buttons.accepted.connect(self.store)
++        buttons.rejected.connect(self.reject)
++        layout.addWidget(buttons)
++        self.preview.clicked.connect(self.listen)
++        self.timer = QTimer(self)
++        self.timer.timeout.connect(self.refresh)
++        self.timer.start(100)
++
++    def showEvent(self, event):
++        super().showEvent(event)
++        try:
++            current = settings.read(self.session.paths.profile)
++            self.message.clear()
++        except (ValueError, TypeError, OSError):
++            current = settings.Voice()
++            self.message.setText("Настройки не прочитаны. Выберите голос и сохраните параметры.")
++        self.voice.setCurrentIndex(self.voice.findData(current.voice))
++        self.speed.setValue(current.speed)
++        self.volume.setValue(current.volume)
++        self.session.sample_result = ""
++
++    def choice(self):
++        return settings.Voice(self.voice.currentData(), self.speed.value(), self.volume.value())
++
++    def refresh(self):
++        s = self.session
++        self.preview.setEnabled(bool(s.emit and s.loop_ready and not s.stopping.is_set()
++                                     and not s.sample_pending and self.voice.currentIndex() >= 0))
++        if s.sample_result:
++            self.message.setText(s.sample_result)
++
++    def listen(self):
++        if self.session.sample_pending or self.session.stopping.is_set():
++            return
++        self.session.sample_pending = True
++        self.session.sample_result = "Пример в очереди…"
++        self.session.emit({"type": "desktop_voice_sample", "choice": self.choice()})
++        self.refresh()
++
++    def store(self):
++        try:
++            settings.save(self.session.paths.profile, self.choice())
++        except (OSError, ValueError) as error:
++            self.session.sample_result = ""
++            self.message.setText("Не удалось сохранить настройки. Проверьте выбранный голос и профиль.")
++            return
++        self.accept()
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index 30279d1a501321f3449091ac9494c095b248df1e..a36bdbaf4e9a349e6f72145fde5a98e2788adb6e 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -106,6 +106,11 @@ class Window(QWidget):
+         logs.clicked.connect(self.open_logs)
+         buttons.addWidget(logs)
+         outer.addLayout(buttons)
++        from modules.desktop_voice_dialog import VoiceDialog
++        self.voice_dialog = VoiceDialog(self)
++        voice = QPushButton("Настройки голоса")
++        voice.clicked.connect(self.voice_dialog.show)
++        outer.addWidget(voice)
+         self.updates = UpdatePanel(paths, update_lab, link)
+         outer.addWidget(self.updates)
+ 
+diff --git a/modules/desktop_winvoice.py b/modules/desktop_winvoice.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3a5d5f4a6114ab378aca897ac4b1a0ef57370d9d
+--- /dev/null
++++ b/modules/desktop_winvoice.py
+@@ -0,0 +1,37 @@
++"""Run the Windows offline synthesizer in a supervised, disposable Windows PowerShell process."""
++import base64
++import os
++from pathlib import Path
++
++SCRIPT = r"""
++$ErrorActionPreference = 'Stop'
++Add-Type -AssemblyName System.Runtime.WindowsRuntime
++$null = [Windows.Media.SpeechSynthesis.SpeechSynthesizer,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime]
++$null = [Windows.Media.SpeechSynthesis.SpeechSynthesisStream,Windows.Media.SpeechSynthesis,ContentType=WindowsRuntime]
++$r = [Console]::In.ReadToEnd() | ConvertFrom-Json
++$s = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
++try {
++    $v = @([Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object {
++        $_.Language -eq 'ru-RU' -and $_.Id.EndsWith(('\' + $r.token), [StringComparison]::OrdinalIgnoreCase)
++    })
++    if ($v.Count -ne 1) {throw 'Voice unavailable'}
++    $s.Voice = $v[0]
++    $s.Options.SpeakingRate = [double]$r.speed / 100
++    $op = $s.SynthesizeSsmlToStreamAsync($r.ssml)
++    $method = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
++        $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and
++        $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation' + [char]96 + '1'
++    } | Select-Object -First 1
++    $task = $method.MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream]).Invoke($null,@($op))
++    $stream = $task.GetAwaiter().GetResult()
++    if ($stream.Size -gt 16777216) {throw 'Audio budget'}
++    $inputStream = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
++    try { $inputStream.CopyTo([Console]::OpenStandardOutput()) } finally { $inputStream.Dispose() }
++} finally { $s.Dispose() }
++"""
++
++
++def command():
++    shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
++    return [str(shell), "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand",
++            base64.b64encode(SCRIPT.encode("utf-16le")).decode("ascii")]
+diff --git a/modules/tts_edge.py b/modules/tts_edge.py
+index 853b8868c7406362e6739788bf7b67288235285b..604d2ff90cfef29c834ba8cc7dce9214df793101 100644
+--- a/modules/tts_edge.py
++++ b/modules/tts_edge.py
+@@ -15,7 +15,7 @@ import edge_tts
+ 
+ from modules.core.operation_telemetry import OperationTelemetry, OperationTelemetrySnapshot
+ from modules.speech_io import SpeechOutputError
+-from modules.desktop_speech import PhaseFailed, SpeechSupervisor
++from modules.desktop_speech import PhaseFailed
+ 
+ 
+ class TTSSynthesisError(SpeechOutputError):
+@@ -156,6 +156,8 @@ class EdgeTTS:
+     ):
+         self.desktop_speech_event: Callable[[str, dict], None] | None = None
+         self._supervisor = None
++        self._provider = "edge"
++        self._suffix = ".mp3"
+         self.voice = (voice or "ru-RU-SvetlanaNeural").strip()
+         self.rate = (rate or "+0%").strip()
+         self.volume = (volume or "+20%").strip()
+@@ -188,10 +190,13 @@ class EdgeTTS:
+         self._last_cancel_reason = ""
+         self._cancellation_count = 0
+ 
+-    def manage_desktop_speech(self, stopping: threading.Event) -> None:
++    def manage_desktop_speech(self, stopping: threading.Event, profile=None) -> None:
+         # External mixer COM calls cannot be cancelled or safely undone on forced exit.
+         self._ducker = _AudioDucker(enabled=False)
+-        self._supervisor = SpeechSupervisor(stopping, self._speech_event)
++        from modules.desktop_piper import PiperSupervisor
++        self._supervisor = PiperSupervisor(stopping, self._speech_event, profile)
++        self._provider = "piper"
++        self._suffix = ".wav"
+ 
+     @property
+     def health_ttl_sec(self) -> float:
+@@ -235,6 +240,8 @@ class EdgeTTS:
+             try:
+                 self._supervisor.synthesize(dict(text=text,voice=self.voice,rate=self.rate,
+                                                 volume=self.volume,pitch=self.pitch),out_path)
++                if self._provider != "edge":
++                    self._provider = self._supervisor.provider
+             except (PhaseFailed,OSError) as error:
+                 raise TTSSynthesisError("Синтез речи не завершён.") from error
+             return
+@@ -311,6 +318,8 @@ class EdgeTTS:
+         """
+ 
+     def _spawn_mp3_player_windows(self, path: str) -> subprocess.Popen:
++        if self._provider != "edge":
++            return self._supervisor.player(path)
+         ps_script = self._build_player_script(path)
+ 
+         try:
+@@ -336,7 +345,7 @@ class EdgeTTS:
+             budget=self._supervisor.media_budget(path)
+             player=self._spawn_mp3_player_windows(path)
+             try:
+-                self._supervisor.wait(player,"edge_playback",budget)
++                self._supervisor.wait(player,self._provider + "_playback",budget)
+             except PhaseFailed as error:
+                 raise TTSPlaybackError("Воспроизведение ответа не завершено.") from error
+             return
+@@ -693,7 +702,7 @@ class EdgeTTS:
+             try:
+                 with tempfile.NamedTemporaryFile(
+                     delete=False,
+-                    suffix=".mp3",
++                    suffix=self._suffix,
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+@@ -801,14 +810,14 @@ class EdgeTTS:
+             try:
+                 with tempfile.NamedTemporaryFile(
+                     delete=False,
+-                    suffix=".mp3",
++                    suffix=self._suffix,
+                 ) as temp_file:
+                     out_path = temp_file.name
+ 
+                 try:
+                     self._run_synthesis(text, out_path)
+                 except TTSSynthesisError as error:
+-                    if not is_windows or self.desktop_speech_event is None:
++                    if self._provider != "edge" or not is_windows or self.desktop_speech_event is None:
+                         raise
+                     self._speech_event("speech_synthesis_failed", provider="edge",
+                                        cause=type(error.__cause__ or error).__name__)
+@@ -833,7 +842,7 @@ class EdgeTTS:
+ 
+                 try:
+                     self._play_mp3_blocking_windows(out_path)
+-                    self._speech_event("speech_playback_completed", provider="edge")
++                    self._speech_event("speech_playback_completed", provider=self._provider)
+                 finally:
+                     self._ducker.restore()
+ 

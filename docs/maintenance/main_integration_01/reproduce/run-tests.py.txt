@@ -1,0 +1,95 @@
+
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+root=Path(sys.argv[1])
+repo=root/"baseline"
+logs=root/"logs"
+python=sys.executable
+m_model=Path("C:/Project/SkynetVS/models/nlu_intent.joblib")
+expected="15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307"
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+assert sha(m_model)==expected
+sides={"M":repo,"A":root/"auto-main-conflicts","F":root/"filtered"}
+names=(
+    "eval_command_processor","eval_command_understanding","eval_command_runtime","eval_command_decision",
+    "eval_confirmation_runtime","eval_runtime_architecture_audit","eval_package_boundaries",
+    "eval_reminder_repository","eval_reminder_service","eval_runtime_observation_trace",
+    "test_diagnostic_sync","test_cs02_lifecycle","test_diagnostic_transactions",
+    "eval_core_symbol_investigation","eval_core_symbol_ui","eval_core_candidate_review","eval_core_candidate_ui",
+    "eval_intent_examples","eval_feedback_jsonl_shape","eval_learning_event_identity","eval_error_log",
+    "eval_pipeline_effects","eval_pipeline_status","eval_pipeline_summary",
+    "eval_nlu","eval_nlu_risk_guard","eval_timer_action_runtime","eval_volume_action_runtime",
+    "probe_ui","probe_bootstrap","probe_nlu",
+)
+auto_names={
+    "probe_ui","probe_bootstrap","probe_nlu","eval_nlu","eval_nlu_risk_guard",
+    "eval_package_boundaries","eval_timer_action_runtime","eval_volume_action_runtime",
+    "test_diagnostic_transactions","eval_core_symbol_ui","eval_core_candidate_ui",
+}
+base_env={k:v for k,v in os.environ.items() if k.upper() in {
+    "SYSTEMROOT","WINDIR","COMSPEC","PATH","PATHEXT","SYSTEMDRIVE","PROCESSOR_ARCHITECTURE","NUMBER_OF_PROCESSORS",
+    "TEMP","TMP","TMPDIR","LOCALAPPDATA","PYINSTALLER_CONFIG_DIR","PIP_CACHE_DIR","XDG_CACHE_HOME",
+    "NUMBA_CACHE_DIR","MPLCONFIGDIR","GIT_CONFIG_GLOBAL","GIT_CONFIG_NOSYSTEM",
+}}
+base_env.update(SKYNETVS_DIAGNOSTIC_SYNC="0",PYTHON_DOTENV_DISABLED="1")
+py=[python,"-I","-B","-X","utf8"]
+inputs=logs/"nlu-inputs.json"
+inputs_result=subprocess.run(
+    [*py,"-c","import json,sys; from pathlib import Path; sys.path[:0]=[str(Path.cwd()),str(Path.cwd()/'tools')]; import eval_nlu as e; print(json.dumps(list(dict.fromkeys(str(c['text']) for c in e.TEST_CASES)),ensure_ascii=False))"],
+    cwd=repo,env=base_env,check=True,capture_output=True,encoding="utf8",
+)
+texts=json.loads(inputs_result.stdout)
+for _, additions in json.loads((logs/"merge-summary.json").read_bytes())["stop_listen_samples_delta"]:
+    texts.extend(t for t in additions if t not in texts)
+inputs.write_text(json.dumps(texts,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+for path in sides.values():
+    destination=path/"models/nlu_intent.joblib"
+    destination.parent.mkdir(exist_ok=True)
+    shutil.copyfile(m_model,destination)
+    assert sha(destination)==expected
+
+def run(item):
+    side,name=item
+    cwd=sides[side]
+    profile=root/"local"/f"{side}-{name}"
+    profile.mkdir()
+    env=base_env | {"LOCALAPPDATA":str(profile),"APPDATA":str(profile),"USERPROFILE":str(profile),
+                    "LOG_ENABLE":"0"}
+    if name.startswith("probe_"):
+        command=[*py,str(root/"probe.py"),str(inputs),name.removeprefix("probe_")]
+    else:
+        command=[*py,"-c","import runpy,sys; from pathlib import Path; sys.path[:0]=[str(Path.cwd()),str(Path.cwd()/'tools')]; script=sys.argv[1]; sys.argv=[script]; runpy.run_path(script,run_name='__main__')",f"tools/{name}.py"]
+    start=time.monotonic()
+    try:
+        process=subprocess.run(command,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                               encoding="utf-8",errors="replace",timeout=75)
+        output=process.stdout
+        code=process.returncode
+    except subprocess.TimeoutExpired as error:
+        output=(error.stdout or b"").decode("utf8",errors="replace")
+        code=124
+    name_out=f"{side}-{name}.out.txt"
+    (logs/name_out).write_text(output,encoding="utf8")
+    print(f"{side} {name} {code}",flush=True)
+    return {"side":side,"name":name,"code":code,"elapsed_s":round(time.monotonic()-start,3),"output":name_out}
+
+plan=[(s,n) for n in names for s in sides if s!="A" or n in auto_names]
+with ThreadPoolExecutor(max_workers=2) as pool:
+    results=list(pool.map(run,plan))
+assert sha(m_model)==expected
+for path in sides.values():
+    assert sha(path/"models/nlu_intent.joblib")==expected
+(logs/"test-results.json").write_text(json.dumps({"python":sys.version.split()[0],"nlu_sha256":expected,"results":results},indent=2)+"\n",encoding="utf8")
+

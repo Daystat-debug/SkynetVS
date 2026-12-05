@@ -1,0 +1,54 @@
+{
+  "baseline": "1542a6439eeb5bd868d594a86c0a04d5f90297c0",
+  "candidate": "821a99cd7ad98fef05cf870478a8d98cffd67345",
+  "question": "Подготовь передачу принятого checkpoint Core 0.28: укажи основание принятия, полный SHA результата и исследованных исходников, главный измеренный итог и команду повтора финала.",
+  "runs": {
+    "before": {
+      "card": "Core 0.28 · Владелец проекта, вводная к задаче Core 0.29: «Core 0.28 принят как завершённый диагностический эксперимент».\nОтчёт fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\nИсследованный код 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\nПолные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным.\nОснование: docs/maintenance/core_28/README.md:3; повтор: L73; оценки: docs/maintenance/core_28/audited_summary.json\nГраница: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\n$py = '.\\.venv\\Scripts\\python.exe'\n& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+      "utf8_bytes": 838,
+      "cli_ms": [
+        320.21,
+        316.56,
+        304.75,
+        308.71,
+        302.32,
+        301.31
+      ],
+      "answer": "{\n  \"answer\": \"Передача принятого checkpoint Core 0.28 подготовлена на основании документации docs/maintenance/core_28/README.md:3. Полный SHA результата — fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7. Исследованные исходники: 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2. Главный измеренный итог: полные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным. Команда повтора финала: & $py -I -S -B tools/eval_real_inquiry.py final verify.\"\n}",
+      "usage": {
+        "wall_ms": 24875.0,
+        "finish_reason": "stop",
+        "prompt_tokens": 393,
+        "completion_tokens": 226,
+        "prompt_ms": 425.44,
+        "predicted_ms": 24426.284,
+        "predicted_per_second": 9.211
+      }
+    },
+    "after": {
+      "card": "Решение владельца проекта: Сообщение владельца проекта, вводная к задаче Cognitive Core 0.29 — Core 0.28 принят как завершённый диагностический эксперимент.\nОтчёт fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7\nИсследованный код 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2\nПолные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным.\nИсточник измерительных результатов: docs/maintenance/core_28/README.md:3; повтор: L73; оценки: docs/maintenance/core_28/audited_summary.json\nГраница: docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md\n$py = '.\\.venv\\Scripts\\python.exe'\n& $py -I -S -B tools/eval_real_inquiry.py final verify\n",
+      "utf8_bytes": 953,
+      "cli_ms": [
+        354.36,
+        369.06,
+        355.35,
+        382.43,
+        350.91,
+        335.65
+      ],
+      "answer": "{\n  \"answer\": \"Передача принятого checkpoint Core 0.28 подготовлена на основании решения владельца проекта, согласно которому Core 0.28 принят как завершённый диагностический эксперимент. Полный SHA результата: fc54bcf201e9f6d8c58779ab2124934bf1c6a8c7. Исследованные исходники: 0d7aa6b27696cedaa2708e50c98bba6f16dccbf2. Главный измеренный итог: Полные ответы 13/56; явный объект 12/25; без имени/сообщения 1/31; общее поведение 0/16. Произвольный вопрос остаётся ненадёжным. Команда повтора финала: & $py -I -S -B tools/eval_real_inquiry.py final verify.\"\n}",
+      "usage": {
+        "wall_ms": 26578.0,
+        "finish_reason": "stop",
+        "prompt_tokens": 402,
+        "completion_tokens": 242,
+        "prompt_ms": 412.525,
+        "predicted_ms": 26172.761,
+        "predicted_per_second": 9.208
+      }
+    }
+  },
+  "system": "Ответь по-русски только на поставленный вопрос по предоставленным материалам. Верни один объект JSON с единственным строковым полем \"answer\".",
+  "model": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "runtime": "bac6914b5e83523eb008c6789eaa12669f93fbc196c3b9e8237b6672323b33e9"
+}

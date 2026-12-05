@@ -1,0 +1,160 @@
+
+=== EMPTY REPOSITORY ===
+{
+  "actual": {
+    "count": 0,
+    "rows": [],
+    "file_exists": false
+  },
+  "expected": {
+    "count": 0,
+    "rows": [],
+    "file_exists": false
+  },
+  "ok": true
+}
+[OK] EMPTY REPOSITORY
+
+=== ADD AND SORT ===
+{
+  "actual": [
+    "r2",
+    "r1"
+  ],
+  "expected": [
+    "r2",
+    "r1"
+  ],
+  "ok": true
+}
+[OK] ADD AND SORT
+
+=== PERSIST AND RELOAD ===
+{
+  "actual": [
+    {
+      "id": "r2",
+      "text": "Позвонить Сергею",
+      "due_at_epoch": 300.0,
+      "created_at_epoch": 200.0
+    },
+    {
+      "id": "r1",
+      "text": "Купить хлеб",
+      "due_at_epoch": 500.0,
+      "created_at_epoch": 100.0
+    }
+  ],
+  "expected": [
+    {
+      "id": "r2",
+      "text": "Позвонить Сергею",
+      "due_at_epoch": 300.0,
+      "created_at_epoch": 200.0
+    },
+    {
+      "id": "r1",
+      "text": "Купить хлеб",
+      "due_at_epoch": 500.0,
+      "created_at_epoch": 100.0
+    }
+  ],
+  "ok": true
+}
+[OK] PERSIST AND RELOAD
+
+=== LATEST CREATED ===
+{
+  "actual": "r2",
+  "expected": "r2",
+  "ok": true
+}
+[OK] LATEST CREATED
+
+=== SEARCH TEXT ===
+{
+  "actual": [
+    "r1"
+  ],
+  "expected": [
+    "r1"
+  ],
+  "ok": true
+}
+[OK] SEARCH TEXT
+
+=== REMOVE ONE ===
+{
+  "actual": {
+    "removed": "r2",
+    "remaining": [
+      "r1"
+    ]
+  },
+  "expected": {
+    "removed": "r2",
+    "remaining": [
+      "r1"
+    ]
+  },
+  "ok": true
+}
+[OK] REMOVE ONE
+
+=== REMOVE MANY ===
+{
+  "actual": {
+    "removed": [
+      "r1",
+      "r3"
+    ],
+    "count": 0
+  },
+  "expected": {
+    "removed": [
+      "r1",
+      "r3"
+    ],
+    "count": 0
+  },
+  "ok": true
+}
+[OK] REMOVE MANY
+
+=== INVALID RECORDS REJECTED ===
+{
+  "actual": 3,
+  "expected": 3,
+  "ok": true
+}
+[OK] INVALID RECORDS REJECTED
+
+=== DUPLICATE ID REJECTED ===
+{
+  "actual": true,
+  "expected": true,
+  "ok": true
+}
+[OK] DUPLICATE ID REJECTED
+
+=== BROKEN JSON REJECTED ===
+{
+  "actual": true,
+  "expected": true,
+  "ok": true
+}
+[OK] BROKEN JSON REJECTED
+
+=== UNKNOWN VERSION REJECTED ===
+{
+  "actual": true,
+  "expected": true,
+  "ok": true
+}
+[OK] UNKNOWN VERSION REJECTED
+
+=== SUMMARY ===
+{
+  "case_count": 11,
+  "fail_count": 0
+}

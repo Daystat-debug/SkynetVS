@@ -1,0 +1,609 @@
+{
+  "applied": true,
+  "entries": [
+    {
+      "root": "Downloads",
+      "path": "SkynetVS-DesktopPreview-01",
+      "reason": "all files verified against SkynetVS-DesktopPreview-01.zip",
+      "files": 643,
+      "logical_bytes": 299146835
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS-DesktopPreview-02",
+      "reason": "all files verified against SkynetVS-DesktopPreview-02.zip",
+      "files": 643,
+      "logical_bytes": 299149705
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS-DesktopPreview-03",
+      "reason": "all files verified against SkynetVS-DesktopPreview-03.zip",
+      "files": 783,
+      "logical_bytes": 440209952
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS-DesktopPreview-05",
+      "reason": "all files verified against SkynetVS-DesktopPreview-05.zip",
+      "files": 780,
+      "logical_bytes": 439839996
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261009_M008 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261009_M008.zip",
+      "files": 1,
+      "logical_bytes": 7297841
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (10).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (11).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (12).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (2).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (3).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (4).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (5).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (6).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (7).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (8).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M029 (9).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M029.zip",
+      "files": 1,
+      "logical_bytes": 10729562
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261013_M031 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261013_M031.zip",
+      "files": 1,
+      "logical_bytes": 10890743
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261014_M035 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261014_M035.zip",
+      "files": 1,
+      "logical_bytes": 11254876
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261015_M037 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261015_M037.zip",
+      "files": 1,
+      "logical_bytes": 11391991
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261016_M047 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261016_M047.zip",
+      "files": 1,
+      "logical_bytes": 46814641
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261016_M047 (2).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261016_M047.zip",
+      "files": 1,
+      "logical_bytes": 46814641
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Continuation_20261018_M089_GatedTraining (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Continuation_20261018_M089_GatedTraining.zip",
+      "files": 1,
+      "logical_bytes": 31828
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_DTRA_CommitPush_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_DTRA_CommitPush_V1.zip",
+      "files": 1,
+      "logical_bytes": 2248483
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_GuardStartCandidate_CommitPreflight_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_GuardStartCandidate_CommitPreflight_V1.zip",
+      "files": 1,
+      "logical_bytes": 24260
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_HWA01_CommitPush_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_HWA01_CommitPush_V1.zip",
+      "files": 1,
+      "logical_bytes": 367480
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_HWA01_LandingRepair_V2 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_HWA01_LandingRepair_V2.zip",
+      "files": 1,
+      "logical_bytes": 699464
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_HWA01_SourceDocsLanding_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_HWA01_SourceDocsLanding_V1.zip",
+      "files": 1,
+      "logical_bytes": 348397
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_HWA01_SourceDocsLanding_V1 (2).zip",
+      "reason": "duplicate of Downloads/SkynetVS_HWA01_SourceDocsLanding_V1.zip",
+      "files": 1,
+      "logical_bytes": 348397
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_HWA01_StagedRecovery_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_HWA01_StagedRecovery_V1.zip",
+      "files": 1,
+      "logical_bytes": 792655
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_HWA02B1_Landing_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_HWA02B1_Landing_V1.zip",
+      "files": 1,
+      "logical_bytes": 2447764
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_M150_OwnSpanInfill (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_M150_OwnSpanInfill.zip",
+      "files": 1,
+      "logical_bytes": 22250
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_SCM01_Controller_SourceBuild_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_SCM01_Controller_SourceBuild_V1.zip",
+      "files": 1,
+      "logical_bytes": 401412
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_SCM01_WSB01_Docs100_CommitPush_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_SCM01_WSB01_Docs100_CommitPush_V1.zip",
+      "files": 1,
+      "logical_bytes": 186296
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_ServiceCallbackHarnessV2_Diagnostic_R04 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_ServiceCallbackHarnessV2_Diagnostic_R04.zip",
+      "files": 1,
+      "logical_bytes": 1048748
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_Source119_ReadOnlyPreflight_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_Source119_ReadOnlyPreflight_V1.zip",
+      "files": 1,
+      "logical_bytes": 4884380
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_SP01_CetInspect_ReadOnly_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_SP01_CetInspect_ReadOnly_V1.zip",
+      "files": 1,
+      "logical_bytes": 5694
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_V1C6_GuestProfile_DocsLandingPreflight_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_V1C6_GuestProfile_DocsLandingPreflight_V1.zip",
+      "files": 1,
+      "logical_bytes": 911294
+    },
+    {
+      "root": "Downloads",
+      "path": "SkynetVS_V1C6_GuestProfile_RequestBinding_CommitPush_V1 (1).zip",
+      "reason": "duplicate of Downloads/SkynetVS_V1C6_GuestProfile_RequestBinding_CommitPush_V1.zip",
+      "files": 1,
+      "logical_bytes": 3393445
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build1/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47618090
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build2/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47618907
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build3/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47615848
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build4/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47616140
+    },
+    {
+      "root": "TEMP/sky-desktop-e25a2186",
+      "path": "build5/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47616140
+    },
+    {
+      "root": "TEMP/sky-d02-bd897f7a",
+      "path": "build/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47623578
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "build/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47756589
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "delivery/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47759996
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "final/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47758679
+    },
+    {
+      "root": "TEMP/sky-d03-1796227329093",
+      "path": "release/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 47758561
+    },
+    {
+      "root": "TEMP/sky-d04-1796229483534",
+      "path": "b40/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48024869
+    },
+    {
+      "root": "TEMP/sky-d04-1796229483534",
+      "path": "b41/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48025173
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "b50/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48081006
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "b51/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48081316
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "final50/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48084544
+    },
+    {
+      "root": "TEMP/sky-d05-1796232914701",
+      "path": "final51/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48087530
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "build-base/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48100398
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "build-fixture/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48100617
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "build-preview/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48099365
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-base/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48102624
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-fixture/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48102843
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "final-preview/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48101477
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "installer-base/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1012292
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "installer-preview/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1025537
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "msi-base/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 980857
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "msi-preview/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 993947
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "msi2-base/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 996198
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "msi2-preview/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1009459
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "installer-base/SkynetVS-Desktop-Lab-0.6.0-x64.msi",
+      "reason": "duplicate of Downloads/SkynetVS-Desktop-06/SkynetVS-Desktop-Lab-0.6.0-x64.msi",
+      "files": 1,
+      "logical_bytes": 186421464
+    },
+    {
+      "root": "TEMP/sky06-1796235013930",
+      "path": "installer-preview/SkynetVS-Desktop-Preview-0.6.0-x64.msi",
+      "reason": "duplicate of Downloads/SkynetVS-Desktop-06/SkynetVS-Desktop-Preview-0.6.0-x64.msi",
+      "files": 1,
+      "logical_bytes": 186425560
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-base/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122379
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-fixture/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122598
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-preview/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122598
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-base/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122286
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-fixture/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122505
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-preview/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122505
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-base/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122403
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-fixture/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122736
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-preview/work",
+      "reason": "regenerable PyInstaller work only",
+      "files": 16,
+      "logical_bytes": 48122622
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-msi-base/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1008069
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "build-msi-preview/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1021314
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-msi-base/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1008069
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "final-msi-preview/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1021314
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-msi-base/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1003846
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-msi-preview/desktop.wixobj",
+      "reason": "WiX object regenerable from adjacent desktop.wxs",
+      "files": 1,
+      "logical_bytes": 1017091
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-msi-base/SkynetVS-Desktop-Lab-0.6.2-x64.msi",
+      "reason": "duplicate of Downloads/SkynetVS-Desktop-06-Stability/SkynetVS-Desktop-Lab-0.6.2-x64.msi",
+      "files": 1,
+      "logical_bytes": 186433752
+    },
+    {
+      "root": "TEMP/stab-1796237189290",
+      "path": "ship-msi-preview/SkynetVS-Desktop-Preview-0.6.2-x64.msi",
+      "reason": "duplicate of Downloads/SkynetVS-Desktop-06-Stability/SkynetVS-Desktop-Preview-0.6.2-x64.msi",
+      "files": 1,
+      "logical_bytes": 186433752
+    }
+  ],
+  "logical_bytes": 4004377655,
+  "volume_free_delta_bytes": 4012167168
+}

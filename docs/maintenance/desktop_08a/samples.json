@@ -1,0 +1,186 @@
+[
+  {
+    "code": "A",
+    "voice": "Silero · Eugene",
+    "phrase": 1,
+    "seconds": 1.6,
+    "source_sha256": "6a7f8a3e8a97ecee2dfb111d9f8a456479c3abe9bad26d9c01471972818c2cd1",
+    "wav_sha256": "bec865e6f8a6f403fd24f17746d680278c7af29975ff68fc288070c898397251"
+  },
+  {
+    "code": "A",
+    "voice": "Silero · Eugene",
+    "phrase": 2,
+    "seconds": 2.525,
+    "source_sha256": "038628b9bb37b68fb4ac6f724d774889d3f018de96b9a2083f0f3a8647847d2b",
+    "wav_sha256": "9db753634dd13b494fdd085e74368529d6adf35fbf789609191d77f6ba99fb75"
+  },
+  {
+    "code": "A",
+    "voice": "Silero · Eugene",
+    "phrase": 3,
+    "seconds": 3.675,
+    "source_sha256": "ff07d52435633bccb67fe396462235881318a73e5c71f6c762587049d8a9810e",
+    "wav_sha256": "dc7ddc8ec81f4093c5f8711af3e5b21ba20e3a5b5029f5d756dcd9c2bcf93f2f"
+  },
+  {
+    "code": "B",
+    "voice": "Piper · Irina",
+    "phrase": 1,
+    "seconds": 2.072,
+    "source_sha256": "a634f35cc7e6ebac19016453d4a8086262c540388c7767c0303ddb68dfa9dcbd",
+    "wav_sha256": "f02060c4529bd922ba642b8ecda6b5447aa4a26bb496cd0074c63cab3b1a781a"
+  },
+  {
+    "code": "B",
+    "voice": "Piper · Irina",
+    "phrase": 2,
+    "seconds": 3.137,
+    "source_sha256": "ed321ce145436bd1611bf25c0b91463bf45404b5eb3da41e029daaade6e87bf9",
+    "wav_sha256": "f56e4f0675e738f6a826b59a28af8963a678905aed8e460f1e3baa69967ca650"
+  },
+  {
+    "code": "B",
+    "voice": "Piper · Irina",
+    "phrase": 3,
+    "seconds": 6.684,
+    "source_sha256": "8a501ec682eba92a37dcf74621a7dfe8d681edf57c7bb514d66fa278a3de023c",
+    "wav_sha256": "107e55e6a084cefdd41a690b7fecbeea2d5e36ce7ff003c1092b2410ede31c57"
+  },
+  {
+    "code": "C",
+    "voice": "Piper · Ruslan",
+    "phrase": 1,
+    "seconds": 1.491,
+    "source_sha256": "c882859dc33d3d216f4808f4416e38acc4e5a6f56be744dc638e2ba3b8b6e5ca",
+    "wav_sha256": "d937e540d9fa52d4af4955610f44940ade9cac13e75535a90d36f7d25e703ad3"
+  },
+  {
+    "code": "C",
+    "voice": "Piper · Ruslan",
+    "phrase": 2,
+    "seconds": 2.708,
+    "source_sha256": "82fd1ef7bfe6cb96114bd1aa014d85da798c9b14c07f7ccc436dc559e231d536",
+    "wav_sha256": "25ff21758941649d91fb6c99c56d286357b5f82dfb4bec31ca9891484b06a447"
+  },
+  {
+    "code": "C",
+    "voice": "Piper · Ruslan",
+    "phrase": 3,
+    "seconds": 6.08,
+    "source_sha256": "78caaa7cfd1c0c0c77652ee3f4cda5fb69fda96d2b258c83c5b6b63f3acec072",
+    "wav_sha256": "d0b99afedd81c53bfdd3698099fa7acfcfdc3bb7021339b9e7f5969cbf57068a"
+  },
+  {
+    "code": "D",
+    "voice": "Edge · SvetlanaNeural",
+    "phrase": 1,
+    "seconds": 3.528,
+    "source_sha256": "faf82d52ff91c539b14d64189aa4c866d71f6232882f68b45c979b8ee64e3b39",
+    "wav_sha256": "154aebd60599bebc616c6dd069c215e14c97dc57c21fd8fcb7dd720b24d25437"
+  },
+  {
+    "code": "D",
+    "voice": "Edge · SvetlanaNeural",
+    "phrase": 2,
+    "seconds": 3.816,
+    "source_sha256": "42d809973ff24a360430c4c6274f422e74acf1bf700000e26af99bda63b2caec",
+    "wav_sha256": "90743360e43ad7c450a0f26e0b895be905c92c7fe8b45fdd1e89250570b435be"
+  },
+  {
+    "code": "E",
+    "voice": "Silero · Baya",
+    "phrase": 1,
+    "seconds": 1.8,
+    "source_sha256": "acced379e5531aead9de1b60067ad3abcf3c80395936b7906ee9a82079130446",
+    "wav_sha256": "c8c60215c26895d057c9ae35a9230745f87d1866b96de5948834520ba90c6700"
+  },
+  {
+    "code": "E",
+    "voice": "Silero · Baya",
+    "phrase": 2,
+    "seconds": 3.062,
+    "source_sha256": "6c3c77b881f30c70a601374fbad1416a5cc9ecc71aa287b0a3601296185b154c",
+    "wav_sha256": "e248ce4cb89e5ac493cc30d564370344a050534ef1445f3afe7d840f5d026e43"
+  },
+  {
+    "code": "E",
+    "voice": "Silero · Baya",
+    "phrase": 3,
+    "seconds": 4.3,
+    "source_sha256": "7435be87e7305cdbf7d1ab1a5e8376c5d9b8ac756379e05068a517830653b5db",
+    "wav_sha256": "ea13589f401ed13fa11a2b5d6bad1a270388800513b4b553c5b981117dd42171"
+  },
+  {
+    "code": "F",
+    "voice": "Silero · Aidar",
+    "phrase": 1,
+    "seconds": 1.775,
+    "source_sha256": "acb54825a41ade7cb9254fc5f8fad28d6c3f8c2a074bbe9a8ccd319f4e2ffc03",
+    "wav_sha256": "fa890fa4f4eda0002e154b665686869b06e6842056aa8d0e6b19e2c24840d29b"
+  },
+  {
+    "code": "F",
+    "voice": "Silero · Aidar",
+    "phrase": 2,
+    "seconds": 3.2,
+    "source_sha256": "3cbb23aabf6d5a0f0b841c78d6268579bd98bacbd7b2d849f637f5b735c7cbf2",
+    "wav_sha256": "97c8cd2fb021628b1053faaaeb55e733b129cf8f8efe68552efbffecc9d1b29e"
+  },
+  {
+    "code": "F",
+    "voice": "Silero · Aidar",
+    "phrase": 3,
+    "seconds": 4.225,
+    "source_sha256": "4c5039aa266f11f60e5dfa3c5cde709742aa07496f25e7ba5e9918eb74f0fd1c",
+    "wav_sha256": "fce81478db9cd7943dd28001cc06fc1e6c79fae4972736fba443bb6d5a5d293b"
+  },
+  {
+    "code": "G",
+    "voice": "Silero · Xenia",
+    "phrase": 1,
+    "seconds": 1.8,
+    "source_sha256": "a38c57e66eba4c8b006df249ae92cc6419b41a8d3fd00e72ea5dfe453ef4a575",
+    "wav_sha256": "73933777709dbb3f9d7a37c23820e2645c4ab159a9801312f7bd4b6c048c769d"
+  },
+  {
+    "code": "G",
+    "voice": "Silero · Xenia",
+    "phrase": 2,
+    "seconds": 2.638,
+    "source_sha256": "f236cddc9a768d9cafef2c52969790e9289243e8fdf443038c6f22657209e056",
+    "wav_sha256": "c8c9b1beac796f74f152d043cb437bf1c702b638bea8506621cb27693bd03a50"
+  },
+  {
+    "code": "G",
+    "voice": "Silero · Xenia",
+    "phrase": 3,
+    "seconds": 4.013,
+    "source_sha256": "0e408e77d3cac1f8a16ca55234ff46e9ed661da333d80e39e01e2b270c9c96e0",
+    "wav_sha256": "19053ff0796f223a2a52014759efd959fe74205d6479c6de545f20e9e5ac2b34"
+  },
+  {
+    "code": "H",
+    "voice": "Windows SAPI · Microsoft Irina Desktop",
+    "phrase": 1,
+    "seconds": 3.264,
+    "source_sha256": "391dfc1fde6867055c8ad072fc5cd042a4e147b59bc22f2bd23ac9d126a5a763",
+    "wav_sha256": "56a2f8bcfd98af5e6a7eea2453e1feb585e1c2beba72dbfe9ad1899df7416192"
+  },
+  {
+    "code": "H",
+    "voice": "Windows SAPI · Microsoft Irina Desktop",
+    "phrase": 2,
+    "seconds": 4.239,
+    "source_sha256": "a5fbd6819ed2c7c3a3f0f70fff06ce569aaf04d784c95019732b1f3c25c91fb1",
+    "wav_sha256": "30e1f2f4d3159cbf2a3a3802f48ac61aaedf9b6edecc11b811b62bbb18be5c1a"
+  },
+  {
+    "code": "H",
+    "voice": "Windows SAPI · Microsoft Irina Desktop",
+    "phrase": 3,
+    "seconds": 10.538,
+    "source_sha256": "ec7a653ceb863e953b761145d0cc20a8478871a32d423afdea87282a3713a056",
+    "wav_sha256": "4c5fd27abf9ac997c3a90c8163cdba593363c89fc10cbdd457e10b0dde47aff5"
+  }
+]

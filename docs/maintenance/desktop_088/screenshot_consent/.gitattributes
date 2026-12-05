@@ -1,0 +1,5 @@
+candidate.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof
+*.json -text whitespace=cr-at-eol
+*.py text eol=lf
+prior/* -text whitespace=cr-at-eol
+standard/* -text whitespace=cr-at-eol

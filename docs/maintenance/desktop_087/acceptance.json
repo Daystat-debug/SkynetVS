@@ -1,0 +1,49 @@
+{
+  "ui_audio": {
+    "start": "скайнет запусти запись звука",
+    "stop": "скайнет останови запись",
+    "physical_acoustic_stop": false,
+    "mic_blocks": 123,
+    "duplicate_blocked": true,
+    "native_save_cancel_retained": true
+  },
+  "error_checks": [
+    "audio sources disabled",
+    "insufficient disk"
+  ],
+  "screen_voice": {
+    "decoded": "скайнет запусти записей экрана",
+    "mic_blocks": 55,
+    "bytes": 505592
+  },
+  "crash_video": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "duration": "4.666667"
+      },
+      {
+        "codec_name": "aac",
+        "duration": "4.586667"
+      }
+    ],
+    "format": {
+      "duration": "4.666667",
+      "size": "672303"
+    }
+  },
+  "five_minute_audio": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_name": "aac",
+        "duration": "299.968000"
+      }
+    ],
+    "format": {
+      "duration": "299.968000",
+      "size": "5126713"
+    }
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "rows": [
+    {
+      "case": "warmup",
+      "text": "открой блокнот",
+      "endpoint_after_file_s": 0.022,
+      "state": "ready",
+      "using": false
+    },
+    {
+      "case": "irina-00.pcm",
+      "text": "открой блокнот",
+      "endpoint_after_file_s": -0.042,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-01.pcm",
+      "text": "покажи напоминание",
+      "endpoint_after_file_s": 0.533,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-02.pcm",
+      "text": "скайнет привет",
+      "endpoint_after_file_s": 0.067,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-03.pcm",
+      "text": "который сейчас час",
+      "endpoint_after_file_s": 0.144,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-04.pcm",
+      "text": "напомни через двадцать минут проверить микрофон",
+      "endpoint_after_file_s": 0.092,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-05.pcm",
+      "text": "сделай громкость тише",
+      "endpoint_after_file_s": 0.014,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-06.pcm",
+      "text": "открой калькулятор",
+      "endpoint_after_file_s": 0.079,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-07.pcm",
+      "text": "поставь таймер на пятнадцать секунд",
+      "endpoint_after_file_s": 0.049,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-08.pcm",
+      "text": "сколько сейчас времени",
+      "endpoint_after_file_s": 0.054,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-09.pcm",
+      "text": "увеличь громкость на десять процентов",
+      "endpoint_after_file_s": -0.025,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-10.pcm",
+      "text": "напомни завтра в девять позвонить маме",
+      "endpoint_after_file_s": 0.117,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "irina-11.pcm",
+      "text": "какие напоминание на сегодня",
+      "endpoint_after_file_s": -0.049,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-00.pcm",
+      "text": "открой блокнот",
+      "endpoint_after_file_s": 0.5703125,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-01.pcm",
+      "text": "покажи напоминание",
+      "endpoint_after_file_s": 1.2281875,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-02.pcm",
+      "text": "сканер привет",
+      "endpoint_after_file_s": 0.6691875,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-03.pcm",
+      "text": "который сейчас час",
+      "endpoint_after_file_s": 0.5429375,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-04.pcm",
+      "text": "напомни через двадцать минут проверить микрофон",
+      "endpoint_after_file_s": 0.7711875,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-05.pcm",
+      "text": "сделай громкость тише",
+      "endpoint_after_file_s": 0.53725,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-06.pcm",
+      "text": "открой калькулятор",
+      "endpoint_after_file_s": 0.56525,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-07.pcm",
+      "text": "поставь таймер на пятнадцать секунд",
+      "endpoint_after_file_s": 0.730125,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-08.pcm",
+      "text": "сколько сейчас времени",
+      "endpoint_after_file_s": 0.6998125,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-09.pcm",
+      "text": "увеличь громкость на десять процентов",
+      "endpoint_after_file_s": 0.5155,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-10.pcm",
+      "text": "напомни завтра в девять позвонить маме",
+      "endpoint_after_file_s": 0.5574375,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "ruslan-11.pcm",
+      "text": "какие напоминание на сегодня",
+      "endpoint_after_file_s": 0.61225,
+      "state": "ready",
+      "using": true
+    },
+    {
+      "case": "failure",
+      "text": "открой блокнот",
+      "endpoint_after_file_s": 0.15,
+      "state": "failed:[WinError 232] Идет закрытие канала",
+      "using": false
+    },
+    {
+      "case": "fallback",
+      "text": "покажи напоминание",
+      "endpoint_after_file_s": 0.469,
+      "state": "failed:[WinError 232] Идет закрытие канала",
+      "using": false
+    }
+  ],
+  "input_seconds": [
+    {
+      "case": "warmup",
+      "wall_s": 75.15565300000162,
+      "parent_cpu_s": 0.34375,
+      "child_cpu_s": null,
+      "child_peak_rss_bytes": null
+    },
+    {
+      "case": "irina-00.pcm",
+      "wall_s": 0.571799600002123,
+      "parent_cpu_s": 0.125,
+      "child_cpu_s": 0.4375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-01.pcm",
+      "wall_s": 0.7069641999987653,
+      "parent_cpu_s": 0.25,
+      "child_cpu_s": 0.46875,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-02.pcm",
+      "wall_s": 0.5845429999972112,
+      "parent_cpu_s": 0.09375,
+      "child_cpu_s": 0.484375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-03.pcm",
+      "wall_s": 0.6623154000044451,
+      "parent_cpu_s": 0.109375,
+      "child_cpu_s": 0.5625,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-04.pcm",
+      "wall_s": 0.871906599997601,
+      "parent_cpu_s": 0.203125,
+      "child_cpu_s": 0.65625,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-05.pcm",
+      "wall_s": 0.6640752000021166,
+      "parent_cpu_s": 0.1875,
+      "child_cpu_s": 0.484375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-06.pcm",
+      "wall_s": 0.5894478999980493,
+      "parent_cpu_s": 0.09375,
+      "child_cpu_s": 0.5,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-07.pcm",
+      "wall_s": 0.7763972000029753,
+      "parent_cpu_s": 0.1875,
+      "child_cpu_s": 0.578125,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-08.pcm",
+      "wall_s": 0.6445773000014015,
+      "parent_cpu_s": 0.0625,
+      "child_cpu_s": 0.59375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-09.pcm",
+      "wall_s": 0.7457850999999209,
+      "parent_cpu_s": 0.1875,
+      "child_cpu_s": 0.546875,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-10.pcm",
+      "wall_s": 0.7918900000004214,
+      "parent_cpu_s": 0.203125,
+      "child_cpu_s": 0.59375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "irina-11.pcm",
+      "wall_s": 0.726393700002518,
+      "parent_cpu_s": 0.125,
+      "child_cpu_s": 0.578125,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-00.pcm",
+      "wall_s": 0.4612200999981724,
+      "parent_cpu_s": 0.046875,
+      "child_cpu_s": 0.40625,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-01.pcm",
+      "wall_s": 0.46736009999585804,
+      "parent_cpu_s": 0.09375,
+      "child_cpu_s": 0.375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-02.pcm",
+      "wall_s": 0.5437077999959001,
+      "parent_cpu_s": 0.0625,
+      "child_cpu_s": 0.46875,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-03.pcm",
+      "wall_s": 0.5513800999979139,
+      "parent_cpu_s": 0.140625,
+      "child_cpu_s": 0.40625,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-04.pcm",
+      "wall_s": 0.5852521999986493,
+      "parent_cpu_s": 0.15625,
+      "child_cpu_s": 0.4375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-05.pcm",
+      "wall_s": 0.6645531999965897,
+      "parent_cpu_s": 0.125,
+      "child_cpu_s": 0.515625,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-06.pcm",
+      "wall_s": 0.509987600002205,
+      "parent_cpu_s": 0.0625,
+      "child_cpu_s": 0.453125,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-07.pcm",
+      "wall_s": 0.5675107999995816,
+      "parent_cpu_s": 0.109375,
+      "child_cpu_s": 0.453125,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-08.pcm",
+      "wall_s": 0.5905934999973397,
+      "parent_cpu_s": 0.09375,
+      "child_cpu_s": 0.46875,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-09.pcm",
+      "wall_s": 0.7425636000043596,
+      "parent_cpu_s": 0.140625,
+      "child_cpu_s": 0.59375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-10.pcm",
+      "wall_s": 0.7225056000024779,
+      "parent_cpu_s": 0.140625,
+      "child_cpu_s": 0.59375,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "ruslan-11.pcm",
+      "wall_s": 0.5794670000032056,
+      "parent_cpu_s": 0.078125,
+      "child_cpu_s": 0.5,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "silence",
+      "wall_s": 0.6450216000012006,
+      "parent_cpu_s": 0.0625,
+      "child_cpu_s": 0.578125,
+      "child_peak_rss_bytes": 8879841280
+    },
+    {
+      "case": "failure",
+      "wall_s": 0.31117799999628915,
+      "parent_cpu_s": 0.078125,
+      "child_cpu_s": null,
+      "child_peak_rss_bytes": null
+    },
+    {
+      "case": "fallback",
+      "wall_s": 0.07927049999852898,
+      "parent_cpu_s": 0.078125,
+      "child_cpu_s": null,
+      "child_peak_rss_bytes": null
+    }
+  ],
+  "parent_peak_rss_bytes": 297553920
+}

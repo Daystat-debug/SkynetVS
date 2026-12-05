@@ -1,0 +1,150 @@
+{
+  "edge_tts": "7.3.1",
+  "aiohttp": "3.13.3",
+  "voice": "ru-RU-SvetlanaNeural",
+  "runs": [
+    {
+      "text": "Привет.",
+      "rate": "-10%",
+      "volume": "-36%",
+      "frames": [
+        {
+          "type": "TEXT",
+          "path": "turn.start",
+          "fields": [
+            "context"
+          ]
+        },
+        {
+          "type": "TEXT",
+          "path": "response",
+          "fields": [
+            "audio",
+            "context"
+          ]
+        },
+        {
+          "type": "CLOSED"
+        }
+      ],
+      "audio_bytes": 0,
+      "handshake_status": 101,
+      "error": "NoAudioReceived"
+    },
+    {
+      "text": "Запись звука началась.",
+      "rate": "-10%",
+      "volume": "-36%",
+      "frames": [
+        {
+          "type": "TEXT",
+          "path": "turn.start",
+          "fields": [
+            "context"
+          ]
+        },
+        {
+          "type": "TEXT",
+          "path": "response",
+          "fields": [
+            "audio",
+            "context"
+          ]
+        },
+        {
+          "type": "CLOSED"
+        }
+      ],
+      "audio_bytes": 0,
+      "handshake_status": 101,
+      "error": "NoAudioReceived"
+    },
+    {
+      "text": "Привет.",
+      "rate": "+0%",
+      "volume": "+0%",
+      "frames": [
+        {
+          "type": "TEXT",
+          "path": "turn.start",
+          "fields": [
+            "context"
+          ]
+        },
+        {
+          "type": "TEXT",
+          "path": "response",
+          "fields": [
+            "audio",
+            "context"
+          ]
+        },
+        {
+          "type": "TEXT",
+          "path": "audio.metadata",
+          "fields": [
+            "Metadata"
+          ]
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "BINARY"
+        },
+        {
+          "type": "TEXT",
+          "path": "turn.end",
+          "fields": []
+        }
+      ],
+      "audio_bytes": 11232,
+      "handshake_status": 101
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "checkpoint": "ae4f957bb81f999aebc146da477d8614bdb5e705",
+  "project": "sky086qa86d112882011",
+  "utc": "2026-12-03T14:42:55.285938+00:00",
+  "engine": "29.9.2",
+  "fixture_public_key": "1e911725ac79faea81d677f3912f96094e7ff05612b834a0ef7552cf5e5b6678",
+  "container": {
+    "image": "sha256:3d0c8c2562cd4de49ed96aef3c66641cc3421da1b7f51e2dcd5603ecba69b55d",
+    "health": "healthy",
+    "port": {
+      "HostIp": "127.0.0.1",
+      "HostPort": "57496"
+    },
+    "net_options": {
+      "com.docker.network.bridge.enable_icc": "false",
+      "com.docker.network.bridge.enable_ip_masquerade": "false",
+      "com.docker.network.enable_ipv4": "true",
+      "com.docker.network.enable_ipv6": "false"
+    },
+    "uid": "65534:65534",
+    "cap_drop": [
+      "ALL"
+    ],
+    "security": [
+      "no-new-privileges:true"
+    ],
+    "read_only_root": true,
+    "mounts": [
+      "public test catalog, read-only"
+    ],
+    "files": {
+      "serve.py": "d893b00703c523dbdac4516573305c419dd62d5ea3f65b69c8dd0f46b00876fc",
+      "listen.py": "9089f299c72ffd26625e9299063cc9446ec160ce7d8624de2f452f3997ab014d"
+    }
+  },
+  "http": {
+    "release.json": {
+      "status": 200,
+      "bytes": 628,
+      "sha256": "48ca68500cb886df11cc7c07f6c86dcf90e7dab198a9aaa33aa11e3b38ae9626"
+    },
+    "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.zip": {
+      "status": 200,
+      "bytes": 200875745,
+      "sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b"
+    },
+    "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b-872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f.delta": {
+      "status": 200,
+      "bytes": 14916860,
+      "sha256": "d3ac572e50f8361afbaebad7388014aefc38e3a254300062a7ff41f202d98a1e"
+    },
+    "model-30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1.zip": {
+      "status": 200,
+      "bytes": 46104806,
+      "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb"
+    }
+  },
+  "absent_delta_status": 404,
+  "legacy": {
+    "version": "0.8.5",
+    "offer": "0.8.6",
+    "bytes": 200875745,
+    "sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+    "rejected_fixture_before_test_key": true
+  },
+  "reconstructed": {
+    "sha256": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+    "reused": 185977226,
+    "base": "872926d4fbda03ee1798cd77e79c73ed667050196821e2b27d20c4f7dca4115f"
+  },
+  "same_bridge_peer": "TimeoutError",
+  "listener_non_gateway": "RemoteDisconnected",
+  "other_bridge_peer": "RemoteDisconnected",
+  "passed": true,
+  "test_runtime_removed": true,
+  "test_image_tag": "sky086qa86d112882011:tested"
+}

@@ -1,0 +1,146 @@
+
+import hashlib
+from collections import Counter
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(sys.argv[1])
+repo = root / "candidate"
+logs = root / "logs"
+m = "69f5b37cacfe530a65905c13071a3367d3a7bac8"
+e = "93b95ee6c89dbd0003130a2c03f548c28efb1aed"
+d = "b4bb9fdca23390362b52de0a6083f636db50e0d8"
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(repo), *args], stderr=subprocess.PIPE)
+
+def text(*args):
+    return git(*args).decode("utf8").strip()
+
+def records(raw, index=False):
+    for record in raw.split(b"\0"):
+        if not record:
+            continue
+        meta, name = record.split(b"\t", 1)
+        fields = meta.decode().split()
+        path = name.decode("utf8")
+        if index:
+            mode, oid, stage = fields
+            yield path, (mode, oid), int(stage)
+        else:
+            mode, _, oid = fields
+            yield path, (mode, oid)
+
+def ls(revision):
+    return dict(records(git("ls-tree", "-r", "-z", revision)))
+
+def changes(left, right):
+    return sorted(p for p in set(left) | set(right) if left.get(p) != right.get(p))
+
+def changed_rows(left, right):
+    return Counter("A" if p not in left else "D" if p not in right else "M" for p in changes(left,right))
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+base = text("merge-base",m,e)
+B,M,E,D = map(ls,(base,m,e,d))
+index = list(records(git("ls-files", "--stage", "-z"), True))
+conflicts = sorted({path for path, _, stage in index if stage})
+stage0 = {path: ident for path, ident, stage in index if not stage}
+resolved_by_ours = stage0 | {path: M[path] for path in conflicts}
+branches = sorted(p for p in set(changes(B,M)) & set(changes(B,E)) if M.get(p)!=E.get(p))
+assert branches == conflicts, (branches,conflicts)
+raw_changed = changes(M,resolved_by_ours)
+assert text("rev-parse","HEAD") == m and text("rev-parse","MERGE_HEAD") == e
+assert len(conflicts)==8
+
+(lines := ["path\tbase_mode_oid\tmain_mode_oid\texperiment_mode_oid\tstage0_mode_oid\tstatus"])
+for path in changes(M,E):
+    vals = [path]
+    for entry in (B.get(path),M.get(path),E.get(path),stage0.get(path)):
+        vals.append(" ".join(entry) if entry else "-")
+    status = "conflict" if path in conflicts else "auto_change_from_main" if path in raw_changed else "preserved_main"
+    lines.append("\t".join((*vals,status)))
+(logs / "merge-paths.tsv").write_text("\n".join(lines)+"\n", encoding="utf8")
+
+base_data = json.loads(git("show",m+":data/intents.json"))
+exp_data = json.loads(git("show",e+":data/intents.json"))
+data_diffs = [(x["intent"], sorted(set(y["examples"])-set(x["examples"]))) for x,y in zip(base_data["intents"], exp_data["intents"], strict=True) if x != y]
+assert len(data_diffs)==1 and data_diffs[0][0]=="STOP_LISTEN"
+summary = {
+    "merge_base": base, "main":m, "experiment":e, "desktop":d,
+    "desktop_in_main_delta":dict(changed_rows(M,D)),
+    "main_paths":len(M), "experiment_paths":len(E), "different_paths":len(changes(M,E)),
+    "both_changed_paths":len(set(changes(B,M)) & set(changes(B,E))),
+    "converged_both_changed_paths":len(set(changes(B,M)) & set(changes(B,E)))-len(conflicts),
+    "conflicts":conflicts,
+    "main_paths_preserved_by_ort_vs_experiment":[p for p in changes(M,E) if p not in conflicts and p not in raw_changed],
+    "automatic_delta_from_main_conflicts_chosen_main":dict(changed_rows(M,resolved_by_ours)),
+    "automatic_delta_topdirs":dict(Counter(p.split("/")[0] for p in raw_changed)),
+    "stop_listen_samples_delta": data_diffs,
+    "main_py_oid":M["main.py"][1],
+}
+(logs / "merge-summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+
+git("restore","--source",m,"--staged","--worktree","--",*conflicts)
+a_tree=text("write-tree")
+assert ls(a_tree)==resolved_by_ours
+git("-c","core.autocrlf=true","commit","-m","Rehearsal A: choose main at eight conflict paths")
+a=text("rev-parse","HEAD")
+git("worktree","add","--detach",str(root/"auto-main-conflicts"),a)
+
+# The filtered candidate keeps operational material exactly as in main.
+exclusions=sorted(p for p in raw_changed if p in {
+    ".gitattributes","AGENTS.md","data/intents.json",
+    "tools/eval_developer_task_workspace.py","tools/eval_nlu.py",
+} or p.startswith(("modules/developer_task_ui/","server/")))
+assert len(exclusions)==19, exclusions
+tracked_in_main=[p for p in exclusions if p in M]
+candidate_only=[p for p in exclusions if p not in M]
+git("restore","--source",m,"--staged","--worktree","--",*tracked_in_main)
+git("rm","--",*candidate_only)
+f_tree=text("write-tree")
+F=ls(f_tree)
+assert changes(resolved_by_ours,F)==exclusions
+assert all(F.get(p)==M.get(p) for p in exclusions)
+assert all(F.get(p)==M.get(p) for p in set(F)|set(M) if p.startswith(("modules/","server/","data/","train/","native/","browser_extension/",".github/")) or p in ("main.py","tools/pipeline.py",".gitattributes"))
+f=text("commit-tree",f_tree,"-p",m,"-p",e,"-m","Rehearsal F: retain main runtime and isolate research")
+git("worktree","add","--detach",str(root/"filtered"),f)
+F=ls(f)
+restored_desktop_paths=changes(M,D)
+overlap = [
+    {"path":p,"M":M.get(p),"F":F.get(p),"D":D.get(p)}
+    for p in restored_desktop_paths if M.get(p)!=F.get(p)
+]
+assert not overlap
+projected = F.copy()
+for p in restored_desktop_paths:
+    if p in D:
+        projected[p] = D[p]
+    else:
+        projected.pop(p)
+desktop_delta = git("diff","--binary","--full-index",m,d)
+(logs / "desktop-delta-receipt.json").write_text(json.dumps({
+    "base":m,"accepted_desktop_tree":d,"target_merge_tree":f_tree,
+    "change_paths":len(restored_desktop_paths),"target_overlap":overlap,
+    "git_diff_binary_full_index_sha256":sha256(desktop_delta),
+    "unchanged_desktop_paths":sum(1 for p in restored_desktop_paths if F.get(p)==M.get(p)),
+    "expected_projection_paths":len(projected),
+},indent=2)+"\n",encoding="utf8")
+(logs/"filtered-paths.tsv").write_text(
+    "change\tpath\tmain_mode_oid\tfiltered_mode_oid\n" +
+    "".join("\t".join(("A" if p not in M else "D" if p not in F else "M",p," ".join(M.get(p,()))," ".join(F.get(p,()))))+"\n" for p in changes(M,F)),encoding="utf8")
+summary.update({
+    "A_commit_local_only":a,"A_tree":a_tree,"A_paths":len(resolved_by_ours),
+    "F_commit_local_only":f,"F_tree":f_tree,"F_paths":len(F),
+    "F_delta_from_main":dict(changed_rows(M,F)),
+    "F_delta_topdirs":dict(Counter(p.split("/")[0] for p in changes(M,F))),
+    "F_exclusions_after_ours_conflicts":exclusions,
+    "F_runtime_other_changes":[p for p in changes(M,F) if not p.startswith(("docs/","tools/"))],
+})
+(logs / "merge-summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+print(json.dumps(summary,ensure_ascii=False,indent=2))
+

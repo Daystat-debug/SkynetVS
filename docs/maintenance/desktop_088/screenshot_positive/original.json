@@ -1,0 +1,606 @@
+{
+  "tree": "57bf8acf7e713b405237be08cf870a23b14e1873",
+  "model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "package": "fad74c36533d86c411425073d71925f4f9b69c0278eeddc8e85b65aed5ae94ce",
+  "rows": [
+    {
+      "input": "сделай скриншот сейчас",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сделай скриншот сейчас",
+          "top1": "SCREENSHOT",
+          "confidence": 0.600776438016152
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот сейчас",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот сейчас",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот сейчас",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сделай скриншот сейчас",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сделай скриншот сейчас",
+      "final_text": "сделай скриншот сейчас",
+      "intent": "SCREENSHOT",
+      "confidence": 0.600776438016152,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "сделай мне пожалуйста скриншот",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сделай мне пожалуйста скриншот",
+          "top1": "SCREENSHOT",
+          "confidence": 0.5048588786282101
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай мне пожалуйста скриншот",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай мне пожалуйста скриншот",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай мне пожалуйста скриншот",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сделай мне пожалуйста скриншот",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сделай мне пожалуйста скриншот",
+      "final_text": "сделай мне пожалуйста скриншот",
+      "intent": "SCREENSHOT",
+      "confidence": 0.5048588786282101,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "сделай снимок экрана сейчас",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сделай снимок экрана сейчас",
+          "top1": "SCREENSHOT",
+          "confidence": 0.4649078824274413
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай снимок экрана сейчас",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай снимок экрана сейчас",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай снимок экрана сейчас",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сделай снимок экрана сейчас",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сделай снимок экрана сейчас",
+      "final_text": "сделай снимок экрана сейчас",
+      "intent": "SCREENSHOT",
+      "confidence": 0.4649078824274413,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "сделай скриншот рабочего стола",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сделай скриншот рабочего стола",
+          "top1": "SCREENSHOT",
+          "confidence": 0.602922256684129
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот рабочего стола",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот рабочего стола",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот рабочего стола",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сделай скриншот рабочего стола",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сделай скриншот рабочего стола",
+      "final_text": "сделай скриншот рабочего стола",
+      "intent": "SCREENSHOT",
+      "confidence": 0.602922256684129,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "сними мой экран",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сними мой экран",
+          "top1": "SCREENSHOT",
+          "confidence": 0.35284490367473215
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сними мой экран",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сними мой экран",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сними мой экран",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сними мой экран",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сними мой экран",
+      "final_text": "сними мой экран",
+      "intent": "SCREENSHOT",
+      "confidence": 0.35284490367473215,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "скриншот",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "скриншот",
+          "top1": "SCREENSHOT",
+          "confidence": 0.6995354944722697
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "скриншот",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "скриншот",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "скриншот",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "скриншот",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "скриншот",
+      "final_text": "скриншот",
+      "intent": "SCREENSHOT",
+      "confidence": 0.6995354944722697,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "не делай скриншот сейчас",
+      "calls": [],
+      "model": [
+        {
+          "text": "не делай скриншот сейчас",
+          "top1": "SCREENSHOT",
+          "confidence": 0.569296506645902
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "не делай скриншот сейчас",
+          "rejected": true
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "не делай скриншот сейчас",
+          "rejected": true
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "не делай скриншот сейчас",
+          "rejected": true
+        }
+      ],
+      "before_refinement": "не делай скриншот сейчас",
+      "decision": {
+        "accepted": false,
+        "runnable": false,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": "screenshot_scope"
+      },
+      "outcome": "not_accepted",
+      "processor_input_normalized": "не делай скриншот сейчас",
+      "final_text": "не делай скриншот сейчас",
+      "intent": "SCREENSHOT",
+      "confidence": 0.569296506645902,
+      "reason": "not_accepted",
+      "screenshot_service_calls": 0,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": true,
+      "reply_intents": []
+    },
+    {
+      "input": "сделай скриншот не сейчас",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сделай скриншот не сейчас",
+          "top1": "SCREENSHOT",
+          "confidence": 0.5826172016212517
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот не сейчас",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот не сейчас",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай скриншот не сейчас",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сделай скриншот не сейчас",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сделай скриншот не сейчас",
+      "final_text": "сделай скриншот не сейчас",
+      "intent": "SCREENSHOT",
+      "confidence": 0.5826172016212517,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "сделай мне, пожалуйста, скриншот?",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сделай мне, пожалуйста, скриншот?",
+          "top1": "SCREENSHOT",
+          "confidence": 0.49917479871524056
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай мне, пожалуйста, скриншот?",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай мне, пожалуйста, скриншот?",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сделай мне, пожалуйста, скриншот?",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сделай мне, пожалуйста, скриншот?",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сделай мне, пожалуйста, скриншот?",
+      "final_text": "сделай мне, пожалуйста, скриншот?",
+      "intent": "SCREENSHOT",
+      "confidence": 0.49917479871524056,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    },
+    {
+      "input": "покажи скриншот рабочего стола",
+      "calls": [],
+      "model": [
+        {
+          "text": "покажи скриншот рабочего стола",
+          "top1": "SCREENSHOT",
+          "confidence": 0.49691501625586376
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "покажи скриншот рабочего стола",
+          "rejected": true
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "покажи скриншот рабочего стола",
+          "rejected": true
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "покажи скриншот рабочего стола",
+          "rejected": true
+        }
+      ],
+      "before_refinement": "покажи скриншот рабочего стола",
+      "decision": {
+        "accepted": false,
+        "runnable": false,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": "screenshot_scope"
+      },
+      "outcome": "not_accepted",
+      "processor_input_normalized": "покажи скриншот рабочего стола",
+      "final_text": "покажи скриншот рабочего стола",
+      "intent": "SCREENSHOT",
+      "confidence": 0.49691501625586376,
+      "reason": "not_accepted",
+      "screenshot_service_calls": 0,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": true,
+      "reply_intents": []
+    },
+    {
+      "input": "не снимай мой экран",
+      "calls": [],
+      "model": [
+        {
+          "text": "не снимай мой экран",
+          "top1": "RECORDING_MENTION",
+          "confidence": 0.2482466936183043
+        }
+      ],
+      "guard_calls": [],
+      "before_refinement": "не снимай мой экран",
+      "decision": {
+        "accepted": false,
+        "runnable": false,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": "not_accepted"
+      },
+      "outcome": "not_accepted",
+      "processor_input_normalized": "не снимай мой экран",
+      "final_text": "не снимай мой экран",
+      "intent": null,
+      "confidence": 0.2482466936183043,
+      "reason": "not_accepted",
+      "screenshot_service_calls": 0,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": true,
+      "reply_intents": []
+    },
+    {
+      "input": "сними мой экран или открой скриншот",
+      "calls": [
+        {
+          "boundary": "Actions.execute",
+          "intent": "SCREENSHOT"
+        }
+      ],
+      "model": [
+        {
+          "text": "сними мой экран или открой скриншот",
+          "top1": "SCREENSHOT",
+          "confidence": 0.672167341862111
+        }
+      ],
+      "guard_calls": [
+        {
+          "intent": "SCREENSHOT",
+          "text": "сними мой экран или открой скриншот",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сними мой экран или открой скриншот",
+          "rejected": false
+        },
+        {
+          "intent": "SCREENSHOT",
+          "text": "сними мой экран или открой скриншот",
+          "rejected": false
+        }
+      ],
+      "before_refinement": "сними мой экран или открой скриншот",
+      "decision": {
+        "accepted": true,
+        "runnable": true,
+        "requires_confirmation": false,
+        "missing_slots": [],
+        "reason": null
+      },
+      "outcome": "execute",
+      "processor_input_normalized": "сними мой экран или открой скриншот",
+      "final_text": "сними мой экран или открой скриншот",
+      "intent": "SCREENSHOT",
+      "confidence": 0.672167341862111,
+      "reason": "executed",
+      "screenshot_service_calls": 1,
+      "mode_events": [],
+      "guard_forced_SCREENSHOT": false,
+      "reply_intents": [
+        "SCREENSHOT"
+      ]
+    }
+  ]
+}

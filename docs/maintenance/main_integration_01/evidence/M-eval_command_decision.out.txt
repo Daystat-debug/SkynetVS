@@ -1,0 +1,207 @@
+=== COMMAND DECISION EVAL REPORT ===
+{
+  "accept_conf": 0.35,
+  "total_cases": 39
+}
+
+--- GROUP: core_control_runnable ---
+
+1. stop listen is runnable
+{"group": "core_control_runnable", "source": "text", "text": "стоп", "meta": {"intent": "STOP_LISTEN", "confidence": 1.0, "slots": {}, "say": "Остановился.", "_rule": "exact_intent_rule"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+2. dictation mode on is runnable
+{"group": "core_control_runnable", "source": "text", "text": "режим диктовки", "meta": {"intent": "DICTATION_MODE_ON", "confidence": 1.0, "slots": {}, "say": "Включаю режим ввода текста.", "_rule": "exact_intent_rule"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+3. dictation mode off is runnable
+{"group": "core_control_runnable", "source": "text", "text": "выключи режим диктовки", "meta": {"intent": "DICTATION_MODE_OFF", "confidence": 1.0, "slots": {}, "say": "Режим диктовки выключен.", "_rule": "exact_intent_rule"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+4. stop talking is runnable
+{"group": "core_control_runnable", "source": "text", "text": "замолчи", "meta": {"intent": "STOP_TALKING", "confidence": 0.6655228492319752, "slots": {}, "say": "Останавливаюсь."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+--- GROUP: normal_commands_runnable ---
+
+5. open app is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "открой блокнот", "meta": {"intent": "OPEN_APP", "confidence": 0.5817651428388678, "slots": {"app": "notepad"}, "say": "Сейчас открою блокнот."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+6. open url is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "открой ютуб", "meta": {"intent": "OPEN_URL", "confidence": 0.6374753641006133, "slots": {"site": "youtube", "site_title": "ютуб", "url": "https://www.youtube.com"}, "say": "Запускаю сайт ютуб."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+7. search web is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "найди котиков", "meta": {"intent": "SEARCH_WEB", "confidence": 0.6603855584737075, "slots": {"query": "котиков"}, "say": "Запускаю поиск по запросу котиков."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+8. search youtube is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "найди на ютубе музыку", "meta": {"intent": "SEARCH_YOUTUBE", "confidence": 0.5492155442584901, "slots": {"query": "музыку"}, "say": "Запускаю поиск на ютубе по запросу музыку."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+9. open folder is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "открой загрузки", "meta": {"intent": "OPEN_FOLDER", "confidence": 0.5732423537301458, "slots": {"folder": "downloads", "folder_title": "загрузки"}, "say": "Запускаю загрузки."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+10. open settings is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "открой настройки звука", "meta": {"intent": "OPEN_SETTINGS", "confidence": 0.7264908852478283, "slots": {"section": "sound", "section_title": "настройки звука"}, "say": "Открываю настройки звука."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+11. set volume is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "громкость 50", "meta": {"intent": "SET_VOLUME", "confidence": 1.0, "slots": {"volume": 50}, "_rule": "set_volume_rule", "say": "Ставлю громкость 50 процентов."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+12. lock screen is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "заблокируй компьютер", "meta": {"intent": "LOCK_SCREEN", "confidence": 0.6318093668728179, "slots": {}, "say": "Блокирую экран."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+13. set timer is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "поставь таймер на 30 секунд", "meta": {"intent": "SET_TIMER", "confidence": 1.0, "slots": {"duration_seconds": 30}, "_rule": "set_timer_rule", "say": "Запускаю таймер на 30 секунд."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+14. timer status is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "сколько осталось на таймере", "meta": {"intent": "TIMER_STATUS", "confidence": 1.0, "slots": {}, "say": "Проверяю таймер.", "_rule": "exact_intent_rule"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+15. cancel timer is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "отмени таймер", "meta": {"intent": "CANCEL_TIMER", "confidence": 1.0, "slots": {}, "say": "Отменяю таймер.", "_rule": "exact_intent_rule"}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+16. create reminder is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "напомни через 20 минут проверить духовку", "meta": {"intent": "CREATE_REMINDER", "confidence": 1.0, "slots": {"due_at_epoch": 1796493161.528435, "reminder_text": "проверить духовку", "reminder_time_kind": "relative", "matched_time_text": "через 20 минут"}, "_rule": "reminder_create_rule", "say": "Создаю напоминание."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+17. list reminders is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "покажи мои напоминания", "meta": {"intent": "LIST_REMINDERS", "confidence": 1.0, "slots": {}, "_rule": "reminder_list_rule", "say": "Проверяю напоминания."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+18. cancel reminder is runnable
+{"group": "normal_commands_runnable", "source": "text", "text": "отмени последнее напоминание", "meta": {"intent": "CANCEL_REMINDER", "confidence": 1.0, "slots": {"cancel_mode": "latest"}, "_rule": "reminder_cancel_rule", "say": "Отменяю напоминание."}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "expected": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}}
+[OK] decision checks passed
+
+--- GROUP: confirmation_required ---
+
+19. empty recycle bin requires confirmation
+{"group": "confirmation_required", "source": "text", "text": "очисти корзину", "meta": {"intent": "EMPTY_RECYCLE_BIN", "confidence": 0.6975341821289431, "slots": {}, "say": "Сейчас очищу корзину."}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": true, "missing_slots": [], "reason": "requires_confirmation"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": true, "missing_slots": [], "reason": "requires_confirmation"}}
+[OK] decision checks passed
+
+--- GROUP: negative_text_commands ---
+
+20. incomplete open is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "открой", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+21. bare close is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "закрой", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+22. bare search is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "найди", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+23. bare switch is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "переключи", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+24. bare volume is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "громкость", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+25. bare sound is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "звук", "meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Что именно нужно сделать?", "_rule": "incomplete_command_rule"}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+26. ambiguous close mode is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "закрой режим", "meta": {"intent": null, "confidence": 0.2060962012396769, "slots": {}, "say": "Скажи иначе — я пока учусь."}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+27. ambiguous back is not accepted
+{"group": "negative_text_commands", "source": "text", "text": "назад", "meta": {"intent": null, "confidence": 0.059623768047259856, "slots": {}, "say": "Скажи иначе — я пока учусь."}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+--- GROUP: missing_required_slots ---
+
+28. OPEN_URL without url is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "OPEN_URL", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["url"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["url"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+29. SET_VOLUME without volume is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "SET_VOLUME", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["volume"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["volume"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+30. CLOSE_APP without app is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "CLOSE_APP", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["app"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["app"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+31. OPEN_APP without app is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "OPEN_APP", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["app"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["app"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+32. OPEN_FOLDER without folder is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "OPEN_FOLDER", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["folder"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["folder"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+33. OPEN_SETTINGS without section is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "OPEN_SETTINGS", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["section"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["section"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+34. SEARCH_WEB without query is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "SEARCH_WEB", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["query"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["query"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+35. SEARCH_YOUTUBE without query is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "SEARCH_YOUTUBE", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["query"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["query"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+36. SET_TIMER without duration is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "SET_TIMER", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["duration_seconds"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["duration_seconds"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+37. CREATE_REMINDER without time and text is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "CREATE_REMINDER", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["due_at_epoch", "reminder_text"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["due_at_epoch", "reminder_text"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+38. CANCEL_REMINDER without mode is blocked
+{"group": "missing_required_slots", "source": "meta", "text": null, "meta": {"intent": "CANCEL_REMINDER", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["cancel_mode"], "reason": "missing_required_slots"}, "expected": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["cancel_mode"], "reason": "missing_required_slots"}}
+[OK] decision checks passed
+
+--- GROUP: confidence_guard ---
+
+39. low confidence command is not accepted
+{"group": "confidence_guard", "source": "meta", "text": null, "meta": {"intent": "OPEN_APP", "confidence": 0.01, "slots": {"app": "notepad"}}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "expected": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}}
+[OK] decision checks passed
+
+=== GROUP SUMMARY ===
+{
+  "core_control_runnable": {
+    "total": 4,
+    "fail_count": 0
+  },
+  "normal_commands_runnable": {
+    "total": 14,
+    "fail_count": 0
+  },
+  "confirmation_required": {
+    "total": 1,
+    "fail_count": 0
+  },
+  "negative_text_commands": {
+    "total": 8,
+    "fail_count": 0
+  },
+  "missing_required_slots": {
+    "total": 11,
+    "fail_count": 0
+  },
+  "confidence_guard": {
+    "total": 1,
+    "fail_count": 0
+  }
+}
+
+=== SUMMARY ===
+{
+  "total_cases": 39,
+  "fail_count": 0
+}
