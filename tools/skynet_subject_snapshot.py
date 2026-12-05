@@ -27,11 +27,12 @@ def digest(data):
 
 class Snapshot:
     commit = MAIN
+    manifest = BLOBS
     lexical_flows = True
 
     def __init__(self):
         raw = {}
-        for path, oid in BLOBS.items():
+        for path, oid in self.manifest.items():
             entry = git("ls-tree", "-z", MAIN, "--", path)
             if entry != f"100644 blob {oid}\t{path}\0".encode():
                 raise ValueError("manifest mismatch")
@@ -46,7 +47,7 @@ class Snapshot:
 
     def current(self):
         # The source of a question is this immutable manifest, independent of branch tips.
-        if self.commit != MAIN or set(self.raw) != set(BLOBS):
+        if self.commit != MAIN or set(self.raw) != set(self.manifest):
             raise control.host.Rejected("snapshot_policy")
 
     def span(self, path, start, end):
@@ -56,7 +57,7 @@ class Snapshot:
             raise ValueError("invalid span")
         excerpt = b"".join(lines[start-1:end])
         ref = dict(id=f"{MAIN}:{path}:{start}-{end}", commit=MAIN, path=path, start=start, end=end,
-                   blob_oid=BLOBS[path], source_sha256=digest(raw), excerpt_sha256=digest(excerpt))
+                   blob_oid=self.manifest[path], source_sha256=digest(raw), excerpt_sha256=digest(excerpt))
         return dict(ref=ref, text=excerpt.decode("utf8"))
 
 

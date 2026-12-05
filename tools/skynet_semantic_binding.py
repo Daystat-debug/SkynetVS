@@ -263,7 +263,7 @@ def check_edge(planner, e):
     return [planner.research.anchor(fn, lo, hi) for lo, hi in dict.fromkeys(spans)]
 
 
-def select(edges, text, mode, meaning, planner, logbook):
+def nominees(edges, text, mode, meaning):
     freq = Counter(w for e in edges for w in e.words)
     weights = {w: 1 + log((1+len(edges))/(1+n)) for w,n in freq.items()}
     ranked = []
@@ -272,8 +272,16 @@ def select(edges, text, mode, meaning, planner, logbook):
         obligations = e.matches(meaning) if mode == "roles" else {}
         ranked.append((sum(obligations.values()), score, e, terms, obligations))
     ranked.sort(key=lambda t: (-t[0], -t[1], t[2].row.subject))
+    return ranked[:3]
+
+
+def select(edges, text, mode, meaning, planner, logbook):
+    return check_nominees(nominees(edges, text, mode, meaning), text, mode, planner, logbook)
+
+
+def check_nominees(top, text, mode, planner, logbook):
     passing = []
-    for count, score, e, terms, obligations in ranked[:3]:
+    for count, score, e, terms, obligations in top:
         planner.step("verify_edge", str(e.row.subject))
         anchors = check_edge(planner, e)
         # Text modes may use explicit type words anywhere in the ordinary text.
