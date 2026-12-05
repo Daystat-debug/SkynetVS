@@ -1,0 +1,33 @@
+{
+  "manifest": {
+    "status": 200,
+    "length": 603,
+    "date": "Sat, 05 Dec 2026 12:34:42 GMT",
+    "sha256": "91878ac761b914214bf7d0b92d6def937e7ef30e032c06719b38d1e48740a6e0"
+  },
+  "health": "healthy",
+  "container_id": "1c6cc67d260af6a8323b2f1d956dc9e04013a4ccbcb47bfbd7a98f8848f2c120",
+  "mount": "C:\\Users\\User\\AppData\\Local\\SkynetVS-Server\\catalog-0.8.8-2a803a9f2385",
+  "read_only": true,
+  "rollback_compose_exists": true,
+  "rollback_zip_verified": true,
+  "rollback_signature_verified": true,
+  "cleaned_stand": "D:\\SkynetVS-Lab\\desktop-088-final-7dd35149",
+  "removed_directories": [
+    "build",
+    "exact",
+    "cache",
+    "update/catalog",
+    "local/SkynetVS-Models"
+  ],
+  "removed_unused_wav": 47,
+  "retained_wav": [
+    "forbid-MicrosoftIrinaDesktop-0.wav",
+    "full-MicrosoftPavel-0.wav",
+    "negative.wav",
+    "now-MicrosoftPavel-0.wav",
+    "phrase1.wav",
+    "phrase2.wav",
+    "positive-MicrosoftPavel-0.wav"
+  ]
+}
