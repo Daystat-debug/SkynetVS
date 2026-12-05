@@ -1,0 +1,1 @@
+{"pipeline": "Pipeline", "predict_returns": ["OPEN_APP"], "confidence": 0.4928095200879377, "slots": {"app": "notepad"}, "rule": null}

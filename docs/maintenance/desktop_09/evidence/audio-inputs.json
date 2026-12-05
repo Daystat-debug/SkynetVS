@@ -1,0 +1,37 @@
+{
+  "phrase2.wav": {
+    "sha256": "fc17a133c675128d2557b8b9f285e2348d466e0f94677f66e1b2a2475f92a83a",
+    "rate": 16000,
+    "frames": 56720,
+    "channels": 1
+  },
+  "phrase1.wav": {
+    "sha256": "4d3a75d9dd305e6072ed7c74ef810be09502b4a95c92916ee547f50335a1e595",
+    "rate": 16000,
+    "frames": 50320,
+    "channels": 1
+  },
+  "full-MicrosoftPavel-0.wav": {
+    "sha256": "fd3eae806e3a277423af643e2701a34cfba6bc059b0cb1cb003b7cf4e28c0cd4",
+    "rate": 16000,
+    "frames": 63888,
+    "channels": 1
+  },
+  "enter-dict.wav": {
+    "sha256": "da5e51061b71ea80fae71c9255c45c76e00347767961b59d645e8b9cec9d8734",
+    "rate": 16000,
+    "frames": 43952,
+    "channels": 1
+  },
+  "body-dict.wav": {
+    "sha256": "3d046eb60fbc22e7f761164c71a32f9b6f85e0706670dbd1581e94fb77e26788",
+    "rate": 16000,
+    "frames": 26720,
+    "channels": 1
+  },
+  "irina-02.pcm": {
+    "sha256": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+    "rate": 16000,
+    "channels": 1
+  }
+}

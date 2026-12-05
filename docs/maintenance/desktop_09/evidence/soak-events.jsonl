@@ -1,0 +1,25 @@
+{"seconds": 3.17, "ready": {"state": "Готов к команде", "command": "", "result": "", "visible": true, "paused": false, "console_attached": false, "active_input": true, "large_stt": "off", "large_model_id": null, "model_choice": false, "input_name": "Микрофон (Steam Streaming Microphone Wave)"}, "worker": 28292}
+{"seconds": 12.42, "pause_control": true, "rows": []}
+{"seconds": 366.61, "cycle": 1, "capture": [31440]}
+{"seconds": 372.98, "closed": 1, "file": "SkynetVS-20261205-173626-54635456.mp4", "size": 1890310}
+{"seconds": 443.33, "cycle": 2, "capture": [30520]}
+{"seconds": 449.86, "closed": 2, "file": "SkynetVS-20261205-173745-2ce5ee5f.mp4", "size": 1316697}
+{"seconds": 525.48, "cycle": 3, "capture": [28444]}
+{"seconds": 532.0, "closed": 3, "file": "SkynetVS-20261205-173907-67cfb2f7.mp4", "size": 1303022}
+{"seconds": 607.2, "cycle": 4, "capture": [1980]}
+{"seconds": 613.56, "closed": 4, "file": "SkynetVS-20261205-174028-d70b4aeb.mp4", "size": 1805993}
+{"seconds": 689.33, "cycle": 5, "capture": [28504]}
+{"seconds": 695.55, "closed": 5, "file": "SkynetVS-20261205-174151-b2c9441b.mp4", "size": 77720}
+{"seconds": 771.34, "cycle": 6, "capture": [27100]}
+{"seconds": 777.7, "closed": 6, "file": "SkynetVS-20261205-174312-5cf94928.mp4", "size": 84141}
+{"seconds": 853.19, "cycle": 7, "capture": [11088]}
+{"seconds": 859.55, "closed": 7, "file": "SkynetVS-20261205-174435-9dc9d0e7.mp4", "size": 77594}
+{"seconds": 935.34, "cycle": 8, "capture": [31040]}
+{"seconds": 941.7, "closed": 8, "file": "SkynetVS-20261205-174556-146c8292.mp4", "size": 1692013}
+{"seconds": 1017.34, "cycle": 9, "capture": [22300]}
+{"seconds": 1023.86, "closed": 9, "file": "SkynetVS-20261205-174718-c7a2016b.mp4", "size": 83792}
+{"seconds": 1099.34, "cycle": 10, "capture": [30200]}
+{"seconds": 1106.02, "closed": 10, "file": "SkynetVS-20261205-174841-92528452.mp4", "size": 77659}
+{"seconds": 1811.19, "cycle": 11, "capture": [27216]}
+{"seconds": 1813.73, "closed": 11, "file": "SkynetVS-20261205-180032-be0bdb2d.mp4", "size": 70466}
+{"seconds": 1813.81, "exit": 0}

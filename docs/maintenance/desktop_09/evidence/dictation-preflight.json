@@ -1,0 +1,19 @@
+{
+  "method": "Win32 Job UI handle restriction; checked on sacrificial external and internal EDIT before audio",
+  "preflight_only": true,
+  "external_before": [
+    1,
+    0
+  ],
+  "external_send": [
+    0,
+    1400
+  ],
+  "own_send": [
+    1,
+    0
+  ],
+  "sentinel": "Y",
+  "internal_control": "Q",
+  "guard_verified": true
+}

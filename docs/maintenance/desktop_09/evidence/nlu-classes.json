@@ -1,0 +1,218 @@
+{
+  "model": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "project": {
+    "project_intents": 51,
+    "covered_intents": 51,
+    "missing_eval_intents": [],
+    "extra_eval_intents": []
+  },
+  "by_class": {
+    "ACTIVE_WINDOW_INFO": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "AUDIO_OUTPUT_HEADPHONES": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "AUDIO_OUTPUT_SPEAKERS": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "AUDIO_OUTPUT_TOGGLE": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "CANCEL_REMINDER": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "CANCEL_TIMER": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "CLOSE_ACTIVE_WINDOW": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "CLOSE_APP": {
+      "positive_cases": 2,
+      "positive_pass": 2
+    },
+    "CREATE_REMINDER": {
+      "positive_cases": 7,
+      "positive_pass": 7
+    },
+    "DICTATION_MODE_OFF": {
+      "positive_cases": 8,
+      "positive_pass": 8
+    },
+    "DICTATION_MODE_ON": {
+      "positive_cases": 7,
+      "positive_pass": 7
+    },
+    "EMPTY_RECYCLE_BIN": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "EXIT_SKYNETVS": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "GREET": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "LIST_REMINDERS": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "LOCK_SCREEN": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "MUSIC_NEXT": {
+      "positive_cases": 2,
+      "positive_pass": 2
+    },
+    "MUSIC_PAUSE": {
+      "positive_cases": 3,
+      "positive_pass": 3
+    },
+    "MUSIC_PLAY": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "MUSIC_PREV": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "MUSIC_RESTART": {
+      "positive_cases": 2,
+      "positive_pass": 2
+    },
+    "MUTE": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "OPEN_APP": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "OPEN_DEVELOPER_TASK": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "OPEN_FOLDER": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "OPEN_SETTINGS": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "OPEN_TASK_MANAGER": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "OPEN_URL": {
+      "positive_cases": 5,
+      "positive_pass": 5
+    },
+    "PRESS_BACKSPACE": {
+      "positive_cases": 10,
+      "positive_pass": 10
+    },
+    "PRESS_ENTER": {
+      "positive_cases": 3,
+      "positive_pass": 3
+    },
+    "PRESS_TAB": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "RECORDING_MENTION": {
+      "positive_cases": 0,
+      "positive_pass": 0
+    },
+    "RESTART_SKYNETVS": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "SCREENSHOT": {
+      "positive_cases": 3,
+      "positive_pass": 3
+    },
+    "SEARCH_WEB": {
+      "positive_cases": 2,
+      "positive_pass": 2
+    },
+    "SEARCH_YOUTUBE": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "SET_TIMER": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "SET_VOLUME": {
+      "positive_cases": 2,
+      "positive_pass": 2
+    },
+    "SHOW_IP": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "START_AUDIO_RECORDING": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "START_LEARNING": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "START_SCREEN_RECORDING": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "STOP_LISTEN": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "STOP_RECORDING": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "STOP_TALKING": {
+      "positive_cases": 3,
+      "positive_pass": 3
+    },
+    "SYSTEM_STATUS": {
+      "positive_cases": 4,
+      "positive_pass": 4
+    },
+    "TIMER_STATUS": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "UNMUTE": {
+      "positive_cases": 1,
+      "positive_pass": 1
+    },
+    "VOLUME_DOWN": {
+      "positive_cases": 3,
+      "positive_pass": 3
+    },
+    "VOLUME_UP": {
+      "positive_cases": 3,
+      "positive_pass": 3
+    },
+    "WEATHER": {
+      "positive_cases": 2,
+      "positive_pass": 2
+    }
+  },
+  "total": 132,
+  "failures": [],
+  "warnings": []
+}

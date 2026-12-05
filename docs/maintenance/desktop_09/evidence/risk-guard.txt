@@ -1,0 +1,31 @@
+=== NLU RISK GUARD REPORT ===
+
+{
+  "total_cases": 132,
+  "risk_count": 8,
+  "raw_risk_count": 20,
+  "blocked_risk_count": 1,
+  "by_recommendation": {
+    "add_negative_training_examples": 1,
+    "keep_rule": 7
+  },
+  "by_severity": {
+    "high": 8
+  },
+  "allowed_recommendations": [
+    "keep_rule"
+  ]
+}
+
+=== BLOCKED RISKS ===
+
+1. [high] negative_case_model_would_execute: файл записи экрана -> add_negative_training_examples
+{"severity": "high", "kind": "negative_case_model_would_execute", "group": "desktop", "text": "файл записи экрана", "expected_intent": null, "actual_intent": null, "confidence": 0.5256, "rule": null, "intent": "RECORDING_MENTION", "covered_by_rule": false, "details": {"model_top": {"rank": 1, "intent": "RECORDING_MENTION", "confidence": 0.5256, "source": "model", "slots": {}, "accepted_by_threshold": true}, "reason": "eval expects no accepted intent, but model top candidate passes threshold"}, "recommendation": "add_negative_training_examples", "related_raw_risk_count": 2, "related_risk_kinds": ["actual_none_but_model_would_execute", "negative_case_model_would_execute"], "related_recommendations": ["add_negative_training_examples"], "covered_by_rule_any": false}
+
+=== SUMMARY ===
+{
+  "risk_count": 8,
+  "blocked_risk_count": 1,
+  "ok": false
+}
+code=1

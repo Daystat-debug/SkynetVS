@@ -1,0 +1,23 @@
+[
+  {
+    "version": "0.8.8",
+    "port": 63169,
+    "sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+    "http_zip_bytes": 201273916,
+    "manifest_sha256": "91878ac761b914214bf7d0b92d6def937e7ef30e032c06719b38d1e48740a6e0"
+  },
+  {
+    "version": "0.8.7",
+    "port": 63169,
+    "sha256": "b46c561702b251568d3d804384f2068be0514e14b864062a84d5a00615b7a560",
+    "http_zip_bytes": 200977120,
+    "manifest_sha256": "48401a6b58771aa25b7bf8c08b5f72ddffd6ab0d26abcd6832e7da2551939374"
+  },
+  {
+    "version": "0.8.8",
+    "port": 63169,
+    "sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+    "http_zip_bytes": 201273916,
+    "manifest_sha256": "91878ac761b914214bf7d0b92d6def937e7ef30e032c06719b38d1e48740a6e0"
+  }
+]

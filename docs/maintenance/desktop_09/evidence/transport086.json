@@ -1,0 +1,176 @@
+{
+  "source": "0.8.6",
+  "client_source": "D:\\SkynetVS-Lab\\desktop-09-f0a9c51\\old",
+  "client_version": "0.8.6",
+  "port": 52508,
+  "prior": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+  "target": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+  "bytes": 201273916,
+  "scope": "source HTTP client; published signed catalogs; exact slots; active pointer still prior",
+  "slot_state": {
+    "active": "608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b",
+    "previous": "base"
+  },
+  "http": [
+    {
+      "path": "/v1/lab/release.json",
+      "status": 200
+    },
+    {
+      "path": "/v1/lab/release.json",
+      "status": 200
+    },
+    {
+      "path": "/v1/lab/release.json",
+      "status": 200
+    },
+    {
+      "path": "/v1/lab/release.json",
+      "status": 200
+    },
+    {
+      "path": "/v1/lab/2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923-608ca829e4773916e8c03e7d0ad53cf96b99117c63d95be96e27d16923b5559b.delta",
+      "status": 404
+    },
+    {
+      "path": "/v1/lab/2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923.zip",
+      "status": 200
+    },
+    {
+      "path": "/v1/lab/release.json",
+      "status": 200
+    }
+  ],
+  "before": {
+    "profile": {
+      "desktop-input.json": "034aa83fccfb0b57f02b4cdad42de8cdd2d6a3bcb1ae5ce72ddfb4ad30ec1bfb",
+      "desktop-voice.json": "c10e00902cc8f0b9cc1b89f677668482a5a7d25d8132c017365ad1ef03a8b304",
+      "data\\reminders.json": "5f842ba6aeeae451ee139374c3480b215431ab8d84da69c6a88ef44105302d2d",
+      "data\\inbox_labeled.jsonl": "479ade7c6397fc77328b29923827f69f9f6e07e4ed09b1fa9b30cda142082fb8"
+    },
+    "models": {
+      "SkynetVS-Models\\lab\\active.json": "e6a8d01448fe3b9a2d535b2ff46faa41e181a24f1c1a4ecbbd0338fa0b8e0f06",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\am\\final.mdl": "7453936e3cf00709d5304e994a4bebf02dddbb311abf935ae62f10c946fe15c6",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\am\\frame_subsampling_factor": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\am\\tree": "c98f7f9411ce81ff31575dbfba65beea43c550485a57c80a2937bb9fbe48abd3",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\ivector_extractor.conf": "7a2a867d936992b10368fd7e079f5cb0bff4a2beb1b7fdce5b85e0e5e55eb203",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\mfcc.conf": "cdb0d516e5b8886092f1d840c628107703a65b571dc3b16b888a9a3978958b96",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\model.conf": "5be64db91cc7895d29a61dafc88e61d7de9c2ffba9d2f7bffc0f16df02ece6aa",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\online.conf": "00f841a7097f5b97a85dec922ed0ccb5cf80e56638913f4bbd39be993ca8de9a",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\disambig_tid.int": "3aa1f7e4bd0c9f38965488654310a8e0c99a1e972abc25736980caff86387c78",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\HCLG.fst": "7f3dbf0adfe8de87044c69deb179dea86da01eea3f988da056b55d91159b2146",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\num_pdfs": "7323520392ed07482f4a69546eb13a11b8c1e8e8f88d20230981aec95818acfe",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones.txt": "ac16734061a9e0ee7ed413d0bee17f2a95cbb40bfe205a4dc23e8e783eab0ff9",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\words.txt": "7ae70db4258f026df57fb19b4ba9d77be5a93ff7fc94970922ed5e89f51a99a6",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\final.dubm": "7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\final.ie": "94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\final.mat": "956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\online_cmvn.conf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rescore\\G.carpa": "8014a71ba71af04085e06bae5d1db9c1cb8353736e22ccffca4976d4fb961095",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rescore\\G.fst": "33eb66517cc52b260a71585eaece2dada533d9f8bb499fd4f3bd8ece53dc41f2",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\features.txt": "49d52f5c9225baeb3afc68728eb00df6997816d46c473d5c4606acfcdc6ff1a1",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\feat_embedding.final.mat": "bb6860903cece23f1fa8ff50cee4ad415c3fb8671111ce33034641124184546b",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\final.raw": "361b0c7b1a632db99608d2c502217fd06bfb3fbcdf269d246df3c9f3922345d8",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\oov.txt": "f577fde80148652a470eb4a0e87c9c2ae907ae3039051017832419ae463bd9be",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\special_symbol_opts.conf": "429e59a7a2dc13b4931d76f75567a441adff46229b7c06bbdec23ac37ec56808",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\special_symbol_opts.txt": "34b5b605d765ae619288c934d57611e827f7d42957bd93e7c942666e3fb5a3db",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\unigram_probs.txt": "66587ec79742e6e95d8fdcd6ec1a8dd24fb1adc2405b949846ae0b92a2c882f1",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\word_feats.txt": "67c3e08c49e4fb8f603cff0ad17fbec4d6c4481420395a889ee0406c50f537b4",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\align_lexicon.int": "615f2e25c8e969c8ac0c0aabc9b07f34092dbb71d438d5b5f84f2e35ac62394e",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\align_lexicon.txt": "6f26e79ef3bab96338f6a61edb6971e95d3e690e328022f5388fb6d7be816a3f",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\disambig.int": "d08ff41ca84fe94518d568a335e8eec118bd3e912f1f20096ea1ab710b57c746",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\disambig.txt": "65e9717d74b5f906d96e56508df0b7810cdf09eb406417bff0d510dd0836e38b",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\optional_silence.csl": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\optional_silence.int": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\optional_silence.txt": "ebe5d1c9a1dc955e8b0e9d16062b2d6fede3ba741afdb9a6aec65810009bee11",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\silence.csl": "8d99bf63ef15987b60950cfd42d9484d3a4b16e679cd355ac98b439bb8f16147",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\word_boundary.int": "23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\word_boundary.txt": "19694be4c8bd1c6301e377e7b5424e3d1bf60b555a12386c6e4efebab268612f",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\README": "b662517cacda14945e159538d6dd8faff23bd706e024c4fb338b6013c9939b9e",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\am\\final.mdl": "36d67b53dc90d96ea48097f9e17e7c5937689ad76cb8bed25091317bbaf25919",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\conf\\mfcc.conf": "1e2228006d01d805ad1c267fee9f79709ca87ac51bd82b0e3f5c69ba543f0fc4",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\conf\\model.conf": "dd7178da0e99fdbe489816c1e9702c3daa28e02accacc2993e0becb7af33b80c",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\disambig_tid.int": "c3af3dbc5eb301c4b282480d785c04b1642a8db83210a12332e9790e50146fd2",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\Gr.fst": "189b4f67c69eb34b9d8b47b12f184665e5445667ca5264579b61c6b9eb2cef1e",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\final.dubm": "7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\final.ie": "94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\final.mat": "956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\online_cmvn.conf": "a2f3571754b64297cb7efb2e7ca3df61995c5a45fcbb97188f90613552bb2dfe",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\phones\\word_boundary.int": "23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5"
+    }
+  },
+  "after": {
+    "profile": {
+      "desktop-input.json": "034aa83fccfb0b57f02b4cdad42de8cdd2d6a3bcb1ae5ce72ddfb4ad30ec1bfb",
+      "desktop-voice.json": "c10e00902cc8f0b9cc1b89f677668482a5a7d25d8132c017365ad1ef03a8b304",
+      "data\\reminders.json": "5f842ba6aeeae451ee139374c3480b215431ab8d84da69c6a88ef44105302d2d",
+      "data\\inbox_labeled.jsonl": "479ade7c6397fc77328b29923827f69f9f6e07e4ed09b1fa9b30cda142082fb8"
+    },
+    "models": {
+      "SkynetVS-Models\\lab\\active.json": "e6a8d01448fe3b9a2d535b2ff46faa41e181a24f1c1a4ecbbd0338fa0b8e0f06",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\am\\final.mdl": "7453936e3cf00709d5304e994a4bebf02dddbb311abf935ae62f10c946fe15c6",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\am\\frame_subsampling_factor": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\am\\tree": "c98f7f9411ce81ff31575dbfba65beea43c550485a57c80a2937bb9fbe48abd3",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\ivector_extractor.conf": "7a2a867d936992b10368fd7e079f5cb0bff4a2beb1b7fdce5b85e0e5e55eb203",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\mfcc.conf": "cdb0d516e5b8886092f1d840c628107703a65b571dc3b16b888a9a3978958b96",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\model.conf": "5be64db91cc7895d29a61dafc88e61d7de9c2ffba9d2f7bffc0f16df02ece6aa",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\conf\\online.conf": "00f841a7097f5b97a85dec922ed0ccb5cf80e56638913f4bbd39be993ca8de9a",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\disambig_tid.int": "3aa1f7e4bd0c9f38965488654310a8e0c99a1e972abc25736980caff86387c78",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\HCLG.fst": "7f3dbf0adfe8de87044c69deb179dea86da01eea3f988da056b55d91159b2146",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\num_pdfs": "7323520392ed07482f4a69546eb13a11b8c1e8e8f88d20230981aec95818acfe",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones.txt": "ac16734061a9e0ee7ed413d0bee17f2a95cbb40bfe205a4dc23e8e783eab0ff9",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\words.txt": "7ae70db4258f026df57fb19b4ba9d77be5a93ff7fc94970922ed5e89f51a99a6",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\final.dubm": "7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\final.ie": "94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\final.mat": "956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\online_cmvn.conf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\ivector\\splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rescore\\G.carpa": "8014a71ba71af04085e06bae5d1db9c1cb8353736e22ccffca4976d4fb961095",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rescore\\G.fst": "33eb66517cc52b260a71585eaece2dada533d9f8bb499fd4f3bd8ece53dc41f2",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\features.txt": "49d52f5c9225baeb3afc68728eb00df6997816d46c473d5c4606acfcdc6ff1a1",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\feat_embedding.final.mat": "bb6860903cece23f1fa8ff50cee4ad415c3fb8671111ce33034641124184546b",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\final.raw": "361b0c7b1a632db99608d2c502217fd06bfb3fbcdf269d246df3c9f3922345d8",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\oov.txt": "f577fde80148652a470eb4a0e87c9c2ae907ae3039051017832419ae463bd9be",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\special_symbol_opts.conf": "429e59a7a2dc13b4931d76f75567a441adff46229b7c06bbdec23ac37ec56808",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\special_symbol_opts.txt": "34b5b605d765ae619288c934d57611e827f7d42957bd93e7c942666e3fb5a3db",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\unigram_probs.txt": "66587ec79742e6e95d8fdcd6ec1a8dd24fb1adc2405b949846ae0b92a2c882f1",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\rnnlm\\word_feats.txt": "67c3e08c49e4fb8f603cff0ad17fbec4d6c4481420395a889ee0406c50f537b4",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\align_lexicon.int": "615f2e25c8e969c8ac0c0aabc9b07f34092dbb71d438d5b5f84f2e35ac62394e",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\align_lexicon.txt": "6f26e79ef3bab96338f6a61edb6971e95d3e690e328022f5388fb6d7be816a3f",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\disambig.int": "d08ff41ca84fe94518d568a335e8eec118bd3e912f1f20096ea1ab710b57c746",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\disambig.txt": "65e9717d74b5f906d96e56508df0b7810cdf09eb406417bff0d510dd0836e38b",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\optional_silence.csl": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\optional_silence.int": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\optional_silence.txt": "ebe5d1c9a1dc955e8b0e9d16062b2d6fede3ba741afdb9a6aec65810009bee11",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\silence.csl": "8d99bf63ef15987b60950cfd42d9484d3a4b16e679cd355ac98b439bb8f16147",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\word_boundary.int": "23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5",
+      "SkynetVS-Models\\lab\\44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970\\graph\\phones\\word_boundary.txt": "19694be4c8bd1c6301e377e7b5424e3d1bf60b555a12386c6e4efebab268612f",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\README": "b662517cacda14945e159538d6dd8faff23bd706e024c4fb338b6013c9939b9e",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\am\\final.mdl": "36d67b53dc90d96ea48097f9e17e7c5937689ad76cb8bed25091317bbaf25919",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\conf\\mfcc.conf": "1e2228006d01d805ad1c267fee9f79709ca87ac51bd82b0e3f5c69ba543f0fc4",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\conf\\model.conf": "dd7178da0e99fdbe489816c1e9702c3daa28e02accacc2993e0becb7af33b80c",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\disambig_tid.int": "c3af3dbc5eb301c4b282480d785c04b1642a8db83210a12332e9790e50146fd2",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\Gr.fst": "189b4f67c69eb34b9d8b47b12f184665e5445667ca5264579b61c6b9eb2cef1e",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\HCLr.fst": "0b096f4676f306aa3e60d2244ef1e24c5c699b8794acf3c3946b59bcc9dca831",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\final.dubm": "7dffe22bd992d7274fba925632bded4756d82dfd9b962d3c703110251fdf35b8",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\final.ie": "94f2558d00fe199ac01409281352eb16707ec075baaf9cc0d7b53011583cfa0e",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\final.mat": "956577d396b636fe359b4321f10df5ed6a76bdfdec366b4a2b7d3242e524f04f",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\global_cmvn.stats": "c600cbf4acfbfac99d587040d48dc31129cd635b112ff15bfa2e9d3b0cece1f8",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\online_cmvn.conf": "a2f3571754b64297cb7efb2e7ca3df61995c5a45fcbb97188f90613552bb2dfe",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\ivector\\splice.conf": "9f0c5f7c82d18eaf25d8bce470efa9f7741f88411fe428774bc0a9bb69a24756",
+      "SkynetVS-Models\\lab\\small\\30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1\\graph\\phones\\word_boundary.int": "23081404fe1cc7338c013a4beec133637147d60472c06ab64ff88ee3d028a7b5"
+    }
+  },
+  "base": "D:\\SkynetVS-Lab\\desktop-09-f0a9c51\\base085\\SkynetVS\\SkynetVS.exe",
+  "slots": "D:\\SkynetVS-Lab\\desktop-09-f0a9c51\\route086\\local\\SkynetVS-Packages\\lab\\aa86c6c2d2d0205f2765f00e",
+  "runtime_prior_inspect": {
+    "recalled": true,
+    "reminders": 1
+  }
+}

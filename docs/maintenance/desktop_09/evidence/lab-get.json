@@ -1,0 +1,9 @@
+{
+  "method": "GET",
+  "path": "/v1/lab/release.json",
+  "status": 200,
+  "version": "0.8.8",
+  "accepted_sha": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+  "identical_to_test_catalog": true,
+  "elapsed_ms": 31.0
+}

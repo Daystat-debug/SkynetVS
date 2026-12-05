@@ -1,0 +1,165 @@
+[
+  {
+    "ts": "2026-12-05T18:02:30",
+    "kind": "stt_phrase",
+    "text": "скайнет привет"
+  },
+  {
+    "ts": "2026-12-05T18:02:30",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "773bcd1c5f40454b81e55816fdf07a5a",
+    "phrase_sequence": 1,
+    "event": "COMMAND_ENTERED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:02:30",
+    "kind": "nlu",
+    "text": "привет",
+    "meta": {
+      "intent": "GREET",
+      "confidence": 0.7030192215056356,
+      "slots": {},
+      "say": "Да, я здесь.",
+      "_text": "привет"
+    }
+  },
+  {
+    "ts": "2026-12-05T18:02:31",
+    "kind": "speech_phase_finished",
+    "phase": "piper_synthesis",
+    "outcome": "completed",
+    "elapsed_ms": 375
+  },
+  {
+    "ts": "2026-12-05T18:02:31",
+    "kind": "local_voice_rendered",
+    "voice": "ruslan",
+    "speed": 110,
+    "volume": 5
+  },
+  {
+    "ts": "2026-12-05T18:02:32",
+    "kind": "speech_phase_finished",
+    "phase": "piper_playback",
+    "outcome": "completed",
+    "elapsed_ms": 1532
+  },
+  {
+    "ts": "2026-12-05T18:02:32",
+    "kind": "speech_playback_completed",
+    "provider": "piper"
+  },
+  {
+    "ts": "2026-12-05T18:02:32",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "773bcd1c5f40454b81e55816fdf07a5a",
+    "phrase_sequence": 1,
+    "event": "COMMAND_RETURNED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:02:35",
+    "kind": "stt_phrase",
+    "text": "скайнет привет"
+  },
+  {
+    "ts": "2026-12-05T18:02:35",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "773bcd1c5f40454b81e55816fdf07a5a",
+    "phrase_sequence": 2,
+    "event": "COMMAND_ENTERED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:02:35",
+    "kind": "nlu",
+    "text": "привет",
+    "meta": {
+      "intent": "GREET",
+      "confidence": 0.7030192215056356,
+      "slots": {},
+      "say": "Слушаю.",
+      "_text": "привет"
+    }
+  },
+  {
+    "ts": "2026-12-05T18:02:35",
+    "kind": "speech_phase_finished",
+    "phase": "piper_synthesis",
+    "outcome": "completed",
+    "elapsed_ms": 312
+  },
+  {
+    "ts": "2026-12-05T18:02:35",
+    "kind": "local_voice_rendered",
+    "voice": "ruslan",
+    "speed": 110,
+    "volume": 5
+  },
+  {
+    "ts": "2026-12-05T18:02:36",
+    "kind": "speech_phase_finished",
+    "phase": "piper_playback",
+    "outcome": "completed",
+    "elapsed_ms": 1110
+  },
+  {
+    "ts": "2026-12-05T18:02:36",
+    "kind": "speech_playback_completed",
+    "provider": "piper"
+  },
+  {
+    "ts": "2026-12-05T18:02:36",
+    "kind": "runtime_observation_trace",
+    "schema": 1,
+    "session_id": "773bcd1c5f40454b81e55816fdf07a5a",
+    "phrase_sequence": 2,
+    "event": "COMMAND_RETURNED",
+    "reason": "NONE",
+    "control_state": "UNKNOWN",
+    "history_scope": "OTHER"
+  },
+  {
+    "ts": "2026-12-05T18:02:37",
+    "kind": "speech_phase_finished",
+    "phase": "phonemization",
+    "outcome": "completed",
+    "elapsed_ms": 234
+  },
+  {
+    "ts": "2026-12-05T18:02:37",
+    "kind": "speech_phase_finished",
+    "phase": "piper_synthesis",
+    "outcome": "completed",
+    "elapsed_ms": 438
+  },
+  {
+    "ts": "2026-12-05T18:02:37",
+    "kind": "local_voice_rendered",
+    "voice": "ruslan",
+    "speed": 110,
+    "volume": 5
+  },
+  {
+    "ts": "2026-12-05T18:02:41",
+    "kind": "speech_phase_finished",
+    "phase": "piper_playback",
+    "outcome": "completed",
+    "elapsed_ms": 4406
+  },
+  {
+    "ts": "2026-12-05T18:02:41",
+    "kind": "speech_playback_completed",
+    "provider": "piper"
+  }
+]

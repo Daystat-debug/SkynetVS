@@ -1,0 +1,48 @@
+{
+  "zip": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+  "bytes": 201273916,
+  "validated_members": 1031,
+  "receipt": {
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "version": "Desktop Preview 0.8.8",
+    "commit": "35416b3e8c642fcd7cc13ba6b5c1abbdd07885d9",
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "sha256": {
+      "data/intents.json": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+      "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
+      "models/nlu_intent.joblib": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+    }
+  },
+  "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+  "sha256_of_sorted_file_hashes": "f4c276d0f8f6db85d6380c281d11536f5d36358103a8e8e3a6512265733703c4",
+  "update_blob_identity": {
+    "modules/desktop_updates.py": [
+      "43562d014c7886238e55e29303de0daec335b040",
+      "43562d014c7886238e55e29303de0daec335b040"
+    ],
+    "modules/desktop_slots.py": [
+      "e3afe64820de5e32c757e475221f8bdd04a791ed",
+      "e3afe64820de5e32c757e475221f8bdd04a791ed"
+    ],
+    "modules/desktop_delta.py": [
+      "115b8b3768004266e3a45940588d89d6a213f516",
+      "115b8b3768004266e3a45940588d89d6a213f516"
+    ]
+  },
+  "prior_negative": {
+    "interrupted": {
+      "reason": "Изменения не получены или не прошли проверку. Повторите загрузку для получения полного пакета.",
+      "partial_files": 0
+    },
+    "corrupt_delta": {
+      "reason": "Изменения не получены или не прошли проверку. Повторите загрузку для получения полного пакета.",
+      "partial_files": 0
+    },
+    "invalid_signature": {
+      "reason": "Не удалось подтвердить подпись или формат описания.",
+      "partial_files": 0
+    }
+  }
+}

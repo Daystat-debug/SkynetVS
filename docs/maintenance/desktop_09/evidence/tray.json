@@ -1,0 +1,13 @@
+{
+  "pid": 28292,
+  "hidden": true,
+  "second_exit": 0,
+  "same_worker": true,
+  "revealed": true,
+  "tray_classes": [
+    "Qt683TrayIconMessageWindowClass"
+  ],
+  "menu_control_type": "MenuItem",
+  "exit_control_type": "MenuItem",
+  "menu_revealed": true
+}
