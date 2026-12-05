@@ -1,0 +1,257 @@
+{
+  "contract_revision": 1,
+  "authority": "host assessment only",
+  "historical_actions_commit": "09f8708f67f4cf1681801ea41498815cf7df5948",
+  "pre_integration_main": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "accepted_desktop_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "reviewed_projection": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+  "actions_provenance": {
+    "historical": {
+      "mode": "100644",
+      "blob": "fa479ca3c9b24b0e1da0633b224017ab4472d638",
+      "lf_sha256": "f646d8fd4f756c792ffb9b5c2422cbb3dfd11c096cc719d298ecf641fec11d3f",
+      "crlf_sha256": "dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661"
+    },
+    "main": {
+      "mode": "100644",
+      "blob": "7ea6da7f1a01a492fea38d4230b5cb27125f07a0",
+      "lf_sha256": "086f8e3516f4ac9258e360f1877f63e8aafa84ac991fbfec5dac3aff0d363922",
+      "crlf_sha256": "29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862"
+    },
+    "desktop": {
+      "mode": "100644",
+      "blob": "f5c9bfeaf5a595f7b3e5a873fe3bc986946ba3ac",
+      "lf_sha256": "46787afee6eeb7831bb460807f32e8ef7ff78573d7462662ed211a0bfbe654f1",
+      "crlf_sha256": "9c023c47a3211e71df31eddb04453f632525eb26ff2aaf0db24dde88057405bc"
+    }
+  },
+  "paths": {
+    "main.py": {
+      "mode": "100644",
+      "blob": "5a5969d127ad509070fd87bfbf9b9318c8591bbd",
+      "lf_sha256": "568e4aadaaa92d56db3b3326218f627d48b350e3155e609ca442fe68a7fc3ec9",
+      "crlf_sha256": "57d08c5f814cd2d382058bd97b318234a955dfbb7a771abc0f7f950a5d709e7b"
+    },
+    "modules/action_authority.py": {
+      "mode": "100644",
+      "blob": "0f503e85d07898f529d5c7e373f3c676f62c6fc8",
+      "lf_sha256": "0103888d91c03b4efa536a2fa8cdb741effe5f2a80f434276c74aaa74b96c87e",
+      "crlf_sha256": "334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf"
+    },
+    "modules/action_broker.py": {
+      "mode": "100644",
+      "blob": "348faf0ce0901e9da5d2985569109ca8572b93fb",
+      "lf_sha256": "fa3c1978fb7d19af4082a9407e45a80d946c9698cc6a30a0cd1377220dee3125",
+      "crlf_sha256": "d9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8"
+    },
+    "modules/action_contract.py": {
+      "mode": "100644",
+      "blob": "e634529a16cc3656db0fe4f182e8a4e66890fd73",
+      "lf_sha256": "f342508bcda04842a04267cbadc39b59b4b468ca45d348a0e8351f2b4016c64a",
+      "crlf_sha256": "a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63"
+    },
+    "modules/action_error.py": {
+      "mode": "100644",
+      "blob": "9fd669dae4ccc1d17f04bd354beed693967579b9",
+      "lf_sha256": "44c4fee479bfef71c4b1f31af0ddf9f5d64a0b5923dbd81d54c85fc07c7c209b",
+      "crlf_sha256": "5c5c3ed797237bc73f1fc588b7404c37ddcee368c2227bf584eb138363a444a7"
+    },
+    "modules/actions.py": {
+      "mode": "100644",
+      "blob": "f5c9bfeaf5a595f7b3e5a873fe3bc986946ba3ac",
+      "lf_sha256": "46787afee6eeb7831bb460807f32e8ef7ff78573d7462662ed211a0bfbe654f1",
+      "crlf_sha256": "9c023c47a3211e71df31eddb04453f632525eb26ff2aaf0db24dde88057405bc"
+    },
+    "modules/audio_control.py": {
+      "mode": "100644",
+      "blob": "f022954018113b59e1a1e1c9c25db567a2bcf1c6",
+      "lf_sha256": "98038cecabe3a0e149db684341bebfc9b7b7e869cdce28d5e6e55565c406403a",
+      "crlf_sha256": "bcaa2f8dd54be259f55530e194c2fd2db308016bd4c59a6ae5d2a776027c6311"
+    },
+    "modules/dialog_state.py": {
+      "mode": "100644",
+      "blob": "7b3c93dcbce8c4277fb33d60c2492ce239152aba",
+      "lf_sha256": "e6a474badd7abc89ae9cb433870a63600e622c6152b0789c234b8110548e52f7",
+      "crlf_sha256": "ba12b4ca1f0fee12e98c5815cab3ed7b084603337046774c8fd1206d4b0b55ca"
+    },
+    "modules/media_control.py": {
+      "mode": "100644",
+      "blob": "1d2e108c9a6943a5b2c191b1334fd7e5e9580462",
+      "lf_sha256": "34fb555046426eb73102808aaf0e1a54335248f44973a0b30507fed07ab90a6c",
+      "crlf_sha256": "80a8898fb4e362271bf58ed19d77fcf5803fc95d3a0880ff898d7d7fa577a8de"
+    },
+    "modules/timer_action_runtime.py": {
+      "mode": "100644",
+      "blob": "90075fec3d1227a435533046d821105b9e4d42d6",
+      "lf_sha256": "82eca7935aad4f9410309ec9f1574d44ff44e432d618e39dfaa47148d58741b8",
+      "crlf_sha256": "93055aa6a6c5de9a539e9e536af5c77f553599a586f6d70e70e90fc0227e4df9"
+    },
+    "modules/timer_service.py": {
+      "mode": "100644",
+      "blob": "371a1ea0462e295fd1f2a0fb1c70b3512d54527f",
+      "lf_sha256": "0ed60947eb878bc3e6c79c6e1ec757016f0fbcb2bea9cd3c1d69dcc38935a0f6",
+      "crlf_sha256": "01d046642fe99d17d0194279bd8d9575a79b6416b8354e9a2641700d0f55710a"
+    },
+    "modules/volume_action_runtime.py": {
+      "mode": "100644",
+      "blob": "fdef858777e40736fea9a6e36cae9eb5233843d4",
+      "lf_sha256": "1b1b02aa826d59905edcac970ecb230a1fe31595333b45e7b7b72e4798f777a3",
+      "crlf_sha256": "067c7b17639420eac25be51b913f4bf0508eb20a00b4f840c9be665328259492"
+    },
+    "modules/router.py": {
+      "mode": "100644",
+      "blob": "d57ab613b4adfc9a934ce35db8c3d9f256eb0dec",
+      "lf_sha256": "0c2ac40a1a4b5d2ef6c2892fc0ab5e8b83fb41322a4035d8d2b6fddadd47c26a",
+      "crlf_sha256": "1f9750cb11f7a32e12667e543f25facff35bb586180aabc10965e8d89e740199"
+    },
+    "modules/command_decision.py": {
+      "mode": "100644",
+      "blob": "4ef97e0473882cebff92d2304baf97b3c51afb97",
+      "lf_sha256": "d9e203ed17d163833bbb45b089a05b498370e2a3bcbb0ad1645afedb10d4b504",
+      "crlf_sha256": "8e77ad9b99cbfbc713df2b3abc3758c7e09a7ab496d80461cf2ff04d2304680f"
+    },
+    "modules/command_processor.py": {
+      "mode": "100644",
+      "blob": "4d625d1e8442073b9133d032053bd05146fa55b3",
+      "lf_sha256": "ca698c8f1f45f5906bf3d06cdf473a11fd6f34205d0da1af138391649e7c455d",
+      "crlf_sha256": "c73813c520a77d6508bfa5d1f5dd81235b781e39b233849481d003afe5bc59ac"
+    },
+    "modules/command_runtime.py": {
+      "mode": "100644",
+      "blob": "58486616315076e672a644e7183557b97998ef36",
+      "lf_sha256": "658ae4de22647489849b14708a89927591bc3d47f2c88fcff49340ac94ee8f41",
+      "crlf_sha256": "55966e18a8d6b430c5c32622d118b3b511a28a7a6ce5216d053c20a59117ae0b"
+    },
+    "modules/command_understanding.py": {
+      "mode": "100644",
+      "blob": "6ce9fb9f165154daf1179c327b6ed0dc807d7668",
+      "lf_sha256": "5aaf865556024f44c2400904f6bca72eeb2e3e5f4188dc7e4aa510de3df5037e",
+      "crlf_sha256": "c470d12029122bff9fe09ff51050628394b7ed5a7e271b1648eaa7c926a36d57"
+    },
+    "modules/recording_intents.py": {
+      "mode": "100644",
+      "blob": "e665598e2a693cc3892cdd55ddd05179249cd278",
+      "lf_sha256": "5eb671209676de78c540bfdbc85d857d654bb461c71b315b89269225025e2b9d",
+      "crlf_sha256": "3e80f9d2229af75d3c196cc2bcabda062ea3e99cb27a3ca8bb8a120653389f81"
+    },
+    "modules/screenshot_scope.py": {
+      "mode": "100644",
+      "blob": "e10195ac371d973621de859c679912e0ce091e93",
+      "lf_sha256": "a552cb700a2a5686b201bc2aecd78061795313c619b32c7829f74ad9a8fc36ff",
+      "crlf_sha256": "ee839b1a8d281a3600aee7053ac3e9c86f1953adbcc9b1f51a7a82d633f489cd"
+    },
+    "modules/reply_builder.py": {
+      "mode": "100644",
+      "blob": "632fd2c6c2ca2cfe0217b1084635267d3cecbfd0",
+      "lf_sha256": "8cf9d071140882c3db43a530c512d73783a8fed787fa99fbad034280b21cd87d",
+      "crlf_sha256": "5ee7fe9ebb7f8f57d004e1ae0c39125726398918c89f29df12ca53dad1055f08"
+    },
+    "modules/speech_io.py": {
+      "mode": "100644",
+      "blob": "b8af09786abe2d46a3d2639ed7751521e53f8ac6",
+      "lf_sha256": "ec9d0813018aca05e3ab8a630f1d26c67a9907ff4ef778fea4e122871289bda5",
+      "crlf_sha256": "5e0b70aee9c8653704a6627fbb30d9d78582af7750cef6e7afb5df364c717790"
+    },
+    "modules/nlu.py": {
+      "mode": "100644",
+      "blob": "f6ecda95e3789e5ab7bc961e79a50e5dbf6bf1b5",
+      "lf_sha256": "c2c62bc0bc15016ed4bbb92a8a4b9179521268ac1751f73ce4b18d00256063cd",
+      "crlf_sha256": "22ab4dc3fd5f72c0cff3061baa179ea1d5e856f86ae7c9e15163aaf9cf18c02f"
+    },
+    "modules/developer_task_ui_launcher.py": {
+      "mode": "100644",
+      "blob": "281923896f08ec7726c4f1799ca25b6d388200bf",
+      "lf_sha256": "b9888232ef803c08438a69c597bb80faaca0a09cdb9f2f8be2be563b161441f9",
+      "crlf_sha256": "5077fed4785a49f82f89693dbc1ef6fc574c0275a5553cec84c09c8c5882dd7a"
+    },
+    "modules/developer_task_ui/BUNDLE_MANIFEST.json": {
+      "mode": "100644",
+      "blob": "202f610c0bb09457c1edd55d7015e3112b0b6df9",
+      "lf_sha256": "fc26c09a645543f8aa5361fd7ba99c42fa19ed622b2b02c9f4a5d2d050438d3b",
+      "crlf_sha256": "b30c2ca0ef8c2e43528ff3483bdaff0ce26f463b9ba750ddd04c5ed75a97d75b"
+    },
+    "modules/developer/developer_task_validator.py": {
+      "mode": "100644",
+      "blob": "60242f81ec85469f949589fb720790757cf13aa6",
+      "lf_sha256": "47861587c7254b0b7877d6fca3b19cb8f09f03f0639767f0336cba293f6acae9",
+      "crlf_sha256": "ae1965b156144ffe9ff11e706a7d0fef12b68226d044ffd52bafe257a8f7b6b1"
+    },
+    "modules/developer/developer_task_guest_profile_document.py": {
+      "mode": "100644",
+      "blob": "28ccec886b6966e0f2edc2f53bcaee1732fa457a",
+      "lf_sha256": "cf2000db2522ccad83c80a8eba3ed216ad44bbc4e6a6a3d6cc007c95faa4135d",
+      "crlf_sha256": "4a4145b45f8b6aa4a81803d4e236f2a682f5fac03b801f4c165fe5f45fb0e166"
+    },
+    "tools/eval_timer_action_runtime.py": {
+      "mode": "100644",
+      "blob": "091d7abbbd2d50d031c3a619fde6a9bbeb6cbaf3",
+      "lf_sha256": "b4da4fc4e30bdb0516695b13df6d06f5dc4060eb4d834ec74490642f1d3526f1",
+      "crlf_sha256": "06a91268eace1b2a882f37a92e8851089e466bc5a8c5111971e01ed647e1b76d"
+    },
+    "tools/eval_volume_action_runtime.py": {
+      "mode": "100644",
+      "blob": "3e379c6aab4c434132aa63ef0b442fb0d82be439",
+      "lf_sha256": "84470e7cd1913028707bb497d957308d07c34f804019198d767c5e10db68ec65",
+      "crlf_sha256": "98b70c17d3799ed5739fad743e08aa142ba4f43064f69d5ca307989bd3e95432"
+    },
+    "tools/eval_nlu.py": {
+      "mode": "100644",
+      "blob": "075dad9889a2b9de43fa3da97380f322da66ec9c",
+      "lf_sha256": "fa625a8e09d913c4e548f91ef4cd895acbd2c08ef93d474c3e816896775b53b2",
+      "crlf_sha256": "3b9cca516dbe4ac7ef1eb8f8eb641a6fc075d30c09ec24353d51f7c2910af25b"
+    },
+    "tools/pipeline.py": {
+      "mode": "100644",
+      "blob": "f5db92948f4997089f4c1125fbccf6cb41d19d9a",
+      "lf_sha256": "313aa99fcfb0f316a7a0e30c431752109a165495bf7a7af804d25400d7b2d3e3",
+      "crlf_sha256": "2967af488a96cf9e0d65de9d19adab4cdda94bdbe8e733487fb31da4a54d90eb"
+    },
+    "data/intents.json": {
+      "mode": "100644",
+      "blob": "e2a2719fd68e2e14d6d559fe897da7b0d8a17985",
+      "lf_sha256": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+      "crlf_sha256": "720c87e38c6a25d92055296f1124f5de654fb764bef97cfa1c60752531902704"
+    },
+    "data/nlu_training_recipe.json": {
+      "mode": "100644",
+      "blob": "f4e20b304716359502da20d859e4d8dcd3624c68",
+      "lf_sha256": "c31cc456904796a50767111f1cbc4d33910bebc7fbaf9f57a921ea278bfa9584",
+      "crlf_sha256": "aaf43820cbe134da5d13f18a2b9caf81e847dda9f5bd2fcdac83b8b9d4d25912"
+    }
+  },
+  "actions_method_changes": {
+    "historical_to_main": {
+      "new_methods": [
+        "_exec_exit_skynetvs",
+        "_exec_open_developer_task",
+        "_exec_restart_skynetvs",
+        "_note_window_close_issue",
+        "_reply_exit_skynetvs",
+        "_reply_open_developer_task",
+        "_reply_restart_skynetvs"
+      ],
+      "removed_methods": [],
+      "changed_existing_methods": [
+        "__init__",
+        "_close_explorer_windows",
+        "_close_windows_by_image_names",
+        "_close_windows_by_title_patterns",
+        "_exec_close_active_window",
+        "execute"
+      ]
+    },
+    "main_to_desktop": {
+      "new_methods": [],
+      "removed_methods": [],
+      "changed_existing_methods": [
+        "__init__",
+        "_exec_open_app",
+        "_exec_open_developer_task",
+        "_exec_restart_skynetvs",
+        "_open_app",
+        "execute",
+        "handle"
+      ]
+    }
+  }
+}
