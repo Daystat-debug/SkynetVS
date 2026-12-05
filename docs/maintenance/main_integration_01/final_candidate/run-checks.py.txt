@@ -1,0 +1,101 @@
+
+"""Run the same addressable regression set as the reviewed F, in a disposable checkout."""
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+root, checkout, model_source = map(Path, sys.argv[1:])
+materials=root/"materials"
+logs=root/"logs"
+archive=checkout/"docs/maintenance/main_integration_01"
+prior=json.loads((archive/"evidence/test-results.json").read_bytes())
+prior_cases={x["name"]:x for x in prior["results"]+prior["reruns"] if x["side"]=="F"}
+expected_failures={"eval_nlu","eval_nlu_risk_guard","eval_timer_action_runtime","eval_volume_action_runtime"}
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+assert {name for name,row in prior_cases.items() if row["code"]==1}==expected_failures
+assert len(prior_cases)==31
+assert sha(model_source)==prior["nlu_sha256"]
+probe=root/"probe.py"
+shutil.copyfile(archive/"reproduce/probe-fixed-clock.py.txt",probe)
+model=checkout/"models/nlu_intent.joblib"
+model.parent.mkdir()
+shutil.copyfile(model_source,model)
+assert sha(model)==prior["nlu_sha256"]
+
+base_env={k:v for k,v in os.environ.items() if k.upper() in {
+    "SYSTEMROOT","WINDIR","COMSPEC","PATH","PATHEXT","SYSTEMDRIVE","PROCESSOR_ARCHITECTURE","NUMBER_OF_PROCESSORS",
+    "PROGRAMFILES","PROGRAMFILES(X86)","PROGRAMW6432","TEMP","TMP","TMPDIR","LOCALAPPDATA",
+    "PYINSTALLER_CONFIG_DIR","PIP_CACHE_DIR","XDG_CACHE_HOME","NUMBA_CACHE_DIR","MPLCONFIGDIR","GIT_CONFIG_GLOBAL","GIT_CONFIG_NOSYSTEM",
+}}
+base_env.update(SKYNETVS_DIAGNOSTIC_SYNC="0",PYTHON_DOTENV_DISABLED="1")
+py=[sys.executable,"-I","-B","-X","utf8"]
+
+def run(name):
+    profile=root/"local"/f"{checkout.name}-{name}"
+    profile.mkdir()
+    env=base_env | {"LOCALAPPDATA":str(profile),"APPDATA":str(profile),"USERPROFILE":str(profile),"LOG_ENABLE":"0"}
+    if name.startswith("probe_"):
+        command=[*py,str(probe),str(archive/"evidence/nlu-inputs.json"),name.removeprefix("probe_")]
+    else:
+        command=[*py,"-c","import runpy,sys; from pathlib import Path; sys.path[:0]=[str(Path.cwd()),str(Path.cwd()/'tools')]; script=sys.argv[1]; sys.argv=[script]; runpy.run_path(script,run_name='__main__')",f"tools/{name}.py"]
+    start=time.monotonic()
+    process=subprocess.run(command,cwd=checkout,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                           encoding="utf-8",errors="replace",timeout=75)
+    log=f"final-{name}.out.txt"
+    (logs/log).write_text(process.stdout,encoding="utf-8")
+    print(name,process.returncode,flush=True)
+    return {"name":name,"code":process.returncode,"F_code":prior_cases[name]["code"],
+            "elapsed_s":round(time.monotonic()-start,3),"output":"logs/"+log}
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    results=list(pool.map(run,prior_cases))
+
+assert sha(model_source)==sha(model)==prior["nlu_sha256"]
+checks={}
+for name in expected_failures:
+    new=(logs/f"final-{name}.out.txt").read_text("utf-8")
+    old=(archive/"evidence"/prior_cases[name]["output"]).read_text("utf-8")
+    label={"eval_timer_action_runtime":"=== HWA02-B1 SUMMARY ===",
+           "eval_volume_action_runtime":"=== HWA02-B2 SUMMARY ==="}.get(name,"=== SUMMARY ===")
+    matched=(new.rsplit(label,1)[-1].strip()==old.rsplit(label,1)[-1].strip())
+    assert matched, name
+    if name=="eval_nlu":
+        # The official eval reads the wall clock for relative reminders. The
+        # fixed-clock probe below compares the complete predictions separately.
+        epoch=r'("due_at_epoch": )-?\d+(?:\.\d+)?'
+        normalize=lambda report: re.sub(epoch,r'\1<fixture-clock>',report)
+        assert normalize(new)==normalize(old),name
+    elif name=="eval_nlu_risk_guard":
+        assert new==old,name
+    else:
+        pattern=r"^FAIL: .+\\(path='[^']+'\\)|^AssertionError: '[a-f0-9]{64}' != '[a-f0-9]{64}'"
+        pattern=pattern.replace("\\\\","\\")
+        assert re.findall(pattern,new,re.M)==re.findall(pattern,old,re.M), name
+    checks[name]={"same_scope_and_result":matched,"code":1}
+nlu=json.loads((logs/"final-probe_nlu.out.txt").read_bytes())
+f_nlu=json.loads((archive/"evidence/F-probe_nlu.recheck.txt").read_bytes())
+assert nlu==f_nlu
+primary=prior_cases["probe_ui"]["output"]
+assert json.loads((logs/"final-probe_ui.out.txt").read_bytes())==json.loads((archive/"evidence"/primary).read_bytes())
+assert all(r["code"]==r["F_code"] for r in results)
+receipt={
+    "candidate_commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=checkout,text=True).strip(),
+    "python":sys.version.split()[0],"model_sha256":prior["nlu_sha256"],
+    "model_hash_preserved":True,"test_count":len(results),
+    "pass_count":sum(r["code"]==0 for r in results),"failures":checks,
+    "nlu_predictions_compared":nlu["inputs"],"nlu_prediction_sha256":nlu["prediction_sha256"],
+    "exact_F_nlu_and_ui_reports":True,"results":results
+}
+(materials/"targeted-checks.json").write_text(json.dumps(receipt,indent=2)+"\n",encoding="utf-8")
+print("31 matched F. The same 4 baseline failures were reproduced.")
+

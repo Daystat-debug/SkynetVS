@@ -1,0 +1,248 @@
+{
+  "candidate_commit": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "python": "3.12.10",
+  "model_sha256": "15d44ef334ba395e8272816c7efaeafe01ccbfa1210e74e14de08d714508b307",
+  "model_hash_preserved": true,
+  "test_count": 31,
+  "pass_count": 27,
+  "failures": {
+    "eval_nlu": {
+      "same_scope_and_result": true,
+      "code": 1
+    },
+    "eval_volume_action_runtime": {
+      "same_scope_and_result": true,
+      "code": 1
+    },
+    "eval_nlu_risk_guard": {
+      "same_scope_and_result": true,
+      "code": 1
+    },
+    "eval_timer_action_runtime": {
+      "same_scope_and_result": true,
+      "code": 1
+    }
+  },
+  "nlu_predictions_compared": 130,
+  "nlu_prediction_sha256": "4182ef669de685fd9ba39c6db6f08c18a801515122f82e769a1579d76824e857",
+  "exact_F_nlu_and_ui_reports": true,
+  "results": [
+    {
+      "name": "eval_command_processor",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 1.313,
+      "output": "logs/final-eval_command_processor.out.txt"
+    },
+    {
+      "name": "eval_command_understanding",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 1.328,
+      "output": "logs/final-eval_command_understanding.out.txt"
+    },
+    {
+      "name": "eval_command_runtime",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.422,
+      "output": "logs/final-eval_command_runtime.out.txt"
+    },
+    {
+      "name": "eval_command_decision",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 1.235,
+      "output": "logs/final-eval_command_decision.out.txt"
+    },
+    {
+      "name": "eval_confirmation_runtime",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.25,
+      "output": "logs/final-eval_confirmation_runtime.out.txt"
+    },
+    {
+      "name": "eval_runtime_architecture_audit",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.484,
+      "output": "logs/final-eval_runtime_architecture_audit.out.txt"
+    },
+    {
+      "name": "eval_package_boundaries",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 3.422,
+      "output": "logs/final-eval_package_boundaries.out.txt"
+    },
+    {
+      "name": "eval_reminder_repository",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.281,
+      "output": "logs/final-eval_reminder_repository.out.txt"
+    },
+    {
+      "name": "eval_reminder_service",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.281,
+      "output": "logs/final-eval_reminder_service.out.txt"
+    },
+    {
+      "name": "eval_runtime_observation_trace",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.36,
+      "output": "logs/final-eval_runtime_observation_trace.out.txt"
+    },
+    {
+      "name": "test_diagnostic_sync",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.328,
+      "output": "logs/final-test_diagnostic_sync.out.txt"
+    },
+    {
+      "name": "test_cs02_lifecycle",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 2.718,
+      "output": "logs/final-test_cs02_lifecycle.out.txt"
+    },
+    {
+      "name": "test_diagnostic_transactions",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 1.469,
+      "output": "logs/final-test_diagnostic_transactions.out.txt"
+    },
+    {
+      "name": "eval_core_symbol_investigation",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.641,
+      "output": "logs/final-eval_core_symbol_investigation.out.txt"
+    },
+    {
+      "name": "eval_core_symbol_ui",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.422,
+      "output": "logs/final-eval_core_symbol_ui.out.txt"
+    },
+    {
+      "name": "eval_core_candidate_review",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.578,
+      "output": "logs/final-eval_core_candidate_review.out.txt"
+    },
+    {
+      "name": "eval_core_candidate_ui",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 2.641,
+      "output": "logs/final-eval_core_candidate_ui.out.txt"
+    },
+    {
+      "name": "eval_intent_examples",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.437,
+      "output": "logs/final-eval_intent_examples.out.txt"
+    },
+    {
+      "name": "eval_feedback_jsonl_shape",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.297,
+      "output": "logs/final-eval_feedback_jsonl_shape.out.txt"
+    },
+    {
+      "name": "eval_learning_event_identity",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.391,
+      "output": "logs/final-eval_learning_event_identity.out.txt"
+    },
+    {
+      "name": "eval_error_log",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.438,
+      "output": "logs/final-eval_error_log.out.txt"
+    },
+    {
+      "name": "eval_pipeline_effects",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.734,
+      "output": "logs/final-eval_pipeline_effects.out.txt"
+    },
+    {
+      "name": "eval_pipeline_status",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.609,
+      "output": "logs/final-eval_pipeline_status.out.txt"
+    },
+    {
+      "name": "eval_pipeline_summary",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.828,
+      "output": "logs/final-eval_pipeline_summary.out.txt"
+    },
+    {
+      "name": "eval_nlu",
+      "code": 1,
+      "F_code": 1,
+      "elapsed_s": 3.562,
+      "output": "logs/final-eval_nlu.out.txt"
+    },
+    {
+      "name": "eval_nlu_risk_guard",
+      "code": 1,
+      "F_code": 1,
+      "elapsed_s": 1.719,
+      "output": "logs/final-eval_nlu_risk_guard.out.txt"
+    },
+    {
+      "name": "eval_timer_action_runtime",
+      "code": 1,
+      "F_code": 1,
+      "elapsed_s": 1.016,
+      "output": "logs/final-eval_timer_action_runtime.out.txt"
+    },
+    {
+      "name": "eval_volume_action_runtime",
+      "code": 1,
+      "F_code": 1,
+      "elapsed_s": 1.015,
+      "output": "logs/final-eval_volume_action_runtime.out.txt"
+    },
+    {
+      "name": "probe_ui",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 0.125,
+      "output": "logs/final-probe_ui.out.txt"
+    },
+    {
+      "name": "probe_bootstrap",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 1.094,
+      "output": "logs/final-probe_bootstrap.out.txt"
+    },
+    {
+      "name": "probe_nlu",
+      "code": 0,
+      "F_code": 0,
+      "elapsed_s": 1.594,
+      "output": "logs/final-probe_nlu.out.txt"
+    }
+  ]
+}

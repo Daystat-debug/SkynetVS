@@ -1,0 +1,100 @@
+{
+  "candidate_commit": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "candidate_tree": "a6f851a7174e12c22ffa0f4b9310d77dfc9a68fb",
+  "ordered_parents": [
+    "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+    "94eb226ff54a74b9a733cf5a89b53f0d42a3139b"
+  ],
+  "F_tree": "a8b9758c45385ddf6e024904d8fe9de09a6d8a22",
+  "delta_vs_F": 132,
+  "delta_by_mode": {
+    "A": 127,
+    "M": 5
+  },
+  "working_entrypoint_and_source_paths_unchanged": 458,
+  "protected_paths_unchanged": 189,
+  "preserved_resolutions_and_exclusions": 26,
+  "experiment_AGENTS_replaced_by_neutral": true,
+  "guest_steps_with_matching_oid": 101,
+  "bundled_ui_files": 37,
+  "archived_paths_match_experiment": 125,
+  "published_evidence_sha256s_verified": 124,
+  "accepted_Desktop_delta_paths": 61,
+  "Desktop_intersection_with_candidate_delta_from_main": [],
+  "four_context_links": [
+    {
+      "source": "README.md",
+      "target": "AGENTS.md",
+      "resolution": "neutral root file"
+    },
+    {
+      "source": "docs/project/README.md",
+      "target": "../../AGENTS.md",
+      "resolution": "neutral root file"
+    },
+    {
+      "source": "docs/project/operations.md",
+      "target": "../../AGENTS.md",
+      "resolution": "neutral root file"
+    },
+    {
+      "source": "docs/project/contracts.md",
+      "target": "server/local/README.md",
+      "resolution": "historical snapshot and current CS03 instructions"
+    }
+  ],
+  "historical_snapshot_links_verified": [
+    {
+      "source": "docs/maintenance/documentation_01/inventory.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/6237f1368c5b337b261ba0fb979151cd113bd7f3/AGENTS.md",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/maintenance/documentation_01/inventory.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/6237f1368c5b337b261ba0fb979151cd113bd7f3/server/local/README.md",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/project/contracts.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/93b95ee6c89dbd0003130a2c03f548c28efb1aed/docs/maintenance/desktop_07/README.md",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/project/contracts.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/93b95ee6c89dbd0003130a2c03f548c28efb1aed/server/local/README.md",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/project/operations.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/93b95ee6c89dbd0003130a2c03f548c28efb1aed/modules/developer_task_ui/BUNDLE_MANIFEST.json",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/project/operations.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/93b95ee6c89dbd0003130a2c03f548c28efb1aed/data/intents.json",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/project/operations.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/93b95ee6c89dbd0003130a2c03f548c28efb1aed/docs/maintenance/desktop_08a_settings/README.md",
+      "kind": "blob"
+    },
+    {
+      "source": "docs/project/operations.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/tree/93b95ee6c89dbd0003130a2c03f548c28efb1aed",
+      "kind": "tree"
+    },
+    {
+      "source": "docs/project/operations.md",
+      "target": "https://github.com/Daystat-debug/SkynetVS/blob/94eb226ff54a74b9a733cf5a89b53f0d42a3139b/AGENTS.md",
+      "kind": "blob"
+    }
+  ],
+  "backlog_items_deferred": [
+    "F01",
+    "F02",
+    "F03",
+    "F04"
+  ],
+  "worktree_clean": true
+}

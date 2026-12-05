@@ -1,0 +1,126 @@
+
+"""Audit the candidate against the reviewed F, the published evidence and pinned paths."""
+import ast
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import urllib.parse
+
+repo, materials = map(Path, sys.argv[1:])
+r=json.loads((materials/"candidate.json").read_bytes())
+main,experiment=r["parents"]
+f=r["reviewed_F_tree"]
+desktop=r["accepted_desktop_tree"]
+archive=r["archive_prefix"]
+c=r["candidate_commit"]
+
+def git(*args):
+    return subprocess.check_output(["git","-C",str(repo),*args],stderr=subprocess.PIPE)
+
+def ls(ref,*paths):
+    entries={}
+    for row in git("ls-tree","-r","-z",ref,"--",*paths).split(b"\0"):
+        if row:
+            meta,path=row.split(b"\t",1)
+            entries[path.decode("utf-8")]=tuple(meta.decode("ascii").split())
+    return entries
+
+def delta(one,two):
+    return {p for p in set(one)|set(two) if one.get(p)!=two.get(p)}
+
+def raw(ref,path):
+    return git("show",f"{ref}:{path}")
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+assert git("show","-s","--format=%H %P %T",c).decode().split()==[c,main,experiment,r["candidate_tree"]]
+assert git("rev-parse","HEAD").decode().strip()==c
+assert not git("status","--porcelain=v1")
+M,F,C,D=map(ls,(main,f,c,desktop))
+arch=ls(experiment,archive)
+checked_archive=ls(c,archive)
+summary=json.loads(raw(experiment,archive+"evidence/merge-summary.json"))
+assert checked_archive==arch
+assert len(delta(M,F))==summary["F_delta_from_main"]["A"]+summary["F_delta_from_main"]["M"]==1212
+manifest=raw(experiment,archive+"SHA256SUMS").decode("ascii").splitlines()
+for row in manifest:
+    digest,name=row.split("  ",1)
+    assert sha(raw(c,archive+name))==digest,name
+assert len(manifest)==124 and len(arch)==125
+assert delta(F,C)==set(arch)|set(r["documentation_paths"])
+assert all(path.endswith(".md") for path in r["documentation_paths"])
+
+all_held=sorted(set(summary["conflicts"])|set(summary["F_exclusions_after_ours_conflicts"]))
+assert len(all_held)==27
+assert all(C.get(p)==F.get(p)==M.get(p) for p in all_held if p!="AGENTS.md")
+assert C["AGENTS.md"]!=ls(experiment,"AGENTS.md")["AGENTS.md"]
+desktop_paths=delta(M,D)
+assert len(desktop_paths)==61 and len(desktop_paths & delta(M,C))==0
+assert all(C.get(p)==F.get(p)==M.get(p) for p in desktop_paths)
+runtime=lambda p: p=="main.py" or p=="test.py" or p=="tools/pipeline.py" or p in {".gitattributes",".gitignore",".env.example"} or p.startswith(("modules/","data/","train/","native/","browser_extension/","server/","requirements",".github/"))
+runtime_paths={p for p in set(M)|set(F)|set(C) if runtime(p)}
+assert all(C.get(p)==F.get(p)==M.get(p) for p in runtime_paths)
+validator=ast.parse(raw(main,"modules/developer/developer_task_validator.py"))
+rule_keys=("_PROTECTED_EXACT_PATHS","_PROTECTED_PATH_PREFIXES")
+rules={node.targets[0].id:ast.literal_eval(node.value) for node in validator.body
+       if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name) and node.targets[0].id in rule_keys}
+protected={p for p in set(M)|set(C) if p in rules[rule_keys[0]] or p.startswith(rules[rule_keys[1]])}
+assert all(C.get(p)==F.get(p)==M.get(p) for p in protected)
+profile=ast.parse(raw(c,"modules/developer/developer_task_guest_profile_document.py"))
+obj=next(json.loads(n.value) for n in ast.walk(profile)
+         if isinstance(n,ast.Constant) and isinstance(n.value,bytes) and b'"git_blob_oid"' in n.value)
+steps=obj["steps"]
+assert len(steps)==101 and all(C[x["path"]][2]==x["git_blob_oid"] for x in steps)
+ui_manifest="modules/developer_task_ui/BUNDLE_MANIFEST.json"
+with_manifest=json.loads(raw(c,ui_manifest))["files"]
+assert len(with_manifest)==37 and ls(c,"modules/developer_task_ui/")==ls(main,"modules/developer_task_ui/")
+assert sha(raw(c,ui_manifest))=="fc26c09a645543f8aa5361fd7ba99c42fa19ed622b2b02c9f4a5d2d050438d3b"
+
+historical_links=[]
+for doc in r["documentation_paths"]:
+    text=raw(c,doc).decode("utf-8")
+    for link in re.findall(r"\]\((https://github\.com/Daystat-debug/SkynetVS/(?:blob|tree)/[^)]+)\)",text):
+        parsed=urllib.parse.urlsplit(link)
+        fields=parsed.path.split("/",5)
+        revision=fields[4]
+        if not re.fullmatch(r"[a-f0-9]{40}",revision):
+            continue
+        relpath=fields[5] if len(fields)==6 else ""
+        kind=fields[3]
+        subprocess.run(["git","-C",str(repo),"merge-base","--is-ancestor",revision,c],check=True)
+        git("cat-file","-e",f"{revision}:{urllib.parse.unquote(relpath)}" if relpath else revision)
+        historical_links.append({"source":doc,"target":link,"kind":kind})
+four=[
+    {"source":"README.md","target":"AGENTS.md","resolution":"neutral root file"},
+    {"source":"docs/project/README.md","target":"../../AGENTS.md","resolution":"neutral root file"},
+    {"source":"docs/project/operations.md","target":"../../AGENTS.md","resolution":"neutral root file"},
+    {"source":"docs/project/contracts.md","target":"server/local/README.md","resolution":"historical snapshot and current CS03 instructions"},
+]
+for page in four[:3]:
+    assert f"]({page['target']})" in raw(c,page["source"]).decode("utf-8")
+assert any(link["source"]==four[3]["source"] and link["target"].endswith("/server/local/README.md") for link in historical_links)
+backlog=raw(c,"docs/project/backlog.md").decode()
+assert re.findall(r"^\| (F0[1-4]) \|.*\| Отложено \|$",backlog,re.M)==["F01","F02","F03","F04"]
+for page in ("docs/maintenance/desktop_07/README.md","docs/maintenance/desktop_08a_settings/README.md"):
+    assert C[page]==F[page]
+    assert any(link["target"].endswith("/"+page) for link in historical_links)
+
+verification={
+    "candidate_commit":c,"candidate_tree":r["candidate_tree"],"ordered_parents":r["parents"],
+    "F_tree":f,"delta_vs_F":len(delta(F,C)),"delta_by_mode":dict(Counter("A" if p not in F else "M" for p in delta(F,C))),
+    "working_entrypoint_and_source_paths_unchanged":len(runtime_paths),"protected_paths_unchanged":len(protected),
+    "preserved_resolutions_and_exclusions":len(all_held)-1,"experiment_AGENTS_replaced_by_neutral":True,
+    "guest_steps_with_matching_oid":len(steps),"bundled_ui_files":len(with_manifest),
+    "archived_paths_match_experiment":len(arch),"published_evidence_sha256s_verified":len(manifest),
+    "accepted_Desktop_delta_paths":len(desktop_paths),"Desktop_intersection_with_candidate_delta_from_main":[],
+    "four_context_links":four,"historical_snapshot_links_verified":historical_links,
+    "backlog_items_deferred":["F01","F02","F03","F04"],"worktree_clean":True,
+}
+(materials/"tree-and-pins.json").write_text(json.dumps(verification,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+print(json.dumps(verification,ensure_ascii=False,indent=2))
+

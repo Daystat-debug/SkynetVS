@@ -1,0 +1,16 @@
+{
+  "parents": [
+    "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+    "94eb226ff54a74b9a733cf5a89b53f0d42a3139b"
+  ],
+  "rehearsal_parent": "93b95ee6c89dbd0003130a2c03f548c28efb1aed",
+  "original_ort_tree_with_conflict_markers": "bcd5d7efe0eaac7b64c9a29172615544a2523997",
+  "checkpoint_ort_tree_with_conflict_markers": "fe5e1f6576e88a6b889f57fe84faaf7528f1021f",
+  "reconstructed_F": "a8b9758c45385ddf6e024904d8fe9de09a6d8a22",
+  "checkpoint_filtered_tree_before_documentation": "0f348a47e6ba33f4cb1bfc674486433c44c5cacd",
+  "F_delta_count": 1212,
+  "checkpoint_archive_paths_preserved": 125,
+  "candidate_commit": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "candidate_tree": "a6f851a7174e12c22ffa0f4b9310d77dfc9a68fb",
+  "delta_from_F": 132
+}

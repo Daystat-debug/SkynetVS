@@ -1,0 +1,234 @@
+
+=== EMPTY SERVICE ===
+{
+  "actual": {
+    "count": 0,
+    "scheduled": null,
+    "timer_count": 0
+  },
+  "expected": {
+    "count": 0,
+    "scheduled": null,
+    "timer_count": 0
+  },
+  "ok": true
+}
+[OK] EMPTY SERVICE
+
+=== ADD FIRST REMINDER ===
+{
+  "actual": {
+    "id": "r1",
+    "scheduled": "r1",
+    "remaining": 100,
+    "delay": 100.0,
+    "started": true,
+    "daemon": true
+  },
+  "expected": {
+    "id": "r1",
+    "scheduled": "r1",
+    "remaining": 100,
+    "delay": 100.0,
+    "started": true,
+    "daemon": true
+  },
+  "ok": true
+}
+[OK] ADD FIRST REMINDER
+
+=== EARLIER REMINDER REPLANS ===
+{
+  "actual": {
+    "id": "r2",
+    "old_cancelled": true,
+    "scheduled": "r2",
+    "delay": 50.0
+  },
+  "expected": {
+    "id": "r2",
+    "old_cancelled": true,
+    "scheduled": "r2",
+    "delay": 50.0
+  },
+  "ok": true
+}
+[OK] EARLIER REMINDER REPLANS
+
+=== STALE CALLBACK IGNORED ===
+{
+  "actual": {
+    "fired_count": 0,
+    "count": 2,
+    "scheduled": "r2"
+  },
+  "expected": {
+    "fired_count": 0,
+    "count": 2,
+    "scheduled": "r2"
+  },
+  "ok": true
+}
+[OK] STALE CALLBACK IGNORED
+
+=== CURRENT REMINDER FIRES ===
+{
+  "actual": {
+    "events": [
+      {
+        "id": "r2",
+        "text": "Проверить духовку",
+        "late": 0.0
+      }
+    ],
+    "remaining_ids": [
+      "r1"
+    ],
+    "scheduled": "r1",
+    "next_delay": 50.0
+  },
+  "expected": {
+    "events": [
+      {
+        "id": "r2",
+        "text": "Проверить духовку",
+        "late": 0.0
+      }
+    ],
+    "remaining_ids": [
+      "r1"
+    ],
+    "scheduled": "r1",
+    "next_delay": 50.0
+  },
+  "ok": true
+}
+[OK] CURRENT REMINDER FIRES
+
+=== CANCEL SCHEDULED REMINDER ===
+{
+  "actual": {
+    "cancelled": true,
+    "record": "r3",
+    "old_cancelled": true,
+    "scheduled": "r1",
+    "delay": 50.0
+  },
+  "expected": {
+    "cancelled": true,
+    "record": "r3",
+    "old_cancelled": true,
+    "scheduled": "r1",
+    "delay": 50.0
+  },
+  "ok": true
+}
+[OK] CANCEL SCHEDULED REMINDER
+
+=== CANCEL LATEST CREATED ===
+{
+  "actual": {
+    "created": "r4",
+    "cancelled": true,
+    "removed": "r4",
+    "remaining": [
+      "r1"
+    ]
+  },
+  "expected": {
+    "created": "r4",
+    "cancelled": true,
+    "removed": "r4",
+    "remaining": [
+      "r1"
+    ]
+  },
+  "ok": true
+}
+[OK] CANCEL LATEST CREATED
+
+=== INVALID NEW TIMES REJECTED ===
+{
+  "actual": 3,
+  "expected": 3,
+  "ok": true
+}
+[OK] INVALID NEW TIMES REJECTED
+
+=== RESTORE OVERDUE REMINDER ===
+{
+  "actual": {
+    "scheduled": "overdue",
+    "delay": 0.0
+  },
+  "expected": {
+    "scheduled": "overdue",
+    "delay": 0.0
+  },
+  "ok": true
+}
+[OK] RESTORE OVERDUE REMINDER
+
+=== OVERDUE FIRES AND NEXT IS SCHEDULED ===
+{
+  "actual": {
+    "events": [
+      {
+        "id": "overdue",
+        "late": 10.0
+      }
+    ],
+    "scheduled": "future",
+    "next_delay": 250.0
+  },
+  "expected": {
+    "events": [
+      {
+        "id": "overdue",
+        "late": 10.0
+      }
+    ],
+    "scheduled": "future",
+    "next_delay": 250.0
+  },
+  "ok": true
+}
+[OK] OVERDUE FIRES AND NEXT IS SCHEDULED
+
+=== SHUTDOWN PRESERVES RECORDS ===
+{
+  "actual": {
+    "shutdown": true,
+    "scheduled": null,
+    "timer_cancelled": true,
+    "repository_count": 1
+  },
+  "expected": {
+    "shutdown": true,
+    "scheduled": null,
+    "timer_cancelled": true,
+    "repository_count": 1
+  },
+  "ok": true
+}
+[OK] SHUTDOWN PRESERVES RECORDS
+
+=== CALLBACK AFTER SHUTDOWN IGNORED ===
+{
+  "actual": {
+    "fired_count": 1,
+    "repository_count": 1
+  },
+  "expected": {
+    "fired_count": 1,
+    "repository_count": 1
+  },
+  "ok": true
+}
+[OK] CALLBACK AFTER SHUTDOWN IGNORED
+
+=== SUMMARY ===
+{
+  "case_count": 12,
+  "fail_count": 0
+}

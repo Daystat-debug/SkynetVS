@@ -1,0 +1,23 @@
+test_actual_cli_unknown_flow_writes_a_failure_summary (__main__.PipelineSummaryTests.test_actual_cli_unknown_flow_writes_a_failure_summary) ... ok
+test_cli_no_log_writes_json_with_the_console_counts (__main__.PipelineSummaryTests.test_cli_no_log_writes_json_with_the_console_counts) ... ok
+test_existing_summary_and_log_are_preserved_before_any_child_runs (__main__.PipelineSummaryTests.test_existing_summary_and_log_are_preserved_before_any_child_runs) ... ok
+test_help_creates_no_summary_or_log_and_launches_no_children (__main__.PipelineSummaryTests.test_help_creates_no_summary_or_log_and_launches_no_children) ... ok
+test_interruption_is_a_failure_with_pending_steps_not_run (__main__.PipelineSummaryTests.test_interruption_is_a_failure_with_pending_steps_not_run) ... ok
+test_json_write_failure_is_nonzero_and_partial_file_is_not_a_report (__main__.PipelineSummaryTests.test_json_write_failure_is_nonzero_and_partial_file_is_not_a_report) ... ok
+test_launch_error_keeps_machine_paths_in_text_log_only (__main__.PipelineSummaryTests.test_launch_error_keeps_machine_paths_in_text_log_only) ... ok
+test_legacy_no_summary_option_creates_no_report (__main__.PipelineSummaryTests.test_legacy_no_summary_option_creates_no_report) ... ok
+test_log_open_failure_leaves_empty_summary_and_launches_no_children (__main__.PipelineSummaryTests.test_log_open_failure_leaves_empty_summary_and_launches_no_children) ... ok
+test_missing_summary_parent_is_not_created_and_no_child_runs (__main__.PipelineSummaryTests.test_missing_summary_parent_is_not_created_and_no_child_runs) ... ok
+test_mixed_outcomes_preserve_order_counts_failure_and_unstarted_steps (__main__.PipelineSummaryTests.test_mixed_outcomes_preserve_order_counts_failure_and_unstarted_steps) ... ok
+test_no_log_ignores_log_path_and_still_writes_requested_json (__main__.PipelineSummaryTests.test_no_log_ignores_log_path_and_still_writes_requested_json) ... ok
+test_normalized_summary_and_log_alias_is_also_refused (__main__.PipelineSummaryTests.test_normalized_summary_and_log_alias_is_also_refused) ... ok
+test_pass_result_has_versioned_unicode_metadata_without_raw_output (__main__.PipelineSummaryTests.test_pass_result_has_versioned_unicode_metadata_without_raw_output) ... ok
+test_relative_summary_uses_project_root_and_each_run_has_a_new_id (__main__.PipelineSummaryTests.test_relative_summary_uses_project_root_and_each_run_has_a_new_id) ... ok
+test_same_summary_and_log_path_is_refused_without_creating_it (__main__.PipelineSummaryTests.test_same_summary_and_log_path_is_refused_without_creating_it) ... ok
+test_skip_has_zero_returncode_but_is_incomplete_and_launches_nothing (__main__.PipelineSummaryTests.test_skip_has_zero_returncode_but_is_incomplete_and_launches_nothing) ... ok
+test_unknown_or_empty_flow_is_never_a_vacuous_pass (__main__.PipelineSummaryTests.test_unknown_or_empty_flow_is_never_a_vacuous_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.510s
+
+OK

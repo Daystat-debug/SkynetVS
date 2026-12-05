@@ -1,0 +1,23 @@
+test_actual_cli_describes_isolated_copy_without_executing_child_stubs (__main__.PipelineEffectsTests.test_actual_cli_describes_isolated_copy_without_executing_child_stubs) ... ok
+test_all_descriptions_import_no_runtime_read_no_inputs_and_launch_nothing (__main__.PipelineEffectsTests.test_all_descriptions_import_no_runtime_read_no_inputs_and_launch_nothing) ... ok
+test_analyze_discloses_correction_memory_write_and_is_not_execution_result (__main__.PipelineEffectsTests.test_analyze_discloses_correction_memory_write_and_is_not_execution_result) ... ok
+test_changed_argument_shapes_never_inherit_reviewed_effects (__main__.PipelineEffectsTests.test_changed_argument_shapes_never_inherit_reviewed_effects) ... ok
+test_check_honestly_reports_partial_effect_coverage (__main__.PipelineEffectsTests.test_check_honestly_reports_partial_effect_coverage) ... ok
+test_command_audit_reads_actions_as_source_text (__main__.PipelineEffectsTests.test_command_audit_reads_actions_as_source_text) ... ok
+test_describe_main_returns_before_output_paths_or_execution (__main__.PipelineEffectsTests.test_describe_main_returns_before_output_paths_or_execution) ... ok
+test_export_modes_describe_outputs_and_rewrites_without_additions (__main__.PipelineEffectsTests.test_export_modes_describe_outputs_and_rewrites_without_additions) ... ok
+test_full_describes_export_and_is_not_analyze_or_a_training_run (__main__.PipelineEffectsTests.test_full_describes_export_and_is_not_analyze_or_a_training_run) ... ok
+test_help_priority_and_effect_descriptions_are_preserved (__main__.PipelineEffectsTests.test_help_priority_and_effect_descriptions_are_preserved) ... ok
+test_label_discloses_interaction_and_actual_changed_files (__main__.PipelineEffectsTests.test_label_discloses_interaction_and_actual_changed_files) ... ok
+test_mutating_returned_description_does_not_change_registry (__main__.PipelineEffectsTests.test_mutating_returned_description_does_not_change_registry) ... ok
+test_no_describe_flag_preserves_execution_and_json_route (__main__.PipelineEffectsTests.test_no_describe_flag_preserves_execution_and_json_route) ... ok
+test_output_options_are_rejected_before_files_or_children (__main__.PipelineEffectsTests.test_output_options_are_rejected_before_files_or_children) ... ok
+test_prediction_descriptions_include_conditional_model_and_config_reads (__main__.PipelineEffectsTests.test_prediction_descriptions_include_conditional_model_and_config_reads) ... ok
+test_train_describes_active_model_replacement_before_quick_test (__main__.PipelineEffectsTests.test_train_describes_active_model_replacement_before_quick_test) ... ok
+test_unknown_describe_cli_is_nonzero_without_files (__main__.PipelineEffectsTests.test_unknown_describe_cli_is_nonzero_without_files) ... ok
+test_unknown_or_empty_flow_has_no_execution_success_shape (__main__.PipelineEffectsTests.test_unknown_or_empty_flow_has_no_execution_success_shape) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.443s
+
+OK

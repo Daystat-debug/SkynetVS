@@ -1,0 +1,15 @@
+test_accepted_and_rejected_observations_get_uuid4_ids (__main__.LearningEventIdentityTests.test_accepted_and_rejected_observations_get_uuid4_ids) ... ok
+test_analyzer_group_counts_remain_compatible_with_identity (__main__.LearningEventIdentityTests.test_analyzer_group_counts_remain_compatible_with_identity) ... ok
+test_auditor_accepts_mixed_legacy_and_new_rows_without_provenance_claim (__main__.LearningEventIdentityTests.test_auditor_accepts_mixed_legacy_and_new_rows_without_provenance_claim) ... ok
+test_auditor_flags_copied_identity_without_publishing_values (__main__.LearningEventIdentityTests.test_auditor_flags_copied_identity_without_publishing_values) ... ok
+test_command_learning_bridge_records_one_history_identity (__main__.LearningEventIdentityTests.test_command_learning_bridge_records_one_history_identity) ... ok
+test_identical_calls_at_same_time_are_distinct_across_instances (__main__.LearningEventIdentityTests.test_identical_calls_at_same_time_are_distinct_across_instances) ... ok
+test_legacy_utf8_crlf_bytes_are_preserved_without_backfill_or_read (__main__.LearningEventIdentityTests.test_legacy_utf8_crlf_bytes_are_preserved_without_backfill_or_read) ... ok
+test_other_learning_logs_do_not_allocate_or_add_identity (__main__.LearningEventIdentityTests.test_other_learning_logs_do_not_allocate_or_add_identity) ... ok
+test_payload_timestamp_return_and_caller_objects_are_preserved (__main__.LearningEventIdentityTests.test_payload_timestamp_return_and_caller_objects_are_preserved) ... ok
+test_uuid_failure_propagates_before_history_append (__main__.LearningEventIdentityTests.test_uuid_failure_propagates_before_history_append) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.100s
+
+OK

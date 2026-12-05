@@ -1,0 +1,131 @@
+
+"""Recreate the reviewed F and the exact local merge from pinned public parents."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+MAIN = "69f5b37cacfe530a65905c13071a3367d3a7bac8"
+REHEARSAL = "93b95ee6c89dbd0003130a2c03f548c28efb1aed"
+EXPERIMENT = "94eb226ff54a74b9a733cf5a89b53f0d42a3139b"
+FILTERED = "a8b9758c45385ddf6e024904d8fe9de09a6d8a22"
+ARCHIVE = "docs/maintenance/main_integration_01/"
+INTRO = "docs/project/README.md"
+DOCS = {"AGENTS.md", "README.md", INTRO, "docs/project/contracts.md",
+        "docs/project/operations.md", "docs/project/backlog.md", "docs/maintenance/documentation_01/inventory.md"}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("repo", type=Path)
+    parser.add_argument("work", type=Path, help="Existing temporary directory in the isolated stand")
+    parser.add_argument("--materials", type=Path, help="Directory holding the patch, receipt and raw commit hex")
+    args = parser.parse_args()
+    command = ["git", "-C", str(args.repo.resolve()), "-c", "merge.conflictStyle=merge"]
+
+    def git(*args, env=None, data=None):
+        return subprocess.check_output([*command, *args], env=env, input=data)
+
+    def ls(ref, *paths):
+        result = {}
+        for record in git("ls-tree", "-r", "-z", ref, "--", *paths).split(b"\0"):
+            if record:
+                meta, path = record.split(b"\t", 1)
+                mode, kind, oid = meta.decode("ascii").split()
+                result[path.decode("utf-8")] = (mode, kind, oid)
+        return result
+
+    def delta(left, right):
+        return {p for p in set(left) | set(right) if left.get(p) != right.get(p)}
+
+    def digest(raw):
+        return hashlib.sha256(raw).hexdigest()
+
+    recipe = json.loads(git("show", f"{EXPERIMENT}:{ARCHIVE}evidence/merge-summary.json"))
+    require((recipe["main"], recipe["experiment"], recipe["F_tree"]) == (MAIN, REHEARSAL, FILTERED),
+            "Published rehearsal identities differ")
+    base = ls(MAIN)
+    conflicts = set(recipe["conflicts"])
+    exclusions = set(recipe["F_exclusions_after_ours_conflicts"])
+    require(len(conflicts) == 8 and len(exclusions) == 19 and not (conflicts & exclusions),
+            "Unexpected resolution allowlist")
+
+    with tempfile.TemporaryDirectory(dir=args.work.resolve(), prefix="merge-index-") as work:
+        env = os.environ | {"GIT_INDEX_FILE": str(Path(work) / "index")}
+
+        def update(entries, removals=()):
+            lines = [f"{mode} {oid}\t{path}" for path, (mode, _, oid) in sorted(entries.items())]
+            lines.extend(f"0 {'0'*40}\t{path}" for path in sorted(removals))
+            git("update-index", "-z", "--index-info", env=env, data=("\0".join(lines)+"\0").encode("utf-8"))
+
+        def filter_merge(other):
+            proc = subprocess.run([*command, "merge-tree", "--write-tree", "--name-only",
+                                   "--no-messages", MAIN, other], capture_output=True, check=False)
+            lines = proc.stdout.decode("utf-8").splitlines()
+            require(proc.returncode == 1 and len(lines) == 9 and set(lines[1:]) == conflicts,
+                    f"Unexpected merge result for {other}: {proc.stdout!r} {proc.stderr!r}")
+            git("read-tree", lines[0], env=env)
+            held = conflicts | exclusions
+            update({p: base[p] for p in held & base.keys()}, held - base.keys())
+            return lines[0], git("write-tree", env=env).decode("ascii").strip()
+
+        original_ort, filtered = filter_merge(REHEARSAL)
+        require(filtered == FILTERED, "Restored F differs from the accepted tree")
+        f = ls(filtered)
+        require(len(delta(base, f)) == 1212, "F differs from the published change count")
+        experiment_ort, checkpoint_filtered = filter_merge(EXPERIMENT)
+        cf = ls(checkpoint_filtered)
+        prior_archive = ls(EXPERIMENT, ARCHIVE)
+        require(len(prior_archive) == 125 and not (f.keys() & prior_archive.keys()),
+                "Unexpected shape of the rehearsal archive")
+        require(delta(f, cf) == set(prior_archive) | {INTRO}
+                and ls(checkpoint_filtered, ARCHIVE) == prior_archive,
+                "The newer parent introduced paths outside the sealed evidence and context")
+        result = {
+            "parents": [MAIN, EXPERIMENT],
+            "rehearsal_parent": REHEARSAL,
+            "original_ort_tree_with_conflict_markers": original_ort,
+            "checkpoint_ort_tree_with_conflict_markers": experiment_ort,
+            "reconstructed_F": filtered,
+            "checkpoint_filtered_tree_before_documentation": checkpoint_filtered,
+            "F_delta_count": len(delta(base, f)),
+            "checkpoint_archive_paths_preserved": len(prior_archive),
+        }
+        if args.materials:
+            root = args.materials
+            receipt = json.loads((root / "candidate.json").read_bytes())
+            patch = (root / "merge-documentation.patch").read_bytes().replace(b"\r\n", b"\n")
+            require(digest(patch) == receipt["documentation_patch_sha256"], "Documentation patch differs")
+            git("read-tree", filtered, env=env)
+            git("apply", "--cached", "--check", "--whitespace=error", "-", env=env, data=patch)
+            git("apply", "--cached", "--whitespace=error", "-", env=env, data=patch)
+            require(delta(f, ls(git("write-tree", env=env).decode().strip())) == DOCS,
+                    "Unexpected documentation patch paths")
+            update(prior_archive)
+            tree = git("write-tree", env=env).decode("ascii").strip()
+            require(tree == receipt["candidate_tree"], "Candidate tree differs")
+            require(delta(f, ls(tree)) == set(prior_archive) | DOCS,
+                    "Unexpected candidate delta from F")
+            require(ls(tree, ARCHIVE) == prior_archive, "Primary evidence differs")
+            raw = bytes.fromhex((root / "candidate-commit.hex").read_text("ascii"))
+            require(digest(raw) == receipt["raw_commit_sha256"], "Raw commit differs")
+            headers = raw.split(b"\n\n", 1)[0].decode("utf-8").splitlines()
+            require(headers[:3] == [f"tree {tree}", f"parent {MAIN}", f"parent {EXPERIMENT}"],
+                    "Commit tree or ordered parents differ")
+            commit = git("hash-object", "-t", "commit", "-w", "--stdin", data=raw).decode().strip()
+            require(commit == receipt["candidate_commit"], "Candidate commit differs")
+            result.update(candidate_commit=commit, candidate_tree=tree, delta_from_F=len(delta(f, ls(tree))))
+        print(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    main()
+

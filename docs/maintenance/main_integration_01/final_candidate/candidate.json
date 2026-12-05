@@ -1,0 +1,27 @@
+{
+  "candidate_commit": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "candidate_tree": "a6f851a7174e12c22ffa0f4b9310d77dfc9a68fb",
+  "parents": [
+    "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+    "94eb226ff54a74b9a733cf5a89b53f0d42a3139b"
+  ],
+  "reviewed_F_tree": "a8b9758c45385ddf6e024904d8fe9de09a6d8a22",
+  "prior_rehearsal_parent": "93b95ee6c89dbd0003130a2c03f548c28efb1aed",
+  "accepted_desktop_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "archive_prefix": "docs/maintenance/main_integration_01/",
+  "archive_paths": 125,
+  "documentation_paths": [
+    "AGENTS.md",
+    "README.md",
+    "docs/maintenance/documentation_01/inventory.md",
+    "docs/project/README.md",
+    "docs/project/backlog.md",
+    "docs/project/contracts.md",
+    "docs/project/operations.md"
+  ],
+  "delta_from_F": 132,
+  "delta_from_main": 1339,
+  "total_candidate_paths": 2026,
+  "raw_commit_sha256": "0aaaf5f4e270fd47fbd556ee7ee338f9834fb3f3a427dc3af31bc655f1cd6cd2",
+  "documentation_patch_sha256": "9a74e135f870894edd8c8ec454ac15252bff1c13f958569dcc8af91309ab3498"
+}
