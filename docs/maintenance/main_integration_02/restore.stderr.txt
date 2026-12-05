@@ -1,0 +1,9 @@
+<stdin>:46: new blank line at EOF.
++
+<stdin>:183: new blank line at EOF.
++
+<stdin>:306: new blank line at EOF.
++
+<stdin>:616: new blank line at EOF.
++
+warning: 4 lines add whitespace errors.

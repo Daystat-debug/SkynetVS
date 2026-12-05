@@ -1,0 +1,52 @@
+
+"""Run the unchanged HWA evals against the baseline and projected trees, using their mocks."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+root=Path(sys.argv[1])
+logs=root/"logs"
+candidate=json.loads((logs/"candidate.json").read_bytes())
+test_paths={"B1":"tools/eval_timer_action_runtime.py","B2":"tools/eval_volume_action_runtime.py"}
+env={k:v for k,v in os.environ.items() if k.upper() in {
+    "SYSTEMROOT","WINDIR","COMSPEC","PATH","PATHEXT","SYSTEMDRIVE","PROCESSOR_ARCHITECTURE","NUMBER_OF_PROCESSORS",
+    "PROGRAMFILES","PROGRAMFILES(X86)","PROGRAMW6432","TEMP","TMP","TMPDIR","LOCALAPPDATA",
+    "PYINSTALLER_CONFIG_DIR","PIP_CACHE_DIR","XDG_CACHE_HOME","NUMBA_CACHE_DIR","MPLCONFIGDIR","GIT_CONFIG_GLOBAL","GIT_CONFIG_NOSYSTEM",
+}}
+env.update(SKYNETVS_DIAGNOSTIC_SYNC="0",PYTHON_DOTENV_DISABLED="1",LOG_ENABLE="0")
+cases=[(tree,k) for k in test_paths for tree in ("baseline","candidate")]
+
+def run(case):
+    scope,k=case
+    path=test_paths[k]
+    local=root/"local"/f"{scope}-{k}"
+    local.mkdir()
+    proc=subprocess.run([sys.executable,"-I","-B","-X","utf8","-c",
+                         "import runpy,sys; from pathlib import Path; sys.path[:0]=[str(Path.cwd()),str(Path.cwd()/'tools')]; script=sys.argv[1]; sys.argv=[script]; runpy.run_path(script,run_name='__main__')",
+                         path],cwd=root/scope,env=env|{"LOCALAPPDATA":str(local),"APPDATA":str(local),"USERPROFILE":str(local)},
+                        capture_output=True,encoding="utf-8",timeout=75)
+    log=f"hwa-{scope}-{k}.txt"
+    (logs/log).write_bytes((proc.stdout+proc.stderr).encode("utf-8"))
+    data=json.loads(proc.stdout.rsplit(f"=== HWA02-{k} SUMMARY ===",1)[1])
+    failures=re.findall(r"^FAIL: (.+)$",proc.stdout,re.M)
+    return {"scope":scope,"check":k,"path":path,"code":proc.returncode,"summary":data,
+            "failure_locations":failures,"raw_result":log}
+
+with ThreadPoolExecutor(max_workers=2) as pool:
+    results=list(pool.map(run,cases))
+assert all(x["code"]==1 for x in results)
+assert all(x["summary"]["host_worker_launched"] is False for x in results)
+assert all(x["summary"]["native_execution_authorized"] is False for x in results)
+for i in (0,2):
+    prior,current=results[i],results[i+1]
+    assert prior["summary"]==current["summary"]
+    assert prior["failure_locations"]==current["failure_locations"]
+record={"candidate_commit":candidate["candidate_commit"],"baseline":candidate["sole_parent"],
+        "same_failure_locations_and_case_counts":True,"checks":results}
+(logs/"hwa-comparison.json").write_text(json.dumps(record,indent=2)+"\n",encoding="utf-8")
+print(json.dumps(record,indent=2))
+

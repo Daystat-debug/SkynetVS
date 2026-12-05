@@ -1,0 +1,23 @@
+{
+  "candidate_commit": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+  "candidate_tree": "21d3e994dc6581fc7ab94d29464a3b3566ba0f73",
+  "sole_parent": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "experiment_evidence_base": "57b093f067a16716c0e9de4870e9fe43fa0aa21c",
+  "historical_desktop_base": "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+  "accepted_Desktop_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "restored_commit": "d0e9215a651dabafe37cc15a3cb030d3a68af8f1",
+  "patch_sha256": "d806a3159fa0d45e86ebb746651d8593ac0e16d35035f4983ff404cdcff4f62e",
+  "patch_apply_cached_check_pass": true,
+  "overlap_with_changes_since_historical_base": [],
+  "changed_paths": 61,
+  "by_status": {
+    "M": 20,
+    "A": 41
+  },
+  "main_paths": 2026,
+  "candidate_paths": 2067,
+  "all_changed_modes_types_and_oids_match_Desktop": true,
+  "unchanged_main_paths": 2006,
+  "raw_candidate_commit_sha256": "03f6e40209eef60e2fdfe93f843a234e27555f45755fd6d704e265635775ac5d",
+  "status": "local exact projection pending architecture review"
+}

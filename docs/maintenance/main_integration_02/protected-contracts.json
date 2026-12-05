@@ -1,0 +1,129 @@
+{
+  "candidate_commit": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+  "candidate_tree": "21d3e994dc6581fc7ab94d29464a3b3566ba0f73",
+  "actions": {
+    "main": {
+      "blob": "7ea6da7f1a01a492fea38d4230b5cb27125f07a0",
+      "LF_sha256": "086f8e3516f4ac9258e360f1877f63e8aafa84ac991fbfec5dac3aff0d363922",
+      "CRLF_sha256": "29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862",
+      "physical_checkout_sha256": "29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862",
+      "keyword_only_parameters": [
+        "audio",
+        "volume_step",
+        "audio_output",
+        "screenshot_service",
+        "weather_service",
+        "typing_service",
+        "window_context_service",
+        "timer_service",
+        "reminder_service",
+        "event_func",
+        "runtime_health_provider",
+        "developer_task_ui_launch",
+        "lifecycle_request"
+      ],
+      "composition_keywords": [
+        "audio",
+        "volume_step",
+        "audio_output",
+        "screenshot_service",
+        "weather_service",
+        "typing_service",
+        "window_context_service",
+        "timer_service",
+        "reminder_service",
+        "event_func",
+        "runtime_health_provider",
+        "developer_task_ui_launch",
+        "lifecycle_request"
+      ]
+    },
+    "candidate": {
+      "blob": "f5c9bfeaf5a595f7b3e5a873fe3bc986946ba3ac",
+      "LF_sha256": "46787afee6eeb7831bb460807f32e8ef7ff78573d7462662ed211a0bfbe654f1",
+      "CRLF_sha256": "9c023c47a3211e71df31eddb04453f632525eb26ff2aaf0db24dde88057405bc",
+      "physical_checkout_sha256": "9c023c47a3211e71df31eddb04453f632525eb26ff2aaf0db24dde88057405bc",
+      "keyword_only_parameters": [
+        "audio",
+        "volume_step",
+        "audio_output",
+        "recording_action",
+        "screenshot_service",
+        "weather_service",
+        "typing_service",
+        "window_context_service",
+        "timer_service",
+        "reminder_service",
+        "event_func",
+        "runtime_health_provider",
+        "developer_task_ui_launch",
+        "lifecycle_request"
+      ],
+      "composition_keywords": [
+        "audio",
+        "volume_step",
+        "audio_output",
+        "screenshot_service",
+        "recording_action",
+        "weather_service",
+        "typing_service",
+        "window_context_service",
+        "timer_service",
+        "reminder_service",
+        "event_func",
+        "runtime_health_provider",
+        "developer_task_ui_launch",
+        "lifecycle_request"
+      ]
+    }
+  },
+  "HWA_source_pins": {
+    "tools/eval_timer_action_runtime.py": "dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661",
+    "tools/eval_volume_action_runtime.py": "dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661"
+  },
+  "HWA_evaluators_byte_identical": true,
+  "validator_blob_unchanged": true,
+  "validator_protected_changed_paths": [
+    "modules/developer_task_ui_launcher.py"
+  ],
+  "launcher": {
+    "main_blob": "b014ab3ba4cd3946cb182b8e0b78e2c586cb0445",
+    "candidate_blob": "281923896f08ec7726c4f1799ca25b6d388200bf",
+    "change": "frozen-only refusal before bundle checks or child startup",
+    "bundle_files_unchanged": 37,
+    "bundle_manifest_sha256": "fc26c09a645543f8aa5361fd7ba99c42fa19ed622b2b02c9f4a5d2d050438d3b"
+  },
+  "guest_profile": {
+    "path": "modules/developer/developer_task_guest_profile_document.py",
+    "blob": "28ccec886b6966e0f2edc2f53bcaee1732fa457a",
+    "id": "skynetvs-v1c6-guest-source-check-v1",
+    "revision": 1,
+    "status": "DESIGN_CANDIDATE_NOT_IMPLEMENTED_NOT_AUTHORIZED",
+    "pinned_steps": 101,
+    "main_pin_matches": 101,
+    "candidate_pin_matches": 100,
+    "mismatches": [
+      {
+        "path": "tools/eval_nlu.py",
+        "expected": "8e68dee84f1f9547776944b09b3a6b8c80c5bdb6",
+        "candidate_blob": "075dad9889a2b9de43fa3da97380f322da66ec9c"
+      }
+    ],
+    "guest_execution_performed": false
+  },
+  "NLU": {
+    "main_intents": 47,
+    "candidate_intents": 51,
+    "added_intents": [
+      "RECORDING_MENTION",
+      "START_AUDIO_RECORDING",
+      "START_SCREEN_RECORDING",
+      "STOP_RECORDING"
+    ],
+    "pinned_historical_Desktop_model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+    "candidate_corpus_matches_assets": true,
+    "evaluator_coverage_distinguishes_negative_model_class": true
+  },
+  "backlog_unchanged": true,
+  "disposition": "BLOCKED pending architectural decision"
+}

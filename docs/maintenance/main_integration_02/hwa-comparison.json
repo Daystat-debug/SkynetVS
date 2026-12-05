@@ -1,0 +1,137 @@
+{
+  "candidate_commit": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+  "baseline": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "same_failure_locations_and_case_counts": true,
+  "checks": [
+    {
+      "scope": "baseline",
+      "check": "B1",
+      "path": "tools/eval_timer_action_runtime.py",
+      "code": 1,
+      "summary": {
+        "discovered_tests": 56,
+        "errors": 0,
+        "expected_tests": 56,
+        "failures": 4,
+        "host_worker_launched": false,
+        "kind": "HWA02B1_TIMER_ACTION_RUNTIME_EVAL_V1",
+        "migrated_actions": [
+          "SET_TIMER",
+          "CANCEL_TIMER"
+        ],
+        "native_execution_authorized": false,
+        "real_timer_started": false,
+        "result": "FAIL",
+        "runtime_wired": true,
+        "skipped": 0,
+        "subtests": 41,
+        "tests_run": 56
+      },
+      "failure_locations": [
+        "test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_contract.py')",
+        "test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_authority.py')",
+        "test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_broker.py')",
+        "test_legacy_actions_timer_service_and_router_methods_are_preserved (__main__.SourceTopologyTests.test_legacy_actions_timer_service_and_router_methods_are_preserved) (path='modules/actions.py')"
+      ],
+      "raw_result": "hwa-baseline-B1.txt"
+    },
+    {
+      "scope": "candidate",
+      "check": "B1",
+      "path": "tools/eval_timer_action_runtime.py",
+      "code": 1,
+      "summary": {
+        "discovered_tests": 56,
+        "errors": 0,
+        "expected_tests": 56,
+        "failures": 4,
+        "host_worker_launched": false,
+        "kind": "HWA02B1_TIMER_ACTION_RUNTIME_EVAL_V1",
+        "migrated_actions": [
+          "SET_TIMER",
+          "CANCEL_TIMER"
+        ],
+        "native_execution_authorized": false,
+        "real_timer_started": false,
+        "result": "FAIL",
+        "runtime_wired": true,
+        "skipped": 0,
+        "subtests": 41,
+        "tests_run": 56
+      },
+      "failure_locations": [
+        "test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_contract.py')",
+        "test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_authority.py')",
+        "test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_broker.py')",
+        "test_legacy_actions_timer_service_and_router_methods_are_preserved (__main__.SourceTopologyTests.test_legacy_actions_timer_service_and_router_methods_are_preserved) (path='modules/actions.py')"
+      ],
+      "raw_result": "hwa-candidate-B1.txt"
+    },
+    {
+      "scope": "baseline",
+      "check": "B2",
+      "path": "tools/eval_volume_action_runtime.py",
+      "code": 1,
+      "summary": {
+        "discovered_tests": 51,
+        "errors": 0,
+        "expected_tests": 51,
+        "failures": 5,
+        "host_worker_launched": false,
+        "kind": "HWA02B2_VOLUME_ACTION_RUNTIME_EVAL_V1",
+        "migrated_actions": [
+          "VOLUME_UP",
+          "VOLUME_DOWN"
+        ],
+        "native_execution_authorized": false,
+        "real_audio_changed": false,
+        "result": "FAIL",
+        "runtime_wired": true,
+        "skipped": 0,
+        "subtests": 35,
+        "tests_run": 51
+      },
+      "failure_locations": [
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/actions.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/timer_action_runtime.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_contract.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_authority.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_broker.py')"
+      ],
+      "raw_result": "hwa-baseline-B2.txt"
+    },
+    {
+      "scope": "candidate",
+      "check": "B2",
+      "path": "tools/eval_volume_action_runtime.py",
+      "code": 1,
+      "summary": {
+        "discovered_tests": 51,
+        "errors": 0,
+        "expected_tests": 51,
+        "failures": 5,
+        "host_worker_launched": false,
+        "kind": "HWA02B2_VOLUME_ACTION_RUNTIME_EVAL_V1",
+        "migrated_actions": [
+          "VOLUME_UP",
+          "VOLUME_DOWN"
+        ],
+        "native_execution_authorized": false,
+        "real_audio_changed": false,
+        "result": "FAIL",
+        "runtime_wired": true,
+        "skipped": 0,
+        "subtests": 35,
+        "tests_run": 51
+      },
+      "failure_locations": [
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/actions.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/timer_action_runtime.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_contract.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_authority.py')",
+        "test_preserved_production_sources (__main__.SourceTopologyTests.test_preserved_production_sources) (path='modules/action_broker.py')"
+      ],
+      "raw_result": "hwa-candidate-B2.txt"
+    }
+  ]
+}

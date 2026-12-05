@@ -1,0 +1,133 @@
+
+"""Audit pinned contracts for the exact Desktop projection, without opening the guest or desktop."""
+import ast
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+repo, root=map(Path,sys.argv[1:])
+r=json.loads((root/"logs/candidate.json").read_bytes())
+main, candidate, desktop=(r[k] for k in ("sole_parent","candidate_commit","accepted_Desktop_tree"))
+
+def git(*args):
+    return subprocess.check_output(["git","-C",str(repo),*args])
+
+def read(ref,path):
+    return git("show",f"{ref}:{path}")
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def lfs(raw):
+    return raw.replace(b"\r\n",b"\n")
+
+def oid(ref,path):
+    return git("rev-parse",f"{ref}:{path}").decode().strip()
+
+def astfile(ref,path):
+    return ast.parse(read(ref,path))
+
+def function(tree,cls,method):
+    owner=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==cls)
+    return next(n for n in owner.body if isinstance(n,ast.FunctionDef) and n.name==method)
+
+def pinned_hash(path):
+    for node in ast.walk(astfile(main,path)):
+        if not isinstance(node,ast.Dict):
+            continue
+        for key,value in zip(node.keys,node.values,strict=True):
+            if isinstance(key,ast.Constant) and key.value=="modules/actions.py":
+                return ast.literal_eval(value)
+    raise AssertionError(path)
+
+hwa=["tools/eval_timer_action_runtime.py","tools/eval_volume_action_runtime.py"]
+pins={p:pinned_hash(p) for p in hwa}
+assert all(oid(main,p)==oid(candidate,p) for p in hwa)
+assert len(set(pins.values()))==1
+actions={}
+for name,ref,folder in (("main",main,root/"baseline"),("candidate",candidate,root/"candidate")):
+    p="modules/actions.py"
+    raw=read(ref,p)
+    lf=lfs(raw)
+    crlf=lf.replace(b"\n",b"\r\n")
+    physical=(folder/p).read_bytes()
+    assert physical==crlf
+    init=function(ast.parse(raw),"Actions","__init__")
+    call=next(n for n in ast.walk(astfile(ref,"main.py")) if isinstance(n,ast.Call)
+              and isinstance(n.func,ast.Name) and n.func.id=="Actions")
+    actions[name]={
+        "blob":oid(ref,p),"LF_sha256":sha(lf),"CRLF_sha256":sha(crlf),"physical_checkout_sha256":sha(physical),
+        "keyword_only_parameters":[x.arg for x in init.args.kwonlyargs],
+        "composition_keywords":[x.arg for x in call.keywords],
+    }
+assert actions["main"]["physical_checkout_sha256"]!=actions["candidate"]["physical_checkout_sha256"]
+assert all(x["physical_checkout_sha256"]!=next(iter(pins.values())) for x in actions.values())
+assert actions["candidate"]["blob"]==oid(desktop,"modules/actions.py")
+assert "recording_action" in actions["candidate"]["composition_keywords"]
+assert "recording_action" not in actions["main"]["keyword_only_parameters"]
+
+policy="modules/developer/developer_task_validator.py"
+rules={n.targets[0].id:ast.literal_eval(n.value) for n in astfile(main,policy).body
+       if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name)
+       and n.targets[0].id in ("_PROTECTED_EXACT_PATHS","_PROTECTED_PATH_PREFIXES")}
+changes=git("diff","--name-only",main,candidate).decode().splitlines()
+changed_protected=[p for p in changes if p in rules["_PROTECTED_EXACT_PATHS"] or p.startswith(rules["_PROTECTED_PATH_PREFIXES"])]
+launcher="modules/developer_task_ui_launcher.py"
+assert changed_protected==[launcher]
+assert oid(main,policy)==oid(candidate,policy)
+m_open=function(astfile(main,launcher),"DeveloperTaskUiLauncher","open")
+c_open=function(astfile(candidate,launcher),"DeveloperTaskUiLauncher","open")
+first=c_open.body[0]
+assert isinstance(first,ast.If) and ast.unparse(first.test)=="getattr(sys, 'frozen', False)"
+assert isinstance(first.body[0],ast.Raise)
+assert [ast.dump(x) for x in c_open.body[1:]]==[ast.dump(x) for x in m_open.body]
+ui_path="modules/developer_task_ui"
+assert git("rev-parse",main+":"+ui_path)==git("rev-parse",candidate+":"+ui_path)
+ui_manifest=read(candidate,ui_path+"/BUNDLE_MANIFEST.json")
+assert len(json.loads(ui_manifest)["files"])==37
+
+profile_path="modules/developer/developer_task_guest_profile_document.py"
+assert oid(main,profile_path)==oid(candidate,profile_path)
+profile=next(json.loads(n.value) for n in ast.walk(astfile(main,profile_path))
+         if isinstance(n,ast.Constant) and isinstance(n.value,bytes) and b'"git_blob_oid"' in n.value)
+steps=profile["steps"]
+for s in steps:
+    assert s["git_blob_oid"]==oid(main,s["path"])
+mismatches=[{"path":s["path"],"expected":s["git_blob_oid"],"candidate_blob":oid(candidate,s["path"])}
+            for s in steps if s["git_blob_oid"]!=oid(candidate,s["path"])]
+assert len(steps)==101 and len(mismatches)==1 and mismatches[0]["path"]=="tools/eval_nlu.py"
+
+def labels(revision):
+    return {row["intent"] for row in json.loads(read(revision,"data/intents.json"))["intents"]}
+
+m_labels,c_labels=labels(main),labels(candidate)
+assert len(m_labels)==47 and len(c_labels)==51 and m_labels<=c_labels
+assert labels(desktop)==c_labels
+
+assets=next(ast.literal_eval(n.value) for n in astfile(candidate,"modules/desktop_assets.py").body
+            if isinstance(n,ast.Assign) and n.targets[0].id=="ASSETS")
+for p in ("data/intents.json","data/say_templates.json"):
+    assert sha(read(candidate,p))==assets[p]
+assert assets["models/nlu_intent.joblib"]=="4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+assert oid(candidate,"docs/project/backlog.md")==oid(main,"docs/project/backlog.md")
+record={
+ "candidate_commit":candidate,"candidate_tree":r["candidate_tree"],"actions":actions,"HWA_source_pins":pins,
+ "HWA_evaluators_byte_identical":True,"validator_blob_unchanged":True,
+ "validator_protected_changed_paths":changed_protected,
+ "launcher":{"main_blob":oid(main,launcher),"candidate_blob":oid(candidate,launcher),
+             "change":"frozen-only refusal before bundle checks or child startup",
+             "bundle_files_unchanged":37,"bundle_manifest_sha256":sha(ui_manifest)},
+ "guest_profile":{"path":profile_path,"blob":oid(main,profile_path),"id":profile["profile_id"],
+                  "revision":profile["profile_revision"],"status":profile["status"],"pinned_steps":len(steps),
+                  "main_pin_matches":len(steps),"candidate_pin_matches":len(steps)-len(mismatches),
+                  "mismatches":mismatches,"guest_execution_performed":False},
+ "NLU":{"main_intents":len(m_labels),"candidate_intents":len(c_labels),
+        "added_intents":sorted(c_labels-m_labels),"pinned_historical_Desktop_model_sha256":assets["models/nlu_intent.joblib"],
+        "candidate_corpus_matches_assets":True,"evaluator_coverage_distinguishes_negative_model_class":True},
+ "backlog_unchanged":True,"disposition":"BLOCKED pending architectural decision",
+}
+(root/"logs/protected-contracts.json").write_text(json.dumps(record,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+print(json.dumps(record,ensure_ascii=False,indent=2))
+

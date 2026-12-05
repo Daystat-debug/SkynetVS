@@ -1,0 +1,112 @@
+test_cancel_timer_uses_port_not_router (__main__.CommandRuntimeIntegrationTests.test_cancel_timer_uses_port_not_router) ... ok
+test_closed_port_is_fail_closed_without_legacy_fallback (__main__.CommandRuntimeIntegrationTests.test_closed_port_is_fail_closed_without_legacy_fallback) ... ok
+test_invalid_duration_is_fail_closed_without_router_execution (__main__.CommandRuntimeIntegrationTests.test_invalid_duration_is_fail_closed_without_router_execution) ... ok
+test_none_port_preserves_legacy_set_timer_router_path (__main__.CommandRuntimeIntegrationTests.test_none_port_preserves_legacy_set_timer_router_path) ... ok
+test_normal_action_stays_say_then_router (__main__.CommandRuntimeIntegrationTests.test_normal_action_stays_say_then_router) ... ok
+test_prepare_happens_before_reply_mutates_slots (__main__.CommandRuntimeIntegrationTests.test_prepare_happens_before_reply_mutates_slots) ... ok
+test_reminder_stays_legacy_pre_speech_with_timer_port_present (__main__.CommandRuntimeIntegrationTests.test_reminder_stays_legacy_pre_speech_with_timer_port_present) ... ok
+test_set_timer_uses_port_not_router_and_stays_pre_speech (__main__.CommandRuntimeIntegrationTests.test_set_timer_uses_port_not_router_and_stays_pre_speech) ... ok
+test_timer_failure_uses_existing_action_failed_path_without_success_tts (__main__.CommandRuntimeIntegrationTests.test_timer_failure_uses_existing_action_failed_path_without_success_tts) ... ok
+test_unexpected_exception_is_unknown_and_not_retried (__main__.CommandRuntimeIntegrationTests.test_unexpected_exception_is_unknown_and_not_retried) ... ok
+test_bound_executor_method_is_captured_at_composition (__main__.ReceiptModelTests.test_bound_executor_method_is_captured_at_composition) ... ok
+test_capacity_does_not_recreate_authority (__main__.ReceiptModelTests.test_capacity_does_not_recreate_authority) ... ok
+test_close_is_not_rollback_of_started_callback (__main__.ReceiptModelTests.test_close_is_not_rollback_of_started_callback) ... ok
+test_close_prevents_future_issue (__main__.ReceiptModelTests.test_close_prevents_future_issue) ... ok
+test_concurrent_attempt_refused_without_receipt_contamination (__main__.ReceiptModelTests.test_concurrent_attempt_refused_without_receipt_contamination) ... ok
+test_control_objects_are_not_serialisable (__main__.ReceiptModelTests.test_control_objects_are_not_serialisable) ... ok
+test_exception_subclass_is_unknown (__main__.ReceiptModelTests.test_exception_subclass_is_unknown) ... ok
+test_executor_and_verifier_do_not_hold_issuer (__main__.ReceiptModelTests.test_executor_and_verifier_do_not_hold_issuer) ... ok
+test_expiry_before_dispatch_calls_nothing (__main__.ReceiptModelTests.test_expiry_before_dispatch_calls_nothing) ... ok
+test_extra_slots_not_permits (__main__.ReceiptModelTests.test_extra_slots_not_permits) ... ok
+test_failed_receipt_cannot_override_unknown (__main__.ReceiptModelTests.test_failed_receipt_cannot_override_unknown) ... ok
+test_failed_receipt_does_not_override_execution_deadline (__main__.ReceiptModelTests.test_failed_receipt_does_not_override_execution_deadline) ... ok
+test_failure_receipt_supplements_failed_without_output (__main__.ReceiptModelTests.test_failure_receipt_supplements_failed_without_output) ... ok
+test_fixture_cancel_error_retains_safe_code_and_message (__main__.ReceiptModelTests.test_fixture_cancel_error_retains_safe_code_and_message) ... ok
+test_foreign_pid_refused_before_lock (__main__.ReceiptModelTests.test_foreign_pid_refused_before_lock) ... ok
+test_issued_id_cannot_rebind_duration (__main__.ReceiptModelTests.test_issued_id_cannot_rebind_duration) ... ok
+test_next_call_cannot_see_previous_failure (__main__.ReceiptModelTests.test_next_call_cannot_see_previous_failure) ... ok
+test_one_cancel_callback (__main__.ReceiptModelTests.test_one_cancel_callback) ... ok
+test_one_set_callback_and_empty_verified_output (__main__.ReceiptModelTests.test_one_set_callback_and_empty_verified_output) ... ok
+test_only_timer_pair_supported (__main__.ReceiptModelTests.test_only_timer_pair_supported) ... ok
+test_other_composition_scope_refused (__main__.ReceiptModelTests.test_other_composition_scope_refused) ... ok
+test_prepare_freezes_value_before_reply_mutation (__main__.ReceiptModelTests.test_prepare_freezes_value_before_reply_mutation) ... ok
+test_prepare_is_not_dispatch_or_issuance (__main__.ReceiptModelTests.test_prepare_is_not_dispatch_or_issuance) ... ok
+test_public_failure_is_fixed_message_no_raw_exception (__main__.ReceiptModelTests.test_public_failure_is_fixed_message_no_raw_exception) ... ok
+test_receipt_policy_mismatch_is_discarded (__main__.ReceiptModelTests.test_receipt_policy_mismatch_is_discarded) ... ok
+test_receipt_request_mismatch_is_discarded (__main__.ReceiptModelTests.test_receipt_request_mismatch_is_discarded) ... ok
+test_receipt_tag_mismatch_is_discarded (__main__.ReceiptModelTests.test_receipt_tag_mismatch_is_discarded) ... ok
+test_reconstructed_request_not_new_authority (__main__.ReceiptModelTests.test_reconstructed_request_not_new_authority) ... ok
+test_reentrant_call_refused_not_deadlocked (__main__.ReceiptModelTests.test_reentrant_call_refused_not_deadlocked) ... ok
+test_same_request_replay_refused (__main__.ReceiptModelTests.test_same_request_replay_refused) ... ok
+test_timer_bounds_and_exact_type (__main__.ReceiptModelTests.test_timer_bounds_and_exact_type) ... ok
+test_unexpected_callback_return_not_success (__main__.ReceiptModelTests.test_unexpected_callback_return_not_success) ... ok
+test_unexpected_exception_after_effect_is_unknown_no_retry (__main__.ReceiptModelTests.test_unexpected_exception_after_effect_is_unknown_no_retry) ... ok
+test_unrecognised_structured_error_is_generic (__main__.ReceiptModelTests.test_unrecognised_structured_error_is_generic) ... ok
+test_unrecorded_success_is_not_verified (__main__.ReceiptModelTests.test_unrecorded_success_is_not_verified) ... ok
+test_valid_edge_durations (__main__.ReceiptModelTests.test_valid_edge_durations) ... ok
+test_wrong_intent_cannot_borrow_failure_catalogue (__main__.ReceiptModelTests.test_wrong_intent_cannot_borrow_failure_catalogue) ... ok
+test_command_processor_and_main_pass_timer_port_explicitly (__main__.SourceTopologyTests.test_command_processor_and_main_pass_timer_port_explicitly) ... ok
+test_command_runtime_only_migrates_timer_pair (__main__.SourceTopologyTests.test_command_runtime_only_migrates_timer_pair) ... ok
+test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) ... 
+  test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_contract.py') ... FAIL
+  test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_authority.py') ... FAIL
+  test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_broker.py') ... FAIL
+test_legacy_actions_timer_service_and_router_methods_are_preserved (__main__.SourceTopologyTests.test_legacy_actions_timer_service_and_router_methods_are_preserved) ... 
+  test_legacy_actions_timer_service_and_router_methods_are_preserved (__main__.SourceTopologyTests.test_legacy_actions_timer_service_and_router_methods_are_preserved) (path='modules/actions.py') ... FAIL
+test_main_wires_exact_timer_bridge_once (__main__.SourceTopologyTests.test_main_wires_exact_timer_bridge_once) ... ok
+test_modules_have_no_native_imports (__main__.SourceTopologyTests.test_modules_have_no_native_imports) ... ok
+test_pipeline_has_dedicated_timer_action_runtime_flow (__main__.SourceTopologyTests.test_pipeline_has_dedicated_timer_action_runtime_flow) ... ok
+test_timer_runtime_has_no_native_or_effectful_static_imports (__main__.SourceTopologyTests.test_timer_runtime_has_no_native_or_effectful_static_imports) ... ok
+test_timer_runtime_import_allowlist (__main__.SourceTopologyTests.test_timer_runtime_import_allowlist) ... ok
+
+======================================================================
+FAIL: test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_contract.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_timer_action_runtime.py", line 556, in test_hwa02a_production_modules_are_byte_identical
+    self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+AssertionError: 'a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63' != 'f342508bcda04842a04267cbadc39b59b4b468ca45d348a0e8351f2b4016c64a'
+- a1a07dbf139fc43d896199d3b914e13e6b378fc09c3fce1735fa6aefca6c5b63
++ f342508bcda04842a04267cbadc39b59b4b468ca45d348a0e8351f2b4016c64a
+
+
+======================================================================
+FAIL: test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_authority.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_timer_action_runtime.py", line 556, in test_hwa02a_production_modules_are_byte_identical
+    self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+AssertionError: '334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf' != '0103888d91c03b4efa536a2fa8cdb741effe5f2a80f434276c74aaa74b96c87e'
+- 334657f228a95ec97908fae077d03c2c3c16b47b3063fb85d93348c11de10ddf
++ 0103888d91c03b4efa536a2fa8cdb741effe5f2a80f434276c74aaa74b96c87e
+
+
+======================================================================
+FAIL: test_hwa02a_production_modules_are_byte_identical (__main__.SourceTopologyTests.test_hwa02a_production_modules_are_byte_identical) (path='modules/action_broker.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_timer_action_runtime.py", line 556, in test_hwa02a_production_modules_are_byte_identical
+    self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+AssertionError: 'd9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8' != 'fa3c1978fb7d19af4082a9407e45a80d946c9698cc6a30a0cd1377220dee3125'
+- d9a6fd7919f859de0e2ce9da714a325ce3146d452c3f32dd52603dcb539eaba8
++ fa3c1978fb7d19af4082a9407e45a80d946c9698cc6a30a0cd1377220dee3125
+
+
+======================================================================
+FAIL: test_legacy_actions_timer_service_and_router_methods_are_preserved (__main__.SourceTopologyTests.test_legacy_actions_timer_service_and_router_methods_are_preserved) (path='modules/actions.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tools/eval_timer_action_runtime.py", line 565, in test_legacy_actions_timer_service_and_router_methods_are_preserved
+    self.assertEqual(hashlib.sha256((PROJECT_ROOT/rel).read_bytes()).hexdigest(),sha)
+AssertionError: '29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862' != 'dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661'
+- 29fc2a351ed5c1d09b643e5c70688a304cd69985153f9dfb02cd64ef72f96862
++ dfdc9c8fd6acb5d239868c9dcb0ef9cc460bf346bf23f3d0715913940fcc1661
+
+
+----------------------------------------------------------------------
+Ran 56 tests in 1.270s
+
+FAILED (failures=4)
+
+=== HWA02-B1 SUMMARY ===
+{"discovered_tests": 56, "errors": 0, "expected_tests": 56, "failures": 4, "host_worker_launched": false, "kind": "HWA02B1_TIMER_ACTION_RUNTIME_EVAL_V1", "migrated_actions": ["SET_TIMER", "CANCEL_TIMER"], "native_execution_authorized": false, "real_timer_started": false, "result": "FAIL", "runtime_wired": true, "skipped": 0, "subtests": 41, "tests_run": 56}

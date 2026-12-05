@@ -1,0 +1,71 @@
+
+"""Restore the verified 61-path projection in a temporary Git index."""
+from collections import Counter
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+repo, root=map(Path,sys.argv[1:3])
+main, experiment, base, desktop=sys.argv[3:]
+receipt=json.loads(Path("docs/maintenance/main_integration_01/evidence/desktop-delta-receipt.json").read_bytes())
+
+def git(*args,env=None,data=None):
+    return subprocess.check_output(["git","-C",str(repo),*args],env=env,input=data)
+
+def ls(revision):
+    return {path.decode("utf8"):tuple(meta.decode("ascii").split())
+            for row in git("ls-tree","-r","-z",revision).split(b"\0") if row
+            for meta,path in [row.split(b"\t",1)]}
+
+assert (main, experiment, base, desktop)==(
+ "95245630c003d7f24130bee96b4aafea8ec4c92f","57b093f067a16716c0e9de4870e9fe43fa0aa21c",
+ "69f5b37cacfe530a65905c13071a3367d3a7bac8","b4bb9fdca23390362b52de0a6083f636db50e0d8")
+b,m,d=map(ls,(base,main,desktop))
+delta={p for p in set(b)|set(d) if b.get(p)!=d.get(p)}
+assert len(delta)==61
+assert all(m.get(p)==b.get(p) for p in delta)
+patch=git("diff","--binary","--full-index","--no-ext-diff",base,desktop)
+pin=hashlib.sha256(patch).hexdigest()
+assert pin==receipt["git_diff_binary_full_index_sha256"] and receipt["change_paths"]==61
+(root/"desktop-61.patch").write_bytes(patch)
+with tempfile.TemporaryDirectory(dir=root/"temp",prefix="projection-index-") as path:
+    env=os.environ | {"GIT_INDEX_FILE":str(Path(path)/"index")}
+    git("read-tree",main,env=env)
+    git("apply","--cached","--check","--whitespace=nowarn","-",env=env,data=patch)
+    git("apply","--cached","--whitespace=nowarn","-",env=env,data=patch)
+    tree=git("write-tree",env=env).decode().strip()
+c=ls(tree)
+changed={p for p in set(m)|set(c) if m.get(p)!=c.get(p)}
+assert changed==delta
+assert all(c.get(p)==d.get(p) for p in delta)
+unchanged=len(set(m)-delta)
+assert all(c.get(p)==m.get(p) for p in set(m)-delta)
+assert len(m)==2026 and len(c)==2067
+assert all(p in c for p in delta)
+commit=git("commit-tree",tree,"-p",main,"-m","Project accepted Desktop Lab 0.8.8 sources for integration review").decode().strip()
+git("update-ref","refs/acceptance/main-integration-02",commit)
+raw=git("cat-file","commit",commit)
+assert raw.split(b"\n")[:2]==[f"tree {tree}".encode(),f"parent {main}".encode()]
+(root/"logs/candidate-commit.hex").write_text(raw.hex()+"\n",encoding="ascii")
+rows=["status\tpath\tmain_mode_type_oid\tcandidate_mode_type_oid\taccepted_Desktop_mode_type_oid"]
+counts=Counter()
+for path in sorted(changed):
+    status="M" if path in m else "A"
+    counts[status]+=1
+    rows.append("\t".join((status,path," ".join(m.get(path,())) or "-"," ".join(c[path])," ".join(d[path]))))
+assert counts=={"A":41,"M":20}
+(root/"logs/changed-paths.tsv").write_text("\n".join(rows)+"\n",encoding="utf-8")
+result={"candidate_commit":commit,"candidate_tree":tree,"sole_parent":main,
+ "experiment_evidence_base":experiment,"historical_desktop_base":base,"accepted_Desktop_tree":desktop,
+ "restored_commit":git("-C",str(root/"accepted"),"rev-parse","HEAD").decode().strip(),
+ "patch_sha256":pin,"patch_apply_cached_check_pass":True,"overlap_with_changes_since_historical_base":[],
+ "changed_paths":len(changed),"by_status":dict(counts),"main_paths":len(m),"candidate_paths":len(c),
+ "all_changed_modes_types_and_oids_match_Desktop":True,"unchanged_main_paths":unchanged,
+ "raw_candidate_commit_sha256":hashlib.sha256(raw).hexdigest(),"status":"local exact projection pending architecture review"}
+(root/"logs/candidate.json").write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
+print(json.dumps(result,indent=2))
+

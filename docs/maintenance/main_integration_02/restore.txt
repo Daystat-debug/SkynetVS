@@ -1,0 +1,69 @@
+experiment=57b093f067a16716c0e9de4870e9fe43fa0aa21c
+desktop_base=69f5b37cacfe530a65905c13071a3367d3a7bac8
+integration_base=95245630c003d7f24130bee96b4aafea8ec4c92f
+free_bytes_on_D_at_start=119289614336
+checkout_core_autocrlf=false
+checkout_core_eol=lf
+accepted_tree_present_before=false
+a30b1e322e33eef181ce710cd77205a1fb093c7f
+52ef530a5e3097a32e79be9b0b28c84444697978
+71b3c91860829f79f0a6ff2925aed549c052f30b
+[detached HEAD 0f10360] Restore Desktop install fix candidate
+ 4 files changed, 128 insertions(+), 12 deletions(-)
+1eeffba522ff795c9cd6302b2aeabbd9f16a3a95
+[detached HEAD 8714303] Restore Desktop 0.8.2 Lab voice candidate
+ 13 files changed, 442 insertions(+), 10 deletions(-)
+ create mode 100644 desktop/VOICE-NOTICES.md
+ create mode 100644 modules/desktop_piper.py
+ create mode 100644 modules/desktop_pronunciation.py
+ create mode 100644 modules/desktop_voice.py
+ create mode 100644 modules/desktop_voice_dialog.py
+ create mode 100644 modules/desktop_winvoice.py
+[detached HEAD 38462b0] Restore Desktop 0.8.3 Lab voice candidate
+ 6 files changed, 97 insertions(+), 27 deletions(-)
+[detached HEAD 8b0da02] Restore Lab 0.8.4 STT candidate
+ 8 files changed, 299 insertions(+), 3 deletions(-)
+ create mode 100644 modules/desktop_vosk.py
+ create mode 100644 modules/desktop_vosk_pins.py
+ create mode 100644 modules/desktop_vosk_store.py
+8db69119a24e76f130f5062ed4ac45cd68135fb5
+[detached HEAD 6b17ec4] Restore Lab 0.8.5 UI candidate
+ 15 files changed, 729 insertions(+), 170 deletions(-)
+ create mode 100644 desktop/make_icon.py
+ create mode 100644 modules/desktop_home.py
+ create mode 100644 modules/desktop_input.py
+ create mode 100644 modules/desktop_style.py
+405be21adb418b9707b4a98c861a13e6357c329f
+[detached HEAD 4c968fc] Restore Lab 0.8.6 transport candidate
+ 12 files changed, 397 insertions(+), 35 deletions(-)
+ create mode 100644 desktop/package_small_model.py
+ create mode 100644 modules/desktop_delta.py
+ create mode 100644 modules/desktop_small_vosk.py
+ create mode 100644 server/desktop_updates/make_delta.py
+ea9d1aef6fcdb66d80ea9a78602b9ca10d8fe98b
+[detached HEAD f7fb96c] Restore Desktop Lab 0.8.7 recording candidate
+ 9 files changed, 532 insertions(+), 7 deletions(-)
+ create mode 100644 desktop/build_recorder.cmd
+ create mode 100644 desktop/recorder.cpp
+ create mode 100644 modules/desktop_recording.py
+228d1af6e5bd4657f7ae2f6d8ea1965c39dea7cd
+[detached HEAD d0046ab] Restore Desktop Lab 0.8.7 recording deadlines
+ 1 file changed, 27 insertions(+), 3 deletions(-)
+90d6253b1696cbabc669b6a1d2e53674687c52c5
+[detached HEAD fb0324f] Restore Desktop Lab 0.8.8 recording integration
+ 15 files changed, 516 insertions(+), 30 deletions(-)
+ create mode 100644 modules/recording_intents.py
+f11ede821911048e770a471120dbb12064d28774
+[detached HEAD a938b64] Restore Desktop Lab 0.8.8 screenshot scope
+ 4 files changed, 68 insertions(+)
+ create mode 100644 modules/screenshot_scope.py
+57bf8acf7e713b405237be08cf870a23b14e1873
+[detached HEAD d3ee8e1] Restore Desktop 0.8.8 screenshot authorization
+ 3 files changed, 54 insertions(+), 44 deletions(-)
+e31781eceffcc7e1224b9e7687f3c7c047d3f638
+[detached HEAD d0e9215] Restore reviewed Desktop 0.8.8 positive requests
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+b4bb9fdca23390362b52de0a6083f636db50e0d8
+restored_commit=d0e9215a651dabafe37cc15a3cb030d3a68af8f1
+restored_tree=b4bb9fdca23390362b52de0a6083f636db50e0d8
+status=clean
