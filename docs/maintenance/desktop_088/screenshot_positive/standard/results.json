@@ -1,0 +1,72 @@
+{
+  "eval_nlu": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "ed017518a15075b4a21dad05cd4452272670bfecf002db0a6723c0d6f3a25b1c"
+  },
+  "eval_command_decision": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "5cbb76caa664d39e88e598e9e50c4d45dbb567c5182e250abab9fe148c997cc0"
+  },
+  "eval_command_understanding": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "3f8e8432e896c43031c7915df271236268ff8658b83e4b3a173d77f941d9dfef"
+  },
+  "eval_command_processor": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "4368dd8759d943b4da221b4332bfc74b2015e070f8547b40ba9e1634185e6877"
+  },
+  "eval_command_runtime": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "e13d4b0055e67769289d304621fbdb756159f8ff6e540e6b0249bbe28a83767c"
+  },
+  "eval_nlu_risk_guard": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 1,
+    "log_sha256": "0cb149187cd260dba7823e657370583a2caecdac4c495b83adc8f77ce0ebeb43"
+  },
+  "eval_tts_settings": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "6a39c3e5e2d528490501199e690540be4e8d7b2f822bf400f8e122b1bf2fa327"
+  },
+  "eval_speech_io": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "4b771facbc0eab39f104a9b28a7d924d7ee4928555abbb2eceb9908d4c6c4f7c"
+  },
+  "test_desktop_spoken_commands": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "739ee6d9313444af1a863f4cbf8c2dbff84e213717c4d142d3faf476f4eeaaad"
+  },
+  "eval_runtime_architecture_audit": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "2fc6146d7c37418e75f6dddd651cee5ad4b51d2af9b33c07198b128be939feb3"
+  },
+  "eval_stt_lifecycle": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "0fb8ce520eab3056870a3ee1de847dceeccb7820690bbc3508cd35c467d3abcf"
+  },
+  "eval_stt_diagnostics": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "69fe09c0a981a0f5d82e11d3afaa6f304cd33b10ffff82d65f565dda172dbcb4"
+  },
+  "eval_stt_health_runtime": {
+    "tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "code": 0,
+    "log_sha256": "95c3da331da30bc4dd5271dccaea9e5f681073ccbeb51d3173bae24566c38994"
+  },
+  "baseline_eval_nlu_risk_guard": {
+    "tree": "57bf8acf7e713b405237be08cf870a23b14e1873",
+    "code": 1,
+    "log_sha256": "0cb149187cd260dba7823e657370583a2caecdac4c495b83adc8f77ce0ebeb43"
+  }
+}

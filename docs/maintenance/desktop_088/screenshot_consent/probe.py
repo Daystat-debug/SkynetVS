@@ -117,6 +117,13 @@ def observe(text, alternative=None, normalized=None, whisper_text=None):
 def read(path):
     return json.loads(path.read_bytes())
 
+if sys.argv[5:6] == ["phrases"]:
+    rows = [observe(text) for text in read(Path(sys.argv[6]))]
+    output.write_text(json.dumps(dict(tree=expected_tree, model_sha256=model_sha,
+                                      package=delivery["sha256"], rows=rows),
+                                 ensure_ascii=False, indent=2), "utf8")
+    sys.exit(0)
+
 if sys.argv[5:] == ["native"]:
     rows = [observe(t, whisper_text=alt) for t,alt in read(here / "native_inputs.json")]
     output.write_text(json.dumps(rows,ensure_ascii=False,indent=2),"utf8")

@@ -1,0 +1,480 @@
+
+=== STT NOT STARTED IS UNKNOWN ===
+{
+  "actual": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "not_started",
+      "stream_phase": "not_started"
+    }
+  },
+  "expected": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "not_started",
+      "stream_phase": "not_started"
+    }
+  },
+  "ok": true
+}
+[OK] STT NOT STARTED IS UNKNOWN
+
+=== STT STARTING WITHIN GRACE IS UNKNOWN ===
+{
+  "actual": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "starting",
+      "stream_age_seconds": 2.0
+    }
+  },
+  "expected": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "starting",
+      "stream_age_seconds": 2.0
+    }
+  },
+  "ok": true
+}
+[OK] STT STARTING WITHIN GRACE IS UNKNOWN
+
+=== STT STARTUP TIMEOUT IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT stream startup timed out",
+    "details": {}
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT stream startup timed out",
+    "details": {}
+  },
+  "ok": true
+}
+[OK] STT STARTUP TIMEOUT IS DEGRADED
+
+=== ACTIVE STT WAITING FOR FIRST AUDIO IS UNKNOWN ===
+{
+  "actual": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "waiting_for_audio"
+    }
+  },
+  "expected": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "waiting_for_audio"
+    }
+  },
+  "ok": true
+}
+[OK] ACTIVE STT WAITING FOR FIRST AUDIO IS UNKNOWN
+
+=== FRESH STT HEARTBEATS ARE READY ===
+{
+  "actual": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "last_audio_block_age_seconds": 0.1,
+      "last_processed_audio_block_age_seconds": 0.05,
+      "queue_backlog_seconds": 0.0,
+      "model_path": "models/model_large"
+    }
+  },
+  "expected": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "last_audio_block_age_seconds": 0.1,
+      "last_processed_audio_block_age_seconds": 0.05,
+      "queue_backlog_seconds": 0.0,
+      "model_path": "models/model_large"
+    }
+  },
+  "ok": true
+}
+[OK] FRESH STT HEARTBEATS ARE READY
+
+=== PAUSED STT WITH LIVE AUDIO REMAINS READY ===
+{
+  "actual": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "paused": true,
+      "last_processed_audio_block_age_seconds": 90.0
+    }
+  },
+  "expected": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "paused": true,
+      "last_processed_audio_block_age_seconds": 90.0
+    }
+  },
+  "ok": true
+}
+[OK] PAUSED STT WITH LIVE AUDIO REMAINS READY
+
+=== PAUSED BEFORE PROCESSING IS UNKNOWN ===
+{
+  "actual": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "paused_before_processing"
+    }
+  },
+  "expected": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "paused_before_processing"
+    }
+  },
+  "ok": true
+}
+[OK] PAUSED BEFORE PROCESSING IS UNKNOWN
+
+=== RECENT RESUME GRACE PRESERVES READY ===
+{
+  "actual": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "resume_pending": true,
+      "last_resumed_age_seconds": 1.0,
+      "resume_grace_active": true
+    }
+  },
+  "expected": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "resume_pending": true,
+      "last_resumed_age_seconds": 1.0,
+      "resume_grace_active": true
+    }
+  },
+  "ok": true
+}
+[OK] RECENT RESUME GRACE PRESERVES READY
+
+=== RESUME GRACE WITHOUT PRIOR PROCESSING IS UNKNOWN ===
+{
+  "actual": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "waiting_for_processing_after_resume",
+      "resume_pending": true
+    }
+  },
+  "expected": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "waiting_for_processing_after_resume",
+      "resume_pending": true
+    }
+  },
+  "ok": true
+}
+[OK] RESUME GRACE WITHOUT PRIOR PROCESSING IS UNKNOWN
+
+=== RESUME PROCESSING TIMEOUT IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT recognizer did not resume processing",
+    "details": {
+      "last_resumed_age_seconds": 5.0,
+      "resume_pending": true
+    }
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT recognizer did not resume processing",
+    "details": {
+      "last_resumed_age_seconds": 5.0,
+      "resume_pending": true
+    }
+  },
+  "ok": true
+}
+[OK] RESUME PROCESSING TIMEOUT IS DEGRADED
+
+=== PROCESSED BLOCK AFTER RESUME IS READY ===
+{
+  "actual": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "resume_pending": false,
+      "last_resumed_age_seconds": 1.0
+    }
+  },
+  "expected": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "resume_pending": false,
+      "last_resumed_age_seconds": 1.0
+    }
+  },
+  "ok": true
+}
+[OK] PROCESSED BLOCK AFTER RESUME IS READY
+
+=== INCONSISTENT RESUME TELEMETRY IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT resume telemetry is inconsistent",
+    "details": {}
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT resume telemetry is inconsistent",
+    "details": {}
+  },
+  "ok": true
+}
+[OK] INCONSISTENT RESUME TELEMETRY IS DEGRADED
+
+=== STALE AUDIO HEARTBEAT IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT audio heartbeat is stale",
+    "details": {
+      "last_audio_block_age_seconds": 10.0
+    }
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT audio heartbeat is stale",
+    "details": {
+      "last_audio_block_age_seconds": 10.0
+    }
+  },
+  "ok": true
+}
+[OK] STALE AUDIO HEARTBEAT IS DEGRADED
+
+=== STALE RECOGNIZER HEARTBEAT IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT recognizer heartbeat is stale",
+    "details": {
+      "last_processed_audio_block_age_seconds": 10.0
+    }
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT recognizer heartbeat is stale",
+    "details": {
+      "last_processed_audio_block_age_seconds": 10.0
+    }
+  },
+  "ok": true
+}
+[OK] STALE RECOGNIZER HEARTBEAT IS DEGRADED
+
+=== LARGE STT QUEUE BACKLOG IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT audio queue backlog is too large",
+    "details": {
+      "queue_size": 50,
+      "queue_backlog_seconds": 3.2
+    }
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT audio queue backlog is too large",
+    "details": {
+      "queue_size": 50,
+      "queue_backlog_seconds": 3.2
+    }
+  },
+  "ok": true
+}
+[OK] LARGE STT QUEUE BACKLOG IS DEGRADED
+
+=== CALLBACK WARNING DOES NOT DEGRADE STT ===
+{
+  "actual": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "callback_status_count": 1,
+      "last_callback_status": "input overflow"
+    }
+  },
+  "expected": {
+    "report_status": "ready",
+    "status": "ready",
+    "error": "",
+    "details": {
+      "callback_status_count": 1,
+      "last_callback_status": "input overflow"
+    }
+  },
+  "ok": true
+}
+[OK] CALLBACK WARNING DOES NOT DEGRADE STT
+
+=== FAILED STT STREAM IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "microphone open failed",
+    "details": {
+      "stream_phase": "failed"
+    }
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "microphone open failed",
+    "details": {
+      "stream_phase": "failed"
+    }
+  },
+  "ok": true
+}
+[OK] FAILED STT STREAM IS DEGRADED
+
+=== STOPPED STT STREAM IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT stream is stopped",
+    "details": {
+      "stream_phase": "stopped"
+    }
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT stream is stopped",
+    "details": {
+      "stream_phase": "stopped"
+    }
+  },
+  "ok": true
+}
+[OK] STOPPED STT STREAM IS DEGRADED
+
+=== OLD GENERATION HEARTBEATS DO NOT PROVE NEW STREAM ===
+{
+  "actual": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "waiting_for_audio",
+      "last_audio_block_age_seconds": null
+    }
+  },
+  "expected": {
+    "report_status": "unknown",
+    "status": "unknown",
+    "error": "",
+    "details": {
+      "reason": "waiting_for_audio",
+      "last_audio_block_age_seconds": null
+    }
+  },
+  "ok": true
+}
+[OK] OLD GENERATION HEARTBEATS DO NOT PROVE NEW STREAM
+
+=== STT LIFECYCLE FAILURE IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "lifecycle probe failed",
+    "details": {}
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "lifecycle probe failed",
+    "details": {}
+  },
+  "ok": true
+}
+[OK] STT LIFECYCLE FAILURE IS DEGRADED
+
+=== INCONSISTENT STT LIFECYCLE IS DEGRADED ===
+{
+  "actual": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT lifecycle telemetry is inconsistent",
+    "details": {}
+  },
+  "expected": {
+    "report_status": "degraded",
+    "status": "degraded",
+    "error": "STT lifecycle telemetry is inconsistent",
+    "details": {}
+  },
+  "ok": true
+}
+[OK] INCONSISTENT STT LIFECYCLE IS DEGRADED
+
+=== SUMMARY ===
+{
+  "case_count": 21,
+  "fail_count": 0
+}

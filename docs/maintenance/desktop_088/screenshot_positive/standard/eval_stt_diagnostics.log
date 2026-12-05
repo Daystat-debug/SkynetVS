@@ -1,0 +1,156 @@
+=== STT DIAGNOSTICS EVAL REPORT ===
+
+--- accepted refinement payload ---
+{
+  "expected": {
+    "raw_text": "открой гид хаб",
+    "text_before_refinement": "открой гид хаб",
+    "final_text": "открой github",
+    "changed_by_refinement": true,
+    "refinement_reason": "accepted_refinement",
+    "refinement_candidate_text": "открой github",
+    "refinement_error": null
+  },
+  "payload": {
+    "raw_text": "открой гид хаб",
+    "text_before_refinement": "открой гид хаб",
+    "final_text": "открой github",
+    "changed_by_refinement": true,
+    "refinement_reason": "accepted_refinement",
+    "refinement_trigger_reason": "",
+    "refinement_candidate_text": "открой github",
+    "refinement_candidate_meta": {
+      "intent": "OPEN_URL",
+      "confidence": 0.72,
+      "slots": {
+        "site": "github"
+      },
+      "rule": null
+    },
+    "refinement_error": null,
+    "original_meta": {
+      "intent": "OPEN_URL",
+      "confidence": 0.31,
+      "slots": {},
+      "rule": null
+    },
+    "final_meta": {
+      "intent": "OPEN_URL",
+      "confidence": 0.72,
+      "slots": {
+        "site": "github"
+      },
+      "rule": null
+    },
+    "stt": {
+      "engine": "fake",
+      "active_model_path": "models/test",
+      "samplerate": 16000,
+      "last_utterance_text": "открой гитхаб",
+      "last_utterance_audio_bytes": 8,
+      "last_utterance_duration_sec": 0.001,
+      "lifecycle": {
+        "stream_started": true,
+        "stream_active": true,
+        "stream_generation": 1,
+        "stream_phase": "active",
+        "paused": false,
+        "last_audio_block_age_sec": 0.01,
+        "audio_block_count": 10,
+        "audio_bytes_total": 20480,
+        "last_processed_audio_block_age_sec": 0.02,
+        "processed_audio_block_count": 10,
+        "queue_size": 0,
+        "phrase_count": 1,
+        "last_callback_status": "",
+        "callback_status_count": 0,
+        "last_error": "",
+        "failure_count": 0,
+        "consecutive_failures": 0
+      }
+    }
+  },
+  "errors": [],
+  "ok": true
+}
+[OK] stt diagnostics case
+
+--- whisper disabled payload ---
+{
+  "expected": {
+    "raw_text": "открой ютуб",
+    "text_before_refinement": "открой ютуб",
+    "final_text": "открой ютуб",
+    "changed_by_refinement": false,
+    "refinement_reason": "whisper_disabled",
+    "refinement_candidate_text": null,
+    "refinement_error": null
+  },
+  "payload": {
+    "raw_text": "открой ютуб",
+    "text_before_refinement": "открой ютуб",
+    "final_text": "открой ютуб",
+    "changed_by_refinement": false,
+    "refinement_reason": "whisper_disabled",
+    "refinement_trigger_reason": "",
+    "refinement_candidate_text": null,
+    "refinement_candidate_meta": {
+      "intent": null,
+      "confidence": 0.0,
+      "slots": {},
+      "rule": null
+    },
+    "refinement_error": null,
+    "original_meta": {
+      "intent": "OPEN_URL",
+      "confidence": 0.8,
+      "slots": {
+        "site": "youtube"
+      },
+      "rule": null
+    },
+    "final_meta": {
+      "intent": "OPEN_URL",
+      "confidence": 0.8,
+      "slots": {
+        "site": "youtube"
+      },
+      "rule": null
+    },
+    "stt": {
+      "engine": "fake",
+      "active_model_path": "models/test",
+      "samplerate": 16000,
+      "last_utterance_text": "открой гитхаб",
+      "last_utterance_audio_bytes": 8,
+      "last_utterance_duration_sec": 0.001,
+      "lifecycle": {
+        "stream_started": true,
+        "stream_active": true,
+        "stream_generation": 1,
+        "stream_phase": "active",
+        "paused": false,
+        "last_audio_block_age_sec": 0.01,
+        "audio_block_count": 10,
+        "audio_bytes_total": 20480,
+        "last_processed_audio_block_age_sec": 0.02,
+        "processed_audio_block_count": 10,
+        "queue_size": 0,
+        "phrase_count": 1,
+        "last_callback_status": "",
+        "callback_status_count": 0,
+        "last_error": "",
+        "failure_count": 0,
+        "consecutive_failures": 0
+      }
+    }
+  },
+  "errors": [],
+  "ok": true
+}
+[OK] stt diagnostics case
+
+=== SUMMARY ===
+{
+  "fail_count": 0
+}

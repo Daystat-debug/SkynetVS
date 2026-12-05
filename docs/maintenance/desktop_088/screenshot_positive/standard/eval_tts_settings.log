@@ -1,0 +1,106 @@
+
+=== DEFAULT TTS SETTINGS ===
+{
+  "actual": {
+    "voice": "ru-RU-SvetlanaNeural",
+    "rate": "+0%",
+    "volume": "+20%",
+    "pitch": "+0Hz"
+  },
+  "expected": {
+    "voice": "ru-RU-SvetlanaNeural",
+    "rate": "+0%",
+    "volume": "+20%",
+    "pitch": "+0Hz"
+  },
+  "ok": true
+}
+[OK] DEFAULT TTS SETTINGS
+
+=== CUSTOM TTS SETTINGS ===
+{
+  "actual": {
+    "voice": "ru-RU-DmitryNeural",
+    "rate": "+12%",
+    "volume": "+5%",
+    "pitch": "-2Hz"
+  },
+  "expected": {
+    "voice": "ru-RU-DmitryNeural",
+    "rate": "+12%",
+    "volume": "+5%",
+    "pitch": "-2Hz"
+  },
+  "ok": true
+}
+[OK] CUSTOM TTS SETTINGS
+
+=== EDGE TTS RECEIVES SETTINGS ===
+{
+  "actual": {
+    "voice": "ru-RU-DmitryNeural",
+    "rate": "+12%",
+    "volume": "+5%",
+    "pitch": "-2Hz"
+  },
+  "expected": {
+    "voice": "ru-RU-DmitryNeural",
+    "rate": "+12%",
+    "volume": "+5%",
+    "pitch": "-2Hz"
+  },
+  "ok": true
+}
+[OK] EDGE TTS RECEIVES SETTINGS
+
+=== SYNTHESIS USES ALL TTS PARAMETERS ===
+{
+  "actual": {
+    "text": "Проверка",
+    "voice": "ru-RU-DmitryNeural",
+    "rate": "+12%",
+    "volume": "+5%",
+    "pitch": "-2Hz"
+  },
+  "expected": {
+    "text": "Проверка",
+    "voice": "ru-RU-DmitryNeural",
+    "rate": "+12%",
+    "volume": "+5%",
+    "pitch": "-2Hz"
+  },
+  "ok": true
+}
+[OK] SYNTHESIS USES ALL TTS PARAMETERS
+
+=== MAIN PASSES TTS SETTINGS ===
+{
+  "actual": "{'pitch', 'voice', 'rate', 'volume'}",
+  "expected": "{'pitch', 'voice', 'rate', 'volume'}",
+  "ok": true
+}
+[OK] MAIN PASSES TTS SETTINGS
+
+=== ENV EXAMPLE CONTAINS TTS SETTINGS ===
+{
+  "actual": {
+    "TTS_VOICE": true,
+    "TTS_RATE": true,
+    "TTS_VOLUME": true,
+    "TTS_PITCH": true
+  },
+  "expected": {
+    "TTS_VOICE": true,
+    "TTS_RATE": true,
+    "TTS_VOLUME": true,
+    "TTS_PITCH": true
+  },
+  "ok": true
+}
+[OK] ENV EXAMPLE CONTAINS TTS SETTINGS
+
+=== SUMMARY ===
+{
+  "case_count": 6,
+  "fail_count": 0
+}
