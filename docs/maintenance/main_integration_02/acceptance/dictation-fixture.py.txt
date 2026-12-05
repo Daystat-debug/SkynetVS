@@ -1,0 +1,76 @@
+from pathlib import Path
+import ctypes as c,json,os,subprocess,sys,time,threading,wave
+from ctypes import wintypes as w
+import psutil,numpy as np,sounddevice as sd
+b=Path(__file__).parent;art=b/'logs';base=b/('dict'+str(os.getpid()));base.mkdir()
+u=c.WinDLL('user32',use_last_error=True);k=c.WinDLL('kernel32',use_last_error=True)
+u.SendMessageTimeoutW.argtypes=[w.HWND,w.UINT,w.WPARAM,w.LPARAM,w.UINT,w.UINT,c.POINTER(c.c_size_t)]
+k.CreateJobObjectW.restype=w.HANDLE;k.SetInformationJobObject.argtypes=[w.HANDLE,c.c_int,w.LPVOID,w.DWORD]
+k.AssignProcessToJobObject.argtypes=[w.HANDLE,w.HANDLE];k.GetCurrentProcess.restype=w.HANDLE
+out=dict(method='Win32 Job UI handle restriction; checked on sacrificial external and internal EDIT before audio',preflight_only='--check' in sys.argv)
+def save():(art/('dictation-preflight.json' if out['preflight_only'] else 'dictation.json')).write_text(json.dumps(out,indent=2,ensure_ascii=False),'utf8')
+def wait(fn,t):
+ end=time.monotonic()+t
+ while time.monotonic()<end:
+  obj=fn()
+  if obj:return obj
+  time.sleep(.1)
+ raise TimeoutError(str(fn.__code__.co_firstlineno))
+pads=[];manager=None;worker=None
+def pad(n):
+ d=base/n;d.mkdir();proc=subprocess.Popen([sys.executable,'-B',b/'field.py',d]);pads.append((d,proc))
+ wait(lambda:(d/'text').is_file(),5);return d,json.loads((d/'hwnd').read_bytes())[:2]
+def postchar(hwnd,ch):
+ result=c.c_size_t();c.set_last_error(0);ok=u.SendMessageTimeoutW(hwnd,0x102,ord(ch),0,2,900,c.byref(result));return [int(ok),c.get_last_error()]
+try:
+ sentinel,(_,outside)=pad('sentinel')
+ out['external_before']=postchar(outside,'Y');wait(lambda:(sentinel/'text').read_text('utf8')=='Y',3)
+ job=k.CreateJobObjectW(None,None);assert job
+ flags=w.DWORD(1)
+ if not k.SetInformationJobObject(job,4,c.byref(flags),c.sizeof(flags)) or not k.AssignProcessToJobObject(job,k.GetCurrentProcess()):raise c.WinError(c.get_last_error())
+ field,(top,edit)=pad('field')
+ out['external_send']=postchar(outside,'X');out['own_send']=postchar(edit,'Q');time.sleep(.18)
+ out['sentinel']= (sentinel/'text').read_text('utf8');out['internal_control']=(field/'text').read_text('utf8')
+ assert out['external_send'][0]==0 and out['external_send'][1] in (5,1400) and out['sentinel']=='Y' and out['internal_control']=='Q',out
+ out['guard_verified']=True
+ if '--check' not in sys.argv:
+  p=Path(os.environ['LOCALAPPDATA'])/'SkynetVS-Profiles/lab'/base.name;p.mkdir(parents=True)
+  for name in ['desktop-input.json','desktop-voice.json']:(p/name).write_bytes((b/'local/voice-gui/SkynetVS-Profiles/lab/candidate-voice-exact'/name).read_bytes())
+  exe=b/'exact/SkynetVS/SkynetVS.exe'
+  import hashlib
+  assert hashlib.sha256(exe.read_bytes()).hexdigest()==json.loads((b/'delivery.json').read_bytes())['exe_sha256']
+  manager=subprocess.Popen([exe,'--profile',p,'--probe','gui'],cwd=b);host=psutil.Process(manager.pid)
+  def rows(name):
+   f=p/name;return [json.loads(v) for v in f.read_bytes().split(b'\n')[:-1] if v] if f.exists() else []
+  wait(lambda:rows('desktop-qa.jsonl') and rows('desktop-qa.jsonl')[-1]['state']=='Готов к команде',50)
+  worker=next(v for v in host.children() if Path(v.exe())==exe)
+  k.IsProcessInJob.argtypes=[w.HANDLE,w.HANDLE,c.POINTER(w.BOOL)];k.OpenProcess.restype=w.HANDLE;inside=w.BOOL();proc=k.OpenProcess(0x0400,False,worker.pid);assert k.IsProcessInJob(proc,job,c.byref(inside)) and inside.value
+  out['worker_pid']=worker.pid;out['worker_in_job']=True
+  (field/'activate').touch();wait(lambda:u.GetForegroundWindow()==top,6)
+  idx=next(i for i,d in enumerate(sd.query_devices()) if 'Steam Streaming Microphone Wave' in d['name'] and d['max_output_channels'] and sd.query_hostapis(d['hostapi'])['name']=='Windows WDM-KS')
+  def feed(stem):
+   with wave.open(str(b/(stem+'.wav'))) as f:pcm=np.pad(np.frombuffer(f.readframes(f.getnframes()),'<i2'),(6000,18000))
+   pos=0;done=threading.Event()
+   def write(data,n,*_):
+    nonlocal pos
+    part=pcm[pos:pos+n];data.fill(0);data[:len(part),0]=part;pos+=n
+    if len(part)<n:raise sd.CallbackStop
+   with sd.OutputStream(device=idx,channels=1,samplerate=16000,dtype='int16',callback=write,finished_callback=done.set):assert done.wait(15)
+  feed('enter-dict')
+  def log():return rows('data/logs/runtime.jsonl')
+  wait(lambda:any(r.get('intent')=='DICTATION_MODE_ON' or 'DICTATION_MODE_ON' in str(r.get('meta',{})) for r in log()),20)
+  time.sleep(2);wait(lambda:u.GetForegroundWindow()==top,5);feed('body-dict')
+  wait(lambda:any(r.get('kind')=='dictation_typed' for r in log()),25)
+  out['text']=(field/'text').read_text('utf8');out['rows']=[r for r in log() if r.get('kind') in ('dictation_typed','dictation_mode_off','nlu')]
+  out['sentinel_after']=(sentinel/'text').read_text('utf8');out['passed']=out['text']=='Qдоброе утро' and out['sentinel_after']=='Y';assert out['passed']
+except BaseException as e:out['error']=repr(e);raise
+finally:
+ if manager and manager.poll() is None:
+  for child in psutil.Process(manager.pid).children():
+   a=child.cmdline()
+   if '--desktop-worker' in a:
+    path=Path(a[a.index('--desktop-worker')+1]);assert path.is_relative_to(Path(os.environ['LOCALAPPDATA']));(path/'stop').touch()
+  try:manager.wait(25)
+  except subprocess.TimeoutExpired:pass
+ for d,pr in pads:(d/'stop').touch();pr.wait(8)
+ save()

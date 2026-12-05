@@ -1,0 +1,12 @@
+{
+  "channel": "lab",
+  "version": "0.8.8",
+  "sha256": "12219568edcde6a84c8390d60fc16b5bab0cf9a31cfec0c33fed95a6aa127c03",
+  "bytes": 201275341,
+  "source_commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+  "source_tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950",
+  "exe_sha256": "4ae1f1d8612567624cd955d3505f94aa124143ac58c78bd0ea872ce4a3ead1dc",
+  "zip": "SkynetVS-MAIN-INTEGRATION-02-Lab-candidate.zip",
+  "files": 1031,
+  "limit": 268435456
+}

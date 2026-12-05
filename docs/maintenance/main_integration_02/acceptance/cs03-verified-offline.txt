@@ -1,0 +1,186 @@
+[REMINDER] enabled: active=0
+[AUDIO] disabled: fixture: Windows audio disabled
+[AUDIO_OUTPUT] disabled: fixture: Windows audio disabled
+[BOOT] SkynetVS
+[INFO] Скажи: 'Скайнет' / 'Skynet'
+[STT] small model: models/model_small
+[HEALTH] Runtime services
+[HEALTH] DEGRADED stt: engine=STT, model_path=models/model_small, samplerate=0, blocksize=0, device=; error=STT service does not expose lifecycle telemetry
+[HEALTH] DEGRADED tts: engine=TTS, voice=, rate=, volume=, pitch=; error=TTS service does not expose lifecycle telemetry
+[HEALTH] DISABLED audio_control: error=fixture: Windows audio disabled
+[HEALTH] DISABLED audio_output: error=fixture: Windows audio disabled
+[HEALTH] UNKNOWN weather: engine=WeatherService, reason=not_checked, ttl_seconds=1800.0
+[HEALTH] READY timer: engine=TimerService, active=False, remaining_seconds=0, token=0
+[HEALTH] READY reminders: engine=ReminderService, path=D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\cs03-verified-offline\data\reminders.json, active_count=0, scheduled_reminder_id=
+[HEALTH] summary: status=degraded ready=2 degraded=2 disabled=2 unknown=1 total=7
+[HEALTH] monitor disabled
+🎧 распознано: скайнет напомни через 20 минут проверить доставку
+✅ команда сразу: напомни через 20 минут проверить доставку
+[NLU] intent=CREATE_REMINDER conf=1.00 slots={'due_at_epoch': 1796505393.508764, 'reminder_text': 'проверить доставку', 'reminder_time_kind': 'relative', 'matched_time_text': 'через 20 минут'}
+
+[STOP] SkynetVS
+[sync] shutdown {"active": [], "admitted_memory": 9, "attempted": 9, "durable_session": 9, "last_error": "", "max_to_commit_ms": 7.8002000009291805, "mean_to_commit_ms": 3.590677777538076, "peak_volatile": 3, "refused": {}, "rejected_before_commit": 0, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+[sync] shutdown {"active": [], "admitted_memory": 0, "attempted": 0, "durable_session": 0, "last_error": "", "max_to_commit_ms": 0.0, "mean_to_commit_ms": 0, "peak_volatile": 0, "refused": {}, "rejected_before_commit": 0, "stopped": true, "unpersisted_refusals": 0, "volatile": 0}
+=== REHEARSAL RESULT ===
+{
+  "mode": "offline",
+  "ready": true,
+  "reminder_count": 1,
+  "reminder_text": "проверить доставку",
+  "reminder_delay_s": 1200.0,
+  "speech_calls": 1,
+  "loop_events": [
+    "SESSION_STARTED",
+    "LOOP_READY",
+    "PHRASE_ENTERED",
+    "COMMAND_ENTERED",
+    "OBSERVATION_ATTEMPTED",
+    "OBSERVATION_APPEND_RETURNED",
+    "COMMAND_RETURNED",
+    "PHRASE_RETURNED",
+    "LOOP_EXITED"
+  ],
+  "forbidden_imports_attempted": [],
+  "queue_exists": true,
+  "loopback_connection_attempts": 2,
+  "durable_before_recovery": 9,
+  "confirmed_after_recovery": 9,
+  "all_ids_and_payloads_equal": true,
+  "recovered_events": [
+    {
+      "id": "193e8f04e94f4313b302c877d14f389e",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "SESSION_STARTED",
+        "event_id": "193e8f04e94f4313b302c877d14f389e",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": null,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "c1abb68d89ce4668b4a263c7fb4976b86aec1106ec3dc1ba7ae572db87d9297a"
+    },
+    {
+      "id": "0eb7d45e87424b55af05df340a112a0f",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "LOOP_READY",
+        "event_id": "0eb7d45e87424b55af05df340a112a0f",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": null,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "6b307a64bff35c6e4e08cb9426fe58af9368cba0aee5581971844f6a0c844b9b"
+    },
+    {
+      "id": "4a86991b3ffa4be4a6fabd4b5e7587cd",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "PHRASE_ENTERED",
+        "event_id": "4a86991b3ffa4be4a6fabd4b5e7587cd",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "440b18d15fab0e8e02ccee5367a8f252959454f337d126d397cb9cbeeee715cc"
+    },
+    {
+      "id": "ef96831b072445b289b5df0724844f53",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "COMMAND_ENTERED",
+        "event_id": "ef96831b072445b289b5df0724844f53",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "501ba37ad948c26a4ac917182e7d723637467c5a9f8133e872debb85cae9167f"
+    },
+    {
+      "id": "d70688b2f3534044852f70cd40fbdcce",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "OBSERVATION_ATTEMPTED",
+        "event_id": "d70688b2f3534044852f70cd40fbdcce",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "02c6fde7cd54fddba93bc94da576b20fd032e21c1d04543c6dfbfb9f41de197a"
+    },
+    {
+      "id": "79dd5b925c7a4bc88c21838992e4c33a",
+      "body": {
+        "control_state": "LEGACY",
+        "event": "OBSERVATION_APPEND_RETURNED",
+        "event_id": "79dd5b925c7a4bc88c21838992e4c33a",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "8b1570d06ba42bd3e61c39f1517f8680ccbcb9672d8d56fc116ff5cd4cb4a114"
+    },
+    {
+      "id": "bb2c55d2da1149a2b16f3c22f7baf902",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "COMMAND_RETURNED",
+        "event_id": "bb2c55d2da1149a2b16f3c22f7baf902",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "14178c9bc5a2a9ef0ce40ab84c787876587cff06a2a00cad2cb95b52409db766"
+    },
+    {
+      "id": "1287c246550744e7a0f0be992a894319",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "PHRASE_RETURNED",
+        "event_id": "1287c246550744e7a0f0be992a894319",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": 1,
+        "reason": "immediate_hotword_command",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "b7ca442041553afc5454910e6b5a8fb853e435e4cc831d6e5209f2ee04bf68be"
+    },
+    {
+      "id": "cbcb5385981e42d1bd955f39e6aa5edf",
+      "body": {
+        "control_state": "UNKNOWN",
+        "event": "LOOP_EXITED",
+        "event_id": "cbcb5385981e42d1bd955f39e6aa5edf",
+        "history_scope": "PROJECT",
+        "kind": "runtime_observation_trace",
+        "phrase_sequence": null,
+        "reason": "NONE",
+        "schema": 1,
+        "session_id": "fef82c3cd191450bb7ddc6e8632caacd"
+      },
+      "sha256": "b7e4985e3541d607d96eb9b5d163930ed448652555c217546a8e23e862071788"
+    }
+  ]
+}

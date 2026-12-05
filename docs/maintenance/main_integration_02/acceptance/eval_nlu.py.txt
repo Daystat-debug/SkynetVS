@@ -1,0 +1,641 @@
+=== NLU EVAL REPORT ===
+
+--- GROUP: base ---
+
+1. привет
+{"group": "base", "expected_intent": "GREET", "forbidden_intents": [], "actual_intent": "GREET", "confidence": 0.703, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+2. какая погода
+{"group": "base", "expected_intent": "WEATHER", "forbidden_intents": [], "actual_intent": "WEATHER", "confidence": 0.7088, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+3. какая погода в минске
+{"group": "base", "expected_intent": "WEATHER", "forbidden_intents": [], "actual_intent": "WEATHER", "confidence": 0.6906, "expected_slots": {"city": ["Минск", "Минске"]}, "actual_slots": {"city": "Минске"}, "rule": null}
+[OK] hard checks passed
+
+4. сделай скриншот
+{"group": "base", "expected_intent": "SCREENSHOT", "forbidden_intents": [], "actual_intent": "SCREENSHOT", "confidence": 0.7007, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+5. сними экран
+{"group": "base", "expected_intent": "SCREENSHOT", "forbidden_intents": [], "actual_intent": "SCREENSHOT", "confidence": 0.4154, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+6. сделай скрин
+{"group": "base", "expected_intent": "SCREENSHOT", "forbidden_intents": [], "actual_intent": "SCREENSHOT", "confidence": 0.6939, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+7. стоп
+{"group": "base", "expected_intent": "STOP_LISTEN", "forbidden_intents": [], "actual_intent": "STOP_LISTEN", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+--- GROUP: app ---
+
+8. открой блокнот
+{"group": "app", "expected_intent": "OPEN_APP", "forbidden_intents": [], "actual_intent": "OPEN_APP", "confidence": 0.4928, "expected_slots": {"app": "notepad"}, "actual_slots": {"app": "notepad"}, "rule": null}
+[OK] hard checks passed
+
+9. открой хром
+{"group": "app", "expected_intent": "OPEN_APP", "forbidden_intents": [], "actual_intent": "OPEN_APP", "confidence": 0.5905, "expected_slots": {"app": "chrome"}, "actual_slots": {"app": "chrome"}, "rule": null}
+[OK] hard checks passed
+
+10. открой браузер
+{"group": "app", "expected_intent": "OPEN_APP", "forbidden_intents": [], "actual_intent": "OPEN_APP", "confidence": 0.4933, "expected_slots": {"app": "chrome"}, "actual_slots": {"app": "chrome"}, "rule": null}
+[OK] hard checks passed
+
+11. открой проводник
+{"group": "app", "expected_intent": "OPEN_APP", "forbidden_intents": [], "actual_intent": "OPEN_APP", "confidence": 0.4804, "expected_slots": {"app": "explorer"}, "actual_slots": {"app": "explorer"}, "rule": null}
+[OK] hard checks passed
+
+12. закрой блокнот
+{"group": "app", "expected_intent": "CLOSE_APP", "forbidden_intents": [], "actual_intent": "CLOSE_APP", "confidence": 0.5826, "expected_slots": {"app": "notepad"}, "actual_slots": {"app": "notepad"}, "rule": null}
+[OK] hard checks passed
+
+13. закрой проводник
+{"group": "app", "expected_intent": "CLOSE_APP", "forbidden_intents": [], "actual_intent": "CLOSE_APP", "confidence": 0.4841, "expected_slots": {"app": "explorer"}, "actual_slots": {"app": "explorer"}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: music ---
+
+14. останови музыку
+{"group": "music", "expected_intent": "MUSIC_PAUSE", "forbidden_intents": [], "actual_intent": "MUSIC_PAUSE", "confidence": 0.6094, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+15. включи музыку
+{"group": "music", "expected_intent": "MUSIC_PLAY", "forbidden_intents": [], "actual_intent": "MUSIC_PLAY", "confidence": 0.5212, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+16. поставь музыку на паузу
+{"group": "music", "expected_intent": "MUSIC_PAUSE", "forbidden_intents": [], "actual_intent": "MUSIC_PAUSE", "confidence": 0.742, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+17. следующий трек
+{"group": "music", "expected_intent": "MUSIC_NEXT", "forbidden_intents": [], "actual_intent": "MUSIC_NEXT", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+18. предыдущий трек
+{"group": "music", "expected_intent": "MUSIC_PREV", "forbidden_intents": [], "actual_intent": "MUSIC_PREV", "confidence": 0.6981, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+19. перезапусти музыку
+{"group": "music", "expected_intent": "MUSIC_RESTART", "forbidden_intents": [], "actual_intent": "MUSIC_RESTART", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+20. приостанови музыку
+{"group": "music", "expected_intent": "MUSIC_PAUSE", "forbidden_intents": [], "actual_intent": "MUSIC_PAUSE", "confidence": 0.6645, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+21. включи следующий трек
+{"group": "music", "expected_intent": "MUSIC_NEXT", "forbidden_intents": [], "actual_intent": "MUSIC_NEXT", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+22. перезапусти трек
+{"group": "music", "expected_intent": "MUSIC_RESTART", "forbidden_intents": [], "actual_intent": "MUSIC_RESTART", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+--- GROUP: editor_dictation ---
+
+23. нажми бэк спайс
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+24. нажми бэк спейс
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+25. нажми бэкспейс
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+26. удали символ
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+27. режим диктовки
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+28. режим ввода текста
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+29. выключи режим диктовки
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+30. закрой режим диктовки
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+31. нажми enter
+{"group": "editor_dictation", "expected_intent": "PRESS_ENTER", "forbidden_intents": [], "actual_intent": "PRESS_ENTER", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+32. новая строка
+{"group": "editor_dictation", "expected_intent": "PRESS_ENTER", "forbidden_intents": [], "actual_intent": "PRESS_ENTER", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+33. нажми tab
+{"group": "editor_dictation", "expected_intent": "PRESS_TAB", "forbidden_intents": [], "actual_intent": "PRESS_TAB", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+34. отступ
+{"group": "editor_dictation", "expected_intent": "PRESS_TAB", "forbidden_intents": [], "actual_intent": "PRESS_TAB", "confidence": 0.7057, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+35. закрой режим ввода текста
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+36. нажми клавишу enter
+{"group": "editor_dictation", "expected_intent": "PRESS_ENTER", "forbidden_intents": [], "actual_intent": "PRESS_ENTER", "confidence": 0.6923, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+37. нажми клавишу tab
+{"group": "editor_dictation", "expected_intent": "PRESS_TAB", "forbidden_intents": [], "actual_intent": "PRESS_TAB", "confidence": 0.6384, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+38. сделай отступ
+{"group": "editor_dictation", "expected_intent": "PRESS_TAB", "forbidden_intents": [], "actual_intent": "PRESS_TAB", "confidence": 0.6881, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+39. включи диктовку
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 0.708, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+40. запусти режим диктовки
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 0.6319, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+41. активируй режим диктовки
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 0.6188, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+42. включи голосовой ввод
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 0.5081, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+43. начни ввод текста голосом
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_ON", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_ON", "confidence": 0.5377, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+44. отключи диктовку
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 0.4787, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+45. выключи голосовой ввод
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 0.6746, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+46. останови голосовой ввод
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 0.657, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+47. заверши ввод текста голосом
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 0.5819, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+48. закрой ввод текста голосом
+{"group": "editor_dictation", "expected_intent": "DICTATION_MODE_OFF", "forbidden_intents": [], "actual_intent": "DICTATION_MODE_OFF", "confidence": 0.5606, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+49. нажми клавишу backspace
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 0.6837, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+50. нажми клавишу бэкспейс
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 0.6992, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+51. нажми клавишу бэк спайс
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 0.701, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+52. сотри символ
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 0.7192, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+53. удали предыдущий символ
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 0.5865, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+54. сотри последний символ
+{"group": "editor_dictation", "expected_intent": "PRESS_BACKSPACE", "forbidden_intents": [], "actual_intent": "PRESS_BACKSPACE", "confidence": 0.7221, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: audio_volume ---
+
+55. включи звук
+{"group": "audio_volume", "expected_intent": "UNMUTE", "forbidden_intents": [], "actual_intent": "UNMUTE", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+56. выключи звук
+{"group": "audio_volume", "expected_intent": "MUTE", "forbidden_intents": [], "actual_intent": "MUTE", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+57. переключи звук на наушники
+{"group": "audio_volume", "expected_intent": "AUDIO_OUTPUT_HEADPHONES", "forbidden_intents": [], "actual_intent": "AUDIO_OUTPUT_HEADPHONES", "confidence": 0.659, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+58. переключи звук на колонки
+{"group": "audio_volume", "expected_intent": "AUDIO_OUTPUT_SPEAKERS", "forbidden_intents": [], "actual_intent": "AUDIO_OUTPUT_SPEAKERS", "confidence": 0.6299, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+59. переключи устройство вывода звука
+{"group": "audio_volume", "expected_intent": "AUDIO_OUTPUT_TOGGLE", "forbidden_intents": [], "actual_intent": "AUDIO_OUTPUT_TOGGLE", "confidence": 0.7461, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+60. сделай громче
+{"group": "audio_volume", "expected_intent": "VOLUME_UP", "forbidden_intents": [], "actual_intent": "VOLUME_UP", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+61. сделай тише
+{"group": "audio_volume", "expected_intent": "VOLUME_DOWN", "forbidden_intents": [], "actual_intent": "VOLUME_DOWN", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+62. прибавь звук
+{"group": "audio_volume", "expected_intent": "VOLUME_UP", "forbidden_intents": [], "actual_intent": "VOLUME_UP", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+63. убавь звук
+{"group": "audio_volume", "expected_intent": "VOLUME_DOWN", "forbidden_intents": [], "actual_intent": "VOLUME_DOWN", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+64. громкость 50
+{"group": "audio_volume", "expected_intent": "SET_VOLUME", "forbidden_intents": [], "actual_intent": "SET_VOLUME", "confidence": 1.0, "expected_slots": {"volume": 50}, "actual_slots": {"volume": 50}, "rule": "set_volume_rule"}
+[OK] hard checks passed
+
+65. поставь звук на 30
+{"group": "audio_volume", "expected_intent": "SET_VOLUME", "forbidden_intents": [], "actual_intent": "SET_VOLUME", "confidence": 1.0, "expected_slots": {"volume": 30}, "actual_slots": {"volume": 30}, "rule": "set_volume_rule"}
+[OK] hard checks passed
+
+66. прибавь громкость
+{"group": "audio_volume", "expected_intent": "VOLUME_UP", "forbidden_intents": [], "actual_intent": "VOLUME_UP", "confidence": 0.6538, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+67. сделай звук потише
+{"group": "audio_volume", "expected_intent": "VOLUME_DOWN", "forbidden_intents": [], "actual_intent": "VOLUME_DOWN", "confidence": 0.7284, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: open_search ---
+
+68. открой ютуб
+{"group": "open_search", "expected_intent": "OPEN_URL", "forbidden_intents": [], "actual_intent": "OPEN_URL", "confidence": 0.6184, "expected_slots": {"site": "youtube"}, "actual_slots": {"site": "youtube", "site_title": "ютуб", "url": "https://www.youtube.com"}, "rule": null}
+[OK] hard checks passed
+
+69. открой гугл
+{"group": "open_search", "expected_intent": "OPEN_URL", "forbidden_intents": [], "actual_intent": "OPEN_URL", "confidence": 0.6777, "expected_slots": {"site": "google"}, "actual_slots": {"site": "google", "site_title": "гугл", "url": "https://www.google.com"}, "rule": null}
+[OK] hard checks passed
+
+70. найди котиков
+{"group": "open_search", "expected_intent": "SEARCH_WEB", "forbidden_intents": [], "actual_intent": "SEARCH_WEB", "confidence": 0.5412, "expected_slots": {"query": "котиков"}, "actual_slots": {"query": "котиков"}, "rule": null}
+[OK] hard checks passed
+
+71. найди на ютубе музыку
+{"group": "open_search", "expected_intent": "SEARCH_YOUTUBE", "forbidden_intents": [], "actual_intent": "SEARCH_YOUTUBE", "confidence": 0.5922, "expected_slots": {"query": "музыку"}, "actual_slots": {"query": "музыку"}, "rule": null}
+[OK] hard checks passed
+
+72. найди в интернете про python
+{"group": "open_search", "expected_intent": "SEARCH_WEB", "forbidden_intents": [], "actual_intent": "SEARCH_WEB", "confidence": 0.7072, "expected_slots": {"query": "python"}, "actual_slots": {"query": "python"}, "rule": null}
+[OK] hard checks passed
+
+73. открой github точка com
+{"group": "open_search", "expected_intent": "OPEN_URL", "forbidden_intents": [], "actual_intent": "OPEN_URL", "confidence": 0.7352, "expected_slots": {"site": "github"}, "actual_slots": {"site": "github", "site_title": "гитхаб", "url": "https://github.com"}, "rule": null}
+[OK] hard checks passed
+
+74. открой openai точка com
+{"group": "open_search", "expected_intent": "OPEN_URL", "forbidden_intents": [], "actual_intent": "OPEN_URL", "confidence": 0.7043, "expected_slots": {"site": "openai"}, "actual_slots": {"site": "openai", "site_title": "openai", "url": "https://openai.com"}, "rule": null}
+[OK] hard checks passed
+
+75. открой почту джимейл
+{"group": "open_search", "expected_intent": "OPEN_URL", "forbidden_intents": [], "actual_intent": "OPEN_URL", "confidence": 0.6862, "expected_slots": {"site": "gmail"}, "actual_slots": {"site": "gmail", "site_title": "gmail", "url": "https://mail.google.com"}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: folder_settings ---
+
+76. открой загрузки
+{"group": "folder_settings", "expected_intent": "OPEN_FOLDER", "forbidden_intents": [], "actual_intent": "OPEN_FOLDER", "confidence": 0.5615, "expected_slots": {"folder": "downloads"}, "actual_slots": {"folder": "downloads", "folder_title": "загрузки"}, "rule": null}
+[OK] hard checks passed
+
+77. открой рабочий стол
+{"group": "folder_settings", "expected_intent": "OPEN_FOLDER", "forbidden_intents": [], "actual_intent": "OPEN_FOLDER", "confidence": 0.6633, "expected_slots": {"folder": "desktop"}, "actual_slots": {"folder": "desktop", "folder_title": "рабочий стол"}, "rule": null}
+[OK] hard checks passed
+
+78. открой настройки звука
+{"group": "folder_settings", "expected_intent": "OPEN_SETTINGS", "forbidden_intents": [], "actual_intent": "OPEN_SETTINGS", "confidence": 0.7211, "expected_slots": {"section": "sound"}, "actual_slots": {"section": "sound", "section_title": "настройки звука"}, "rule": null}
+[OK] hard checks passed
+
+79. открой настройки bluetooth
+{"group": "folder_settings", "expected_intent": "OPEN_SETTINGS", "forbidden_intents": [], "actual_intent": "OPEN_SETTINGS", "confidence": 0.6754, "expected_slots": {"section": "bluetooth"}, "actual_slots": {"section": "bluetooth", "section_title": "настройки bluetooth"}, "rule": null}
+[OK] hard checks passed
+
+80. открой папку загрузок
+{"group": "folder_settings", "expected_intent": "OPEN_FOLDER", "forbidden_intents": [], "actual_intent": "OPEN_FOLDER", "confidence": 0.6718, "expected_slots": {"folder": "downloads"}, "actual_slots": {"folder": "downloads", "folder_title": "загрузки"}, "rule": null}
+[OK] hard checks passed
+
+81. открой папку документы
+{"group": "folder_settings", "expected_intent": "OPEN_FOLDER", "forbidden_intents": [], "actual_intent": "OPEN_FOLDER", "confidence": 0.736, "expected_slots": {"folder": "documents"}, "actual_slots": {"folder": "documents", "folder_title": "документы"}, "rule": null}
+[OK] hard checks passed
+
+82. открой настройки интернета
+{"group": "folder_settings", "expected_intent": "OPEN_SETTINGS", "forbidden_intents": [], "actual_intent": "OPEN_SETTINGS", "confidence": 0.7032, "expected_slots": {"section": "network"}, "actual_slots": {"section": "network", "section_title": "настройки сети"}, "rule": null}
+[OK] hard checks passed
+
+83. открой параметры интернета
+{"group": "folder_settings", "expected_intent": "OPEN_SETTINGS", "forbidden_intents": [], "actual_intent": "OPEN_SETTINGS", "confidence": 0.6734, "expected_slots": {"section": "network"}, "actual_slots": {"section": "network", "section_title": "настройки сети"}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: window_system ---
+
+84. открой диспетчер задач
+{"group": "window_system", "expected_intent": "OPEN_TASK_MANAGER", "forbidden_intents": [], "actual_intent": "OPEN_TASK_MANAGER", "confidence": 0.6883, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+85. закрой активное окно
+{"group": "window_system", "expected_intent": "CLOSE_ACTIVE_WINDOW", "forbidden_intents": [], "actual_intent": "CLOSE_ACTIVE_WINDOW", "confidence": 0.5566, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+86. что за окно открыто
+{"group": "window_system", "expected_intent": "ACTIVE_WINDOW_INFO", "forbidden_intents": [], "actual_intent": "ACTIVE_WINDOW_INFO", "confidence": 0.5539, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+87. покажи мой ip
+{"group": "window_system", "expected_intent": "SHOW_IP", "forbidden_intents": [], "actual_intent": "SHOW_IP", "confidence": 0.6794, "expected_slots": {}, "actual_slots": {"ip_scope": "local"}, "rule": null}
+[OK] hard checks passed
+
+88. очисти корзину
+{"group": "window_system", "expected_intent": "EMPTY_RECYCLE_BIN", "forbidden_intents": [], "actual_intent": "EMPTY_RECYCLE_BIN", "confidence": 0.7287, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+89. заблокируй компьютер
+{"group": "window_system", "expected_intent": "LOCK_SCREEN", "forbidden_intents": [], "actual_intent": "LOCK_SCREEN", "confidence": 0.5988, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+90. состояние системы
+{"group": "window_system", "expected_intent": "SYSTEM_STATUS", "forbidden_intents": [], "actual_intent": "SYSTEM_STATUS", "confidence": 0.7304, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+91. проверь сервисы
+{"group": "window_system", "expected_intent": "SYSTEM_STATUS", "forbidden_intents": [], "actual_intent": "SYSTEM_STATUS", "confidence": 0.7128, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+92. покажи текущий статус системы
+{"group": "window_system", "expected_intent": "SYSTEM_STATUS", "forbidden_intents": [], "actual_intent": "SYSTEM_STATUS", "confidence": 0.6484, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+93. есть ли сейчас проблемы с сервисами
+{"group": "window_system", "expected_intent": "SYSTEM_STATUS", "forbidden_intents": [], "actual_intent": "SYSTEM_STATUS", "confidence": 0.6099, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: desktop ---
+
+94. пожалуйста включи видеозапись рабочего стола
+{"group": "desktop", "expected_intent": "START_SCREEN_RECORDING", "forbidden_intents": [], "actual_intent": "START_SCREEN_RECORDING", "confidence": 0.7268, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+95. запиши только звук нашей беседы
+{"group": "desktop", "expected_intent": "START_AUDIO_RECORDING", "forbidden_intents": [], "actual_intent": "START_AUDIO_RECORDING", "confidence": 0.6702, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+96. пожалуйста закончи текущую запись
+{"group": "desktop", "expected_intent": "STOP_RECORDING", "forbidden_intents": [], "actual_intent": "STOP_RECORDING", "confidence": 0.5728, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+97. файл записи экрана
+{"group": "desktop", "expected_intent": null, "forbidden_intents": [], "actual_intent": null, "confidence": 0.5256, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+98. открой режим разработки
+{"group": "desktop", "expected_intent": "OPEN_DEVELOPER_TASK", "forbidden_intents": [], "actual_intent": "OPEN_DEVELOPER_TASK", "confidence": 0.7357, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+99. начни обучение
+{"group": "desktop", "expected_intent": "START_LEARNING", "forbidden_intents": [], "actual_intent": "START_LEARNING", "confidence": 0.7114, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+100. заверши свою работу
+{"group": "desktop", "expected_intent": "EXIT_SKYNETVS", "forbidden_intents": [], "actual_intent": "EXIT_SKYNETVS", "confidence": 0.7127, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+101. перезапусти себя
+{"group": "desktop", "expected_intent": "RESTART_SKYNETVS", "forbidden_intents": [], "actual_intent": "RESTART_SKYNETVS", "confidence": 0.6574, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: tts ---
+
+102. замолчи
+{"group": "tts", "expected_intent": "STOP_TALKING", "forbidden_intents": [], "actual_intent": "STOP_TALKING", "confidence": 0.629, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+103. прекрати говорить
+{"group": "tts", "expected_intent": "STOP_TALKING", "forbidden_intents": [], "actual_intent": "STOP_TALKING", "confidence": 0.7229, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+104. остановись говорить
+{"group": "tts", "expected_intent": "STOP_TALKING", "forbidden_intents": [], "actual_intent": "STOP_TALKING", "confidence": 0.5803, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+--- GROUP: negative ---
+
+105. назад
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["MUSIC_PREV", "PRESS_BACKSPACE"], "actual_intent": null, "confidence": 0.1952, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+106. закрой режим
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["CLOSE_APP", "DICTATION_MODE_OFF"], "actual_intent": null, "confidence": 0.2254, "expected_slots": {}, "actual_slots": {}, "rule": null}
+[OK] hard checks passed
+
+107. открой
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["OPEN_APP", "OPEN_FOLDER", "OPEN_SETTINGS", "OPEN_URL"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+108. громкость
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["SET_VOLUME", "VOLUME_DOWN", "VOLUME_UP"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+109. звук
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["MUTE", "SET_VOLUME", "UNMUTE", "VOLUME_DOWN", "VOLUME_UP"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+110. закрой
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["CLOSE_ACTIVE_WINDOW", "CLOSE_APP"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+111. найди
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["SEARCH_WEB", "SEARCH_YOUTUBE"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+112. переключи
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["AUDIO_OUTPUT_HEADPHONES", "AUDIO_OUTPUT_SPEAKERS", "AUDIO_OUTPUT_TOGGLE"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+113. таймер
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["CANCEL_TIMER", "SET_TIMER", "TIMER_STATUS"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+114. напоминание
+{"group": "negative", "expected_intent": null, "forbidden_intents": ["CANCEL_REMINDER", "CREATE_REMINDER", "LIST_REMINDERS"], "actual_intent": null, "confidence": 0.0, "expected_slots": {}, "actual_slots": {}, "rule": "incomplete_command_rule"}
+[OK] hard checks passed
+
+--- GROUP: timer ---
+
+115. поставь таймер на 30 секунд
+{"group": "timer", "expected_intent": "SET_TIMER", "forbidden_intents": [], "actual_intent": "SET_TIMER", "confidence": 1.0, "expected_slots": {"duration_seconds": 30}, "actual_slots": {"duration_seconds": 30}, "rule": "set_timer_rule"}
+[OK] hard checks passed
+
+116. таймер на 5 минут
+{"group": "timer", "expected_intent": "SET_TIMER", "forbidden_intents": [], "actual_intent": "SET_TIMER", "confidence": 1.0, "expected_slots": {"duration_seconds": 300}, "actual_slots": {"duration_seconds": 300}, "rule": "set_timer_rule"}
+[OK] hard checks passed
+
+117. запусти таймер на 1 час 20 минут
+{"group": "timer", "expected_intent": "SET_TIMER", "forbidden_intents": [], "actual_intent": "SET_TIMER", "confidence": 1.0, "expected_slots": {"duration_seconds": 4800}, "actual_slots": {"duration_seconds": 4800}, "rule": "set_timer_rule"}
+[OK] hard checks passed
+
+118. поставь таймер
+{"group": "timer", "expected_intent": "SET_TIMER", "forbidden_intents": [], "actual_intent": "SET_TIMER", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+119. сколько осталось на таймере
+{"group": "timer", "expected_intent": "TIMER_STATUS", "forbidden_intents": [], "actual_intent": "TIMER_STATUS", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+120. отмени таймер
+{"group": "timer", "expected_intent": "CANCEL_TIMER", "forbidden_intents": [], "actual_intent": "CANCEL_TIMER", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "exact_intent_rule"}
+[OK] hard checks passed
+
+--- GROUP: reminder ---
+
+121. напомни через 20 минут проверить духовку
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_text": "проверить духовку", "reminder_time_kind": "relative", "matched_time_text": "через 20 минут"}, "actual_slots": {"due_at_epoch": 1796505231.016994, "reminder_text": "проверить духовку", "reminder_time_kind": "relative", "matched_time_text": "через 20 минут"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+122. напомню через двадцать секунд проверить духовку
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_text": "проверить духовку", "reminder_time_kind": "relative", "matched_time_text": "через двадцать секунд"}, "actual_slots": {"due_at_epoch": 1796504051.018994, "reminder_text": "проверить духовку", "reminder_time_kind": "relative", "matched_time_text": "через двадцать секунд"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+123. напомнить через минуту купить хлеб
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_text": "купить хлеб", "reminder_time_kind": "relative", "matched_time_text": "через минуту"}, "actual_slots": {"due_at_epoch": 1796504091.020994, "reminder_text": "купить хлеб", "reminder_time_kind": "relative", "matched_time_text": "через минуту"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+124. создай напоминание завтра в 9 купить хлеб
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_text": "купить хлеб", "reminder_time_kind": "tomorrow", "matched_time_text": "завтра в 9"}, "actual_slots": {"due_at_epoch": 1796536800.0, "reminder_text": "купить хлеб", "reminder_time_kind": "tomorrow", "matched_time_text": "завтра в 9"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+125. напомни купить хлеб
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_error": "missing_reminder_time"}, "actual_slots": {"reminder_error": "missing_reminder_time"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+126. напомни завтра в 9
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_error": "missing_reminder_text"}, "actual_slots": {"reminder_time_kind": "tomorrow", "matched_time_text": "завтра в 9", "reminder_error": "missing_reminder_text"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+127. напомни завтра в 25:00 проверить духовку
+{"group": "reminder", "expected_intent": "CREATE_REMINDER", "forbidden_intents": [], "actual_intent": "CREATE_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_error": "invalid_reminder_time"}, "actual_slots": {"reminder_error": "invalid_reminder_time"}, "rule": "reminder_create_rule"}
+[OK] hard checks passed
+
+128. покажи мои напоминания
+{"group": "reminder", "expected_intent": "LIST_REMINDERS", "forbidden_intents": [], "actual_intent": "LIST_REMINDERS", "confidence": 1.0, "expected_slots": {}, "actual_slots": {}, "rule": "reminder_list_rule"}
+[OK] hard checks passed
+
+129. отмени последнее напоминание
+{"group": "reminder", "expected_intent": "CANCEL_REMINDER", "forbidden_intents": [], "actual_intent": "CANCEL_REMINDER", "confidence": 1.0, "expected_slots": {"cancel_mode": "latest"}, "actual_slots": {"cancel_mode": "latest"}, "rule": "reminder_cancel_rule"}
+[OK] hard checks passed
+
+130. отмени напоминание про хлеб
+{"group": "reminder", "expected_intent": "CANCEL_REMINDER", "forbidden_intents": [], "actual_intent": "CANCEL_REMINDER", "confidence": 1.0, "expected_slots": {"cancel_mode": "query", "reminder_query": "хлеб"}, "actual_slots": {"cancel_mode": "query", "reminder_query": "хлеб"}, "rule": "reminder_cancel_rule"}
+[OK] hard checks passed
+
+131. отмени напоминание
+{"group": "reminder", "expected_intent": "CANCEL_REMINDER", "forbidden_intents": [], "actual_intent": "CANCEL_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_error": "missing_reminder_target"}, "actual_slots": {"reminder_error": "missing_reminder_target"}, "rule": "reminder_cancel_rule"}
+[OK] hard checks passed
+
+132. удали все напоминания
+{"group": "reminder", "expected_intent": "CANCEL_REMINDER", "forbidden_intents": [], "actual_intent": "CANCEL_REMINDER", "confidence": 1.0, "expected_slots": {"reminder_error": "bulk_cancel_not_supported"}, "actual_slots": {"reminder_error": "bulk_cancel_not_supported"}, "rule": "reminder_cancel_rule"}
+[OK] hard checks passed
+
+=== GROUP SUMMARY ===
+{
+  "base": {
+    "total": 7,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "app": {
+    "total": 6,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "music": {
+    "total": 9,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "editor_dictation": {
+    "total": 32,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "audio_volume": {
+    "total": 13,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "open_search": {
+    "total": 8,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "folder_settings": {
+    "total": 8,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "window_system": {
+    "total": 10,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "desktop": {
+    "total": 8,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "tts": {
+    "total": 3,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "negative": {
+    "total": 10,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "timer": {
+    "total": 6,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  },
+  "reminder": {
+    "total": 12,
+    "hard_fail_count": 0,
+    "warning_count": 0
+  }
+}
+
+=== INTENT COVERAGE ===
+{
+  "project_intents": 51,
+  "covered_intents": 51,
+  "missing_eval_intents": [],
+  "extra_eval_intents": []
+}
+[OK] Intent coverage check passed.
+
+=== SUMMARY ===
+{
+  "total_cases": 132,
+  "hard_fail_count": 0,
+  "warning_count": 0,
+  "coverage_fail_count": 0
+}

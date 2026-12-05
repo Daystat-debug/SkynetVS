@@ -1,0 +1,18 @@
+from pathlib import Path
+import os, subprocess, sys
+repo, evidence, temporary_index = map(Path, sys.argv[1:])
+env = dict(os.environ, GIT_INDEX_FILE=str(temporary_index.resolve()))
+def git(*args, data=None):
+    return subprocess.check_output(["git", "-C", str(repo), *args], input=data, env=env)
+assert not temporary_index.exists()
+projection = "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095"
+git("read-tree", projection)
+git("apply", "--cached", "--check", str(evidence / "supplemental.patch"))
+git("apply", "--cached", str(evidence / "supplemental.patch"))
+tree = git("write-tree").decode().strip()
+assert tree == "9f996e9ce87dbfb18fff71e6885fde15739ec950"
+raw = bytes.fromhex((evidence / "commit.hex").read_text())
+assert raw.split(b"\n")[:2] == [b"tree " + tree.encode(), b"parent " + projection.encode()]
+commit = git("hash-object", "-t", "commit", "-w", "--stdin", data=raw).decode().strip()
+assert commit == "30516bb093f3775066a381fbace5c5a6544d65f7"
+print(f"commit={commit}\nparent={projection}\ntree={tree}")

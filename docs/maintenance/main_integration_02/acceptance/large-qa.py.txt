@@ -1,0 +1,108 @@
+from pathlib import Path
+import ctypes, hashlib, json, os, site, subprocess,sys,threading,time
+from zipfile import ZipFile
+import numpy as np, psutil,sounddevice as sd
+b=Path(__file__).parent;qa=Path(r'D:\SkynetVS-Lab\desktop-09-f0a9c51\qa-lib');site.addsitedir(str(qa));sys.path.extend(str(qa/p) for p in ['win32','win32/lib','pywin32_system32']);dll=os.add_dll_directory(str(qa/'pywin32_system32'))
+import win32api,win32gui
+from pywinauto import Desktop
+ui=Desktop(backend='uia')
+exe=b/'exact/SkynetVS/SkynetVS.exe'; local=b/'local/large-vosk';p=local/'SkynetVS-Profiles/lab'/('switch'+str(os.getpid()));p.mkdir(parents=True)
+repo=b/'source'
+assert hashlib.sha256(exe.read_bytes()).hexdigest()==json.loads((b/'delivery.json').read_bytes())['exe_sha256']
+sys.path.insert(0,str(repo/'docs/maintenance/desktop_085'))
+from screen_test import wait
+dev=sd.query_devices()
+def endpoint(kind):return next(i for i,d in enumerate(dev) if 'Steam Streaming Microphone Wave' in d['name'] and d[kind] and sd.query_hostapis(d['hostapi'])['name']=='Windows WDM-KS')
+idx=endpoint('max_output_channels');pick=p/'desktop-input.json'
+choice=dict(microphone=dev[endpoint('max_input_channels')]['name']+' · Windows WDM-KS',large=False)
+pick.write_text(json.dumps(choice,ensure_ascii=False),'utf8')
+voice=dict(voice='ruslan',volume=5,speed=110)
+(p/'desktop-voice.json').write_text(json.dumps(voice),'utf8')
+def settings():return [json.loads((p/i).read_bytes()) for i in ('desktop-input.json','desktop-voice.json')]
+def rows(n):
+ f=p/n;return [json.loads(line) for line in f.read_bytes().split(b'\n')[:-1] if line] if f.exists() else []
+def latest():return rows('desktop-qa.jsonl')[-1]
+def feed(member):
+ with ZipFile(repo/'docs/maintenance/desktop_08b/commands.zip') as archive:raw=archive.read(member)
+ pcm=np.pad(np.frombuffer(raw,'<i2'),(6000,18000));pos=0;done=threading.Event()
+ def write(data,n,*_):
+  nonlocal pos
+  part=pcm[pos:pos+n];data.fill(0);data[:len(part),0]=part;pos+=n
+  if len(part)<n:raise sd.CallbackStop
+ with sd.OutputStream(device=idx,channels=1,samplerate=16000,dtype='int16',callback=write,finished_callback=done.set):
+  assert done.wait(15)
+ return hashlib.sha256(raw).hexdigest()
+original=settings()
+manager=subprocess.Popen([exe,'--profile',p,'--probe','gui'],cwd=b,env=dict(os.environ,LOCALAPPDATA=str(local),SKYNETVS_DIAGNOSTIC_SYNC='0'))
+host=psutil.Process(manager.pid);worker=None;out=dict(profile=p.name,measures=[],commands=[],saved_settings=original)
+def save():(b/'logs/exe-voice-large.json').write_text(json.dumps(out,indent=2,ensure_ascii=False),'utf8')
+def measure(stage):
+ vals=[]
+ for v in [host,worker,*worker.children(recursive=True)]:
+  m=v.memory_info();vals.append(dict(pid=v.pid,private=m.private,rss=m.rss))
+ names=[x.path for x in worker.memory_maps()]
+ out['measures'].append(dict(stage=stage,available=psutil.virtual_memory().available,procs=vals,bundled_mapped_images=sum(str(exe.parent).lower() in n.lower() for n in names),sklearn_images=sum('\\sklearn\\' in n.lower() for n in names),piper_images=sum('piper' in n.lower() for n in names),time=time.time()));save()
+def command(large):
+ old=len(rows('data/logs/runtime.jsonl'));sha=feed('irina-02.pcm')
+ def tail():return rows('data/logs/runtime.jsonl')[old:]
+ wait(lambda:any(r.get('event')=='COMMAND_RETURNED' for r in tail()),35)
+ wait(lambda:latest()['command']=='привет' and latest()['state']=='Готов к команде',20)
+ r=tail()
+ d=next(i['stt'] for i in r if i.get('kind')=='stt_diagnostic')
+ out['commands'].append(dict(slot='large' if large else 'small',pcm=sha,recognized=d['last_utterance_text'],audio_bytes=d['last_utterance_audio_bytes'],model=d['desktop_large_id'],state=d['desktop_large_state'],large_segment=d['desktop_large_segment'],entered=sum(i.get('event')=='COMMAND_ENTERED' for i in r),returned=sum(i.get('event')=='COMMAND_RETURNED' for i in r),result=latest()['result']))
+ a=out['commands'][-1];save();assert (a['entered'],a['returned'])==(1,1) and a['recognized']=='скайнет привет' and a['audio_bytes']>0 and a['large_segment']==large
+try:
+ worker=wait(lambda:next(iter(host.children()),None),20)
+ assert Path(worker.exe())==exe
+ def nativehome():
+  import win32process
+  handles=[]
+  def visit(h,_):
+   if win32process.GetWindowThreadProcessId(h)[1]==worker.pid and win32gui.GetWindowText(h)=='SkynetVS Desktop':handles.append(h)
+  win32gui.EnumWindows(visit,None);return handles[0] if handles else None
+ home=ui.window(handle=wait(nativehome,35));
+ home.child_window(title='Готов к команде').wait('visible',timeout=50)
+ home.child_window(title='Настройки',control_type='Button').invoke()
+ dlg=home.child_window(title='Настройки SkynetVS',control_type='Window')
+ def click(n):
+  button=dlg.child_window(title=n).wrapper_object();pt=button.rectangle().mid_point()
+  coords=win32api.MAKELONG(*win32gui.ScreenToClient(dlg.handle,(pt.x,pt.y)))
+  win32gui.SendMessage(dlg.handle,0x201,1,coords);win32gui.SendMessage(dlg.handle,0x202,0,coords)
+ def select(large):
+  click('Большая' if large else 'Малая')
+  wait(lambda:all(dlg.child_window(title=n).wrapper_object().iface_toggle.CurrentToggleState==v for n,v in [('Большая',int(large)),('Малая',int(not large))]),6)
+  click('Применить');wait(lambda:json.loads(pick.read_bytes())['large']==large,8)
+ measure('small_initial');select(True)
+ wait(lambda:latest()['large_stt']!='off',12);state=latest()['large_stt'];out['first_state']=state;measure(state)
+ dec=None
+ if state in ('loading','ready'):
+  dec=wait(lambda:next((v for v in worker.children() if '--multiprocessing-fork' in v.cmdline()),None),8)
+  wait(lambda:latest()['large_stt']!='loading',135)
+  assert latest()['large_stt']=='ready',latest()
+  label='Большая активна · малая в резерве'
+  if not dlg.child_window(title=label).exists(timeout=.7):feed('irina-03.pcm')
+  dlg.child_window(title=label).wait('visible',timeout=15);measure('large_ready');command(True)
+  child_private=dec.memory_info().private;before=sum(v.memory_info().private for v in [host,worker,*worker.children(recursive=True)])
+ elif state=='small:low_memory':
+  assert not worker.children()
+  label='Малая активна · большой требуется 9,5 ГиБ свободной памяти'
+  dlg.child_window(title=label).wait('visible',timeout=6);out['blocker']=label
+ else:raise RuntimeError('large choice: '+state)
+ select(False);wait(lambda:latest()['large_stt']=='off' and latest()['active_input'] and not latest()['model_choice'] and (not dec or not dec.is_running()),18)
+ measure('small_reselected')
+ if dec:
+  released=before-sum(v.memory_info().private for v in [worker,host,*worker.children(recursive=True)])
+  out.update(released=released,decoder_private=child_private,decoder_pid=dec.pid,decoder_gone=not dec.is_running());assert released>=child_private*.9
+ command(False);measure('small_after_first_reply')
+ # Additional command diagnoses the resource threshold triggered in the soak.
+ command(False);measure('small_after_second_reply')
+ out['final_settings']=settings();assert settings()==original
+ out['large_cycle']=bool(dec);out['low_memory_fallback']=state=='small:low_memory'
+ dlg.child_window(title='Прослушать пример',control_type='Button').invoke()
+ dlg.child_window(title='Пример завершён.',control_type='Text').wait('visible',timeout=40);out['sample']='Пример завершён.'
+except BaseException as e:out['error']=repr(e);raise
+finally:
+ if worker and worker.is_running():
+  a=worker.cmdline();link=Path(a[a.index('--desktop-worker')+1]);assert link.is_relative_to(local/'SkynetVS-Packages/lab');(link/'stop').touch()
+ try:out['manager_exit']=manager.wait(25)
+ finally:save()

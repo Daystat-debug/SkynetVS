@@ -1,0 +1,64 @@
+from pathlib import Path
+import ast, hashlib, subprocess, sys, json
+from zipfile import ZipFile
+
+bench, root = map(Path, sys.argv[1:])
+git = lambda *a: subprocess.check_output(["git", "-C", str(root), *a])
+main = "95245630c003d7f24130bee96b4aafea8ec4c92f"
+projection = "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095"
+desktop = "b4bb9fdca23390362b52de0a6083f636db50e0d8"
+final, parent, tree = git("log", "-1", "--format=%H %P %T").decode().split()
+assert parent == projection
+def listing(rev):
+    result = {}
+    for entry in git("ls-tree", "-r", "-z", rev).decode().split("\0"):
+        if entry:
+            raw, name = entry.split("\t")
+            mode, kind, oid = raw.split()
+            assert kind == "blob", (name, kind)
+            result[name] = (mode, oid)
+    return result
+old, carried, candidate, accepted = map(listing, (main, projection, final, desktop))
+delta = sorted(p for p in set(old)|set(carried) if old.get(p) != carried.get(p))
+extra = sorted(p for p in set(carried)|set(candidate) if carried.get(p) != candidate.get(p))
+assert len(delta) == 61 and all(candidate[x] == carried[x] == accepted[x] for x in delta)
+assert not set(delta) & set(extra)
+assert extra == ["docs/project/README.md", "tools/actions_desktop_host_v1.json", "tools/eval_actions_desktop_host_v1.py"]
+def entry(rec, p):
+    return "\t".join(rec.get(p, ("-", "-")))
+def table(paths, before, after):
+    return "path\told_mode\told_blob\tnew_mode\tnew_blob\n" + "".join(f"{p}\t{entry(before,p)}\t{entry(after,p)}\n" for p in paths)
+(bench/"logs"/"desktop-paths.tsv").write_text(table(delta, old, candidate), "utf8", newline="\n")
+(bench/"logs"/"supplemental-paths.tsv").write_text(table(extra, carried, candidate), "utf8", newline="\n")
+def oid(path): return candidate[path][1]
+guest_path = "modules/developer/developer_task_guest_profile_document.py"
+assert oid(guest_path) == old[guest_path][1] == "28ccec886b6966e0f2edc2f53bcaee1732fa457a"
+guest_tree = ast.parse(git("show", f"{final}:{guest_path}"))
+raw = next(ast.literal_eval(n.value) for n in guest_tree.body if isinstance(n, ast.AnnAssign) and n.target.id == "GUEST_PROFILE_DOCUMENT")
+profile = json.loads(raw)
+pins = [x for x in profile["steps"] if "git_blob_oid" in x]
+missing = [x["path"] for x in pins if x["git_blob_oid"] != oid(x["path"])]
+assert len(pins) == 101 and missing == ["tools/eval_nlu.py"]
+assert oid("tools/eval_nlu.py") == "075dad9889a2b9de43fa3da97380f322da66ec9c"
+assert oid("modules/developer_task_ui_launcher.py") == "281923896f08ec7726c4f1799ca25b6d388200bf"
+assert oid("docs/project/backlog.md") == old["docs/project/backlog.md"][1]
+assert oid("docs/maintenance/navigation_01/migrations.md") == old["docs/maintenance/navigation_01/migrations.md"][1]
+receipt = json.loads((bench/"delivery.json").read_bytes())
+assert receipt["source_commit"] == final and receipt["source_tree"] == tree
+with ZipFile(bench/"delivery"/receipt["zip"]) as z:
+    stamp = json.loads(z.read("SkynetVS/_internal/desktop-build.json"))
+    assert stamp["commit"] == final and stamp["tree"] == tree
+    assert hashlib.sha256(z.read("SkynetVS/SkynetVS.exe")).hexdigest() == receipt["exe_sha256"]
+    assert hashlib.sha256(z.read("SkynetVS/_internal/voice/ruslan.onnx")).hexdigest() == "72a5f88e0b20928064eb45d88e1daa21f8af62d18613580d32cbb4aed48dcf7f"
+    assert z.getinfo("SkynetVS/_internal/recorder.exe").file_size > 0
+    for name, digest in stamp["sha256"].items():
+        assert hashlib.sha256(z.read("SkynetVS/_internal/"+name)).hexdigest() == digest, name
+    forbidden = [p for p in z.namelist() if any(q in p.lower() for q in ["developer_task_ui", "tools/navigation_lab", "test.secret", ".env/"])]
+    assert not forbidden, forbidden
+result = {"candidate": final, "parent": parent, "tree": tree, "desktop_paths": len(delta), "supplemental_paths": extra,
+          "desktop_tree": desktop, "unaffected_paths": len(candidate) - len(set(extra)|set(delta)),
+          "guest_profile_unchanged": oid(guest_path), "guest_status": profile["status"],
+          "guest_pins": len(pins), "guest_mismatches": missing, "guest_executed": False, "ui_blob": oid("modules/developer_task_ui_launcher.py"),
+          "host_nlu_blob": oid("tools/eval_nlu.py"), "package": receipt, "asset_stamp": stamp}
+(bench/"logs"/"tree-and-assets.json").write_text(json.dumps(result, indent=2), "utf8")
+print("final tree, two path registries and extracted package stamp passed", flush=True)

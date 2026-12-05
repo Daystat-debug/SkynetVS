@@ -1,0 +1,27 @@
+{
+  "ffmpeg": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+  "files": [
+    {
+      "file": "SkynetVS-20261205-235754-01f7fac2.m4a",
+      "bytes": 161125,
+      "sha256": "d7c36c0c60e9058d8c1b0a080c8c50972fecb3724bfab24390361d20434811ee",
+      "audio_samples": 449536,
+      "audio_nonzero": 448967,
+      "aac": true,
+      "decoded_audio_to_eof": true
+    },
+    {
+      "file": "SkynetVS-20261205-235814-519d1e04.mp4",
+      "bytes": 246808,
+      "sha256": "f28482151de8ff53e847a6663643e6e7767c6c29743b990d575c19ca930910c7",
+      "audio_samples": 453632,
+      "audio_nonzero": 452989,
+      "aac": true,
+      "decoded_audio_to_eof": true,
+      "frames": 142,
+      "neutral_frames": 142,
+      "h264": true,
+      "decoded_video_to_eof": true
+    }
+  ]
+}

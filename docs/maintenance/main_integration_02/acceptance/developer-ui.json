@@ -1,0 +1,31 @@
+{
+  "manifest_files": 37,
+  "frozen": "DENIED_BEFORE_BUNDLE_DIRECTORY_AND_POPEN",
+  "source": "WINDOW_READY",
+  "duplicate": "ALREADY_RUNNING",
+  "explicit_user_action_tested": false,
+  "exit": 0,
+  "result": {
+    "status": "M092_UI_SESSION_CLOSED",
+    "ui_opened": true,
+    "trusted_ui_and_bundled_dtra_executed": true,
+    "selected_target_code_executed": false,
+    "changed_code_executed": false,
+    "patch_applied": false,
+    "runtime_authorized": false,
+    "promotion_authorized": false,
+    "installation_authorized": false,
+    "dtrb_reexecuted": false,
+    "project_git_written": false,
+    "project_tests_executed": false,
+    "events": [],
+    "error": null,
+    "dtrb_receipt_viewed": false,
+    "m101_patch_currently_present_by_event": false,
+    "m101_user_approval_recorded": false,
+    "m101_mock_test_runs": 0,
+    "changed_code_execution_scope": "NONE",
+    "selected_target_execution_scope": "NONE"
+  },
+  "startup": "WINDOW_READY=M092_EMBEDDED_DEVELOPER_TASK_UI\nBUNDLED_M074_READ_ONLY; M101_SCOPED_TYPED_APPROVAL_ONLY; NO_PROMOTION\nRESULT_ZIP=D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\local\\developer-source-retry\\SkynetVS\\DeveloperTask\\Runs\\dtr_ui_12e5e144daf84ce79c06992d856a35c9\\M092_Interface_Result.zip\nRESULT_ZIP_SHA256=831bdcac3b79d0a62693e52548af7a86c04c0c2e9ce634a56212a20affecdbda\nSTATUS=M092_UI_SESSION_CLOSED\n"
+}

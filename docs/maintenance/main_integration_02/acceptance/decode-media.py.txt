@@ -1,0 +1,37 @@
+from pathlib import Path
+import hashlib, json, subprocess, sys
+import numpy as np
+
+bench, ffmpeg = map(Path, sys.argv[1:])
+report = json.loads((bench/"voice-exact"/"exact.json").read_bytes())
+assert report["pass"] and report["manager_exit"] == 0 and len(report["commands"]) == 8
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+files = []
+for command in report["commands"]:
+    closed = command.get("closed_media")
+    if not closed:
+        continue
+    path = Path(closed["path"])
+    assert sha(path) == closed["sha256"]
+    base = [ffmpeg, "-nostdin", "-hide_banner", "-xerror", "-i", path]
+    audio = subprocess.run([*base, "-map", "0:a:0", "-ac", "1", "-f", "s16le", "-"], capture_output=True, check=True)
+    signal = np.frombuffer(audio.stdout, dtype="<i2").astype(np.float64)
+    row = dict(file=path.name, bytes=closed["bytes"], sha256=closed["sha256"],
+               audio_samples=len(signal), audio_nonzero=int(np.count_nonzero(signal)),
+               aac="Audio: aac" in audio.stderr.decode(errors="replace"), decoded_audio_to_eof=True)
+    assert row["aac"] and row["audio_nonzero"] > 100
+    if path.suffix == ".mp4":
+        video = subprocess.run([*base, "-map", "0:v:0", "-vf", "scale=32:18", "-an", "-vsync", "0",
+                                "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True, check=True)
+        rgb = np.frombuffer(video.stdout, np.uint8).reshape(-1,18,32,3).astype(int)
+        matches = int(((abs(rgb-[32,64,96]).max(axis=3)<=12).mean(axis=(1,2))>.50).sum())
+        row.update(frames=len(rgb), neutral_frames=matches, h264="Video: h264" in video.stderr.decode(errors="replace"),
+                   decoded_video_to_eof=True)
+        assert row["h264"] and matches > 1
+    files.append(row)
+assert len(files) == 2
+data = dict(ffmpeg=sha(ffmpeg), files=files)
+(bench/"logs"/"exe-media.json").write_text(json.dumps(data, indent=2), "utf8")
+print(json.dumps(data, indent=2))

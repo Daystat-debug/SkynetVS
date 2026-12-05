@@ -1,0 +1,17 @@
+[
+  {
+    "test": "previous_main_physical",
+    "exit": 1,
+    "result": "ValueError: PHYSICAL_BYTES_MISMATCH:modules/actions.py"
+  },
+  {
+    "test": "previous_main_index",
+    "exit": 1,
+    "result": "ValueError: GIT_IDENTITY_MISMATCH:modules/actions.py"
+  },
+  {
+    "test": "changed_index_mode",
+    "exit": 1,
+    "result": "ValueError: GIT_IDENTITY_MISMATCH:modules/actions.py"
+  }
+]

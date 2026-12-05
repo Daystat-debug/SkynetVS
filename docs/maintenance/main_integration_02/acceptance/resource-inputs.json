@@ -1,0 +1,29 @@
+{
+  "historical_zip_sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+  "model_archive_member": "SkynetVS/_internal/models/nlu_intent.joblib",
+  "model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "piper_asset_sha256": {
+    "piper.zip": "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea",
+    "ruslan.onnx": "72a5f88e0b20928064eb45d88e1daa21f8af62d18613580d32cbb4aed48dcf7f",
+    "ruslan.onnx.json": "706a4fb17bc304abd07809b552deae615e64dcbffbfbd09854ba37ca59e88117"
+  },
+  "small_vosk_filename": "model-30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1.zip",
+  "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+  "small_vosk_members": [
+    "README",
+    "am/final.mdl",
+    "conf/mfcc.conf",
+    "conf/model.conf",
+    "graph/Gr.fst",
+    "graph/HCLr.fst",
+    "graph/disambig_tid.int",
+    "graph/phones/word_boundary.int",
+    "ivector/final.dubm",
+    "ivector/final.ie",
+    "ivector/final.mat",
+    "ivector/global_cmvn.stats",
+    "ivector/online_cmvn.conf",
+    "ivector/splice.conf"
+  ],
+  "original_artifacts_modified": false
+}

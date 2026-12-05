@@ -1,0 +1,159 @@
+{
+  "profile": "switch25424",
+  "measures": [
+    {
+      "stage": "small_initial",
+      "available": 4909228032,
+      "procs": [
+        {
+          "pid": 27872,
+          "private": 28246016,
+          "rss": 46477312
+        },
+        {
+          "pid": 4740,
+          "private": 1861025792,
+          "rss": 354598912
+        }
+      ],
+      "bundled_mapped_images": 61,
+      "sklearn_images": 0,
+      "piper_images": 0,
+      "time": 1796504560.889626
+    },
+    {
+      "stage": "small:low_memory",
+      "available": 4919689216,
+      "procs": [
+        {
+          "pid": 27872,
+          "private": 28246016,
+          "rss": 46477312
+        },
+        {
+          "pid": 4740,
+          "private": 1863573504,
+          "rss": 359649280
+        }
+      ],
+      "bundled_mapped_images": 61,
+      "sklearn_images": 0,
+      "piper_images": 0,
+      "time": 1796504561.2096553
+    },
+    {
+      "stage": "small_reselected",
+      "available": 4907528192,
+      "procs": [
+        {
+          "pid": 27872,
+          "private": 28246016,
+          "rss": 46477312
+        },
+        {
+          "pid": 4740,
+          "private": 1871593472,
+          "rss": 367943680
+        }
+      ],
+      "bundled_mapped_images": 61,
+      "sklearn_images": 0,
+      "piper_images": 0,
+      "time": 1796504561.5624366
+    },
+    {
+      "stage": "small_after_first_reply",
+      "available": 4844556288,
+      "procs": [
+        {
+          "pid": 27872,
+          "private": 28246016,
+          "rss": 46477312
+        },
+        {
+          "pid": 4740,
+          "private": 2436886528,
+          "rss": 439771136
+        }
+      ],
+      "bundled_mapped_images": 192,
+      "sklearn_images": 37,
+      "piper_images": 0,
+      "time": 1796504567.0165212
+    },
+    {
+      "stage": "small_after_second_reply",
+      "available": 4861399040,
+      "procs": [
+        {
+          "pid": 27872,
+          "private": 28246016,
+          "rss": 46477312
+        },
+        {
+          "pid": 4740,
+          "private": 2434969600,
+          "rss": 440492032
+        }
+      ],
+      "bundled_mapped_images": 192,
+      "sklearn_images": 37,
+      "piper_images": 0,
+      "time": 1796504571.361666
+    }
+  ],
+  "commands": [
+    {
+      "slot": "small",
+      "pcm": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+      "recognized": "скайнет привет",
+      "audio_bytes": 106496,
+      "model": null,
+      "state": "off",
+      "large_segment": false,
+      "entered": 1,
+      "returned": 1,
+      "result": "Команда обработана"
+    },
+    {
+      "slot": "small",
+      "pcm": "db8fec6a4f4cecce49a8a838069d7b4c8c571fb2f01ea55c0c0d9e6848d53a99",
+      "recognized": "скайнет привет",
+      "audio_bytes": 81920,
+      "model": null,
+      "state": "off",
+      "large_segment": false,
+      "entered": 1,
+      "returned": 1,
+      "result": "Команда обработана"
+    }
+  ],
+  "saved_settings": [
+    {
+      "microphone": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+      "large": false
+    },
+    {
+      "voice": "ruslan",
+      "volume": 5,
+      "speed": 110
+    }
+  ],
+  "first_state": "small:low_memory",
+  "blocker": "Малая активна · большой требуется 9,5 ГиБ свободной памяти",
+  "final_settings": [
+    {
+      "microphone": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+      "large": false
+    },
+    {
+      "voice": "ruslan",
+      "volume": 5,
+      "speed": 110
+    }
+  ],
+  "large_cycle": false,
+  "low_memory_fallback": true,
+  "sample": "Пример завершён.",
+  "manager_exit": 0
+}

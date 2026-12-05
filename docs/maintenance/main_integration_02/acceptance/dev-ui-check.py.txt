@@ -1,0 +1,66 @@
+from ctypes import WINFUNCTYPE, POINTER, byref, wintypes, windll
+import json
+import os
+import psutil
+from pathlib import Path
+import sys
+import time
+from unittest.mock import patch
+
+root, log = map(Path, sys.argv[1:])
+sys.path.insert(0, str(root))
+from modules import developer_task_ui_launcher as launcher
+
+bundle = root / "modules" / "developer_task_ui"
+assert len(json.loads((bundle / "BUNDLE_MANIFEST.json").read_bytes())["files"]) == 37
+launcher._verify_bundle(bundle)
+home = Path(os.environ["LOCALAPPDATA"])
+launcher_instance = launcher.DeveloperTaskUiLauncher()
+with patch.object(sys, "frozen", True, create=True), patch.object(launcher, "_get_runs_root") as run_root, patch.object(launcher, "_verify_bundle") as verify, patch.object(launcher.subprocess, "Popen") as spawn:
+    try:
+        launcher_instance.open()
+    except launcher.DeveloperTaskUiLaunchError as error:
+        assert "Desktop Preview" in str(error), error
+    else:
+        raise AssertionError("frozen launch allowed")
+    assert not list(home.iterdir())
+    run_root.assert_not_called()
+    verify.assert_not_called()
+    spawn.assert_not_called()
+assert launcher_instance.open() == "STARTED"
+child = launcher_instance._process
+run = next((home / "SkynetVS" / "DeveloperTask" / "Runs").iterdir())
+startup = run / "m092_voice_launch.log"
+owner = windll.user32
+owned = set()
+try:
+    cutoff = time.monotonic() + 35
+    while "WINDOW_READY=M092_EMBEDDED_DEVELOPER_TASK_UI" not in startup.read_text(errors="replace"):
+        assert child.poll() is None, startup.read_text(errors="replace")
+        assert time.monotonic() < cutoff, startup.read_text(errors="replace")
+        time.sleep(0.15)
+    assert launcher_instance.open() == "ALREADY_RUNNING"
+    owned = {child.pid, *(p.pid for p in psutil.Process(child.pid).children(recursive=True))}
+    callback_type = WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    @callback_type
+    def close_owned(hwnd, argument):
+        pid = wintypes.DWORD()
+        owner.GetWindowThreadProcessId(hwnd, byref(pid))
+        if pid.value in owned and owner.IsWindowVisible(hwnd):
+            owner.PostMessageW(hwnd, 0x0010, 0, 0)
+        return True
+    owner.EnumWindows(close_owned, 0)
+    assert child.wait(timeout=12) == 0
+finally:
+    if child.poll() is None:
+        for pid in owned - {child.pid}:
+            if psutil.pid_exists(pid):
+                psutil.Process(pid).terminate()
+        child.terminate()
+        child.wait(timeout=5)
+result = json.loads((run / "M092_UI_Result.json").read_bytes())
+receipt = {"manifest_files": 37, "frozen": "DENIED_BEFORE_BUNDLE_DIRECTORY_AND_POPEN",
+           "source": "WINDOW_READY", "duplicate": "ALREADY_RUNNING", "explicit_user_action_tested": False,
+           "exit": child.returncode, "result": result, "startup": startup.read_text(errors="replace")}
+log.write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
+print("developer task UI source/frozen checks passed")

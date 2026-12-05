@@ -1,0 +1,47 @@
+{
+  "candidate": "30516bb093f3775066a381fbace5c5a6544d65f7",
+  "parent": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+  "tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950",
+  "desktop_paths": 61,
+  "supplemental_paths": [
+    "docs/project/README.md",
+    "tools/actions_desktop_host_v1.json",
+    "tools/eval_actions_desktop_host_v1.py"
+  ],
+  "desktop_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+  "unaffected_paths": 2005,
+  "guest_profile_unchanged": "28ccec886b6966e0f2edc2f53bcaee1732fa457a",
+  "guest_status": "DESIGN_CANDIDATE_NOT_IMPLEMENTED_NOT_AUTHORIZED",
+  "guest_pins": 101,
+  "guest_mismatches": [
+    "tools/eval_nlu.py"
+  ],
+  "guest_executed": false,
+  "ui_blob": "281923896f08ec7726c4f1799ca25b6d388200bf",
+  "host_nlu_blob": "075dad9889a2b9de43fa3da97380f322da66ec9c",
+  "package": {
+    "channel": "lab",
+    "version": "0.8.8",
+    "sha256": "12219568edcde6a84c8390d60fc16b5bab0cf9a31cfec0c33fed95a6aa127c03",
+    "bytes": 201275341,
+    "source_commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+    "source_tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950",
+    "exe_sha256": "4ae1f1d8612567624cd955d3505f94aa124143ac58c78bd0ea872ce4a3ead1dc",
+    "zip": "SkynetVS-MAIN-INTEGRATION-02-Lab-candidate.zip",
+    "files": 1031,
+    "limit": 268435456
+  },
+  "asset_stamp": {
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "version": "Desktop Preview 0.8.8",
+    "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+    "tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950",
+    "sha256": {
+      "data/intents.json": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+      "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
+      "models/nlu_intent.joblib": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+    }
+  }
+}

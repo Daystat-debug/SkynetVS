@@ -1,0 +1,147 @@
+test_cancel_timer_uses_port_not_router (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_cancel_timer_uses_port_not_router) ... ok
+test_closed_port_is_fail_closed_without_legacy_fallback (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_closed_port_is_fail_closed_without_legacy_fallback) ... ok
+test_invalid_duration_is_fail_closed_without_router_execution (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_invalid_duration_is_fail_closed_without_router_execution) ... ok
+test_none_port_preserves_legacy_set_timer_router_path (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_none_port_preserves_legacy_set_timer_router_path) ... ok
+test_normal_action_stays_say_then_router (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_normal_action_stays_say_then_router) ... ok
+test_prepare_happens_before_reply_mutates_slots (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_prepare_happens_before_reply_mutates_slots) ... ok
+test_reminder_stays_legacy_pre_speech_with_timer_port_present (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_reminder_stays_legacy_pre_speech_with_timer_port_present) ... ok
+test_set_timer_uses_port_not_router_and_stays_pre_speech (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_set_timer_uses_port_not_router_and_stays_pre_speech) ... ok
+test_timer_failure_uses_existing_action_failed_path_without_success_tts (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_timer_failure_uses_existing_action_failed_path_without_success_tts) ... ok
+test_unexpected_exception_is_unknown_and_not_retried (eval_timer_action_runtime.CommandRuntimeIntegrationTests.test_unexpected_exception_is_unknown_and_not_retried) ... ok
+test_bound_executor_method_is_captured_at_composition (eval_timer_action_runtime.ReceiptModelTests.test_bound_executor_method_is_captured_at_composition) ... ok
+test_capacity_does_not_recreate_authority (eval_timer_action_runtime.ReceiptModelTests.test_capacity_does_not_recreate_authority) ... ok
+test_close_is_not_rollback_of_started_callback (eval_timer_action_runtime.ReceiptModelTests.test_close_is_not_rollback_of_started_callback) ... ok
+test_close_prevents_future_issue (eval_timer_action_runtime.ReceiptModelTests.test_close_prevents_future_issue) ... ok
+test_concurrent_attempt_refused_without_receipt_contamination (eval_timer_action_runtime.ReceiptModelTests.test_concurrent_attempt_refused_without_receipt_contamination) ... ok
+test_control_objects_are_not_serialisable (eval_timer_action_runtime.ReceiptModelTests.test_control_objects_are_not_serialisable) ... ok
+test_exception_subclass_is_unknown (eval_timer_action_runtime.ReceiptModelTests.test_exception_subclass_is_unknown) ... ok
+test_executor_and_verifier_do_not_hold_issuer (eval_timer_action_runtime.ReceiptModelTests.test_executor_and_verifier_do_not_hold_issuer) ... ok
+test_expiry_before_dispatch_calls_nothing (eval_timer_action_runtime.ReceiptModelTests.test_expiry_before_dispatch_calls_nothing) ... ok
+test_extra_slots_not_permits (eval_timer_action_runtime.ReceiptModelTests.test_extra_slots_not_permits) ... ok
+test_failed_receipt_cannot_override_unknown (eval_timer_action_runtime.ReceiptModelTests.test_failed_receipt_cannot_override_unknown) ... ok
+test_failed_receipt_does_not_override_execution_deadline (eval_timer_action_runtime.ReceiptModelTests.test_failed_receipt_does_not_override_execution_deadline) ... ok
+test_failure_receipt_supplements_failed_without_output (eval_timer_action_runtime.ReceiptModelTests.test_failure_receipt_supplements_failed_without_output) ... ok
+test_fixture_cancel_error_retains_safe_code_and_message (eval_timer_action_runtime.ReceiptModelTests.test_fixture_cancel_error_retains_safe_code_and_message) ... ok
+test_foreign_pid_refused_before_lock (eval_timer_action_runtime.ReceiptModelTests.test_foreign_pid_refused_before_lock) ... ok
+test_issued_id_cannot_rebind_duration (eval_timer_action_runtime.ReceiptModelTests.test_issued_id_cannot_rebind_duration) ... ok
+test_next_call_cannot_see_previous_failure (eval_timer_action_runtime.ReceiptModelTests.test_next_call_cannot_see_previous_failure) ... ok
+test_one_cancel_callback (eval_timer_action_runtime.ReceiptModelTests.test_one_cancel_callback) ... ok
+test_one_set_callback_and_empty_verified_output (eval_timer_action_runtime.ReceiptModelTests.test_one_set_callback_and_empty_verified_output) ... ok
+test_only_timer_pair_supported (eval_timer_action_runtime.ReceiptModelTests.test_only_timer_pair_supported) ... ok
+test_other_composition_scope_refused (eval_timer_action_runtime.ReceiptModelTests.test_other_composition_scope_refused) ... ok
+test_prepare_freezes_value_before_reply_mutation (eval_timer_action_runtime.ReceiptModelTests.test_prepare_freezes_value_before_reply_mutation) ... ok
+test_prepare_is_not_dispatch_or_issuance (eval_timer_action_runtime.ReceiptModelTests.test_prepare_is_not_dispatch_or_issuance) ... ok
+test_public_failure_is_fixed_message_no_raw_exception (eval_timer_action_runtime.ReceiptModelTests.test_public_failure_is_fixed_message_no_raw_exception) ... ok
+test_receipt_policy_mismatch_is_discarded (eval_timer_action_runtime.ReceiptModelTests.test_receipt_policy_mismatch_is_discarded) ... ok
+test_receipt_request_mismatch_is_discarded (eval_timer_action_runtime.ReceiptModelTests.test_receipt_request_mismatch_is_discarded) ... ok
+test_receipt_tag_mismatch_is_discarded (eval_timer_action_runtime.ReceiptModelTests.test_receipt_tag_mismatch_is_discarded) ... ok
+test_reconstructed_request_not_new_authority (eval_timer_action_runtime.ReceiptModelTests.test_reconstructed_request_not_new_authority) ... ok
+test_reentrant_call_refused_not_deadlocked (eval_timer_action_runtime.ReceiptModelTests.test_reentrant_call_refused_not_deadlocked) ... ok
+test_same_request_replay_refused (eval_timer_action_runtime.ReceiptModelTests.test_same_request_replay_refused) ... ok
+test_timer_bounds_and_exact_type (eval_timer_action_runtime.ReceiptModelTests.test_timer_bounds_and_exact_type) ... ok
+test_unexpected_callback_return_not_success (eval_timer_action_runtime.ReceiptModelTests.test_unexpected_callback_return_not_success) ... ok
+test_unexpected_exception_after_effect_is_unknown_no_retry (eval_timer_action_runtime.ReceiptModelTests.test_unexpected_exception_after_effect_is_unknown_no_retry) ... ok
+test_unrecognised_structured_error_is_generic (eval_timer_action_runtime.ReceiptModelTests.test_unrecognised_structured_error_is_generic) ... ok
+test_unrecorded_success_is_not_verified (eval_timer_action_runtime.ReceiptModelTests.test_unrecorded_success_is_not_verified) ... ok
+test_valid_edge_durations (eval_timer_action_runtime.ReceiptModelTests.test_valid_edge_durations) ... ok
+test_wrong_intent_cannot_borrow_failure_catalogue (eval_timer_action_runtime.ReceiptModelTests.test_wrong_intent_cannot_borrow_failure_catalogue) ... ok
+test_command_processor_and_main_pass_timer_port_explicitly (eval_timer_action_runtime.SourceTopologyTests.test_command_processor_and_main_pass_timer_port_explicitly) ... ok
+test_command_runtime_only_migrates_timer_pair (eval_timer_action_runtime.SourceTopologyTests.test_command_runtime_only_migrates_timer_pair) ... ok
+test_main_wires_exact_timer_bridge_once (eval_timer_action_runtime.SourceTopologyTests.test_main_wires_exact_timer_bridge_once) ... ok
+test_modules_have_no_native_imports (eval_timer_action_runtime.SourceTopologyTests.test_modules_have_no_native_imports) ... ok
+test_pipeline_has_dedicated_timer_action_runtime_flow (eval_timer_action_runtime.SourceTopologyTests.test_pipeline_has_dedicated_timer_action_runtime_flow) ... ok
+test_timer_runtime_has_no_native_or_effectful_static_imports (eval_timer_action_runtime.SourceTopologyTests.test_timer_runtime_has_no_native_or_effectful_static_imports) ... ok
+test_timer_runtime_import_allowlist (eval_timer_action_runtime.SourceTopologyTests.test_timer_runtime_import_allowlist) ... ok
+
+----------------------------------------------------------------------
+Ran 54 tests in 0.600s
+
+OK
+test_down_uses_port (eval_volume_action_runtime.CommandRuntimeTests.test_down_uses_port) ... ok
+test_history_failure_is_action_failed_after_success_tts (eval_volume_action_runtime.CommandRuntimeTests.test_history_failure_is_action_failed_after_success_tts) ... ok
+test_prepare_before_reply_meta_mutation (eval_volume_action_runtime.CommandRuntimeTests.test_prepare_before_reply_meta_mutation) ... ok
+test_tts_failure_before_dispatch_has_no_effect_or_history (eval_volume_action_runtime.CommandRuntimeTests.test_tts_failure_before_dispatch_has_no_effect_or_history) ... ok
+test_volume_failure_has_no_router_fallback (eval_volume_action_runtime.CommandRuntimeTests.test_volume_failure_has_no_router_fallback) ... ok
+test_volume_none_port_preserves_legacy_router (eval_volume_action_runtime.CommandRuntimeTests.test_volume_none_port_preserves_legacy_router) ... ok
+test_volume_runs_after_success_tts_without_router (eval_volume_action_runtime.CommandRuntimeTests.test_volume_runs_after_success_tts_without_router) ... ok
+test_boundary_history_sink_only_allows_pair (eval_volume_action_runtime.RouterRepeatTests.test_boundary_history_sink_only_allows_pair) ... ok
+test_failed_attempt_cannot_enter_history_via_port (eval_volume_action_runtime.RouterRepeatTests.test_failed_attempt_cannot_enter_history_via_port) ... ok
+test_generic_repeat_uses_minimal_record (eval_volume_action_runtime.RouterRepeatTests.test_generic_repeat_uses_minimal_record) ... ok
+test_repeat_variant_does_not_need_history (eval_volume_action_runtime.RouterRepeatTests.test_repeat_variant_does_not_need_history) ... ok
+test_success_then_generic_repeat_gets_new_request (eval_volume_action_runtime.RouterRepeatTests.test_success_then_generic_repeat_gets_new_request) ... ok
+test_command_processor_passes_volume_port (eval_volume_action_runtime.SourceTopologyTests.test_command_processor_passes_volume_port) ... ok
+test_command_runtime_migration_allowlists (eval_volume_action_runtime.SourceTopologyTests.test_command_runtime_migration_allowlists) ... ok
+test_main_wires_volume_once_and_no_general_actions_execute (eval_volume_action_runtime.SourceTopologyTests.test_main_wires_volume_once_and_no_general_actions_execute) ... ok
+test_no_native_imports (eval_volume_action_runtime.SourceTopologyTests.test_no_native_imports) ... ok
+test_volume_runtime_import_allowlist (eval_volume_action_runtime.SourceTopologyTests.test_volume_runtime_import_allowlist) ... ok
+test_audio_control_internal_retry_is_inside_one_adapter_dispatch (eval_volume_action_runtime.VolumeBoundaryTests.test_audio_control_internal_retry_is_inside_one_adapter_dispatch) ... ok
+test_capability_not_pickleable_or_copyable (eval_volume_action_runtime.VolumeBoundaryTests.test_capability_not_pickleable_or_copyable) ... ok
+test_changed_record_denied_without_effect (eval_volume_action_runtime.VolumeBoundaryTests.test_changed_record_denied_without_effect) ... ok
+test_changed_request_delta_denied_without_effect (eval_volume_action_runtime.VolumeBoundaryTests.test_changed_request_delta_denied_without_effect) ... ok
+test_close_after_prepare_blocks_dispatch (eval_volume_action_runtime.VolumeBoundaryTests.test_close_after_prepare_blocks_dispatch) ... ok
+test_closed_port_blocks_future_effect (eval_volume_action_runtime.VolumeBoundaryTests.test_closed_port_blocks_future_effect) ... ok
+test_concurrent_attempt_refused (eval_volume_action_runtime.VolumeBoundaryTests.test_concurrent_attempt_refused) ... ok
+test_down_success (eval_volume_action_runtime.VolumeBoundaryTests.test_down_success) ... ok
+test_exception_subclass_becomes_unknown (eval_volume_action_runtime.VolumeBoundaryTests.test_exception_subclass_becomes_unknown) ... ok
+test_execute_success_commits_history_once (eval_volume_action_runtime.VolumeBoundaryTests.test_execute_success_commits_history_once) ... ok
+test_executor_and_verifier_do_not_hold_issuer (eval_volume_action_runtime.VolumeBoundaryTests.test_executor_and_verifier_do_not_hold_issuer) ... ok
+test_failed_is_bounded (eval_volume_action_runtime.VolumeBoundaryTests.test_failed_is_bounded) ... ok
+test_history_failure_does_not_repeat_audio (eval_volume_action_runtime.VolumeBoundaryTests.test_history_failure_does_not_repeat_audio) ... ok
+test_invalid_observed_shape_is_unknown (eval_volume_action_runtime.VolumeBoundaryTests.test_invalid_observed_shape_is_unknown) ... ok
+test_invalid_observed_types_are_unknown (eval_volume_action_runtime.VolumeBoundaryTests.test_invalid_observed_types_are_unknown) ... ok
+test_invalid_request_from_trusted_callback_is_internal (eval_volume_action_runtime.VolumeBoundaryTests.test_invalid_request_from_trusted_callback_is_internal) ... ok
+test_only_volume_pair (eval_volume_action_runtime.VolumeBoundaryTests.test_only_volume_pair) ... ok
+test_other_scope_denied (eval_volume_action_runtime.VolumeBoundaryTests.test_other_scope_denied) ... ok
+test_policy_mentions_current_default_endpoint_refresh (eval_volume_action_runtime.VolumeBoundaryTests.test_policy_mentions_current_default_endpoint_refresh) ... ok
+test_prepare_freezes_signed_delta (eval_volume_action_runtime.VolumeBoundaryTests.test_prepare_freezes_signed_delta) ... ok
+test_prepare_is_data_only (eval_volume_action_runtime.VolumeBoundaryTests.test_prepare_is_data_only) ... ok
+test_reconstructed_request_not_authority (eval_volume_action_runtime.VolumeBoundaryTests.test_reconstructed_request_not_authority) ... ok
+test_reentrant_call_is_refused (eval_volume_action_runtime.VolumeBoundaryTests.test_reentrant_call_is_refused) ... ok
+test_request_specs_bind_exact_delta (eval_volume_action_runtime.VolumeBoundaryTests.test_request_specs_bind_exact_delta) ... ok
+test_same_plan_replay_no_audio_no_history (eval_volume_action_runtime.VolumeBoundaryTests.test_same_plan_replay_no_audio_no_history) ... ok
+test_slots_must_be_exact_empty_dict (eval_volume_action_runtime.VolumeBoundaryTests.test_slots_must_be_exact_empty_dict) ... ok
+test_step_exact_type_and_bounds (eval_volume_action_runtime.VolumeBoundaryTests.test_step_exact_type_and_bounds) ... ok
+test_success_contains_verified_observed_state (eval_volume_action_runtime.VolumeBoundaryTests.test_success_contains_verified_observed_state) ... ok
+test_unavailable_is_bounded (eval_volume_action_runtime.VolumeBoundaryTests.test_unavailable_is_bounded) ... ok
+test_unexpected_exception_after_effect_unknown_no_retry (eval_volume_action_runtime.VolumeBoundaryTests.test_unexpected_exception_after_effect_unknown_no_retry) ... ok
+test_unexpected_structured_error_is_bounded (eval_volume_action_runtime.VolumeBoundaryTests.test_unexpected_structured_error_is_bounded) ... ok
+test_wrong_intent_cannot_borrow_failure (eval_volume_action_runtime.VolumeBoundaryTests.test_wrong_intent_cannot_borrow_failure) ... ok
+test_wrong_operation_is_unclassified (eval_volume_action_runtime.VolumeBoundaryTests.test_wrong_operation_is_unclassified) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 0.577s
+
+OK
+=== DESKTOP HOST CONTRACT V1 ===
+{
+  "contract_revision": 1,
+  "checkout": "30516bb093f3775066a381fbace5c5a6544d65f7",
+  "git_and_index_entries_verified": 32,
+  "physical_bytes_verified_by_line_ending": {
+    "LF": 0,
+    "CRLF": 32
+  },
+  "substitution_controls_rejected": 4,
+  "behavior": {
+    "eval_timer_action_runtime": {
+      "tests_run": 54,
+      "identity_checked_separately": [
+        "test_hwa02a_production_modules_are_byte_identical",
+        "test_legacy_actions_timer_service_and_router_methods_are_preserved"
+      ],
+      "router_method_hashes": 13
+    },
+    "eval_volume_action_runtime": {
+      "tests_run": 50,
+      "identity_checked_separately": [
+        "test_preserved_production_sources"
+      ]
+    }
+  },
+  "desktop": {
+    "composition": "PASS",
+    "recording_authority": "PASS",
+    "open_app_failure": "PASS"
+  },
+  "guest_execution_authorized": false
+}

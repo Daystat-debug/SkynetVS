@@ -1,0 +1,46 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+bench, exe, model_zip, receipt = map(Path, sys.argv[1:])
+assert hashlib.file_digest(exe.open("rb"), "sha256").hexdigest() == json.loads(receipt.read_bytes())["exe_sha256"]
+home = Path(os.environ["LOCALAPPDATA"])
+subprocess.run([exe, "--import-small-vosk", model_zip], cwd=bench, check=True, timeout=60)
+profiles = home / "SkynetVS-Profiles" / "lab"
+results = []
+def do(mode, name):
+    profile = profiles / name
+    profile.mkdir(parents=True, exist_ok=True)
+    (profile / "desktop-voice.json").write_text('{"voice":"ruslan","speed":100,"volume":40}', "utf8")
+    subprocess.run([exe, "--profile", profile, "--probe", mode], cwd=bench, check=True, timeout=85)
+    obj = json.loads((profile / "desktop-probe.json").read_bytes())
+    results.append(dict(mode=mode, name=name, result=obj))
+    (bench / "logs" / "exe-profiles.json").write_text(json.dumps(results, ensure_ascii=False, indent=2), "utf8")
+    return obj
+
+model = do("model", "second")
+assert model["predict_returns"] == ["OPEN_APP"] and model["rule"] is None
+second = do("inspect", "second")
+assert not second["recalled"] and second["reminders"] == 0 and second["queue"] is None
+do("teach", "candidate")
+do("reminder", "candidate")
+primary = do("inspect", "candidate")
+assert primary["recalled"] and primary["reminders"] == 1 and primary["queue"] is None
+child = primary["child_refusals"]
+assert sorted(child) == ["developer_ui", "restart"]
+assert not primary["origins"]["outside_modules"]
+assert all(Path(p).name.lower() == "mpoav.dll" and "/microsoft/windows defender/platform/" in Path(p).as_posix().lower() for p in primary["origins"]["other_images"])
+assert str(exe.parent / "_internal") == primary["resources"]
+assert Path(primary["model"]).is_relative_to(home)
+assert not (profiles / "candidate" / "sync").exists()
+assert not (home / "SkynetVS" / "DeveloperTask" / "Runs").exists()
+second = do("inspect", "second")
+assert not second["recalled"] and second["reminders"] == 0 and second["queue"] is None
+labels = (profiles / "candidate" / "data" / "inbox_labeled.jsonl")
+rows = [json.loads(row) for row in labels.read_bytes().splitlines()]
+assert len(rows) == 1 and rows[0]["approved"] and rows[0]["label"] == "GREET"
+(bench / "logs" / "exe-teach.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), "utf8")
+print("exact EXE: model, isolated profiles, confirmed teaching, reminder and frozen denials passed", flush=True)

@@ -1,0 +1,16 @@
+[
+  {
+    "text": "лазурный бархат шепчет рассвет",
+    "meta": {
+      "intent": null,
+      "confidence": null,
+      "slots": {},
+      "say": ""
+    },
+    "label": "GREET",
+    "added": true,
+    "approved": true,
+    "source": "VOICE_LEARNING_USER_CONFIRMATION_CANDIDATE",
+    "recorded_utc": "2026-12-05T20:57:43.143988+00:00"
+  }
+]

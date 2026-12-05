@@ -1,0 +1,21 @@
+from pathlib import Path
+import ctypes as c,json,os,sys,time
+from ctypes import wintypes as w
+b=Path(sys.argv[1]);b.mkdir(exist_ok=True)
+u=c.windll.user32;u.CreateWindowExW.restype=w.HWND
+top=u.CreateWindowExW(0,'STATIC','Поле испытания SkynetVS',0x00cf0000,70,70,580,105,None,None,None,None)
+assert top
+edit=u.CreateWindowExW(0,'EDIT','',0x50010080,10,10,530,34,top,None,None,None);assert edit
+(b/'hwnd').write_text(json.dumps([top,edit,os.getpid()]))
+buf=c.create_unicode_buffer(1024);msg=w.MSG();last=None;activated=False
+end=time.monotonic()+210
+while time.monotonic()<end and not (b/'stop').exists():
+ while u.PeekMessageW(c.byref(msg),None,0,0,1):
+  u.TranslateMessage(c.byref(msg));u.DispatchMessageW(c.byref(msg))
+ if not activated and (b/'activate').exists():
+  u.ShowWindow(top,5);u.SetForegroundWindow(top);u.SetFocus(edit);activated=True
+ u.GetWindowTextW(edit,buf,1024)
+ if buf.value!=last:
+  last=buf.value;(b/'text').write_text(last,'utf8')
+ time.sleep(.025)
+u.DestroyWindow(top)

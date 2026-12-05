@@ -1,0 +1,31 @@
+from pathlib import Path
+import json, subprocess, sys
+root, evidence = map(Path, sys.argv[1:])
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(root), *args])
+path = "modules/actions.py"
+file = root / path
+new = git("rev-parse", "HEAD:"+path).decode().strip()
+old = git("rev-parse", "95245630c003d7f24130bee96b4aafea8ec4c92f:"+path).decode().strip()
+original = file.read_bytes()
+previous = git("cat-file", "blob", old)
+receipt = []
+def rejected(label, expected):
+    proc = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", root / "tools/eval_actions_desktop_host_v1.py"],
+                          cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
+    reason = proc.stdout.splitlines()[-1]
+    assert proc.returncode == 1 and reason.endswith(expected + ":" + path), reason
+    receipt.append(dict(test=label, exit=proc.returncode, result=reason))
+try:
+    file.write_bytes(previous)
+    rejected("previous_main_physical", "PHYSICAL_BYTES_MISMATCH")
+    file.write_bytes(original)
+    git("update-index", "--cacheinfo", f"100644,{old},{path}")
+    rejected("previous_main_index", "GIT_IDENTITY_MISMATCH")
+    git("update-index", "--cacheinfo", f"100755,{new},{path}")
+    rejected("changed_index_mode", "GIT_IDENTITY_MISMATCH")
+finally:
+    git("update-index", "--cacheinfo", f"100644,{new},{path}")
+    file.write_bytes(original)
+evidence.write_text(json.dumps(receipt, indent=2), "utf8")
+print("3 end-to-end source substitution controls passed")

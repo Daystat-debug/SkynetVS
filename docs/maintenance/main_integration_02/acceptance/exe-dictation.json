@@ -1,0 +1,44 @@
+{
+  "method": "Win32 Job UI handle restriction; checked on sacrificial external and internal EDIT before audio",
+  "preflight_only": false,
+  "external_before": [
+    1,
+    0
+  ],
+  "external_send": [
+    0,
+    1400
+  ],
+  "own_send": [
+    1,
+    0
+  ],
+  "sentinel": "Y",
+  "internal_control": "Q",
+  "guard_verified": true,
+  "worker_pid": 7776,
+  "worker_in_job": true,
+  "text": "Qдоброе утро",
+  "rows": [
+    {
+      "ts": "2026-12-06T00:03:43",
+      "kind": "nlu",
+      "text": "начни диктовку",
+      "meta": {
+        "intent": "DICTATION_MODE_ON",
+        "confidence": 1.0,
+        "slots": {},
+        "say": "Режим диктовки включён.",
+        "_rule": "exact_intent_rule",
+        "_text": "начни диктовку"
+      }
+    },
+    {
+      "ts": "2026-12-06T00:03:48",
+      "kind": "dictation_typed",
+      "text": "доброе утро"
+    }
+  ],
+  "sentinel_after": "Y",
+  "passed": true
+}

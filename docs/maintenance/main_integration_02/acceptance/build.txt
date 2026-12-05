@@ -1,0 +1,146 @@
+recorder.cpp
+144 INFO: PyInstaller: 6.16.0, contrib hooks: 2026.10
+144 INFO: Python: 3.12.10
+165 INFO: Platform: Windows-11-10.0.26300-SP0
+165 INFO: Python environment: C:\Users\User\AppData\Local\Temp\sky-d04-1796229483534\env
+166 INFO: wrote D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\SkynetVS.spec
+179 INFO: Module search paths (PYTHONPATH):
+['D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\build',
+ 'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\python312.zip',
+ 'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\DLLs',
+ 'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Lib',
+ 'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312',
+ 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-d04-1796229483534\\env',
+ 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-d04-1796229483534\\env\\Lib\\site-packages',
+ 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-d03-1796227329093\\env\\Lib\\site-packages',
+ 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages',
+ 'D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\source',
+ 'D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\source']
+605 INFO: Appending 'binaries' from .spec
+605 INFO: Appending 'datas' from .spec
+609 INFO: checking Analysis
+609 INFO: Building Analysis because Analysis-00.toc is non existent
+609 INFO: Looking for Python shared library...
+609 INFO: Using Python shared library: C:\Users\User\AppData\Local\Programs\Python\Python312\python312.dll
+609 INFO: Running Analysis Analysis-00.toc
+609 INFO: Target bytecode optimization level: 0
+609 INFO: Initializing module dependency graph...
+611 INFO: Initializing module graph hook caches...
+681 INFO: Analyzing modules for base_library.zip ...
+1586 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+2737 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+3533 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+4352 INFO: Caching module dependency graph...
+4376 INFO: Analyzing D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\source\desktop_preview.py
+4403 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+4479 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+4628 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+4927 INFO: Processing standard module hook 'hook-sounddevice.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+4950 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+5013 INFO: Processing standard module hook 'hook-numpy.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+5558 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+6301 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+6682 INFO: Processing standard module hook 'hook-psutil.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+7340 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+7344 INFO: SetuptoolsInfo: initializing cached setuptools info...
+8265 INFO: Processing standard module hook 'hook-charset_normalizer.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+8553 INFO: Processing standard module hook 'hook-urllib3.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9175 INFO: Processing standard module hook 'hook-certifi.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9466 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+9535 INFO: Processing standard module hook 'hook-nacl.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9742 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+11846 INFO: Processing standard module hook 'hook-comtypes.client.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+12434 INFO: Processing standard module hook 'hook-PySide6.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+12588 INFO: Processing standard module hook 'hook-shiboken6.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+12669 INFO: Processing standard module hook 'hook-PySide6.QtNetwork.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+13290 INFO: Processing standard module hook 'hook-PySide6.QtCore.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+13759 INFO: Processing standard module hook 'hook-PySide6.QtGui.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+14288 INFO: Processing standard module hook 'hook-PySide6.QtWidgets.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+14461 INFO: Analyzing hidden import 'sklearn.calibration'
+14471 INFO: Processing standard module hook 'hook-sklearn.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+14905 INFO: Processing standard module hook 'hook-sklearn.utils.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+14984 INFO: Processing standard module hook 'hook-scipy.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+15624 INFO: Processing standard module hook 'hook-pycparser.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+15898 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+15925 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+15989 INFO: Processing pre-safe-import-module hook 'hook-jaraco.functools.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+15990 INFO: Setuptools: 'jaraco.functools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco.functools'!
+16001 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16002 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+16187 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16342 INFO: Processing pre-safe-import-module hook 'hook-jaraco.text.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16343 INFO: Setuptools: 'jaraco.text' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco.text'!
+16355 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+16357 INFO: Processing pre-safe-import-module hook 'hook-jaraco.context.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16358 INFO: Setuptools: 'jaraco.context' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco.context'!
+16457 INFO: Processing pre-safe-import-module hook 'hook-importlib_metadata.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16457 INFO: Setuptools: 'importlib_metadata' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.importlib_metadata'!
+16476 INFO: Processing standard module hook 'hook-setuptools._vendor.importlib_metadata.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+16544 INFO: Processing pre-safe-import-module hook 'hook-zipp.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16544 INFO: Setuptools: 'zipp' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.zipp'!
+16869 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16869 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+17367 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+17367 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+18446 INFO: Processing standard module hook 'hook-scipy.linalg.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+18643 INFO: Processing standard module hook 'hook-scipy.special._ufuncs.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+19815 INFO: Processing standard module hook 'hook-scipy.spatial._ckdtree.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+20386 INFO: Processing standard module hook 'hook-scipy.spatial.transform.rotation.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+21064 INFO: Processing standard module hook 'hook-scipy.stats._stats.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+21460 INFO: Processing standard module hook 'hook-scipy.sparse.csgraph.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+22329 INFO: Processing standard module hook 'hook-scipy.special._ellip_harm_2.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+23081 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.numpy.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23141 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.cupy.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23166 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.torch.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23199 INFO: Processing standard module hook 'hook-sklearn.externals.array_api_compat.dask.array.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+23455 INFO: Processing standard module hook 'hook-sklearn.metrics.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+25889 INFO: Processing standard module hook 'hook-sklearn.metrics.cluster.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+25956 INFO: Processing standard module hook 'hook-sklearn.metrics.pairwise.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26117 INFO: Processing standard module hook 'hook-sklearn.cluster.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26289 INFO: Processing standard module hook 'hook-sklearn.neighbors.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+26406 INFO: Processing standard module hook 'hook-sklearn.linear_model.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+27630 INFO: Analyzing hidden import 'sklearn.pipeline'
+27667 INFO: Analyzing hidden import 'sklearn.feature_extraction.text'
+27724 INFO: Processing module hooks (post-graph stage)...
+27789 INFO: Processing standard module hook 'hook-sklearn.tree.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+27871 WARNING: Hidden import "scipy.special._cdflib" not found!
+27919 INFO: Performing binary vs. data reclassification (733 entries)
+30449 INFO: Looking for ctypes DLLs
+30581 INFO: Analyzing run-time hooks ...
+30587 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+30596 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+30604 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+30610 INFO: Including run-time hook 'pyi_rth_pyside6.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+30616 INFO: Processing pre-find-module-path hook 'hook-_pyi_rth_utils.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_find_module_path'
+30624 INFO: Processing standard module hook 'hook-_pyi_rth_utils.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks'
+30634 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+30664 INFO: Creating base_library.zip...
+30676 INFO: Looking for dynamic libraries
+33075 INFO: Extra DLL search directories (AddDllDirectory): ['C:\\Users\\User\\AppData\\Local\\Temp\\sky-d03-1796227329093\\env\\Lib\\site-packages\\shiboken6', 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\numpy.libs', 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\scipy.libs', 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\vosk']
+33075 INFO: Extra DLL search directories (PATH): ['C:\\Users\\User\\AppData\\Local\\Temp\\sky-desktop-e25a2186\\buildenv\\Lib\\site-packages\\vosk', 'C:\\Users\\User\\AppData\\Local\\Temp\\sky-d03-1796227329093\\env\\Lib\\site-packages\\PySide6']
+35116 INFO: Warnings written to D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\work\SkynetVS\warn-SkynetVS.txt
+35185 INFO: Graph cross-reference written to D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\work\SkynetVS\xref-SkynetVS.html
+35243 INFO: checking PYZ
+35243 INFO: Building PYZ because PYZ-00.toc is non existent
+35243 INFO: Building PYZ (ZlibArchive) D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\work\SkynetVS\PYZ-00.pyz
+36151 INFO: Building PYZ (ZlibArchive) D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\work\SkynetVS\PYZ-00.pyz completed successfully.
+36171 INFO: checking PKG
+36171 INFO: Building PKG because PKG-00.toc is non existent
+36171 INFO: Building PKG (CArchive) SkynetVS.pkg
+36199 INFO: Building PKG (CArchive) SkynetVS.pkg completed successfully.
+36200 INFO: Bootloader C:\Users\User\AppData\Local\Temp\sky-desktop-e25a2186\buildenv\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+36200 INFO: checking EXE
+36200 INFO: Building EXE because EXE-00.toc is non existent
+36200 INFO: Building EXE from EXE-00.toc
+36201 INFO: Copying bootloader EXE to D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\work\SkynetVS\SkynetVS.exe
+36251 INFO: Copying icon to EXE
+36275 INFO: Copying 0 resources to EXE
+36275 INFO: Embedding manifest in EXE
+36296 INFO: Appending PKG archive to EXE
+36338 INFO: Fixing EXE headers
+36495 INFO: Building EXE from EXE-00.toc completed successfully.
+36500 INFO: checking COLLECT
+36500 INFO: Building COLLECT because COLLECT-00.toc is non existent
+36500 INFO: Building COLLECT COLLECT-00.toc
+37421 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+37432 INFO: Build complete! The results are available in: D:\SkynetVS-Lab\main-integration-02-accept-dee12a13\build\dist

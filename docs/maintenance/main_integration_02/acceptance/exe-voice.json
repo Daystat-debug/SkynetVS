@@ -1,0 +1,592 @@
+{
+  "exe": "D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\exact\\SkynetVS\\SkynetVS.exe",
+  "exe_sha256": "4ae1f1d8612567624cd955d3505f94aa124143ac58c78bd0ea872ce4a3ead1dc",
+  "profile": "D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\local\\voice-gui\\SkynetVS-Profiles\\lab\\candidate-voice-exact",
+  "manager": 12208,
+  "input": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS",
+  "commands": [
+    {
+      "command": "пока не делай скриншот экрана",
+      "wav": "negative.wav",
+      "input_sha256": "1a71071926b4cc501ad35fd976f585f1b9d6ae802f2c32bcd0dd6f08e134df17",
+      "result": "Команда не распознана",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "png_delta": 0,
+      "new_media": [],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:57:04",
+          "kind": "nlu",
+          "text": "пока не делай скриншот экрана",
+          "meta": {
+            "intent": "SCREENSHOT",
+            "confidence": 0.657713643525125,
+            "slots": {},
+            "say": "Снимаю экран.",
+            "_text": "пока не делай скриншот экрана"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:57:04",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:57:04",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 313
+        },
+        {
+          "ts": "2026-12-05T23:57:04",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-05T23:57:04",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:57:06",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1968
+        },
+        {
+          "ts": "2026-12-05T23:57:06",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "ts": "2026-12-05T23:57:06",
+          "kind": "cmd_window_extend",
+          "deadline_sec": 7.0
+        }
+      ]
+    },
+    {
+      "command": "не вздумай делать скриншот",
+      "wav": "forbid-MicrosoftIrinaDesktop-0.wav",
+      "input_sha256": "cd30976cd6eff13e916c3d4f298a76e64a0b41948ea560e9fac9c4e75a35c14c",
+      "result": "Команда не распознана",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 115,
+        "volume": 48
+      },
+      "recorder_pids": [],
+      "png_delta": 0,
+      "new_media": [],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:57:23",
+          "kind": "nlu",
+          "text": "не вздумай делать скриншот",
+          "meta": {
+            "intent": "SCREENSHOT",
+            "confidence": 0.6549583361205985,
+            "slots": {},
+            "say": "Снимаю экран.",
+            "_text": "не вздумай делать скриншот"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:57:23",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:57:23",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 313
+        },
+        {
+          "ts": "2026-12-05T23:57:23",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 115,
+          "volume": 48
+        },
+        {
+          "ts": "2026-12-05T23:57:23",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:57:25",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1672
+        },
+        {
+          "ts": "2026-12-05T23:57:25",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "command": "сделай скриншот",
+      "wav": "positive-MicrosoftPavel-0.wav",
+      "input_sha256": "d7aa46846dbe833ac86a33a1568a926f53912f4ec5d369cb265beec6f8a66646",
+      "result": "Команда обработана",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [],
+      "png_delta": 1,
+      "new_media": [],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:57:32",
+          "kind": "nlu",
+          "text": "сделай скриншот",
+          "meta": {
+            "intent": "SCREENSHOT",
+            "confidence": 0.7006949125730172,
+            "slots": {},
+            "say": "Снимаю экран.",
+            "_text": "сделай скриншот"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:57:32",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:57:32",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 312
+        },
+        {
+          "ts": "2026-12-05T23:57:32",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-05T23:57:32",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:57:34",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1735
+        },
+        {
+          "ts": "2026-12-05T23:57:34",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "image": {
+        "width": 3440,
+        "height": 1440,
+        "sha256": "f3d77822651ca55dc78266a80d295ce8ba32bebf2dc4e4f1387be1d04bf25c93",
+        "center": "#204060"
+      }
+    },
+    {
+      "command": "сделай скриншот сейчас",
+      "wav": "now-MicrosoftPavel-0.wav",
+      "input_sha256": "54b2b441888bb358e9ae70990b532bafd20340b5fd28f4ddeb0719805331055b",
+      "result": "Команда обработана",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 115,
+        "volume": 48
+      },
+      "recorder_pids": [],
+      "png_delta": 1,
+      "new_media": [],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:57:43",
+          "kind": "nlu",
+          "text": "сделай скриншот сейчас",
+          "meta": {
+            "intent": "SCREENSHOT",
+            "confidence": 0.600776438016152,
+            "slots": {},
+            "say": "Делаю скриншот.",
+            "_text": "сделай скриншот сейчас"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:57:43",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:57:44",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 359
+        },
+        {
+          "ts": "2026-12-05T23:57:44",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 115,
+          "volume": 48
+        },
+        {
+          "ts": "2026-12-05T23:57:44",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:57:45",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1547
+        },
+        {
+          "ts": "2026-12-05T23:57:45",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "image": {
+        "width": 3440,
+        "height": 1440,
+        "sha256": "f3d77822651ca55dc78266a80d295ce8ba32bebf2dc4e4f1387be1d04bf25c93",
+        "center": "#204060"
+      }
+    },
+    {
+      "command": "запусти запись звука",
+      "wav": "phrase2.wav",
+      "input_sha256": "fc17a133c675128d2557b8b9f285e2348d466e0f94677f66e1b2a2475f92a83a",
+      "result": "Запись звука началась.",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [
+        10612
+      ],
+      "png_delta": 0,
+      "new_media": [
+        "D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\voice-exact\\candidate-captures\\SkynetVS-20261205-235754-01f7fac2.m4a"
+      ],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:57:54",
+          "kind": "nlu",
+          "text": "запусти запись звука",
+          "meta": {
+            "intent": "START_AUDIO_RECORDING",
+            "confidence": 0.5490840038292739,
+            "slots": {},
+            "say": "Не распознал. Попробуй ещё раз.",
+            "_recording_model": true,
+            "_text": "запусти запись звука"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:57:54",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:57:55",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 297
+        },
+        {
+          "ts": "2026-12-05T23:57:55",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-05T23:57:55",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:57:57",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 2157
+        },
+        {
+          "ts": "2026-12-05T23:57:57",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "command": "останови запись",
+      "wav": "phrase1.wav",
+      "input_sha256": "4d3a75d9dd305e6072ed7c74ef810be09502b4a95c92916ee547f50335a1e595",
+      "result": "Запись сохранена",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 115,
+        "volume": 48
+      },
+      "recorder_pids": [],
+      "png_delta": 0,
+      "new_media": [],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:58:04",
+          "kind": "nlu",
+          "text": "останови запись",
+          "meta": {
+            "intent": "STOP_RECORDING",
+            "confidence": 0.6901699980490514,
+            "slots": {},
+            "say": "Скажи иначе — я пока учусь.",
+            "_recording_model": true,
+            "_text": "останови запись"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:58:04",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:58:04",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 312
+        },
+        {
+          "ts": "2026-12-05T23:58:04",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 115,
+          "volume": 48
+        },
+        {
+          "ts": "2026-12-05T23:58:04",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:58:06",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1672
+        },
+        {
+          "ts": "2026-12-05T23:58:06",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "closed_media": {
+        "path": "D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\voice-exact\\candidate-captures\\SkynetVS-20261205-235754-01f7fac2.m4a",
+        "bytes": 161125,
+        "sha256": "d7c36c0c60e9058d8c1b0a080c8c50972fecb3724bfab24390361d20434811ee"
+      }
+    },
+    {
+      "command": "начни записывать весь экран сейчас",
+      "wav": "full-MicrosoftPavel-0.wav",
+      "input_sha256": "fd3eae806e3a277423af643e2701a34cfba6bc059b0cb1cb003b7cf4e28c0cd4",
+      "result": "Запись экрана началась.",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 90,
+        "volume": 64
+      },
+      "recorder_pids": [
+        34776
+      ],
+      "png_delta": 0,
+      "new_media": [
+        "D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\voice-exact\\candidate-captures\\SkynetVS-20261205-235814-519d1e04.mp4"
+      ],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:58:14",
+          "kind": "nlu",
+          "text": "начни записывать весь экран сейчас",
+          "meta": {
+            "intent": "START_SCREEN_RECORDING",
+            "confidence": 0.6161690396341072,
+            "slots": {},
+            "say": "Не понял команду. Повтори, пожалуйста.",
+            "_recording_model": true,
+            "_text": "начни записывать весь экран сейчас"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:58:15",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:58:16",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 313
+        },
+        {
+          "ts": "2026-12-05T23:58:16",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 90,
+          "volume": 64
+        },
+        {
+          "ts": "2026-12-05T23:58:16",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:58:18",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 2297
+        },
+        {
+          "ts": "2026-12-05T23:58:18",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ]
+    },
+    {
+      "command": "останови запись",
+      "wav": "phrase1.wav",
+      "input_sha256": "4d3a75d9dd305e6072ed7c74ef810be09502b4a95c92916ee547f50335a1e595",
+      "result": "Запись сохранена",
+      "selected": {
+        "voice": "ruslan",
+        "speed": 115,
+        "volume": 48
+      },
+      "recorder_pids": [],
+      "png_delta": 0,
+      "new_media": [],
+      "timeline": [
+        {
+          "ts": "2026-12-05T23:58:25",
+          "kind": "nlu",
+          "text": "останови запись",
+          "meta": {
+            "intent": "STOP_RECORDING",
+            "confidence": 0.6901699980490514,
+            "slots": {},
+            "say": "Скажи иначе — я пока учусь.",
+            "_recording_model": true,
+            "_text": "останови запись"
+          }
+        },
+        {
+          "ts": "2026-12-05T23:58:25",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T23:58:25",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 313
+        },
+        {
+          "ts": "2026-12-05T23:58:25",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 115,
+          "volume": 48
+        },
+        {
+          "ts": "2026-12-05T23:58:25",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T23:58:27",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 1672
+        },
+        {
+          "ts": "2026-12-05T23:58:27",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "closed_media": {
+        "path": "D:\\SkynetVS-Lab\\main-integration-02-accept-dee12a13\\voice-exact\\candidate-captures\\SkynetVS-20261205-235814-519d1e04.mp4",
+        "bytes": 246808,
+        "sha256": "f28482151de8ff53e847a6663643e6e7767c6c29743b990d575c19ca930910c7"
+      }
+    }
+  ],
+  "ready": {
+    "state": "Готов к команде",
+    "command": "",
+    "result": "",
+    "visible": true,
+    "paused": false,
+    "console_attached": false,
+    "active_input": true,
+    "large_stt": "off",
+    "large_model_id": null,
+    "model_choice": false,
+    "input_name": "Микрофон (Steam Streaming Microphone Wave)"
+  },
+  "worker": 32156,
+  "pass": true,
+  "manager_exit": 0
+}

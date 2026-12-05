@@ -1,0 +1,57 @@
+=== COMMAND LEARNING EVAL REPORT ===
+
+--- accepted command without missing slots ---
+{
+  "expected": [
+    "log_command"
+  ],
+  "actual": [
+    "log_command"
+  ],
+  "ok": true
+}
+[OK] command learning case
+
+--- accepted command with missing slots ---
+{
+  "expected": [
+    "log_command",
+    "log_resolver_candidate"
+  ],
+  "actual": [
+    "log_command",
+    "log_resolver_candidate"
+  ],
+  "ok": true
+}
+[OK] command learning case
+
+--- not accepted command ---
+{
+  "expected": [
+    "log_nlu_hard_case"
+  ],
+  "actual": [
+    "log_nlu_hard_case"
+  ],
+  "ok": true
+}
+[OK] command learning case
+
+--- action failure ---
+{
+  "expected": [
+    "log_action_failure"
+  ],
+  "actual": [
+    "log_action_failure"
+  ],
+  "ok": true
+}
+[OK] command learning case
+
+=== SUMMARY ===
+{
+  "total_cases": 4,
+  "fail_count": 0
+}
