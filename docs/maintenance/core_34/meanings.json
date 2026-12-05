@@ -1,0 +1,354 @@
+{
+  "T01": {
+    "domain": [
+      "duration",
+      "длительность"
+    ],
+    "entity": [
+      "success",
+      "удачно"
+    ],
+    "input": [
+      "any duration",
+      "разобрана длительность"
+    ],
+    "relation": [
+      "derive",
+      "определяется"
+    ],
+    "result": [
+      "boolean",
+      "удачно ли"
+    ]
+  },
+  "T02": {
+    "domain": [
+      "duration",
+      "длительности"
+    ],
+    "entity": [
+      "text",
+      "тексте"
+    ],
+    "input": [
+      "normalize text",
+      "приводят к единому виду"
+    ],
+    "relation": [
+      "derive",
+      "Как"
+    ],
+    "result": [
+      "text",
+      "тексте"
+    ]
+  },
+  "T03": {
+    "domain": [
+      "duration",
+      "длительности"
+    ],
+    "entity": [
+      "number",
+      "число"
+    ],
+    "input": [
+      "type token",
+      "токена, состоящего только из цифр"
+    ],
+    "relation": [
+      "effect",
+      "получает"
+    ],
+    "result": [
+      "number",
+      "Какое число"
+    ]
+  },
+  "T04": {
+    "domain": [
+      "duration",
+      "длительности"
+    ],
+    "entity": [
+      "unit",
+      "единица времени"
+    ],
+    "input": [
+      "missing number",
+      "число разобрать не удалось"
+    ],
+    "relation": [
+      "effect",
+      "подставляет"
+    ],
+    "result": [
+      "number",
+      "количество"
+    ]
+  },
+  "T05": {
+    "domain": [
+      "duration",
+      "длительности"
+    ],
+    "entity": [
+      "seconds",
+      "секунд"
+    ],
+    "input": [
+      "compose parts",
+      "из уже разобранных частей"
+    ],
+    "relation": [
+      "derive",
+      "получается"
+    ],
+    "result": [
+      "number",
+      "число секунд"
+    ]
+  },
+  "T06": {
+    "domain": [
+      "duration",
+      "длительности"
+    ],
+    "entity": [
+      "parts",
+      "частей"
+    ],
+    "input": [
+      "minimum parts",
+      "ограничивают снизу число частей"
+    ],
+    "relation": [
+      "derive",
+      "Как"
+    ],
+    "result": [
+      "number",
+      "число"
+    ]
+  },
+  "K01": {
+    "domain": [
+      "command",
+      "команды"
+    ],
+    "entity": [
+      "intent",
+      "намерения"
+    ],
+    "input": [
+      "normalize intent",
+      "очищается написание намерения"
+    ],
+    "relation": [
+      "derive",
+      "Как"
+    ],
+    "result": [
+      "text",
+      "написание"
+    ]
+  },
+  "K02": {
+    "domain": [
+      "command",
+      "команда"
+    ],
+    "entity": [
+      "decision",
+      "решение"
+    ],
+    "input": [
+      "empty accepted",
+      "решение о её принятии отрицательное"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "value",
+      "Какой исход"
+    ]
+  },
+  "K03": {
+    "domain": [
+      "command",
+      "команды"
+    ],
+    "entity": [
+      "confirmation",
+      "подтверждение"
+    ],
+    "input": [
+      "present confirmation",
+      "требуется подтверждение"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "value",
+      "Какой исход"
+    ]
+  },
+  "K04": {
+    "domain": [
+      "command",
+      "команды"
+    ],
+    "entity": [
+      "intent",
+      "намерению"
+    ],
+    "input": [
+      "equal weather",
+      "команды погоды"
+    ],
+    "relation": [
+      "effect",
+      "выбирается"
+    ],
+    "result": [
+      "value",
+      "способ ответа"
+    ]
+  },
+  "K05": {
+    "domain": [
+      "command",
+      "командой"
+    ],
+    "entity": [
+      "outcome",
+      "исхода"
+    ],
+    "input": [
+      "fallback outcome",
+      "ни одна специальная ветка выбора исхода не сработала"
+    ],
+    "relation": [
+      "derive",
+      "Как поступает"
+    ],
+    "result": [
+      "value",
+      "исхода"
+    ]
+  },
+  "P01": {
+    "domain": [
+      "weather",
+      "погодного"
+    ],
+    "entity": [
+      "response",
+      "ответа"
+    ],
+    "input": [
+      "any bytes",
+      "прочитанные байты"
+    ],
+    "relation": [
+      "derive",
+      "превращаются"
+    ],
+    "result": [
+      "text",
+      "текст"
+    ]
+  },
+  "P02": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "number",
+      "числового"
+    ],
+    "input": [
+      "any infinity",
+      "преобразование дало бесконечность"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "exception",
+      "исключение"
+    ]
+  },
+  "P03": {
+    "domain": [
+      "weather",
+      "погодной"
+    ],
+    "entity": [
+      "place",
+      "место"
+    ],
+    "input": [
+      "empty parts",
+      "список частей подписи уже собран, но остался пустым"
+    ],
+    "relation": [
+      "derive",
+      "Как подписывают"
+    ],
+    "result": [
+      "text",
+      "подписи"
+    ]
+  },
+  "P04": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "wind speed",
+      "скорости ветра"
+    ],
+    "input": [
+      "any request",
+      "сервис запрашивает"
+    ],
+    "relation": [
+      "derive",
+      "Какие единицы"
+    ],
+    "result": [
+      "text",
+      "единицы скорости ветра"
+    ]
+  },
+  "P05": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "telemetry",
+      "телеметрии"
+    ],
+    "input": [
+      "any telemetry",
+      "снимок телеметрии"
+    ],
+    "relation": [
+      "derive",
+      "Откуда"
+    ],
+    "result": [
+      "value",
+      "снимок"
+    ]
+  }
+}
