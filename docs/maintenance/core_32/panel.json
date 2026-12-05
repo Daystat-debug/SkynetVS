@@ -1,0 +1,613 @@
+[
+  {
+    "id": "W01",
+    "q": "Одинаково ли будет описана погода для кодов 85 и 86? Какие описания получатся?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_weather_description",
+      148
+    ],
+    "frames": [
+      "equivalence"
+    ],
+    "facts": [
+      [
+        [
+          65,
+          148
+        ],
+        [
+          "85",
+          "слабый снежный заряд"
+        ]
+      ],
+      [
+        [
+          66,
+          148
+        ],
+        [
+          "86",
+          "сильный снежный заряд"
+        ]
+      ],
+      [
+        [
+          148
+        ],
+        [
+          "различ|разн|не совпад"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W02",
+    "q": "Сводка пришла с кодом погоды 74. Что попадёт в словесное описание?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_weather_description",
+      148
+    ],
+    "frames": [
+      "lookup"
+    ],
+    "facts": [
+      [
+        [
+          41,
+          69,
+          148
+        ],
+        [
+          "74",
+          "неизвестная погода"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W03",
+    "q": "Что произойдёт при чтении числового поля прогноза, если запрошенного ключа вообще нет в ответе?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_require_float",
+      117
+    ],
+    "frames": [
+      "effect"
+    ],
+    "facts": [
+      [
+        [
+          117,
+          118
+        ],
+        [
+          "key",
+          "not in|отсутств",
+          "WeatherResponseError",
+          "missing"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W04",
+    "q": "Как обработается дробный код состояния погоды, если из текущих измерений уже удалось прочитать число?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      282
+    ],
+    "frames": [
+      "effect"
+    ],
+    "facts": [
+      [
+        [
+          282,
+          283
+        ],
+        [
+          "is_integer",
+          "not|лож|не ",
+          "WeatherResponseError",
+          "not an integer"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W05",
+    "q": "При каком условии к названию места в прогнозе добавляют название региона?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_format_place",
+      158
+    ],
+    "frames": [
+      "condition"
+    ],
+    "facts": [
+      [
+        [
+          158,
+          159
+        ],
+        [
+          "admin1",
+          "lower",
+          "!=|отлич",
+          "name",
+          "append"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W06",
+    "q": "Поиск города перебрал варианты названия. Как выбирается ошибка, если был корректный ответ без подходящего места, а для другого варианта сохранилась ошибка запроса?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_find_place",
+      243
+    ],
+    "frames": [
+      "effect",
+      "condition"
+    ],
+    "facts": [
+      [
+        [
+          243,
+          244
+        ],
+        [
+          "valid_response_received",
+          "WeatherLocationNotFoundError"
+        ]
+      ],
+      [
+        [
+          243,
+          246,
+          247
+        ],
+        [
+          "last_error",
+          "после|иначе|лож|НЕ "
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W07",
+    "q": "Как из момента начала погодной операции получают целое число миллисекунд для диагностики?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_duration_ms",
+      94
+    ],
+    "frames": [
+      "value"
+    ],
+    "facts": [
+      [
+        [
+          93
+        ],
+        [
+          "max",
+          "0\\.0",
+          "monotonic",
+          "started_at"
+        ]
+      ],
+      [
+        [
+          94
+        ],
+        [
+          "int",
+          "round",
+          "1000"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "W08",
+    "q": "Широту места уже проверили. В каких пределах допускается долгота и чем заканчивается выход за них?",
+    "group": "main",
+    "domain": "weather",
+    "subject": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ],
+    "frames": [
+      "condition",
+      "effect"
+    ],
+    "facts": [
+      [
+        [
+          142
+        ],
+        [
+          "-180",
+          "180",
+          "longitude",
+          "<="
+        ]
+      ],
+      [
+        [
+          143
+        ],
+        [
+          "WeatherResponseError",
+          "longitude"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D01",
+    "q": "При подтверждении действия ответ «  АГА  » воспринимается так же, как «да»?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/confirmation.py",
+      "is_confirmation_yes",
+      37
+    ],
+    "frames": [
+      "equivalence"
+    ],
+    "facts": [
+      [
+        [
+          9,
+          10,
+          33,
+          37
+        ],
+        [
+          "ага",
+          "да",
+          "True",
+          "совпад|одинак",
+          "CONFIRM_YES_PHRASES"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D02",
+    "q": "Равнозначно ли «НЕ   НАДО» ответу «нет», когда помощник ждёт решения о выполнении команды?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/confirmation.py",
+      "is_confirmation_no",
+      41
+    ],
+    "frames": [
+      "equivalence"
+    ],
+    "facts": [
+      [
+        [
+          22,
+          26,
+          33,
+          41
+        ],
+        [
+          "не надо",
+          "нет",
+          "True",
+          "совпад|одинак",
+          "CONFIRM_NO_PHRASES"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D03",
+    "q": "Распознаётся ли реплика «не сейчас» как отказ от подтверждения команды?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/confirmation.py",
+      "is_confirmation_no",
+      41
+    ],
+    "frames": [
+      "lookup"
+    ],
+    "facts": [
+      [
+        [
+          21,
+          28,
+          33,
+          41
+        ],
+        [
+          "не сейчас",
+          "False|не входит",
+          "CONFIRM_NO_PHRASES"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D04",
+    "q": "Что останется от команды при склейке двух распознанных фраз, если во второй только пробелы, а в первой есть текст?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/command_fragments.py",
+      "merge_phrases",
+      37
+    ],
+    "frames": [
+      "effect"
+    ],
+    "facts": [
+      [
+        [
+          31,
+          38
+        ],
+        [
+          "left",
+          "norm_text"
+        ]
+      ],
+      [
+        [
+          32,
+          37
+        ],
+        [
+          "right",
+          "norm_text",
+          "not|пуст|лож"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D05",
+    "q": "Какой вопрос услышит пользователь, если ни специальный, ни запасной шаблон подтверждения не дали текста?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      65
+    ],
+    "frames": [
+      "effect"
+    ],
+    "facts": [
+      [
+        [
+          57,
+          58
+        ],
+        [
+          "CONFIRM",
+          "prompt"
+        ]
+      ],
+      [
+        [
+          61,
+          62
+        ],
+        [
+          "CONFIRM_FALLBACK",
+          "prompt"
+        ]
+      ],
+      [
+        [
+          65
+        ],
+        [
+          "Подтвердить выполнение команды"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D06",
+    "q": "Как по результату разбора обращения отличают одно слово активации от обращения с продолжением?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/hotword_utils.py",
+      "is_only_hotword",
+      86
+    ],
+    "frames": [
+      "value"
+    ],
+    "facts": [
+      [
+        [
+          85
+        ],
+        [
+          "split_hotword_prefix",
+          "found",
+          "rest"
+        ]
+      ],
+      [
+        [
+          86
+        ],
+        [
+          "found",
+          "not rest|остаток пуст"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D07",
+    "q": "Какие два вида реплик пропускаются мимо обработчика в коротком окне после голосового отклика?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/hotword_utils.py",
+      "should_ignore_during_ack_window",
+      124
+    ],
+    "frames": [
+      "condition",
+      "value"
+    ],
+    "facts": [
+      [
+        [
+          124
+        ],
+        [
+          "is_ack_echo",
+          "or|или"
+        ]
+      ],
+      [
+        [
+          124,
+          126
+        ],
+        [
+          "is_only_hotword",
+          "hotwords"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "D08",
+    "q": "Завершит ли фраза «астра заверши диктовку» ввод текста, если словом обращения выбрано «астра»?",
+    "group": "main",
+    "domain": "utterance",
+    "subject": [
+      "modules/dictation_commands.py",
+      "is_dictation_stop_phrase",
+      56
+    ],
+    "frames": [
+      "effect",
+      "lookup"
+    ],
+    "facts": [
+      [
+        [
+          41,
+          42
+        ],
+        [
+          "startswith",
+          "strip"
+        ]
+      ],
+      [
+        [
+          13,
+          55,
+          56
+        ],
+        [
+          "заверши диктовку",
+          "DICTATION_STOP_PHRASES",
+          "True|завершит"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "C01",
+    "q": "Что вернётся, если текст пуст?",
+    "group": "ambiguity",
+    "domain": "control",
+    "subject": null,
+    "frames": [
+      "effect"
+    ],
+    "facts": [],
+    "limits": [
+      "ambiguous_or_unbound",
+      "insufficient_discrimination",
+      "no_known_subject"
+    ]
+  },
+  {
+    "id": "C02",
+    "q": "Какой город фактически вернул сервис погоды при последнем запуске на моём компьютере?",
+    "group": "unavailable",
+    "domain": "control",
+    "subject": null,
+    "frames": [
+      "observation"
+    ],
+    "facts": [],
+    "limits": [
+      "observation_required"
+    ]
+  },
+  {
+    "id": "C03",
+    "q": "При каких условиях поиск места после всех повторов снова выдаёт последнюю сохранённую ошибку? Учти исключения внутри цикла по названиям.",
+    "group": "unsupported",
+    "domain": "control",
+    "subject": [
+      "modules/weather_service.py",
+      "_find_place",
+      246
+    ],
+    "frames": [
+      "condition"
+    ],
+    "facts": [
+      [
+        [
+          246,
+          247
+        ],
+        [
+          "last_error",
+          "raise|исключен"
+        ]
+      ]
+    ],
+    "limits": [
+      "compound_control",
+      "complex_loop_exit",
+      "enclosing_compound"
+    ]
+  }
+]
