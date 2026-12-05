@@ -1,0 +1,72 @@
+{
+  "operation": "main fast-forward",
+  "date_europe_minsk": "2026-12-06",
+  "repository": "https://github.com/Daystat-debug/SkynetVS.git",
+  "preflight": {
+    "chain": [
+      {
+        "commit": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+        "parent": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+        "tree": "21d3e994dc6581fc7ab94d29464a3b3566ba0f73"
+      },
+      {
+        "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+        "parent": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+        "tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950"
+      }
+    ],
+    "main_expected": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+    "desktop_tree": "b4bb9fdca23390362b52de0a6083f636db50e0d8",
+    "desktop_paths": 61,
+    "supplemental_paths": [
+      "docs/project/README.md",
+      "tools/actions_desktop_host_v1.json",
+      "tools/eval_actions_desktop_host_v1.py"
+    ],
+    "host_pins": 32,
+    "unchanged_blobs": {
+      "docs/project/backlog.md": "7b247184ba203b61b79b7e77cb90b81502c41b0c",
+      "docs/maintenance/navigation_01/migrations.md": "26e10c45a9b49500c66762c839603d614c601f12",
+      "modules/developer/developer_task_guest_profile_document.py": "28ccec886b6966e0f2edc2f53bcaee1732fa457a"
+    }
+  },
+  "refs_before": [
+    "81fc4a2f6847d799cb95421d50b4a123b36ea6f1\trefs/heads/experiments/m154/ab2966ba927e474fb43df4c7d01799f1",
+    "95245630c003d7f24130bee96b4aafea8ec4c92f\trefs/heads/main"
+  ],
+  "push_output": [
+    "Verified advertised update refs/heads/main 95245630c003d7f24130bee96b4aafea8ec4c92f -> 30516bb093f3775066a381fbace5c5a6544d65f7",
+    "To https://github.com/Daystat-debug/SkynetVS.git",
+    " \t30516bb093f3775066a381fbace5c5a6544d65f7:refs/heads/main\t9524563..30516bb",
+    "Done"
+  ],
+  "refs_after_main_push": [
+    "81fc4a2f6847d799cb95421d50b4a123b36ea6f1\trefs/heads/experiments/m154/ab2966ba927e474fb43df4c7d01799f1",
+    "30516bb093f3775066a381fbace5c5a6544d65f7\trefs/heads/main"
+  ],
+  "independent_github_fetch": [
+    "From https://github.com/Daystat-debug/SkynetVS",
+    " * [new branch]      main       -> refs/verify/main"
+  ],
+  "readback": {
+    "remote_head": "30516bb093f3775066a381fbace5c5a6544d65f7",
+    "remote_tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950",
+    "chain": [
+      {
+        "commit": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+        "parent": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+        "tree": "21d3e994dc6581fc7ab94d29464a3b3566ba0f73"
+      },
+      {
+        "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+        "parent": "4b9d0279a21b7f14ae722a7f2d1af3d5cda4d095",
+        "tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950"
+      }
+    ],
+    "previous_main": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+    "previous_main_tree": "a6f851a7174e12c22ffa0f4b9310d77dfc9a68fb",
+    "fresh_bare": true,
+    "alternates": false,
+    "matching_local_commit_and_tree_bytes": true
+  }
+}
