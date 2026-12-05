@@ -14,13 +14,15 @@ from typing import Callable
 import edge_tts
 
 from modules.core.operation_telemetry import OperationTelemetry, OperationTelemetrySnapshot
+from modules.speech_io import SpeechOutputError
+from modules.desktop_speech import PhaseFailed
 
 
-class TTSSynthesisError(RuntimeError):
+class TTSSynthesisError(SpeechOutputError):
     pass
 
 
-class TTSPlaybackError(RuntimeError):
+class TTSPlaybackError(SpeechOutputError):
     pass
 
 
@@ -152,6 +154,10 @@ class EdgeTTS:
         time_func: Callable[[], float] = time.time,
         monotonic_func: Callable[[], float] = time.monotonic,
     ):
+        self.desktop_speech_event: Callable[[str, dict], None] | None = None
+        self._supervisor = None
+        self._provider = "edge"
+        self._suffix = ".mp3"
         self.voice = (voice or "ru-RU-SvetlanaNeural").strip()
         self.rate = (rate or "+0%").strip()
         self.volume = (volume or "+20%").strip()
@@ -183,6 +189,14 @@ class EdgeTTS:
         self._last_cancelled_duration_ms: int | None = None
         self._last_cancel_reason = ""
         self._cancellation_count = 0
+
+    def manage_desktop_speech(self, stopping: threading.Event, profile=None) -> None:
+        # External mixer COM calls cannot be cancelled or safely undone on forced exit.
+        self._ducker = _AudioDucker(enabled=False)
+        from modules.desktop_piper import DesktopVoiceSupervisor
+        self._supervisor = DesktopVoiceSupervisor(stopping, self._speech_event, profile)
+        self._provider = "piper"
+
 
     @property
     def health_ttl_sec(self) -> float:
@@ -221,7 +235,23 @@ class EdgeTTS:
         )
         await communicate.save(out_path)
 
+    def _output_suffix(self):
+        if self._supervisor is None:
+            return self._suffix
+        try:
+            return self._supervisor.prepare()
+        except PhaseFailed as error:
+            raise TTSSynthesisError("Не удалось выбрать голос.") from error
+
     def _run_synthesis(self, text: str, out_path: str) -> None:
+        if self._supervisor is not None:
+            try:
+                self._supervisor.synthesize(dict(text=text,voice=self.voice,rate=self.rate,
+                                                volume=self.volume,pitch=self.pitch),out_path)
+                self._provider = self._supervisor.provider
+            except (PhaseFailed,OSError) as error:
+                raise TTSSynthesisError("Синтез речи не завершён.") from error
+            return
         try:
             asyncio.get_running_loop()
         except RuntimeError:
@@ -295,18 +325,21 @@ class EdgeTTS:
         """
 
     def _spawn_mp3_player_windows(self, path: str) -> subprocess.Popen:
+        if self._provider != "edge":
+            return self._supervisor.player(path)
         ps_script = self._build_player_script(path)
 
         try:
             return subprocess.Popen(
                 [
-                    "powershell",
+                    os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
                     "-NoProfile",
                     "-ExecutionPolicy",
                     "Bypass",
                     "-Command",
                     ps_script,
                 ],
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
@@ -314,12 +347,21 @@ class EdgeTTS:
             raise TTSPlaybackError(f"Не удалось запустить TTS-плеер: {e}") from e
 
     def _play_mp3_blocking_windows(self, path: str) -> None:
+        if self._supervisor is not None:
+            self._supervisor.ensure_running()
+            budget=self._supervisor.media_budget(path)
+            player=self._spawn_mp3_player_windows(path)
+            try:
+                self._supervisor.wait(player,self._provider + "_playback",budget)
+            except PhaseFailed as error:
+                raise TTSPlaybackError("Воспроизведение ответа не завершено.") from error
+            return
         ps_script = self._build_player_script(path)
 
         try:
             result = subprocess.run(
                 [
-                    "powershell",
+                    os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
                     "-NoProfile",
                     "-ExecutionPolicy",
                     "Bypass",
@@ -329,6 +371,7 @@ class EdgeTTS:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 timeout=self._player_timeout_sec,
             )
         except subprocess.TimeoutExpired as e:
@@ -482,7 +525,8 @@ class EdgeTTS:
         wait_error: Exception | None = None
 
         try:
-            return_code = proc.wait()
+            return_code = (proc.wait() if self._supervisor is None else
+                           self._supervisor.wait(proc,"interruptible_playback",self._supervisor.media_budget(path)))
         except Exception as e:
             wait_error = e
 
@@ -665,7 +709,7 @@ class EdgeTTS:
             try:
                 with tempfile.NamedTemporaryFile(
                     delete=False,
-                    suffix=".mp3",
+                    suffix=self._output_suffix(),
                 ) as temp_file:
                     out_path = temp_file.name
 
@@ -717,6 +761,42 @@ class EdgeTTS:
                 if not is_windows:
                     self._cleanup_temp_file(out_path)
 
+    def _speech_event(self, kind: str, **fields) -> None:
+        if self.desktop_speech_event is not None:
+            try:
+                self.desktop_speech_event(kind, fields)
+            except Exception:
+                pass  # Logging cannot change speech or command outcomes.
+
+    def _speak_locally(self, text: str) -> None:
+        # Fixed script. Text travels through stdin, not PowerShell code or XML.
+        import base64
+        script = """
+            $ErrorActionPreference = 'Stop'
+            $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))
+            $voice = New-Object -ComObject SAPI.SpVoice
+            $voices = $voice.GetVoices('Language=419', '')
+            if ($voices.Count -gt 0) { $voice.Voice = $voices.Item(0) }
+            [void]$voice.Speak($text, 16)
+        """
+        args=[os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+              "-NoProfile", "-NonInteractive", "-Command", script]
+        payload=base64.b64encode(text.encode("utf-8"))
+        try:
+            if self._supervisor is None:
+                subprocess.run(args,input=payload,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                               check=True,timeout=self._player_timeout_sec,creationflags=subprocess.CREATE_NO_WINDOW)
+                return
+            self._supervisor.ensure_running()
+            with tempfile.TemporaryFile() as inp:
+                inp.write(payload)
+                inp.seek(0)
+                proc=subprocess.Popen(args,stdin=inp,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+                                      creationflags=subprocess.CREATE_NO_WINDOW)
+                self._supervisor.wait(proc,"sapi_playback",min(120,max(12,5+len(text)/8)))
+        except (OSError, subprocess.SubprocessError, PhaseFailed) as error:
+            raise TTSPlaybackError("Локальная озвучка Windows недоступна.") from error
+
     def speak_blocking(self, text: str) -> None:
         text = (text or "").strip()
 
@@ -737,11 +817,24 @@ class EdgeTTS:
             try:
                 with tempfile.NamedTemporaryFile(
                     delete=False,
-                    suffix=".mp3",
+                    suffix=self._output_suffix(),
                 ) as temp_file:
                     out_path = temp_file.name
 
-                self._run_synthesis(text, out_path)
+                try:
+                    self._run_synthesis(text, out_path)
+                except TTSSynthesisError as error:
+                    if self._supervisor is not None or not is_windows or self.desktop_speech_event is None:
+                        raise
+                    self._speech_event("speech_synthesis_failed", provider="edge",
+                                       cause=type(error.__cause__ or error).__name__)
+                    with self._play_lock:
+                        operation.phase = "playing"
+                    self._speak_locally(text)
+                    with self._play_lock:
+                        self._finalize_operation_locked(operation, return_code=0)
+                    self._speech_event("speech_playback_completed", provider="windows_sapi")
+                    return
 
                 if not is_windows:
                     print(f"[TTS] audio saved: {out_path}")
@@ -756,6 +849,7 @@ class EdgeTTS:
 
                 try:
                     self._play_mp3_blocking_windows(out_path)
+                    self._speech_event("speech_playback_completed", provider=self._provider)
                 finally:
                     self._ducker.restore()
 

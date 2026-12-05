@@ -805,6 +805,16 @@ CASE_GROUPS: List[tuple[str, List[Case]]] = [
     ("open_search", OPEN_SEARCH_CASES),
     ("folder_settings", FOLDER_SETTINGS_CASES),
     ("window_system", WINDOW_SYSTEM_CASES),
+    ("desktop", [
+        {"text": "пожалуйста включи видеозапись рабочего стола", "intent": "START_SCREEN_RECORDING"},
+        {"text": "запиши только звук нашей беседы", "intent": "START_AUDIO_RECORDING"},
+        {"text": "пожалуйста закончи текущую запись", "intent": "STOP_RECORDING"},
+        {"text": "файл записи экрана", "model_class": "RECORDING_MENTION", "intent": None},
+        {"text": "открой режим разработки", "intent": "OPEN_DEVELOPER_TASK"},
+        {"text": "начни обучение", "intent": "START_LEARNING"},
+        {"text": "заверши свою работу", "intent": "EXIT_SKYNETVS"},
+        {"text": "перезапусти себя", "intent": "RESTART_SKYNETVS"},
+    ]),
     ("tts", TTS_CASES),
     ("negative", NEGATIVE_CASES),
     ("timer", TIMER_CASES),
@@ -896,9 +906,8 @@ def build_intent_coverage() -> Dict[str, Any]:
     project_intents = load_project_intents()
 
     covered_intents = {
-        str(case.get("intent") or "").upper()
+        str(case.get("model_class") or case.get("intent") or "").upper()
         for case in TEST_CASES
-        if case.get("intent") is not None
     }
     covered_intents = {intent for intent in covered_intents if intent}
 
@@ -943,6 +952,10 @@ def check_case(case: Dict[str, Any]) -> Dict[str, Any]:
     hard_fail_reasons: List[str] = []
     warnings: List[str] = []
 
+    if case.get("model_class"):
+        model_rows = [c for c in top_candidates if c.get("source") == "model"]
+        if not model_rows or model_rows[0]["intent"] != case["model_class"]:
+            hard_fail_reasons.append("wrong model class before rejection")
     if has_expected_intent:
         if expected_intent is None:
             if actual_intent:

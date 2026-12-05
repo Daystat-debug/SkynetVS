@@ -5,6 +5,51 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from typing import Tuple
+from pathlib import Path
+import sys
+
+
+@dataclass(frozen=True)
+class ApplicationPaths:
+    resources: Path
+    models: Path
+    profile: Path | None
+
+    @property
+    def small_model(self):
+        if self.profile and getattr(sys, "frozen", False):
+            from modules.desktop_small_vosk import location
+            return location()
+        return self.models / "model_small"
+
+    @property
+    def data(self):
+        return (self.profile or self.resources) / "data"
+
+    @property
+    def learning(self):
+        return self.data / "learning" if self.profile else Path("data/learning")
+
+
+def select():
+    frozen = getattr(sys, "frozen", False)
+    resources = Path(sys._MEIPASS) if frozen else Path(__file__).resolve().parents[2]
+    selected = os.environ.get("SKYNETVS_DESKTOP_PROFILE")
+    if selected:
+        profile = Path(selected)
+    elif frozen:
+        profile = Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "DesktopPreview"
+    else:
+        return ApplicationPaths(resources, Path("models"), None)
+    if not profile.is_absolute():
+        raise ValueError("Требуется абсолютный путь к профилю")
+    profile = Path(os.path.abspath(profile))
+    if frozen and profile.resolve().is_relative_to(Path(sys.executable).resolve().parent):
+        raise ValueError("Профиль должен быть вне папки приложения")
+    return ApplicationPaths(resources, resources / "models", profile)
+
+
+PATHS = select()
 
 
 DEFAULT_NLU_ACCEPT_CONF = 0.35
@@ -67,8 +112,8 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         return cls(
-            stt_model_small=os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
-            stt_model_large=os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
+            stt_model_small=str(PATHS.small_model) if PATHS.profile else os.getenv("STT_MODEL_SMALL", "models/model_small").strip(),
+            stt_model_large="" if PATHS.profile else os.getenv("STT_MODEL_LARGE", "models/model_large").strip(),
             stt_input_device=os.getenv("STT_DEVICE", "").strip(),
 
             hotwords=cls._hotwords_from_env(),
@@ -90,14 +135,14 @@ class Settings:
             audio_output_speakers=os.getenv("AUDIO_OUTPUT_SPEAKERS",
                                             "Динамики (Realtek High Definition Audio)").strip(),
 
-            whisper_enable=os.getenv("WHISPER_ENABLE", "0").strip() == "1",
+            whisper_enable=False if PATHS.profile else os.getenv("WHISPER_ENABLE", "0").strip() == "1",
             whisper_model=os.getenv("WHISPER_MODEL", "small").strip(),
             whisper_lang=os.getenv("WHISPER_LANG", "ru").strip(),
             whisper_trigger_conf=float(os.getenv("WHISPER_TRIGGER_CONF", "0.45")),
 
             log_enable=os.getenv("LOG_ENABLE", "1").strip() == "1",
-            log_path=os.getenv("LOG_PATH", "data/logs/runtime.jsonl").strip(),
-            inbox_path=os.getenv("INBOX_PATH", "data/inbox_unlabeled.jsonl").strip(),
+            log_path=str(PATHS.data / "logs/runtime.jsonl") if PATHS.profile else os.getenv("LOG_PATH", "data/logs/runtime.jsonl").strip(),
+            inbox_path=str(PATHS.data / "inbox_unlabeled.jsonl") if PATHS.profile else os.getenv("INBOX_PATH", "data/inbox_unlabeled.jsonl").strip(),
 
             exec_mode=os.getenv("EXEC_MODE", "direct").strip().lower(),
             repeat_context_sec=float(os.getenv("REPEAT_CONTEXT_SEC", "15")),

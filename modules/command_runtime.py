@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Protocol
 
 from modules.action_error import ActionExecutionError, DEFAULT_ACTION_FAILURE_MESSAGE
+from modules.recording_intents import RECORDING_MODES
 from modules.command_decision import CommandDecision
 from modules.command_learning import (
     log_command_action_failure,
@@ -18,6 +19,7 @@ from modules.command_outcome import (
     OUTCOME_MISSING_SLOTS,
     OUTCOME_NOT_ACCEPTED,
 )
+from modules.speech_io import SpeechOutputError
 from modules.confirmation import build_confirmation_prompt
 
 
@@ -29,6 +31,8 @@ CancelTimerFunc = Callable[[], None]
 
 
 PRE_SPEECH_EXECUTE_INTENTS = {
+    *RECORDING_MODES,
+    "OPEN_APP",
     "OPEN_DEVELOPER_TASK",
     "SET_TIMER",
     "CANCEL_TIMER",
@@ -364,7 +368,7 @@ def handle_command_runtime(
                 success_reply_spoken=False,
             )
 
-    text_out = reply_text_func(meta_dict)
+    text_out = None if intent in RECORDING_MODES else reply_text_func(meta_dict)
 
     if outcome.kind == OUTCOME_INTERRUPTIBLE_REPLY:
         last_tts_end = say_interruptible_func(tts, text_out)
@@ -398,7 +402,17 @@ def handle_command_runtime(
                 success_reply_spoken=False,
             )
 
-        last_tts_end = say_func(stt, tts, text_out)
+        if intent in RECORDING_MODES:
+            text_out = reply_text_func(meta_dict)
+        try:
+            last_tts_end = say_func(stt, tts, text_out)
+        except SpeechOutputError as error:
+            _safe_logger_event(logger, "command_reply_failed_after_execution", {
+                "intent": intent, "action_returned": True, "retry_queued": False,
+                "error_type": type(error).__name__, "cause": type(error.__cause__ or error).__name__,
+            })
+            print("[SPEECH] Обработчик действия завершился. Голосовой ответ недоступен.")
+            return CommandRuntimeResult(meta=meta_dict, reason="executed_reply_failed")
 
         return CommandRuntimeResult(
             meta=meta_dict,

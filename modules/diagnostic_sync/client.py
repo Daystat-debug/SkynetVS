@@ -28,6 +28,9 @@ def event_row(kind, payload):
 
 
 def profile():
+    from modules.core.config import PATHS
+    if PATHS.profile:
+        return PATHS.profile / "sync"
     return Path(os.environ["LOCALAPPDATA"]) / "SkynetVS" / "Preview" / "sync"
 
 

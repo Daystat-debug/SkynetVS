@@ -30,6 +30,8 @@ class VoiceLifecycle:
             raise ValueError("LIFECYCLE_ACTION_INVALID")
         if self._requested is not None:
             raise RuntimeError("LIFECYCLE_REQUEST_ALREADY_PENDING")
+        if action == RESTART and getattr(sys, "frozen", False):
+            raise RuntimeError("Перезапуск недоступен в Desktop Preview")
         self._requested = action
 
 
@@ -43,6 +45,8 @@ def _project_paths() -> tuple[Path, Path]:
 
 def schedule_restart_after_exit(*, parent_pid: int) -> None:
     """Run a short-lived helper, never start the second assistant now."""
+    if getattr(sys, "frozen", False):
+        raise RuntimeError("Перезапуск недоступен в Desktop Preview")
     if os.name != "nt":
         raise RuntimeError("LIFECYCLE_RESTART_WINDOWS_ONLY")
     if type(parent_pid) is not int or parent_pid != os.getpid():

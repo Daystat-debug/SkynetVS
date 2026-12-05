@@ -5,6 +5,9 @@ from dataclasses import asdict, dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Sequence
 
 
+from modules.screenshot_scope import SCOPED_INTENTS, rejects_screenshot_interpretation
+
+
 DEFAULT_REQUIRED_SLOTS: Dict[str, Sequence[str]] = {
     "OPEN_APP": ("app",),
     "CLOSE_APP": ("app",),
@@ -129,6 +132,13 @@ def build_command_decision(
     confirm_required_intents: Iterable[str] | None = None,
 ) -> CommandDecision:
     accepted = is_accepted(meta, accept_conf=accept_conf)
+
+    intent = _intent(meta)
+    if accepted and intent in SCOPED_INTENTS:
+        texts = [meta.get("_text") or ""]
+        texts.extend(meta[key] for key in ("_original_text", "_normalized_text") if key in meta)
+        if any(rejects_screenshot_interpretation(intent, text) for text in texts):
+            return CommandDecision(False, False, False, [], "screenshot_scope")
 
     # Two protected actions must be both confidently classified and explicitly
     # about SkynetVS itself. Deny OS/media/other-app requests regardless of NLU.

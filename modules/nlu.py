@@ -8,6 +8,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, Dict, Any, Callable
+from modules.core.config import PATHS
 from modules.core.config import DEFAULT_NLU_ACCEPT_CONF
 from modules.intent_rules import (
     build_incomplete_command_meta,
@@ -20,6 +21,8 @@ from modules.duration_parser import (
     format_duration_ru,
     parse_duration_seconds,
 )
+
+from modules.recording_intents import RECORDING_MODES, permits_capture
 
 import joblib
 
@@ -45,10 +48,10 @@ from modules.reminder_command_parser import (
 )
 
 _MODEL = None
-_MODEL_PATH = Path("models/nlu_intent.joblib")
+_MODEL_PATH = PATHS.models / "nlu_intent.joblib"
 
 _TEMPLATES = None
-_TEMPLATES_PATH = Path("data/say_templates.json")
+_TEMPLATES_PATH = (PATHS.resources if PATHS.profile else Path(".")) / "data/say_templates.json"
 
 
 def _env_float(name: str, default: str) -> float:
@@ -855,7 +858,7 @@ def predict(text: str) -> Dict[str, Any]:
     # M088: recall a user-approved phrase from the EXISTING label inbox.
     # Built-in rules, reminders, and numeric commands take precedence.
     learned_intent = match_approved_voice_phrase(t)
-    if learned_intent:
+    if learned_intent and learned_intent not in RECORDING_MODES:
         slots = _extract_slots_for_intent(learned_intent, t)
         return {
             "intent": learned_intent,
@@ -888,6 +891,13 @@ def predict(text: str) -> Dict[str, Any]:
         intent = None
         conf = 0.0
 
+    if intent == "RECORDING_MENTION" or (
+        intent in RECORDING_MODES and (
+            not permits_capture(t) or (intent != "STOP_RECORDING" and conf < 0.45)
+        )
+    ):
+        intent = None
+
     # ---- Порог уверенности ----
     if (intent is None) or (conf < _nlu_min_conf()):
         slots: Dict[str, Any] = {}
@@ -901,5 +911,8 @@ def predict(text: str) -> Dict[str, Any]:
 
     say = _pick_response(intent, slots)
 
-    return {"intent": intent, "confidence": conf, "slots": slots, "say": say}
+    result = {"intent": intent, "confidence": conf, "slots": slots, "say": say}
+    if intent in RECORDING_MODES:
+        result["_recording_model"] = True
+    return result
 

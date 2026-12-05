@@ -5,6 +5,7 @@ import time
 import json
 import os
 import queue
+from functools import partial
 import threading
 import warnings
 from pathlib import Path
@@ -12,8 +13,10 @@ from typing import Any, Dict
 
 from colorama import init as colorama_init
 from dotenv import load_dotenv
+from modules.core.config import PATHS
 from modules.stt_vosk import VoskSTT
 from modules.tts_edge import EdgeTTS
+from modules.speech_io import SpeechOutputError
 from modules.nlu import predict, pick_named_response
 from modules.audio_control import AudioControl
 from modules.audio_output import AudioOutputControl
@@ -90,7 +93,10 @@ from modules.runtime.runtime_shutdown import shutdown_runtime_services
 from modules.runtime.voice_lifecycle import VoiceLifecycle, schedule_restart_after_exit
 
 colorama_init()
-load_dotenv()
+if PATHS.profile is None:
+    load_dotenv()
+else:
+    os.environ["ERROR_LOG_PATH"] = str(PATHS.data / "logs/errors.jsonl")
 
 # подавляем шумные warnings от pycaw (не влияют на работу)
 warnings.filterwarnings(
@@ -172,19 +178,32 @@ def _reply_text(router: Router, meta: Dict[str, Any]) -> str:
     )
 
 
-def main():
+def main(*, probe_phrases: tuple[str, ...] | None = None, desktop=None):
     stt = VoskSTT(
         model_path = SETTINGS.stt_model_small,
         samplerate = 16000,
         blocksize = 1024,
         device = SETTINGS.stt_input_device,
     )
+    if desktop is not None:
+        from modules.desktop_release import CHANNEL
+        if CHANNEL == "lab":
+            from modules.desktop_input import read
+            try:
+                stt.configure_input(read(desktop.paths.profile))
+            except (TypeError, ValueError, OSError):
+                from modules.desktop_input import Input
+                stt.configure_input(Input())
+                desktop.result = "Настройки входа не прочитаны · системный микрофон и малая Vosk"
     tts = EdgeTTS(
         voice=SETTINGS.tts_voice,
         rate=SETTINGS.tts_rate,
         volume=SETTINGS.tts_volume,
         pitch=SETTINGS.tts_pitch,
     )
+    if desktop is not None:
+        tts.manage_desktop_speech(desktop.stopping, desktop.paths.profile)
+        desktop.tts = tts
     logger = JsonlLogger(
         LoggerConfig(
             enabled = SETTINGS.log_enable,
@@ -192,7 +211,11 @@ def main():
             inbox_path = Path(SETTINGS.inbox_path),
         )
     )
+    if PATHS.profile is not None:
+        tts.desktop_speech_event = logger.event
     learning_base = "data/learning"
+    if PATHS.profile is not None:
+        learning_base = str(PATHS.learning)
     diagnostic_sender = None
     if os.environ.get("SKYNETVS_DIAGNOSTIC_SYNC") == "1":
         try:
@@ -212,6 +235,8 @@ def main():
     )
 
     def emit_event(evt: dict) -> None:
+        if desktop is not None and evt.get("type") == "phrase":
+            evt = dict(evt, listening_epoch=desktop.epoch)
         event_q.put(evt)
 
     def on_timer_fired(
@@ -243,7 +268,7 @@ def main():
 
     reminder_service: ReminderService | None = None
     reminder_error = ""
-    reminder_path = Path(__file__).resolve().parent / "data" / "reminders.json"
+    reminder_path = PATHS.data / "reminders.json"
 
     try:
         reminder_path.parent.mkdir(parents=True, exist_ok=True)
@@ -308,7 +333,7 @@ def main():
         audio_output_error = str(e)
         print(f"[AUDIO_OUTPUT] disabled: {e}")
 
-    screenshot_service = ScreenshotService()
+    screenshot_service = ScreenshotService(str(PATHS.data / "screenshots") if PATHS.profile else "data/screenshots")
     weather_service = WeatherService()
     typing_service = TypingService()
     window_context_service = WindowContextService()
@@ -346,6 +371,7 @@ def main():
         volume_step=SETTINGS.volume_step,
         audio_output=audio_output,
         screenshot_service=screenshot_service,
+        recording_action=desktop.record_command if desktop is not None else None,
         weather_service=weather_service,
         typing_service=typing_service,
         window_context_service=window_context_service,
@@ -416,6 +442,8 @@ def main():
     cmd_timer: threading.Timer | None = None
     cmd_window_token = 0
     mode_manager = ModeManager()
+    if desktop is not None:
+        desktop.mode = mode_manager
 
     def current_mode_name() -> str:
         if mode_manager.is_dictation_mode():
@@ -474,7 +502,18 @@ def main():
         except Exception as e:
             emit_event({"type": "stt_error", "error": str(e)})
 
-    threading.Thread(target=stt_producer, daemon=True).start()
+    producer = None
+    if desktop is not None:
+        desktop.attach(stt, emit_event)
+    if probe_phrases is None:
+        producer = threading.Thread(target=stt_producer, daemon=True)
+        producer.start()
+
+    def command_reply(meta):
+        text = _reply_text(router, dict(meta))
+        if desktop is not None:
+            desktop.reply = text
+        return text
 
     command_processor = CommandProcessor(
         router=router,
@@ -487,7 +526,7 @@ def main():
         mode_manager=mode_manager,
         say_func=say,
         say_interruptible_func=say_interruptible,
-        reply_text_func=lambda m: _reply_text(router, dict(m)),
+        reply_text_func=command_reply,
         current_mode_name_func=current_mode_name,
         cancel_cmd_timer_func=cancel_cmd_timer,
         timer_actions=timer_actions,
@@ -495,9 +534,11 @@ def main():
         print_func=print,
     )
 
-    def handle_command_text(command_text: str, *, immediate_label: str) -> dict[str, Any]:
+    def handle_command_text(command_text: str, *, immediate_label: str, desktop=None) -> dict[str, Any]:
         nonlocal last_tts_end
 
+        if desktop is not None:
+            desktop.begin(command_text)
         with observation_trace.command():
             result = command_processor.process(
                 command_text,
@@ -507,6 +548,8 @@ def main():
         if result.last_tts_end is not None:
             last_tts_end = result.last_tts_end
 
+        if desktop is not None:
+            desktop.finish(result)
         return result.meta
 
     # M084 preview: a single built-in control enters teaching of an existing,
@@ -527,7 +570,8 @@ def main():
             operator_allowed_intents=frozenset({"GREET"}),
         )
         learning_outbox = ConfirmedLearningOutbox(
-            data_dir=Path(__file__).resolve().parent / "data",
+            data_dir=PATHS.data,
+            intents_path=PATHS.resources / "data" / "intents.json",
             allowed_intents=frozenset({"GREET"}),
         )
         learning_bridge = VoiceLearningConfirmationBridge(
@@ -572,7 +616,7 @@ def main():
         is_confirmation_yes_func=is_confirmation_yes,
         is_confirmation_no_func=is_confirmation_no,
         current_mode_name_func=current_mode_name,
-        handle_command_text_func=handle_command_text,
+        handle_command_text_func=partial(handle_command_text, desktop=desktop),
         open_cmd_window_func=open_cmd_window,
         extend_cmd_window_func=extend_cmd_window,
         close_cmd_window_func=close_cmd_window,
@@ -710,9 +754,17 @@ def main():
                 print_func=print,
             )
 
+    if probe_phrases is not None:
+        for phrase in probe_phrases:
+            emit_event({"type": "phrase", "text": phrase})
+        emit_event({"type": "preview_input_finished"})
     observation_trace.loop_ready()
     try:
         while True:
+            if desktop is not None:
+                desktop.loop_ready = True
+                if desktop.stopping.is_set():
+                    break
             handle_runtime_health_monitor_poll()
 
             try:
@@ -724,7 +776,28 @@ def main():
 
             event_type = evt.get("type")
 
+            if probe_phrases is not None and event_type == "preview_input_finished":
+                break
+
+            if desktop is not None and desktop.stopping.is_set():
+                break
+            if desktop is not None and event_type == "desktop_voice_sample":
+                from modules.desktop_voice import SAMPLE, sample_choice
+                token = sample_choice.set(evt["choice"])
+                try:
+                    desktop.sample_result = "Воспроизведение…"
+                    speech_say(stt, tts, SAMPLE)
+                    desktop.sample_result = "Пример завершён."
+                except SpeechOutputError as error:
+                    desktop.sample_result = "Не удалось воспроизвести пример. Проверьте голос и аудиовыход."
+                    logger.event("voice_sample_failed", {"error_type": type(error).__name__})
+                finally:
+                    sample_choice.reset(token)
+                    desktop.sample_pending = False
+                continue
             if event_type == "stt_error":
+                if desktop is not None:
+                    desktop.error("Микрофон недоступен", evt.get("error"))
                 print(f"[STT] producer error: {evt.get('error')}")
                 logger.event("stt_error", {"error": evt.get("error")})
                 continue
@@ -742,7 +815,21 @@ def main():
                 continue
 
             if event_type == "phrase":
-                handle_phrase_event(evt)
+                if desktop is not None and (desktop.paused or evt.get("listening_epoch") != desktop.epoch):
+                    continue
+                try:
+                    handle_phrase_event(evt)
+                except SpeechOutputError as error:
+                    if desktop is not None:
+                        desktop.voice_failed()
+                    print(f"[SPEECH] Голосовой ответ недоступен ({type(error).__name__}). Ожидаю команду.")
+                    try:
+                        logger.event("phrase_speech_failed", {"error_type": type(error).__name__,
+                                                              "cause": type(error.__cause__ or error).__name__,
+                                                              "retry_queued": False})
+                    except Exception:
+                        pass
+                    continue
                 if voice_lifecycle.requested is not None:
                     print("[LIFECYCLE] confirmed " + voice_lifecycle.requested)
                     break
@@ -751,6 +838,10 @@ def main():
         print("\n[STOP] SkynetVS")
     finally:
         observation_trace.loop_exited()
+        if desktop is not None:
+            stt.close_input()
+            if producer is not None:
+                producer.join()
         if diagnostic_sender is not None:
             diagnostic_sender.stop()
         try:

@@ -118,6 +118,8 @@ class DeveloperTaskUiLauncher:
         self._process: subprocess.Popen | None = None
 
     def open(self) -> str:
+        if getattr(sys, "frozen", False):
+            raise DeveloperTaskUiLaunchError("Режим разработки недоступен в Desktop Preview")
         with self._guard:
             if self._process is not None and self._process.poll() is None:
                 return "ALREADY_RUNNING"

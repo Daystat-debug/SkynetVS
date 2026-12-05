@@ -16,6 +16,8 @@ from modules.hotword_utils import (
     norm_text,
     split_hotword_prefix,
 )
+from modules.screenshot_scope import SCOPED_INTENTS
+from modules.recording_intents import RECORDING_MODES, permits_capture
 from modules.nlu import predict
 from modules.stt_refinement import maybe_refine_with_whisper
 from modules.text_normalizer import normalize_command_text
@@ -682,6 +684,19 @@ def understand_command_text(
                 "from_history": True,
             },
         )
+
+    if meta.get("intent") in SCOPED_INTENTS:
+        # Keep each adopted reading. Refinement cannot erase a scope conflict
+        # in either the original transcript or an accepted normalization.
+        if raw_text_in != meta.get("_text"):
+            meta["_original_text"] = raw_text_in
+        if text_before_refinement not in (raw_text_in, meta.get("_text")):
+            meta["_normalized_text"] = text_before_refinement
+
+    if meta.get("intent") in RECORDING_MODES and (
+        meta.get("_from_history") or not meta.get("_recording_model") or not permits_capture(raw_text_in)
+    ):
+        meta = {**meta, "intent": None, "confidence": 0.0, "_recording_model": False}
 
     decision = build_command_decision(
         meta,

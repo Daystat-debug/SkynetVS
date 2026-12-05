@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Protocol
 
+from modules.recording_intents import RECORDING_MODES
 from modules.command_decision import build_command_decision
 from modules.nlu import (
     pick_generic_uncertain_response,
@@ -15,6 +16,7 @@ class ReplyRouter(Protocol):
 
 
 DEFAULT_FORCE_BASE_REPLY_INTENTS = {
+    *RECORDING_MODES,
     "SHOW_IP",
     "WEATHER",
     "SET_TIMER",
@@ -52,6 +54,9 @@ def build_reply_text(
         meta,
         accept_conf=accept_conf,
     )
+
+    if decision.reason == "screenshot_scope":
+        return "Действие не выполнено."
 
     if decision.accepted:
         base = router.reply(meta_dict) or (meta.get("say") or "...")

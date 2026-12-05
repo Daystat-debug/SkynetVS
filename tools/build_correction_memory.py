@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from modules.learning.correction_evidence_runtime import (
@@ -8,8 +9,12 @@ from modules.learning.correction_evidence_runtime import (
 
 
 def main(argv=None) -> int:
+    default_root = Path.cwd()
+    if os.environ.get("SKYNETVS_DESKTOP_PROFILE"):
+        from modules.core.config import PATHS
+        default_root = PATHS.profile
     parser = argparse.ArgumentParser(description="Build correction memory, or explicitly activate event evidence.")
-    parser.add_argument("--repo", default=str(Path.cwd()), help="Local project root (default: current directory).")
+    parser.add_argument("--repo", default=str(default_root), help="Explicit profile root or local project root (default: selected profile or cwd).")
     parser.add_argument("--activate-evidence", action="store_true",
                         help="Freeze legacy counting and initialize a new event epoch; stop older app/builder processes first.")
     args = parser.parse_args(argv)

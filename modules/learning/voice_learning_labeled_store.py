@@ -61,13 +61,14 @@ class ConfirmedLearningOutbox:
     All three statuses do NOT imply training or model activation.
     """
 
-    def __init__(self, *, data_dir: Path, allowed_intents: frozenset[str]) -> None:
+    def __init__(self, *, data_dir: Path, allowed_intents: frozenset[str], intents_path: Path | None = None) -> None:
         if not isinstance(allowed_intents, frozenset) or not allowed_intents:
             raise ValueError("ALLOWED_INTENTS_REQUIRED")
         if not all(isinstance(x, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{1,63}", x) for x in allowed_intents):
             raise ValueError("INVALID_ALLOWED_INTENT")
         self._data_dir = Path(data_dir)
         self._allowed = allowed_intents
+        self._intents_path = intents_path or self._data_dir / "intents.json"
 
     def __call__(self, row: dict[str, Any]) -> str:
         if not isinstance(row, dict) or row.get("approved") is not True or row.get("added") is not True:
@@ -84,7 +85,7 @@ class ConfirmedLearningOutbox:
         if phrase != normalized or not re.search(r"[а-яёa-z]", normalized) or any(ord(c) < 32 or ord(c) == 127 for c in phrase):
             raise VoiceLearningStoreError("PHRASE_UNSAFE")
         _check_directory(self._data_dir)
-        intents_path = self._data_dir / "intents.json"
+        intents_path = self._intents_path
         outbox_path = self._data_dir / "inbox_labeled.jsonl"
         _check_regular(intents_path)
         try:

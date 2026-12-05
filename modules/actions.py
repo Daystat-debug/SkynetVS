@@ -11,6 +11,7 @@ import socket
 import urllib.request
 
 from typing import Optional, Dict, Any, Callable
+from modules.recording_intents import RECORDING_MODES, RECORDING_REPLIES
 from modules.action_error import ActionExecutionError
 from modules.audio_control import (
     AudioControl,
@@ -27,6 +28,7 @@ from modules.audio_output import (
 )
 from modules.media_control import MediaControl
 from modules.desktop.screenshot import ScreenshotService
+import sys
 from modules.core.error_log import log_exception
 from urllib.parse import quote_plus
 from pathlib import Path
@@ -72,6 +74,7 @@ class Actions:
         audio: Optional[AudioControl],
         volume_step: int = 10,
         audio_output: Optional[AudioOutputControl] = None,
+        recording_action: Optional[Callable[[str], None]] = None,
         screenshot_service: Optional[ScreenshotService] = None,
         weather_service: Optional[WeatherService] = None,
         typing_service: Optional[TypingService] = None,
@@ -89,6 +92,7 @@ class Actions:
         self._runtime_health_provider = runtime_health_provider
         self._developer_task_ui_launch = developer_task_ui_launch
         self._lifecycle_request = lifecycle_request
+        self._recording_action = recording_action
         self._screenshot_service = screenshot_service
         self._weather_service = weather_service
         self._volume_step = int(volume_step)
@@ -241,7 +245,7 @@ class Actions:
 
     def _exec_open_developer_task(self, slots: Dict[str, Any]) -> None:
         _ = slots
-        if self._developer_task_ui_launch is None:
+        if self._developer_task_ui_launch is None or getattr(sys, "frozen", False):
             raise ActionExecutionError(
                 intent="OPEN_DEVELOPER_TASK", operation="open_developer_task_ui",
                 detail="DEVELOPER_UI_LAUNCH_NOT_CONFIGURED",
@@ -270,6 +274,10 @@ class Actions:
         self._lifecycle_request("exit")
 
     def _exec_restart_skynetvs(self, slots: Dict[str, Any]) -> None:
+        if getattr(sys, "frozen", False):
+            raise ActionExecutionError(intent="RESTART_SKYNETVS", operation="restart",
+                                       detail="DESKTOP_PREVIEW", error_code="restart_unavailable",
+                                       user_message="Перезапуск недоступен в Desktop Preview.")
         if self._lifecycle_request is None:
             raise RuntimeError("LIFECYCLE_NOT_CONNECTED")
         self._lifecycle_request("restart")
@@ -573,6 +581,9 @@ class Actions:
         intent = (meta.get("intent") or "").upper()
         slots = meta.get("slots") or {}
 
+        if intent in RECORDING_REPLIES:
+            return RECORDING_REPLIES[intent]
+
         handler: Optional[Callable[[Dict[str, Any], Dict[str, Any]], str]] = self._reply_handlers.get(intent)
         if handler:
             return handler(meta, slots)
@@ -581,17 +592,15 @@ class Actions:
 
     def _open_app(self, app: str) -> None:
         app_code = str(app or "").lower().strip()
-        if not app_code:
-            return
-
         command = get_app_open_command(app_code)
         if not command:
-            return
-
+            raise ActionExecutionError(intent="OPEN_APP", operation="open_app", detail="unsupported_app",
+                                       error_code="app_unavailable", user_message="Это приложение недоступно.")
         try:
             subprocess.Popen(list(command))
-        except Exception:
-            return
+        except OSError as error:
+            raise ActionExecutionError(intent="OPEN_APP", operation="open_app", detail=type(error).__name__,
+                                       error_code="app_launch_failed", user_message="Не удалось запустить приложение.") from error
 
     def _resolve_folder_path(self, folder_code: str) -> Optional[str]:
         home = Path.home()
@@ -1119,9 +1128,7 @@ class Actions:
         )
 
     def _exec_open_app(self, slots: Dict[str, Any]) -> None:
-        app = (slots.get("app") or "").lower().strip()
-        if app:
-            self._open_app(app)
+        self._open_app(slots.get("app") or "")
 
     def _exec_open_url(self, slots: Dict[str, Any]) -> None:
         url = str(slots.get("url") or "").strip()
@@ -1505,6 +1512,13 @@ class Actions:
         """
         intent = (meta.get("intent") or "").upper()
         slots = meta.get("slots") or {}
+
+        if intent in RECORDING_MODES:
+            if meta.get("_recording_model") is not True or self._recording_action is None:
+                raise ActionExecutionError(intent=intent, operation="recording", detail="unavailable",
+                                           user_message="Управление записью недоступно.")
+            self._recording_action(intent)
+            return
 
         if intent in {"EXIT_SKYNETVS", "RESTART_SKYNETVS"}:
             if meta.get("_voice_lifecycle_confirmed") is not True:

@@ -4,6 +4,10 @@ import time
 from typing import Any
 
 
+class SpeechOutputError(RuntimeError):
+    """Speech failed; this exception alone says nothing about the action outcome."""
+
+
 def say(
     stt: Any,
     tts: Any,

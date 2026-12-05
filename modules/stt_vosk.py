@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import queue
+import audioop
+from collections import deque
 import threading
 import time
 
@@ -75,6 +77,15 @@ class VoskSTT:
         self.device = self._resolve_input_device(device)
         self._q: queue.Queue[bytes] = queue.Queue()
         self._paused = threading.Event()
+        self._user_paused = threading.Event()
+        self._closing = threading.Event()
+        self.desktop_large_enabled = False
+        self.desktop_input = None
+        self.input_warning = ""
+        self.input_name = ""
+        self.mic_history = deque(maxlen=96)
+        self._switch_input = threading.Event()
+        self.desktop_decoder = None
         self._reset_event = threading.Event()
         self._time_func = time_func
 
@@ -273,7 +284,7 @@ class VoskSTT:
                 stream_active=self._stream_active,
                 stream_generation=self._stream_generation,
                 stream_phase=self._stream_phase,
-                paused=self._paused.is_set(),
+                paused=self._paused.is_set() or self._user_paused.is_set(),
                 last_stream_started_at=self._last_stream_started_at,
                 last_stream_stopped_at=self._last_stream_stopped_at,
                 last_audio_block_at=self._last_audio_block_at,
@@ -370,6 +381,20 @@ class VoskSTT:
         except Exception:
             return None
 
+    def set_user_paused(self, paused: bool) -> None:
+        # Independent of the temporary TTS mute. Reset partial audio at both edges.
+        with self._lifecycle_lock:
+            if paused:
+                self._user_paused.set()
+            else:
+                self._reset_event.set()
+                self._user_paused.clear()
+        self._drain_queue(max_items=200)
+
+    def close_input(self) -> None:
+        self._closing.set()
+        self._q.put(b"")
+
     def pause(self) -> None:
         with self._lifecycle_lock:
             self._paused.set()
@@ -413,7 +438,9 @@ class VoskSTT:
 
         accepted = self._record_audio_block(generation, data, status)
 
-        if accepted and not self._paused.is_set():
+        if accepted and not self._paused.is_set() and not self._user_paused.is_set():
+            if self.desktop_input is not None and data:
+                self.mic_history.append((time.monotonic(),audioop.rms(data,2)))
             self._q.put(data)
 
     def load_model_async(
@@ -479,6 +506,9 @@ class VoskSTT:
 
         return {
             "engine": "vosk",
+            "desktop_large_state": self.desktop_decoder.state if self.desktop_decoder else "off",
+            "desktop_large_id": self.desktop_decoder.model_id if self.desktop_decoder else None,
+            "desktop_large_segment": bool(self.desktop_decoder and self.desktop_decoder.using),
             "active_model_path": active_model_path,
             "pending_model": pending_model,
             "pending_model_path": pending_model_path,
@@ -545,7 +575,40 @@ class VoskSTT:
             },
         }
 
+    def configure_input(self, choice):
+        old = self.desktop_input
+        self.desktop_input = choice
+        self.desktop_large_enabled = choice.large
+        if old is not None and (old.microphone != choice.microphone or self.input_warning):
+            self._switch_input.set()
+
     def listen_phrases(self) -> Iterator[str]:
+        if self.desktop_input is None:
+            yield from self._listen_once()
+            return
+        from modules.desktop_input import resolve
+        while not self._closing.is_set():
+            self._switch_input.clear()
+            self.input_warning = ""
+            try:
+                self.device = resolve(self.desktop_input.microphone)
+                yield from self._listen_once()
+            except Exception:
+                if self._closing.is_set():
+                    break
+                self.input_warning = "Выбранный вход недоступен"
+                try:
+                    if not self.desktop_input.microphone:
+                        raise ValueError("Нет системного входа")
+                    self.device = None
+                    self.input_warning += " · используется системный"
+                    yield from self._listen_once()
+                except Exception:
+                    self.input_warning = "Микрофон недоступен · выберите другой вход"
+                    while not self._closing.is_set() and not self._switch_input.wait(.1):
+                        pass
+
+    def _listen_once(self) -> Iterator[str]:
         """
         Генератор фраз. Возвращает финальные фразы Vosk.
         """
@@ -566,9 +629,19 @@ class VoskSTT:
                     device=self.device,
             ):
                 self._mark_stream_active(generation)
-
-                while True:
-                    if self._paused.is_set():
+                info = self.get_current_input_device_info() or {}
+                self.input_name = str(info.get("name") or "Системный микрофон")
+                self.mic_history.clear()
+                boundary = True
+                while not self._closing.is_set() and not self._switch_input.is_set():
+                    if self.desktop_large_enabled and self.desktop_decoder is None:
+                        from modules.desktop_vosk import LargeDecoder
+                        self.desktop_decoder = LargeDecoder(self._closing, self.samplerate)
+                        self.desktop_decoder.fresh = boundary
+                    elif not self.desktop_large_enabled and self.desktop_decoder is not None:
+                        self.desktop_decoder.close()
+                        self.desktop_decoder = None
+                    if self._paused.is_set() or self._user_paused.is_set():
                         utt_pcm.clear()
                         time.sleep(0.02)
                         continue
@@ -578,12 +651,19 @@ class VoskSTT:
                         rec.SetWords(False)
                         self._drain_queue(max_items=200)
                         self._reset_event.clear()
+                        boundary = True
+                        if self.desktop_decoder:
+                            self.desktop_decoder.reset_segment()
                         utt_pcm.clear()
 
-                    data = self._q.get()
+                    try:
+                        data = self._q.get(timeout=0.25)
+                    except queue.Empty:
+                        continue
 
-                    if data:
-                        utt_pcm.extend(data)
+                    if not data:
+                        continue
+                    utt_pcm.extend(data)
 
                     if self._swap_event.is_set():
                         with self._lock:
@@ -602,8 +682,10 @@ class VoskSTT:
                         print("[STT] switched to new model")
 
                     is_final = rec.AcceptWaveform(data)
+                    boundary = bool(is_final)
                     self._record_processed_audio_block(generation)
 
+                    text = ""
                     if is_final:
                         try:
                             res = json.loads(rec.Result())
@@ -612,6 +694,9 @@ class VoskSTT:
 
                         text = (res.get("text") or "").strip()
 
+                    if self.desktop_decoder:
+                        text = self.desktop_decoder.frame(data, is_final, text)
+                    if is_final:
                         if text:
                             audio = bytes(utt_pcm)
                             utt_pcm.clear()
@@ -625,5 +710,8 @@ class VoskSTT:
             self._mark_stream_failed(generation, e)
             raise
         finally:
+            if self.desktop_decoder:
+                self.desktop_decoder.close()
+                self.desktop_decoder = None
             if not failed:
                 self._mark_stream_stopped(generation)

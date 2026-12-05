@@ -47,7 +47,7 @@ def _directory(path: Path) -> None:
         raise VoicePhraseLookupError('DIRECTORY_REPARSE_REFUSED')
 
 
-def load_approved_greetings(data_dir: Path) -> set[str]:
+def load_approved_greetings(data_dir: Path, intents_path: Path | None = None) -> set[str]:
     """Validate complete JSONL and return only approved exact GREET phrases.
 
     A damaged or conflicting queue raises instead of serving partially trusted data.
@@ -55,7 +55,7 @@ def load_approved_greetings(data_dir: Path) -> set[str]:
     """
     data_dir = Path(data_dir)
     _directory(data_dir)
-    training = data_dir / 'intents.json'
+    training = intents_path or data_dir / 'intents.json'
     outbox = data_dir / 'inbox_labeled.jsonl'
     _regular(training)
     if not _regular(outbox, missing_ok=True):
@@ -157,14 +157,15 @@ def load_approved_greetings(data_dir: Path) -> set[str]:
 
 
 class ApprovedPhraseLookup:
-    def __init__(self, *, data_dir: Path) -> None:
+    def __init__(self, *, data_dir: Path, intents_path: Path | None = None) -> None:
         self.data_dir = Path(data_dir)
+        self.intents_path = intents_path or self.data_dir / 'intents.json'
         self._stamp: tuple[int,int,int,int] | None = None
         self._known: frozenset[str] = frozenset()
         self._valid = False
 
     def _current_stamp(self) -> tuple[int,int,int,int]:
-        training = self.data_dir/'intents.json'
+        training = self.intents_path
         outbox = self.data_dir/'inbox_labeled.jsonl'
         a = os.stat(training)
         try:
@@ -180,7 +181,7 @@ class ApprovedPhraseLookup:
         try:
             stamp = self._current_stamp()
             if stamp != self._stamp or not self._valid:
-                values = load_approved_greetings(self.data_dir)
+                values = load_approved_greetings(self.data_dir, self.intents_path)
                 self._known = frozenset(values)
                 self._stamp = stamp
                 self._valid = True
@@ -200,5 +201,6 @@ def match_approved_voice_phrase(text: str) -> str | None:
     global _DEFAULT
     if _DEFAULT is None:
         # Path independent from the application's working directory.
-        _DEFAULT = ApprovedPhraseLookup(data_dir=Path(__file__).resolve().parents[2] / 'data')
+        from modules.core.config import PATHS
+        _DEFAULT = ApprovedPhraseLookup(data_dir=PATHS.data, intents_path=PATHS.resources / 'data/intents.json')
     return _DEFAULT.match(text)

@@ -20,6 +20,46 @@
       "intent": "MUSIC_RESTART",
       "normalized_text_sha256": "6f37a032e393f4375acab8b9d05489dc2cd5cbaf50cef437d9b082118204e1b2",
       "fit_repeats": 4
+    },
+    {
+      "intent": "OPEN_FOLDER",
+      "normalized_text_sha256": "a7b155bbe72a6c26f20035843a0a0fc9a1952250fe8daaa1e0a4693c8155b5b3",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "MUTE",
+      "normalized_text_sha256": "98819064483d173d13fade31c7153c654e7c66e8b684d5a11815c8b7d072fe56",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "MUTE",
+      "normalized_text_sha256": "bf40d94ad976fc8916bf8ce71a1cb2df5bf24f7f91c8b7788a4b7bc25496f1af",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "MUTE",
+      "normalized_text_sha256": "aeb38a9d5bb661fd9b7ab210d87a5951462c587cc0dae555bf40e42d24aad1c7",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "UNMUTE",
+      "normalized_text_sha256": "07874f0e701d55ed196ee0bf5f2d8235538bb3bd743bce84c533190a24d202ae",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "LOCK_SCREEN",
+      "normalized_text_sha256": "d8f6857ccb8690b04b93716e0f730c9019571d47717ddec2a8be934d61214911",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "STOP_TALKING",
+      "normalized_text_sha256": "8998ae6000d1c3798b092c0b409b52facc8bb069db40f849dd2436022ca4933e",
+      "fit_repeats": 5
+    },
+    {
+      "intent": "MUSIC_PLAY",
+      "normalized_text_sha256": "f3ac9bfa752ffe18a3a250e019457862396db25f4bec35d1001b9b680bbfc09d",
+      "fit_repeats": 3
     }
   ]
 }
