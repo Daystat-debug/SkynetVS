@@ -1,0 +1,277 @@
+[STT] input device: system default
+
+=== INITIAL LIFECYCLE ===
+{
+  "actual": {
+    "started": false,
+    "active": false,
+    "generation": 0,
+    "phase": "not_started",
+    "audio_blocks": 0,
+    "phrases": 0,
+    "failures": 0
+  },
+  "expected": {
+    "started": false,
+    "active": false,
+    "generation": 0,
+    "phase": "not_started",
+    "audio_blocks": 0,
+    "phrases": 0,
+    "failures": 0
+  },
+  "ok": true
+}
+[OK] INITIAL LIFECYCLE
+
+=== ACTIVE STREAM RECORDS AUDIO HEARTBEAT ===
+{
+  "actual": {
+    "active": true,
+    "phase": "active",
+    "last_audio_at": 1000.1,
+    "audio_blocks": 1,
+    "audio_bytes": 4,
+    "processed_blocks": 0,
+    "queue_size": 1
+  },
+  "expected": {
+    "active": true,
+    "phase": "active",
+    "last_audio_at": 1000.1,
+    "audio_blocks": 1,
+    "audio_bytes": 4,
+    "processed_blocks": 0,
+    "queue_size": 1
+  },
+  "ok": true
+}
+[OK] ACTIVE STREAM RECORDS AUDIO HEARTBEAT
+
+=== PAUSED CALLBACK UPDATES HEARTBEAT WITHOUT QUEUEING ===
+{
+  "actual": {
+    "paused": true,
+    "last_audio_at": 1000.2,
+    "audio_blocks": 2,
+    "audio_bytes": 8,
+    "queue_size": 0,
+    "failures": 0
+  },
+  "expected": {
+    "paused": true,
+    "last_audio_at": 1000.2,
+    "audio_blocks": 2,
+    "audio_bytes": 8,
+    "queue_size": 0,
+    "failures": 0
+  },
+  "ok": true
+}
+[OK] PAUSED CALLBACK UPDATES HEARTBEAT WITHOUT QUEUEING
+
+=== RESUME STARTS PROCESSING GRACE ===
+{
+  "actual": {
+    "paused": false,
+    "last_resumed_at": 1000.2,
+    "resume_pending": true
+  },
+  "expected": {
+    "paused": false,
+    "last_resumed_at": 1000.2,
+    "resume_pending": true
+  },
+  "ok": true
+}
+[OK] RESUME STARTS PROCESSING GRACE
+
+=== CALLBACK STATUS IS WARNING NOT FAILURE ===
+{
+  "actual": {
+    "paused": false,
+    "status": "input overflow",
+    "status_at": 1000.3,
+    "status_count": 1,
+    "resume_pending": true,
+    "failures": 0
+  },
+  "expected": {
+    "paused": false,
+    "status": "input overflow",
+    "status_at": 1000.3,
+    "status_count": 1,
+    "resume_pending": true,
+    "failures": 0
+  },
+  "ok": true
+}
+[OK] CALLBACK STATUS IS WARNING NOT FAILURE
+
+=== FIRST PROCESSED BLOCK COMPLETES RESUME ===
+{
+  "actual": {
+    "processed_at": 1000.3,
+    "processed_blocks": 1,
+    "resume_pending": false
+  },
+  "expected": {
+    "processed_at": 1000.3,
+    "processed_blocks": 1,
+    "resume_pending": false
+  },
+  "ok": true
+}
+[OK] FIRST PROCESSED BLOCK COMPLETES RESUME
+
+=== REDUNDANT RESUME DOES NOT EXTEND GRACE ===
+{
+  "actual": {
+    "last_resumed_at": 1000.2,
+    "resume_pending": false
+  },
+  "expected": {
+    "last_resumed_at": 1000.2,
+    "resume_pending": false
+  },
+  "ok": true
+}
+[OK] REDUNDANT RESUME DOES NOT EXTEND GRACE
+
+=== GENERATION GUARD AND DUPLICATE STREAM GUARD ===
+{
+  "actual": {
+    "generation": 2,
+    "audio_blocks": 3,
+    "queue_size": 0,
+    "old_queue_drained": true,
+    "duplicate_rejected": true,
+    "last_resumed_at": null,
+    "resume_pending": false
+  },
+  "expected": {
+    "generation": 2,
+    "audio_blocks": 3,
+    "queue_size": 0,
+    "old_queue_drained": true,
+    "duplicate_rejected": true,
+    "last_resumed_at": null,
+    "resume_pending": false
+  },
+  "ok": true
+}
+[OK] GENERATION GUARD AND DUPLICATE STREAM GUARD
+[STT] input device: system default
+
+=== LISTEN LOOP RECORDS PHRASE AND CLEAN STOP ===
+{
+  "actual": {
+    "phrase": "тестовая фраза",
+    "active_before_close": true,
+    "phase_before_close": "active",
+    "phrase_count": 1,
+    "processed_blocks": 1,
+    "last_text": "тестовая фраза",
+    "audio_bytes": 4,
+    "active_after_close": false,
+    "phase_after_close": "stopped",
+    "failures": 0
+  },
+  "expected": {
+    "phrase": "тестовая фраза",
+    "active_before_close": true,
+    "phase_before_close": "active",
+    "phrase_count": 1,
+    "processed_blocks": 1,
+    "last_text": "тестовая фраза",
+    "audio_bytes": 4,
+    "active_after_close": false,
+    "phase_after_close": "stopped",
+    "failures": 0
+  },
+  "ok": true
+}
+[OK] LISTEN LOOP RECORDS PHRASE AND CLEAN STOP
+[STT] input device: system default
+
+=== STREAM OPEN FAILURE RECORDED ===
+{
+  "actual": {
+    "raised": true,
+    "active": false,
+    "phase": "failed",
+    "last_error": "microphone open failed",
+    "failures": 1,
+    "consecutive_failures": 1
+  },
+  "expected": {
+    "raised": true,
+    "active": false,
+    "phase": "failed",
+    "last_error": "microphone open failed",
+    "failures": 1,
+    "consecutive_failures": 1
+  },
+  "ok": true
+}
+[OK] STREAM OPEN FAILURE RECORDED
+
+=== SUCCESSFUL RESTART RESETS CURRENT FAILURE ===
+{
+  "actual": {
+    "generation": 2,
+    "active": true,
+    "phase": "active",
+    "failures": 1,
+    "consecutive_failures": 0,
+    "last_error": "microphone open failed"
+  },
+  "expected": {
+    "generation": 2,
+    "active": true,
+    "phase": "active",
+    "failures": 1,
+    "consecutive_failures": 0,
+    "last_error": "microphone open failed"
+  },
+  "ok": true
+}
+[OK] SUCCESSFUL RESTART RESETS CURRENT FAILURE
+
+=== DIAGNOSTICS INCLUDE SAFE LIFECYCLE ===
+{
+  "actual": {
+    "has_lifecycle": true,
+    "generation": 2,
+    "phase": "stopped",
+    "audio_blocks": 1,
+    "processed_blocks": 1,
+    "queue_size": 0,
+    "phrases": 1,
+    "failures": 1,
+    "contains_binary": false,
+    "last_resumed_age": null,
+    "resume_pending": false
+  },
+  "expected": {
+    "has_lifecycle": true,
+    "generation": 2,
+    "phase": "stopped",
+    "audio_blocks": 1,
+    "processed_blocks": 1,
+    "queue_size": 0,
+    "phrases": 1,
+    "failures": 1,
+    "contains_binary": false,
+    "last_resumed_age": null,
+    "resume_pending": false
+  },
+  "ok": true
+}
+[OK] DIAGNOSTICS INCLUDE SAFE LIFECYCLE
+
+=== SUMMARY ===
+{
+  "case_count": 12,
+  "fail_count": 0
+}

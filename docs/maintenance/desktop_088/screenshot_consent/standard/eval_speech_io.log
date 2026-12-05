@@ -1,0 +1,63 @@
+=== SPEECH IO EVAL REPORT ===
+
+--- blocking speech with muted STT ---
+{
+  "expected": [
+    "stt.pause",
+    "tts.speak_blocking:Привет",
+    "stt.resume"
+  ],
+  "actual": [
+    "stt.pause",
+    "tts.speak_blocking:Привет",
+    "stt.resume"
+  ],
+  "ok": true
+}
+[OK] speech io case
+
+--- blocking speech without muted STT ---
+{
+  "expected": [
+    "tts.speak_blocking:Слушаю"
+  ],
+  "actual": [
+    "tts.speak_blocking:Слушаю"
+  ],
+  "ok": true
+}
+[OK] speech io case
+
+--- blocking speech resumes STT after failure ---
+{
+  "raised": true,
+  "expected": [
+    "stt.pause",
+    "tts.speak_blocking:Ошибка",
+    "stt.resume"
+  ],
+  "actual": [
+    "stt.pause",
+    "tts.speak_blocking:Ошибка",
+    "stt.resume"
+  ],
+  "ok": true
+}
+[OK] speech io failure case
+
+--- interruptible speech ---
+{
+  "expected": [
+    "tts.speak_interruptible:Длинный ответ"
+  ],
+  "actual": [
+    "tts.speak_interruptible:Длинный ответ"
+  ],
+  "ok": true
+}
+[OK] speech io case
+
+=== SUMMARY ===
+{
+  "fail_count": 0
+}

@@ -1,0 +1,43 @@
+=== COMMAND RUNTIME EVAL REPORT ===
+
+1. not accepted runtime
+{"meta": {"intent": null, "confidence": 0.0, "slots": {}, "say": "Не понял."}, "decision": {"accepted": false, "runnable": false, "requires_confirmation": false, "missing_slots": [], "reason": "not_accepted"}, "outcome": {"kind": "not_accepted", "intent": ""}, "expected": {"reason": "not_accepted", "logger_events": ["inbox"], "router_events": [], "mode_events": [], "learning_events": ["log_nlu_hard_case"], "speech_events": ["say:REPLY:NONE"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "not_accepted", "logger_events": ["inbox"], "router_events": [], "mode_events": [], "learning_events": ["log_nlu_hard_case"], "speech_events": ["say:REPLY:NONE"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+2. missing slots runtime
+{"meta": {"intent": "OPEN_URL", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": false, "missing_slots": ["url"], "reason": "missing_required_slots"}, "outcome": {"kind": "missing_required_slots", "intent": "OPEN_URL"}, "expected": {"reason": "missing_required_slots", "logger_events": ["event:missing_required_slots_blocked"], "router_events": ["reply:OPEN_URL"], "mode_events": [], "learning_events": [], "speech_events": ["say:ROUTER_REPLY:OPEN_URL"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "missing_required_slots", "logger_events": ["event:missing_required_slots_blocked"], "router_events": ["reply:OPEN_URL"], "mode_events": [], "learning_events": [], "speech_events": ["say:ROUTER_REPLY:OPEN_URL"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+3. confirmation runtime
+{"meta": {"intent": "EMPTY_RECYCLE_BIN", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": false, "requires_confirmation": true, "missing_slots": [], "reason": "requires_confirmation"}, "outcome": {"kind": "confirmation_required", "intent": "EMPTY_RECYCLE_BIN"}, "expected": {"reason": "confirmation_required", "logger_events": [], "router_events": [], "mode_events": ["set_pending_confirmation:EMPTY_RECYCLE_BIN"], "learning_events": [], "speech_events": ["say:<confirmation_prompt>"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "confirmation_required", "logger_events": [], "router_events": [], "mode_events": ["set_pending_confirmation:EMPTY_RECYCLE_BIN"], "learning_events": [], "speech_events": ["say:<confirmation_prompt>"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+4. dictation on runtime
+{"meta": {"intent": "DICTATION_MODE_ON", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "outcome": {"kind": "dictation_on", "intent": "DICTATION_MODE_ON"}, "expected": {"reason": "dictation_on", "logger_events": [], "router_events": [], "mode_events": ["enter_dictation_mode", "close_command_window"], "learning_events": [], "speech_events": ["say:REPLY:DICTATION_MODE_ON"], "cancel_calls": 1, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "dictation_on", "logger_events": [], "router_events": [], "mode_events": ["enter_dictation_mode", "close_command_window"], "learning_events": [], "speech_events": ["say:REPLY:DICTATION_MODE_ON"], "cancel_calls": 1, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+5. dictation off runtime
+{"meta": {"intent": "DICTATION_MODE_OFF", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "outcome": {"kind": "dictation_off", "intent": "DICTATION_MODE_OFF"}, "expected": {"reason": "dictation_off", "logger_events": [], "router_events": [], "mode_events": ["exit_dictation_mode"], "learning_events": [], "speech_events": ["say:REPLY:DICTATION_MODE_OFF"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "dictation_off", "logger_events": [], "router_events": [], "mode_events": ["exit_dictation_mode"], "learning_events": [], "speech_events": ["say:REPLY:DICTATION_MODE_OFF"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+6. interruptible reply runtime
+{"meta": {"intent": "WEATHER", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "outcome": {"kind": "interruptible_reply", "intent": "WEATHER"}, "expected": {"reason": "interruptible_reply", "logger_events": [], "router_events": [], "mode_events": [], "learning_events": [], "speech_events": ["say_interruptible:REPLY:WEATHER"], "cancel_calls": 0, "last_tts_end": 200.0, "raised": false}, "actual": {"reason": "interruptible_reply", "logger_events": [], "router_events": [], "mode_events": [], "learning_events": [], "speech_events": ["say_interruptible:REPLY:WEATHER"], "cancel_calls": 0, "last_tts_end": 200.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+7. execute runtime
+{"meta": {"intent": "OPEN_URL", "confidence": 1.0, "slots": {"url": "https://www.youtube.com"}}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "outcome": {"kind": "execute", "intent": "OPEN_URL"}, "expected": {"reason": "executed", "logger_events": [], "router_events": ["execute:OPEN_URL"], "mode_events": [], "learning_events": [], "speech_events": ["say:REPLY:OPEN_URL"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "executed", "logger_events": [], "router_events": ["execute:OPEN_URL"], "mode_events": [], "learning_events": [], "speech_events": ["say:REPLY:OPEN_URL"], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+8. execute failure runtime
+{"meta": {"intent": "OPEN_URL", "confidence": 1.0, "slots": {"url": "https://www.youtube.com"}}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "outcome": {"kind": "execute", "intent": "OPEN_URL"}, "expected": {"reason": "action_failed", "logger_events": ["event:command_action_failed"], "router_events": ["execute:OPEN_URL"], "mode_events": [], "learning_events": ["log_action_failure"], "speech_events": ["say:REPLY:OPEN_URL", "say:Не получилось выполнить команду."], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "action_failed", "logger_events": ["event:command_action_failed"], "router_events": ["execute:OPEN_URL"], "mode_events": [], "learning_events": ["log_action_failure"], "speech_events": ["say:REPLY:OPEN_URL", "say:Не получилось выполнить команду."], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+9. pre speech structured action failure runtime
+{"meta": {"intent": "CANCEL_TIMER", "confidence": 1.0, "slots": {}}, "decision": {"accepted": true, "runnable": true, "requires_confirmation": false, "missing_slots": [], "reason": null}, "outcome": {"kind": "execute", "intent": "CANCEL_TIMER"}, "expected": {"reason": "action_failed", "logger_events": ["event:command_action_failed"], "router_events": ["execute:CANCEL_TIMER"], "mode_events": [], "learning_events": ["log_action_failure"], "speech_events": ["say:Не получилось отменить таймер."], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "actual": {"reason": "action_failed", "logger_events": ["event:command_action_failed"], "router_events": ["execute:CANCEL_TIMER"], "mode_events": [], "learning_events": ["log_action_failure"], "speech_events": ["say:Не получилось отменить таймер."], "cancel_calls": 0, "last_tts_end": 100.0, "raised": false}, "ok": true}
+[OK] command runtime case
+
+=== SUMMARY ===
+{
+  "total_cases": 9,
+  "fail_count": 0
+}

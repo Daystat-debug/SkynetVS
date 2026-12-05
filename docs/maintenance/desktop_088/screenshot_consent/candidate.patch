@@ -1,0 +1,137 @@
+diff --git a/modules/command_decision.py b/modules/command_decision.py
+index a9dade56017880cd1e458e6a909512641b1c6590..4ef97e0473882cebff92d2304baf97b3c51afb97 100644
+--- a/modules/command_decision.py
++++ b/modules/command_decision.py
+@@ -135,8 +135,9 @@ def build_command_decision(
+ 
+     intent = _intent(meta)
+     if accepted and intent in SCOPED_INTENTS:
+-        texts = (meta.get("_text"), meta.get("_original_text"))
+-        if any(rejects_screenshot_interpretation(intent, text) for text in texts if text):
++        texts = [meta.get("_text") or ""]
++        texts.extend(meta[key] for key in ("_original_text", "_normalized_text") if key in meta)
++        if any(rejects_screenshot_interpretation(intent, text) for text in texts):
+             return CommandDecision(False, False, False, [], "screenshot_scope")
+ 
+     # Two protected actions must be both confidently classified and explicitly
+diff --git a/modules/command_understanding.py b/modules/command_understanding.py
+index 03dac12858879d0d001089bc0f5c7a554cf46d4f..6ce9fb9f165154daf1179c327b6ed0dc807d7668 100644
+--- a/modules/command_understanding.py
++++ b/modules/command_understanding.py
+@@ -685,8 +685,13 @@ def understand_command_text(
+             },
+         )
+ 
+-    if meta.get("intent") in SCOPED_INTENTS and raw_text_in != meta.get("_text"):
+-        meta = {**meta, "_original_text": raw_text_in}
++    if meta.get("intent") in SCOPED_INTENTS:
++        # Keep each adopted reading. Refinement cannot erase a scope conflict
++        # in either the original transcript or an accepted normalization.
++        if raw_text_in != meta.get("_text"):
++            meta["_original_text"] = raw_text_in
++        if text_before_refinement not in (raw_text_in, meta.get("_text")):
++            meta["_normalized_text"] = text_before_refinement
+ 
+     if meta.get("intent") in RECORDING_MODES and (
+         meta.get("_from_history") or not meta.get("_recording_model") or not permits_capture(raw_text_in)
+diff --git a/modules/screenshot_scope.py b/modules/screenshot_scope.py
+index 11d97da48e05af84055c309129c79cfa02a8b066..82896bc002892df20752255da7b3ca70a624682d 100644
+--- a/modules/screenshot_scope.py
++++ b/modules/screenshot_scope.py
+@@ -1,52 +1,56 @@
+-"""Veto unsafe interpretations of requests about a screenshot after NLU prediction."""
++"""Check permission to execute a screenshot-related prediction after NLU."""
+ import re
+ 
+ SCOPED_INTENTS = frozenset({"SCREENSHOT", "MUSIC_PREV", "MUSIC_NEXT"})
+ 
+-_OBJECT = r"(?:скрин(?:шот)?(?:а|ов|ы|ом|у|е)?|сним(?:ок|к\w*)\s+экрана)"
+-# Acting on an existing screenshot is different from capturing one. Check the
+-# direct object: a reminder, web search or folder containing screenshots can
+-# still be handled by its own skill.
+-_EXISTING_FILE = re.compile(
+-    rf"^(?:(?:пожалуйста|сейчас|ты|можешь)\s+)*"
+-    rf"(?:покаж\w*|откро\w*|открыть|найди|найти|удал\w*|пришли|перешли)\s+"
+-    rf"(?:(?:мне|мой|этот|тот|последн\w*|предыдущ\w*|стар\w*|сохран[её]нн\w*)\s+)*{_OBJECT}\b"
++# Only an explicitly named screen image is a standalone nominal command.
++_IMAGE = r"(?:скрин(?:шот)?(?: экрана)?|снимок экрана)"
++_OBJECT = rf"(?:новый )?{_IMAGE}"
++_NOMINAL = r"(?:скрин(?:шот)?|снимок) экрана"
++_REFERENCE = re.compile(r"\b(?:скрин(?:шот)?(?:а|ов|ы|ом|у|е|ам|ами|ах)?|сним(?:ок|к[а-яё]*) экрана)\b")
++
++# Courtesy may interrupt a request, but cannot split a negation from its verb.
++_SEP = r"(?: |, ?)"
++_PLEASE = rf"(?:{_SEP}пожалуйста{_SEP}| )"
++_CREATE = r"(?:сделай(?:те)?|создай(?:те)?)"
++_CAPTURE = r"(?:сними(?:те)?|сфоткай(?:те)?|сфотографируй(?:те)?)"
++_REQUEST = re.compile(
++    rf"(?:{_CREATE}{_PLEASE}(?:мне )?{_OBJECT}"
++    rf"|{_OBJECT}{_PLEASE}{_CREATE}"
++    rf"|{_CAPTURE}{_PLEASE}экран"
++    rf"|не забудь(?:те)?{_PLEASE}(?:сделать|создать) (?:мне )?{_OBJECT})"
+ )
+-_MODIFIER = r"(?:(?:сейчас|пока|пожалуйста|больше|вообще|пока что)\s+)*"
+-_CAPTURE_VERB = r"(?:с?дел|созда|сним|сфот|фотографир|сохраня)\w*"
+-_MODAL = r"(?:надо|нуж\w*|стоит|хоч\w*|хот\w*|следует|смей\w*)"
+-_NEGATED = re.compile(
+-    rf"\bне\s+(?:{_MODIFIER}(?:{_CAPTURE_VERB}|{_OBJECT})\b|"
+-    rf"{_MODAL}(?:$|\s+спасибо\b|\s+(?:чтобы\s+(?:ты\s+|вы\s+)?)?{_MODIFIER}(?:{_CAPTURE_VERB}|{_OBJECT})\b))|"
+-    rf"\b(?:без\s+(?:нового\s+)?{_OBJECT}|нельзя\s+{_CAPTURE_VERB}|"
+-    rf"отмен\w*\s+(?:создание\s+)?{_OBJECT})\b"
++# A subordinate prohibition needs its *own* action and object. An unbound
++# prohibition, alternative, quotation or condition leaves unconsumed text.
++_OTHER_ACTIONS = (
++    (r"не (?:закрывай(?:те)?|закрывая|надо закрывать)", r"окно"),
++    (r"не (?:меняй(?:те)?|меняя)", r"громкост[ьи]"),
++    (r"не записывай(?:те)?", r"видео"),
++    (r"не делай(?:те)?", r"запись (?:экрана|звука)"),
+ )
+-_INDIRECT = re.compile(
+-    r"^(?:как\b|где\b|что\b|если\b|кто\b|зачем\b|почему\b|"
+-    r"вчера\b|ты (?:уже )?(?:сделал\w*|снял\w*)\b)|"
+-    r"\b(?:сказал\w*|говорил\w*|просил\w*|спросил\w*|ли)\b|"
+-    r"^(?:это (?:просто )?(?:пример|цитата)|мне дали посмотреть)\b"
++_OTHER = "|".join(
++    rf"{verb} {obj}|{obj} {verb}" for verb, obj in _OTHER_ACTIONS
+ )
+-
+-_ARCHIVED = re.compile(rf"^(?:предыдущ\w*|прошл\w*|последн\w*|стар\w*)\s+{_OBJECT}\b")
++_RESTRICTION = rf"(?:{_OTHER}|(?:мне )?не нужен таймер)"
++_JOIN = rf"{_SEP}(?:(?:но|а|и) )?"
++_PREFIX = re.compile(rf"{_RESTRICTION}{_JOIN}")
++_SUFFIX = re.compile(rf"{_JOIN}{_RESTRICTION}$|{_SEP}чтобы посмотреть позже$")
++_ADDRESS = re.compile(rf"^(?:(?:скайнет|skynet){_SEP})?(?:пожалуйста{_SEP})?(?:сейчас )?")
++_COURTESY_END = re.compile(rf"{_SEP}пожалуйста$")
+ 
+ 
+ def rejects_screenshot_interpretation(intent: str, text: str) -> bool:
+-    text = " ".join(re.findall(r"[\w-]+", text.casefold()))
+-    if _EXISTING_FILE.match(text) or _ARCHIVED.match(text):
+-        # There is no action to retrieve or edit a saved screenshot yet.
+-        return True
++    text = " ".join((text or "").casefold().split())
+     if intent != "SCREENSHOT":
++        return intent in SCOPED_INTENTS and bool(_REFERENCE.search(text))
++
++    # Keep question marks, quotes and internal punctuation as evidence. Strip
++    # only a single declarative ending and bounded forms of direct address.
++    text = re.sub(r"[.!]$", "", text)
++    text = _COURTESY_END.sub("", _ADDRESS.sub("", text))
++    if re.fullmatch(_NOMINAL, text):
+         return False
+-    if _INDIRECT.search(text):
+-        return True
+-    # In a contrast, attach a prohibition to its own object. A trailing
+-    # unqualified "не делай" still cancels the proposed capture.
+-    clauses = re.split(r"\s+(?:но|а)\s+", text)
+-    return any(
+-        _NEGATED.search(clause) and (
+-            len(clauses) == 1 or re.search(_OBJECT, clause) or
+-            re.search(rf"\bне\s+(?:{_CAPTURE_VERB}|{_MODAL})$", clause)
+-        )
+-        for clause in clauses
+-    )
++
++    text = _PREFIX.sub("", text, count=1)
++    text = _SUFFIX.sub("", text, count=1)
++    return _REQUEST.fullmatch(text) is None
