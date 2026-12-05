@@ -1,0 +1,974 @@
+{
+  "physical_capture": {
+    "offset_samples": 4812,
+    "correlation": 0.5955884979604392,
+    "render_text": "слушаю",
+    "microphone_text": "смеши",
+    "mic_sha256": "0acc2bcca18e6747551632708282eae9ef29bc22d463b96b728ee2263a4911e0",
+    "ack_sha256": "aa6887c2603d34386c6930bd72d95b09233d9173fa15e68448f735f2d7bd598b",
+    "rms": 0.0009370600666617422,
+    "peak": 0.00677490234375
+  },
+  "cases": [
+    {
+      "mode": "silence",
+      "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "probe": false,
+      "virtual_input": "Микрофон (Steam Streaming Microphone Wave)",
+      "profile": "diag-silence-b163654a",
+      "events": [
+        {
+          "observed_s": 1.86,
+          "ts": "2026-12-05T18:28:18",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 1.86,
+          "ts": "2026-12-05T18:28:18",
+          "kind": "stt_phrase",
+          "text": "скайнет"
+        },
+        {
+          "observed_s": 1.86,
+          "ts": "2026-12-05T18:28:18",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 2.169,
+          "ts": "2026-12-05T18:28:19",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 297
+        },
+        {
+          "observed_s": 2.169,
+          "ts": "2026-12-05T18:28:19",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 2.169,
+          "ts": "2026-12-05T18:28:19",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 3.223,
+          "ts": "2026-12-05T18:28:20",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1047
+        },
+        {
+          "observed_s": 3.223,
+          "ts": "2026-12-05T18:28:20",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 3.223,
+          "ts": "2026-12-05T18:28:20",
+          "kind": "cmd_window_open",
+          "deadline_sec": 7.0,
+          "ack": "Слушаю"
+        },
+        {
+          "observed_s": 3.223,
+          "ts": "2026-12-05T18:28:20",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_window_opened",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 10.229,
+          "ts": "2026-12-05T18:28:27",
+          "kind": "cmd_window_close_timeout"
+        },
+        {
+          "observed_s": 10.229,
+          "ts": "2026-12-05T18:28:27",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        }
+      ],
+      "feeds": [
+        {
+          "name": "wake.wav",
+          "sha256": "3c1855d3dfc1b46798f71f00fc25bc9282458850123cd98d5e1ece23bf015e0d",
+          "at": 0.005,
+          "seconds": 0.69
+        }
+      ],
+      "mic": {
+        "name": "Микрофон (6- USB Audio Device)",
+        "errors": []
+      },
+      "opened": true,
+      "timeout": true,
+      "output_status": []
+    },
+    {
+      "mode": "echo",
+      "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "probe": false,
+      "virtual_input": "Микрофон (Steam Streaming Microphone Wave)",
+      "profile": "diag-echo-63e8bf67",
+      "events": [
+        {
+          "observed_s": 1.626,
+          "ts": "2026-12-05T18:29:14",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 1.626,
+          "ts": "2026-12-05T18:29:14",
+          "kind": "stt_phrase",
+          "text": "скайнет"
+        },
+        {
+          "observed_s": 1.626,
+          "ts": "2026-12-05T18:29:14",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 1.931,
+          "ts": "2026-12-05T18:29:14",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 297
+        },
+        {
+          "observed_s": 1.931,
+          "ts": "2026-12-05T18:29:14",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 1.931,
+          "ts": "2026-12-05T18:29:14",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 2.986,
+          "ts": "2026-12-05T18:29:15",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1047
+        },
+        {
+          "observed_s": 2.986,
+          "ts": "2026-12-05T18:29:15",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 2.986,
+          "ts": "2026-12-05T18:29:15",
+          "kind": "cmd_window_open",
+          "deadline_sec": 7.0,
+          "ack": "Слушаю"
+        },
+        {
+          "observed_s": 2.986,
+          "ts": "2026-12-05T18:29:15",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_window_opened",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 10.001,
+          "ts": "2026-12-05T18:29:22",
+          "kind": "cmd_window_close_timeout"
+        },
+        {
+          "observed_s": 10.001,
+          "ts": "2026-12-05T18:29:22",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        }
+      ],
+      "feeds": [
+        {
+          "name": "wake.wav",
+          "sha256": "3c1855d3dfc1b46798f71f00fc25bc9282458850123cd98d5e1ece23bf015e0d",
+          "at": 0.001,
+          "seconds": 0.69
+        },
+        {
+          "name": "acoustic-return.wav",
+          "sha256": "0acc2bcca18e6747551632708282eae9ef29bc22d463b96b728ee2263a4911e0",
+          "at": 1.935,
+          "seconds": 1.216
+        }
+      ],
+      "opened": true,
+      "timeout": true,
+      "output_status": []
+    },
+    {
+      "mode": "direct",
+      "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "probe": false,
+      "virtual_input": "Микрофон (Steam Streaming Microphone Wave)",
+      "profile": "diag-direct-c28a0c9f",
+      "events": [
+        {
+          "observed_s": 1.635,
+          "ts": "2026-12-05T18:29:28",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 1.635,
+          "ts": "2026-12-05T18:29:28",
+          "kind": "stt_phrase",
+          "text": "скайнет"
+        },
+        {
+          "observed_s": 1.635,
+          "ts": "2026-12-05T18:29:28",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 1.952,
+          "ts": "2026-12-05T18:29:29",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 313
+        },
+        {
+          "observed_s": 1.952,
+          "ts": "2026-12-05T18:29:29",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 1.952,
+          "ts": "2026-12-05T18:29:29",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 3.007,
+          "ts": "2026-12-05T18:29:30",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1047
+        },
+        {
+          "observed_s": 3.007,
+          "ts": "2026-12-05T18:29:30",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 3.007,
+          "ts": "2026-12-05T18:29:30",
+          "kind": "cmd_window_open",
+          "deadline_sec": 7.0,
+          "ack": "Слушаю"
+        },
+        {
+          "observed_s": 3.007,
+          "ts": "2026-12-05T18:29:30",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_window_opened",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 4.017,
+          "ts": "2026-12-05T18:29:31",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 4.017,
+          "ts": "2026-12-05T18:29:31",
+          "kind": "stt_phrase",
+          "text": "слушай"
+        },
+        {
+          "observed_s": 4.017,
+          "ts": "2026-12-05T18:29:31",
+          "kind": "runtime_observation_trace",
+          "event": "COMMAND_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 4.557,
+          "ts": "2026-12-05T18:29:31",
+          "kind": "nlu",
+          "text": "слушай",
+          "meta": {
+            "intent": null,
+            "confidence": 0.16398348495712853,
+            "slots": {},
+            "say": "Не понял команду. Повтори, пожалуйста.",
+            "_text": "слушай"
+          }
+        },
+        {
+          "observed_s": 4.557,
+          "ts": "2026-12-05T18:29:31",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 4.933,
+          "ts": "2026-12-05T18:29:32",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 360
+        },
+        {
+          "observed_s": 4.933,
+          "ts": "2026-12-05T18:29:32",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 4.933,
+          "ts": "2026-12-05T18:29:32",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 7.974,
+          "ts": "2026-12-05T18:29:35",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 3032
+        },
+        {
+          "observed_s": 7.974,
+          "ts": "2026-12-05T18:29:35",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 7.974,
+          "ts": "2026-12-05T18:29:35",
+          "kind": "runtime_observation_trace",
+          "event": "COMMAND_RETURNED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 7.974,
+          "ts": "2026-12-05T18:29:35",
+          "kind": "cmd_window_extend",
+          "deadline_sec": 7.0
+        },
+        {
+          "observed_s": 7.974,
+          "ts": "2026-12-05T18:29:35",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_executed_window_extended",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 14.985,
+          "ts": "2026-12-05T18:29:42",
+          "kind": "cmd_window_close_timeout"
+        },
+        {
+          "observed_s": 14.985,
+          "ts": "2026-12-05T18:29:42",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        }
+      ],
+      "feeds": [
+        {
+          "name": "wake.wav",
+          "sha256": "3c1855d3dfc1b46798f71f00fc25bc9282458850123cd98d5e1ece23bf015e0d",
+          "at": 0.001,
+          "seconds": 0.69
+        },
+        {
+          "name": "direct-ack.wav",
+          "sha256": "424cac7e336b95e30c63828bf73ac47ce448e03a49e892141d60be4ab04c3b62",
+          "at": 1.955,
+          "seconds": 0.7456875
+        }
+      ],
+      "opened": true,
+      "timeout": true,
+      "output_status": []
+    },
+    {
+      "mode": "probe",
+      "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "probe": true,
+      "virtual_input": "Микрофон (Steam Streaming Microphone Wave)",
+      "profile": "diag-probe-d0bdfd69",
+      "events": [
+        {
+          "observed_s": 1.631,
+          "ts": "2026-12-05T18:29:48",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 1.631,
+          "ts": "2026-12-05T18:29:48",
+          "kind": "stt_phrase",
+          "text": "скайнет"
+        },
+        {
+          "observed_s": 1.631,
+          "ts": "2026-12-05T18:29:48",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 1.937,
+          "ts": "2026-12-05T18:29:48",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 297
+        },
+        {
+          "observed_s": 1.937,
+          "ts": "2026-12-05T18:29:48",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 1.948,
+          "ts": "2026-12-05T18:29:48",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 2.996,
+          "ts": "2026-12-05T18:29:49",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1047
+        },
+        {
+          "observed_s": 2.996,
+          "ts": "2026-12-05T18:29:49",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 2.996,
+          "ts": "2026-12-05T18:29:49",
+          "kind": "cmd_window_open",
+          "deadline_sec": 7.0,
+          "ack": "Слушаю"
+        },
+        {
+          "observed_s": 2.996,
+          "ts": "2026-12-05T18:29:49",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_window_opened",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 4.01,
+          "ts": "2026-12-05T18:29:50",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 4.01,
+          "ts": "2026-12-05T18:29:50",
+          "kind": "stt_phrase",
+          "text": "слушай"
+        },
+        {
+          "observed_s": 4.01,
+          "ts": "2026-12-05T18:29:50",
+          "kind": "runtime_observation_trace",
+          "event": "COMMAND_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 4.56,
+          "ts": "2026-12-05T18:29:51",
+          "kind": "nlu",
+          "text": "слушай",
+          "meta": {
+            "intent": null,
+            "confidence": 0.16398348495712853,
+            "slots": {},
+            "say": "Скажи иначе — я пока учусь.",
+            "_text": "слушай"
+          }
+        },
+        {
+          "observed_s": 4.56,
+          "ts": "2026-12-05T18:29:51",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 4.879,
+          "ts": "2026-12-05T18:29:51",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 313
+        },
+        {
+          "observed_s": 4.879,
+          "ts": "2026-12-05T18:29:51",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 4.879,
+          "ts": "2026-12-05T18:29:51",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 7.361,
+          "ts": "2026-12-05T18:29:54",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 2484
+        },
+        {
+          "observed_s": 7.361,
+          "ts": "2026-12-05T18:29:54",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 7.361,
+          "ts": "2026-12-05T18:29:54",
+          "kind": "runtime_observation_trace",
+          "event": "COMMAND_RETURNED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 7.361,
+          "ts": "2026-12-05T18:29:54",
+          "kind": "cmd_window_extend",
+          "deadline_sec": 7.0
+        },
+        {
+          "observed_s": 7.361,
+          "ts": "2026-12-05T18:29:54",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_executed_window_extended",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 14.369,
+          "ts": "2026-12-05T18:30:01",
+          "kind": "cmd_window_close_timeout"
+        },
+        {
+          "observed_s": 14.369,
+          "ts": "2026-12-05T18:30:01",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        }
+      ],
+      "feeds": [
+        {
+          "name": "wake.wav",
+          "sha256": "3c1855d3dfc1b46798f71f00fc25bc9282458850123cd98d5e1ece23bf015e0d",
+          "at": 0.001,
+          "seconds": 0.69
+        },
+        {
+          "name": "direct-ack.wav",
+          "sha256": "424cac7e336b95e30c63828bf73ac47ce448e03a49e892141d60be4ab04c3b62",
+          "at": 1.948,
+          "seconds": 0.7456875
+        }
+      ],
+      "opened": true,
+      "timeout": true,
+      "output_status": []
+    },
+    {
+      "mode": "user",
+      "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "probe": false,
+      "virtual_input": "Микрофон (Steam Streaming Microphone Wave)",
+      "profile": "diag-user-dc23c2ee",
+      "events": [
+        {
+          "observed_s": 1.635,
+          "ts": "2026-12-05T18:30:07",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 1.635,
+          "ts": "2026-12-05T18:30:07",
+          "kind": "stt_phrase",
+          "text": "скайнет"
+        },
+        {
+          "observed_s": 1.635,
+          "ts": "2026-12-05T18:30:07",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 2.0,
+          "ts": "2026-12-05T18:30:08",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 375
+        },
+        {
+          "observed_s": 2.0,
+          "ts": "2026-12-05T18:30:08",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 2.01,
+          "ts": "2026-12-05T18:30:08",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 3.056,
+          "ts": "2026-12-05T18:30:09",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1047
+        },
+        {
+          "observed_s": 3.056,
+          "ts": "2026-12-05T18:30:09",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 3.056,
+          "ts": "2026-12-05T18:30:09",
+          "kind": "cmd_window_open",
+          "deadline_sec": 7.0,
+          "ack": "Слушаю"
+        },
+        {
+          "observed_s": 3.056,
+          "ts": "2026-12-05T18:30:09",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_window_opened",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 4.706,
+          "ts": "2026-12-05T18:30:10",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 4.706,
+          "ts": "2026-12-05T18:30:10",
+          "kind": "stt_phrase",
+          "text": "привет"
+        },
+        {
+          "observed_s": 4.706,
+          "ts": "2026-12-05T18:30:10",
+          "kind": "runtime_observation_trace",
+          "event": "COMMAND_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 5.202,
+          "ts": "2026-12-05T18:30:11",
+          "kind": "nlu",
+          "text": "привет",
+          "meta": {
+            "intent": "GREET",
+            "confidence": 0.7030192215056356,
+            "slots": {},
+            "say": "Привет. На связи.",
+            "_text": "привет"
+          }
+        },
+        {
+          "observed_s": 5.202,
+          "ts": "2026-12-05T18:30:11",
+          "kind": "speech_phase_started",
+          "phase": "phonemization"
+        },
+        {
+          "observed_s": 5.453,
+          "ts": "2026-12-05T18:30:11",
+          "kind": "speech_phase_finished",
+          "phase": "phonemization",
+          "elapsed_ms": 234
+        },
+        {
+          "observed_s": 5.453,
+          "ts": "2026-12-05T18:30:11",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 5.764,
+          "ts": "2026-12-05T18:30:11",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 297
+        },
+        {
+          "observed_s": 5.764,
+          "ts": "2026-12-05T18:30:11",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 5.764,
+          "ts": "2026-12-05T18:30:12",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 7.381,
+          "ts": "2026-12-05T18:30:13",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1610
+        },
+        {
+          "observed_s": 7.381,
+          "ts": "2026-12-05T18:30:13",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 7.381,
+          "ts": "2026-12-05T18:30:13",
+          "kind": "runtime_observation_trace",
+          "event": "COMMAND_RETURNED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 7.381,
+          "ts": "2026-12-05T18:30:13",
+          "kind": "cmd_window_extend",
+          "deadline_sec": 7.0
+        },
+        {
+          "observed_s": 7.381,
+          "ts": "2026-12-05T18:30:13",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_executed_window_extended",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 14.398,
+          "ts": "2026-12-05T18:30:20",
+          "kind": "cmd_window_close_timeout"
+        },
+        {
+          "observed_s": 14.398,
+          "ts": "2026-12-05T18:30:20",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        }
+      ],
+      "feeds": [
+        {
+          "name": "wake.wav",
+          "sha256": "3c1855d3dfc1b46798f71f00fc25bc9282458850123cd98d5e1ece23bf015e0d",
+          "at": 0.001,
+          "seconds": 0.69
+        },
+        {
+          "name": "user.wav",
+          "sha256": "374aa7bcfde4755bc4c03e432a5f1288318344a597b3a27da4c61f40c066b45b",
+          "at": 3.145,
+          "seconds": 1.355
+        }
+      ],
+      "opened": true,
+      "timeout": true,
+      "output_status": []
+    },
+    {
+      "mode": "overlap",
+      "exe": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "probe": false,
+      "virtual_input": "Микрофон (Steam Streaming Microphone Wave)",
+      "profile": "diag-overlap-fc1a5ac3",
+      "events": [
+        {
+          "observed_s": 1.636,
+          "ts": "2026-12-05T18:30:31",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 1.636,
+          "ts": "2026-12-05T18:30:31",
+          "kind": "stt_phrase",
+          "text": "скайнет"
+        },
+        {
+          "observed_s": 1.636,
+          "ts": "2026-12-05T18:30:31",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        },
+        {
+          "observed_s": 2.001,
+          "ts": "2026-12-05T18:30:31",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "elapsed_ms": 360
+        },
+        {
+          "observed_s": 2.001,
+          "ts": "2026-12-05T18:30:31",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "observed_s": 2.001,
+          "ts": "2026-12-05T18:30:31",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback"
+        },
+        {
+          "observed_s": 3.119,
+          "ts": "2026-12-05T18:30:32",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "elapsed_ms": 1109
+        },
+        {
+          "observed_s": 3.119,
+          "ts": "2026-12-05T18:30:32",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        },
+        {
+          "observed_s": 3.119,
+          "ts": "2026-12-05T18:30:32",
+          "kind": "cmd_window_open",
+          "deadline_sec": 7.0,
+          "ack": "Слушаю"
+        },
+        {
+          "observed_s": 3.119,
+          "ts": "2026-12-05T18:30:32",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "command_window_opened",
+          "phrase_sequence": 1
+        },
+        {
+          "observed_s": 3.507,
+          "ts": "2026-12-05T18:30:33",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_ENTERED",
+          "reason": "NONE",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 3.507,
+          "ts": "2026-12-05T18:30:33",
+          "kind": "stt_ignored_after_tts",
+          "text": "привет"
+        },
+        {
+          "observed_s": 3.507,
+          "ts": "2026-12-05T18:30:33",
+          "kind": "runtime_observation_trace",
+          "event": "PHRASE_RETURNED",
+          "reason": "stt_ignored_after_tts",
+          "phrase_sequence": 2
+        },
+        {
+          "observed_s": 10.124,
+          "ts": "2026-12-05T18:30:39",
+          "kind": "cmd_window_close_timeout"
+        },
+        {
+          "observed_s": 10.124,
+          "ts": "2026-12-05T18:30:39",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis"
+        }
+      ],
+      "feeds": [
+        {
+          "name": "wake.wav",
+          "sha256": "3c1855d3dfc1b46798f71f00fc25bc9282458850123cd98d5e1ece23bf015e0d",
+          "at": 0.001,
+          "seconds": 0.69
+        },
+        {
+          "name": "user.wav",
+          "sha256": "374aa7bcfde4755bc4c03e432a5f1288318344a597b3a27da4c61f40c066b45b",
+          "at": 2.002,
+          "seconds": 1.355
+        }
+      ],
+      "opened": true,
+      "timeout": true,
+      "output_status": []
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "30": {
+    "render": {
+      "rms": 0.02997006182524498,
+      "peak": 0.29998779296875,
+      "clipped": 0
+    },
+    "render_rate": 22050,
+    "render_samples": 91194,
+    "loopback": {
+      "rms": 0.021463567499696096,
+      "peak": 0.21202144026756287,
+      "clipped": 0
+    },
+    "capture_all": {
+      "rms": 0.01800192735945068,
+      "peak": 0.21202144026756287,
+      "clipped": 0
+    },
+    "capture_frames": 285120,
+    "loopback_channels": 2,
+    "align_frame": 61024,
+    "aligned_frames": 198518,
+    "corr": [
+      0.9898258622251057,
+      0.9871610340317929
+    ],
+    "metadata": {
+      "exe_sha256": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "profile": "diag-vol30-3f7fe734",
+      "before": {
+        "id": "{0.0.0.00000000}.{d7dd7dc8-176b-4a2d-835e-38e5b2750f97}",
+        "name": "Динамики (Realtek High Definition Audio)",
+        "scalar": 1.0,
+        "mute": false
+      },
+      "after": {
+        "id": "{0.0.0.00000000}.{d7dd7dc8-176b-4a2d-835e-38e5b2750f97}",
+        "name": "Динамики (Realtek High Definition Audio)",
+        "scalar": 1.0,
+        "mute": false
+      },
+      "loopback": {
+        "index": 34,
+        "structVersion": 2,
+        "name": "Динамики (Realtek High Definition Audio) [Loopback]",
+        "hostApi": 2,
+        "maxInputChannels": 2,
+        "maxOutputChannels": 0,
+        "defaultLowInputLatency": 0.003,
+        "defaultLowOutputLatency": 0.0,
+        "defaultHighInputLatency": 0.01,
+        "defaultHighOutputLatency": 0.0,
+        "defaultSampleRate": 48000.0,
+        "isLoopbackDevice": true
+      },
+      "rate": 48000,
+      "channels": 2,
+      "status": [],
+      "events": [
+        {
+          "ts": "2026-12-05T18:27:12",
+          "kind": "speech_phase_started",
+          "phase": "phonemization",
+          "budget_s": 5
+        },
+        {
+          "ts": "2026-12-05T18:27:12",
+          "kind": "speech_phase_finished",
+          "phase": "phonemization",
+          "outcome": "completed",
+          "elapsed_ms": 234
+        },
+        {
+          "ts": "2026-12-05T18:27:12",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T18:27:13",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 421
+        },
+        {
+          "ts": "2026-12-05T18:27:13",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 30
+        },
+        {
+          "ts": "2026-12-05T18:27:13",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T18:27:17",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 4469
+        },
+        {
+          "ts": "2026-12-05T18:27:17",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "render_sha256": "517813f424fcd7d827decbb859818d6823cc53df66f621c4184008bfab2500e1",
+      "capture_sha256": "aadeb52d7d67557df4cabca7687f67795e5dd51bbd7e218f1e61640bad4a7b02"
+    }
+  },
+  "60": {
+    "render": {
+      "rms": 0.05893636888390546,
+      "peak": 0.5999755859375,
+      "clipped": 0
+    },
+    "render_rate": 22050,
+    "render_samples": 92218,
+    "loopback": {
+      "rms": 0.04180876637614827,
+      "peak": 0.42745643854141235,
+      "clipped": 0
+    },
+    "capture_all": {
+      "rms": 0.03512449781627353,
+      "peak": 0.42745643854141235,
+      "clipped": 0
+    },
+    "capture_frames": 285120,
+    "loopback_channels": 2,
+    "align_frame": 57664,
+    "aligned_frames": 200747,
+    "corr": [
+      0.9976406560186565,
+      0.9967509293815601
+    ],
+    "metadata": {
+      "exe_sha256": "e2aa4048f307cefd202ab3f8b6f7be3e53e70fdb9cc902560d65a6645b7ba719",
+      "profile": "diag-vol60-146315ac",
+      "before": {
+        "id": "{0.0.0.00000000}.{d7dd7dc8-176b-4a2d-835e-38e5b2750f97}",
+        "name": "Динамики (Realtek High Definition Audio)",
+        "scalar": 1.0,
+        "mute": false
+      },
+      "after": {
+        "id": "{0.0.0.00000000}.{d7dd7dc8-176b-4a2d-835e-38e5b2750f97}",
+        "name": "Динамики (Realtek High Definition Audio)",
+        "scalar": 1.0,
+        "mute": false
+      },
+      "loopback": {
+        "index": 34,
+        "structVersion": 2,
+        "name": "Динамики (Realtek High Definition Audio) [Loopback]",
+        "hostApi": 2,
+        "maxInputChannels": 2,
+        "maxOutputChannels": 0,
+        "defaultLowInputLatency": 0.003,
+        "defaultLowOutputLatency": 0.0,
+        "defaultHighInputLatency": 0.01,
+        "defaultHighOutputLatency": 0.0,
+        "defaultSampleRate": 48000.0,
+        "isLoopbackDevice": true
+      },
+      "rate": 48000,
+      "channels": 2,
+      "status": [],
+      "events": [
+        {
+          "ts": "2026-12-05T18:27:21",
+          "kind": "speech_phase_started",
+          "phase": "phonemization",
+          "budget_s": 5
+        },
+        {
+          "ts": "2026-12-05T18:27:22",
+          "kind": "speech_phase_finished",
+          "phase": "phonemization",
+          "outcome": "completed",
+          "elapsed_ms": 250
+        },
+        {
+          "ts": "2026-12-05T18:27:22",
+          "kind": "speech_phase_started",
+          "phase": "piper_synthesis",
+          "budget_s": 12
+        },
+        {
+          "ts": "2026-12-05T18:27:22",
+          "kind": "speech_phase_finished",
+          "phase": "piper_synthesis",
+          "outcome": "completed",
+          "elapsed_ms": 375
+        },
+        {
+          "ts": "2026-12-05T18:27:22",
+          "kind": "local_voice_rendered",
+          "voice": "ruslan",
+          "speed": 100,
+          "volume": 60
+        },
+        {
+          "ts": "2026-12-05T18:27:22",
+          "kind": "speech_phase_started",
+          "phase": "piper_playback",
+          "budget_s": 10
+        },
+        {
+          "ts": "2026-12-05T18:27:27",
+          "kind": "speech_phase_finished",
+          "phase": "piper_playback",
+          "outcome": "completed",
+          "elapsed_ms": 4531
+        },
+        {
+          "ts": "2026-12-05T18:27:27",
+          "kind": "speech_playback_completed",
+          "provider": "piper"
+        }
+      ],
+      "render_sha256": "02f10d490949c015d7aa345432aab6d19b92e7c6febf259b89fb109d4795850b",
+      "capture_sha256": "e2104c1a0a3ddbbe7f16e82d1702cfb2455abb6e6fb22df273fb6ba662d19be0"
+    }
+  },
+  "gain_db": {
+    "render": {
+      "rms": 5.873914725208355,
+      "peak": 6.020599913279624
+    },
+    "loopback": {
+      "rms": 5.791308895386623,
+      "peak": 6.09024165294528
+    }
+  }
+}
