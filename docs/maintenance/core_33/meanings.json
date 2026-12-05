@@ -1,0 +1,354 @@
+{
+  "W01": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "request",
+      "запрос"
+    ],
+    "input": [
+      "minimum timeout",
+      "ограничивает снизу время ожидания"
+    ],
+    "relation": [
+      "derive",
+      "Как"
+    ],
+    "result": [
+      "number",
+      "время ожидания"
+    ]
+  },
+  "W02": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "health",
+      "здоровье"
+    ],
+    "input": [
+      "minimum lifetime",
+      "минимальное значение допускается для срока актуальности"
+    ],
+    "relation": [
+      "derive",
+      "Какое минимальное значение"
+    ],
+    "result": [
+      "number",
+      "значение"
+    ]
+  },
+  "W03": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "city",
+      "города"
+    ],
+    "input": [
+      "empty city",
+      "название города состоит из одних пробелов"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "exception",
+      "исключение"
+    ]
+  },
+  "W04": {
+    "domain": [
+      "weather",
+      "погодного"
+    ],
+    "entity": [
+      "field",
+      "поля"
+    ],
+    "input": [
+      "type boolean",
+      "логическое значение"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "exception",
+      "исключение"
+    ]
+  },
+  "W05": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "url",
+      "URL"
+    ],
+    "input": [
+      "compose parameter",
+      "из базового адреса и параметров собирается"
+    ],
+    "relation": [
+      "derive",
+      "Как"
+    ],
+    "result": [
+      "text",
+      "URL"
+    ]
+  },
+  "W06": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "country",
+      "страна"
+    ],
+    "input": [
+      "any country",
+      "страна"
+    ],
+    "relation": [
+      "condition",
+      "При каком условии"
+    ],
+    "result": [
+      "update",
+      "к подписи места в сводке погоды добавляется"
+    ]
+  },
+  "W07": {
+    "domain": [
+      "weather",
+      "погодный"
+    ],
+    "entity": [
+      "error",
+      "ошибке"
+    ],
+    "input": [
+      "any error",
+      "API сам сообщил об ошибке"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "exception",
+      "исключения"
+    ]
+  },
+  "W08": {
+    "domain": [
+      "weather",
+      "погоды"
+    ],
+    "entity": [
+      "city",
+      "города"
+    ],
+    "input": [
+      "any city ending length",
+      "название оканчивается на «и» и достаточно длинное"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "update",
+      "добавляются"
+    ]
+  },
+  "U01": {
+    "domain": [
+      "command",
+      "команды"
+    ],
+    "entity": [
+      "phrase",
+      "фразы"
+    ],
+    "input": [
+      "present phrase",
+      "непустые распознанные фразы"
+    ],
+    "relation": [
+      "derive",
+      "Как"
+    ],
+    "result": [
+      "text",
+      "строку"
+    ]
+  },
+  "U02": {
+    "domain": [
+      "dictation",
+      "диктовки"
+    ],
+    "entity": [
+      "text",
+      "текст"
+    ],
+    "input": [
+      "missing hotword",
+      "список слов активации не задан"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "text",
+      "текст"
+    ]
+  },
+  "U03": {
+    "domain": [
+      "dictation",
+      "диктовки"
+    ],
+    "entity": [
+      "text",
+      "текста"
+    ],
+    "input": [
+      "equal hotword",
+      "фраза совпала с очередным словом активации"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "value",
+      "Что вернётся"
+    ]
+  },
+  "U04": {
+    "domain": [
+      "echo",
+      "эхом"
+    ],
+    "entity": [
+      "text",
+      "текст"
+    ],
+    "input": [
+      "membership text",
+      "С какими вариантами сравнивается распознанный текст"
+    ],
+    "relation": [
+      "derive",
+      "С какими вариантами сравнивается"
+    ],
+    "result": [
+      "collection",
+      "С какими вариантами"
+    ]
+  },
+  "U05": {
+    "domain": [
+      "hotword",
+      "слова активации"
+    ],
+    "entity": [
+      "phrase",
+      "фраза"
+    ],
+    "input": [
+      "empty text",
+      "входная фраза пуста"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "pair",
+      "пару"
+    ]
+  },
+  "U06": {
+    "domain": [
+      "hotword",
+      "слова активации"
+    ],
+    "entity": [
+      "hotword",
+      "обращение"
+    ],
+    "input": [
+      "missing",
+      "обращение вообще не найдено"
+    ],
+    "relation": [
+      "effect",
+      "если"
+    ],
+    "result": [
+      "text",
+      "текст"
+    ]
+  },
+  "U07": {
+    "domain": [
+      "command",
+      "команда"
+    ],
+    "entity": [
+      "word",
+      "однословная"
+    ],
+    "input": [
+      "any word",
+      "однословная команда"
+    ],
+    "relation": [
+      "derive",
+      "Как определяется"
+    ],
+    "result": [
+      "boolean",
+      "похожа на оборванное начало"
+    ]
+  },
+  "U08": {
+    "domain": [
+      "confirmation",
+      "подтверждения"
+    ],
+    "entity": [
+      "prompt",
+      "запросе подтверждения"
+    ],
+    "input": [
+      "any fallback",
+      "запасного шаблона"
+    ],
+    "relation": [
+      "condition",
+      "При каком условии"
+    ],
+    "result": [
+      "text",
+      "реплика"
+    ]
+  }
+}
