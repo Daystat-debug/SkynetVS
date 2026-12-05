@@ -76,7 +76,7 @@ def main():
     assert not large["large_cycle"] and large["final_settings"] == large["saved_settings"]
     assert len(large["commands"]) == 2 and all(r["slot"] == "small" for r in large["commands"])
     print("Сверены контрольные суммы и протоколы обеих установок, откатов, голоса и ресурсов.")
-    print("Большая Vosk: BLOCKED. Акустическая оценка владельца: PENDING.")
+    print("Это протоколы исходного checkpoint 3c4bc51. Дополнительные результаты — в closure/README.md.")
 
 
 if __name__ == "__main__":

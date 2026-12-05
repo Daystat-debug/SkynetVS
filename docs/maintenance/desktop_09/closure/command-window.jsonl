@@ -1,0 +1,5 @@
+{"ts": "2026-12-05T18:14:46", "kind": "cmd_window_open", "deadline_sec": 7.0, "ack": "Слушаю"}
+{"ts": "2026-12-05T18:14:47", "kind": "stt_phrase", "text": "слушаю"}
+{"ts": "2026-12-05T18:14:48", "kind": "nlu", "text": "слушаю", "meta": {"intent": null, "confidence": 0.1820805225546401, "slots": {}, "say": "Не распознал. Попробуй ещё раз.", "_text": "слушаю"}}
+{"ts": "2026-12-05T18:14:51", "kind": "cmd_window_extend", "deadline_sec": 7.0}
+{"ts": "2026-12-05T18:14:58", "kind": "cmd_window_close_timeout"}
