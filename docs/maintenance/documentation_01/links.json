@@ -1,0 +1,30 @@
+{
+  "base": "6237f1368c5b337b261ba0fb979151cd113bd7f3",
+  "entry_and_new": {
+    "markdown": 9,
+    "counts": {
+      "local": 254,
+      "external_or_scheme": 1
+    },
+    "issues": []
+  },
+  "historical": {
+    "markdown": 177,
+    "counts": {
+      "local": 934,
+      "external_or_scheme": 97
+    },
+    "issues": []
+  },
+  "new_issues": [],
+  "required_reading": {
+    "AGENTS.md": {
+      "lines": 33,
+      "words": 405
+    },
+    "docs/project/README.md": {
+      "lines": 29,
+      "words": 523
+    }
+  }
+}
