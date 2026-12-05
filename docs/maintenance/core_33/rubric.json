@@ -1,0 +1,642 @@
+{
+  "W01": {
+    "subject": [
+      "modules/weather_service.py",
+      "__init__",
+      80
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            80
+          ]
+        ],
+        [
+          "max\\(0\\.1",
+          "float\\(request_timeout_sec\\)"
+        ]
+      ]
+    ]
+  },
+  "W02": {
+    "subject": [
+      "modules/weather_service.py",
+      "__init__",
+      81
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            81
+          ]
+        ],
+        [
+          "max\\(1\\.0",
+          "health_ttl_sec"
+        ]
+      ]
+    ]
+  },
+  "W03": {
+    "subject": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      253
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            252
+          ]
+        ],
+        [
+          "city",
+          "strip\\("
+        ]
+      ],
+      [
+        [
+          [
+            "modules/weather_service.py",
+            253
+          ],
+          [
+            "modules/weather_service.py",
+            254
+          ]
+        ],
+        [
+          "not city|город.*пуст",
+          "ValueError",
+          "City is empty"
+        ]
+      ]
+    ]
+  },
+  "W04": {
+    "subject": [
+      "modules/weather_service.py",
+      "_require_float",
+      122
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            122
+          ],
+          [
+            "modules/weather_service.py",
+            123
+          ]
+        ],
+        [
+          "isinstance\\(value, bool\\)",
+          "WeatherResponseError",
+          "not numeric",
+          "key"
+        ]
+      ]
+    ]
+  },
+  "W05": {
+    "subject": [
+      "modules/weather_service.py",
+      "_get_json",
+      97
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            97
+          ]
+        ],
+        [
+          "base_url",
+          "\\?",
+          "urlencode\\(params\\)"
+        ]
+      ]
+    ]
+  },
+  "W06": {
+    "subject": [
+      "modules/weather_service.py",
+      "_format_place",
+      160
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            154
+          ]
+        ],
+        [
+          "country",
+          "strip\\("
+        ]
+      ],
+      [
+        [
+          [
+            "modules/weather_service.py",
+            160
+          ],
+          [
+            "modules/weather_service.py",
+            161
+          ]
+        ],
+        [
+          "country",
+          "append\\(country\\)"
+        ]
+      ]
+    ]
+  },
+  "W07": {
+    "subject": [
+      "modules/weather_service.py",
+      "_get_json",
+      110
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            110
+          ]
+        ],
+        [
+          "error",
+          "is True"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/weather_service.py",
+            111
+          ],
+          [
+            "modules/weather_service.py",
+            112
+          ]
+        ],
+        [
+          "reason",
+          "Weather API returned an error",
+          "strip",
+          "WeatherResponseError"
+        ]
+      ]
+    ]
+  },
+  "W08": {
+    "subject": [
+      "modules/weather_service.py",
+      "_city_variants",
+      188
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            188
+          ]
+        ],
+        [
+          "endswith\\(['\"]и",
+          "len\\(city\\) > 3"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/weather_service.py",
+            189
+          ],
+          [
+            "modules/weather_service.py",
+            190
+          ],
+          [
+            "modules/weather_service.py",
+            191
+          ],
+          [
+            "modules/weather_service.py",
+            192
+          ]
+        ],
+        [
+          "city\\[:-1\\]",
+          "add\\(stem\\)",
+          "['\"]а['\"]",
+          "['\"]я['\"]"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/weather_service.py",
+            175
+          ],
+          [
+            "modules/weather_service.py",
+            176
+          ],
+          [
+            "modules/weather_service.py",
+            177
+          ]
+        ],
+        [
+          "lower",
+          "not in seen",
+          "append"
+        ]
+      ]
+    ]
+  },
+  "U01": {
+    "subject": [
+      "modules/command_fragments.py",
+      "merge_phrases",
+      40
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_fragments.py",
+            31
+          ]
+        ],
+        [
+          "norm_text\\(left\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_fragments.py",
+            32
+          ]
+        ],
+        [
+          "norm_text\\(right\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_fragments.py",
+            40
+          ]
+        ],
+        [
+          "left_n\\} \\{right_n",
+          "strip"
+        ]
+      ]
+    ]
+  },
+  "U02": {
+    "subject": [
+      "modules/dictation_commands.py",
+      "strip_hotword_prefix",
+      30
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/dictation_commands.py",
+            28
+          ]
+        ],
+        [
+          "_norm\\(text\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/dictation_commands.py",
+            30
+          ],
+          [
+            "modules/dictation_commands.py",
+            31
+          ]
+        ],
+        [
+          "not hotwords",
+          "возвращает t|return t"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/dictation_commands.py",
+            18
+          ]
+        ],
+        [
+          "lower\\(\\)",
+          "split\\(\\)",
+          "join"
+        ]
+      ]
+    ]
+  },
+  "U03": {
+    "subject": [
+      "modules/dictation_commands.py",
+      "strip_hotword_prefix",
+      38
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/dictation_commands.py",
+            28
+          ]
+        ],
+        [
+          "_norm\\(text\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/dictation_commands.py",
+            34
+          ]
+        ],
+        [
+          "_norm\\(hotword\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/dictation_commands.py",
+            38
+          ],
+          [
+            "modules/dictation_commands.py",
+            39
+          ]
+        ],
+        [
+          "t == hw",
+          "возвращает (''|\\\"\\\")|return (''|\\\"\\\")"
+        ]
+      ]
+    ]
+  },
+  "U04": {
+    "subject": [
+      "modules/hotword_utils.py",
+      "is_ack_echo",
+      110
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            99
+          ]
+        ],
+        [
+          "norm_text\\(ack_text\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            104
+          ],
+          [
+            "modules/hotword_utils.py",
+            106
+          ],
+          [
+            "modules/hotword_utils.py",
+            107
+          ]
+        ],
+        [
+          "слушаю",
+          "слушай",
+          "\\back\\b"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            110
+          ]
+        ],
+        [
+          "in ack_variants"
+        ]
+      ]
+    ]
+  },
+  "U05": {
+    "subject": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      40
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            38
+          ]
+        ],
+        [
+          "norm_text\\(text\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            40
+          ],
+          [
+            "modules/hotword_utils.py",
+            41
+          ]
+        ],
+        [
+          "not t",
+          "False",
+          "''|\\\"\\\""
+        ]
+      ]
+    ]
+  },
+  "U06": {
+    "subject": [
+      "modules/hotword_utils.py",
+      "strip_hotword",
+      75
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            74
+          ]
+        ],
+        [
+          "found",
+          "split_hotword_prefix"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/hotword_utils.py",
+            75
+          ],
+          [
+            "modules/hotword_utils.py",
+            76
+          ]
+        ],
+        [
+          "not found",
+          "''|\\\"\\\""
+        ]
+      ]
+    ]
+  },
+  "U07": {
+    "subject": [
+      "modules/command_fragments.py",
+      "looks_incomplete_command",
+      67
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_fragments.py",
+            62
+          ],
+          [
+            "modules/command_fragments.py",
+            63
+          ]
+        ],
+        [
+          "is_only_hotword",
+          "False"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_fragments.py",
+            65
+          ]
+        ],
+        [
+          "t\\.split\\("
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_fragments.py",
+            67
+          ]
+        ],
+        [
+          "len\\(words\\) == 1",
+          "in INCOMPLETE_COMMAND_STARTERS"
+        ]
+      ]
+    ]
+  },
+  "U08": {
+    "subject": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      62
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/confirmation.py",
+            56
+          ],
+          [
+            "modules/confirmation.py",
+            58
+          ]
+        ],
+        [
+          "intent",
+          "prompt",
+          "НЕ|лож|не "
+        ]
+      ],
+      [
+        [
+          [
+            "modules/confirmation.py",
+            61
+          ]
+        ],
+        [
+          "CONFIRM_FALLBACK",
+          "slots"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/confirmation.py",
+            62
+          ],
+          [
+            "modules/confirmation.py",
+            63
+          ]
+        ],
+        [
+          "prompt",
+          "возвращает prompt|return prompt"
+        ]
+      ]
+    ]
+  }
+}
