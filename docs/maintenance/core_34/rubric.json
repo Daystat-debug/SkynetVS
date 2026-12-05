@@ -1,0 +1,407 @@
+{
+  "T01": {
+    "subject": [
+      "modules/duration_parser.py",
+      "ok",
+      28
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            28
+          ]
+        ],
+        [
+          "self\\.seconds is not None",
+          " and ",
+          "self\\.error is None"
+        ]
+      ]
+    ]
+  },
+  "T02": {
+    "subject": [
+      "modules/duration_parser.py",
+      "normalize_duration_text",
+      114
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            114
+          ]
+        ],
+        [
+          "\\.lower\\(\\)",
+          "\\.split\\(\\)",
+          "['\"] ['\"]\\.join"
+        ]
+      ]
+    ]
+  },
+  "T03": {
+    "subject": [
+      "modules/duration_parser.py",
+      "_parse_number_tokens",
+      135
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            135
+          ]
+        ],
+        [
+          "len\\(values\\) == 1",
+          "values\\[0\\]\\.isdigit"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            136
+          ]
+        ],
+        [
+          "int\\(values\\[0\\]\\)"
+        ]
+      ]
+    ]
+  },
+  "T04": {
+    "subject": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      210
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            210
+          ]
+        ],
+        [
+          "value is None",
+          "token in _BARE_SINGULAR_UNITS"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            211
+          ]
+        ],
+        [
+          "value\\s*=\\s*1\\b"
+        ]
+      ]
+    ]
+  },
+  "T05": {
+    "subject": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      236
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            236
+          ]
+        ],
+        [
+          "sum\\(part.seconds for part in parts\\)"
+        ]
+      ]
+    ]
+  },
+  "T06": {
+    "subject": [
+      "modules/duration_parser.py",
+      "format_duration_ru",
+      379
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/duration_parser.py",
+            379
+          ]
+        ],
+        [
+          "max\\(1, int\\(max_parts\\)\\)"
+        ]
+      ]
+    ]
+  },
+  "K01": {
+    "subject": [
+      "modules/command_outcome.py",
+      "_intent",
+      25
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            25
+          ]
+        ],
+        [
+          "meta.get\\(['\"]intent['\"]\\)",
+          "\\.upper\\(\\)",
+          "\\.strip\\(\\)"
+        ]
+      ]
+    ]
+  },
+  "K02": {
+    "subject": [
+      "modules/command_outcome.py",
+      "classify_command_outcome",
+      40
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            40
+          ]
+        ],
+        [
+          "not decision.accepted"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            42
+          ]
+        ],
+        [
+          "kind=OUTCOME_NOT_ACCEPTED"
+        ]
+      ]
+    ]
+  },
+  "K03": {
+    "subject": [
+      "modules/command_outcome.py",
+      "classify_command_outcome",
+      52
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            52
+          ]
+        ],
+        [
+          "decision.requires_confirmation"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            54
+          ]
+        ],
+        [
+          "kind=OUTCOME_CONFIRMATION_REQUIRED"
+        ]
+      ]
+    ]
+  },
+  "K04": {
+    "subject": [
+      "modules/command_outcome.py",
+      "classify_command_outcome",
+      70
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            70
+          ]
+        ],
+        [
+          "intent == ['\"]WEATHER['\"]"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            72
+          ]
+        ],
+        [
+          "kind=OUTCOME_INTERRUPTIBLE_REPLY"
+        ]
+      ]
+    ]
+  },
+  "K05": {
+    "subject": [
+      "modules/command_outcome.py",
+      "classify_command_outcome",
+      76
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/command_outcome.py",
+            76
+          ],
+          [
+            "modules/command_outcome.py",
+            77
+          ]
+        ],
+        [
+          "CommandOutcome\\(",
+          "kind=OUTCOME_EXECUTE"
+        ]
+      ]
+    ]
+  },
+  "P01": {
+    "subject": [
+      "modules/weather_service.py",
+      "_get_json",
+      100
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            100
+          ]
+        ],
+        [
+          "response.read\\(\\)\\.decode\\(['\"]utf-8['\"]\\)"
+        ]
+      ]
+    ]
+  },
+  "P02": {
+    "subject": [
+      "modules/weather_service.py",
+      "_require_float",
+      130
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            130
+          ]
+        ],
+        [
+          "not math.isfinite\\(number\\)"
+        ]
+      ],
+      [
+        [
+          [
+            "modules/weather_service.py",
+            131
+          ]
+        ],
+        [
+          "WeatherResponseError",
+          "not finite"
+        ]
+      ]
+    ]
+  },
+  "P03": {
+    "subject": [
+      "modules/weather_service.py",
+      "_format_place",
+      163
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            163
+          ]
+        ],
+        [
+          "if parts else ['\"]выбранном городе['\"]"
+        ]
+      ]
+    ]
+  },
+  "P04": {
+    "subject": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      262
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            262
+          ],
+          [
+            "modules/weather_service.py",
+            268
+          ]
+        ],
+        [
+          "self\\._get_json\\(",
+          "['\"]wind_speed_unit['\"]:\\s*['\"]ms['\"]"
+        ]
+      ]
+    ]
+  },
+  "P05": {
+    "subject": [
+      "modules/weather_service.py",
+      "get_operation_telemetry",
+      90
+    ],
+    "facts": [
+      [
+        [
+          [
+            "modules/weather_service.py",
+            90
+          ]
+        ],
+        [
+          "self\\._telemetry.snapshot\\(\\)"
+        ]
+      ]
+    ]
+  }
+}
