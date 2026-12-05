@@ -218,6 +218,11 @@ def describe_effect(n):
 
 
 def investigate(root, question, translator=None):
+    return _investigate(root, question, translator, loop.read_head, prior.previous.BASE,
+                        host.lab.SCOPE, loop.head_current)
+
+
+def _investigate(root, question, translator, open_source, commit, scope, current, on_select=None):
     task=host.Task(question,loop.SOURCE,timeout=loop.TIME_LIMIT)
     trace=[]
     diagnostic={}
@@ -225,14 +230,14 @@ def investigate(root, question, translator=None):
     closed=False
     def retrieve(req):
         nonlocal src, closed
-        src,ground=loop.read_head(root)
-        if src.commit!=prior.previous.BASE or set(src.pages)!=host.lab.SCOPE or req.source_id!=loop.SOURCE:
+        src,ground=open_source(root)
+        if src.commit!=commit or set(src.pages)!=scope or req.source_id!=loop.SOURCE:
             raise host.Rejected("snapshot_policy")
         if not ground._text(question,600) or host.lab.cli.PY_PATH.search(question):
             return loop.packet(req,src,reason="unsupported_input")
         if prior.intent(question)=="runtime":
             return loop.packet(req,src,reason="observation_required")
-        search=loop.arguments.Search(req,src,host.lab.cli.calls.lookup,trace,6,task.deadline,loop.head_current,loop.site_anchors)
+        search=loop.arguments.Search(req,src,host.lab.cli.calls.lookup,trace,6,task.deadline,current,loop.site_anchors)
         tools=prior.core.route.Research(search,None,None)
         translation=""
         if translator:
@@ -253,6 +258,8 @@ def investigate(root, question, translator=None):
             return loop.packet(req,src,reason="insufficient_discrimination")
         if not premise_supported(question,translation,w):
             return loop.packet(req,src,reason="unproved_premise")
+        if on_select is not None:
+            on_select(w.identity())
         tools.step("verify_trigger",w.kind)
         def anchor(n):
             return tools.anchor(w.fn,n.lineno,n.end_lineno)
@@ -279,7 +286,7 @@ def investigate(root, question, translator=None):
         return loop.packet(req,src,observations,list(search.items.values()))
     def verify(req,p,d,delivered):
         result=host.verify_snapshot(src,req,p,d,delivered)
-        loop.head_current(src)
+        current(src)
         return result
     receipt=task.run(retrieve,host.propose,verify)
     packet=receipt.get("evidence_set",{})
