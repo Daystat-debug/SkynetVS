@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+fail() {
+    printf '%s\n' 'Publication stopped: Git transport advertised an unexpected update.' >&2
+    exit 1
+}
+IFS=' ' read -r local_ref local_sha remote_ref remote_sha || fail
+[ "$local_sha" = '95245630c003d7f24130bee96b4aafea8ec4c92f' ] || fail
+[ "$remote_ref" = 'refs/heads/main' ] || fail
+[ "$remote_sha" = '69f5b37cacfe530a65905c13071a3367d3a7bac8' ] || fail
+if IFS=' ' read -r extra; then fail; fi
+printf '%s\n' "pre-push: verified advertised $remote_ref $remote_sha -> $local_sha" >&2

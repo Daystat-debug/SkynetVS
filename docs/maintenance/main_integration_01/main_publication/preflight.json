@@ -1,0 +1,14 @@
+{
+  "verified_at_utc": "2026-12-05T18:38:37+00:00",
+  "commit": "95245630c003d7f24130bee96b4aafea8ec4c92f",
+  "tree": "a6f851a7174e12c22ffa0f4b9310d77dfc9a68fb",
+  "parents": [
+    "69f5b37cacfe530a65905c13071a3367d3a7bac8",
+    "94eb226ff54a74b9a733cf5a89b53f0d42a3139b"
+  ],
+  "raw_commit_sha256": "0aaaf5f4e270fd47fbd556ee7ee338f9834fb3f3a427dc3af31bc655f1cd6cd2",
+  "raw_tree_sha256": "5dfff4f64ae3b3638a98c781b7c940bcb58e3b3b592e129bce84695010e04a82",
+  "receipt_matches": true,
+  "first_parent_is_expected_tip": true,
+  "candidate_checkout_clean": true
+}
