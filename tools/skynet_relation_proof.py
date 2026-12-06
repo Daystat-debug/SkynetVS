@@ -316,7 +316,7 @@ class Proof:
         raise Gap("concrete_target_open")
 
 
-def run(src, question, address, form, mode, budget, *, proof_factory=Proof):
+def run(src, question, address, form, mode, budget, *, proof_factory=Proof, selector=None):
     if mode not in MODES or budget not in (6, 12):
         raise ValueError("arm or budget")
     obligation = Obligation.from_question(question, form)
@@ -335,7 +335,12 @@ def run(src, question, address, form, mode, budget, *, proof_factory=Proof):
         proof = proof_factory(planner, search.index.trees, mode, obligation)
         try:
             planner.step("index_operations", "authorized blobs")
-            rows = [r for r in lab.candidates(search.index.trees) if r.subject == address]
+            catalog = lab.candidates(search.index.trees)
+            target = address
+            if selector is not None:
+                planner.step("select_relation", "operation index")
+                target = selector(catalog, search.index.trees, planner)
+            rows = [r for r in catalog if r.subject == target]
             if len(rows) != 1:
                 raise Gap("subject_unavailable")
             selected = rows[0].subject

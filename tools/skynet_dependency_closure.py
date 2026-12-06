@@ -96,7 +96,7 @@ class Proof(old.Proof):
         self.p.step("check_closure", str(row.subject))
 
 
-def run(src, question, address, form, mode, budget):
+def run(src, question, address, form, mode, budget, *, selector=None):
     if mode == "original35":
         return old.run(src, question, address, form, "obligation", budget)
     if mode not in MODES:
@@ -108,12 +108,12 @@ def run(src, question, address, form, mode, budget):
         proof = Proof(*args)
         proofs.append(proof)
         return proof
-    out = old.run(src, question, address, form, mode, budget, proof_factory=factory)
+    out = old.run(src, question, address, form, mode, budget, proof_factory=factory, selector=selector)
     out["nodes"] = proofs[0].nodes
     out["closure"] = dict(closed=False, reason="no_complete_proposal")
     if out["state"] == "answered":
         ob = old.Obligation.from_question(question, form)
-        out["closure"] = check(src, address, ob, out)
+        out["closure"] = check(src, out["selected"], ob, out)
         if perf_counter() - started > 25:
             out["closure"] = dict(closed=False, reason="deadline")
         if not out["closure"]["closed"]:
