@@ -1,0 +1,987 @@
+{
+  "T01": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ]
+  },
+  "T02": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ]
+  },
+  "T03": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ]
+  },
+  "T04": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ]
+  },
+  "T05": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ]
+  },
+  "T06": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ]
+  },
+  "T07": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ]
+  },
+  "T08": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ]
+  },
+  "T09": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ]
+  },
+  "T10": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ]
+  },
+  "T11": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ]
+  },
+  "T12": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ]
+  },
+  "T13": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ]
+  },
+  "T14": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ]
+  },
+  "T15": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ]
+  },
+  "T16": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ]
+  },
+  "T17": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ]
+  },
+  "T18": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ]
+  },
+  "T19": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ]
+  },
+  "T20": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ]
+  },
+  "T21": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ]
+  },
+  "T22": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ]
+  },
+  "T23": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ]
+  },
+  "T24": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ]
+  },
+  "T25": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ]
+  },
+  "T26": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ]
+  },
+  "T27": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ]
+  },
+  "T28": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ]
+  },
+  "T29": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ]
+  },
+  "T30": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ]
+  },
+  "T31": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ]
+  },
+  "T32": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ]
+  },
+  "T33": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ]
+  },
+  "T34": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ]
+  },
+  "T35": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ]
+  },
+  "T36": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ]
+  },
+  "T37": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ]
+  },
+  "T38": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ]
+  },
+  "T39": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ]
+  },
+  "T40": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ]
+  },
+  "T41": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ]
+  },
+  "T42": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ]
+  },
+  "T43": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      203
+    ]
+  },
+  "T44": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      203
+    ]
+  },
+  "T45": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      203
+    ]
+  },
+  "T46": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ]
+  },
+  "T47": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ]
+  },
+  "T48": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ]
+  },
+  "T49": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ]
+  },
+  "T50": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ]
+  },
+  "T51": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ]
+  },
+  "T52": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_duration_ms",
+      93
+    ]
+  },
+  "T53": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_duration_ms",
+      93
+    ]
+  },
+  "T54": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "_duration_ms",
+      93
+    ]
+  },
+  "T55": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_get_json",
+      103
+    ]
+  },
+  "T56": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_get_json",
+      103
+    ]
+  },
+  "T57": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "_get_json",
+      103
+    ]
+  },
+  "T58": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ]
+  },
+  "T59": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ]
+  },
+  "T60": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ]
+  },
+  "T61": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_require_float",
+      126
+    ]
+  },
+  "T62": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_require_float",
+      126
+    ]
+  },
+  "T63": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "_require_float",
+      126
+    ]
+  },
+  "T64": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      139
+    ]
+  },
+  "T65": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      139
+    ]
+  },
+  "T66": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      139
+    ]
+  },
+  "T67": {
+    "group": "acquire",
+    "family": "train-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ]
+  },
+  "T68": {
+    "group": "acquire",
+    "family": "train-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ]
+  },
+  "T69": {
+    "group": "acquire",
+    "family": "train-3",
+    "operation": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ]
+  },
+  "C01": {
+    "group": "calibrate",
+    "family": "calibration-1",
+    "operation": [
+      "modules/audio_control.py",
+      "probe_binding",
+      343
+    ]
+  },
+  "C02": {
+    "group": "calibrate",
+    "family": "calibration-2",
+    "operation": [
+      "modules/audio_control.py",
+      "probe_binding",
+      343
+    ]
+  },
+  "C03": {
+    "group": "calibrate",
+    "family": "calibration-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      333
+    ]
+  },
+  "C04": {
+    "group": "calibrate",
+    "family": "calibration-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      333
+    ]
+  },
+  "C05": {
+    "group": "calibrate",
+    "family": "calibration-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_format_place",
+      154
+    ]
+  },
+  "C06": {
+    "group": "calibrate",
+    "family": "calibration-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_format_place",
+      154
+    ]
+  },
+  "C07": {
+    "group": "calibrate",
+    "family": "calibration-1",
+    "operation": [
+      "modules/timer_service.py",
+      "_fire",
+      295
+    ]
+  },
+  "C08": {
+    "group": "calibrate",
+    "family": "calibration-2",
+    "operation": [
+      "modules/timer_service.py",
+      "_fire",
+      295
+    ]
+  },
+  "C09": {
+    "group": "calibrate",
+    "family": "calibration-1",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      80
+    ]
+  },
+  "C10": {
+    "group": "calibrate",
+    "family": "calibration-2",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      80
+    ]
+  },
+  "C11": {
+    "group": "calibrate",
+    "family": "calibration-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      145
+    ]
+  },
+  "C12": {
+    "group": "calibrate",
+    "family": "calibration-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      145
+    ]
+  },
+  "F01": {
+    "group": "rephrase",
+    "family": "final-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      314
+    ]
+  },
+  "F02": {
+    "group": "rephrase",
+    "family": "final-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      314
+    ]
+  },
+  "F03": {
+    "group": "rephrase",
+    "family": "final-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      252
+    ]
+  },
+  "F04": {
+    "group": "rephrase",
+    "family": "final-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      252
+    ]
+  },
+  "F05": {
+    "group": "rephrase",
+    "family": "final-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      151
+    ]
+  },
+  "F06": {
+    "group": "rephrase",
+    "family": "final-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      151
+    ]
+  },
+  "F07": {
+    "group": "rephrase",
+    "family": "final-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      157
+    ]
+  },
+  "F08": {
+    "group": "rephrase",
+    "family": "final-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      157
+    ]
+  },
+  "F09": {
+    "group": "rephrase",
+    "family": "final-1",
+    "operation": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      328
+    ]
+  },
+  "F10": {
+    "group": "rephrase",
+    "family": "final-2",
+    "operation": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      328
+    ]
+  },
+  "F11": {
+    "group": "rephrase",
+    "family": "final-1",
+    "operation": [
+      "modules/timer_service.py",
+      "cancel",
+      251
+    ]
+  },
+  "F12": {
+    "group": "rephrase",
+    "family": "final-2",
+    "operation": [
+      "modules/timer_service.py",
+      "cancel",
+      251
+    ]
+  },
+  "F13": {
+    "group": "recombine",
+    "family": "final-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      136
+    ]
+  },
+  "F14": {
+    "group": "recombine",
+    "family": "final-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      136
+    ]
+  },
+  "F15": {
+    "group": "recombine",
+    "family": "final-1",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      137
+    ]
+  },
+  "F16": {
+    "group": "recombine",
+    "family": "final-2",
+    "operation": [
+      "modules/weather_service.py",
+      "_coordinates",
+      137
+    ]
+  },
+  "F17": {
+    "group": "recombine",
+    "family": "final-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      279
+    ]
+  },
+  "F18": {
+    "group": "recombine",
+    "family": "final-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      279
+    ]
+  },
+  "F19": {
+    "group": "recombine",
+    "family": "final-1",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      204
+    ]
+  },
+  "F20": {
+    "group": "recombine",
+    "family": "final-2",
+    "operation": [
+      "modules/timer_service.py",
+      "start",
+      204
+    ]
+  },
+  "F21": {
+    "group": "recombine",
+    "family": "final-1",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      262
+    ]
+  },
+  "F22": {
+    "group": "recombine",
+    "family": "final-2",
+    "operation": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      262
+    ]
+  },
+  "F23": {
+    "group": "recombine",
+    "family": "final-1",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      81
+    ]
+  },
+  "F24": {
+    "group": "recombine",
+    "family": "final-2",
+    "operation": [
+      "modules/audio_control.py",
+      "__init__",
+      81
+    ]
+  },
+  "C13": {
+    "group": "unknown",
+    "family": "calibration-control",
+    "operation": null
+  },
+  "C14": {
+    "group": "ambiguous",
+    "family": "calibration-control",
+    "operation": null
+  },
+  "F25": {
+    "group": "unknown",
+    "family": "final-control",
+    "operation": null
+  },
+  "F26": {
+    "group": "unknown",
+    "family": "final-control",
+    "operation": null
+  },
+  "F27": {
+    "group": "unknown",
+    "family": "final-control",
+    "operation": null
+  },
+  "F28": {
+    "group": "ambiguous",
+    "family": "final-control",
+    "operation": null
+  },
+  "F29": {
+    "group": "ambiguous",
+    "family": "final-control",
+    "operation": null
+  },
+  "F30": {
+    "group": "ambiguous",
+    "family": "final-control",
+    "operation": null
+  }
+}

@@ -1,0 +1,970 @@
+{
+  "C01": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "состояние"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ]
+  },
+  "C02": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "состояние"
+    ],
+    "direction": [
+      "compute",
+      "вычисляют"
+    ],
+    "effect": [
+      "expression",
+      "вычисляют"
+    ]
+  },
+  "C03": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "имя устройства"
+    ],
+    "direction": [
+      "compute",
+      "нормализуют"
+    ],
+    "effect": [
+      "expression",
+      "нормализуют"
+    ]
+  },
+  "C04": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "имя устройства"
+    ],
+    "direction": [
+      "compute",
+      "преобразует"
+    ],
+    "effect": [
+      "expression",
+      "преобразует"
+    ]
+  },
+  "C05": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "название страны"
+    ],
+    "direction": [
+      "compute",
+      "нормализуют"
+    ],
+    "effect": [
+      "expression",
+      "нормализуют"
+    ]
+  },
+  "C06": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "название страны"
+    ],
+    "direction": [
+      "compute",
+      "преобразует"
+    ],
+    "effect": [
+      "expression",
+      "преобразует"
+    ]
+  },
+  "C07": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "object": [
+      "value",
+      "момент срабатывания"
+    ],
+    "direction": [
+      "compute",
+      "вычисляют"
+    ],
+    "effect": [
+      "expression",
+      "вычисляют"
+    ]
+  },
+  "C08": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "object": [
+      "value",
+      "момент срабатывания"
+    ],
+    "direction": [
+      "compute",
+      "даёт"
+    ],
+    "effect": [
+      "expression",
+      "даёт"
+    ]
+  },
+  "C09": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "допуск"
+    ],
+    "direction": [
+      "origin",
+      "проследить"
+    ],
+    "effect": [
+      "source",
+      "проследить"
+    ]
+  },
+  "C10": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "допуск"
+    ],
+    "direction": [
+      "origin",
+      "восстановить происхождение"
+    ],
+    "effect": [
+      "source",
+      "восстановить происхождение"
+    ]
+  },
+  "C11": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "branch",
+      "привязки"
+    ],
+    "direction": [
+      "conditional",
+      "условие"
+    ],
+    "effect": [
+      "consequence",
+      "условие"
+    ]
+  },
+  "C12": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "branch",
+      "привязки"
+    ],
+    "direction": [
+      "conditional",
+      "проверка"
+    ],
+    "effect": [
+      "consequence",
+      "проверка"
+    ]
+  },
+  "F01": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "состояние"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ]
+  },
+  "F02": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "состояние"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ]
+  },
+  "F03": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "название города"
+    ],
+    "direction": [
+      "compute",
+      "нормализует"
+    ],
+    "effect": [
+      "expression",
+      "нормализует"
+    ]
+  },
+  "F04": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "Название города"
+    ],
+    "direction": [
+      "compute",
+      "преобразуют"
+    ],
+    "effect": [
+      "expression",
+      "преобразуют"
+    ]
+  },
+  "F05": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "branch",
+      "устройства"
+    ],
+    "direction": [
+      "conditional",
+      "условие"
+    ],
+    "effect": [
+      "consequence",
+      "условие"
+    ]
+  },
+  "F06": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "branch",
+      "устройства"
+    ],
+    "direction": [
+      "conditional",
+      "проверка"
+    ],
+    "effect": [
+      "consequence",
+      "проверка"
+    ]
+  },
+  "F07": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "branch",
+      "конечной точки"
+    ],
+    "direction": [
+      "conditional",
+      "условие"
+    ],
+    "effect": [
+      "consequence",
+      "условие"
+    ]
+  },
+  "F08": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "branch",
+      "конечной точки"
+    ],
+    "direction": [
+      "conditional",
+      "проверка"
+    ],
+    "effect": [
+      "consequence",
+      "проверка"
+    ]
+  },
+  "F09": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "идентификатор устройства"
+    ],
+    "direction": [
+      "compute",
+      "нормализует"
+    ],
+    "effect": [
+      "expression",
+      "нормализует"
+    ]
+  },
+  "F10": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "Идентификатор устройства"
+    ],
+    "direction": [
+      "compute",
+      "преобразуют"
+    ],
+    "effect": [
+      "expression",
+      "преобразуют"
+    ]
+  },
+  "F11": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "object": [
+      "value",
+      "снимок"
+    ],
+    "direction": [
+      "compute",
+      "даёт"
+    ],
+    "effect": [
+      "expression",
+      "даёт"
+    ]
+  },
+  "F12": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "object": [
+      "value",
+      "снимок"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ]
+  },
+  "F13": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "широту"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ]
+  },
+  "F14": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "широту"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ]
+  },
+  "F15": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "долготу"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ]
+  },
+  "F16": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "долготу"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ]
+  },
+  "F17": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "скорость ветра"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ]
+  },
+  "F18": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "value",
+      "скорость ветра"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ]
+  },
+  "F19": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "object": [
+      "value",
+      "срок"
+    ],
+    "direction": [
+      "compute",
+      "выводят"
+    ],
+    "effect": [
+      "expression",
+      "выводят"
+    ]
+  },
+  "F20": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "object": [
+      "value",
+      "срок"
+    ],
+    "direction": [
+      "compute",
+      "сформировать"
+    ],
+    "effect": [
+      "expression",
+      "сформировать"
+    ]
+  },
+  "F21": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "item",
+      "longitude"
+    ],
+    "direction": [
+      "use",
+      "передают"
+    ],
+    "effect": [
+      "argument",
+      "передают"
+    ]
+  },
+  "F22": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "object": [
+      "item",
+      "longitude"
+    ],
+    "direction": [
+      "use",
+      "заполняют"
+    ],
+    "effect": [
+      "argument",
+      "заполняют"
+    ]
+  },
+  "F23": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "задержку повтора"
+    ],
+    "direction": [
+      "origin",
+      "проследить"
+    ],
+    "effect": [
+      "source",
+      "проследить"
+    ]
+  },
+  "F24": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "object": [
+      "value",
+      "Задержку повтора"
+    ],
+    "direction": [
+      "origin",
+      "проследить"
+    ],
+    "effect": [
+      "source",
+      "проследить"
+    ]
+  },
+  "C13": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "direction": [
+      "compute",
+      "даёт"
+    ],
+    "effect": [
+      "expression",
+      "даёт"
+    ],
+    "object": [
+      "value",
+      "амбрит"
+    ]
+  },
+  "C14": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ],
+    "object": [
+      "value",
+      "отметку"
+    ]
+  },
+  "F25": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ],
+    "object": [
+      "value",
+      "пеленгаторный индекс"
+    ]
+  },
+  "F26": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "direction": [
+      "compute",
+      "даёт"
+    ],
+    "effect": [
+      "expression",
+      "даёт"
+    ],
+    "object": [
+      "value",
+      "фазирующий талон"
+    ]
+  },
+  "F27": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "direction": [
+      "compute",
+      "вычисляют"
+    ],
+    "effect": [
+      "expression",
+      "вычисляют"
+    ],
+    "object": [
+      "value",
+      "хроноранг"
+    ]
+  },
+  "F28": {
+    "condition": [
+      "reached",
+      "сервисе погоды"
+    ],
+    "boundary": [
+      "point",
+      "сервисе погоды"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ],
+    "object": [
+      "value",
+      "координату"
+    ]
+  },
+  "F29": {
+    "condition": [
+      "reached",
+      "аудиосервисе"
+    ],
+    "boundary": [
+      "point",
+      "аудиосервисе"
+    ],
+    "direction": [
+      "compute",
+      "получить"
+    ],
+    "effect": [
+      "expression",
+      "получить"
+    ],
+    "object": [
+      "value",
+      "реквизит"
+    ]
+  },
+  "F30": {
+    "condition": [
+      "reached",
+      "таймере"
+    ],
+    "boundary": [
+      "point",
+      "таймере"
+    ],
+    "direction": [
+      "compute",
+      "получают"
+    ],
+    "effect": [
+      "expression",
+      "получают"
+    ],
+    "object": [
+      "value",
+      "снимок"
+    ]
+  }
+}
