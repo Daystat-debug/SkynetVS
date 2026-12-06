@@ -1,0 +1,340 @@
+{
+  "P001": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "transform",
+        "формируют"
+      ],
+      "source": [
+        "unknown",
+        "каким выражением"
+      ],
+      "target": [
+        "device id",
+        "код устройства"
+      ]
+    },
+    "context": [
+      "focus:id",
+      "при обработке идентификатора"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_default_endpoint_provider",
+          118
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(getattr(device, 'id', '') or getattr(device, 'Id', '') or '')",
+        "target": "device_id"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              118
+            ],
+            [
+              "modules/audio_control.py",
+              118
+            ]
+          ],
+          "expr": [
+            "str(getattr(device, 'id', '') or getattr(device, 'Id', '') or '')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "Q1"
+  },
+  "P002": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "transform",
+        "формируют"
+      ],
+      "source": [
+        "unknown",
+        "каким выражением"
+      ],
+      "target": [
+        "device name",
+        "название устройства"
+      ]
+    },
+    "context": [
+      "focus:name",
+      "при обработке имени"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_default_endpoint_provider",
+          123
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(getattr(device, 'FriendlyName', '') or '')",
+        "target": "device_name"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              123
+            ],
+            [
+              "modules/audio_control.py",
+              123
+            ]
+          ],
+          "expr": [
+            "str(getattr(device, 'FriendlyName', '') or '')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "Q2"
+  },
+  "P003": {
+    "hint": {
+      "domain": [
+        "weather",
+        "сервисе погоды"
+      ],
+      "kind": [
+        "produce",
+        "получают"
+      ],
+      "source": [
+        "current",
+        "текущих измерений"
+      ],
+      "target": [
+        "temperature",
+        "температуру"
+      ]
+    },
+    "context": [
+      "stage:store",
+      "на этапе записи промежуточного значения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          277
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(current, 'temperature_2m')",
+        "target": "temperature_c"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              277
+            ],
+            [
+              "modules/weather_service.py",
+              277
+            ]
+          ],
+          "expr": [
+            "self._require_float(current, 'temperature_2m')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "Q3"
+  },
+  "P004": {
+    "hint": {
+      "domain": [
+        "duration",
+        "парсере длительности"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "seconds",
+        "число секунд"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "shape:lower",
+      "на этапе контроля минимума"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/duration_parser.py",
+          "parse_duration",
+          238
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "total_seconds < int(min_seconds)",
+        "target": "return DurationParseResult(seconds=None, parts=tuple(parts), error='duration_too_short', normalized_text=normalized)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/duration_parser.py",
+              238
+            ],
+            [
+              "modules/duration_parser.py",
+              239
+            ]
+          ],
+          "expr": [
+            "total_seconds < int(min_seconds)",
+            "DurationParseResult(seconds=None, parts=tuple(parts), error='duration_too_short', normalized_text=normalized)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "Q4"
+  },
+  "P005": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервис"
+      ],
+      "kind": [
+        "produce",
+        "считывает"
+      ],
+      "source": [
+        "binding",
+        "привязки"
+      ],
+      "target": [
+        "state",
+        "состояние"
+      ]
+    },
+    "context": [
+      "after:result",
+      "После проверки результата"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_volume_on_binding",
+          288
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              288
+            ],
+            [
+              "modules/audio_control.py",
+              288
+            ]
+          ],
+          "expr": [
+            "self._read_state(binding)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "Q5"
+  },
+  "P006": {
+    "hint": {
+      "domain": [
+        "timer",
+        "таймера"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "duration",
+        "длительность"
+      ],
+      "target": [
+        "unknown",
+        "какое исключение"
+      ]
+    },
+    "context": [
+      "shape:lower",
+      "при проверке нижней границы"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          184
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "duration < MIN_TIMER_DURATION_SEC",
+        "target": "raise ValueError('timer duration is too short')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              184
+            ],
+            [
+              "modules/timer_service.py",
+              185
+            ]
+          ],
+          "expr": [
+            "duration < MIN_TIMER_DURATION_SEC",
+            "ValueError('timer duration is too short')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "Q6"
+  }
+}

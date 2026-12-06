@@ -1,0 +1,719 @@
+{
+  "C001": {
+    "hint": {
+      "domain": [
+        "timer",
+        "таймера"
+      ],
+      "kind": [
+        "produce",
+        "даёт"
+      ],
+      "source": [
+        "unknown",
+        "какой вызов"
+      ],
+      "target": [
+        "started",
+        "момент запуска"
+      ]
+    },
+    "context": [
+      "inside:lock",
+      "внутри блокировки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          203
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._clock()",
+        "target": "started_at"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              203
+            ],
+            [
+              "modules/timer_service.py",
+              203
+            ]
+          ],
+          "expr": [
+            "self._clock()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C01"
+  },
+  "C002": {
+    "hint": {
+      "domain": [
+        "weather",
+        "погодный сервис"
+      ],
+      "kind": [
+        "transform",
+        "формирует"
+      ],
+      "source": [
+        "started",
+        "момента запуска"
+      ],
+      "target": [
+        "elapsed",
+        "прошедшее время"
+      ]
+    },
+    "context": [
+      "outside:loop",
+      "без перебора в цикле"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_duration_ms",
+          93
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "max(0.0, float(self._monotonic_func()) - float(started_at))",
+        "target": "elapsed"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              93
+            ],
+            [
+              "modules/weather_service.py",
+              93
+            ]
+          ],
+          "expr": [
+            "max(0.0, float(self._monotonic_func()) - float(started_at))"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C02"
+  },
+  "C003": {
+    "hint": {
+      "domain": [
+        "audio",
+        "Аудиомодуль"
+      ],
+      "kind": [
+        "produce",
+        "получает"
+      ],
+      "source": [
+        "unknown",
+        "Чем"
+      ],
+      "target": [
+        "binding",
+        "привязку"
+      ]
+    },
+    "context": [
+      "inside:loop",
+      "внутри цикла попыток"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          395
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._resolve_binding()",
+        "target": "binding"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              395
+            ],
+            [
+              "modules/audio_control.py",
+              395
+            ]
+          ],
+          "expr": [
+            "self._resolve_binding()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C03"
+  },
+  "C004": {
+    "hint": {
+      "domain": [
+        "weather",
+        "сервис погоды"
+      ],
+      "kind": [
+        "transform",
+        "нормализует"
+      ],
+      "source": [
+        "unknown",
+        "Каким выражением"
+      ],
+      "target": [
+        "city",
+        "название города"
+      ]
+    },
+    "context": [
+      "outside:loop",
+      "вне цикла"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          252
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(city or '').strip()",
+        "target": "city"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              252
+            ],
+            [
+              "modules/weather_service.py",
+              252
+            ]
+          ],
+          "expr": [
+            "str(city or '').strip()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C04"
+  },
+  "C005": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервис"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "device",
+        "устройство"
+      ],
+      "target": [
+        "unknown",
+        "исключение"
+      ]
+    },
+    "context": [
+      "focus:device",
+      "Для самого устройства"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_resolve_binding",
+          151
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "binding.device is None",
+        "target": "raise AudioControlUnavailableError('bind', 'Current default audio device is unavailable')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              151
+            ],
+            [
+              "modules/audio_control.py",
+              152
+            ]
+          ],
+          "expr": [
+            "binding.device is None",
+            "AudioControlUnavailableError('bind', 'Current default audio device is unavailable')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C05"
+  },
+  "C006": {
+    "hint": {
+      "domain": [
+        "audio",
+        "звуковой сервис"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "endpoint",
+        "конечной точки"
+      ],
+      "target": [
+        "unknown",
+        "следствие"
+      ]
+    },
+    "context": [
+      "focus:endpoint",
+      "Для регулятора выхода"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_resolve_binding",
+          157
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "binding.endpoint is None",
+        "target": "raise AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              157
+            ],
+            [
+              "modules/audio_control.py",
+              158
+            ]
+          ],
+          "expr": [
+            "binding.endpoint is None",
+            "AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C06"
+  },
+  "C007": {
+    "hint": {
+      "domain": [
+        "audio",
+        "Аудиосервис"
+      ],
+      "kind": [
+        "transform",
+        "нормализуют"
+      ],
+      "source": [
+        "unknown",
+        "Каким выражением"
+      ],
+      "target": [
+        "device id",
+        "код устройства"
+      ]
+    },
+    "context": [
+      "focus:id",
+      "по идентификатору"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          328
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(binding.device_id or '').strip().lower()",
+        "target": "device_id"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              328
+            ],
+            [
+              "modules/audio_control.py",
+              328
+            ]
+          ],
+          "expr": [
+            "str(binding.device_id or '').strip().lower()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C07"
+  },
+  "C008": {
+    "hint": {
+      "domain": [
+        "audio",
+        "Управление звуком"
+      ],
+      "kind": [
+        "transform",
+        "преобразуют"
+      ],
+      "source": [
+        "unknown",
+        "Каким выражением"
+      ],
+      "target": [
+        "device name",
+        "название устройства"
+      ]
+    },
+    "context": [
+      "focus:name",
+      "по отображаемому имени"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          333
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "' '.join(str(binding.device_name or '').lower().split())",
+        "target": "device_name"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              333
+            ],
+            [
+              "modules/audio_control.py",
+              333
+            ]
+          ],
+          "expr": [
+            "' '.join(str(binding.device_name or '').lower().split())"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C08"
+  },
+  "C009": {
+    "hint": {
+      "domain": [
+        "duration",
+        "парсере длительности"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "seconds",
+        "секунд"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "shape:upper",
+      "при контроле максимума"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/duration_parser.py",
+          "parse_duration",
+          246
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "total_seconds > int(max_seconds)",
+        "target": "return DurationParseResult(seconds=None, parts=tuple(parts), error='duration_too_long', normalized_text=normalized)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/duration_parser.py",
+              246
+            ],
+            [
+              "modules/duration_parser.py",
+              247
+            ]
+          ],
+          "expr": [
+            "total_seconds > int(max_seconds)",
+            "DurationParseResult(seconds=None, parts=tuple(parts), error='duration_too_long', normalized_text=normalized)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C09"
+  },
+  "C010": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "produce",
+        "даёт"
+      ],
+      "source": [
+        "unknown",
+        "какой вызов"
+      ],
+      "target": [
+        "result",
+        "код результата"
+      ]
+    },
+    "context": [
+      "stage:store",
+      "на этапе сохранения результата"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_mute_on_binding",
+          306
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "binding.endpoint.SetMute(1 if target else 0, None)",
+        "target": "result"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              306
+            ],
+            [
+              "modules/audio_control.py",
+              306
+            ]
+          ],
+          "expr": [
+            "binding.endpoint.SetMute(1 if target else 0, None)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C10"
+  },
+  "C011": {
+    "hint": {
+      "domain": [
+        "audio",
+        "звуковом сервисе"
+      ],
+      "kind": [
+        "produce",
+        "создают"
+      ],
+      "source": [
+        "unknown",
+        "каким выражением"
+      ],
+      "target": [
+        "lock",
+        "блокировку"
+      ]
+    },
+    "context": [
+      "stage:store",
+      "на этапе записи поля"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "__init__",
+          92
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "threading.RLock()",
+        "target": "self._lock"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              92
+            ],
+            [
+              "modules/audio_control.py",
+              92
+            ]
+          ],
+          "expr": [
+            "threading.RLock()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C11"
+  },
+  "C012": {
+    "hint": {
+      "domain": [
+        "weather",
+        "сервисе погоды"
+      ],
+      "kind": [
+        "transform",
+        "преобразуют"
+      ],
+      "source": [
+        "unknown",
+        "Что"
+      ],
+      "target": [
+        "ttl",
+        "срок годности проверки"
+      ]
+    },
+    "context": [
+      "stage:store",
+      "при сохранении настройки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "__init__",
+          81
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "max(1.0, float(health_ttl_sec))",
+        "target": "self._health_ttl_sec"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              81
+            ],
+            [
+              "modules/weather_service.py",
+              81
+            ]
+          ],
+          "expr": [
+            "max(1.0, float(health_ttl_sec))"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "C12"
+  },
+  "C013": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "C014": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "C015": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "C016": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "C017": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "C018": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  }
+}

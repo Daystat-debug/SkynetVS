@@ -1,0 +1,2802 @@
+{
+  "F001": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервис"
+      ],
+      "kind": [
+        "produce",
+        "получают"
+      ],
+      "source": [
+        "state",
+        "состояния"
+      ],
+      "target": [
+        "unknown",
+        "Какой результат"
+      ]
+    },
+    "context": [
+      "after:volume",
+      "После проверки уровня громкости"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_volume_on_binding",
+          296
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "state",
+        "target": "return _set_volume_on_binding"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              296
+            ],
+            [
+              "modules/audio_control.py",
+              296
+            ]
+          ],
+          "expr": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P01"
+  },
+  "F002": {
+    "hint": {
+      "domain": [
+        "audio",
+        "управлении звуком"
+      ],
+      "kind": [
+        "produce",
+        "формируют"
+      ],
+      "source": [
+        "state",
+        "состояния"
+      ],
+      "target": [
+        "unknown",
+        "Что именно"
+      ]
+    },
+    "context": [
+      "after:volume",
+      "после сверки громкости"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_volume_on_binding",
+          296
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "state",
+        "target": "return _set_volume_on_binding"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              296
+            ],
+            [
+              "modules/audio_control.py",
+              296
+            ]
+          ],
+          "expr": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P01"
+  },
+  "F003": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервис"
+      ],
+      "kind": [
+        "produce",
+        "получают"
+      ],
+      "source": [
+        "state",
+        "состояния"
+      ],
+      "target": [
+        "unknown",
+        "Какой результат"
+      ]
+    },
+    "context": [
+      "after:muted",
+      "После проверки флага отключения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_mute_on_binding",
+          322
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "state",
+        "target": "return _set_mute_on_binding"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              322
+            ],
+            [
+              "modules/audio_control.py",
+              322
+            ]
+          ],
+          "expr": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P01"
+  },
+  "F004": {
+    "hint": {
+      "domain": [
+        "audio",
+        "управлении звуком"
+      ],
+      "kind": [
+        "produce",
+        "формируют"
+      ],
+      "source": [
+        "state",
+        "состояния"
+      ],
+      "target": [
+        "unknown",
+        "Что именно"
+      ]
+    },
+    "context": [
+      "after:muted",
+      "после сверки режима без звука"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_mute_on_binding",
+          322
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "state",
+        "target": "return _set_mute_on_binding"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              322
+            ],
+            [
+              "modules/audio_control.py",
+              322
+            ]
+          ],
+          "expr": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P01"
+  },
+  "F005": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "error",
+        "ошибку"
+      ],
+      "target": [
+        "unknown",
+        "что присваивается"
+      ]
+    },
+    "context": [
+      "outside:lock",
+      "вне блокировки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_run_idempotent",
+          205
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "last_error is None",
+        "target": "last_error = RuntimeError('Unknown audio control failure')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              205
+            ],
+            [
+              "modules/audio_control.py",
+              206
+            ]
+          ],
+          "expr": [
+            "last_error is None",
+            "RuntimeError('Unknown audio control failure')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P02"
+  },
+  "F006": {
+    "hint": {
+      "domain": [
+        "audio",
+        "управлении звуком"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "error",
+        "ошибки"
+      ],
+      "target": [
+        "unknown",
+        "следствие"
+      ]
+    },
+    "context": [
+      "outside:lock",
+      "без удержания замка"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_run_idempotent",
+          205
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "last_error is None",
+        "target": "last_error = RuntimeError('Unknown audio control failure')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              205
+            ],
+            [
+              "modules/audio_control.py",
+              206
+            ]
+          ],
+          "expr": [
+            "last_error is None",
+            "RuntimeError('Unknown audio control failure')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P02"
+  },
+  "F007": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "error",
+        "ошибку"
+      ],
+      "target": [
+        "unknown",
+        "что присваивается"
+      ]
+    },
+    "context": [
+      "inside:lock",
+      "внутри блокировки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          419
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "last_error is None",
+        "target": "last_error = RuntimeError('Unknown audio control failure')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              419
+            ],
+            [
+              "modules/audio_control.py",
+              420
+            ]
+          ],
+          "expr": [
+            "last_error is None",
+            "RuntimeError('Unknown audio control failure')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P02"
+  },
+  "F008": {
+    "hint": {
+      "domain": [
+        "audio",
+        "управлении звуком"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "error",
+        "ошибки"
+      ],
+      "target": [
+        "unknown",
+        "следствие"
+      ]
+    },
+    "context": [
+      "inside:lock",
+      "при удержании замка"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          419
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "last_error is None",
+        "target": "last_error = RuntimeError('Unknown audio control failure')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              419
+            ],
+            [
+              "modules/audio_control.py",
+              420
+            ]
+          ],
+          "expr": [
+            "last_error is None",
+            "RuntimeError('Unknown audio control failure')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P02"
+  },
+  "F009": {
+    "hint": {
+      "domain": [
+        "confirmation",
+        "модуле подтверждения"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "prompt",
+        "реплики"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "inside:guard",
+      "внутри условной ветви для намерения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/confirmation.py",
+          "build_confirmation_prompt",
+          58
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "prompt",
+        "target": "return prompt"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/confirmation.py",
+              58
+            ],
+            [
+              "modules/confirmation.py",
+              59
+            ]
+          ],
+          "expr": [
+            "prompt",
+            "prompt"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P03"
+  },
+  "F010": {
+    "hint": {
+      "domain": [
+        "confirmation",
+        "подтверждении"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "prompt",
+        "текст вопроса"
+      ],
+      "target": [
+        "unknown",
+        "результат ветви"
+      ]
+    },
+    "context": [
+      "inside:guard",
+      "внутри ветки непустого намерения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/confirmation.py",
+          "build_confirmation_prompt",
+          58
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "prompt",
+        "target": "return prompt"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/confirmation.py",
+              58
+            ],
+            [
+              "modules/confirmation.py",
+              59
+            ]
+          ],
+          "expr": [
+            "prompt",
+            "prompt"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P03"
+  },
+  "F011": {
+    "hint": {
+      "domain": [
+        "confirmation",
+        "модуле подтверждения"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "prompt",
+        "реплики"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "after:fallback",
+      "после выбора запасного шаблона"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/confirmation.py",
+          "build_confirmation_prompt",
+          62
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "prompt",
+        "target": "return prompt"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/confirmation.py",
+              62
+            ],
+            [
+              "modules/confirmation.py",
+              63
+            ]
+          ],
+          "expr": [
+            "prompt",
+            "prompt"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P03"
+  },
+  "F012": {
+    "hint": {
+      "domain": [
+        "confirmation",
+        "подтверждении"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "prompt",
+        "текст вопроса"
+      ],
+      "target": [
+        "unknown",
+        "результат ветви"
+      ]
+    },
+    "context": [
+      "after:fallback",
+      "после резервной подстановки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/confirmation.py",
+          "build_confirmation_prompt",
+          62
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "prompt",
+        "target": "return prompt"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/confirmation.py",
+              62
+            ],
+            [
+              "modules/confirmation.py",
+              63
+            ]
+          ],
+          "expr": [
+            "prompt",
+            "prompt"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P03"
+  },
+  "F013": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "transform",
+        "формирует"
+      ],
+      "source": [
+        "unknown",
+        "какая формула"
+      ],
+      "target": [
+        "target",
+        "целевой уровень"
+      ]
+    },
+    "context": [
+      "outside:loop",
+      "вне цикла попыток"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "set_volume",
+          363
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "int(value_0_100)",
+        "target": "target"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              363
+            ],
+            [
+              "modules/audio_control.py",
+              363
+            ]
+          ],
+          "expr": [
+            "int(value_0_100)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P04"
+  },
+  "F014": {
+    "hint": {
+      "domain": [
+        "audio",
+        "управление звуком"
+      ],
+      "kind": [
+        "transform",
+        "преобразовать"
+      ],
+      "source": [
+        "unknown",
+        "Каким выражением"
+      ],
+      "target": [
+        "target",
+        "цель"
+      ]
+    },
+    "context": [
+      "outside:loop",
+      "Без перебора попыток"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "set_volume",
+          363
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "int(value_0_100)",
+        "target": "target"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              363
+            ],
+            [
+              "modules/audio_control.py",
+              363
+            ]
+          ],
+          "expr": [
+            "int(value_0_100)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P04"
+  },
+  "F015": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "transform",
+        "формирует"
+      ],
+      "source": [
+        "unknown",
+        "какая формула"
+      ],
+      "target": [
+        "target",
+        "целевой уровень"
+      ]
+    },
+    "context": [
+      "inside:loop",
+      "внутри цикла попыток"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          406
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "self._clamp_percent(state.volume + delta)",
+        "target": "target"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              406
+            ],
+            [
+              "modules/audio_control.py",
+              406
+            ]
+          ],
+          "expr": [
+            "self._clamp_percent(state.volume + delta)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P04"
+  },
+  "F016": {
+    "hint": {
+      "domain": [
+        "audio",
+        "управление звуком"
+      ],
+      "kind": [
+        "transform",
+        "преобразовать"
+      ],
+      "source": [
+        "unknown",
+        "Каким выражением"
+      ],
+      "target": [
+        "target",
+        "цель"
+      ]
+    },
+    "context": [
+      "inside:loop",
+      "Во время перебора попыток"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          406
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "self._clamp_percent(state.volume + delta)",
+        "target": "target"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              406
+            ],
+            [
+              "modules/audio_control.py",
+              406
+            ]
+          ],
+          "expr": [
+            "self._clamp_percent(state.volume + delta)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P04"
+  },
+  "F017": {
+    "hint": {
+      "domain": [
+        "timer",
+        "таймере"
+      ],
+      "kind": [
+        "produce",
+        "даёт"
+      ],
+      "source": [
+        "unknown",
+        "какой вызов"
+      ],
+      "target": [
+        "snapshot",
+        "снимок"
+      ]
+    },
+    "context": [
+      "stage:return",
+      "на этапе возврата"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "status",
+          166
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._snapshot_locked()",
+        "target": "return status"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              166
+            ],
+            [
+              "modules/timer_service.py",
+              166
+            ]
+          ],
+          "expr": [
+            "self._snapshot_locked()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P05"
+  },
+  "F018": {
+    "hint": {
+      "domain": [
+        "timer",
+        "служба таймера"
+      ],
+      "kind": [
+        "produce",
+        "получают"
+      ],
+      "source": [
+        "unknown",
+        "чем"
+      ],
+      "target": [
+        "snapshot",
+        "снимок состояния"
+      ]
+    },
+    "context": [
+      "stage:return",
+      "до непосредственной выдачи результата"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "status",
+          166
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._snapshot_locked()",
+        "target": "return status"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              166
+            ],
+            [
+              "modules/timer_service.py",
+              166
+            ]
+          ],
+          "expr": [
+            "self._snapshot_locked()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P05"
+  },
+  "F019": {
+    "hint": {
+      "domain": [
+        "timer",
+        "таймере"
+      ],
+      "kind": [
+        "produce",
+        "даёт"
+      ],
+      "source": [
+        "unknown",
+        "какой вызов"
+      ],
+      "target": [
+        "snapshot",
+        "снимок"
+      ]
+    },
+    "context": [
+      "stage:store",
+      "на этапе сохранения прежнего состояния"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "cancel",
+          251
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._snapshot_locked()",
+        "target": "previous_snapshot"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              251
+            ],
+            [
+              "modules/timer_service.py",
+              252
+            ]
+          ],
+          "expr": [
+            "self._snapshot_locked()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P05"
+  },
+  "F020": {
+    "hint": {
+      "domain": [
+        "timer",
+        "служба таймера"
+      ],
+      "kind": [
+        "produce",
+        "получают"
+      ],
+      "source": [
+        "unknown",
+        "чем"
+      ],
+      "target": [
+        "snapshot",
+        "снимок состояния"
+      ]
+    },
+    "context": [
+      "stage:store",
+      "до записи промежуточного значения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "cancel",
+          251
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._snapshot_locked()",
+        "target": "previous_snapshot"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              251
+            ],
+            [
+              "modules/timer_service.py",
+              252
+            ]
+          ],
+          "expr": [
+            "self._snapshot_locked()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P05"
+  },
+  "F021": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "device",
+        "устройства"
+      ],
+      "target": [
+        "unknown",
+        "результат ветви"
+      ]
+    },
+    "context": [
+      "focus:id",
+      "при сравнении по идентификатору"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          330
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "device_id",
+        "target": "return ('id', device_id)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              330
+            ],
+            [
+              "modules/audio_control.py",
+              331
+            ]
+          ],
+          "expr": [
+            "device_id",
+            "('id', device_id)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P06"
+  },
+  "F022": {
+    "hint": {
+      "domain": [
+        "audio",
+        "Звуковой сервис"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "device",
+        "устройства"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "focus:id",
+      "Для кода выхода"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          330
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "device_id",
+        "target": "return ('id', device_id)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              330
+            ],
+            [
+              "modules/audio_control.py",
+              331
+            ]
+          ],
+          "expr": [
+            "device_id",
+            "('id', device_id)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P06"
+  },
+  "F023": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "device",
+        "устройства"
+      ],
+      "target": [
+        "unknown",
+        "результат ветви"
+      ]
+    },
+    "context": [
+      "focus:name",
+      "при сравнении по имени"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          335
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "device_name",
+        "target": "return ('name', device_name)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              335
+            ],
+            [
+              "modules/audio_control.py",
+              336
+            ]
+          ],
+          "expr": [
+            "device_name",
+            "('name', device_name)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P06"
+  },
+  "F024": {
+    "hint": {
+      "domain": [
+        "audio",
+        "Звуковой сервис"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "device",
+        "устройства"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "focus:name",
+      "Для отображаемого названия"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          335
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "device_name",
+        "target": "return ('name', device_name)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              335
+            ],
+            [
+              "modules/audio_control.py",
+              336
+            ]
+          ],
+          "expr": [
+            "device_name",
+            "('name', device_name)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P06"
+  },
+  "F025": {
+    "hint": {
+      "domain": [
+        "duration",
+        "парсере длительности"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "last",
+        "последнюю цифру"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "shape:equality",
+      "для одного точного значения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          286
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "last == 1",
+        "target": "return forms[0]"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/duration_parser.py",
+              286
+            ],
+            [
+              "modules/duration_parser.py",
+              287
+            ]
+          ],
+          "expr": [
+            "last == 1",
+            "forms[0]"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P07"
+  },
+  "F026": {
+    "hint": {
+      "domain": [
+        "duration",
+        "разбор длительности"
+      ],
+      "kind": [
+        "conditional",
+        "проверку"
+      ],
+      "source": [
+        "last",
+        "младшей цифры"
+      ],
+      "target": [
+        "unknown",
+        "какой результат"
+      ]
+    },
+    "context": [
+      "shape:equality",
+      "в случае точного совпадения"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          286
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "last == 1",
+        "target": "return forms[0]"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/duration_parser.py",
+              286
+            ],
+            [
+              "modules/duration_parser.py",
+              287
+            ]
+          ],
+          "expr": [
+            "last == 1",
+            "forms[0]"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P07"
+  },
+  "F027": {
+    "hint": {
+      "domain": [
+        "duration",
+        "парсере длительности"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "last",
+        "последнюю цифру"
+      ],
+      "target": [
+        "unknown",
+        "что возвращается"
+      ]
+    },
+    "context": [
+      "shape:range",
+      "для диапазона значений"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          289
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "2 <= last <= 4",
+        "target": "return forms[1]"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/duration_parser.py",
+              289
+            ],
+            [
+              "modules/duration_parser.py",
+              290
+            ]
+          ],
+          "expr": [
+            "2 <= last <= 4",
+            "forms[1]"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P07"
+  },
+  "F028": {
+    "hint": {
+      "domain": [
+        "duration",
+        "разбор длительности"
+      ],
+      "kind": [
+        "conditional",
+        "проверку"
+      ],
+      "source": [
+        "last",
+        "младшей цифры"
+      ],
+      "target": [
+        "unknown",
+        "какой результат"
+      ]
+    },
+    "context": [
+      "shape:range",
+      "в случае попадания в интервал"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          289
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "2 <= last <= 4",
+        "target": "return forms[1]"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/duration_parser.py",
+              289
+            ],
+            [
+              "modules/duration_parser.py",
+              290
+            ]
+          ],
+          "expr": [
+            "2 <= last <= 4",
+            "forms[1]"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P07"
+  },
+  "F029": {
+    "hint": {
+      "domain": [
+        "weather",
+        "погодном сервисе"
+      ],
+      "kind": [
+        "transform",
+        "очищают"
+      ],
+      "source": [
+        "place",
+        "карточки места"
+      ],
+      "target": [
+        "unknown",
+        "что за строка"
+      ]
+    },
+    "context": [
+      "focus:name",
+      "для названия места"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_format_place",
+          152
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(item.get('name') or '').strip()",
+        "target": "name"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              152
+            ],
+            [
+              "modules/weather_service.py",
+              152
+            ]
+          ],
+          "expr": [
+            "str(item.get('name') or '').strip()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P08"
+  },
+  "F030": {
+    "hint": {
+      "domain": [
+        "weather",
+        "сервис погоды"
+      ],
+      "kind": [
+        "transform",
+        "преобразует"
+      ],
+      "source": [
+        "place",
+        "карточки места"
+      ],
+      "target": [
+        "unknown",
+        "какой текст"
+      ]
+    },
+    "context": [
+      "focus:name",
+      "при обработке названия"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_format_place",
+          152
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(item.get('name') or '').strip()",
+        "target": "name"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              152
+            ],
+            [
+              "modules/weather_service.py",
+              152
+            ]
+          ],
+          "expr": [
+            "str(item.get('name') or '').strip()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P08"
+  },
+  "F031": {
+    "hint": {
+      "domain": [
+        "weather",
+        "погодном сервисе"
+      ],
+      "kind": [
+        "transform",
+        "очищают"
+      ],
+      "source": [
+        "place",
+        "карточки места"
+      ],
+      "target": [
+        "unknown",
+        "что за строка"
+      ]
+    },
+    "context": [
+      "focus:country",
+      "для страны места"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_format_place",
+          154
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(item.get('country') or '').strip()",
+        "target": "country"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              154
+            ],
+            [
+              "modules/weather_service.py",
+              154
+            ]
+          ],
+          "expr": [
+            "str(item.get('country') or '').strip()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P08"
+  },
+  "F032": {
+    "hint": {
+      "domain": [
+        "weather",
+        "сервис погоды"
+      ],
+      "kind": [
+        "transform",
+        "преобразует"
+      ],
+      "source": [
+        "place",
+        "карточки места"
+      ],
+      "target": [
+        "unknown",
+        "какой текст"
+      ]
+    },
+    "context": [
+      "focus:country",
+      "при обработке страны"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_format_place",
+          154
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(item.get('country') or '').strip()",
+        "target": "country"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/weather_service.py",
+              154
+            ],
+            [
+              "modules/weather_service.py",
+              154
+            ]
+          ],
+          "expr": [
+            "str(item.get('country') or '').strip()"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P08"
+  },
+  "F033": {
+    "hint": {
+      "domain": [
+        "timer",
+        "таймера"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "duration",
+        "длительность"
+      ],
+      "target": [
+        "unknown",
+        "какое исключение"
+      ]
+    },
+    "context": [
+      "shape:type",
+      "на этапе проверки типа"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          172
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "isinstance(duration_seconds, bool)",
+        "target": "raise ValueError('duration_seconds must be an integer')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              172
+            ],
+            [
+              "modules/timer_service.py",
+              173
+            ]
+          ],
+          "expr": [
+            "isinstance(duration_seconds, bool)",
+            "ValueError('duration_seconds must be an integer')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P09"
+  },
+  "F034": {
+    "hint": {
+      "domain": [
+        "timer",
+        "службе отсчёта"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "duration",
+        "продолжительности"
+      ],
+      "target": [
+        "unknown",
+        "следствие"
+      ]
+    },
+    "context": [
+      "shape:type",
+      "контроль типа входа"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          172
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "isinstance(duration_seconds, bool)",
+        "target": "raise ValueError('duration_seconds must be an integer')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              172
+            ],
+            [
+              "modules/timer_service.py",
+              173
+            ]
+          ],
+          "expr": [
+            "isinstance(duration_seconds, bool)",
+            "ValueError('duration_seconds must be an integer')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P09"
+  },
+  "F035": {
+    "hint": {
+      "domain": [
+        "timer",
+        "таймера"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "duration",
+        "длительность"
+      ],
+      "target": [
+        "unknown",
+        "какое исключение"
+      ]
+    },
+    "context": [
+      "shape:upper",
+      "на этапе проверки максимума"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          189
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "duration > MAX_TIMER_DURATION_SEC",
+        "target": "raise ValueError('timer duration is too long')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              189
+            ],
+            [
+              "modules/timer_service.py",
+              190
+            ]
+          ],
+          "expr": [
+            "duration > MAX_TIMER_DURATION_SEC",
+            "ValueError('timer duration is too long')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P09"
+  },
+  "F036": {
+    "hint": {
+      "domain": [
+        "timer",
+        "службе отсчёта"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "duration",
+        "продолжительности"
+      ],
+      "target": [
+        "unknown",
+        "следствие"
+      ]
+    },
+    "context": [
+      "shape:upper",
+      "контроль верхней границы"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          189
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "duration > MAX_TIMER_DURATION_SEC",
+        "target": "raise ValueError('timer duration is too long')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/timer_service.py",
+              189
+            ],
+            [
+              "modules/timer_service.py",
+              190
+            ]
+          ],
+          "expr": [
+            "duration > MAX_TIMER_DURATION_SEC",
+            "ValueError('timer duration is too long')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P09"
+  },
+  "F037": {
+    "hint": {
+      "domain": [
+        "command",
+        "сборке фрагментов команды"
+      ],
+      "kind": [
+        "transform",
+        "нормализуют"
+      ],
+      "source": [
+        "text",
+        "текст"
+      ],
+      "target": [
+        "unknown",
+        "какая строка"
+      ]
+    },
+    "context": [
+      "focus:left",
+      "для левой части"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_fragments.py",
+          "merge_phrases",
+          31
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(left)",
+        "target": "left_n"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_fragments.py",
+              31
+            ],
+            [
+              "modules/command_fragments.py",
+              31
+            ]
+          ],
+          "expr": [
+            "norm_text(left)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P10"
+  },
+  "F038": {
+    "hint": {
+      "domain": [
+        "command",
+        "сборке команды"
+      ],
+      "kind": [
+        "transform",
+        "очищают"
+      ],
+      "source": [
+        "text",
+        "входной текст"
+      ],
+      "target": [
+        "unknown",
+        "что получается"
+      ]
+    },
+    "context": [
+      "focus:left",
+      "Для фрагмента слева"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_fragments.py",
+          "merge_phrases",
+          31
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(left)",
+        "target": "left_n"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_fragments.py",
+              31
+            ],
+            [
+              "modules/command_fragments.py",
+              31
+            ]
+          ],
+          "expr": [
+            "norm_text(left)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P10"
+  },
+  "F039": {
+    "hint": {
+      "domain": [
+        "command",
+        "сборке фрагментов команды"
+      ],
+      "kind": [
+        "transform",
+        "нормализуют"
+      ],
+      "source": [
+        "text",
+        "текст"
+      ],
+      "target": [
+        "unknown",
+        "какая строка"
+      ]
+    },
+    "context": [
+      "focus:right",
+      "для правой части"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_fragments.py",
+          "merge_phrases",
+          32
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(right)",
+        "target": "right_n"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_fragments.py",
+              32
+            ],
+            [
+              "modules/command_fragments.py",
+              32
+            ]
+          ],
+          "expr": [
+            "norm_text(right)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P10"
+  },
+  "F040": {
+    "hint": {
+      "domain": [
+        "command",
+        "сборке команды"
+      ],
+      "kind": [
+        "transform",
+        "очищают"
+      ],
+      "source": [
+        "text",
+        "входной текст"
+      ],
+      "target": [
+        "unknown",
+        "что получается"
+      ]
+    },
+    "context": [
+      "focus:right",
+      "Для фрагмента справа"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_fragments.py",
+          "merge_phrases",
+          32
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(right)",
+        "target": "right_n"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_fragments.py",
+              32
+            ],
+            [
+              "modules/command_fragments.py",
+              32
+            ]
+          ],
+          "expr": [
+            "norm_text(right)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P10"
+  },
+  "F041": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "volume",
+        "громкость"
+      ],
+      "target": [
+        "unknown",
+        "какое исключение"
+      ]
+    },
+    "context": [
+      "shape:finite",
+      "при проверке конечности"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          246
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "not math.isfinite(volume_scalar)",
+        "target": "raise AudioControlOperationError('read', 'Volume scalar is not finite')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              246
+            ],
+            [
+              "modules/audio_control.py",
+              247
+            ]
+          ],
+          "expr": [
+            "not math.isfinite(volume_scalar)",
+            "AudioControlOperationError('read', 'Volume scalar is not finite')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P11"
+  },
+  "F042": {
+    "hint": {
+      "domain": [
+        "audio",
+        "звуковом сервисе"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "volume",
+        "уровня громкости"
+      ],
+      "target": [
+        "unknown",
+        "исход ветви"
+      ]
+    },
+    "context": [
+      "shape:finite",
+      "на этапе отсева неконечных чисел"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          246
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "not math.isfinite(volume_scalar)",
+        "target": "raise AudioControlOperationError('read', 'Volume scalar is not finite')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              246
+            ],
+            [
+              "modules/audio_control.py",
+              247
+            ]
+          ],
+          "expr": [
+            "not math.isfinite(volume_scalar)",
+            "AudioControlOperationError('read', 'Volume scalar is not finite')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P11"
+  },
+  "F043": {
+    "hint": {
+      "domain": [
+        "audio",
+        "аудиосервисе"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "volume",
+        "громкость"
+      ],
+      "target": [
+        "unknown",
+        "какое исключение"
+      ]
+    },
+    "context": [
+      "shape:range",
+      "при проверке диапазона"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          252
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "volume_scalar < -0.001 or volume_scalar > 1.001",
+        "target": "raise AudioControlOperationError('read', 'Volume scalar is outside the valid range')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              252
+            ],
+            [
+              "modules/audio_control.py",
+              253
+            ]
+          ],
+          "expr": [
+            "volume_scalar < -0.001 or volume_scalar > 1.001",
+            "AudioControlOperationError('read', 'Volume scalar is outside the valid range')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P11"
+  },
+  "F044": {
+    "hint": {
+      "domain": [
+        "audio",
+        "звуковом сервисе"
+      ],
+      "kind": [
+        "conditional",
+        "проверка"
+      ],
+      "source": [
+        "volume",
+        "уровня громкости"
+      ],
+      "target": [
+        "unknown",
+        "исход ветви"
+      ]
+    },
+    "context": [
+      "shape:range",
+      "на этапе контроля интервала"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          252
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "volume_scalar < -0.001 or volume_scalar > 1.001",
+        "target": "raise AudioControlOperationError('read', 'Volume scalar is outside the valid range')"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/audio_control.py",
+              252
+            ],
+            [
+              "modules/audio_control.py",
+              253
+            ]
+          ],
+          "expr": [
+            "volume_scalar < -0.001 or volume_scalar > 1.001",
+            "AudioControlOperationError('read', 'Volume scalar is outside the valid range')"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P11"
+  },
+  "F045": {
+    "hint": {
+      "domain": [
+        "command",
+        "классификации команд"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "intent",
+        "намерение"
+      ],
+      "target": [
+        "unknown",
+        "какой исход"
+      ]
+    },
+    "context": [
+      "focus:on",
+      "при включении диктовки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_outcome.py",
+          "classify_command_outcome",
+          58
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "intent == 'DICTATION_MODE_ON'",
+        "target": "return CommandOutcome(kind=OUTCOME_DICTATION_ON, intent=intent)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_outcome.py",
+              58
+            ],
+            [
+              "modules/command_outcome.py",
+              59
+            ]
+          ],
+          "expr": [
+            "intent == 'DICTATION_MODE_ON'",
+            "CommandOutcome(kind=OUTCOME_DICTATION_ON, intent=intent)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P12"
+  },
+  "F046": {
+    "hint": {
+      "domain": [
+        "command",
+        "разборе исхода команды"
+      ],
+      "kind": [
+        "conditional",
+        "проверку"
+      ],
+      "source": [
+        "intent",
+        "кода намерения"
+      ],
+      "target": [
+        "unknown",
+        "результат ветви"
+      ]
+    },
+    "context": [
+      "focus:on",
+      "переход к включённому режиму диктовки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_outcome.py",
+          "classify_command_outcome",
+          58
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "intent == 'DICTATION_MODE_ON'",
+        "target": "return CommandOutcome(kind=OUTCOME_DICTATION_ON, intent=intent)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_outcome.py",
+              58
+            ],
+            [
+              "modules/command_outcome.py",
+              59
+            ]
+          ],
+          "expr": [
+            "intent == 'DICTATION_MODE_ON'",
+            "CommandOutcome(kind=OUTCOME_DICTATION_ON, intent=intent)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P12"
+  },
+  "F047": {
+    "hint": {
+      "domain": [
+        "command",
+        "классификации команд"
+      ],
+      "kind": [
+        "conditional",
+        "условие"
+      ],
+      "source": [
+        "intent",
+        "намерение"
+      ],
+      "target": [
+        "unknown",
+        "какой исход"
+      ]
+    },
+    "context": [
+      "focus:off",
+      "при выключении диктовки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_outcome.py",
+          "classify_command_outcome",
+          64
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "intent == 'DICTATION_MODE_OFF'",
+        "target": "return CommandOutcome(kind=OUTCOME_DICTATION_OFF, intent=intent)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_outcome.py",
+              64
+            ],
+            [
+              "modules/command_outcome.py",
+              65
+            ]
+          ],
+          "expr": [
+            "intent == 'DICTATION_MODE_OFF'",
+            "CommandOutcome(kind=OUTCOME_DICTATION_OFF, intent=intent)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P12"
+  },
+  "F048": {
+    "hint": {
+      "domain": [
+        "command",
+        "разборе исхода команды"
+      ],
+      "kind": [
+        "conditional",
+        "проверку"
+      ],
+      "source": [
+        "intent",
+        "кода намерения"
+      ],
+      "target": [
+        "unknown",
+        "результат ветви"
+      ]
+    },
+    "context": [
+      "focus:off",
+      "переход к выключенному режиму диктовки"
+    ],
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/command_outcome.py",
+          "classify_command_outcome",
+          64
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "intent == 'DICTATION_MODE_OFF'",
+        "target": "return CommandOutcome(kind=OUTCOME_DICTATION_OFF, intent=intent)"
+      },
+      "facts": [
+        {
+          "pins": [
+            [
+              "modules/command_outcome.py",
+              64
+            ],
+            [
+              "modules/command_outcome.py",
+              65
+            ]
+          ],
+          "expr": [
+            "intent == 'DICTATION_MODE_OFF'",
+            "CommandOutcome(kind=OUTCOME_DICTATION_OFF, intent=intent)"
+          ]
+        }
+      ]
+    },
+    "group": "positive",
+    "pair": "P12"
+  },
+  "F049": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "F050": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "F051": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "F052": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "F053": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "F054": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "unknown",
+    "pair": null
+  },
+  "F055": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "F056": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "F057": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "F058": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "F059": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  },
+  "F060": {
+    "hint": null,
+    "context": null,
+    "proof": null,
+    "group": "ambiguous",
+    "pair": null
+  }
+}

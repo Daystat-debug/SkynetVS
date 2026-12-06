@@ -1,0 +1,660 @@
+{
+  "T001": [
+    "modules/audio_control.py",
+    "_set_volume_on_binding",
+    280
+  ],
+  "T002": [
+    "modules/weather_service.py",
+    "_find_place",
+    214
+  ],
+  "T003": [
+    "modules/timer_service.py",
+    "start",
+    222
+  ],
+  "T004": [
+    "modules/duration_parser.py",
+    "parse_duration",
+    185
+  ],
+  "T005": [
+    "modules/weather_service.py",
+    "_get_json",
+    103
+  ],
+  "T006": [
+    "modules/audio_control.py",
+    "_resolve_binding",
+    163
+  ],
+  "T007": [
+    "modules/weather_service.py",
+    "get_current_weather",
+    301
+  ],
+  "T008": [
+    "modules/duration_parser.py",
+    "_parse_number_tokens",
+    176
+  ],
+  "T009": [
+    "modules/weather_service.py",
+    "_get_json",
+    114
+  ],
+  "T010": [
+    "modules/timer_service.py",
+    "start",
+    244
+  ],
+  "T011": [
+    "modules/timer_service.py",
+    "cancel",
+    273
+  ],
+  "T012": [
+    "modules/timer_service.py",
+    "_fire",
+    295
+  ],
+  "T013": [
+    "modules/audio_control.py",
+    "set_volume",
+    370
+  ],
+  "T014": [
+    "modules/audio_control.py",
+    "set_volume",
+    359
+  ],
+  "T015": [
+    "modules/audio_control.py",
+    "change_volume",
+    380
+  ],
+  "T016": [
+    "modules/weather_service.py",
+    "_find_place",
+    202
+  ],
+  "T017": [
+    "modules/duration_parser.py",
+    "parse_duration",
+    201
+  ],
+  "T018": [
+    "modules/audio_control.py",
+    "change_volume",
+    396
+  ],
+  "T019": [
+    "modules/duration_parser.py",
+    "parse_duration",
+    207
+  ],
+  "T020": [
+    "modules/weather_service.py",
+    "_get_json",
+    97
+  ],
+  "T021": [
+    "modules/audio_control.py",
+    "set_volume",
+    367
+  ],
+  "T022": [
+    "modules/duration_parser.py",
+    "format_duration_ru",
+    301
+  ],
+  "T023": [
+    "modules/weather_service.py",
+    "_city_variants",
+    166
+  ],
+  "T024": [
+    "modules/duration_parser.py",
+    "parse_duration",
+    210
+  ],
+  "T025": [
+    "modules/hotword_utils.py",
+    "split_hotword_prefix",
+    51
+  ],
+  "T026": [
+    "modules/duration_parser.py",
+    "_parse_number_tokens",
+    154
+  ],
+  "T027": [
+    "modules/audio_control.py",
+    "_read_state",
+    260
+  ],
+  "T028": [
+    "modules/audio_control.py",
+    "_set_mute_on_binding",
+    316
+  ],
+  "T029": [
+    "modules/audio_control.py",
+    "probe_binding",
+    345
+  ],
+  "T030": [
+    "modules/audio_control.py",
+    "_set_volume_on_binding",
+    290
+  ],
+  "T031": [
+    "modules/confirmation.py",
+    "build_confirmation_prompt",
+    65
+  ],
+  "T032": [
+    "modules/confirmation.py",
+    "build_confirmation_prompt",
+    65
+  ],
+  "T033": [
+    "modules/audio_control.py",
+    "probe_binding",
+    345
+  ],
+  "T034": [
+    "modules/audio_control.py",
+    "_default_endpoint_provider",
+    128
+  ],
+  "T035": [
+    "modules/audio_control.py",
+    "probe_binding",
+    345
+  ],
+  "T036": [
+    "modules/audio_control.py",
+    "_default_endpoint_provider",
+    128
+  ],
+  "T037": [
+    "modules/weather_service.py",
+    "_format_place",
+    160
+  ],
+  "T038": [
+    "modules/weather_service.py",
+    "_format_place",
+    160
+  ],
+  "T039": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    34
+  ],
+  "T040": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    34
+  ],
+  "T041": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    37
+  ],
+  "T042": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    37
+  ],
+  "T043": [
+    "modules/audio_control.py",
+    "mute",
+    430
+  ],
+  "T044": [
+    "modules/audio_control.py",
+    "mute",
+    430
+  ],
+  "T045": [
+    "modules/audio_control.py",
+    "unmute",
+    437
+  ],
+  "T046": [
+    "modules/audio_control.py",
+    "unmute",
+    437
+  ],
+  "T047": [
+    "modules/audio_control.py",
+    "_default_endpoint_provider",
+    104
+  ],
+  "T048": [
+    "modules/audio_control.py",
+    "_default_endpoint_provider",
+    112
+  ],
+  "T049": [
+    "modules/audio_control.py",
+    "_read_mute",
+    215
+  ],
+  "T050": [
+    "modules/weather_service.py",
+    "_get_json",
+    107
+  ],
+  "T051": [
+    "modules/audio_control.py",
+    "_resolve_binding",
+    145
+  ],
+  "T052": [
+    "modules/weather_service.py",
+    "_coordinates",
+    139
+  ],
+  "T053": [
+    "modules/audio_control.py",
+    "__init__",
+    83
+  ],
+  "T054": [
+    "modules/duration_parser.py",
+    "_plural_ru",
+    283
+  ],
+  "T055": [
+    "modules/weather_service.py",
+    "_require_float",
+    130
+  ],
+  "T056": [
+    "modules/audio_control.py",
+    "__init__",
+    86
+  ],
+  "T057": [
+    "modules/hotword_utils.py",
+    "split_hotword_prefix",
+    44
+  ],
+  "T058": [
+    "modules/audio_control.py",
+    "change_volume",
+    403
+  ],
+  "T059": [
+    "modules/duration_parser.py",
+    "_parse_number_tokens",
+    135
+  ],
+  "T060": [
+    "modules/weather_service.py",
+    "_coordinates",
+    142
+  ],
+  "T061": [
+    "modules/audio_control.py",
+    "__init__",
+    83
+  ],
+  "T062": [
+    "modules/audio_control.py",
+    "_run_idempotent",
+    198
+  ],
+  "P001": [
+    "modules/audio_control.py",
+    "_default_endpoint_provider",
+    118
+  ],
+  "P002": [
+    "modules/audio_control.py",
+    "_default_endpoint_provider",
+    123
+  ],
+  "P003": [
+    "modules/weather_service.py",
+    "get_current_weather",
+    277
+  ],
+  "P004": [
+    "modules/duration_parser.py",
+    "parse_duration",
+    238
+  ],
+  "P005": [
+    "modules/audio_control.py",
+    "_set_volume_on_binding",
+    288
+  ],
+  "P006": [
+    "modules/timer_service.py",
+    "start",
+    184
+  ],
+  "C001": [
+    "modules/timer_service.py",
+    "start",
+    203
+  ],
+  "C002": [
+    "modules/weather_service.py",
+    "_duration_ms",
+    93
+  ],
+  "C003": [
+    "modules/audio_control.py",
+    "change_volume",
+    395
+  ],
+  "C004": [
+    "modules/weather_service.py",
+    "get_current_weather",
+    252
+  ],
+  "C005": [
+    "modules/audio_control.py",
+    "_resolve_binding",
+    151
+  ],
+  "C006": [
+    "modules/audio_control.py",
+    "_resolve_binding",
+    157
+  ],
+  "C007": [
+    "modules/audio_control.py",
+    "_binding_identity",
+    328
+  ],
+  "C008": [
+    "modules/audio_control.py",
+    "_binding_identity",
+    333
+  ],
+  "C009": [
+    "modules/duration_parser.py",
+    "parse_duration",
+    246
+  ],
+  "C010": [
+    "modules/audio_control.py",
+    "_set_mute_on_binding",
+    306
+  ],
+  "C011": [
+    "modules/audio_control.py",
+    "__init__",
+    92
+  ],
+  "C012": [
+    "modules/weather_service.py",
+    "__init__",
+    81
+  ],
+  "C013": null,
+  "C014": null,
+  "C015": null,
+  "C016": null,
+  "C017": null,
+  "C018": null,
+  "F001": [
+    "modules/audio_control.py",
+    "_set_volume_on_binding",
+    296
+  ],
+  "F002": [
+    "modules/audio_control.py",
+    "_set_volume_on_binding",
+    296
+  ],
+  "F003": [
+    "modules/audio_control.py",
+    "_set_mute_on_binding",
+    322
+  ],
+  "F004": [
+    "modules/audio_control.py",
+    "_set_mute_on_binding",
+    322
+  ],
+  "F005": [
+    "modules/audio_control.py",
+    "_run_idempotent",
+    205
+  ],
+  "F006": [
+    "modules/audio_control.py",
+    "_run_idempotent",
+    205
+  ],
+  "F007": [
+    "modules/audio_control.py",
+    "change_volume",
+    419
+  ],
+  "F008": [
+    "modules/audio_control.py",
+    "change_volume",
+    419
+  ],
+  "F009": [
+    "modules/confirmation.py",
+    "build_confirmation_prompt",
+    58
+  ],
+  "F010": [
+    "modules/confirmation.py",
+    "build_confirmation_prompt",
+    58
+  ],
+  "F011": [
+    "modules/confirmation.py",
+    "build_confirmation_prompt",
+    62
+  ],
+  "F012": [
+    "modules/confirmation.py",
+    "build_confirmation_prompt",
+    62
+  ],
+  "F013": [
+    "modules/audio_control.py",
+    "set_volume",
+    363
+  ],
+  "F014": [
+    "modules/audio_control.py",
+    "set_volume",
+    363
+  ],
+  "F015": [
+    "modules/audio_control.py",
+    "change_volume",
+    406
+  ],
+  "F016": [
+    "modules/audio_control.py",
+    "change_volume",
+    406
+  ],
+  "F017": [
+    "modules/timer_service.py",
+    "status",
+    166
+  ],
+  "F018": [
+    "modules/timer_service.py",
+    "status",
+    166
+  ],
+  "F019": [
+    "modules/timer_service.py",
+    "cancel",
+    251
+  ],
+  "F020": [
+    "modules/timer_service.py",
+    "cancel",
+    251
+  ],
+  "F021": [
+    "modules/audio_control.py",
+    "_binding_identity",
+    330
+  ],
+  "F022": [
+    "modules/audio_control.py",
+    "_binding_identity",
+    330
+  ],
+  "F023": [
+    "modules/audio_control.py",
+    "_binding_identity",
+    335
+  ],
+  "F024": [
+    "modules/audio_control.py",
+    "_binding_identity",
+    335
+  ],
+  "F025": [
+    "modules/duration_parser.py",
+    "_plural_ru",
+    286
+  ],
+  "F026": [
+    "modules/duration_parser.py",
+    "_plural_ru",
+    286
+  ],
+  "F027": [
+    "modules/duration_parser.py",
+    "_plural_ru",
+    289
+  ],
+  "F028": [
+    "modules/duration_parser.py",
+    "_plural_ru",
+    289
+  ],
+  "F029": [
+    "modules/weather_service.py",
+    "_format_place",
+    152
+  ],
+  "F030": [
+    "modules/weather_service.py",
+    "_format_place",
+    152
+  ],
+  "F031": [
+    "modules/weather_service.py",
+    "_format_place",
+    154
+  ],
+  "F032": [
+    "modules/weather_service.py",
+    "_format_place",
+    154
+  ],
+  "F033": [
+    "modules/timer_service.py",
+    "start",
+    172
+  ],
+  "F034": [
+    "modules/timer_service.py",
+    "start",
+    172
+  ],
+  "F035": [
+    "modules/timer_service.py",
+    "start",
+    189
+  ],
+  "F036": [
+    "modules/timer_service.py",
+    "start",
+    189
+  ],
+  "F037": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    31
+  ],
+  "F038": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    31
+  ],
+  "F039": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    32
+  ],
+  "F040": [
+    "modules/command_fragments.py",
+    "merge_phrases",
+    32
+  ],
+  "F041": [
+    "modules/audio_control.py",
+    "_read_state",
+    246
+  ],
+  "F042": [
+    "modules/audio_control.py",
+    "_read_state",
+    246
+  ],
+  "F043": [
+    "modules/audio_control.py",
+    "_read_state",
+    252
+  ],
+  "F044": [
+    "modules/audio_control.py",
+    "_read_state",
+    252
+  ],
+  "F045": [
+    "modules/command_outcome.py",
+    "classify_command_outcome",
+    58
+  ],
+  "F046": [
+    "modules/command_outcome.py",
+    "classify_command_outcome",
+    58
+  ],
+  "F047": [
+    "modules/command_outcome.py",
+    "classify_command_outcome",
+    64
+  ],
+  "F048": [
+    "modules/command_outcome.py",
+    "classify_command_outcome",
+    64
+  ],
+  "F049": null,
+  "F050": null,
+  "F051": null,
+  "F052": null,
+  "F053": null,
+  "F054": null,
+  "F055": null,
+  "F056": null,
+  "F057": null,
+  "F058": null,
+  "F059": null,
+  "F060": null
+}
