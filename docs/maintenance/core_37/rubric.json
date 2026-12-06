@@ -1,0 +1,512 @@
+{
+  "T01": {
+    "binding": {
+      "subject": [
+        "modules/timer_service.py",
+        "start",
+        203
+      ],
+      "kind": "produce",
+      "projection": "value",
+      "source": "self._clock()",
+      "target": "started_at"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            203
+          ]
+        ],
+        "expr": [
+          "self._clock()"
+        ]
+      }
+    ]
+  },
+  "T02": {
+    "binding": {
+      "subject": [
+        "modules/timer_service.py",
+        "start",
+        222
+      ],
+      "kind": "pass",
+      "projection": "keyword",
+      "source": "started_at",
+      "target": "self._snapshot_locked[now]"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            222
+          ]
+        ],
+        "expr": [
+          "started_at"
+        ]
+      }
+    ]
+  },
+  "T03": {
+    "binding": {
+      "subject": [
+        "modules/timer_service.py",
+        "_fire",
+        295
+      ],
+      "kind": "produce",
+      "projection": "value",
+      "source": "self._clock()",
+      "target": "fired_at"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            295
+          ]
+        ],
+        "expr": [
+          "self._clock()"
+        ]
+      }
+    ]
+  },
+  "T04": {
+    "binding": {
+      "subject": [
+        "modules/timer_service.py",
+        "_fire",
+        297
+      ],
+      "kind": "pass",
+      "projection": "keyword",
+      "source": "self._duration_seconds",
+      "target": "TimerFiredEvent[duration_seconds]"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            297
+          ],
+          [
+            "modules/timer_service.py",
+            300
+          ]
+        ],
+        "expr": [
+          "self._duration_seconds"
+        ]
+      }
+    ]
+  },
+  "T05": {
+    "binding": {
+      "subject": [
+        "modules/timer_service.py",
+        "_snapshot_locked",
+        143
+      ],
+      "kind": "pass",
+      "projection": "keyword",
+      "source": "self._duration_seconds if self._active else 0",
+      "target": "TimerSnapshot[duration_seconds]"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            143
+          ],
+          [
+            "modules/timer_service.py",
+            147
+          ]
+        ],
+        "expr": [
+          "self._duration_seconds if self._active else 0"
+        ]
+      }
+    ]
+  },
+  "A01": {
+    "binding": {
+      "subject": [
+        "modules/audio_control.py",
+        "__init__",
+        81
+      ],
+      "kind": "transform",
+      "projection": "value",
+      "source": "float(retry_delay_sec)",
+      "target": "retry_delay"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            81
+          ]
+        ],
+        "expr": [
+          "float(retry_delay_sec)"
+        ]
+      }
+    ]
+  },
+  "A02": {
+    "binding": {
+      "subject": [
+        "modules/audio_control.py",
+        "__init__",
+        86
+      ],
+      "kind": "conditional",
+      "projection": "branch",
+      "source": "not math.isfinite(retry_delay) or retry_delay < 0.0 or retry_delay > 1.0",
+      "target": "raise ValueError('Audio endpoint retry delay must be between 0 and 1 second')"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            86
+          ],
+          [
+            "modules/audio_control.py",
+            87
+          ]
+        ],
+        "expr": [
+          "not math.isfinite(retry_delay) or retry_delay < 0.0 or retry_delay > 1.0",
+          "ValueError('Audio endpoint retry delay must be between 0 and 1 second')"
+        ]
+      }
+    ]
+  },
+  "A03": {
+    "binding": {
+      "subject": [
+        "modules/audio_control.py",
+        "__init__",
+        80
+      ],
+      "kind": "origin",
+      "projection": "value",
+      "source": "int(verification_tolerance)",
+      "target": "tolerance"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            80
+          ]
+        ],
+        "expr": [
+          "int(verification_tolerance)"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            76
+          ],
+          [
+            "modules/audio_control.py",
+            80
+          ]
+        ],
+        "patterns": [
+          "операнд verification_tolerance — параметр"
+        ]
+      }
+    ]
+  },
+  "A04": {
+    "binding": {
+      "subject": [
+        "modules/audio_control.py",
+        "_default_endpoint_provider",
+        102
+      ],
+      "kind": "produce",
+      "projection": "value",
+      "source": "AudioUtilities.GetSpeakers()",
+      "target": "device"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            102
+          ]
+        ],
+        "expr": [
+          "AudioUtilities.GetSpeakers()"
+        ]
+      }
+    ]
+  },
+  "A05": {
+    "binding": {
+      "subject": [
+        "modules/audio_control.py",
+        "_default_endpoint_provider",
+        104
+      ],
+      "kind": "conditional",
+      "projection": "branch",
+      "source": "device is None",
+      "target": "raise AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            104
+          ],
+          [
+            "modules/audio_control.py",
+            105
+          ]
+        ],
+        "expr": [
+          "device is None",
+          "AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+        ]
+      }
+    ]
+  },
+  "A06": {
+    "binding": {
+      "subject": [
+        "modules/audio_control.py",
+        "_default_endpoint_provider",
+        112
+      ],
+      "kind": "conditional",
+      "projection": "branch",
+      "source": "endpoint is None",
+      "target": "raise AudioControlUnavailableError('bind', 'Current audio device does not expose EndpointVolume')"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            112
+          ],
+          [
+            "modules/audio_control.py",
+            113
+          ]
+        ],
+        "expr": [
+          "endpoint is None",
+          "AudioControlUnavailableError('bind', 'Current audio device does not expose EndpointVolume')"
+        ]
+      }
+    ]
+  },
+  "W01": {
+    "binding": {
+      "subject": [
+        "modules/weather_service.py",
+        "_format_place",
+        154
+      ],
+      "kind": "transform",
+      "projection": "value",
+      "source": "str(item.get('country') or '').strip()",
+      "target": "country"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            154
+          ]
+        ],
+        "expr": [
+          "str(item.get('country') or '').strip()"
+        ]
+      }
+    ]
+  },
+  "W02": {
+    "binding": {
+      "subject": [
+        "modules/weather_service.py",
+        "get_current_weather",
+        262
+      ],
+      "kind": "pass",
+      "projection": "item",
+      "source": "latitude",
+      "target": "self._get_json[latitude]"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            262
+          ],
+          [
+            "modules/weather_service.py",
+            265
+          ]
+        ],
+        "expr": [
+          "latitude"
+        ]
+      }
+    ]
+  },
+  "W03": {
+    "binding": {
+      "subject": [
+        "modules/weather_service.py",
+        "_coordinates",
+        137
+      ],
+      "kind": "origin",
+      "projection": "arg0",
+      "source": "place",
+      "target": "self._require_float[1]"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            137
+          ]
+        ],
+        "expr": [
+          "place"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            135
+          ],
+          [
+            "modules/weather_service.py",
+            137
+          ]
+        ],
+        "patterns": [
+          "операнд place — параметр"
+        ]
+      }
+    ]
+  },
+  "W04": {
+    "binding": {
+      "subject": [
+        "modules/weather_service.py",
+        "get_current_weather",
+        286
+      ],
+      "kind": "origin",
+      "projection": "keyword",
+      "source": "wind_speed_ms",
+      "target": "WeatherResult[wind_speed_ms]"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            286
+          ],
+          [
+            "modules/weather_service.py",
+            290
+          ]
+        ],
+        "expr": [
+          "wind_speed_ms"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            279
+          ]
+        ],
+        "expr": [
+          "self._require_float(current, 'wind_speed_10m')"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            273
+          ]
+        ],
+        "expr": [
+          "forecast.get('current')"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            262
+          ]
+        ],
+        "expr": [
+          "self.FORECAST_URL"
+        ]
+      }
+    ]
+  },
+  "W05": {
+    "binding": {
+      "subject": [
+        "modules/weather_service.py",
+        "get_current_weather",
+        278
+      ],
+      "kind": "produce",
+      "projection": "value",
+      "source": "self._require_float(current, 'apparent_temperature')",
+      "target": "apparent_temperature_c"
+    },
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            278
+          ]
+        ],
+        "expr": [
+          "self._require_float(current, 'apparent_temperature')"
+        ]
+      }
+    ]
+  }
+}
