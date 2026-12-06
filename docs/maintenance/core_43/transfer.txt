@@ -1,0 +1,24 @@
+01|Как в <d:timer:таймере> <k:produce:получают> <t:snapshot:снимок> из <s:bell ticket:талона звонка>?
+02|Как <d:audio:аудиомодуль> из <s:output bay:гнезда тракта> <k:produce:получает> <t:device id:код устройства>?
+03|Какие <k:conditional:условие> для <s:cloud tier:облачного яруса> и <t:unknown:исход ветви> задаёт <d:weather:погодный сервис>?
+04|Как <d:duration:парсер длительности> <k:transform:преобразует> <s:number:число> в <t:count cell:долевую ячейку>?
+05|Как в <d:weather:погодном модуле> из <s:station stencil:контура узла> <k:produce:получают> <t:coordinates:координаты>?
+06|В <d:command:разборе распоряжений> как по положению <s:speech notch:насечки речи> <k:produce:получают> <t:text:текст> отрезка?
+07|В <d:audio:аудиосервисе> <s:unknown:какой вызов> <k:produce:даёт> <t:gain rung:ступень усиления>?
+08|Какова <k:conditional:проверка> для <s:cycle seal:печати цикла> и <t:unknown:что происходит> в <d:timer:службе таймера>?
+09|Как <d:hotword:детектор обращения> из <s:wake border:рубежа обращения> <k:produce:получает> <t:remainder:остаток> фразы?
+10|Как в <d:confirmation:модуле подтверждения> <k:transform:преобразуют> <s:intent:намерение> в <t:consent latch:защёлку согласия>?
+11|В <d:duration:парсере длительности> из <s:minute package:пакета минут> <k:produce:получают> <t:seconds:секунды>. Как это записано?
+12|Как <d:weather:сервис погоды> из <s:current:текущих измерений> <k:produce:извлекает> <t:wind sector:сектор потока>?
+13|До <c:before/bridge test:мостовой пробы> как в <d:audio:звуковом сервисе> из <s:binding:привязки> <k:produce:получают> <t:device name:имя устройства>?
+14|Как <d:timer:служба отсчёта> после <c:after/reserve ring:резервного звона> из <s:snapshot:слепка отсчёта> <k:produce:получает> <t:result:результат>?
+15|В <d:weather:погодном сервисе> после <c:after/polar sweep:полярного прохода> как из <s:place:карточки места> <k:produce:получают> <t:latitude:широту>?
+16|До <c:before/reverse sum:обратной суммы> какая <k:conditional:проверка> <s:duration:длительности> определяет <t:unknown:исход ветви> в <d:duration:разборе длительности>?
+17|Как в <d:command:разборе распоряжений> после <c:after/speech splice:стыковочной смены> из <s:meta:метаданных> <k:produce:получают> <t:intent:намерение>?
+18|После <c:after/witness replay:свидетельского повтора> как в <d:hotword:детекторе обращения> <k:transform:нормализуют> <s:text:речевую строку> в <t:normalized:очищенный текст>?
+19|В <d:confirmation:модуле подтверждения> до <c:before/closed poll:закрытого опроса> как из <s:meta:метаданных> <k:produce:получают> <t:slots:слоты>?
+20|Как <d:audio:звуковой сервис> при <c:during/double listening:парной прослушке> из <s:binding:паспорта канала> <k:produce:получает> <t:state:состояние>?
+21|Как <d:weather:погодный модуль> после <c:after/island watch:островного дозора> <k:produce:извлекает> <t:wind speed:скорость ветра> из <s:current:текущих измерений>?
+22|До <c:before/counter beat:встречного такта> в <d:timer:службе таймера> <s:unknown:какой вызов> <k:produce:даёт> <t:snapshot:снимок состояния>?
+23|Как в <d:duration:парсере длительности> после <c:after/boundary merge:краевого слияния> <k:produce:вычисляют> <t:seconds:секунды> из <s:parts:частей>?
+24|В <d:audio:аудиосервисе> после <c:after/control mute:пробной отсечки> <s:unknown:какая операция> <k:produce:даёт> <t:muted:флаг отключения>?
