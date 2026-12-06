@@ -1,0 +1,588 @@
+{
+  "A01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            325
+          ]
+        ],
+        "expr": [
+          "max(0, min(100, int(value)))"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            324
+          ]
+        ],
+        "expr": [],
+        "patterns": [
+          "\\bvalue\\b",
+          "параметр"
+        ]
+      }
+    ]
+  },
+  "A02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            280
+          ]
+        ],
+        "expr": [
+          "target / 100.0"
+        ],
+        "patterns": [
+          "SetMasterVolumeLevelScalar"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            275
+          ]
+        ],
+        "expr": [],
+        "patterns": [
+          "\\btarget\\b",
+          "параметр"
+        ]
+      }
+    ]
+  },
+  "A03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            260
+          ],
+          [
+            "modules/audio_control.py",
+            261
+          ]
+        ],
+        "expr": [
+          "int(round(volume_scalar * 100.0))"
+        ],
+        "patterns": [
+          "\\bvolume\\b"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            258
+          ]
+        ],
+        "expr": [
+          "max(0.0, min(1.0, volume_scalar))"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            236
+          ]
+        ],
+        "expr": [
+          "float(binding.endpoint.GetMasterVolumeLevelScalar())"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "A04": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            179
+          ],
+          [
+            "modules/audio_control.py",
+            182
+          ]
+        ],
+        "expr": [
+          "retry_attempted"
+        ],
+        "patterns": [
+          "error_type"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            170
+          ]
+        ],
+        "expr": [],
+        "patterns": [
+          "retry_attempted",
+          "параметр"
+        ]
+      }
+    ]
+  },
+  "A05": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            306
+          ]
+        ],
+        "expr": [
+          "1 if target else 0"
+        ],
+        "patterns": [
+          "SetMute"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            301
+          ]
+        ],
+        "expr": [],
+        "patterns": [
+          "target",
+          "параметр"
+        ]
+      }
+    ]
+  },
+  "A06": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            83
+          ]
+        ],
+        "expr": [
+          "tolerance < 0 or tolerance > 5"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/audio_control.py",
+            83
+          ],
+          [
+            "modules/audio_control.py",
+            84
+          ]
+        ],
+        "expr": [
+          "ValueError('Audio volume verification tolerance must be between 0 and 5')"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "T01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            204
+          ]
+        ],
+        "expr": [
+          "started_at + duration"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            203
+          ]
+        ],
+        "expr": [
+          "self._clock()"
+        ],
+        "patterns": [
+          "started_at"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            178
+          ]
+        ],
+        "expr": [
+          "int(duration_seconds)"
+        ],
+        "patterns": [
+          "duration"
+        ]
+      }
+    ]
+  },
+  "T02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            143
+          ],
+          [
+            "modules/timer_service.py",
+            151
+          ]
+        ],
+        "expr": [
+          "remaining_seconds"
+        ],
+        "patterns": [
+          "TimerSnapshot"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            124
+          ]
+        ],
+        "expr": [],
+        "patterns": [
+          "remaining_seconds\\s*=\\s*0"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            127
+          ],
+          [
+            "modules/timer_service.py",
+            128
+          ]
+        ],
+        "expr": [
+          "self._active and self._deadline is not None"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            119
+          ],
+          [
+            "modules/timer_service.py",
+            120
+          ],
+          [
+            "modules/timer_service.py",
+            121
+          ]
+        ],
+        "expr": [
+          "self._clock() if now is None else float(now)"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            130
+          ],
+          [
+            "modules/timer_service.py",
+            132
+          ]
+        ],
+        "expr": [
+          "max(0.0, self._deadline - current_time)"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            134
+          ],
+          [
+            "modules/timer_service.py",
+            135
+          ]
+        ],
+        "expr": [
+          "int(math.ceil(remaining_raw))"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "T03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            297
+          ],
+          [
+            "modules/timer_service.py",
+            302
+          ]
+        ],
+        "expr": [
+          "self._started_at"
+        ],
+        "patterns": [
+          "TimerFiredEvent",
+          "\\bstarted_at\\b"
+        ]
+      }
+    ]
+  },
+  "T04": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            71
+          ],
+          [
+            "modules/timer_service.py",
+            73
+          ]
+        ],
+        "expr": [
+          "callback"
+        ],
+        "patterns": [
+          "threading.Timer"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            69
+          ]
+        ],
+        "expr": [],
+        "patterns": [
+          "\\bcallback\\b",
+          "параметр"
+        ]
+      }
+    ]
+  },
+  "T05": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            206
+          ],
+          [
+            "modules/timer_service.py",
+            207
+          ]
+        ],
+        "expr": [
+          "float(duration)"
+        ],
+        "patterns": [
+          "_timer_factory"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            178
+          ]
+        ],
+        "expr": [
+          "int(duration_seconds)"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "T06": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/timer_service.py",
+            119
+          ],
+          [
+            "modules/timer_service.py",
+            120
+          ],
+          [
+            "modules/timer_service.py",
+            121
+          ]
+        ],
+        "expr": [
+          "self._clock() if now is None else float(now)"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "P01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            202
+          ],
+          [
+            "modules/weather_service.py",
+            206
+          ]
+        ],
+        "expr": [
+          "1"
+        ],
+        "patterns": [
+          "\\bcount\\b",
+          "_get_json"
+        ]
+      }
+    ]
+  },
+  "P02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            286
+          ],
+          [
+            "modules/weather_service.py",
+            289
+          ]
+        ],
+        "expr": [
+          "apparent_temperature_c"
+        ],
+        "patterns": [
+          "WeatherResult"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            278
+          ]
+        ],
+        "expr": [
+          "self._require_float(current, 'apparent_temperature')"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            273
+          ]
+        ],
+        "expr": [
+          "forecast.get('current')"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "P03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_processor.py",
+            186
+          ],
+          [
+            "modules/command_processor.py",
+            191
+          ]
+        ],
+        "expr": [
+          "runtime_result.reason"
+        ],
+        "patterns": [
+          "CommandProcessorResult",
+          "\\breason\\b"
+        ]
+      }
+    ]
+  },
+  "P04": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            303
+          ]
+        ],
+        "expr": [
+          "divmod(seconds, 3600)"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            301
+          ]
+        ],
+        "expr": [
+          "max(0, int(total_seconds))"
+        ],
+        "patterns": []
+      }
+    ]
+  }
+}
