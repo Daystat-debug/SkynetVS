@@ -131,6 +131,9 @@ class Proof:
         if key in self.visited:
             return
         self.visited.add(key)
+        self.expand_source(fn, expr, local_depth, call_depth)
+
+    def expand_source(self, fn, expr, local_depth, call_depth):
         if isinstance(expr, ast.Constant):
             return
         if isinstance(expr, ast.Name):
@@ -313,7 +316,7 @@ class Proof:
         raise Gap("concrete_target_open")
 
 
-def run(src, question, address, form, mode, budget):
+def run(src, question, address, form, mode, budget, *, proof_factory=Proof):
     if mode not in MODES or budget not in (6, 12):
         raise ValueError("arm or budget")
     obligation = Obligation.from_question(question, form)
@@ -329,7 +332,7 @@ def run(src, question, address, form, mode, budget):
         search = lab.loop.arguments.Search(req, src, lab.calls.lookup, actions, budget, task.deadline,
                                            lambda s: s.current(), lab.loop.site_anchors)
         planner = lab.old.CheckedPlanner(search, "path")
-        proof = Proof(planner, search.index.trees, mode, obligation)
+        proof = proof_factory(planner, search.index.trees, mode, obligation)
         try:
             planner.step("index_operations", "authorized blobs")
             rows = [r for r in lab.candidates(search.index.trees) if r.subject == address]
