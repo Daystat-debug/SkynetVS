@@ -1,0 +1,61 @@
+{
+  "revision": "21ec22a59725048a74b762a575daf67a25313a1a",
+  "files": {
+    "docs/maintenance/core_38/boundaries.json": {
+      "bytes": 16273,
+      "sha256": "09012722449ffb76e78af34bde944084fef98aa2df05970cfffdf968037e5992"
+    },
+    "docs/maintenance/core_38/calibrated.json": {
+      "bytes": 6684,
+      "sha256": "6dc5fea180c959dc664fb7b8335f0bd3b8537204e456bb7351172d12959ff625"
+    },
+    "docs/maintenance/core_38/calibration.json": {
+      "bytes": 7331,
+      "sha256": "c05861e7675646153158baaaca6a921f31de6862b865601631d8b3a7ad561941"
+    },
+    "docs/maintenance/core_38/design.json": {
+      "bytes": 17736,
+      "sha256": "ed92326bb6544b3af58518f14218dd1bf369981e934073f240b7f5318333b51a"
+    },
+    "docs/maintenance/core_38/final.json": {
+      "bytes": 15762,
+      "sha256": "30f24e699b38c3e9572051bff7725c38a794ea3638222f5a0161412354986937"
+    },
+    "docs/maintenance/core_38/model.json.gz": {
+      "bytes": 16316,
+      "sha256": "58be4d8a368d638fec364733bead91a1748ec335fa86ffd9bcf05d28095a2d41"
+    },
+    "docs/maintenance/core_38/protocol.md": {
+      "bytes": 15887,
+      "sha256": "9b3268ec3e2ae567bd24b188de44ce5df1a7dcf91399386d54ffc94c2dfff392"
+    },
+    "docs/maintenance/core_38/rubrics.json": {
+      "bytes": 23115,
+      "sha256": "8c0a0b071258dd25532462f2e726f29ce42b89e27417d61690612e2caef8281f"
+    },
+    "docs/maintenance/core_38/scores.json": {
+      "bytes": 58119,
+      "sha256": "27b33bc1f1a0cfc61e6a7861ac289468533a1fd9bed0be71469baae7f42e2470"
+    },
+    "docs/maintenance/core_38/trace.json.gz": {
+      "bytes": 14241,
+      "sha256": "01246d6152452f3cd4bc8ef5f2b1a9686672d7d0922db16d90d59d670be7ec17"
+    },
+    "docs/maintenance/core_38/train.json": {
+      "bytes": 42628,
+      "sha256": "1c0d62b90873b8335f3976587f76f5ff673d19948f799db21b7773bab1b8b625"
+    },
+    "tools/eval_learned_relation.py": {
+      "bytes": 8831,
+      "sha256": "c24624026cdb05e505bf271a0ae2c7d6b167562f2a4f5f289e227a0ed1fb2e3a"
+    },
+    "tools/skynet_learned_relation.py": {
+      "bytes": 6617,
+      "sha256": "6d623ff8998ccd9f05aa98b555f2e10db5cc825527395147b1e80b3a3249cd76"
+    },
+    "tools/skynet_relation_baselines.py": {
+      "bytes": 5329,
+      "sha256": "9caef4fae20e1e38439362c8d5d113e3dd073ad34af4e871eac25a5f52d25cf0"
+    }
+  }
+}
