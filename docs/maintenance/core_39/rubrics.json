@@ -1,0 +1,3233 @@
+{
+  "C001": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "kind": [
+        "читает"
+      ],
+      "target": [
+        "состояние"
+      ],
+      "source": [
+        "привязки"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "probe_binding",
+          343
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_state(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              343
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C002": {
+    "quotes": {
+      "kind": [
+        "получить"
+      ],
+      "target": [
+        "состояние выхода",
+        "состояние"
+      ],
+      "source": [
+        "подключению к выходу"
+      ],
+      "domain": [
+        "аудиомодуля"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "probe_binding",
+          343
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_state(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              343
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C003": {
+    "quotes": {
+      "source": [
+        "какое выражение"
+      ],
+      "domain": [
+        "таймере"
+      ],
+      "kind": [
+        "даёт"
+      ],
+      "target": [
+        "момент срабатывания"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "_fire",
+          295
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._clock()",
+        "target": "fired_at"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._clock()"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              295
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C004": {
+    "quotes": {
+      "source": [
+        "Чем"
+      ],
+      "domain": [
+        "служба отсчёта"
+      ],
+      "kind": [
+        "фиксирует"
+      ],
+      "target": [
+        "отметку срабатывания"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "_fire",
+          295
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._clock()",
+        "target": "fired_at"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._clock()"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              295
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C005": {
+    "quotes": {
+      "kind": [
+        "условие"
+      ],
+      "domain": [
+        "управлении звуком"
+      ],
+      "source": [
+        "значения"
+      ],
+      "target": [
+        "что возвращается"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_mute",
+          215
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "isinstance(value, bool)",
+        "target": "return value"
+      },
+      "facts": [
+        {
+          "expr": [
+            "isinstance(value, bool)",
+            "value"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              215
+            ],
+            [
+              "modules/audio_control.py",
+              216
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C006": {
+    "quotes": {
+      "domain": [
+        "аудиосервисе"
+      ],
+      "kind": [
+        "проверку"
+      ],
+      "source": [
+        "входной величины"
+      ],
+      "target": [
+        "исход ветви"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_mute",
+          215
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "isinstance(value, bool)",
+        "target": "return value"
+      },
+      "facts": [
+        {
+          "expr": [
+            "isinstance(value, bool)",
+            "value"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              215
+            ],
+            [
+              "modules/audio_control.py",
+              216
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C007": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "kind": [
+        "преобразует"
+      ],
+      "source": [
+        "значение"
+      ],
+      "target": [
+        "число"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_mute",
+          219
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "int(value)",
+        "target": "number"
+      },
+      "facts": [
+        {
+          "expr": [
+            "int(value)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              219
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C008": {
+    "quotes": {
+      "domain": [
+        "звуковом сервисе"
+      ],
+      "target": [
+        "число"
+      ],
+      "kind": [
+        "формируют"
+      ],
+      "source": [
+        "входного значения",
+        "значения"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_mute",
+          219
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "int(value)",
+        "target": "number"
+      },
+      "facts": [
+        {
+          "expr": [
+            "int(value)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              219
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C009": {
+    "quotes": {
+      "source": [
+        "декодированной строки"
+      ],
+      "domain": [
+        "погодный модуль"
+      ],
+      "kind": [
+        "получает"
+      ],
+      "target": [
+        "объект ответа"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_get_json",
+          103
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "json.loads(raw)",
+        "target": "payload"
+      },
+      "facts": [
+        {
+          "expr": [
+            "json.loads(raw)"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              103
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C010": {
+    "quotes": {
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "строит"
+      ],
+      "target": [
+        "содержимое ответа"
+      ],
+      "source": [
+        "текста тела"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_get_json",
+          103
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "json.loads(raw)",
+        "target": "payload"
+      },
+      "facts": [
+        {
+          "expr": [
+            "json.loads(raw)"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              103
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C011": {
+    "quotes": {
+      "domain": [
+        "погодного сервиса"
+      ],
+      "source": [
+        "ответу геокодера"
+      ],
+      "kind": [
+        "извлекают"
+      ],
+      "target": [
+        "результаты поиска"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_find_place",
+          214
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "geo.get('results')",
+        "target": "results"
+      },
+      "facts": [
+        {
+          "expr": [
+            "geo.get('results')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              214
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C012": {
+    "quotes": {
+      "domain": [
+        "погодный модуль"
+      ],
+      "source": [
+        "географического ответа"
+      ],
+      "kind": [
+        "получить"
+      ],
+      "target": [
+        "список результатов"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_find_place",
+          214
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "geo.get('results')",
+        "target": "results"
+      },
+      "facts": [
+        {
+          "expr": [
+            "geo.get('results')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              214
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C013": {
+    "quotes": {
+      "domain": [
+        "аудиосервисе"
+      ],
+      "kind": [
+        "ограничить"
+      ],
+      "source": [
+        "заданную цель"
+      ],
+      "target": [
+        "скорректированную цель"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "set_volume",
+          367
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "self._clamp_percent(target)",
+        "target": "target"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._clamp_percent(target)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              367
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C014": {
+    "quotes": {
+      "domain": [
+        "управлении звуком"
+      ],
+      "kind": [
+        "преобразуют"
+      ],
+      "source": [
+        "целевое значение"
+      ],
+      "target": [
+        "окончательную цель"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "set_volume",
+          367
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "self._clamp_percent(target)",
+        "target": "target"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._clamp_percent(target)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              367
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C015": {
+    "quotes": {
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "составляет"
+      ],
+      "target": [
+        "адрес запроса"
+      ],
+      "source": [
+        "параметров"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_get_json",
+          97
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "f'{base_url}?{urlencode(params)}'",
+        "target": "url"
+      },
+      "facts": [
+        {
+          "expr": [
+            "f'{base_url}?{urlencode(params)}'"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              97
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C016": {
+    "quotes": {
+      "domain": [
+        "погодный модуль"
+      ],
+      "kind": [
+        "превратить"
+      ],
+      "source": [
+        "параметры запроса"
+      ],
+      "target": [
+        "адреса"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_get_json",
+          97
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "f'{base_url}?{urlencode(params)}'",
+        "target": "url"
+      },
+      "facts": [
+        {
+          "expr": [
+            "f'{base_url}?{urlencode(params)}'"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              97
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C017": {
+    "quotes": {
+      "domain": [
+        "детектор обращения"
+      ],
+      "kind": [
+        "нормализует"
+      ],
+      "source": [
+        "текст подтверждения"
+      ],
+      "target": [
+        "подготовленную строку"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/hotword_utils.py",
+          "is_ack_echo",
+          99
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(ack_text)",
+        "target": "ack"
+      },
+      "facts": [
+        {
+          "expr": [
+            "norm_text(ack_text)"
+          ],
+          "pins": [
+            [
+              "modules/hotword_utils.py",
+              99
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C018": {
+    "quotes": {
+      "domain": [
+        "модуле обращения"
+      ],
+      "source": [
+        "фразы отклика"
+      ],
+      "kind": [
+        "получают после очистки"
+      ],
+      "target": [
+        "нормализованный текст"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/hotword_utils.py",
+          "is_ack_echo",
+          99
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(ack_text)",
+        "target": "ack"
+      },
+      "facts": [
+        {
+          "expr": [
+            "norm_text(ack_text)"
+          ],
+          "pins": [
+            [
+              "modules/hotword_utils.py",
+              99
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C019": {
+    "quotes": {
+      "domain": [
+        "погодный сервис"
+      ],
+      "kind": [
+        "приводит"
+      ],
+      "source": [
+        "название города"
+      ],
+      "target": [
+        "в нижнем регистре"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_city_variants",
+          180
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "city.lower()",
+        "target": "city_lower"
+      },
+      "facts": [
+        {
+          "expr": [
+            "city.lower()"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              180
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C020": {
+    "quotes": {
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "преобразовать"
+      ],
+      "source": [
+        "имя города"
+      ],
+      "target": [
+        "строчную запись"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_city_variants",
+          180
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "city.lower()",
+        "target": "city_lower"
+      },
+      "facts": [
+        {
+          "expr": [
+            "city.lower()"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              180
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C021": {
+    "quotes": {
+      "domain": [
+        "таймере"
+      ],
+      "kind": [
+        "передать"
+      ],
+      "source": [
+        "флаг отмены"
+      ],
+      "target": [
+        "результат"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "cancel",
+          273
+        ],
+        "kind": "pass",
+        "projection": "keyword",
+        "source": "cancelled",
+        "target": "TimerCancelResult[cancelled]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "cancelled"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              273
+            ],
+            [
+              "modules/timer_service.py",
+              274
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C022": {
+    "quotes": {
+      "domain": [
+        "служба таймера"
+      ],
+      "kind": [
+        "заполняет"
+      ],
+      "source": [
+        "признак отмены"
+      ],
+      "target": [
+        "ответ"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "cancel",
+          273
+        ],
+        "kind": "pass",
+        "projection": "keyword",
+        "source": "cancelled",
+        "target": "TimerCancelResult[cancelled]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "cancelled"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              273
+            ],
+            [
+              "modules/timer_service.py",
+              274
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C023": {
+    "quotes": {
+      "domain": [
+        "сервисе погоды"
+      ],
+      "kind": [
+        "условие"
+      ],
+      "source": [
+        "широту"
+      ],
+      "target": [
+        "что выбрасывается"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_coordinates",
+          139
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "not -90.0 <= latitude <= 90.0",
+        "target": "raise WeatherResponseError('Weather latitude is outside the valid range')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "not -90.0 <= latitude <= 90.0",
+            "WeatherResponseError('Weather latitude is outside the valid range')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              139
+            ],
+            [
+              "modules/weather_service.py",
+              140
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C024": {
+    "quotes": {
+      "kind": [
+        "проверку"
+      ],
+      "source": [
+        "широты"
+      ],
+      "target": [
+        "чем заканчивается"
+      ],
+      "domain": [
+        "погодном модуле"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_coordinates",
+          139
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "not -90.0 <= latitude <= 90.0",
+        "target": "raise WeatherResponseError('Weather latitude is outside the valid range')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "not -90.0 <= latitude <= 90.0",
+            "WeatherResponseError('Weather latitude is outside the valid range')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              139
+            ],
+            [
+              "modules/weather_service.py",
+              140
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F001": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "source": [
+        "привязке"
+      ],
+      "kind": [
+        "считывает"
+      ],
+      "target": [
+        "состояние выхода",
+        "состояние"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_mute_on_binding",
+          314
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_state(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              314
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F002": {
+    "quotes": {
+      "domain": [
+        "управлении звуком"
+      ],
+      "target": [
+        "состояние"
+      ],
+      "kind": [
+        "получается"
+      ],
+      "source": [
+        "подключения к выходу"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_set_mute_on_binding",
+          314
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_state(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              314
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F003": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "kind": [
+        "читает"
+      ],
+      "source": [
+        "привязки"
+      ],
+      "target": [
+        "состояние"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          397
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_state(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              397
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F004": {
+    "quotes": {
+      "target": [
+        "состояние выхода",
+        "состояние"
+      ],
+      "kind": [
+        "получить"
+      ],
+      "source": [
+        "привязке"
+      ],
+      "domain": [
+        "аудиомодуле"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          397
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_state(binding)",
+        "target": "state"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_state(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              397
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F005": {
+    "quotes": {
+      "domain": [
+        "звуковой сервис"
+      ],
+      "kind": [
+        "получает"
+      ],
+      "target": [
+        "привязку"
+      ],
+      "source": [
+        "Какая операция"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          395
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._resolve_binding()",
+        "target": "binding"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._resolve_binding()"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              395
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F006": {
+    "quotes": {
+      "domain": [
+        "аудиосервисе"
+      ],
+      "target": [
+        "подключение к выходу"
+      ],
+      "source": [
+        "Какой вызов"
+      ],
+      "kind": [
+        "даёт"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          395
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._resolve_binding()",
+        "target": "binding"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._resolve_binding()"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              395
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F007": {
+    "quotes": {
+      "kind": [
+        "условие"
+      ],
+      "source": [
+        "устройство"
+      ],
+      "target": [
+        "исключение"
+      ],
+      "domain": [
+        "аудиомодуле"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_resolve_binding",
+          151
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "binding.device is None",
+        "target": "raise AudioControlUnavailableError('bind', 'Current default audio device is unavailable')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "binding.device is None",
+            "AudioControlUnavailableError('bind', 'Current default audio device is unavailable')"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              151
+            ],
+            [
+              "modules/audio_control.py",
+              152
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F008": {
+    "quotes": {
+      "domain": [
+        "управление звуком"
+      ],
+      "kind": [
+        "проверка"
+      ],
+      "source": [
+        "устройства"
+      ],
+      "target": [
+        "чем заканчивается"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_resolve_binding",
+          151
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "binding.device is None",
+        "target": "raise AudioControlUnavailableError('bind', 'Current default audio device is unavailable')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "binding.device is None",
+            "AudioControlUnavailableError('bind', 'Current default audio device is unavailable')"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              151
+            ],
+            [
+              "modules/audio_control.py",
+              152
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F009": {
+    "quotes": {
+      "kind": [
+        "тест"
+      ],
+      "domain": [
+        "аудиосервис"
+      ],
+      "source": [
+        "конечной точки"
+      ],
+      "target": [
+        "какую ошибку"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_resolve_binding",
+          157
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "binding.endpoint is None",
+        "target": "raise AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "binding.endpoint is None",
+            "AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              157
+            ],
+            [
+              "modules/audio_control.py",
+              158
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F010": {
+    "quotes": {
+      "domain": [
+        "звуковом сервисе"
+      ],
+      "source": [
+        "регулятора выхода"
+      ],
+      "kind": [
+        "условие"
+      ],
+      "target": [
+        "что выбрасывается"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_resolve_binding",
+          157
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "binding.endpoint is None",
+        "target": "raise AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "binding.endpoint is None",
+            "AudioControlUnavailableError('bind', 'Current default audio endpoint is unavailable')"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              157
+            ],
+            [
+              "modules/audio_control.py",
+              158
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F011": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "kind": [
+        "нормализует"
+      ],
+      "target": [
+        "идентификатор устройства"
+      ],
+      "source": [
+        "Какая формула"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          328
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(binding.device_id or '').strip().lower()",
+        "target": "device_id"
+      },
+      "facts": [
+        {
+          "expr": [
+            "str(binding.device_id or '').strip().lower()"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              328
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F012": {
+    "quotes": {
+      "domain": [
+        "управлении звуком"
+      ],
+      "source": [
+        "каким выражением"
+      ],
+      "kind": [
+        "очищают"
+      ],
+      "target": [
+        "код устройства"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          328
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(binding.device_id or '').strip().lower()",
+        "target": "device_id"
+      },
+      "facts": [
+        {
+          "expr": [
+            "str(binding.device_id or '').strip().lower()"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              328
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F013": {
+    "quotes": {
+      "source": [
+        "Какое выражение"
+      ],
+      "domain": [
+        "звуковом сервисе"
+      ],
+      "kind": [
+        "нормализует"
+      ],
+      "target": [
+        "имя устройства"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          333
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "' '.join(str(binding.device_name or '').lower().split())",
+        "target": "device_name"
+      },
+      "facts": [
+        {
+          "expr": [
+            "' '.join(str(binding.device_name or '').lower().split())"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              333
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F014": {
+    "quotes": {
+      "domain": [
+        "аудиомодулю"
+      ],
+      "source": [
+        "из чего"
+      ],
+      "kind": [
+        "формирует"
+      ],
+      "target": [
+        "название устройства"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_binding_identity",
+          333
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "' '.join(str(binding.device_name or '').lower().split())",
+        "target": "device_name"
+      },
+      "facts": [
+        {
+          "expr": [
+            "' '.join(str(binding.device_name or '').lower().split())"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              333
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F015": {
+    "quotes": {
+      "domain": [
+        "таймере"
+      ],
+      "kind": [
+        "ограничение"
+      ],
+      "source": [
+        "длительность"
+      ],
+      "target": [
+        "следствие"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          189
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "duration > MAX_TIMER_DURATION_SEC",
+        "target": "raise ValueError('timer duration is too long')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "duration > MAX_TIMER_DURATION_SEC",
+            "ValueError('timer duration is too long')"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              189
+            ],
+            [
+              "modules/timer_service.py",
+              190
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F016": {
+    "quotes": {
+      "kind": [
+        "проверка"
+      ],
+      "source": [
+        "продолжительности"
+      ],
+      "domain": [
+        "службе отсчёта"
+      ],
+      "target": [
+        "какое исключение"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          189
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "duration > MAX_TIMER_DURATION_SEC",
+        "target": "raise ValueError('timer duration is too long')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "duration > MAX_TIMER_DURATION_SEC",
+            "ValueError('timer duration is too long')"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              189
+            ],
+            [
+              "modules/timer_service.py",
+              190
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F017": {
+    "quotes": {
+      "domain": [
+        "погодного сервиса"
+      ],
+      "source": [
+        "Какой формулой"
+      ],
+      "kind": [
+        "очищают"
+      ],
+      "target": [
+        "название города"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          252
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(city or '').strip()",
+        "target": "city"
+      },
+      "facts": [
+        {
+          "expr": [
+            "str(city or '').strip()"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              252
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F018": {
+    "quotes": {
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "нормализует"
+      ],
+      "target": [
+        "имя города"
+      ],
+      "source": [
+        "Чем"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          252
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "str(city or '').strip()",
+        "target": "city"
+      },
+      "facts": [
+        {
+          "expr": [
+            "str(city or '').strip()"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              252
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F019": {
+    "quotes": {
+      "domain": [
+        "погодный модуль"
+      ],
+      "source": [
+        "названия города"
+      ],
+      "kind": [
+        "условие"
+      ],
+      "target": [
+        "исход ветви"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          253
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "not city",
+        "target": "raise ValueError('City is empty')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "not city",
+            "ValueError('City is empty')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              253
+            ],
+            [
+              "modules/weather_service.py",
+              254
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F020": {
+    "quotes": {
+      "kind": [
+        "проверка"
+      ],
+      "source": [
+        "города"
+      ],
+      "target": [
+        "Что выбрасывается"
+      ],
+      "domain": [
+        "сервисе погоды"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          253
+        ],
+        "kind": "conditional",
+        "projection": "branch",
+        "source": "not city",
+        "target": "raise ValueError('City is empty')"
+      },
+      "facts": [
+        {
+          "expr": [
+            "not city",
+            "ValueError('City is empty')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              253
+            ],
+            [
+              "modules/weather_service.py",
+              254
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F021": {
+    "quotes": {
+      "domain": [
+        "служба таймера"
+      ],
+      "kind": [
+        "строит"
+      ],
+      "target": [
+        "снимок состояния",
+        "снимок"
+      ],
+      "source": [
+        "Какой вызов"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "cancel",
+          251
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._snapshot_locked()",
+        "target": "previous_snapshot"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._snapshot_locked()"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              251
+            ],
+            [
+              "modules/timer_service.py",
+              252
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F022": {
+    "quotes": {
+      "source": [
+        "Чем"
+      ],
+      "kind": [
+        "получают"
+      ],
+      "target": [
+        "снимок"
+      ],
+      "domain": [
+        "таймере"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "cancel",
+          251
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._snapshot_locked()",
+        "target": "previous_snapshot"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._snapshot_locked()"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              251
+            ],
+            [
+              "modules/timer_service.py",
+              252
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F023": {
+    "quotes": {
+      "domain": [
+        "детектор обращения"
+      ],
+      "kind": [
+        "нормализует"
+      ],
+      "source": [
+        "распознанную фразу",
+        "фразу"
+      ],
+      "target": [
+        "подготовленную строку"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/hotword_utils.py",
+          "is_ack_echo",
+          98
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(text)",
+        "target": "t"
+      },
+      "facts": [
+        {
+          "expr": [
+            "norm_text(text)"
+          ],
+          "pins": [
+            [
+              "modules/hotword_utils.py",
+              98
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F024": {
+    "quotes": {
+      "domain": [
+        "модуль обращения"
+      ],
+      "kind": [
+        "преобразует"
+      ],
+      "source": [
+        "входной текст",
+        "текст"
+      ],
+      "target": [
+        "очищенный текст"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/hotword_utils.py",
+          "is_ack_echo",
+          98
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "norm_text(text)",
+        "target": "t"
+      },
+      "facts": [
+        {
+          "expr": [
+            "norm_text(text)"
+          ],
+          "pins": [
+            [
+              "modules/hotword_utils.py",
+              98
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F025": {
+    "quotes": {
+      "domain": [
+        "сервисе погоды"
+      ],
+      "kind": [
+        "извлечь"
+      ],
+      "target": [
+        "широту"
+      ],
+      "source": [
+        "карточки места"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_coordinates",
+          136
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(place, 'latitude')",
+        "target": "latitude"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(place, 'latitude')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              136
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F026": {
+    "quotes": {
+      "domain": [
+        "погодного модуля"
+      ],
+      "source": [
+        "месту"
+      ],
+      "kind": [
+        "получают"
+      ],
+      "target": [
+        "широту"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_coordinates",
+          136
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(place, 'latitude')",
+        "target": "latitude"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(place, 'latitude')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              136
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F027": {
+    "quotes": {
+      "domain": [
+        "погодный сервис"
+      ],
+      "kind": [
+        "читает"
+      ],
+      "target": [
+        "долготу"
+      ],
+      "source": [
+        "карточки места"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_coordinates",
+          137
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(place, 'longitude')",
+        "target": "longitude"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(place, 'longitude')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              137
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F028": {
+    "quotes": {
+      "source": [
+        "данных места"
+      ],
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "получить"
+      ],
+      "target": [
+        "долготу"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "_coordinates",
+          137
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(place, 'longitude')",
+        "target": "longitude"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(place, 'longitude')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              137
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F029": {
+    "quotes": {
+      "domain": [
+        "погодный модуль"
+      ],
+      "kind": [
+        "извлекает"
+      ],
+      "target": [
+        "скорость ветра"
+      ],
+      "source": [
+        "текущих показаний"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          279
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(current, 'wind_speed_10m')",
+        "target": "wind_speed_ms"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(current, 'wind_speed_10m')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              279
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F030": {
+    "quotes": {
+      "source": [
+        "текущим измерениям"
+      ],
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "определяет"
+      ],
+      "target": [
+        "скорость ветра"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          279
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(current, 'wind_speed_10m')",
+        "target": "wind_speed_ms"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(current, 'wind_speed_10m')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              279
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F031": {
+    "quotes": {
+      "domain": [
+        "сервис погоды"
+      ],
+      "source": [
+        "раздела измерений"
+      ],
+      "kind": [
+        "получает"
+      ],
+      "target": [
+        "температуру по ощущениям"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          278
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(current, 'apparent_temperature')",
+        "target": "apparent_temperature_c"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(current, 'apparent_temperature')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              278
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F032": {
+    "quotes": {
+      "domain": [
+        "погодного сервиса"
+      ],
+      "kind": [
+        "читает"
+      ],
+      "target": [
+        "ощущаемую температуру"
+      ],
+      "source": [
+        "текущих измерений"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          278
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._require_float(current, 'apparent_temperature')",
+        "target": "apparent_temperature_c"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._require_float(current, 'apparent_temperature')"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              278
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F033": {
+    "quotes": {
+      "domain": [
+        "таймер"
+      ],
+      "kind": [
+        "преобразует"
+      ],
+      "source": [
+        "время начала"
+      ],
+      "target": [
+        "срок окончания",
+        "срок"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          204
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "started_at + duration",
+        "target": "deadline"
+      },
+      "facts": [
+        {
+          "expr": [
+            "started_at + duration"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              204
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F034": {
+    "quotes": {
+      "source": [
+        "моменту запуска"
+      ],
+      "domain": [
+        "служба таймера"
+      ],
+      "kind": [
+        "вывести"
+      ],
+      "target": [
+        "момент окончания"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          204
+        ],
+        "kind": "transform",
+        "projection": "value",
+        "source": "started_at + duration",
+        "target": "deadline"
+      },
+      "facts": [
+        {
+          "expr": [
+            "started_at + duration"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              204
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F035": {
+    "quotes": {
+      "domain": [
+        "сервис погоды"
+      ],
+      "kind": [
+        "передаёт"
+      ],
+      "source": [
+        "долготу"
+      ],
+      "target": [
+        "прогноз"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          262
+        ],
+        "kind": "pass",
+        "projection": "item",
+        "source": "longitude",
+        "target": "self._get_json[longitude]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "longitude"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              262
+            ],
+            [
+              "modules/weather_service.py",
+              266
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F036": {
+    "quotes": {
+      "target": [
+        "прогноз"
+      ],
+      "domain": [
+        "погодного модуля"
+      ],
+      "kind": [
+        "попадает"
+      ],
+      "source": [
+        "долгота"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/weather_service.py",
+          "get_current_weather",
+          262
+        ],
+        "kind": "pass",
+        "projection": "item",
+        "source": "longitude",
+        "target": "self._get_json[longitude]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "longitude"
+          ],
+          "pins": [
+            [
+              "modules/weather_service.py",
+              262
+            ],
+            [
+              "modules/weather_service.py",
+              266
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F037": {
+    "quotes": {
+      "source": [
+        "устройства"
+      ],
+      "domain": [
+        "аудиосервиса"
+      ],
+      "kind": [
+        "извлекает"
+      ],
+      "target": [
+        "конечную точку"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_default_endpoint_provider",
+          110
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "getattr(device, 'EndpointVolume', None)",
+        "target": "endpoint"
+      },
+      "facts": [
+        {
+          "expr": [
+            "getattr(device, 'EndpointVolume', None)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              110
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F038": {
+    "quotes": {
+      "domain": [
+        "звуковом сервисе"
+      ],
+      "kind": [
+        "получить"
+      ],
+      "target": [
+        "регулятор выхода"
+      ],
+      "source": [
+        "устройству"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_default_endpoint_provider",
+          110
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "getattr(device, 'EndpointVolume', None)",
+        "target": "endpoint"
+      },
+      "facts": [
+        {
+          "expr": [
+            "getattr(device, 'EndpointVolume', None)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              110
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F039": {
+    "quotes": {
+      "domain": [
+        "управление звуком"
+      ],
+      "kind": [
+        "определяет"
+      ],
+      "target": [
+        "идентичность выхода"
+      ],
+      "source": [
+        "привязке"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          396
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._binding_identity(binding)",
+        "target": "identity"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._binding_identity(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              396
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F040": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "source": [
+        "подключения к выходу"
+      ],
+      "kind": [
+        "получить"
+      ],
+      "target": [
+        "идентичность"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "change_volume",
+          396
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._binding_identity(binding)",
+        "target": "identity"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._binding_identity(binding)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              396
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F041": {
+    "quotes": {
+      "domain": [
+        "звуковой сервис"
+      ],
+      "kind": [
+        "считывает"
+      ],
+      "target": [
+        "флаг отключения"
+      ],
+      "source": [
+        "конечной точки"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          237
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_mute(binding.endpoint.GetMute())",
+        "target": "muted"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_mute(binding.endpoint.GetMute())"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              237
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F042": {
+    "quotes": {
+      "domain": [
+        "аудиомодуль"
+      ],
+      "source": [
+        "регулятора выхода"
+      ],
+      "kind": [
+        "получает"
+      ],
+      "target": [
+        "режим без звука"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          237
+        ],
+        "kind": "produce",
+        "projection": "value",
+        "source": "self._read_mute(binding.endpoint.GetMute())",
+        "target": "muted"
+      },
+      "facts": [
+        {
+          "expr": [
+            "self._read_mute(binding.endpoint.GetMute())"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              237
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F043": {
+    "quotes": {
+      "domain": [
+        "таймер"
+      ],
+      "kind": [
+        "передаёт"
+      ],
+      "source": [
+        "снимок"
+      ],
+      "target": [
+        "результат"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          244
+        ],
+        "kind": "pass",
+        "projection": "keyword",
+        "source": "snapshot",
+        "target": "TimerStartResult[snapshot]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "snapshot"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              244
+            ],
+            [
+              "modules/timer_service.py",
+              246
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F044": {
+    "quotes": {
+      "domain": [
+        "службы отсчёта"
+      ],
+      "source": [
+        "снимок состояния",
+        "снимок"
+      ],
+      "kind": [
+        "попадает"
+      ],
+      "target": [
+        "результат запуска",
+        "результат"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/timer_service.py",
+          "start",
+          244
+        ],
+        "kind": "pass",
+        "projection": "keyword",
+        "source": "snapshot",
+        "target": "TimerStartResult[snapshot]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "snapshot"
+          ],
+          "pins": [
+            [
+              "modules/timer_service.py",
+              244
+            ],
+            [
+              "modules/timer_service.py",
+              246
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F045": {
+    "quotes": {
+      "domain": [
+        "аудиосервисе"
+      ],
+      "kind": [
+        "проследить"
+      ],
+      "target": [
+        "задержку повтора"
+      ],
+      "source": [
+        "параметра конструктора",
+        "параметра"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "__init__",
+          81
+        ],
+        "kind": "origin",
+        "projection": "value",
+        "source": "float(retry_delay_sec)",
+        "target": "retry_delay"
+      },
+      "facts": [
+        {
+          "expr": [
+            "float(retry_delay_sec)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              81
+            ]
+          ]
+        },
+        {
+          "patterns": [
+            "операнд retry_delay_sec — параметр"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              77
+            ],
+            [
+              "modules/audio_control.py",
+              81
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F046": {
+    "quotes": {
+      "kind": [
+        "происхождение"
+      ],
+      "target": [
+        "интервала повтора"
+      ],
+      "domain": [
+        "управлении звуком"
+      ],
+      "source": [
+        "входной параметр",
+        "параметр"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "__init__",
+          81
+        ],
+        "kind": "origin",
+        "projection": "value",
+        "source": "float(retry_delay_sec)",
+        "target": "retry_delay"
+      },
+      "facts": [
+        {
+          "expr": [
+            "float(retry_delay_sec)"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              81
+            ]
+          ]
+        },
+        {
+          "patterns": [
+            "операнд retry_delay_sec — параметр"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              77
+            ],
+            [
+              "modules/audio_control.py",
+              81
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F047": {
+    "quotes": {
+      "domain": [
+        "аудиосервис"
+      ],
+      "kind": [
+        "передаёт"
+      ],
+      "source": [
+        "режим без звука"
+      ],
+      "target": [
+        "состояние выхода",
+        "состояние"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          260
+        ],
+        "kind": "pass",
+        "projection": "keyword",
+        "source": "muted",
+        "target": "AudioState[muted]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "muted"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              260
+            ],
+            [
+              "modules/audio_control.py",
+              262
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "F048": {
+    "quotes": {
+      "domain": [
+        "звуковом сервисе"
+      ],
+      "source": [
+        "флаг отключения"
+      ],
+      "kind": [
+        "попадает"
+      ],
+      "target": [
+        "состояние"
+      ]
+    },
+    "proof": {
+      "binding": {
+        "subject": [
+          "modules/audio_control.py",
+          "_read_state",
+          260
+        ],
+        "kind": "pass",
+        "projection": "keyword",
+        "source": "muted",
+        "target": "AudioState[muted]"
+      },
+      "facts": [
+        {
+          "expr": [
+            "muted"
+          ],
+          "pins": [
+            [
+              "modules/audio_control.py",
+              260
+            ],
+            [
+              "modules/audio_control.py",
+              262
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "C025": {
+    "quotes": null,
+    "proof": null
+  },
+  "C026": {
+    "quotes": null,
+    "proof": null
+  },
+  "C027": {
+    "quotes": null,
+    "proof": null
+  },
+  "C028": {
+    "quotes": null,
+    "proof": null
+  },
+  "F049": {
+    "quotes": null,
+    "proof": null
+  },
+  "F050": {
+    "quotes": null,
+    "proof": null
+  },
+  "F051": {
+    "quotes": null,
+    "proof": null
+  },
+  "F052": {
+    "quotes": null,
+    "proof": null
+  },
+  "F053": {
+    "quotes": null,
+    "proof": null
+  },
+  "F054": {
+    "quotes": null,
+    "proof": null
+  },
+  "F055": {
+    "quotes": null,
+    "proof": null
+  },
+  "F056": {
+    "quotes": null,
+    "proof": null
+  },
+  "F057": {
+    "quotes": null,
+    "proof": null
+  },
+  "F058": {
+    "quotes": null,
+    "proof": null
+  },
+  "F059": {
+    "quotes": null,
+    "proof": null
+  },
+  "F060": {
+    "quotes": null,
+    "proof": null
+  }
+}

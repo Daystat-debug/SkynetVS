@@ -1,0 +1,2250 @@
+{
+  "T001": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ],
+    "round": 1
+  },
+  "T002": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ],
+    "round": 2
+  },
+  "T003": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ],
+    "round": 3
+  },
+  "T004": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      288
+    ],
+    "round": 4
+  },
+  "T005": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ],
+    "round": 1
+  },
+  "T006": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ],
+    "round": 2
+  },
+  "T007": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ],
+    "round": 3
+  },
+  "T008": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      143
+    ],
+    "round": 4
+  },
+  "T009": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ],
+    "round": 1
+  },
+  "T010": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ],
+    "round": 2
+  },
+  "T011": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ],
+    "round": 3
+  },
+  "T012": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      104
+    ],
+    "round": 4
+  },
+  "T013": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ],
+    "round": 1
+  },
+  "T014": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ],
+    "round": 2
+  },
+  "T015": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ],
+    "round": 3
+  },
+  "T016": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      112
+    ],
+    "round": 4
+  },
+  "T017": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ],
+    "round": 1
+  },
+  "T018": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ],
+    "round": 2
+  },
+  "T019": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ],
+    "round": 3
+  },
+  "T020": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      118
+    ],
+    "round": 4
+  },
+  "T021": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ],
+    "round": 1
+  },
+  "T022": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ],
+    "round": 2
+  },
+  "T023": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ],
+    "round": 3
+  },
+  "T024": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      123
+    ],
+    "round": 4
+  },
+  "T025": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      184
+    ],
+    "round": 1
+  },
+  "T026": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      184
+    ],
+    "round": 2
+  },
+  "T027": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      184
+    ],
+    "round": 3
+  },
+  "T028": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      184
+    ],
+    "round": 4
+  },
+  "T029": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ],
+    "round": 1
+  },
+  "T030": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ],
+    "round": 2
+  },
+  "T031": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ],
+    "round": 3
+  },
+  "T032": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      166
+    ],
+    "round": 4
+  },
+  "T033": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      167
+    ],
+    "round": 1
+  },
+  "T034": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      167
+    ],
+    "round": 2
+  },
+  "T035": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      167
+    ],
+    "round": 3
+  },
+  "T036": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      167
+    ],
+    "round": 4
+  },
+  "T037": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ],
+    "round": 1
+  },
+  "T038": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ],
+    "round": 2
+  },
+  "T039": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ],
+    "round": 3
+  },
+  "T040": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      222
+    ],
+    "round": 4
+  },
+  "T041": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      38
+    ],
+    "round": 1
+  },
+  "T042": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      38
+    ],
+    "round": 2
+  },
+  "T043": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      38
+    ],
+    "round": 3
+  },
+  "T044": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      38
+    ],
+    "round": 4
+  },
+  "T045": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      80
+    ],
+    "round": 1
+  },
+  "T046": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      80
+    ],
+    "round": 2
+  },
+  "T047": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      80
+    ],
+    "round": 3
+  },
+  "T048": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      80
+    ],
+    "round": 4
+  },
+  "T049": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ],
+    "round": 1
+  },
+  "T050": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ],
+    "round": 2
+  },
+  "T051": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ],
+    "round": 3
+  },
+  "T052": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      86
+    ],
+    "round": 4
+  },
+  "T053": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ],
+    "round": 1
+  },
+  "T054": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ],
+    "round": 2
+  },
+  "T055": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ],
+    "round": 3
+  },
+  "T056": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      259
+    ],
+    "round": 4
+  },
+  "T057": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      145
+    ],
+    "round": 1
+  },
+  "T058": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      145
+    ],
+    "round": 2
+  },
+  "T059": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      145
+    ],
+    "round": 3
+  },
+  "T060": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      145
+    ],
+    "round": 4
+  },
+  "T061": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ],
+    "round": 1
+  },
+  "T062": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ],
+    "round": 2
+  },
+  "T063": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ],
+    "round": 3
+  },
+  "T064": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      142
+    ],
+    "round": 4
+  },
+  "T065": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ],
+    "round": 1
+  },
+  "T066": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ],
+    "round": 2
+  },
+  "T067": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ],
+    "round": 3
+  },
+  "T068": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      277
+    ],
+    "round": 4
+  },
+  "T069": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 1
+  },
+  "T070": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 2
+  },
+  "T071": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 3
+  },
+  "T072": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 4
+  },
+  "T073": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 1
+  },
+  "T074": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 2
+  },
+  "T075": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 3
+  },
+  "T076": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      286
+    ],
+    "round": 4
+  },
+  "T077": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ],
+    "round": 1
+  },
+  "T078": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ],
+    "round": 2
+  },
+  "T079": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ],
+    "round": 3
+  },
+  "T080": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      273
+    ],
+    "round": 4
+  },
+  "T081": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      256
+    ],
+    "round": 1
+  },
+  "T082": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      256
+    ],
+    "round": 2
+  },
+  "T083": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      256
+    ],
+    "round": 3
+  },
+  "T084": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      256
+    ],
+    "round": 4
+  },
+  "T085": {
+    "op": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ],
+    "round": 1
+  },
+  "T086": {
+    "op": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ],
+    "round": 2
+  },
+  "T087": {
+    "op": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ],
+    "round": 3
+  },
+  "T088": {
+    "op": [
+      "modules/timer_service.py",
+      "_fire",
+      297
+    ],
+    "round": 4
+  },
+  "T089": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ],
+    "round": 1
+  },
+  "T090": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ],
+    "round": 2
+  },
+  "T091": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ],
+    "round": 3
+  },
+  "T092": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      102
+    ],
+    "round": 4
+  },
+  "T093": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ],
+    "round": 1
+  },
+  "T094": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ],
+    "round": 2
+  },
+  "T095": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ],
+    "round": 3
+  },
+  "T096": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      128
+    ],
+    "round": 4
+  },
+  "T097": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      403
+    ],
+    "round": 1
+  },
+  "T098": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      403
+    ],
+    "round": 2
+  },
+  "T099": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      403
+    ],
+    "round": 3
+  },
+  "T100": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      403
+    ],
+    "round": 4
+  },
+  "T101": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      316
+    ],
+    "round": 1
+  },
+  "T102": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      316
+    ],
+    "round": 2
+  },
+  "T103": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      316
+    ],
+    "round": 3
+  },
+  "T104": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      316
+    ],
+    "round": 4
+  },
+  "T105": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      185
+    ],
+    "round": 1
+  },
+  "T106": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      185
+    ],
+    "round": 2
+  },
+  "T107": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      185
+    ],
+    "round": 3
+  },
+  "T108": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      185
+    ],
+    "round": 4
+  },
+  "T109": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      186
+    ],
+    "round": 1
+  },
+  "T110": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      186
+    ],
+    "round": 2
+  },
+  "T111": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      186
+    ],
+    "round": 3
+  },
+  "T112": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      186
+    ],
+    "round": 4
+  },
+  "T113": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      192
+    ],
+    "round": 1
+  },
+  "T114": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      192
+    ],
+    "round": 2
+  },
+  "T115": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      192
+    ],
+    "round": 3
+  },
+  "T116": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      192
+    ],
+    "round": 4
+  },
+  "T117": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      236
+    ],
+    "round": 1
+  },
+  "T118": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      236
+    ],
+    "round": 2
+  },
+  "T119": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      236
+    ],
+    "round": 3
+  },
+  "T120": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      236
+    ],
+    "round": 4
+  },
+  "T121": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      238
+    ],
+    "round": 1
+  },
+  "T122": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      238
+    ],
+    "round": 2
+  },
+  "T123": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      238
+    ],
+    "round": 3
+  },
+  "T124": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      238
+    ],
+    "round": 4
+  },
+  "T125": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      254
+    ],
+    "round": 1
+  },
+  "T126": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      254
+    ],
+    "round": 2
+  },
+  "T127": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      254
+    ],
+    "round": 3
+  },
+  "T128": {
+    "op": [
+      "modules/duration_parser.py",
+      "parse_duration",
+      254
+    ],
+    "round": 4
+  },
+  "T129": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      279
+    ],
+    "round": 1
+  },
+  "T130": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      279
+    ],
+    "round": 2
+  },
+  "T131": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      279
+    ],
+    "round": 3
+  },
+  "T132": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      279
+    ],
+    "round": 4
+  },
+  "T133": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      280
+    ],
+    "round": 1
+  },
+  "T134": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      280
+    ],
+    "round": 2
+  },
+  "T135": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      280
+    ],
+    "round": 3
+  },
+  "T136": {
+    "op": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      280
+    ],
+    "round": 4
+  },
+  "T137": {
+    "op": [
+      "modules/hotword_utils.py",
+      "_norm_hotwords",
+      14
+    ],
+    "round": 1
+  },
+  "T138": {
+    "op": [
+      "modules/hotword_utils.py",
+      "_norm_hotwords",
+      14
+    ],
+    "round": 2
+  },
+  "T139": {
+    "op": [
+      "modules/hotword_utils.py",
+      "_norm_hotwords",
+      14
+    ],
+    "round": 3
+  },
+  "T140": {
+    "op": [
+      "modules/hotword_utils.py",
+      "_norm_hotwords",
+      14
+    ],
+    "round": 4
+  },
+  "T141": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      40
+    ],
+    "round": 1
+  },
+  "T142": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      40
+    ],
+    "round": 2
+  },
+  "T143": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      40
+    ],
+    "round": 3
+  },
+  "T144": {
+    "op": [
+      "modules/hotword_utils.py",
+      "split_hotword_prefix",
+      40
+    ],
+    "round": 4
+  },
+  "T145": {
+    "op": [
+      "modules/hotword_utils.py",
+      "has_hotword",
+      65
+    ],
+    "round": 1
+  },
+  "T146": {
+    "op": [
+      "modules/hotword_utils.py",
+      "has_hotword",
+      65
+    ],
+    "round": 2
+  },
+  "T147": {
+    "op": [
+      "modules/hotword_utils.py",
+      "has_hotword",
+      65
+    ],
+    "round": 3
+  },
+  "T148": {
+    "op": [
+      "modules/hotword_utils.py",
+      "has_hotword",
+      65
+    ],
+    "round": 4
+  },
+  "T149": {
+    "op": [
+      "modules/hotword_utils.py",
+      "strip_hotword",
+      75
+    ],
+    "round": 1
+  },
+  "T150": {
+    "op": [
+      "modules/hotword_utils.py",
+      "strip_hotword",
+      75
+    ],
+    "round": 2
+  },
+  "T151": {
+    "op": [
+      "modules/hotword_utils.py",
+      "strip_hotword",
+      75
+    ],
+    "round": 3
+  },
+  "T152": {
+    "op": [
+      "modules/hotword_utils.py",
+      "strip_hotword",
+      75
+    ],
+    "round": 4
+  },
+  "T153": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      53
+    ],
+    "round": 1
+  },
+  "T154": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      53
+    ],
+    "round": 2
+  },
+  "T155": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      53
+    ],
+    "round": 3
+  },
+  "T156": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      53
+    ],
+    "round": 4
+  },
+  "T157": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      54
+    ],
+    "round": 1
+  },
+  "T158": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      54
+    ],
+    "round": 2
+  },
+  "T159": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      54
+    ],
+    "round": 3
+  },
+  "T160": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      54
+    ],
+    "round": 4
+  },
+  "T161": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      61
+    ],
+    "round": 1
+  },
+  "T162": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      61
+    ],
+    "round": 2
+  },
+  "T163": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      61
+    ],
+    "round": 3
+  },
+  "T164": {
+    "op": [
+      "modules/confirmation.py",
+      "build_confirmation_prompt",
+      61
+    ],
+    "round": 4
+  },
+  "T165": {
+    "op": [
+      "modules/weather_service.py",
+      "__init__",
+      80
+    ],
+    "round": 1
+  },
+  "T166": {
+    "op": [
+      "modules/weather_service.py",
+      "__init__",
+      80
+    ],
+    "round": 2
+  },
+  "T167": {
+    "op": [
+      "modules/weather_service.py",
+      "__init__",
+      80
+    ],
+    "round": 3
+  },
+  "T168": {
+    "op": [
+      "modules/weather_service.py",
+      "__init__",
+      80
+    ],
+    "round": 4
+  },
+  "T169": {
+    "op": [
+      "modules/audio_control.py",
+      "_sleep_before_retry",
+      186
+    ],
+    "round": 1
+  },
+  "T170": {
+    "op": [
+      "modules/audio_control.py",
+      "_sleep_before_retry",
+      186
+    ],
+    "round": 2
+  },
+  "T171": {
+    "op": [
+      "modules/audio_control.py",
+      "_sleep_before_retry",
+      186
+    ],
+    "round": 3
+  },
+  "T172": {
+    "op": [
+      "modules/audio_control.py",
+      "_sleep_before_retry",
+      186
+    ],
+    "round": 4
+  },
+  "T173": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      303
+    ],
+    "round": 1
+  },
+  "T174": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      303
+    ],
+    "round": 2
+  },
+  "T175": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      303
+    ],
+    "round": 3
+  },
+  "T176": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      303
+    ],
+    "round": 4
+  },
+  "T177": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      280
+    ],
+    "round": 1
+  },
+  "T178": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      280
+    ],
+    "round": 2
+  },
+  "T179": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      280
+    ],
+    "round": 3
+  },
+  "T180": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_volume_on_binding",
+      280
+    ],
+    "round": 4
+  },
+  "T181": {
+    "op": [
+      "modules/audio_control.py",
+      "_check_result",
+      266
+    ],
+    "round": 1
+  },
+  "T182": {
+    "op": [
+      "modules/audio_control.py",
+      "_check_result",
+      266
+    ],
+    "round": 2
+  },
+  "T183": {
+    "op": [
+      "modules/audio_control.py",
+      "_check_result",
+      266
+    ],
+    "round": 3
+  },
+  "T184": {
+    "op": [
+      "modules/audio_control.py",
+      "_check_result",
+      266
+    ],
+    "round": 4
+  },
+  "T185": {
+    "op": [
+      "modules/timer_service.py",
+      "_snapshot_locked",
+      143
+    ],
+    "round": 1
+  },
+  "T186": {
+    "op": [
+      "modules/timer_service.py",
+      "_snapshot_locked",
+      143
+    ],
+    "round": 2
+  },
+  "T187": {
+    "op": [
+      "modules/timer_service.py",
+      "_snapshot_locked",
+      143
+    ],
+    "round": 3
+  },
+  "T188": {
+    "op": [
+      "modules/timer_service.py",
+      "_snapshot_locked",
+      143
+    ],
+    "round": 4
+  },
+  "T189": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      206
+    ],
+    "round": 1
+  },
+  "T190": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      206
+    ],
+    "round": 2
+  },
+  "T191": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      206
+    ],
+    "round": 3
+  },
+  "T192": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      206
+    ],
+    "round": 4
+  },
+  "T193": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      100
+    ],
+    "round": 1
+  },
+  "T194": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      100
+    ],
+    "round": 2
+  },
+  "T195": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      100
+    ],
+    "round": 3
+  },
+  "T196": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      100
+    ],
+    "round": 4
+  },
+  "T197": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      120
+    ],
+    "round": 1
+  },
+  "T198": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      120
+    ],
+    "round": 2
+  },
+  "T199": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      120
+    ],
+    "round": 3
+  },
+  "T200": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      120
+    ],
+    "round": 4
+  },
+  "T201": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      130
+    ],
+    "round": 1
+  },
+  "T202": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      130
+    ],
+    "round": 2
+  },
+  "T203": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      130
+    ],
+    "round": 3
+  },
+  "T204": {
+    "op": [
+      "modules/weather_service.py",
+      "_require_float",
+      130
+    ],
+    "round": 4
+  },
+  "C001": {
+    "op": [
+      "modules/audio_control.py",
+      "probe_binding",
+      343
+    ]
+  },
+  "C002": {
+    "op": [
+      "modules/audio_control.py",
+      "probe_binding",
+      343
+    ]
+  },
+  "C003": {
+    "op": [
+      "modules/timer_service.py",
+      "_fire",
+      295
+    ]
+  },
+  "C004": {
+    "op": [
+      "modules/timer_service.py",
+      "_fire",
+      295
+    ]
+  },
+  "C005": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_mute",
+      215
+    ]
+  },
+  "C006": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_mute",
+      215
+    ]
+  },
+  "C007": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_mute",
+      219
+    ]
+  },
+  "C008": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_mute",
+      219
+    ]
+  },
+  "C009": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      103
+    ]
+  },
+  "C010": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      103
+    ]
+  },
+  "C011": {
+    "op": [
+      "modules/weather_service.py",
+      "_find_place",
+      214
+    ]
+  },
+  "C012": {
+    "op": [
+      "modules/weather_service.py",
+      "_find_place",
+      214
+    ]
+  },
+  "C013": {
+    "op": [
+      "modules/audio_control.py",
+      "set_volume",
+      367
+    ]
+  },
+  "C014": {
+    "op": [
+      "modules/audio_control.py",
+      "set_volume",
+      367
+    ]
+  },
+  "C015": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      97
+    ]
+  },
+  "C016": {
+    "op": [
+      "modules/weather_service.py",
+      "_get_json",
+      97
+    ]
+  },
+  "C017": {
+    "op": [
+      "modules/hotword_utils.py",
+      "is_ack_echo",
+      99
+    ]
+  },
+  "C018": {
+    "op": [
+      "modules/hotword_utils.py",
+      "is_ack_echo",
+      99
+    ]
+  },
+  "C019": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      180
+    ]
+  },
+  "C020": {
+    "op": [
+      "modules/weather_service.py",
+      "_city_variants",
+      180
+    ]
+  },
+  "C021": {
+    "op": [
+      "modules/timer_service.py",
+      "cancel",
+      273
+    ]
+  },
+  "C022": {
+    "op": [
+      "modules/timer_service.py",
+      "cancel",
+      273
+    ]
+  },
+  "C023": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      139
+    ]
+  },
+  "C024": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      139
+    ]
+  },
+  "F001": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      314
+    ],
+    "group": "familiar"
+  },
+  "F002": {
+    "op": [
+      "modules/audio_control.py",
+      "_set_mute_on_binding",
+      314
+    ],
+    "group": "familiar"
+  },
+  "F003": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      397
+    ],
+    "group": "familiar"
+  },
+  "F004": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      397
+    ],
+    "group": "familiar"
+  },
+  "F005": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      395
+    ],
+    "group": "familiar"
+  },
+  "F006": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      395
+    ],
+    "group": "familiar"
+  },
+  "F007": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      151
+    ],
+    "group": "familiar"
+  },
+  "F008": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      151
+    ],
+    "group": "familiar"
+  },
+  "F009": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      157
+    ],
+    "group": "familiar"
+  },
+  "F010": {
+    "op": [
+      "modules/audio_control.py",
+      "_resolve_binding",
+      157
+    ],
+    "group": "familiar"
+  },
+  "F011": {
+    "op": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      328
+    ],
+    "group": "familiar"
+  },
+  "F012": {
+    "op": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      328
+    ],
+    "group": "familiar"
+  },
+  "F013": {
+    "op": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      333
+    ],
+    "group": "familiar"
+  },
+  "F014": {
+    "op": [
+      "modules/audio_control.py",
+      "_binding_identity",
+      333
+    ],
+    "group": "familiar"
+  },
+  "F015": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      189
+    ],
+    "group": "familiar"
+  },
+  "F016": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      189
+    ],
+    "group": "familiar"
+  },
+  "F017": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      252
+    ],
+    "group": "familiar"
+  },
+  "F018": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      252
+    ],
+    "group": "familiar"
+  },
+  "F019": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      253
+    ],
+    "group": "familiar"
+  },
+  "F020": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      253
+    ],
+    "group": "familiar"
+  },
+  "F021": {
+    "op": [
+      "modules/timer_service.py",
+      "cancel",
+      251
+    ],
+    "group": "familiar"
+  },
+  "F022": {
+    "op": [
+      "modules/timer_service.py",
+      "cancel",
+      251
+    ],
+    "group": "familiar"
+  },
+  "F023": {
+    "op": [
+      "modules/hotword_utils.py",
+      "is_ack_echo",
+      98
+    ],
+    "group": "familiar"
+  },
+  "F024": {
+    "op": [
+      "modules/hotword_utils.py",
+      "is_ack_echo",
+      98
+    ],
+    "group": "familiar"
+  },
+  "F025": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      136
+    ],
+    "group": "combined"
+  },
+  "F026": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      136
+    ],
+    "group": "combined"
+  },
+  "F027": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      137
+    ],
+    "group": "combined"
+  },
+  "F028": {
+    "op": [
+      "modules/weather_service.py",
+      "_coordinates",
+      137
+    ],
+    "group": "combined"
+  },
+  "F029": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      279
+    ],
+    "group": "combined"
+  },
+  "F030": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      279
+    ],
+    "group": "combined"
+  },
+  "F031": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      278
+    ],
+    "group": "combined"
+  },
+  "F032": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      278
+    ],
+    "group": "combined"
+  },
+  "F033": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      204
+    ],
+    "group": "combined"
+  },
+  "F034": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      204
+    ],
+    "group": "combined"
+  },
+  "F035": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      262
+    ],
+    "group": "combined"
+  },
+  "F036": {
+    "op": [
+      "modules/weather_service.py",
+      "get_current_weather",
+      262
+    ],
+    "group": "combined"
+  },
+  "F037": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      110
+    ],
+    "group": "combined"
+  },
+  "F038": {
+    "op": [
+      "modules/audio_control.py",
+      "_default_endpoint_provider",
+      110
+    ],
+    "group": "combined"
+  },
+  "F039": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      396
+    ],
+    "group": "combined"
+  },
+  "F040": {
+    "op": [
+      "modules/audio_control.py",
+      "change_volume",
+      396
+    ],
+    "group": "combined"
+  },
+  "F041": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_state",
+      237
+    ],
+    "group": "combined"
+  },
+  "F042": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_state",
+      237
+    ],
+    "group": "combined"
+  },
+  "F043": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      244
+    ],
+    "group": "combined"
+  },
+  "F044": {
+    "op": [
+      "modules/timer_service.py",
+      "start",
+      244
+    ],
+    "group": "combined"
+  },
+  "F045": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      81
+    ],
+    "group": "combined"
+  },
+  "F046": {
+    "op": [
+      "modules/audio_control.py",
+      "__init__",
+      81
+    ],
+    "group": "combined"
+  },
+  "F047": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_state",
+      260
+    ],
+    "group": "combined"
+  },
+  "F048": {
+    "op": [
+      "modules/audio_control.py",
+      "_read_state",
+      260
+    ],
+    "group": "combined"
+  },
+  "C025": {
+    "op": null,
+    "group": "unknown"
+  },
+  "C026": {
+    "op": null,
+    "group": "unknown"
+  },
+  "C027": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "C028": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "F049": {
+    "op": null,
+    "group": "unknown"
+  },
+  "F050": {
+    "op": null,
+    "group": "unknown"
+  },
+  "F051": {
+    "op": null,
+    "group": "unknown"
+  },
+  "F052": {
+    "op": null,
+    "group": "unknown"
+  },
+  "F053": {
+    "op": null,
+    "group": "unknown"
+  },
+  "F054": {
+    "op": null,
+    "group": "unknown"
+  },
+  "F055": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "F056": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "F057": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "F058": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "F059": {
+    "op": null,
+    "group": "ambiguous"
+  },
+  "F060": {
+    "op": null,
+    "group": "ambiguous"
+  }
+}
