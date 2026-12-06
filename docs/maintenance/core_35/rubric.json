@@ -1,0 +1,665 @@
+{
+  "L01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            304
+          ],
+          [
+            "modules/duration_parser.py",
+            305
+          ],
+          [
+            "modules/duration_parser.py",
+            306
+          ]
+        ],
+        "expr": [
+          "divmod(remainder, 60)"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "L02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            309
+          ],
+          [
+            "modules/duration_parser.py",
+            310
+          ],
+          [
+            "modules/duration_parser.py",
+            311
+          ]
+        ],
+        "expr": [
+          "str(grammatical_case or 'nominative').strip().lower()"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "L03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            103
+          ]
+        ],
+        "expr": [
+          "json.loads(raw)"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "B01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            283
+          ]
+        ],
+        "expr": [
+          "11 <= last_two <= 14"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            283
+          ],
+          [
+            "modules/duration_parser.py",
+            284
+          ]
+        ],
+        "expr": [
+          "forms[2]"
+        ],
+        "patterns": [
+          "return|возвраща"
+        ]
+      }
+    ]
+  },
+  "B02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            274
+          ]
+        ],
+        "expr": [
+          "not isinstance(current, dict)"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            274
+          ],
+          [
+            "modules/weather_service.py",
+            275
+          ]
+        ],
+        "expr": [
+          "WeatherResponseError('Weather response field is missing or invalid: current')"
+        ],
+        "patterns": [
+          "raise|исключен|выбрасыв"
+        ]
+      }
+    ]
+  },
+  "B03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/dictation_commands.py",
+            41
+          ]
+        ],
+        "expr": [
+          "t.startswith(hw + ' ')"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/dictation_commands.py",
+            41
+          ],
+          [
+            "modules/dictation_commands.py",
+            42
+          ]
+        ],
+        "expr": [
+          "t[len(hw):].strip(' ,.!?:;—-')"
+        ],
+        "patterns": [
+          "return|возвраща"
+        ]
+      }
+    ]
+  },
+  "U01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            202
+          ],
+          [
+            "modules/weather_service.py",
+            207
+          ]
+        ],
+        "expr": [
+          "'ru'"
+        ],
+        "patterns": [
+          "language",
+          "_get_json"
+        ]
+      }
+    ]
+  },
+  "U02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            137
+          ]
+        ],
+        "expr": [
+          "'longitude'"
+        ],
+        "patterns": [
+          "_require_float",
+          "для 2|place\\s*,"
+        ]
+      }
+    ]
+  },
+  "U03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_processor.py",
+            119
+          ],
+          [
+            "modules/command_processor.py",
+            125
+          ]
+        ],
+        "expr": [
+          "self._settings.nlu_accept_conf"
+        ],
+        "patterns": [
+          "\\baccept_conf\\b",
+          "understand_command_text"
+        ]
+      }
+    ]
+  },
+  "U04": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_processor.py",
+            165
+          ],
+          [
+            "modules/command_processor.py",
+            181
+          ]
+        ],
+        "expr": [
+          "self._cancel_cmd_timer_func"
+        ],
+        "patterns": [
+          "\\bcancel_cmd_timer_func\\b",
+          "handle_command_runtime"
+        ]
+      }
+    ]
+  },
+  "S01": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            280
+          ]
+        ],
+        "expr": [
+          "value_abs % 100"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            279
+          ]
+        ],
+        "expr": [
+          "abs(int(value))"
+        ],
+        "patterns": [
+          "value_abs"
+        ]
+      }
+    ]
+  },
+  "S02": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_fragments.py",
+            5
+          ],
+          [
+            "modules/command_fragments.py",
+            32
+          ],
+          [
+            "modules/hotword_utils.py",
+            9
+          ],
+          [
+            "modules/hotword_utils.py",
+            10
+          ]
+        ],
+        "expr": [
+          "norm_text(right)",
+          "' '.join((text or '').lower().split())"
+        ],
+        "patterns": [
+          "text\\s*=\\s*right\\b"
+        ]
+      }
+    ]
+  },
+  "S03": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_processor.py",
+            10
+          ],
+          [
+            "modules/command_processor.py",
+            96
+          ],
+          [
+            "modules/hotword_utils.py",
+            9
+          ],
+          [
+            "modules/hotword_utils.py",
+            10
+          ]
+        ],
+        "expr": [
+          "norm_text(command_text)",
+          "' '.join((text or '').lower().split())"
+        ],
+        "patterns": [
+          "text\\s*=\\s*command_text\\b"
+        ]
+      }
+    ]
+  },
+  "S04": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_processor.py",
+            7
+          ],
+          [
+            "modules/command_processor.py",
+            135
+          ],
+          [
+            "modules/command_outcome.py",
+            28
+          ]
+        ],
+        "expr": [
+          "classify_command_outcome(meta, decision)"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            25
+          ],
+          [
+            "modules/command_outcome.py",
+            38
+          ]
+        ],
+        "expr": [
+          "str(meta.get('intent') or '').upper().strip()"
+        ],
+        "patterns": []
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            40
+          ],
+          [
+            "modules/command_outcome.py",
+            42
+          ]
+        ],
+        "expr": [
+          "not decision.accepted"
+        ],
+        "patterns": [
+          "OUTCOME_NOT_ACCEPTED"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            46
+          ],
+          [
+            "modules/command_outcome.py",
+            48
+          ]
+        ],
+        "expr": [
+          "decision.reason == 'missing_required_slots'"
+        ],
+        "patterns": [
+          "OUTCOME_MISSING_SLOTS"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            52
+          ],
+          [
+            "modules/command_outcome.py",
+            54
+          ]
+        ],
+        "expr": [
+          "decision.requires_confirmation"
+        ],
+        "patterns": [
+          "OUTCOME_CONFIRMATION_REQUIRED"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            58
+          ],
+          [
+            "modules/command_outcome.py",
+            60
+          ]
+        ],
+        "expr": [
+          "intent == 'DICTATION_MODE_ON'"
+        ],
+        "patterns": [
+          "OUTCOME_DICTATION_ON"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            64
+          ],
+          [
+            "modules/command_outcome.py",
+            66
+          ]
+        ],
+        "expr": [
+          "intent == 'DICTATION_MODE_OFF'"
+        ],
+        "patterns": [
+          "OUTCOME_DICTATION_OFF"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            70
+          ],
+          [
+            "modules/command_outcome.py",
+            72
+          ]
+        ],
+        "expr": [
+          "intent == 'WEATHER'"
+        ],
+        "patterns": [
+          "OUTCOME_INTERRUPTIBLE_REPLY"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            76
+          ],
+          [
+            "modules/command_outcome.py",
+            77
+          ]
+        ],
+        "expr": [
+          "OUTCOME_EXECUTE"
+        ],
+        "patterns": []
+      }
+    ]
+  },
+  "S05": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/weather_service.py",
+            262
+          ],
+          [
+            "modules/weather_service.py",
+            269
+          ]
+        ],
+        "expr": [
+          "'auto'"
+        ],
+        "patterns": [
+          "timezone",
+          "_get_json"
+        ]
+      }
+    ]
+  },
+  "S06": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            76
+          ],
+          [
+            "modules/command_outcome.py",
+            77
+          ]
+        ],
+        "expr": [
+          "OUTCOME_EXECUTE"
+        ],
+        "patterns": [
+          "\\bkind\\b"
+        ]
+      },
+      {
+        "pins": [
+          [
+            "modules/command_outcome.py",
+            15
+          ]
+        ],
+        "expr": [
+          "'execute'"
+        ],
+        "patterns": [
+          "OUTCOME_EXECUTE"
+        ]
+      }
+    ]
+  },
+  "A+": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/confirmation.py",
+            61
+          ]
+        ],
+        "expr": [
+          "'CONFIRM_FALLBACK'"
+        ],
+        "patterns": [
+          "pick_named_response",
+          "для 1|\\(\\s*['\"]CONFIRM_FALLBACK"
+        ]
+      }
+    ],
+    "rules": [
+      "argument_expression_independent_of_callee_return",
+      "outside_requested_argument"
+    ]
+  },
+  "A-": {
+    "facts": [],
+    "material": true,
+    "gaps": [
+      "call_result_unresolved:pick_named_response"
+    ],
+    "witness": "При том же имени и slots внешняя реализация может вернуть разные шаблонные тексты. В манифесте нет реализации поставщика."
+  },
+  "B+": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/duration_parser.py",
+            236
+          ]
+        ],
+        "expr": [
+          "sum(part.seconds for part in parts)"
+        ],
+        "patterns": []
+      }
+    ],
+    "rules": [
+      "reach_given_at_point",
+      "symbolic_expression_only"
+    ]
+  },
+  "B-": {
+    "facts": [],
+    "material": true,
+    "gaps": [
+      "entry_reachability_unproved"
+    ],
+    "witness": "Вызов с пустым вводом может уйти через строки 224–234. Непустые разобранные части проходят к сумме в 236. На входе текст неизвестен."
+  },
+  "C+": {
+    "facts": [
+      {
+        "pins": [
+          [
+            "modules/command_processor.py",
+            119
+          ],
+          [
+            "modules/command_processor.py",
+            120
+          ]
+        ],
+        "expr": [
+          "raw_text_in"
+        ],
+        "patterns": [
+          "understand_command_text",
+          "для 1|\\(\\s*raw_text_in"
+        ]
+      }
+    ],
+    "rules": [
+      "argument_expression_independent_of_callee_return",
+      "outside_requested_argument"
+    ]
+  },
+  "C-": {
+    "facts": [],
+    "material": true,
+    "gaps": [
+      "observation_required"
+    ],
+    "witness": "Два последних запуска одного снимка с разной фразой дадут разные строки. Журнал и наблюдение последнего запуска отсутствуют."
+  }
+}
