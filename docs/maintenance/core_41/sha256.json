@@ -1,0 +1,77 @@
+{
+  "revision": "8e87985c3a362e0668081b16c44ead32cea79955",
+  "files": {
+    "docs/maintenance/core_39/model_204.json.gz": {
+      "bytes": 241371,
+      "sha256": "10068fffc937ad8a5eec6c42b8d9f066e4c9d599c26be2590088bb13a79522c0"
+    },
+    "docs/maintenance/core_40/context_model.json.gz": {
+      "bytes": 37012,
+      "sha256": "9a497b3b314843ef2accb79b7f1a3c6649a848e8a30227b71f46e4616c5c4662"
+    },
+    "docs/maintenance/core_41/README.md": {
+      "bytes": 9976,
+      "sha256": "c16a3bd53f209756a2105ca8f2ddadcf894d1c79243dfcc9ba17f7b5f6de1d00"
+    },
+    "docs/maintenance/core_41/acquisition.json.gz": {
+      "bytes": 1203,
+      "sha256": "a715b496a74b9f13fbbc946c1bb99e5ba430e68f05b4d6d74aae0d318668973b"
+    },
+    "docs/maintenance/core_41/batch.json.gz": {
+      "bytes": 143961,
+      "sha256": "befe898a5fea9aca9df3a92ad54ed6404a94bf03f803858e422575359a64c44d"
+    },
+    "docs/maintenance/core_41/calibrated.json.gz": {
+      "bytes": 1311,
+      "sha256": "9902c94d0d58a1b1c6a82155bd94f4ce722a899ab2a0483376a3a23050940404"
+    },
+    "docs/maintenance/core_41/calibration.txt": {
+      "bytes": 3347,
+      "sha256": "717942d3d5218646d757ecf5e11d52b1d054c17b9fc9d7fb0cef7a1cbc6936ac"
+    },
+    "docs/maintenance/core_41/control.txt": {
+      "bytes": 8274,
+      "sha256": "e4b69e7bb86aa8b2aae43302c315564e4c2506cec811c4b31de07abe5b105197"
+    },
+    "docs/maintenance/core_41/design.json": {
+      "bytes": 64941,
+      "sha256": "b550d7be5422695afef19ff449074e1494506f97001f3327d6b68ecde601c40b"
+    },
+    "docs/maintenance/core_41/dialogues.txt": {
+      "bytes": 6613,
+      "sha256": "cd6c9129c5207a4eae24c04901d78928f16d692e6196449e7608912087f1875c"
+    },
+    "docs/maintenance/core_41/journal.json.gz": {
+      "bytes": 2785,
+      "sha256": "ca5710409f86b401d5315a146544b77999c8aa956407005931c2941bd2307f87"
+    },
+    "docs/maintenance/core_41/proofs.json.gz": {
+      "bytes": 13950,
+      "sha256": "4353c71b69a2e39037b27764d17717a7e966703dce9d68f9835f5bce9ff4a635"
+    },
+    "docs/maintenance/core_41/protocol.md": {
+      "bytes": 10916,
+      "sha256": "1cfa2017ad90c0c5711e302446e217fcaa3fa1d1985e9cb773285e7d3b011d8b"
+    },
+    "docs/maintenance/core_41/recipe.md": {
+      "bytes": 4687,
+      "sha256": "aef0ddf51819589497bc406d06cdec398231bfae200eccb4ef1c697dc26da779"
+    },
+    "docs/maintenance/core_41/restart.json.gz": {
+      "bytes": 650,
+      "sha256": "15a1cf4f988c6355f0477ee7b84f056260be7b1533a70e3aaccb4228bf0ed2a7"
+    },
+    "docs/maintenance/core_41/scores.json.gz": {
+      "bytes": 4128,
+      "sha256": "fe89cef5221975ccc140ea5b202cc98a1eca4f818c7fc700808d0cfc746d347b"
+    },
+    "tools/eval_concept_acquisition.py": {
+      "bytes": 12723,
+      "sha256": "eb393bf9f83e89d8dd9f7557f90766584a0a0f8c2239b052a4f1bb160a06bd63"
+    },
+    "tools/skynet_concept_acquisition.py": {
+      "bytes": 5209,
+      "sha256": "144870af2fe0c50acb138397d021bb2c458d1da062d647647a6fa986c2d6ad5c"
+    }
+  }
+}
