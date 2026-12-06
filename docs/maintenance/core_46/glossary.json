@@ -1,0 +1,729 @@
+{
+ "labels": {
+  "domain": [
+   "audio",
+   "confirmation",
+   "duration",
+   "hotword",
+   "timer",
+   "weather"
+  ],
+  "entity": [
+   "apparent temperature",
+   "binding",
+   "city",
+   "coordinates",
+   "current",
+   "deadline",
+   "device",
+   "device id",
+   "device name",
+   "duration",
+   "endpoint",
+   "event",
+   "forecast",
+   "found",
+   "hotwords",
+   "identity",
+   "intent",
+   "latitude",
+   "longitude",
+   "meta",
+   "muted",
+   "normalized",
+   "number",
+   "operation",
+   "parameter",
+   "parts",
+   "payload",
+   "place",
+   "prompt",
+   "raw",
+   "remainder",
+   "response",
+   "result",
+   "retry delay",
+   "seconds",
+   "sleep",
+   "slots",
+   "snapshot",
+   "started",
+   "state",
+   "target",
+   "temperature",
+   "text",
+   "timeout",
+   "timer",
+   "token",
+   "tokens",
+   "tolerance",
+   "unit",
+   "unknown",
+   "value",
+   "wind speed"
+  ],
+  "kind": [
+   "conditional",
+   "origin",
+   "pass",
+   "produce",
+   "transform"
+  ]
+ },
+ "facets": [
+  "?",
+  "brief",
+  "cancel",
+  "change",
+  "check",
+  "clean",
+  "compare",
+  "empty",
+  "formula",
+  "integer",
+  "join",
+  "left",
+  "list",
+  "mute",
+  "once",
+  "planned",
+  "poll",
+  "read",
+  "reset",
+  "restart",
+  "retry",
+  "right",
+  "rounded",
+  "save",
+  "start",
+  "table",
+  "upper",
+  "verified"
+ ],
+ "confirmed": [
+  [
+   "entity",
+   "error",
+   [
+    "audio",
+    "weather"
+   ],
+   [
+    "запись сбоя",
+    "записи сбоя"
+   ]
+  ],
+  [
+   "entity",
+   "volume",
+   [
+    "audio"
+   ],
+   [
+    "уровень сигнала",
+    "уровня сигнала"
+   ]
+  ],
+  [
+   "entity",
+   "last",
+   [
+    "duration"
+   ],
+   [
+    "цифра единиц",
+    "цифру единиц",
+    "цифры единиц"
+   ]
+  ],
+  [
+   "entity",
+   "weather code",
+   [
+    "weather"
+   ],
+   [
+    "индекс явления",
+    "индекса явления"
+   ]
+  ],
+  [
+   "entity",
+   "country",
+   [
+    "weather"
+   ],
+   [
+    "страна пункта",
+    "страну пункта",
+    "страны пункта"
+   ]
+  ],
+  [
+   "entity",
+   "delta",
+   [
+    "audio"
+   ],
+   [
+    "шаг изменения",
+    "шага изменения"
+   ]
+  ],
+  [
+   "entity",
+   "grammatical case",
+   [
+    "duration"
+   ],
+   [
+    "форма склонения",
+    "форму склонения",
+    "формы склонения"
+   ]
+  ],
+  [
+   "domain",
+   "command",
+   [
+    "*"
+   ],
+   [
+    "разборе распоряжений",
+    "разбор распоряжений"
+   ]
+  ],
+  [
+   "entity",
+   "binding",
+   [
+    "audio"
+   ],
+   [
+    "паспорт канала",
+    "паспорта канала"
+   ]
+  ],
+  [
+   "entity",
+   "snapshot",
+   [
+    "timer"
+   ],
+   [
+    "слепок отсчёта",
+    "слепка отсчёта"
+   ]
+  ],
+  [
+   "entity",
+   "city",
+   [
+    "weather"
+   ],
+   [
+    "ключ города",
+    "ключа города"
+   ]
+  ],
+  [
+   "entity",
+   "text",
+   [
+    "hotword",
+    "command"
+   ],
+   [
+    "речевая строка",
+    "речевую строку",
+    "речевой строки"
+   ]
+  ],
+  [
+   "entity",
+   "volume",
+   [
+    "audio"
+   ],
+   [
+    "отметка выхода"
+   ]
+  ],
+  [
+   "entity",
+   "device id",
+   [
+    "audio"
+   ],
+   [
+    "отметка выхода"
+   ]
+  ],
+  [
+   "context",
+   "standby window",
+   [
+    "timer"
+   ],
+   [
+    "дежурном окне",
+    "дежурного окна"
+   ]
+  ],
+  [
+   "entity",
+   "rounding limit",
+   [
+    "duration"
+   ],
+   [
+    "порог округления",
+    "порога округления"
+   ]
+  ],
+  [
+   "context",
+   "quiet tick",
+   [
+    "timer"
+   ],
+   [
+    "тихом такте",
+    "тихого такта"
+   ]
+  ],
+  [
+   "context",
+   "second join",
+   [
+    "command"
+   ],
+   [
+    "повторной склейки",
+    "повторной склейке"
+   ]
+  ],
+  [
+   "context",
+   "double fold",
+   [
+    "duration"
+   ],
+   [
+    "двойной свёртке",
+    "двойной свёртки"
+   ]
+  ],
+  [
+   "entity",
+   "response anchor",
+   [
+    "hotword"
+   ],
+   [
+    "якорь отклика",
+    "якоря отклика"
+   ]
+  ],
+  [
+   "entity",
+   "rejection note",
+   [
+    "command"
+   ],
+   [
+    "запись сбоя",
+    "записи сбоя"
+   ]
+  ],
+  [
+   "context",
+   "short review",
+   [
+    "confirmation"
+   ],
+   [
+    "коротком согласовании",
+    "короткого согласования"
+   ]
+  ],
+  [
+   "entity",
+   "station band",
+   [
+    "weather"
+   ],
+   [
+    "пояс станции",
+    "пояса станции"
+   ]
+  ],
+  [
+   "entity",
+   "station fan",
+   [
+    "weather"
+   ],
+   [
+    "веер станций",
+    "веера станций"
+   ]
+  ],
+  [
+   "context",
+   "silent trial",
+   [
+    "hotword"
+   ],
+   [
+    "немой пробы",
+    "немой пробе"
+   ]
+  ],
+  [
+   "entity",
+   "timer channel",
+   [
+    "timer"
+   ],
+   [
+    "паспорт канала",
+    "паспорта канала"
+   ]
+  ],
+  [
+   "context",
+   "cold survey",
+   [
+    "weather"
+   ],
+   [
+    "холодном обзоре",
+    "холодного обзора"
+   ]
+  ],
+  [
+   "entity",
+   "consent mask",
+   [
+    "confirmation"
+   ],
+   [
+    "маска согласия",
+    "маску согласия",
+    "маски согласия"
+   ]
+  ],
+  [
+   "entity",
+   "headroom",
+   [
+    "audio"
+   ],
+   [
+    "запас хода",
+    "запаса хода"
+   ]
+  ],
+  [
+   "entity",
+   "sample window",
+   [
+    "weather"
+   ],
+   [
+    "слепок отсчёта",
+    "слепка отсчёта"
+   ]
+  ],
+  [
+   "entity",
+   "line limit",
+   [
+    "duration"
+   ],
+   [
+    "предел строки",
+    "предела строки"
+   ]
+  ],
+  [
+   "entity",
+   "acoustic zero",
+   [
+    "audio"
+   ],
+   [
+    "акустический нуль",
+    "акустического нуля"
+   ]
+  ],
+  [
+   "entity",
+   "phrase seam",
+   [
+    "command"
+   ],
+   [
+    "шов фразы",
+    "шва фразы"
+   ]
+  ],
+  [
+   "entity",
+   "start seed",
+   [
+    "timer"
+   ],
+   [
+    "зерно пуска",
+    "зерна пуска"
+   ]
+  ],
+  [
+   "entity",
+   "place shadow",
+   [
+    "weather"
+   ],
+   [
+    "тень места",
+    "тени места"
+   ]
+  ],
+  [
+   "context",
+   "test click",
+   [
+    "audio"
+   ],
+   [
+    "контрольного щелчка",
+    "контрольном щелчке"
+   ]
+  ],
+  [
+   "entity",
+   "preset key",
+   [
+    "audio"
+   ],
+   [
+    "ключ города",
+    "ключа города"
+   ]
+  ],
+  [
+   "entity",
+   "minute package",
+   [
+    "duration"
+   ],
+   [
+    "пакет минут",
+    "пакета минут"
+   ]
+  ],
+  [
+   "context",
+   "boundary merge",
+   [
+    "duration"
+   ],
+   [
+    "краевом слиянии",
+    "краевого слияния"
+   ]
+  ],
+  [
+   "context",
+   "island watch",
+   [
+    "weather"
+   ],
+   [
+    "островном дозоре",
+    "островного дозора"
+   ]
+  ],
+  [
+   "context",
+   "polar sweep",
+   [
+    "weather"
+   ],
+   [
+    "полярном проходе",
+    "полярного прохода"
+   ]
+  ],
+  [
+   "context",
+   "witness replay",
+   [
+    "hotword"
+   ],
+   [
+    "свидетельском повторе",
+    "свидетельского повтора"
+   ]
+  ],
+  [
+   "context",
+   "reserve ring",
+   [
+    "timer"
+   ],
+   [
+    "резервного звона",
+    "резервном звоне"
+   ]
+  ],
+  [
+   "entity",
+   "wake border",
+   [
+    "hotword"
+   ],
+   [
+    "рубеж обращения",
+    "рубежа обращения"
+   ]
+  ],
+  [
+   "context",
+   "double listening",
+   [
+    "audio"
+   ],
+   [
+    "парной прослушки",
+    "парной прослушке"
+   ]
+  ],
+  [
+   "context",
+   "bridge test",
+   [
+    "audio"
+   ],
+   [
+    "мостовой пробы",
+    "мостовой пробе"
+   ]
+  ],
+  [
+   "context",
+   "speech splice",
+   [
+    "command"
+   ],
+   [
+    "стыковочной смены",
+    "стыковочной смене"
+   ]
+  ],
+  [
+   "entity",
+   "speech notch",
+   [
+    "command"
+   ],
+   [
+    "насечка речи",
+    "насечку речи",
+    "насечки речи"
+   ]
+  ],
+  [
+   "entity",
+   "cycle seal",
+   [
+    "timer"
+   ],
+   [
+    "печать цикла",
+    "печати цикла"
+   ]
+  ],
+  [
+   "entity",
+   "count cell",
+   [
+    "duration"
+   ],
+   [
+    "долевая ячейка",
+    "долевую ячейку",
+    "долевой ячейки"
+   ]
+  ],
+  [
+   "entity",
+   "output bay",
+   [
+    "audio"
+   ],
+   [
+    "гнездо тракта",
+    "гнезда тракта"
+   ]
+  ],
+  [
+   "entity",
+   "gain rung",
+   [
+    "audio"
+   ],
+   [
+    "ступень усиления",
+    "ступени усиления"
+   ]
+  ],
+  [
+   "context",
+   "control mute",
+   [
+    "audio"
+   ],
+   [
+    "пробной отсечки",
+    "пробной отсечке"
+   ]
+  ],
+  [
+   "entity",
+   "consent latch",
+   [
+    "confirmation"
+   ],
+   [
+    "защёлка согласия",
+    "защёлку согласия",
+    "защёлки согласия"
+   ]
+  ],
+  [
+   "context",
+   "closed poll",
+   [
+    "confirmation"
+   ],
+   [
+    "закрытом опросе",
+    "закрытого опроса"
+   ]
+  ],
+  [
+   "entity",
+   "cloud tier",
+   [
+    "weather"
+   ],
+   [
+    "облачный ярус",
+    "облачного яруса"
+   ]
+  ]
+ ]
+}

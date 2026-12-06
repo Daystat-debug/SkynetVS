@@ -1,0 +1,60 @@
+C01a|Хочу понять, как <d:audio:аудиосервис> <k:produce:получает> <t:state:состояние> из <s:binding:привязки>, если привязка {src:state:!verified:не проверена}.
+C01b|Хочу понять, как <d:audio:аудиосервис> <k:produce:получает> <t:state:состояние> из <s:binding:привязки>, если состояние {dst:state:!verified:не проверено}.
+C02a|Как <d:weather:погодный модуль> <k:produce:извлекает> <t:latitude:широту> из <s:place:карточки места>? {talk:after:restart:После перезапуска} я об этом спросил.
+C02b|Как <d:weather:погодный модуль> <k:produce:извлекает> <t:latitude:широту> из <s:place:карточки места>? Извлечение происходит {op:after:restart:после перезапуска}.
+C03a|Уточните, как <d:timer:таймер> из <s:snapshot:снимка состояния> <k:produce:получает> <t:token:маркер>, когда снимок {src:state:empty:пуст}.
+C03b|Уточните, как <d:timer:таймер> из <s:snapshot:снимка состояния> <k:produce:получает> <t:token:маркер>, когда снимок {src:state:!empty:не пуст}.
+C04a|В <d:confirmation:модуле подтверждения> из <s:meta:метаданных> <k:produce:получают> <t:slots:слоты>. Как устроено получение {op:after:read:после чтения}, которое происходит {e1:before:save:до сохранения}?
+C04b|В <d:confirmation:модуле подтверждения> из <s:meta:метаданных> <k:produce:получают> <t:slots:слоты>. Как устроено получение, если оно происходит {op:after:read:после чтения}, но {op:before:save:до сохранения}?
+C05a|Разъясните чтение в <d:audio:аудиомодуле>. Как там из <s:binding:привязки> <k:produce:получают> <t:device id:код устройства>? {answer:format:table:Таблицей} оформите ответ.
+C05b|Разъясните чтение в <d:audio:аудиомодуле>. Как там из <s:binding:привязки> <k:produce:получают> <t:device id:код устройства>? {src:format:table:Таблицей} представлена входная привязка.
+C06a|У меня вопрос к <d:duration:парсеру длительности>. Как он <k:produce:вычисляет> <t:number:число> из <s:parts:частей>, если число {dst:state:rounded:округлено}?
+C06b|У меня вопрос к <d:duration:парсеру длительности>. Как он <k:produce:вычисляет> <t:number:число> из <s:parts:частей>, если число {dst:state:!rounded:не округлено}?
+C07a|Что происходит в <d:timer:службе отсчёта>, когда из <s:started:момента запуска> <k:produce:получают> <t:deadline:срок>? Само получение происходит {op:before:compare:до сравнения}.
+C07b|Что происходит в <d:timer:службе отсчёта>, когда из <s:started:момента запуска> <k:produce:получают> <t:deadline:срок>? Само получение происходит {op:after:compare:после сравнения}.
+C08a|Как <d:weather:сервис погоды> из <s:current:текущих измерений> <k:produce:получает> <t:temperature:температуру>? Покажите {answer:format:formula:формулу} и запишите её {e1:limit:once:один раз}.
+C08b|Как <d:weather:сервис погоды> из <s:current:текущих измерений> <k:produce:получает> <t:temperature:температуру>? Вычисление выполняется {op:limit:once:один раз}. Покажите {answer:format:formula:формулу}.
+C09a|Поясните, как в <d:hotword:детекторе обращения> <k:produce:получают> <t:tokens:токены> из <s:text:текста>. В расчёт берут {src:feature:left:левый} фрагмент входа.
+C09b|Поясните, как в <d:hotword:детекторе обращения> <k:produce:получают> <t:tokens:токены> из <s:text:текста>. Меня интересует {dst:feature:left:левый} фрагмент полученных токенов.
+C10a|Как <d:audio:аудиосервис> <k:produce:получает> <t:target:цель> из <s:delta:шага изменения>? Получение происходит {op:before:reset:до сброса}, но этот сброс {e1:state:!planned:не запланирован}.
+C10b|Как <d:audio:аудиосервис> <k:produce:получает> <t:target:цель> из <s:delta:шага изменения>? Получение происходит {op:before:reset:до сброса}, но само получение {op:state:!planned:не запланировано}.
+C11a|Мне интересно, как <d:duration:парсер длительности> <k:produce:получает> <t:seconds:секунды> из <s:parts:частей>. {talk:during:retry:При повторе} я задал этот вопрос.
+C11b|Мне интересно, как <d:duration:парсер длительности> <k:produce:получает> <t:seconds:секунды> из <s:parts:частей>. {op:during:retry:При повторе} выполняется само вычисление.
+C12a|Как <d:confirmation:модуль подтверждения> <k:produce:извлекает> <t:intent:намерение> из <s:meta:метаданных>, если метаданные {src:state:verified:проверены}? Объясните {answer:format:brief:кратко}.
+C12b|Как <d:confirmation:модуль подтверждения> <k:produce:извлекает> <t:intent:намерение> из <s:meta:метаданных>, если намерение {dst:state:verified:проверено}? Объясните {answer:format:brief:кратко}.
+S01|Допустим, <d:weather:погодный сервис> <k:produce:извлекает> из <s:place:карточки места> <t:city:название города>. Как происходит извлечение, если карточка {src:state:empty:пуста}?
+S02|Каким способом в <d:audio:аудиомодуле> из <s:binding:привязки> <k:produce:получают> <t:device name:имя устройства>? Рассматриваю чтение {op:after:poll:после опроса}.
+S03|О <d:timer:таймере> я спросил {talk:before:read:до чтения} журнала. Как он из <s:snapshot:снимка состояния> <k:produce:получает> <t:result:результат>?
+S04|Как <d:command:разбор распоряжений> <k:transform:преобразует> <s:text:текст> в <t:normalized:очищенный текст> при условии, что вход {src:state:!empty:не пуст}? Изложите ход операции {answer:format:list:списком}.
+S05|<s:meta:Метаданные> поступают в <d:confirmation:модуль подтверждения>. Как он <k:produce:получает> из них <t:slots:слоты>?
+S06|Хочу разобраться, как из <s:minute package:пакета минут> <d:duration:парсер длительности> <k:produce:вычисляет> <t:number:число>. Ответ запишите {answer:format:formula:формулой}.
+S07|Нужен разбор того, как в <d:audio:аудиосервисе> из <s:headroom:запаса хода> <k:produce:получают> <t:target:цель> {op:before:change:перед изменением}.
+S08|Что делает <d:weather:погодный модуль>, когда из <s:place:карточки места> <k:produce:извлекает> <t:longitude:долготу>? На выходе значение {dst:state:!rounded:не округлено}.
+S09|{talk:after:save:После сохранения} я задал свой вопрос. Как <d:hotword:детектор обращения> <k:produce:получает> <t:text:текст> из <s:wake border:рубежа обращения>?
+S10|Нужна {answer:format:table:таблица} с пояснением, как <d:timer:служба таймера> из <s:cycle seal:печати цикла> <k:produce:получает> <t:token:маркер> {op:before:restart:до перезапуска}.
+S11|В случае <d:confirmation:модуля подтверждения> входом служит <s:intent:намерение>. Как из него <k:produce:получают> <t:prompt:текст вопроса>, если само получение {op:state:planned:запланировано}?
+S12|Меня интересует значение в <d:weather:сервисе погоды>. Как из <s:station fan:веера станций> <k:produce:получают> <t:wind speed:скорость ветра>?
+S13|Как <d:duration:парсер длительности> <k:transform:нормализует> <s:text:текст> в <t:normalized:подготовленную строку>, когда результат {dst:state:empty:пуст}?
+S14|Я спросил о <d:audio:звуковом сервисе> {talk:during:cancel:во время отмены}. Каким способом он из <s:binding:паспорта канала> <k:produce:получает> <t:device id:код устройства>?
+S15|Вопрос о работе <d:timer:таймера>. Как из <s:start seed:зерна пуска> <k:produce:получают> <t:deadline:срок> {op:after:reset:после сброса}? Сброс выполнен {e1:after:check:после проверки}.
+S16|Объясните {answer:format:brief:кратко} ход преобразования. Как <d:hotword:детектор обращения> <k:transform:преобразует> <s:text:текст> в <t:normalized:очищенный текст> {op:after:join:после склейки}?
+S17|Если результат {dst:state:integer:целый}, как <d:duration:парсер длительности> из <s:parts:частей> <k:produce:вычисляет> <t:seconds:секунды>?
+S18|Как именно из <s:meta:метаданных> <d:confirmation:модуль подтверждения> <k:produce:извлекает> <t:intent:намерение> между двумя событиями — {op:after:read:после чтения} и {op:before:clean:до очистки}?
+S19|Поясните работу <d:audio:аудиосервиса>. Из <s:output bay:гнезда тракта> он <k:produce:получает> <t:state:состояние>. Каким образом, если вход {src:state:!verified:не проверен}?
+S20|Каков ход вычисления {op:during:retry:при повторе} в <d:weather:погодном модуле>, если он <k:produce:получает> <t:temperature:температуру> из <s:current:текущих измерений>? Подойдёт разбор {answer:format:list:списком}.
+S21|Подскажите, как <d:timer:служба отсчёта> из <s:snapshot:снимка состояния> <k:produce:получает> <t:result:результат>, когда для входа нужен {src:feature:right:правый} фрагмент.
+S22|Как <d:command:разбор распоряжений> <k:transform:преобразует> <s:text:речевую строку> в <t:normalized:очищенный текст>? Пояснение требуется {answer:format:brief:кратко}, исходная строка {src:state:verified:проверена}.
+S23|Поясните расчёт в <d:weather:погодном сервисе> {op:after:compare:после сравнения}, выполненного {e1:before:restart:перед перезапуском}. Как из <s:place:карточки места> <k:produce:извлекают> <t:latitude:широту>?
+S24|В разговоре об <d:audio:управлении звуком> я спросил {talk:before:mute:до отключения звука}, как из <s:delta:шага изменения> <k:produce:получают> <t:target:цель>. Запишите объяснение {answer:format:formula:формулой}.
+N01|Как <d:weather:погодный модуль> <k:produce:получает> <t:city:название города> из {src:denotes:?:<s:unresolved:бархатной вилки>}, когда результат {dst:state:!empty:не пуст}?
+N02|Как <d:audio:аудиосервис> <k:produce:получает> {dst:denotes:?:<t:unresolved:чешую кольца>} из <s:binding:привязки>? Поясните {answer:format:brief:кратко}.
+N03|Поясните вычисление {op:before:?:до фарфорового отлива} в <d:timer:таймере>. Как он из <s:started:момента запуска> <k:produce:получает> <t:deadline:срок>?
+N04|Как <d:duration:парсер длительности> из <s:parts:частей> <k:produce:получает> <t:number:число>? Объясните {answer:format:?:в стиле синей петли}.
+N05|Разбираюсь в подтверждении. Как <d:confirmation:модуль подтверждения> из {src:denotes:?:<s:unresolved:конуса тени>} <k:produce:извлекает> <t:intent:намерение> {op:after:read:после чтения}?
+N06|Я спросил {talk:after:?:после войлочного разворота}, как <d:weather:сервис погоды> из <s:current:текущих измерений> <k:produce:получает> <t:temperature:температуру>. Как это происходит?
+N07|Какой ход получения в <d:audio:аудиомодуле>, если из <s:binding:привязки> <k:produce:получают> {dst:denotes:?:<t:unresolved:грань песка>}?
+N08|Есть вопрос о том, как <d:timer:таймер> из <s:snapshot:снимка состояния> <k:produce:получает> <t:result:результат> {op:during:?:при медяном переливе}. Можно {answer:format:list:списком}?
+N09|Хочу понять, как <d:audio:звуковой сервис> по обозначению «{src:denotes:?:<s:unresolved:шкала отклика>}» <k:produce:получает> <t:target:цель> {op:before:poll:перед опросом}.
+N10|Почему <d:duration:парсер длительности> из <s:text:текста> <k:produce:получает> {dst:denotes:?:<t:unresolved:шов капли>}, если вход {src:state:empty:пуст}?
+N11|Как <d:hotword:детектор обращения> из {src:denotes:?:<s:unresolved:вуали троса>} <k:produce:получает> <t:text:текст>? Расскажите {answer:format:brief:кратко}.
+N12|Я хочу понять, как <d:confirmation:модуль подтверждения> из <s:meta:метаданных> <k:produce:получает> <t:slots:слоты> {op:after:save:после сохранения}, которое случилось {e1:after:?:после янтарного скачка}.
