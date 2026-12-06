@@ -1,0 +1,25 @@
+# Каждая строка задаёт текст с ручными цитатами. Владельцы op, src, dst, talk, answer и eN (N-й узел).
+P01a|{op:after:reset:После сброса} как в <d:timer:таймере> из <s:started:момента запуска> <k:produce:получают> <t:deadline:срок>? Ответьте {answer:format:brief:кратко}.
+P01b|{talk:after:reset:После сброса} я вспомнил свой вопрос. Как в <d:timer:таймере> из <s:started:момента запуска> <k:produce:получают> <t:deadline:срок>? Ответьте {answer:format:brief:кратко}.
+P02a|Как <d:weather:погодный модуль> из <s:place:карточки места> <k:produce:получает> <t:city:название города>, если карточка {src:state:empty:пуста}?
+P02b|Как <d:weather:погодный модуль> из <s:place:карточки места> <k:produce:получает> <t:city:название города>, если название {dst:state:empty:пусто}?
+P03a|В <d:audio:аудиосервисе> {op:before:check:до проверки} как из <s:binding:привязки> <k:produce:получают> <t:state:состояние>?
+P03b|В <d:audio:аудиосервисе> {op:after:check:после проверки} как из <s:binding:привязки> <k:produce:получают> <t:state:состояние>?
+P04a|Если исходная строка {src:state:!empty:не пуста}, как в <d:duration:парсере длительности> <k:transform:нормализуют> <s:text:текст> в <t:normalized:очищенный текст>?
+P04b|Если исходная строка {src:state:empty:пуста}, как в <d:duration:парсере длительности> <k:transform:нормализуют> <s:text:текст> в <t:normalized:очищенный текст>?
+P05a|Как <d:audio:звуковой сервис> из <s:binding:паспорта канала> <k:produce:получает> <t:device id:код устройства> {op:after:read:после чтения}, которое прошло {e1:before:reset:до сброса}?
+P05b|Как <d:audio:звуковой сервис> из <s:binding:паспорта канала> <k:produce:получает> <t:device id:код устройства> {op:after:read:после чтения}, если само получение кода происходит {op:before:reset:до сброса}?
+P06a|Как в <d:command:разборе распоряжений> <k:transform:преобразуют> {src:feature:left:левый} <s:text:текст> в <t:normalized:очищенный текст> {op:before:join:перед склейкой}?
+P06b|Как в <d:command:разборе распоряжений> <k:transform:преобразуют> {src:feature:right:правый} <s:text:текст> в <t:normalized:очищенный текст> {op:before:join:перед склейкой}?
+P07a|{op:during:retry:При повторе} как в <d:weather:погодном сервисе> из <s:city:ключа города> <k:produce:получают> <t:place:карточку места>?
+P07b|{talk:during:retry:При повторе} у меня спросили, как в <d:weather:погодном сервисе> из <s:city:ключа города> <k:produce:получают> <t:place:карточку места>.
+P08a|Как <d:confirmation:модуль подтверждения> из <s:meta:метаданных> <k:produce:получает> <t:slots:слоты>? Нужен ответ {answer:format:table:в виде таблицы}.
+P08b|Как <d:confirmation:модуль подтверждения> из <s:meta:метаданных> <k:produce:получает> <t:slots:слоты>, если вход задан {src:format:table:в виде таблицы}?
+P09a|Как <d:timer:служба отсчёта> из <s:snapshot:слепка отсчёта> <k:produce:получает> <t:result:результат> {op:after:save:после сохранения}, но {op:before:compare:до сравнения}?
+P09b|Как <d:timer:служба отсчёта> из <s:snapshot:слепка отсчёта> <k:produce:получает> <t:result:результат> {op:before:save:до сохранения}, но {op:after:compare:после сравнения}?
+P10a|Как <d:weather:сервис погоды> из <s:place:карточки места> <k:produce:получает> <t:longitude:долготу>? Источник уже {src:state:verified:проверен}.
+P10b|Как <d:weather:сервис погоды> из <s:place:карточки места> <k:produce:получает> <t:longitude:долготу>? Результат уже {dst:state:verified:проверен}.
+P11a|Как в <d:audio:аудиомодуле> из <s:binding:привязки> <k:produce:получают> <t:volume:уровень сигнала> {op:after:restart:после перезапуска}, если перезапуск {e1:state:!planned:не запланирован}?
+P11b|Как в <d:audio:аудиомодуле> из <s:binding:привязки> <k:produce:получают> <t:volume:уровень сигнала> {op:after:restart:после перезапуска}, если сам опрос {op:state:!planned:не запланирован}?
+P12a|Как в <d:hotword:детекторе обращения> <k:transform:нормализуют> <s:text:речевую строку> в <t:normalized:очищенный текст>? Покажите формулу {answer:limit:once:один раз}.
+P12b|Как в <d:hotword:детекторе обращения> <k:transform:нормализуют> <s:text:речевую строку> в <t:normalized:очищенный текст>, если само преобразование выполняют {op:limit:once:один раз}?

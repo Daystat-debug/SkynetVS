@@ -1,0 +1,44 @@
+# Каждому фрагменту рубрики 0.43 слева направо соответствуют владелец, связь, понятие и знак. Цитаты остаются исходными.
+C01|op.after.retry src.state.!present
+C02|op.during.geosearch src.state.present
+C03|src.feature.finite
+C04|op.feature.first
+C06|src.feature.two_to_four
+C08|src.feature.integer
+C09|op.during.geo_caption
+C10|op.during.caption src.state.!empty
+C12|op.after.change op.operand.current_volume
+C14|src.feature.accusative
+C15|op.before.join src.feature.left
+C16|op.during.classify
+C17|op.before.type_check
+C18|op.after.mute
+C19|dst.purpose.start_result
+C20|op.during.cancel
+C21|src.state.empty op.before.lookup
+C23|dst.purpose.prefix_check
+C24|op.during.echo_check
+F001|op.after.mute
+F002|op.after.mute
+F004|op.during.gain_loop op.before.level_choice
+F005|op.during.gain_retry
+F006|op.during.relative_change op.feature.first
+F010|op.during.binding_check src.state.!present
+F013|op.after.failed_identity
+F014|dst.feature.second op.during.compare
+F015|src.feature.upper
+F016|src.feature.upper
+F017|op.during.entry
+F020|op.after.clean src.state.empty
+F021|op.during.cancel op.before.clean
+F022|op.during.cancel_lock
+F023|op.during.echo_check
+F024|op.before.echo_compare dst.feature.first
+F027|op.before.range_check
+F028|op.during.coordinate_parse src.feature.numeric
+F029|op.before.assemble
+F030|op.before.assemble
+F038|op.agent.default_provider
+F040|op.after.binding_resolution op.during.gain_loop
+F041|op.during.state_read
+F042|op.after.volume_read

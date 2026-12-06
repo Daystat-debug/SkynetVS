@@ -1,0 +1,24 @@
+S01|В <d:audio:аудиосервисе> из <s:output bay:гнезда тракта> <k:produce:получают> <t:device name:имя устройства>. Как?
+S02|Как <d:weather:погодный сервис> из <s:station band:пояса станции> <k:produce:получает> <t:forecast:прогноз>?
+S03|Как в <d:timer:службе таймера> из <s:start seed:зерна пуска> <k:produce:получают> <t:deadline:срок>?
+S04|Как <d:hotword:детектор обращения> из <s:wake border:рубежа обращения> <k:produce:получает> <t:text:текст>?
+S05|Как <d:weather:погодный модуль> <k:produce:извлекает> <t:latitude:широту> из <s:place:карточки места> {op:before:check:перед проверкой}? Нужна запись {answer:format:formula:в виде формулы}.
+S06|{talk:before:start:Перед запуском} мне пришёл вопрос. Как в <d:timer:таймере> <s:unknown:каким выражением> <k:produce:получают> <t:snapshot:снимок состояния>?
+S07|При выборе ветви какой смысл имеют <k:conditional:условие> для <s:duration:длительности> и <t:unknown:исход ветви> в <d:timer:таймере>? Нужна {src:feature:upper:верхняя} граница длительности.
+S08|Как <d:duration:парсер длительности> из <s:parts:частей> <k:produce:вычисляет> <t:seconds:секунды> {op:after:join:после объединения}, если части {src:state:!verified:не проверены}?
+S09|{op:during:cancel:Во время отмены} как <d:timer:служба отсчёта> из <s:snapshot:снимка состояния> <k:produce:получает> <t:result:результат>? Ответьте {answer:format:list:списком}.
+S10|Как в <d:weather:сервисе погоды> из <s:current:текущих измерений> <k:produce:получают> <t:temperature:температуру>, если результат {dst:state:!rounded:не округлён}?
+S11|В <d:command:разборе распоряжений> как <k:transform:преобразуют> {src:feature:right:правый} <s:text:текст> в <t:normalized:подготовленную строку>? Напишите {answer:format:brief:кратко}.
+S12|{talk:after:compare:После сравнения} я записал вопрос. Как <d:audio:звуковой сервис> из <s:binding:привязки> <k:produce:получает> <t:device name:имя устройства> {op:after:read:после чтения}?
+S13|В <d:confirmation:модуле подтверждения> <k:produce:получают> <t:intent:намерение> из <s:meta:метаданных>. Как это делается {op:before:poll:до опроса}?
+S14|Как <d:duration:парсер длительности> из <s:minute package:пакета минут> <k:produce:получает> <t:number:число>? Покажите {answer:format:table:таблицей}.
+S15|Если вход {src:state:verified:проверен}, как в <d:audio:управлении звуком> из <s:delta:шага изменения> <k:produce:получают> <t:target:цель> {op:after:change:после смены выхода}?
+S16|Как <d:weather:погодный модуль> из <s:station fan:веера станций> <k:produce:получает> <t:wind speed:скорость ветра>? Укажите {answer:format:formula:формулой}.
+S17|{op:before:clean:До очистки} как <d:hotword:детектор обращения> из <s:text:текста> <k:produce:получает> <t:tokens:токены>? Результат {dst:state:!empty:не пуст}.
+S18|Как в <d:audio:аудиомодуле> из <s:binding:паспорта канала> <k:produce:получают> <t:state:состояние> {op:after:mute:после отключения звука}, которое произошло {e1:after:check:после проверки}?
+S19|{talk:during:closed_poll:При закрытом опросе} коллега спросил, как в <d:confirmation:модуле подтверждения> <k:produce:получают> <t:prompt:текст вопроса> из <s:intent:намерения>.
+S20|Как <d:weather:сервис погоды> из <s:place:карточки места> <k:produce:получает> <t:country:страну пункта>? Название страны должно быть {dst:state:!empty:не пустым}.
+S21|Как в <d:timer:службе таймера> <k:produce:получают> <t:token:маркер> из <s:cycle seal:печати цикла> {op:before:restart:перед перезапуском}, который {e1:state:planned:запланирован}?
+S22|Как <d:duration:парсер длительности> <k:transform:преобразует> <s:number:число> в <t:count cell:долевую ячейку> {op:after:check:после проверки}? Ответ оформите {answer:format:list:списком}.
+S23|{talk:after:save:После сохранения} я решил уточнить, как <d:audio:аудиосервис> <k:produce:получает> <t:target:цель> из <s:headroom:запаса хода>. Достаточно {answer:format:brief:краткого ответа}.
+S24|Как в <d:weather:погодном сервисе> <k:produce:извлекают> <t:weather code:индекс явления> из <s:current:текущих измерений> {op:before:compare:до сравнения}, если значение {dst:state:integer:целое}?

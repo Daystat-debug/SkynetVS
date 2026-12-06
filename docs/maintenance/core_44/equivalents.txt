@@ -1,0 +1,3 @@
+P01a|Опишите {answer:format:brief:в двух словах}, каким образом <d:timer:служба отсчёта> {op:after:reset:по завершении сброса} <k:produce:вычисляет> <t:deadline:срок> из <s:started:момента запуска>.
+P08b|Входные данные записаны {src:format:table:таблицей}. Каким образом в <d:confirmation:модуле подтверждения> из <s:meta:метаданных> <k:produce:извлекают> <t:slots:слоты>?
+P11a|Как {op:after:restart:по окончании перезапуска}, который {e1:state:!planned:не был предусмотрен}, <d:audio:аудиосервис> из <s:binding:привязки> <k:produce:получает> <t:volume:уровень сигнала>?

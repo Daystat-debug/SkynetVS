@@ -1,0 +1,12 @@
+N01|Как <d:audio:аудиосервис> из {src:denotes:?:<s:unresolved:вельтовой муфты>} <k:produce:получает> <t:state:состояние>?
+N02|Как в <d:weather:погодном модуле> из {src:denotes:?:<s:unresolved:петли зарницы>} <k:produce:получают> <t:coordinates:координаты>?
+N03|Как в <d:timer:таймере> из <s:started:момента запуска> <k:produce:получают> {dst:denotes:?:<t:unresolved:скобу витка>}?
+N04|В <d:duration:парсере длительности> из <s:parts:частей> <k:produce:получают> {dst:denotes:?:<t:unresolved:зарубку плеса>}. Как?
+N05|{op:after:?:После лазурного стежка} как <d:audio:звуковой сервис> из <s:binding:привязки> <k:produce:получает> <t:state:состояние>?
+N06|Как <d:weather:сервис погоды> из <s:current:текущих измерений> <k:produce:получает> <t:temperature:температуру> {op:before:?:до кромочной ревизии}?
+N07|Как в <d:timer:службе таймера> {op:during:?:при лунном стыке} <k:produce:получают> <t:result:результат> из <s:snapshot:снимка состояния>?
+N08|Как <d:command:разбор распоряжений> <k:transform:нормализует> <s:text:текст> в <t:normalized:очищенный текст>? Нужен ответ {answer:format:?:в стиле рыжего жетона}.
+N09|Как в <d:audio:аудиомодуле> по реквизиту {src:denotes:?:<s:unresolved:отметка выхода>} <k:produce:получают> <t:number:число>?
+N10|Как в <d:audio:управлении звуком> по показателю {src:denotes:?:<s:unresolved:шкала отклика>} <k:produce:получают> <t:target:цель>?
+N11|Как <d:weather:погодный модуль> <k:produce:извлекает> <t:city:название города> из {src:denotes:?:<s:unresolved:того же самого>}, если прежняя ссылка утеряна?
+N12|Как <d:hotword:детектор обращения> из <s:text:текста> <k:produce:получает> «{dst:denotes:?:<t:unresolved:грань гула>}»?

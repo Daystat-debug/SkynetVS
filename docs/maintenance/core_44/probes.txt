@@ -1,0 +1,13 @@
+# Контрольное чтение структуры без цитат. Имя пары | проверяемое различие | путь в стороне a | путь в стороне b
+P01|К чему относится время сброса?|op/after/reset|talk/after/reset
+P02|Какой из двух объектов пуст?|src/state/empty|dst/state/empty
+P03|С какой стороны от проверки стоит чтение?|op/before/check|op/after/check
+P04|Пустота входа утверждается или отрицается?|src/state/!empty|src/state/empty
+P05|Что должно предшествовать сбросу?|op/after/read/before/reset|op/before/reset
+P06|Какой операнд преобразуется?|src/feature/left|src/feature/right
+P07|Повтор ограничивает действие или речевой акт?|op/during/retry|talk/during/retry
+P08|Какой объект представлен таблицей?|answer/format/table|src/format/table
+P09|Сохранение предшествует действию или следует за ним?|op/after/save|op/before/save
+P10|У какого конца связи есть подтверждение?|src/state/verified|dst/state/verified
+P11|Что не было запланировано?|op/after/restart/state/!planned|op/state/!planned
+P12|На какое действие наложена кратность?|answer/limit/once|op/limit/once
