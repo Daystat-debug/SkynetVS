@@ -1,0 +1,19 @@
+# Отдельные учебно-лабораторные задачи калибровщика. Операции выполняются на бумаге.
+positive|cal:alarm|Как <d:audio:аудиомодуль> <k:transform:преобразует> содержимое <s:error:записи сбоя> в короткую <t:response:реплику> для дежурного?
+positive|cal:meter|В <d:audio:звуковом сервисе> где из <s:volume:уровня сигнала> <k:produce:получают> <t:state:состояние> контрольной лампы?
+positive|cal:print|Как в <d:duration:парсере длительности> из <s:last:цифры единиц> <k:produce:получают> <t:text:текст> карточки?
+positive|cal:icon|В <d:weather:сервисе погоды> как по значению <s:weather code:индекса явления> <k:produce:получают> <t:unknown:что именно> появится на пиктограмме?
+positive|cal:sort|В <d:weather:погодном модуле> каковы <k:conditional:проверка> <s:country:страны пункта> и <t:unknown:исход ветви> при группировке?
+positive|cal:pulse|Какой <t:number:числовой результат> из <s:delta:шага изменения> <k:produce:получают> в <d:audio:аудиосервисе> для тестового импульса?
+positive|cal:caption|Как <d:duration:парсер длительности> из <s:grammatical case:формы склонения> <k:produce:получает> <t:text:текст> для подписи таблицы?
+positive|cal:stamp|Как в <d:command:разборе распоряжений> по <s:intent:намерению> <k:produce:получают> учебный <t:token:маркер> проверки?
+positive|cal:address|В <d:audio:управлении звуком> как из <s:binding:паспорта канала> <k:produce:получают> <t:device name:имя устройства> для учебного билета?
+positive|cal:elapsed|Как в <d:timer:таймере> из <s:snapshot:слепка отсчёта> <k:produce:получают> <t:seconds:секунды> для шкалы?
+positive|cal:geotag|В <d:weather:погодном сервисе> как <k:transform:преобразуют> <s:city:ключ города> в <t:text:текст> подписи?
+positive|cal:tokenize|Как <d:command:разбор распоряжений> <k:transform:преобразует> <s:text:речевую строку> в <t:tokens:токены> упражнения?
+unknown|-|В аудиосервисе как получают «вес пульса» из состояния?
+unknown|-|Что в таймере даёт ширину витка при проверке?
+scope|-|Как служба таймера получает текст из ключа города?
+conflict|-|Как управление звуком получает итог по полю отметка выхода?
+pending|-|Аудиосервис читает параметр «шкала отклика». Как получают допуск?
+ambiguous|-|Как получают слепок отсчёта либо секунды в таймере?
