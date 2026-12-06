@@ -1,0 +1,24 @@
+01|Как в <d:timer:таймере> из <s:timer channel:паспорта канала> <k:produce:получают> <t:snapshot:снимок> линии звонка?
+02|Чем <d:audio:аудиомодуль> <k:transform:преобразует> <s:preset key:ключ города> в <t:device name:имя устройства> для профиля?
+03|Как <d:weather:погодный сервис> из <s:sample window:слепка отсчёта> <k:produce:получает> <t:temperature:температуру> за интервал?
+04|В <d:command:разборе распоряжений> какая <k:conditional:проверка> относится к <s:rejection note:записи сбоя> и <t:unknown:что происходит> при отказе?
+05|Как из <s:place:карточки места> <d:weather:сервис погоды> <k:produce:извлекает> <t:station band:пояс станции>?
+06|В <d:duration:парсере длительности> интересуют <k:conditional:условие> для <s:line limit:предела строки> и <t:unknown:исход ветви>. Как это записано?
+07|В <d:audio:звуковом сервисе> как из <s:state:состояния> <k:produce:получают> <t:acoustic zero:акустический нуль>?
+08|Где в <d:timer:службе таймера> из <s:pause reserve:кармана паузы> <k:produce:получают> <t:seconds:секунды> на остановки?
+09|Как <d:command:разбор распоряжений> <k:produce:вычисляет> <t:phrase seam:шов фразы> из <s:tokens:токенов>?
+10|При поиске префикса в <d:hotword:детекторе обращения> <s:unknown:какое выражение> <k:produce:даёт> <t:response anchor:якорь отклика>?
+11|Если говорить телеграфно, как <d:weather:погодный модуль> <k:transform:преобразует> <s:station fan:веер станций> в <t:forecast:прогноз>?
+12|В <d:duration:разборе длительности> из <s:parameter:параметра> <k:produce:получают> <t:rounding limit:порог округления>. Как именно?
+13|Как в <d:confirmation:модуле подтверждения> из <s:consent mask:маски согласия> <k:produce:получают> <t:prompt:текст вопроса> для оператора?
+14|Что за <k:conditional:условие> на <s:headroom:запас хода> задаёт <t:unknown:исход ветви> в <d:audio:аудиосервисе>?
+15|Поясните пунктирно, как в <d:timer:таймере> <k:transform:преобразуют> <s:start seed:зерно пуска> в <t:token:маркер> нового цикла?
+16|В <d:weather:погодном сервисе> <s:unknown:какой вызов> <k:produce:даёт> «<t:place shadow:тень места>» при первом запросе?
+17|При <c:during/quiet tick:тихом такте> как в <d:timer:таймере> из <s:started:момента запуска> <k:produce:получают> <t:deadline:срок>?
+18|Как <d:audio:звуковой сервис> после <c:after/test click:контрольного щелчка> из <s:binding:привязки> <k:produce:получает> <t:state:состояние>?
+19|Как <d:weather:погодный модуль> при <c:during/cold survey:холодном обзоре> <k:produce:извлекает> <t:temperature:температуру> из <s:current:текущих измерений>?
+20|В <d:duration:парсере длительности> при <c:during/double fold:двойной свёртке> как <k:transform:нормализуют> <s:text:текст> в <t:normalized:очищенный текст>?
+21|До <c:before/second join:повторной склейки> как в <d:command:разборе распоряжений> из <s:meta:метаданных> <k:produce:получают> <t:intent:намерение>?
+22|Каковы <k:conditional:условие> на <s:prompt:текст вопроса> и <t:unknown:исход ветви> в <d:confirmation:модуле подтверждения> при <c:during/short review:коротком согласовании>?
+23|После <c:after/silent trial:немой пробы> как в <d:hotword:детекторе обращения> <k:transform:преобразуют> <s:text:текст> в <t:normalized:нормализованный текст>?
+24|В <d:timer:службе таймера> при <c:during/standby window:дежурном окне> <s:unknown:какой вызов> <k:produce:даёт> <t:snapshot:снимок состояния>?

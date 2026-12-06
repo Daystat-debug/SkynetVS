@@ -1,0 +1,24 @@
+01|Как <d:timer:служба отсчёта> из <s:timer channel:паспорта канала> <k:produce:получает> <t:token:маркер> доставки при отмене звонка?
+02|При выборе помещения в <d:audio:аудиосервисе> из <s:preset key:ключа города> <k:produce:получают> <t:binding:привязку>. Каким выражением?
+03|Какая <k:conditional:проверка> полноты <s:sample window:слепка отсчёта> определяет <t:unknown:исход ветви> в <d:weather:сервисе погоды>?
+04|Как <d:command:разбор распоряжений> по содержимому <s:rejection note:записи сбоя> <k:produce:получает> <t:intent:намерение> для повторной попытки?
+05|При выборе прогноза в <d:weather:погодном модуле> как из <s:station band:пояса станции> <k:produce:получают> <t:coordinates:координаты> центра?
+06|Каким образом <d:duration:парсер длительности> из <s:line limit:предела строки> <k:produce:получает> <t:number:число> доступных позиций?
+07|В <d:audio:управлении звуком> каковы <k:conditional:условие> для <s:acoustic zero:акустического нуля> и <t:unknown:что происходит> при превышении?
+08|При создании перерыва в <d:timer:таймере> <s:unknown:какой вызов> <k:produce:даёт> <t:pause reserve:карман паузы>?
+09|Как из <s:phrase seam:шва фразы> в <d:command:разборе распоряжений> <k:produce:получают> <t:text:текст> правой части?
+10|Для ответа на обращение <d:hotword:детектор обращения> из <s:response anchor:якоря отклика> <k:produce:получает> <t:response:реплику>. Как?
+11|В <d:weather:погодном сервисе> <s:unknown:какое выражение> <k:produce:даёт> <t:station fan:веер станций> для резервного опроса?
+12|Как в <d:duration:разборе длительности> задаются <k:conditional:проверка> <s:rounding limit:порога округления> и <t:unknown:исход ветви> для остатка?
+13|В <d:confirmation:модуле подтверждения> как <k:transform:преобразуют> <s:slots:слоты> в <t:consent mask:маску согласия> перед опросом?
+14|Как <d:audio:звуковой сервис> из <s:headroom:запаса хода> <k:produce:вычисляет> <t:target:цель> следующего повышения?
+15|В <d:timer:службе таймера> из <s:snapshot:снимка состояния> <k:produce:получают> <t:start seed:зерно пуска> для восстановления. Как это записано?
+16|Как <d:weather:сервис погоды> из <s:place shadow:тени места> <k:produce:извлекает> <t:city:название города> при недоступности каталога?
+17|Как <d:timer:служба отсчёта> после <c:after/quiet tick:тихого такта> из <s:snapshot:снимка состояния> <k:produce:получает> <t:result:результат> отмены?
+18|В <d:audio:аудиомодуле> до <c:before/test click:контрольного щелчка> как из <s:binding:привязки> <k:produce:получают> <t:device id:код устройства>?
+19|После <c:after/cold survey:холодного обзора> <s:unknown:каким выражением> <d:weather:погодный модуль> <k:produce:получает> <t:place:карточку места>?
+20|Как <d:duration:парсер длительности> после <c:after/double fold:двойной свёртки> <k:produce:вычисляет> <t:seconds:секунды> из <s:parts:частей>?
+21|Как в <d:command:разборе распоряжений> при <c:during/second join:повторной склейке> <k:transform:нормализуют> <s:text:текст> в <t:normalized:очищенный текст>?
+22|До <c:before/short review:короткого согласования> как в <d:confirmation:модуле подтверждения> из <s:meta:метаданных> <k:produce:получают> <t:slots:слоты>?
+23|В <d:hotword:детекторе обращения> при <c:during/silent trial:немой пробе> какая <k:conditional:проверка> <s:text:текста> определяет <t:unknown:исход ветви>?
+24|После <c:after/standby window:дежурного окна> как <d:timer:служба отсчёта> из <s:duration:длительности> <k:produce:получает> <t:deadline:срок> нового запуска?
