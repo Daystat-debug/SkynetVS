@@ -1,0 +1,774 @@
+{
+ "baseline-primary": {
+  "latency_median_s": 0.005001544952392578,
+  "latency_p95_s": 0.007998943328857422,
+  "sampled_rss_mib": 54.11328125,
+  "device_used_mib": 1698,
+  "positive": {
+   "n": 48,
+   "exact": 6,
+   "accepted": 10,
+   "wrong": 5,
+   "all_base": 36,
+   "fields": {
+    "domain": 45,
+    "kind": 46,
+    "source": 38,
+    "target": 38
+   },
+   "metrics": {
+    "owner": [
+     34,
+     63,
+     87
+    ],
+    "negation": [
+     4,
+     9,
+     4
+    ],
+    "sequence": [
+     15,
+     27,
+     33
+    ],
+    "nested": [
+     2,
+     5,
+     3
+    ],
+    "open": [
+     0,
+     0,
+     40
+    ],
+    "facets": [
+     32,
+     63,
+     87
+    ]
+   }
+  },
+  "negative": {
+   "n": 12,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 5,
+   "fields": {
+    "domain": 6,
+    "kind": 6,
+    "source": 5,
+    "target": 6
+   },
+   "metrics": {
+    "owner": [
+     16,
+     20,
+     23
+    ],
+    "negation": [
+     1,
+     1,
+     1
+    ],
+    "sequence": [
+     3,
+     7,
+     6
+    ],
+    "nested": [
+     0,
+     1,
+     0
+    ],
+    "open": [
+     8,
+     12,
+     16
+    ],
+    "facets": [
+     15,
+     20,
+     23
+    ]
+   }
+  },
+  "history": {
+   "n": 43,
+   "exact": 1,
+   "accepted": 4,
+   "wrong": 4,
+   "all_base": 43,
+   "fields": {
+    "domain": 43,
+    "kind": 43,
+    "source": 43,
+    "target": 43
+   },
+   "metrics": {
+    "owner": [
+     6,
+     58,
+     39
+    ],
+    "negation": [
+     0,
+     3,
+     0
+    ],
+    "sequence": [
+     2,
+     36,
+     20
+    ],
+    "nested": [
+     0,
+     0,
+     0
+    ],
+    "open": [
+     0,
+     0,
+     30
+    ],
+    "facets": [
+     3,
+     58,
+     39
+    ]
+   }
+  },
+  "exact_pairs": [
+   "C04"
+  ],
+  "accepted_pairs": [
+   "C04"
+  ]
+ },
+ "baseline-repeat": {
+  "latency_median_s": 0.004998564720153809,
+  "latency_p95_s": 0.007501840591430664,
+  "sampled_rss_mib": 44.50390625,
+  "device_used_mib": 1698,
+  "positive": {
+   "n": 48,
+   "exact": 6,
+   "accepted": 10,
+   "wrong": 5,
+   "all_base": 36,
+   "fields": {
+    "domain": 45,
+    "kind": 46,
+    "source": 38,
+    "target": 38
+   },
+   "metrics": {
+    "owner": [
+     34,
+     63,
+     87
+    ],
+    "negation": [
+     4,
+     9,
+     4
+    ],
+    "sequence": [
+     15,
+     27,
+     33
+    ],
+    "nested": [
+     2,
+     5,
+     3
+    ],
+    "open": [
+     0,
+     0,
+     40
+    ],
+    "facets": [
+     32,
+     63,
+     87
+    ]
+   }
+  },
+  "negative": {
+   "n": 12,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 5,
+   "fields": {
+    "domain": 6,
+    "kind": 6,
+    "source": 5,
+    "target": 6
+   },
+   "metrics": {
+    "owner": [
+     16,
+     20,
+     23
+    ],
+    "negation": [
+     1,
+     1,
+     1
+    ],
+    "sequence": [
+     3,
+     7,
+     6
+    ],
+    "nested": [
+     0,
+     1,
+     0
+    ],
+    "open": [
+     8,
+     12,
+     16
+    ],
+    "facets": [
+     15,
+     20,
+     23
+    ]
+   }
+  },
+  "exact_pairs": [
+   "C04"
+  ],
+  "accepted_pairs": [
+   "C04"
+  ]
+ },
+ "baseline-stability": {
+  "n": 60,
+  "same_graph": 60,
+  "same_decision": 60
+ },
+ "qwen-primary": {
+  "latency_median_s": 0.9907054901123047,
+  "latency_p95_s": 1.3220655918121338,
+  "sampled_rss_mib": 4922.3671875,
+  "device_used_mib": 7487,
+  "positive": {
+   "n": 48,
+   "exact": 1,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 4,
+   "fields": {
+    "domain": 11,
+    "kind": 46,
+    "source": 26,
+    "target": 37
+   },
+   "metrics": {
+    "owner": [
+     3,
+     63,
+     5
+    ],
+    "negation": [
+     1,
+     9,
+     1
+    ],
+    "sequence": [
+     2,
+     27,
+     2
+    ],
+    "nested": [
+     0,
+     5,
+     0
+    ],
+    "open": [
+     0,
+     0,
+     0
+    ],
+    "facets": [
+     3,
+     63,
+     5
+    ]
+   }
+  },
+  "negative": {
+   "n": 12,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 1,
+   "fields": {
+    "domain": 4,
+    "kind": 11,
+    "source": 8,
+    "target": 8
+   },
+   "metrics": {
+    "owner": [
+     2,
+     20,
+     4
+    ],
+    "negation": [
+     0,
+     1,
+     0
+    ],
+    "sequence": [
+     0,
+     7,
+     3
+    ],
+    "nested": [
+     0,
+     1,
+     0
+    ],
+    "open": [
+     0,
+     12,
+     0
+    ],
+    "facets": [
+     1,
+     20,
+     4
+    ]
+   }
+  },
+  "history": {
+   "n": 43,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 1,
+   "fields": {
+    "domain": 3,
+    "kind": 23,
+    "source": 5,
+    "target": 17
+   },
+   "metrics": {
+    "owner": [
+     2,
+     58,
+     20
+    ],
+    "negation": [
+     0,
+     3,
+     1
+    ],
+    "sequence": [
+     0,
+     36,
+     7
+    ],
+    "nested": [
+     0,
+     0,
+     3
+    ],
+    "open": [
+     0,
+     0,
+     5
+    ],
+    "facets": [
+     0,
+     58,
+     20
+    ]
+   }
+  },
+  "exact_pairs": [],
+  "accepted_pairs": []
+ },
+ "qwen-repeat": {
+  "latency_median_s": 0.9100862741470337,
+  "latency_p95_s": 1.1786441802978516,
+  "sampled_rss_mib": 4922.625,
+  "device_used_mib": 7481,
+  "positive": {
+   "n": 48,
+   "exact": 1,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 4,
+   "fields": {
+    "domain": 11,
+    "kind": 46,
+    "source": 26,
+    "target": 37
+   },
+   "metrics": {
+    "owner": [
+     3,
+     63,
+     5
+    ],
+    "negation": [
+     1,
+     9,
+     1
+    ],
+    "sequence": [
+     2,
+     27,
+     2
+    ],
+    "nested": [
+     0,
+     5,
+     0
+    ],
+    "open": [
+     0,
+     0,
+     0
+    ],
+    "facets": [
+     3,
+     63,
+     5
+    ]
+   }
+  },
+  "negative": {
+   "n": 12,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 1,
+   "fields": {
+    "domain": 4,
+    "kind": 11,
+    "source": 8,
+    "target": 8
+   },
+   "metrics": {
+    "owner": [
+     2,
+     20,
+     4
+    ],
+    "negation": [
+     0,
+     1,
+     0
+    ],
+    "sequence": [
+     0,
+     7,
+     3
+    ],
+    "nested": [
+     0,
+     1,
+     0
+    ],
+    "open": [
+     0,
+     12,
+     0
+    ],
+    "facets": [
+     1,
+     20,
+     4
+    ]
+   }
+  },
+  "exact_pairs": [],
+  "accepted_pairs": []
+ },
+ "qwen-stability": {
+  "n": 60,
+  "same_graph": 5,
+  "same_decision": 60
+ },
+ "nemotron-primary": {
+  "latency_median_s": 0.703660249710083,
+  "latency_p95_s": 1.9111359119415283,
+  "sampled_rss_mib": 3205.75,
+  "device_used_mib": 4548,
+  "positive": {
+   "n": 48,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 0,
+   "fields": {
+    "domain": 6,
+    "kind": 26,
+    "source": 9,
+    "target": 22
+   },
+   "metrics": {
+    "owner": [
+     0,
+     63,
+     6
+    ],
+    "negation": [
+     0,
+     9,
+     0
+    ],
+    "sequence": [
+     0,
+     27,
+     6
+    ],
+    "nested": [
+     0,
+     5,
+     3
+    ],
+    "open": [
+     0,
+     0,
+     0
+    ],
+    "facets": [
+     0,
+     63,
+     6
+    ]
+   }
+  },
+  "negative": {
+   "n": 12,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 0,
+   "fields": {
+    "domain": 1,
+    "kind": 10,
+    "source": 1,
+    "target": 7
+   },
+   "metrics": {
+    "owner": [
+     0,
+     20,
+     0
+    ],
+    "negation": [
+     0,
+     1,
+     0
+    ],
+    "sequence": [
+     0,
+     7,
+     0
+    ],
+    "nested": [
+     0,
+     1,
+     0
+    ],
+    "open": [
+     0,
+     12,
+     0
+    ],
+    "facets": [
+     0,
+     20,
+     0
+    ]
+   }
+  },
+  "history": {
+   "n": 43,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 1,
+   "fields": {
+    "domain": 2,
+    "kind": 7,
+    "source": 1,
+    "target": 11
+   },
+   "metrics": {
+    "owner": [
+     1,
+     58,
+     2
+    ],
+    "negation": [
+     0,
+     3,
+     0
+    ],
+    "sequence": [
+     1,
+     36,
+     1
+    ],
+    "nested": [
+     0,
+     0,
+     1
+    ],
+    "open": [
+     0,
+     0,
+     0
+    ],
+    "facets": [
+     1,
+     58,
+     2
+    ]
+   }
+  },
+  "exact_pairs": [],
+  "accepted_pairs": []
+ },
+ "nemotron-repeat": {
+  "latency_median_s": 0.6922553777694702,
+  "latency_p95_s": 0.8765885829925537,
+  "sampled_rss_mib": 3037.21484375,
+  "device_used_mib": 4535,
+  "positive": {
+   "n": 48,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 0,
+   "fields": {
+    "domain": 6,
+    "kind": 26,
+    "source": 8,
+    "target": 23
+   },
+   "metrics": {
+    "owner": [
+     0,
+     63,
+     6
+    ],
+    "negation": [
+     0,
+     9,
+     0
+    ],
+    "sequence": [
+     0,
+     27,
+     6
+    ],
+    "nested": [
+     0,
+     5,
+     3
+    ],
+    "open": [
+     0,
+     0,
+     0
+    ],
+    "facets": [
+     0,
+     63,
+     6
+    ]
+   }
+  },
+  "negative": {
+   "n": 12,
+   "exact": 0,
+   "accepted": 0,
+   "wrong": 0,
+   "all_base": 0,
+   "fields": {
+    "domain": 1,
+    "kind": 10,
+    "source": 1,
+    "target": 7
+   },
+   "metrics": {
+    "owner": [
+     0,
+     20,
+     0
+    ],
+    "negation": [
+     0,
+     1,
+     0
+    ],
+    "sequence": [
+     0,
+     7,
+     0
+    ],
+    "nested": [
+     0,
+     1,
+     0
+    ],
+    "open": [
+     0,
+     12,
+     0
+    ],
+    "facets": [
+     0,
+     20,
+     0
+    ]
+   }
+  },
+  "exact_pairs": [],
+  "accepted_pairs": []
+ },
+ "nemotron-stability": {
+  "n": 60,
+  "same_graph": 4,
+  "same_decision": 60
+ },
+ "qwen-vs-baseline": {
+  "wins": [
+   "C10b"
+  ],
+  "losses": [
+   "C04a",
+   "C04b",
+   "C10a",
+   "S06",
+   "S12",
+   "S18"
+  ],
+  "delta": -5
+ },
+ "nemotron-vs-baseline": {
+  "wins": [],
+  "losses": [
+   "C04a",
+   "C04b",
+   "C10a",
+   "S06",
+   "S12",
+   "S18"
+  ],
+  "delta": -6
+ }
+}

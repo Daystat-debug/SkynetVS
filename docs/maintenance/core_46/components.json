@@ -1,0 +1,400 @@
+{
+ "baseline": {
+  "positive": {
+   "n": 48,
+   "json_object": 48,
+   "all_base_ids": 37,
+   "field_ids": {
+    "domain": 46,
+    "source": 38,
+    "kind": 46,
+    "target": 38
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 34,
+     "expected": 63,
+     "proposed": 87
+    },
+    "semantic_paths": {
+     "hit": 32,
+     "expected": 63,
+     "proposed": 87
+    },
+    "signed_negative": {
+     "hit": 4,
+     "expected": 9,
+     "proposed": 4
+    },
+    "sequence": {
+     "hit": 15,
+     "expected": 27,
+     "proposed": 33
+    },
+    "nested": {
+     "hit": 2,
+     "expected": 5,
+     "proposed": 3
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 40
+    }
+   }
+  },
+  "negative": {
+   "n": 12,
+   "json_object": 12,
+   "all_base_ids": 5,
+   "field_ids": {
+    "domain": 6,
+    "source": 5,
+    "kind": 6,
+    "target": 6
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 16,
+     "expected": 20,
+     "proposed": 23
+    },
+    "semantic_paths": {
+     "hit": 15,
+     "expected": 20,
+     "proposed": 23
+    },
+    "signed_negative": {
+     "hit": 1,
+     "expected": 1,
+     "proposed": 1
+    },
+    "sequence": {
+     "hit": 3,
+     "expected": 7,
+     "proposed": 6
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 1,
+     "proposed": 0
+    },
+    "open_path_and_quote": {
+     "hit": 8,
+     "expected": 12,
+     "proposed": 16
+    }
+   }
+  },
+  "history": {
+   "n": 43,
+   "json_object": 43,
+   "all_base_ids": 43,
+   "field_ids": {
+    "domain": 43,
+    "kind": 43,
+    "source": 43,
+    "target": 43
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 6,
+     "expected": 58,
+     "proposed": 39
+    },
+    "semantic_paths": {
+     "hit": 5,
+     "expected": 58,
+     "proposed": 39
+    },
+    "signed_negative": {
+     "hit": 0,
+     "expected": 3,
+     "proposed": 0
+    },
+    "sequence": {
+     "hit": 4,
+     "expected": 36,
+     "proposed": 20
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 0
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 30
+    }
+   }
+  },
+  "identical_json_objects": 60
+ },
+ "qwen": {
+  "positive": {
+   "n": 48,
+   "json_object": 48,
+   "all_base_ids": 19,
+   "field_ids": {
+    "domain": 46,
+    "source": 27,
+    "kind": 48,
+    "target": 37
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 26,
+     "expected": 63,
+     "proposed": 103
+    },
+    "semantic_paths": {
+     "hit": 24,
+     "expected": 63,
+     "proposed": 103
+    },
+    "signed_negative": {
+     "hit": 1,
+     "expected": 9,
+     "proposed": 4
+    },
+    "sequence": {
+     "hit": 13,
+     "expected": 27,
+     "proposed": 27
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 5,
+     "proposed": 1
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 33
+    }
+   }
+  },
+  "negative": {
+   "n": 12,
+   "json_object": 12,
+   "all_base_ids": 6,
+   "field_ids": {
+    "domain": 12,
+    "source": 9,
+    "kind": 12,
+    "target": 8
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 8,
+     "expected": 20,
+     "proposed": 26
+    },
+    "semantic_paths": {
+     "hit": 6,
+     "expected": 20,
+     "proposed": 26
+    },
+    "signed_negative": {
+     "hit": 0,
+     "expected": 1,
+     "proposed": 0
+    },
+    "sequence": {
+     "hit": 1,
+     "expected": 7,
+     "proposed": 9
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 1,
+     "proposed": 1
+    },
+    "open_path_and_quote": {
+     "hit": 3,
+     "expected": 12,
+     "proposed": 10
+    }
+   }
+  },
+  "history": {
+   "n": 43,
+   "json_object": 43,
+   "all_base_ids": 6,
+   "field_ids": {
+    "domain": 39,
+    "source": 11,
+    "target": 22,
+    "kind": 33
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 12,
+     "expected": 58,
+     "proposed": 133
+    },
+    "semantic_paths": {
+     "hit": 3,
+     "expected": 58,
+     "proposed": 133
+    },
+    "signed_negative": {
+     "hit": 0,
+     "expected": 3,
+     "proposed": 3
+    },
+    "sequence": {
+     "hit": 3,
+     "expected": 36,
+     "proposed": 32
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 5
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 51
+    }
+   }
+  },
+  "identical_json_objects": 60,
+  "identical_output_text": 60
+ },
+ "nemotron": {
+  "positive": {
+   "n": 48,
+   "json_object": 48,
+   "all_base_ids": 10,
+   "field_ids": {
+    "kind": 42,
+    "target": 28,
+    "domain": 38,
+    "source": 22
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 14,
+     "expected": 63,
+     "proposed": 102
+    },
+    "semantic_paths": {
+     "hit": 16,
+     "expected": 63,
+     "proposed": 102
+    },
+    "signed_negative": {
+     "hit": 0,
+     "expected": 9,
+     "proposed": 1
+    },
+    "sequence": {
+     "hit": 10,
+     "expected": 27,
+     "proposed": 56
+    },
+    "nested": {
+     "hit": 1,
+     "expected": 5,
+     "proposed": 38
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 16
+    }
+   }
+  },
+  "negative": {
+   "n": 12,
+   "json_object": 11,
+   "all_base_ids": 3,
+   "field_ids": {
+    "kind": 11,
+    "target": 7,
+    "domain": 9,
+    "source": 5
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 4,
+     "expected": 20,
+     "proposed": 24
+    },
+    "semantic_paths": {
+     "hit": 2,
+     "expected": 20,
+     "proposed": 24
+    },
+    "signed_negative": {
+     "hit": 0,
+     "expected": 1,
+     "proposed": 0
+    },
+    "sequence": {
+     "hit": 1,
+     "expected": 7,
+     "proposed": 11
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 1,
+     "proposed": 9
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 12,
+     "proposed": 5
+    }
+   }
+  },
+  "history": {
+   "n": 43,
+   "json_object": 40,
+   "all_base_ids": 3,
+   "field_ids": {
+    "domain": 32,
+    "target": 13,
+    "source": 10,
+    "kind": 23
+   },
+   "metrics": {
+    "owner_cited": {
+     "hit": 5,
+     "expected": 58,
+     "proposed": 90
+    },
+    "semantic_paths": {
+     "hit": 4,
+     "expected": 58,
+     "proposed": 90
+    },
+    "signed_negative": {
+     "hit": 0,
+     "expected": 3,
+     "proposed": 2
+    },
+    "sequence": {
+     "hit": 4,
+     "expected": 36,
+     "proposed": 48
+    },
+    "nested": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 40
+    },
+    "open_path_and_quote": {
+     "hit": 0,
+     "expected": 0,
+     "proposed": 14
+    }
+   }
+  },
+  "identical_json_objects": 53,
+  "identical_output_text": 54
+ }
+}

@@ -1,0 +1,90 @@
+{
+  "base": "53300c2c49cf50b7da433fed8ffeaf2bac00579c",
+  "frozen": "7dc0707f2c8844df9b562d0742bdaec335d4d7c4",
+  "git_blobs": {
+    "docs/maintenance/core_46/README.md": {
+      "bytes": 12546,
+      "sha256": "f7198c4ab5c35d4d9f60c50ae1f7f9e3c00d919de30e4b186c1e9e890807c8dc"
+    },
+    "docs/maintenance/core_46/blind-review.json.gz": {
+      "bytes": 33686,
+      "sha256": "d70d9828f1fc90b4a0bf8f6f5c668501d0190890c0bb787c2619c5ea5c67bf90"
+    },
+    "docs/maintenance/core_46/components.json": {
+      "bytes": 6484,
+      "sha256": "83fb9e8a2bcdcf1a82cf1b0cf300ea61ae374d8181c137481c765b4ee7ef17ed"
+    },
+    "docs/maintenance/core_46/control.txt": {
+      "bytes": 15947,
+      "sha256": "e785af9e9909ec0fe70af572ce145b1fbfcd7889e75fba1dc61892bf00a3ca73"
+    },
+    "docs/maintenance/core_46/glossary.json": {
+      "bytes": 9640,
+      "sha256": "0185c8d79545451b253e7c5fd82b1e79f247a56276a968f74c5b6e0c43ab5ba9"
+    },
+    "docs/maintenance/core_46/health.json": {
+      "bytes": 972,
+      "sha256": "94b20bac84bdc6425f33265359ab78c0d20afc03cfe5ff1b91b0d043fcee05da"
+    },
+    "docs/maintenance/core_46/instruction.txt": {
+      "bytes": 3848,
+      "sha256": "002b4418dae253209223cdf2c6f7a03a53b6c3fb77cb9989440a9981cf3043b3"
+    },
+    "docs/maintenance/core_46/inventory.md": {
+      "bytes": 5493,
+      "sha256": "ce09da3ca68409679e180e2cc7b34356e88a118450dd05f0aed17c42fcd0b7fb"
+    },
+    "docs/maintenance/core_46/protocol.md": {
+      "bytes": 9415,
+      "sha256": "62a5f4fef492de2f70dc1d9a47008248d2f08e4ca3b5d897f5cc2e2f1cd446eb"
+    },
+    "docs/maintenance/core_46/questions.json": {
+      "bytes": 21462,
+      "sha256": "c380c79f6249e0883b5e2cbcc57de2068814b96e8ee2d7f5d454c6f5f7d612ce"
+    },
+    "docs/maintenance/core_46/recipe.md": {
+      "bytes": 4649,
+      "sha256": "b100c341607ee71bfc6b330b1577fd324b809c59dd2a05fd0e69b4ca7918ad35"
+    },
+    "docs/maintenance/core_46/records.json.gz": {
+      "bytes": 45621,
+      "sha256": "1d8cf7661853bf58a1b4abce3d86e47e60ea8578d3a2c610df53daf6865c5141"
+    },
+    "docs/maintenance/core_46/rubric-review.md": {
+      "bytes": 5578,
+      "sha256": "fb6f8f62639455ae092e8915b8d0ade7f38deb999afea83bc77d5c8c49e4ee0b"
+    },
+    "docs/maintenance/core_46/runtime-files.json": {
+      "bytes": 6611,
+      "sha256": "d37d970bf4212c0faf298a38854e5f4b4b6d05d83de176b17d3b28ce12668339"
+    },
+    "docs/maintenance/core_46/scores.json.gz": {
+      "bytes": 15217,
+      "sha256": "226d3b757e119463ee7ff962702ff2745ff43055ddd39f71eb3dd8afa31e036b"
+    },
+    "docs/maintenance/core_46/summary.json": {
+      "bytes": 9188,
+      "sha256": "14878b88119fdc1ba12cfe49925c74bb187f2afa5188399c0a4e46a378a316b5"
+    },
+    "tools/audit_core46.py": {
+      "bytes": 2500,
+      "sha256": "ac75b362da19391d1baeee159941254156e498b44ce3a68c53223b8c31b8441b"
+    },
+    "tools/core46_inputs.py": {
+      "bytes": 1612,
+      "sha256": "00d56789b1157286db04558ef4457c1cff8d23c8c91fb911a005fd87d4cc8e9d"
+    },
+    "tools/diagnose_core46.py": {
+      "bytes": 4064,
+      "sha256": "0420312e379c4784be9c3cc0e8109c2b048a760d66b441e60723d55537388f98"
+    },
+    "tools/eval_core46.py": {
+      "bytes": 11488,
+      "sha256": "8415f76d131e8ef59df9ff2ca69dbb16fcb59055e4ff2bd08e649a12d76c28b5"
+    },
+    "tools/run_core46_local.py": {
+      "bytes": 8247,
+      "sha256": "dd4bd7c5627daac5637f81919dd733988188d4bf3ab038935febc292be1787bf"
+    }
+  }
+}

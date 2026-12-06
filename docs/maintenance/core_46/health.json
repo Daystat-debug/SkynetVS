@@ -1,0 +1,38 @@
+{
+  "installed_qwen_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+  "stand_llama_servers": 0,
+  "after_bench_device_used_mib": 1675,
+  "bench": [
+    {
+      "build_commit": "8642541b2",
+      "build_number": 11960,
+      "backends": "Vulkan",
+      "devices": "Vulkan0",
+      "model_type": "qwen3 8B Q4_K - Medium",
+      "model_n_params": 8190735360,
+      "n_prompt": 16,
+      "n_gen": 0,
+      "n_gpu_layers": 99,
+      "avg_ts": 814.634916
+    },
+    {
+      "build_commit": "8642541b2",
+      "build_number": 11960,
+      "backends": "Vulkan",
+      "devices": "Vulkan0",
+      "model_type": "qwen3 8B Q4_K - Medium",
+      "model_n_params": 8190735360,
+      "n_prompt": 0,
+      "n_gen": 8,
+      "n_gpu_layers": 99,
+      "avg_ts": 139.199914
+    }
+  ],
+  "baseline_replay": {
+    "n": 103,
+    "initial_rss": 41840640,
+    "end_rss": 54489088,
+    "windows_peak_working_set": 54489088
+  },
+  "later_idle_device_used_mib": 1704
+}
