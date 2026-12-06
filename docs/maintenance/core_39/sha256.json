@@ -1,0 +1,81 @@
+{
+  "revision": "80eaf9898343b0952352116debf5f15e5adb0551",
+  "files": {
+    "docs/maintenance/core_39/boundaries.json": {
+      "bytes": 33468,
+      "sha256": "78ec4ccce9e90bac37e8c187be501e2b217e0ad47cfe1098ac483caaf29e17b5"
+    },
+    "docs/maintenance/core_39/calibrated.json.gz": {
+      "bytes": 3000,
+      "sha256": "96b8e63b81e6a8b8d5a10cc35c42138012e883fc593b7cb284e5223327024cdb"
+    },
+    "docs/maintenance/core_39/calibration.json": {
+      "bytes": 14598,
+      "sha256": "08eb250b835b8b42427c5870c666f1d7b1250dbfd2c35919226bd583d8a9e364"
+    },
+    "docs/maintenance/core_39/calibration_quotes.json": {
+      "bytes": 5893,
+      "sha256": "c79cddd1619cae18e661ac10a8581f52dbf2d2da18ef4a14a3e4c5b0e78ed7bb"
+    },
+    "docs/maintenance/core_39/collisions.json": {
+      "bytes": 4208,
+      "sha256": "a89eb0b9c7d22f125795bff66ef6181ae8b323b982678765282b2bd03201c680"
+    },
+    "docs/maintenance/core_39/design.json": {
+      "bytes": 34291,
+      "sha256": "3ff36df262f26c5e69b131e7e75190fd8a73329b535a55d4cdd7c7e34a13c123"
+    },
+    "docs/maintenance/core_39/diagnostic_038.json.gz": {
+      "bytes": 1114,
+      "sha256": "1733be4b2c8e420180706956a216698197fa798c035e8ba01014839756165a1b"
+    },
+    "docs/maintenance/core_39/final.json": {
+      "bytes": 31515,
+      "sha256": "cb81a72a42a05a93f6d58813fb115b73c133944197fe44cb11485057bcf3d50d"
+    },
+    "docs/maintenance/core_39/model_102.json.gz": {
+      "bytes": 161527,
+      "sha256": "8f7778fb6f47aa1461d1a7c4004ce0e26301c14fd0778be2e234865e44674f8a"
+    },
+    "docs/maintenance/core_39/model_204.json.gz": {
+      "bytes": 241371,
+      "sha256": "10068fffc937ad8a5eec6c42b8d9f066e4c9d599c26be2590088bb13a79522c0"
+    },
+    "docs/maintenance/core_39/model_51.json.gz": {
+      "bytes": 85966,
+      "sha256": "9c93138208e3076523fd556b6188d82de6c5eeacc44c4ea9482e9216ef447146"
+    },
+    "docs/maintenance/core_39/protocol.md": {
+      "bytes": 16479,
+      "sha256": "b3c54cdd6d52b1f18b356dc7df2832dbb9d3f5760276c7f09b864906f45cd591"
+    },
+    "docs/maintenance/core_39/rubrics.json": {
+      "bytes": 64342,
+      "sha256": "56c53639ab6da6e271930605ae234ef14368e40d0a857570e369cc3d4292d377"
+    },
+    "docs/maintenance/core_39/scores.json.gz": {
+      "bytes": 8764,
+      "sha256": "84c03277f2bfdf54fa14cc7d7bcaa7d101eb09f5690c035f783b349138008fa7"
+    },
+    "docs/maintenance/core_39/trace.json.gz": {
+      "bytes": 30812,
+      "sha256": "7a17fadcb3772c30455e7b4d741f91a76be9ebcbdee0f6d02631ace75444f389"
+    },
+    "docs/maintenance/core_39/train.json": {
+      "bytes": 120013,
+      "sha256": "a656b32b8f2ca0593111a3b456e75b811a31f08d3d67847b82d3f91c8640f8d1"
+    },
+    "tools/diagnose_relation_038.py": {
+      "bytes": 2065,
+      "sha256": "44c79c4114a11362028b0aea7ce1ab77f63031e7dea4d02d46c72e25f7f65144"
+    },
+    "tools/eval_composed_relation.py": {
+      "bytes": 9972,
+      "sha256": "7712c18366f161cc4181baafbf19ee725c24b82d638eea0976e20ce349dffdb4"
+    },
+    "tools/skynet_composed_relation.py": {
+      "bytes": 7430,
+      "sha256": "6c22e39b1d2d207fc237c66da2a6a710c28b6a9dfb4c0e18c0132f380fae90a1"
+    }
+  }
+}
