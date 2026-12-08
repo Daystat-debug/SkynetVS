@@ -1,0 +1,802 @@
+{
+  "U01": {
+    "question": "В запросе таймера числа нет. Почему одиночное «минуту» может дать одну минуту, а такое же одиночное «минуты» будет пропущено при обработке единицы?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        104,
+        110
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        275,
+        292
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        200,
+        221
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        129,
+        140
+      ]
+    }
+  },
+  "U02": {
+    "question": "Если приложение не смогло разобрать длительность, каким цветом оно подсветит это поле в окне таймера?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        238,
+        259
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        370,
+        380
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        200,
+        221
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        224,
+        236
+      ]
+    }
+  },
+  "U03": {
+    "question": "У одной карточки звука идентификатор пуст, зато обе названы одинаково. Что изменится при пустом названии одной из них и влияет ли отсутствующая карточка?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        203,
+        220
+      ],
+      "B": [
+        "modules/audio_output.py",
+        358,
+        377
+      ],
+      "C": [
+        "modules/audio_output.py",
+        480,
+        495
+      ],
+      "D": [
+        "modules/audio_output.py",
+        297,
+        310
+      ]
+    }
+  },
+  "U04": {
+    "question": "После замены говорят, что «он больше не активен». Что именно имели в виду: отображаемый статус отсчёта у срока или допуск запоздавшего сигнала?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        249,
+        266
+      ],
+      "B": [
+        "modules/timer_service.py",
+        138,
+        162
+      ],
+      "C": [
+        "modules/timer_service.py",
+        281,
+        305
+      ],
+      "D": [
+        "modules/timer_service.py",
+        126,
+        136
+      ]
+    }
+  },
+  "U05": {
+    "question": "В корректно разобранном погодном объекте поле error иногда равно строке «true». Достаточно ли этого для отказа и что будет при булевой истине без текста причины?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        294,
+        301
+      ],
+      "B": [
+        "modules/weather_service.py",
+        102,
+        114
+      ],
+      "C": [
+        "modules/weather_service.py",
+        273,
+        285
+      ],
+      "D": [
+        "modules/weather_service.py",
+        116,
+        128
+      ]
+    }
+  },
+  "U06": {
+    "question": "Для подписи длительности встречаются 112 и 122. У обеих записей последняя цифра два. Почему окончания окажутся разными?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        295,
+        311
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        275,
+        292
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        370,
+        380
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        147,
+        176
+      ]
+    }
+  },
+  "U07": {
+    "question": "При форматировании длительности прошу вывести максимум ноль частей. Что вернут при нулевой длительности и при ненулевой с несколькими частями?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        275,
+        292
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        295,
+        311
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        224,
+        236
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        370,
+        380
+      ]
+    }
+  },
+  "U08": {
+    "question": "Если отменяю действующий отсчёт и системный cancel падает, получу ли я прежнее состояние и останется ли годным старый вызов завершения?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        267,
+        276
+      ],
+      "B": [
+        "modules/timer_service.py",
+        226,
+        231
+      ],
+      "C": [
+        "modules/timer_service.py",
+        249,
+        266
+      ],
+      "D": [
+        "modules/timer_service.py",
+        281,
+        305
+      ]
+    }
+  },
+  "U09": {
+    "question": "Каким покажется остаток таймера за четверть секунды до срока и точно в момент срока, пока внутренний флаг ещё установлен?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        138,
+        162
+      ],
+      "B": [
+        "modules/timer_service.py",
+        126,
+        136
+      ],
+      "C": [
+        "modules/timer_service.py",
+        249,
+        266
+      ],
+      "D": [
+        "modules/timer_service.py",
+        194,
+        209
+      ]
+    }
+  },
+  "U10": {
+    "question": "Если для таймера включён «янтарный дубль», в каком порядке произойдут два оповещения?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        194,
+        209
+      ],
+      "B": [
+        "modules/timer_service.py",
+        307,
+        317
+      ],
+      "C": [
+        "modules/timer_service.py",
+        281,
+        305
+      ],
+      "D": [
+        "modules/timer_service.py",
+        232,
+        247
+      ]
+    }
+  },
+  "U11": {
+    "question": "Мне важно, попадёт ли ошибка в счётчик погоды. Отличается ли случай «город не найден» от иной ошибки внутри основного запроса и проглатывается ли эта ошибка?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        294,
+        301
+      ],
+      "B": [
+        "modules/weather_service.py",
+        92,
+        94
+      ],
+      "C": [
+        "modules/weather_service.py",
+        231,
+        249
+      ],
+      "D": [
+        "modules/weather_service.py",
+        200,
+        212
+      ]
+    }
+  },
+  "U12": {
+    "question": "Новый таймер уже активен и все временные отметки на месте. Может ли опоздавший сигнал с прежним номером всё-таки создать событие?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        307,
+        317
+      ],
+      "B": [
+        "modules/timer_service.py",
+        281,
+        305
+      ],
+      "C": [
+        "modules/timer_service.py",
+        194,
+        209
+      ],
+      "D": [
+        "modules/timer_service.py",
+        249,
+        266
+      ]
+    }
+  },
+  "U13": {
+    "question": "Я заменяю таймер. Старую системную задачу отменить не удалось, а новая при запуске бросила исключение. Какое состояние останется и какую ошибку увидит вызывающий?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        194,
+        209
+      ],
+      "B": [
+        "modules/timer_service.py",
+        267,
+        276
+      ],
+      "C": [
+        "modules/timer_service.py",
+        232,
+        247
+      ],
+      "D": [
+        "modules/timer_service.py",
+        226,
+        231
+      ]
+    }
+  },
+  "U14": {
+    "question": "Порядок слов в одном числе перепутан. После небольшой части пришёл десяток, а в другой записи после сотни идут десяток и небольшая часть. Как различит их числовой разбор?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        129,
+        140
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        200,
+        221
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        147,
+        176
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        275,
+        292
+      ]
+    }
+  },
+  "U15": {
+    "question": "У запуска таймера есть два похожих ввода — логическая истина и строка «2». Дойдут ли оба до обычной проверки длительности и почему?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        126,
+        136
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        129,
+        140
+      ],
+      "C": [
+        "modules/timer_service.py",
+        168,
+        182
+      ],
+      "D": [
+        "modules/timer_service.py",
+        184,
+        192
+      ]
+    }
+  },
+  "U16": {
+    "question": "Числовой разбор одной группы видит «2» либо «2 три». Примет ли он обе записи, и на каком различии основан выбор?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        147,
+        176
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        200,
+        221
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        129,
+        140
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        113,
+        126
+      ]
+    }
+  },
+  "U17": {
+    "question": "Широта 90, долгота −180. Служба погоды отбракует саму границу или только выход за неё, и что будет за восточной границей?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        135,
+        145
+      ],
+      "B": [
+        "modules/weather_service.py",
+        214,
+        229
+      ],
+      "C": [
+        "modules/weather_service.py",
+        116,
+        128
+      ],
+      "D": [
+        "modules/weather_service.py",
+        130,
+        133
+      ]
+    }
+  },
+  "U18": {
+    "question": "Когда я прошлый раз запускал таймер на этой машине, сколько миллисекунд опоздал внешний обработчик относительно фактического срока?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        194,
+        209
+      ],
+      "B": [
+        "modules/timer_service.py",
+        281,
+        305
+      ],
+      "C": [
+        "modules/timer_service.py",
+        126,
+        136
+      ],
+      "D": [
+        "modules/timer_service.py",
+        307,
+        317
+      ]
+    }
+  },
+  "U19": {
+    "question": "При повторном названии «убирают дубликат». Имеется в виду область в подписи города или второй экземпляр устройства из списка?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        139,
+        142
+      ],
+      "B": [
+        "modules/weather_service.py",
+        150,
+        163
+      ],
+      "C": [
+        "modules/audio_output.py",
+        203,
+        220
+      ],
+      "D": [
+        "modules/audio_output.py",
+        297,
+        310
+      ]
+    }
+  },
+  "U20": {
+    "question": "Пользователь всё-таки назвал понятную длительность, но сумма выше разрешённого предела. Чем такой отказ отличается от случая, когда вообще ни одной части не разобрали?",
+    "cards": {
+      "A": [
+        "modules/duration_parser.py",
+        370,
+        380
+      ],
+      "B": [
+        "modules/duration_parser.py",
+        200,
+        221
+      ],
+      "C": [
+        "modules/duration_parser.py",
+        224,
+        236
+      ],
+      "D": [
+        "modules/duration_parser.py",
+        238,
+        259
+      ]
+    }
+  },
+  "U21": {
+    "question": "Колонки переименовали, однако у старой и новой карточек есть идентификаторы. Когда сравнение признает их одним выходом, несмотря на разные названия?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        283,
+        295
+      ],
+      "B": [
+        "modules/audio_output.py",
+        358,
+        377
+      ],
+      "C": [
+        "modules/audio_output.py",
+        139,
+        142
+      ],
+      "D": [
+        "modules/audio_output.py",
+        203,
+        220
+      ]
+    }
+  },
+  "U22": {
+    "question": "При переборе вариантов города сначала был корректный пустой ответ, затем запрос завершился сбоем. Какая из причин определит итог, если больше вариантов нет?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        102,
+        114
+      ],
+      "B": [
+        "modules/weather_service.py",
+        200,
+        212
+      ],
+      "C": [
+        "modules/weather_service.py",
+        214,
+        229
+      ],
+      "D": [
+        "modules/weather_service.py",
+        231,
+        249
+      ]
+    }
+  },
+  "U23": {
+    "question": "Целевой аудиовыход уже был выбран до запроса. Как различить в результате этот случай и настоящее успешное переключение после проверки?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        415,
+        419
+      ],
+      "B": [
+        "modules/audio_output.py",
+        429,
+        448
+      ],
+      "C": [
+        "modules/audio_output.py",
+        480,
+        495
+      ],
+      "D": [
+        "modules/audio_output.py",
+        507,
+        539
+      ]
+    }
+  },
+  "U24": {
+    "question": "Два устройства вывода с тем же точным названием перечислены дважды. Почему в одном случае получится единственный выбор, а в другом — ошибка неоднозначности?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        358,
+        377
+      ],
+      "B": [
+        "modules/audio_output.py",
+        139,
+        142
+      ],
+      "C": [
+        "modules/audio_output.py",
+        297,
+        310
+      ],
+      "D": [
+        "modules/audio_output.py",
+        203,
+        220
+      ]
+    }
+  },
+  "U25": {
+    "question": "В описании колонок встретилось «тихое кольцо». Это идентификатор устройства или специальный режим переключения?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        203,
+        220
+      ],
+      "B": [
+        "modules/audio_output.py",
+        139,
+        142
+      ],
+      "C": [
+        "modules/audio_output.py",
+        480,
+        495
+      ],
+      "D": [
+        "modules/audio_output.py",
+        358,
+        377
+      ]
+    }
+  },
+  "U26": {
+    "question": "Проверяю, дождалось ли приложение переключения звука. Если совпадения так и не было, будет ли оно спать ещё раз после последней проверки и что отдаст вызывающему?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        358,
+        377
+      ],
+      "B": [
+        "modules/audio_output.py",
+        507,
+        539
+      ],
+      "C": [
+        "modules/audio_output.py",
+        429,
+        448
+      ],
+      "D": [
+        "modules/audio_output.py",
+        415,
+        419
+      ]
+    }
+  },
+  "U27": {
+    "question": "Обработчик исправного таймера хочет сразу посмотреть его состояние. В какой момент по отношению к очистке и освобождению блокировки его зовут?",
+    "cards": {
+      "A": [
+        "modules/timer_service.py",
+        249,
+        266
+      ],
+      "B": [
+        "modules/timer_service.py",
+        307,
+        317
+      ],
+      "C": [
+        "modules/timer_service.py",
+        281,
+        305
+      ],
+      "D": [
+        "modules/timer_service.py",
+        232,
+        247
+      ]
+    }
+  },
+  "U28": {
+    "question": "Город и область в карточке места написаны одинаково, но разным регистром. Продублируется ли город в подписи и пропадёт ли указанная страна?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        214,
+        229
+      ],
+      "B": [
+        "modules/weather_service.py",
+        150,
+        163
+      ],
+      "C": [
+        "modules/weather_service.py",
+        135,
+        145
+      ],
+      "D": [
+        "modules/weather_service.py",
+        165,
+        194
+      ]
+    }
+  },
+  "U29": {
+    "question": "После того как геокодер вернул город, где и на какой срок сохраняют найденные координаты между запусками?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        214,
+        229
+      ],
+      "B": [
+        "modules/weather_service.py",
+        135,
+        145
+      ],
+      "C": [
+        "modules/weather_service.py",
+        231,
+        249
+      ],
+      "D": [
+        "modules/weather_service.py",
+        200,
+        212
+      ]
+    }
+  },
+  "U30": {
+    "question": "Запрошенного аудиовыхода нет среди совпадений по имени. Это тот же отказ, что при двух разных совпадениях, или приложение сообщит о разных причинах?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        507,
+        539
+      ],
+      "B": [
+        "modules/audio_output.py",
+        297,
+        310
+      ],
+      "C": [
+        "modules/audio_output.py",
+        283,
+        295
+      ],
+      "D": [
+        "modules/audio_output.py",
+        480,
+        495
+      ]
+    }
+  },
+  "U31": {
+    "question": "Вчера при попытке переключить колонки последнее наблюдение действительно совпало с целью именно на третьей проверке?",
+    "cards": {
+      "A": [
+        "modules/audio_output.py",
+        429,
+        448
+      ],
+      "B": [
+        "modules/audio_output.py",
+        507,
+        539
+      ],
+      "C": [
+        "modules/audio_output.py",
+        480,
+        495
+      ],
+      "D": [
+        "modules/audio_output.py",
+        358,
+        377
+      ]
+    }
+  },
+  "U32": {
+    "question": "Погодное поле присутствует. Почему логическое true и строка «NaN» оба непригодны как число, хотя отвергаются в разное время?",
+    "cards": {
+      "A": [
+        "modules/weather_service.py",
+        102,
+        114
+      ],
+      "B": [
+        "modules/weather_service.py",
+        130,
+        133
+      ],
+      "C": [
+        "modules/weather_service.py",
+        135,
+        145
+      ],
+      "D": [
+        "modules/weather_service.py",
+        116,
+        128
+      ]
+    }
+  }
+}
