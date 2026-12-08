@@ -1,0 +1,111 @@
+{
+  "initial_free_disk_bytes": 76557385728,
+  "initial_free_ram_kib": 5754728,
+  "initial_device_used_mib": 15085,
+  "device_total_mib": 16303,
+  "runtime_audit": {
+    "models": {
+      "qwen": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+      "nemotron": "be5d9a656a51922f24f1f09a759cebb694e1f5d9728bf0ef9f8c972c5a0b5ef2"
+    },
+    "runtime_files": 53,
+    "active_records": 56,
+    "active_records_sha256": "31765c4c35a43de4b1bf4639d3e0b93423620e9566564a8945047988f964215e"
+  },
+  "verified_profiles": [
+    "qwen-off",
+    "qwen-on",
+    "nemotron-off",
+    "nemotron-on"
+  ],
+  "checks": {
+    "qwen-off": {
+      "template_sha256": "57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361",
+      "probes": [
+        {
+          "id": "T1",
+          "separate_reasoning": false,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 33
+        },
+        {
+          "id": "T2",
+          "separate_reasoning": false,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 44
+        }
+      ],
+      "measurable": true
+    },
+    "qwen-on": {
+      "template_sha256": "57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361",
+      "probes": [
+        {
+          "id": "T1",
+          "separate_reasoning": true,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 1768
+        },
+        {
+          "id": "T2",
+          "separate_reasoning": true,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 891
+        }
+      ],
+      "measurable": true
+    },
+    "nemotron-off": {
+      "template_sha256": "43a92aacc2e169bb37055e4d8b0df31edfdc8657d8c387fcf98254cb246e626a",
+      "probes": [
+        {
+          "id": "T1",
+          "separate_reasoning": false,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 24
+        },
+        {
+          "id": "T2",
+          "separate_reasoning": false,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 23
+        }
+      ],
+      "measurable": true
+    },
+    "nemotron-on": {
+      "template_sha256": "43a92aacc2e169bb37055e4d8b0df31edfdc8657d8c387fcf98254cb246e626a",
+      "probes": [
+        {
+          "id": "T1",
+          "separate_reasoning": true,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 91
+        },
+        {
+          "id": "T2",
+          "separate_reasoning": true,
+          "final_present": true,
+          "tags_in_final": false,
+          "finish": "stop",
+          "output_tokens": 133
+        }
+      ],
+      "measurable": true
+    }
+  }
+}

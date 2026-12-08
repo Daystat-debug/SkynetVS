@@ -1,0 +1,287 @@
+{
+  "qwen-off": {
+    "counts": {
+      "calls": 2,
+      "wall_s": 13.4973,
+      "length": 0,
+      "max_input": 140,
+      "input_tokens": 279,
+      "output_tokens": 77,
+      "with_reasoning": 0,
+      "bad_object": 0,
+      "empty_final": 0,
+      "wrong_form": 6,
+      "representation_only": 5,
+      "technical": 0,
+      "correct": 0,
+      "missing": 0,
+      "wrong_value": 0
+    },
+    "solved": [],
+    "pairs": [],
+    "passed": false,
+    "episodes": {
+      "T1": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": 2},\n  \"y\": {\"result\": 4},\n  \"z\": {\"result\": 1}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "x",
+          "y",
+          "z"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 33,
+          "prompt_tokens": 140,
+          "total_tokens": 173,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 9.7836
+      },
+      "T2": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"result\": \"Б\"\n  },\n  \"y\": {\n    \"result\": null\n  },\n  \"z\": {\n    \"result\": \"д\"\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "x",
+          "z"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 44,
+          "prompt_tokens": 139,
+          "total_tokens": 183,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 3.7137
+      }
+    },
+    "max_rss_mib": 6580.5,
+    "max_card_mib": 15248
+  },
+  "qwen-on": {
+    "counts": {
+      "calls": 2,
+      "wall_s": 232.6634,
+      "length": 0,
+      "max_input": 136,
+      "input_tokens": 271,
+      "output_tokens": 2659,
+      "with_reasoning": 2,
+      "bad_object": 0,
+      "empty_final": 0,
+      "correct": 6,
+      "representation_only": 0,
+      "technical": 0,
+      "missing": 0,
+      "wrong_form": 0,
+      "wrong_value": 0
+    },
+    "solved": [
+      "T1",
+      "T2"
+    ],
+    "pairs": [],
+    "passed": false,
+    "episodes": {
+      "T1": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\"x\":2,\"y\":4,\"z\":1}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 7106,
+        "usage": {
+          "completion_tokens": 1768,
+          "prompt_tokens": 136,
+          "total_tokens": 1904,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 157.3851
+      },
+      "T2": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": \"Б\",\n  \"y\": \"\",\n  \"z\": \"д\"\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 3448,
+        "usage": {
+          "completion_tokens": 891,
+          "prompt_tokens": 135,
+          "total_tokens": 1026,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 75.2783
+      }
+    },
+    "max_rss_mib": 8934.0,
+    "max_card_mib": 15343
+  },
+  "nemotron-off": {
+    "counts": {
+      "calls": 2,
+      "wall_s": 19.8589,
+      "length": 0,
+      "max_input": 139,
+      "input_tokens": 278,
+      "output_tokens": 47,
+      "with_reasoning": 0,
+      "bad_object": 1,
+      "empty_final": 0,
+      "missing": 3,
+      "representation_only": 0,
+      "wrong_form": 3,
+      "technical": 0,
+      "correct": 0,
+      "wrong_value": 0
+    },
+    "solved": [],
+    "pairs": [],
+    "passed": false,
+    "episodes": {
+      "T1": {
+        "results": {
+          "x": "missing",
+          "y": "missing",
+          "z": "missing"
+        },
+        "final": "{\n  \"x\": [2],\n  \"y\": [4],\n  \"z\": [None]\n}",
+        "finish": "stop",
+        "object_error": "invalid_json",
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 139,
+          "total_tokens": 163,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 18.7703
+      },
+      "T2": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": [\"А\"],\n  \"y\": null,\n  \"z\": [\"д\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 23,
+          "prompt_tokens": 139,
+          "total_tokens": 162,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 1.0886
+      }
+    },
+    "max_rss_mib": 4463.8,
+    "max_card_mib": 15330
+  },
+  "nemotron-on": {
+    "counts": {
+      "calls": 2,
+      "wall_s": 26.275,
+      "length": 0,
+      "max_input": 139,
+      "input_tokens": 278,
+      "output_tokens": 224,
+      "with_reasoning": 2,
+      "bad_object": 0,
+      "empty_final": 0,
+      "correct": 6,
+      "representation_only": 0,
+      "technical": 0,
+      "missing": 0,
+      "wrong_form": 0,
+      "wrong_value": 0
+    },
+    "solved": [
+      "T1",
+      "T2"
+    ],
+    "pairs": [],
+    "passed": false,
+    "episodes": {
+      "T1": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": 2,\n  \"y\": 4,\n  \"z\": 1\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 165,
+        "usage": {
+          "completion_tokens": 91,
+          "prompt_tokens": 139,
+          "total_tokens": 230,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 20.9978
+      },
+      "T2": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\"x\":\"Б\",\"y\":\"\",\"z\":\"д\"}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 422,
+        "usage": {
+          "completion_tokens": 133,
+          "prompt_tokens": 139,
+          "total_tokens": 272,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 5.2773
+      }
+    },
+    "max_rss_mib": 4463.3,
+    "max_card_mib": 15305
+  }
+}
