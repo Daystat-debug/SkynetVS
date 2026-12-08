@@ -1,0 +1,10 @@
+{
+  "joint45": "witness",
+  "rule": "agreement",
+  "nemotron-direct": "witness",
+  "nemotron-fragments": "witness",
+  "nemotron-thinking": "witness",
+  "qwen-direct": "witness",
+  "qwen-fragments": "witness",
+  "qwen-thinking": "witness"
+}
