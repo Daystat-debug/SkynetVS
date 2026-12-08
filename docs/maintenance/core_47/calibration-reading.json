@@ -1,0 +1,56 @@
+{
+  "qwen": {
+    "positive": {
+      "n": 10,
+      "relation": 9,
+      "modifiers": 5,
+      "unknown": 8,
+      "full": 4,
+      "full_prose_missed_graph": [
+        "C03a",
+        "C06a",
+        "S12",
+        "S17"
+      ]
+    },
+    "negative": {
+      "n": 4,
+      "relation": 4,
+      "modifiers": 3,
+      "unknown": 2,
+      "full": 1,
+      "full_prose_missed_graph": [
+        "N02"
+      ]
+    },
+    "pairs": []
+  },
+  "nemotron": {
+    "positive": {
+      "n": 10,
+      "relation": 9,
+      "modifiers": 6,
+      "unknown": 10,
+      "full": 6,
+      "full_prose_missed_graph": [
+        "C02a",
+        "C02b",
+        "C03a",
+        "S04",
+        "S12",
+        "S17"
+      ]
+    },
+    "negative": {
+      "n": 4,
+      "relation": 4,
+      "modifiers": 3,
+      "unknown": 0,
+      "full": 0,
+      "full_prose_missed_graph": []
+    },
+    "pairs": [
+      "C02"
+    ]
+  }
+}
