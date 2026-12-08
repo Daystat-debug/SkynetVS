@@ -1,0 +1,83 @@
+{
+  "base": "4636e2267f66a56abef64a1ddf177b8ee7075524",
+  "frozen": "565a829f024effc45f4f629c0e5d90fe1cb60620",
+  "blind_readings": "55699614f35a6afa2698d4cf0898df0f54989670",
+  "git_blobs": {
+    "docs/architecture/SKYNETVS_ARCHITECTURE_ROADMAP_V1.md": {
+      "bytes": 420664,
+      "sha256": "9e52ebc96fc65f5a6da22220579c23778d3656c8f71b806b788f68a8d1cce982"
+    },
+    "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md": {
+      "bytes": 24843,
+      "sha256": "a61d36ea0d1ff7b5473b174ff9ffcd2d12dd59d25d7ebac0205e9ce739b558be"
+    },
+    "docs/maintenance/core_48/README.md": {
+      "bytes": 13724,
+      "sha256": "7004ef187c01b7297fdfe857469b71f4b38b935f063c9175765880fb3d6376df"
+    },
+    "docs/maintenance/core_48/context-audit.json": {
+      "bytes": 785,
+      "sha256": "6c1562369d7b5be12a6183073dfa08f48f4904cf330ddb79b67164271b234f1d"
+    },
+    "docs/maintenance/core_48/context-ratings.txt": {
+      "bytes": 29599,
+      "sha256": "f1fcb0bebde8d7679d8077d7c0d7a61fa17b758c759f775e1d17aee21694d5c2"
+    },
+    "docs/maintenance/core_48/context-raw.json.gz": {
+      "bytes": 28117,
+      "sha256": "157e3351f3c781ab5bedac0aa4a9a43dc3426d35f5916c3803df2a57482c4a4b"
+    },
+    "docs/maintenance/core_48/context-records.json.gz": {
+      "bytes": 48359,
+      "sha256": "2bbee4b4dff71ce51ed5181026d997846bf0b7f0e5ccc283b64268f8d405cacd"
+    },
+    "docs/maintenance/core_48/context-summary.json": {
+      "bytes": 79966,
+      "sha256": "fb63c4d4faf8c8f6693ed0db98655c26b7be4ecf3b2cad1d76241374e91c0241"
+    },
+    "docs/maintenance/core_48/health.json": {
+      "bytes": 492,
+      "sha256": "3c508048c4cdb5b3b62d44c0705c93876810deba53a9401ed489cb62a2160f21"
+    },
+    "docs/maintenance/core_48/packets.json": {
+      "bytes": 20469,
+      "sha256": "bef4660512bb3867d10237df0351ad6b798f5347c28dcf8b45f93ddb6b8df793"
+    },
+    "docs/maintenance/core_48/protocol.md": {
+      "bytes": 11520,
+      "sha256": "c8ddf36cb57303f1db13cbafded223fd84572dc93aea8e8620d3ba243ddf3283"
+    },
+    "docs/maintenance/core_48/recipe.md": {
+      "bytes": 5027,
+      "sha256": "89246ab2eacbce3ab5ea0fe1eb6b62bfe2217eb6513728cb849527cde8920a50"
+    },
+    "docs/maintenance/core_48/rubrics.json": {
+      "bytes": 11993,
+      "sha256": "d3c0bd24f927f56cb2524e467a918911a5a590e362e4dba50f97ea0e25b7741d"
+    },
+    "docs/project/README.md": {
+      "bytes": 8992,
+      "sha256": "38a08013562154badf5943f36118dfab3f3332792cd10d3f331fd3e16ae58b41"
+    },
+    "docs/project/research.md": {
+      "bytes": 24352,
+      "sha256": "512f5692ef8dc60a44908551436d11d316074b023944d6368c38891476540938"
+    },
+    "tools/audit_core48.py": {
+      "bytes": 3923,
+      "sha256": "694faf736b7e0f8aa13098aeba08b2ed957168f7bd8e29cebb9af7476555c8b8"
+    },
+    "tools/core48_context.py": {
+      "bytes": 7130,
+      "sha256": "6027af91705ff07bc26e2c2e8b7a4c1af4dce4286a168ab72a4a8ddf19f36481"
+    },
+    "tools/run_core48.py": {
+      "bytes": 7282,
+      "sha256": "55e9716e89f4cea5dd240f1e3d7b0eb923cb51f08860d0a498fdc794649e728d"
+    },
+    "tools/score_core48.py": {
+      "bytes": 5376,
+      "sha256": "35b58a2fd10c66723a25ad685200776078ebdd4f565a7f3210b3a931b3967dfd"
+    }
+  }
+}

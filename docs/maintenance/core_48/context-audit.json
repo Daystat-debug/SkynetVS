@@ -1,0 +1,23 @@
+{
+  "snapshot": "4636e2267f66a56abef64a1ddf177b8ee7075524",
+  "blobs": {
+    "modules/audio_output.py": "b70ca8e43f44f9144dfce651ad9d01609f283a26",
+    "modules/duration_parser.py": "ed596f0387b9876224419026989e3112d4e5e737",
+    "modules/timer_service.py": "371a1ea0462e295fd1f2a0fb1c70b3512d54527f",
+    "modules/weather_service.py": "59a44ff26b995cf6f430113c08976043b2375074"
+  },
+  "question_counts": {
+    "supported": 24,
+    "missing": 2,
+    "ambiguous": 2,
+    "unknown": 2,
+    "runtime": 2
+  },
+  "prior_materials_checked": 321,
+  "exact_old_questions": {},
+  "verified_card_instances": 128,
+  "distinct_spans": 42,
+  "tampered_refs_rejected": 128,
+  "confirmed_records": 56,
+  "confirmed_memory_sha256": "31765c4c35a43de4b1bf4639d3e0b93423620e9566564a8945047988f964215e"
+}
