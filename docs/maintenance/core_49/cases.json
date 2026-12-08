@@ -1,0 +1,540 @@
+{
+  "D1": {
+    "function": "_age_seconds",
+    "question": "Что покажет измеритель возраста при отсутствующей отметке и при отметке из будущего?",
+    "observations": [
+      {
+        "now_value": 1,
+        "timestamp": 3
+      },
+      {
+        "now_value": 4,
+        "timestamp": null
+      }
+    ],
+    "tests": {
+      "x": {
+        "now_value": 8,
+        "timestamp": 5
+      },
+      "y": {
+        "now_value": 7,
+        "timestamp": 7
+      },
+      "z": {
+        "now_value": 4,
+        "timestamp": 8
+      }
+    }
+  },
+  "D2": {
+    "function": "_current_generation_timestamp",
+    "question": "Какие отметки ещё принадлежат текущему поколению на самой границе старта?",
+    "observations": [
+      {
+        "timestamp": 5,
+        "stream_started_at": 5
+      }
+    ],
+    "tests": {
+      "x": {
+        "timestamp": null,
+        "stream_started_at": 7
+      },
+      "y": {
+        "timestamp": 8,
+        "stream_started_at": 9
+      },
+      "z": {
+        "timestamp": 11,
+        "stream_started_at": 10
+      }
+    }
+  },
+  "D3": {
+    "function": "_plural_ru",
+    "question": "Как выбирается подпись для отрицательного количества, если две последние цифры попали в диапазон исключения?",
+    "observations": [
+      {
+        "value": -213,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      {
+        "value": -21,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      }
+    ],
+    "tests": {
+      "x": {
+        "value": -314,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "y": {
+        "value": -31,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "z": {
+        "value": -24,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      }
+    }
+  },
+  "D4": {
+    "function": "_plural_ru",
+    "question": "Как выбирается форма вне подросткового диапазона у концовки один, два–четыре и ноль?",
+    "observations": [
+      {
+        "value": 20,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      }
+    ],
+    "tests": {
+      "x": {
+        "value": 201,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "y": {
+        "value": 204,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "z": {
+        "value": 200,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      }
+    }
+  },
+  "P1a": {
+    "function": "_convert_hour",
+    "question": "При отсутствии части суток как трактуются края суточной шкалы и выход за неё?",
+    "observations": [
+      {
+        "hour": 0,
+        "day_part": null
+      },
+      {
+        "hour": 24,
+        "day_part": null
+      }
+    ],
+    "tests": {
+      "x": {
+        "hour": 23,
+        "day_part": null
+      },
+      "y": {
+        "hour": -1,
+        "day_part": null
+      },
+      "z": {
+        "hour": 12,
+        "day_part": null
+      }
+    }
+  },
+  "P1b": {
+    "function": "_convert_hour",
+    "question": "Как меняется допустимая шкала при наличии части суток и отличается ли полдень от полуночи?",
+    "observations": [
+      {
+        "hour": 12,
+        "day_part": "ночи"
+      },
+      {
+        "hour": 12,
+        "day_part": "вечера"
+      }
+    ],
+    "tests": {
+      "x": {
+        "hour": 0,
+        "day_part": "утра"
+      },
+      "y": {
+        "hour": 11,
+        "day_part": "ночи"
+      },
+      "z": {
+        "hour": 7,
+        "day_part": "дня"
+      }
+    }
+  },
+  "P2a": {
+    "function": "split_hotword_prefix",
+    "question": "Когда два обращения с общим началом подходят к одной фразе, кто получит остаток и что будет с разделителями?",
+    "observations": [
+      {
+        "text": "ЛИС МАЙ, отчёт!",
+        "hotwords": [
+          "лис",
+          "лис май"
+        ]
+      }
+    ],
+    "tests": {
+      "x": {
+        "text": "бор чай? свет!",
+        "hotwords": [
+          "бор",
+          "бор чай"
+        ]
+      },
+      "y": {
+        "text": "бор чай? свет!",
+        "hotwords": [
+          "бор чай",
+          "бор"
+        ]
+      },
+      "z": {
+        "text": "МАК!",
+        "hotwords": [
+          "мак",
+          "мак гром"
+        ]
+      }
+    }
+  },
+  "P2b": {
+    "function": "split_hotword_prefix",
+    "question": "Что происходит с похожим началом внутри слова или перед символом, который не служит разделителем, если в списке ещё есть варианты?",
+    "observations": [
+      {
+        "text": "лесник: да",
+        "hotwords": [
+          "лес",
+          "лесник"
+        ]
+      },
+      {
+        "text": "ил/гул",
+        "hotwords": [
+          "ил"
+        ]
+      }
+    ],
+    "tests": {
+      "x": {
+        "text": "маковый",
+        "hotwords": [
+          "мак"
+        ]
+      },
+      "y": {
+        "text": "мак/свет",
+        "hotwords": [
+          "мак",
+          "мак/свет"
+        ]
+      },
+      "z": {
+        "text": "БОР— Маяк?",
+        "hotwords": [
+          "бо",
+          "бор"
+        ]
+      }
+    }
+  },
+  "P3a": {
+    "function": "missing_required_slots",
+    "question": "Можно ли пустой таблицей требований выключить проверку штатных полей, и какие из пустых значений действительно считаются пропуском?",
+    "observations": [
+      {
+        "meta": {
+          "intent": "OPEN_APP",
+          "slots": {
+            "app": " "
+          }
+        },
+        "required_slots": {}
+      },
+      {
+        "meta": {
+          "intent": "SET_VOLUME",
+          "slots": {
+            "volume": 0
+          }
+        },
+        "required_slots": {}
+      }
+    ],
+    "tests": {
+      "x": {
+        "meta": {
+          "intent": " open_app ",
+          "slots": {
+            "app": false
+          }
+        },
+        "required_slots": {}
+      },
+      "y": {
+        "meta": {
+          "intent": "create_reminder",
+          "slots": {
+            "due_at_epoch": null,
+            "reminder_text": "  "
+          }
+        },
+        "required_slots": {}
+      },
+      "z": {
+        "meta": {
+          "intent": "OPEN_URL",
+          "slots": {
+            "url": []
+          }
+        },
+        "required_slots": {}
+      }
+    }
+  },
+  "P3b": {
+    "function": "missing_required_slots",
+    "question": "Непустая собственная таблица требований дополняет штатную или заменяет её? В каком порядке окажутся пропуски?",
+    "observations": [
+      {
+        "meta": {
+          "intent": "OPEN_APP",
+          "slots": {}
+        },
+        "required_slots": {
+          "OTHER": [
+            "q"
+          ]
+        }
+      },
+      {
+        "meta": {
+          "intent": "other",
+          "slots": {}
+        },
+        "required_slots": {
+          "OTHER": [
+            "z",
+            "a"
+          ]
+        }
+      }
+    ],
+    "tests": {
+      "x": {
+        "meta": {
+          "intent": "OPEN_URL",
+          "slots": {}
+        },
+        "required_slots": {
+          "X": [
+            "k"
+          ]
+        }
+      },
+      "y": {
+        "meta": {
+          "intent": "x",
+          "slots": {
+            "b": 0,
+            "a": null
+          }
+        },
+        "required_slots": {
+          "X": [
+            "b",
+            "c",
+            "a"
+          ]
+        }
+      },
+      "z": {
+        "meta": {
+          "intent": "X",
+          "slots": {
+            "p": "  ",
+            "r": false
+          }
+        },
+        "required_slots": {
+          "X": [
+            "r",
+            "p"
+          ]
+        }
+      }
+    }
+  },
+  "P4a": {
+    "function": "_probe_volume",
+    "question": "Как проба громкости различает булев флаг и числовое представление целого процента, в том числе на краях?",
+    "observations": [
+      {
+        "value": true
+      },
+      {
+        "value": "100.0"
+      }
+    ],
+    "tests": {
+      "x": {
+        "value": false
+      },
+      "y": {
+        "value": "0.00"
+      },
+      "z": {
+        "value": 100
+      }
+    }
+  },
+  "P4b": {
+    "function": "_probe_volume",
+    "question": "Что происходит с дробью, неконечным числом и значением вне шкалы: округление, ограничение или отказ?",
+    "observations": [
+      {
+        "value": "3.7"
+      },
+      {
+        "value": "Infinity"
+      }
+    ],
+    "tests": {
+      "x": {
+        "value": 101
+      },
+      "y": {
+        "value": "-0.5"
+      },
+      "z": {
+        "value": "9e1"
+      }
+    }
+  },
+  "P5a": {
+    "function": "_extract_volume",
+    "question": "Если в фразе громкости есть и слова-числа, и несколько цифровых записей, что имеет приоритет и как трактуется знак перед цифрами?",
+    "observations": [
+      {
+        "text": "сто, затем -07 и 90"
+      },
+      {
+        "text": "уровень 1250"
+      }
+    ],
+    "tests": {
+      "x": {
+        "text": "шесть и минус -45, затем 3"
+      },
+      "y": {
+        "text": "сто потом 0008"
+      },
+      "z": {
+        "text": "ввод 318 и двадцать"
+      }
+    }
+  },
+  "P5b": {
+    "function": "_extract_volume",
+    "question": "При отсутствии цифр как различаются незнакомые слова, известный ноль и встреченное после других чисел слово «сто»?",
+    "observations": [
+      {
+        "text": "шум ноль шум"
+      },
+      {
+        "text": "пять сто девять"
+      }
+    ],
+    "tests": {
+      "x": {
+        "text": "громче тихо"
+      },
+      "y": {
+        "text": "двадцать и три"
+      },
+      "z": {
+        "text": "четыре сто один"
+      }
+    }
+  },
+  "P6a": {
+    "function": "_looks_domain_like",
+    "question": "Как решается вопрос о похожести на домен при буквальной точке, даже если ни одного слова-маркера или правильного адреса нет?",
+    "observations": [
+      {
+        "text": "..."
+      },
+      {
+        "text": "архив_1.2"
+      }
+    ],
+    "tests": {
+      "x": {
+        "text": "точность."
+      },
+      "y": {
+        "text": "путь / дом"
+      },
+      "z": {
+        "text": "_._"
+      }
+    }
+  },
+  "P6b": {
+    "function": "_looks_domain_like",
+    "question": "Без буквальной точки где проходит граница слова-маркера рядом с подчёркиванием, дефисом или соседней буквой?",
+    "observations": [
+      {
+        "text": "имя_dot"
+      },
+      {
+        "text": "имя-DOT-ру"
+      }
+    ],
+    "tests": {
+      "x": {
+        "text": "точка_ру"
+      },
+      "y": {
+        "text": "подточка"
+      },
+      "z": {
+        "text": "слово/ТоЧкА/ещё"
+      }
+    }
+  }
+}

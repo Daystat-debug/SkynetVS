@@ -1,0 +1,107 @@
+{
+  "reference_questions": 118,
+  "debug_files": [
+    "modules/duration_parser.py",
+    "modules/runtime_service_health_stt.py"
+  ],
+  "control_files": [
+    "modules/command_decision.py",
+    "modules/entity_registry.py",
+    "modules/hotword_utils.py",
+    "modules/nlu.py",
+    "modules/reminder_datetime_parser.py",
+    "modules/runtime_service_health_audio_control.py"
+  ],
+  "episodes": {
+    "D1": {
+      "closest_word_set": "core48/U03",
+      "jaccard": 0.1429,
+      "same_function_lines_core48": []
+    },
+    "D2": {
+      "closest_word_set": "core48/U12",
+      "jaccard": 0.069,
+      "same_function_lines_core48": []
+    },
+    "D3": {
+      "closest_word_set": "core48/U10",
+      "jaccard": 0.1304,
+      "same_function_lines_core48": [
+        "U01",
+        "U06",
+        "U07",
+        "U14"
+      ]
+    },
+    "D4": {
+      "closest_word_set": "diagnostic-questions/C08a",
+      "jaccard": 0.12,
+      "same_function_lines_core48": [
+        "U01",
+        "U06",
+        "U07",
+        "U14"
+      ]
+    },
+    "P1a": {
+      "closest_word_set": "core48/U17",
+      "jaccard": 0.1429,
+      "same_function_lines_core48": []
+    },
+    "P1b": {
+      "closest_word_set": "core48/U11",
+      "jaccard": 0.125,
+      "same_function_lines_core48": []
+    },
+    "P2a": {
+      "closest_word_set": "core48/U07",
+      "jaccard": 0.1,
+      "same_function_lines_core48": []
+    },
+    "P2b": {
+      "closest_word_set": "control-questions/C06b",
+      "jaccard": 0.1176,
+      "same_function_lines_core48": []
+    },
+    "P3a": {
+      "closest_word_set": "core48/U03",
+      "jaccard": 0.0833,
+      "same_function_lines_core48": []
+    },
+    "P3b": {
+      "closest_word_set": "core48/U10",
+      "jaccard": 0.1304,
+      "same_function_lines_core48": []
+    },
+    "P4a": {
+      "closest_word_set": "core48/U14",
+      "jaccard": 0.1111,
+      "same_function_lines_core48": []
+    },
+    "P4b": {
+      "closest_word_set": "core48/U07",
+      "jaccard": 0.1111,
+      "same_function_lines_core48": []
+    },
+    "P5a": {
+      "closest_word_set": "control-questions/S09",
+      "jaccard": 0.1071,
+      "same_function_lines_core48": []
+    },
+    "P5b": {
+      "closest_word_set": "core48/U29",
+      "jaccard": 0.1034,
+      "same_function_lines_core48": []
+    },
+    "P6a": {
+      "closest_word_set": "control-questions/S15",
+      "jaccard": 0.125,
+      "same_function_lines_core48": []
+    },
+    "P6b": {
+      "closest_word_set": "core48/U25",
+      "jaccard": 0.037,
+      "same_function_lines_core48": []
+    }
+  }
+}

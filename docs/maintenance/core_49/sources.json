@@ -1,0 +1,266 @@
+{
+  "_age_seconds": {
+    "path": "modules/runtime_service_health_stt.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "3207982d4d436f241fe1daa639682f79f2dd0bb0",
+    "source_sha256": "00aa107fddf3aa682f70c538f340a0c50f4ea363befe9bbbe413083db5bb77be",
+    "code_sha256": "25c120315d540087dd944e956bd2fbc75c78a4a8eddd1a42f520e3988e920960",
+    "code": "from __future__ import annotations\n\ndef _age_seconds(\n    now_value: float,\n    timestamp: float | None,\n) -> float | None:\n    if timestamp is None:\n        return None\n\n    return max(0.0, now_value - timestamp)\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "_age_seconds",
+        102,
+        109
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "_current_generation_timestamp": {
+    "path": "modules/runtime_service_health_stt.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "3207982d4d436f241fe1daa639682f79f2dd0bb0",
+    "source_sha256": "00aa107fddf3aa682f70c538f340a0c50f4ea363befe9bbbe413083db5bb77be",
+    "code_sha256": "2a053c428fd728eb8e94cc0d519ae3b1f392124a8a094f818cd70f1353cda854",
+    "code": "from __future__ import annotations\n\ndef _current_generation_timestamp(\n    timestamp: float | None,\n    stream_started_at: float,\n) -> float | None:\n    if timestamp is None or timestamp < stream_started_at:\n        return None\n\n    return timestamp\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "_current_generation_timestamp",
+        112,
+        119
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "_plural_ru": {
+    "path": "modules/duration_parser.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "ed596f0387b9876224419026989e3112d4e5e737",
+    "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+    "code_sha256": "4a49a4cd40ce8cac5fb52b569b631db5add34be72945d1b683e11e2da4f91c13",
+    "code": "from __future__ import annotations\n\ndef _plural_ru(\n    value: int,\n    forms: tuple[str, str, str],\n) -> str:\n    value_abs = abs(int(value))\n    last_two = value_abs % 100\n    last = value_abs % 10\n\n    if 11 <= last_two <= 14:\n        return forms[2]\n\n    if last == 1:\n        return forms[0]\n\n    if 2 <= last <= 4:\n        return forms[1]\n\n    return forms[2]\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "_plural_ru",
+        275,
+        292
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "_convert_hour": {
+    "path": "modules/reminder_datetime_parser.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "98238b4324f4328f8fe40b7c3463c7310ffe130e",
+    "source_sha256": "060c55d9cce9bb8e8c1efe1c482e269d0173b2965511da31f693fcd04e1a8043",
+    "code_sha256": "51bced3d14958449d61282de29021a8b489b839512443550e11833a2b3bf23e5",
+    "code": "from __future__ import annotations\n\ndef _convert_hour(hour: int, day_part: str | None) -> int | None:\n    if day_part is None:\n        return hour if 0 <= hour <= 23 else None\n    if not 1 <= hour <= 12:\n        return None\n    if day_part in {\"утра\", \"ночи\"}:\n        return 0 if hour == 12 else hour\n    return 12 if hour == 12 else hour + 12\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "_convert_hour",
+        182,
+        189
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "split_hotword_prefix": {
+    "path": "modules/hotword_utils.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "085fa9bd37e4be72819bcbd6e43470d5f334e317",
+    "source_sha256": "45b84272e3093917c013428c6b0d531c9e15ec3f8527588c04a126361c882392",
+    "code_sha256": "13f3cae5be0c8f99c1c328bcba19bc713881c4d309542f582ba9ec108f04a2e2",
+    "code": "from __future__ import annotations\n\nfrom typing import Iterable\n\nHOTWORD_STRIP_CHARS = \" ,.!?:;—-\"\n\ndef norm_text(text: str) -> str:\n    return \" \".join((text or \"\").lower().split())\n\ndef _norm_hotwords(hotwords: Iterable[str]) -> list[str]:\n    return [\n        norm_text(hw)\n        for hw in hotwords\n        if norm_text(hw)\n    ]\n\ndef split_hotword_prefix(\n    text: str,\n    *,\n    hotwords: Iterable[str],\n) -> tuple[bool, str]:\n    \"\"\"\n    Проверяет, начинается ли фраза с hotword.\n\n    Возвращает:\n      (True, rest)  — hotword найден, rest = текст после hotword\n      (False, \"\")   — hotword не найден\n\n    Примеры:\n      \"скайнет открой блокнот\"  -> (True, \"открой блокнот\")\n      \"скайнет, открой блокнот\" -> (True, \"открой блокнот\")\n      \"скайнет\"                 -> (True, \"\")\n    \"\"\"\n    t = norm_text(text)\n\n    if not t:\n        return False, \"\"\n\n    for hw in _norm_hotwords(hotwords):\n        if t == hw:\n            return True, \"\"\n\n        if t.startswith(hw):\n            tail = t[len(hw):]\n\n            # Важно: не считать \"скайнетик\" hotword-ом.\n            if not tail:\n                return True, \"\"\n\n            if tail[0] in HOTWORD_STRIP_CHARS:\n                return True, tail.strip(HOTWORD_STRIP_CHARS)\n\n    return False, \"\"\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "typing",
+        3,
+        3
+      ],
+      [
+        "HOTWORD_STRIP_CHARS",
+        6,
+        6
+      ],
+      [
+        "norm_text",
+        9,
+        10
+      ],
+      [
+        "_norm_hotwords",
+        13,
+        18
+      ],
+      [
+        "split_hotword_prefix",
+        21,
+        57
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "missing_required_slots": {
+    "path": "modules/command_decision.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "485e444802f6dfb90d4709b457ae7f093c66c776",
+    "source_sha256": "d10615e1c66511d828fc9ea1b6736a56f05d0ad154453e5cadff96ff0604389e",
+    "code_sha256": "87fcd0dd7a0a59656c652769e8e2d2dcd7d502c524441a0336b24268702a1f3a",
+    "code": "from __future__ import annotations\n\nfrom typing import Any, Dict, Iterable, List, Mapping, Sequence\n\nDEFAULT_REQUIRED_SLOTS: Dict[str, Sequence[str]] = {\n    \"OPEN_APP\": (\"app\",),\n    \"CLOSE_APP\": (\"app\",),\n    \"OPEN_URL\": (\"url\",),\n    \"OPEN_FOLDER\": (\"folder\",),\n    \"OPEN_SETTINGS\": (\"section\",),\n    \"SEARCH_WEB\": (\"query\",),\n    \"SEARCH_YOUTUBE\": (\"query\",),\n    \"SET_VOLUME\": (\"volume\",),\n    \"SET_TIMER\": (\"duration_seconds\",),\n    \"CREATE_REMINDER\": (\n        \"due_at_epoch\",\n        \"reminder_text\",\n    ),\n    \"CANCEL_REMINDER\": (\"cancel_mode\",),\n}\n\ndef _intent(meta: Mapping[str, Any]) -> str:\n    return str(meta.get(\"intent\") or \"\").upper().strip()\n\ndef missing_required_slots(\n    meta: Mapping[str, Any],\n    *,\n    required_slots: Mapping[str, Sequence[str]] | None = None,\n) -> List[str]:\n    intent = _intent(meta)\n    slots = dict(meta.get(\"slots\") or {})\n    required = required_slots or DEFAULT_REQUIRED_SLOTS\n\n    missing: List[str] = []\n\n    for slot_name in required.get(intent, ()):\n        value = slots.get(slot_name)\n\n        if value is None:\n            missing.append(slot_name)\n            continue\n\n        if isinstance(value, str) and not value.strip():\n            missing.append(slot_name)\n            continue\n\n    return missing\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "typing",
+        5,
+        5
+      ],
+      [
+        "DEFAULT_REQUIRED_SLOTS",
+        8,
+        23
+      ],
+      [
+        "_intent",
+        65,
+        66
+      ],
+      [
+        "missing_required_slots",
+        83,
+        105
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "_probe_volume": {
+    "path": "modules/runtime_service_health_audio_control.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "111d6613bcb701852c9fed987c2dfac77855dc45",
+    "source_sha256": "395cee4f48b176a4ea6b887b28535c3f2ddf6f26248b79bda981cf89b84cf76c",
+    "code_sha256": "da2c6862f4ffd9df7d9a1887047d4f3c2426436a51459fc96b4ae9d3c9d17190",
+    "code": "from __future__ import annotations\n\nimport math\n\nfrom typing import Any\n\ndef _probe_volume(value: Any) -> int:\n    if isinstance(value, bool):\n        raise RuntimeError(\"Audio control probe volume is invalid\")\n\n    try:\n        number = float(value)\n    except (TypeError, ValueError) as e:\n        raise RuntimeError(\"Audio control probe volume is invalid\") from e\n\n    if not math.isfinite(number) or not number.is_integer() or number < 0 or number > 100:\n        raise RuntimeError(\"Audio control probe volume is invalid\")\n\n    return int(number)\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "math",
+        3,
+        3
+      ],
+      [
+        "typing",
+        5,
+        5
+      ],
+      [
+        "_probe_volume",
+        16,
+        28
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "_extract_volume": {
+    "path": "modules/nlu.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "3d58a1e91207e41c63dbee6a780cd17c21162e83",
+    "source_sha256": "7ad4485123652befc68ee1b16d568f64884eba2920bc76589524cd638cc0251e",
+    "code_sha256": "243a60d3f862ec99b99e0a45cd81c20595b8fd496c1b7c501ccd8692b3b6fe5c",
+    "code": "from __future__ import annotations\n\nimport re\n\nfrom typing import Optional, Dict, Any, Callable\n\ndef _norm(text: str) -> str:\n    return \" \".join((text or \"\").lower().split())\n\n_NUM = {\n    \"ноль\": 0,\n    \"один\": 1, \"раз\": 1,\n    \"два\": 2,\n    \"три\": 3,\n    \"четыре\": 4,\n    \"пять\": 5,\n    \"шесть\": 6,\n    \"семь\": 7,\n    \"восемь\": 8,\n    \"девять\": 9,\n    \"десять\": 10,\n    \"одиннадцать\": 11,\n    \"двенадцать\": 12,\n    \"тринадцать\": 13,\n    \"четырнадцать\": 14,\n    \"пятнадцать\": 15,\n    \"шестнадцать\": 16,\n    \"семнадцать\": 17,\n    \"восемнадцать\": 18,\n    \"девятнадцать\": 19,\n    \"двадцать\": 20,\n    \"тридцать\": 30,\n    \"сорок\": 40,\n    \"пятьдесят\": 50,\n    \"шестьдесят\": 60,\n    \"семьдесят\": 70,\n    \"восемьдесят\": 80,\n    \"девяносто\": 90,\n    \"сто\": 100,\n}\n\ndef _extract_volume(text: str) -> Optional[int]:\n    t = _norm(text)\n    # 1) цифры\n    m = re.search(r\"(\\d{1,3})\", t)\n    if m:\n        v = int(m.group(1))\n        if v < 0:\n            v = 0\n        if v > 100:\n            v = 100\n        return v\n\n    # 2) слова (очень простой парсер: \"тридцать\", \"двадцать пять\", \"сто\")\n    words = [w for w in re.split(r\"[^a-zа-яё]+\", t) if w]\n    total = 0\n    used = False\n    for w in words:\n        if w in _NUM:\n            val = _NUM[w]\n            # если сказали \"сто\", считаем как 100 и останавливаемся\n            if val == 100:\n                total = 100\n                used = True\n                break\n            total += val\n            used = True\n    if used:\n        if total < 0:\n            total = 0\n        if total > 100:\n            total = 100\n        return int(total)\n    return None\n",
+    "spans": [
+      [
+        "__future__",
+        2,
+        2
+      ],
+      [
+        "re",
+        7,
+        7
+      ],
+      [
+        "typing",
+        10,
+        10
+      ],
+      [
+        "_norm",
+        77,
+        78
+      ],
+      [
+        "_NUM",
+        330,
+        360
+      ],
+      [
+        "_extract_volume",
+        363,
+        395
+      ]
+    ],
+    "laboratory_variant": false
+  },
+  "_looks_domain_like": {
+    "path": "modules/entity_registry.py",
+    "commit": "922465178cddeda7467c761205f2402f0f9a15e1",
+    "blob": "0f3ed679fdf971a255878b7c437383da646e1ce4",
+    "source_sha256": "7819b4ccdcb960170035ec49b0dd0e21d884e85c26d527f4b651e4a036663fc7",
+    "code_sha256": "f777a1b524a32f64f97e464eedd63a17fc682917cd612a49056cfc127e429e6a",
+    "code": "from __future__ import annotations\n\nimport re\n\ndef normalize_entity_text(text: str) -> str:\n    return \" \".join((text or \"\").lower().split())\n\ndef _looks_domain_like(text: str) -> bool:\n    text_norm = normalize_entity_text(text)\n\n    return (\n        \".\" in text_norm\n        or bool(\n            re.search(\n                r\"\\b(?:точка|dot)\\b\",\n                text_norm,\n            )\n        )\n    )\n",
+    "spans": [
+      [
+        "__future__",
+        1,
+        1
+      ],
+      [
+        "re",
+        3,
+        3
+      ],
+      [
+        "normalize_entity_text",
+        359,
+        360
+      ],
+      [
+        "_looks_domain_like",
+        451,
+        462
+      ]
+    ],
+    "laboratory_variant": false
+  }
+}

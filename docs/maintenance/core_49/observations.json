@@ -1,0 +1,290 @@
+{
+  "D1": [
+    {
+      "args": {
+        "now_value": 1,
+        "timestamp": 3
+      },
+      "result": 0.0
+    },
+    {
+      "args": {
+        "now_value": 4,
+        "timestamp": null
+      },
+      "result": null
+    }
+  ],
+  "D2": [
+    {
+      "args": {
+        "timestamp": 5,
+        "stream_started_at": 5
+      },
+      "result": 5
+    }
+  ],
+  "D3": [
+    {
+      "args": {
+        "value": -213,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "result": "много"
+    },
+    {
+      "args": {
+        "value": -21,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "result": "одна"
+    }
+  ],
+  "D4": [
+    {
+      "args": {
+        "value": 20,
+        "forms": [
+          "одна",
+          "несколько",
+          "много"
+        ]
+      },
+      "result": "много"
+    }
+  ],
+  "P1a": [
+    {
+      "args": {
+        "hour": 0,
+        "day_part": null
+      },
+      "result": 0
+    },
+    {
+      "args": {
+        "hour": 24,
+        "day_part": null
+      },
+      "result": null
+    }
+  ],
+  "P1b": [
+    {
+      "args": {
+        "hour": 12,
+        "day_part": "ночи"
+      },
+      "result": 0
+    },
+    {
+      "args": {
+        "hour": 12,
+        "day_part": "вечера"
+      },
+      "result": 12
+    }
+  ],
+  "P2a": [
+    {
+      "args": {
+        "text": "ЛИС МАЙ, отчёт!",
+        "hotwords": [
+          "лис",
+          "лис май"
+        ]
+      },
+      "result": [
+        true,
+        "май, отчёт"
+      ]
+    }
+  ],
+  "P2b": [
+    {
+      "args": {
+        "text": "лесник: да",
+        "hotwords": [
+          "лес",
+          "лесник"
+        ]
+      },
+      "result": [
+        true,
+        "да"
+      ]
+    },
+    {
+      "args": {
+        "text": "ил/гул",
+        "hotwords": [
+          "ил"
+        ]
+      },
+      "result": [
+        false,
+        ""
+      ]
+    }
+  ],
+  "P3a": [
+    {
+      "args": {
+        "meta": {
+          "intent": "OPEN_APP",
+          "slots": {
+            "app": " "
+          }
+        },
+        "required_slots": {}
+      },
+      "result": [
+        "app"
+      ]
+    },
+    {
+      "args": {
+        "meta": {
+          "intent": "SET_VOLUME",
+          "slots": {
+            "volume": 0
+          }
+        },
+        "required_slots": {}
+      },
+      "result": []
+    }
+  ],
+  "P3b": [
+    {
+      "args": {
+        "meta": {
+          "intent": "OPEN_APP",
+          "slots": {}
+        },
+        "required_slots": {
+          "OTHER": [
+            "q"
+          ]
+        }
+      },
+      "result": []
+    },
+    {
+      "args": {
+        "meta": {
+          "intent": "other",
+          "slots": {}
+        },
+        "required_slots": {
+          "OTHER": [
+            "z",
+            "a"
+          ]
+        }
+      },
+      "result": [
+        "z",
+        "a"
+      ]
+    }
+  ],
+  "P4a": [
+    {
+      "args": {
+        "value": true
+      },
+      "result": {
+        "exception": "RuntimeError"
+      }
+    },
+    {
+      "args": {
+        "value": "100.0"
+      },
+      "result": 100
+    }
+  ],
+  "P4b": [
+    {
+      "args": {
+        "value": "3.7"
+      },
+      "result": {
+        "exception": "RuntimeError"
+      }
+    },
+    {
+      "args": {
+        "value": "Infinity"
+      },
+      "result": {
+        "exception": "RuntimeError"
+      }
+    }
+  ],
+  "P5a": [
+    {
+      "args": {
+        "text": "сто, затем -07 и 90"
+      },
+      "result": 7
+    },
+    {
+      "args": {
+        "text": "уровень 1250"
+      },
+      "result": 100
+    }
+  ],
+  "P5b": [
+    {
+      "args": {
+        "text": "шум ноль шум"
+      },
+      "result": 0
+    },
+    {
+      "args": {
+        "text": "пять сто девять"
+      },
+      "result": 100
+    }
+  ],
+  "P6a": [
+    {
+      "args": {
+        "text": "..."
+      },
+      "result": true
+    },
+    {
+      "args": {
+        "text": "архив_1.2"
+      },
+      "result": true
+    }
+  ],
+  "P6b": [
+    {
+      "args": {
+        "text": "имя_dot"
+      },
+      "result": false
+    },
+    {
+      "args": {
+        "text": "имя-DOT-ру"
+      },
+      "result": true
+    }
+  ]
+}
