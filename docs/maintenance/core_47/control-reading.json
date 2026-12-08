@@ -1,0 +1,82 @@
+{
+  "qwen": {
+    "positive": {
+      "n": 48,
+      "relation": 41,
+      "modifiers": 26,
+      "unknown": 22,
+      "full": 13,
+      "full_prose_missed_graph": [
+        "C05a",
+        "C09b",
+        "C10b",
+        "C11b",
+        "C12a",
+        "S01",
+        "S02",
+        "S06",
+        "S15",
+        "S16",
+        "S18",
+        "S20",
+        "S23"
+      ]
+    },
+    "negative": {
+      "n": 12,
+      "relation": 10,
+      "modifiers": 6,
+      "unknown": 10,
+      "full": 5,
+      "full_prose_missed_graph": [
+        "N02",
+        "N04",
+        "N08",
+        "N09",
+        "N11"
+      ]
+    },
+    "pairs": []
+  },
+  "nemotron": {
+    "positive": {
+      "n": 48,
+      "relation": 43,
+      "modifiers": 21,
+      "unknown": 47,
+      "full": 18,
+      "full_prose_missed_graph": [
+        "C01b",
+        "C03a",
+        "C03b",
+        "C04b",
+        "C05a",
+        "C06a",
+        "C06b",
+        "C07a",
+        "S01",
+        "S02",
+        "S04",
+        "S05",
+        "S10",
+        "S11",
+        "S13",
+        "S16",
+        "S17",
+        "S24"
+      ]
+    },
+    "negative": {
+      "n": 12,
+      "relation": 11,
+      "modifiers": 3,
+      "unknown": 2,
+      "full": 0,
+      "full_prose_missed_graph": []
+    },
+    "pairs": [
+      "C03",
+      "C06"
+    ]
+  }
+}

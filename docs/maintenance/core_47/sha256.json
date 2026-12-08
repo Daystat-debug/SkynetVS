@@ -1,0 +1,153 @@
+{
+  "base": "ef1be396621631c698309572f9daf60a17d230dc",
+  "frozen_algorithms": "d388fce101f1e6edac67d52f0869e2ba74f23dae",
+  "sealed_questions": "fce5da1539531e892bee0b0677a3dbd3ffe82727",
+  "calibrated": "ff28b667ccfff694e824c387955e02f3a87f930e",
+  "sealed_readings": "be28ea737f4cf1fb1a85d4d7c5c99909da95b8a6",
+  "git_blobs": {
+    "docs/architecture/SKYNETVS_ARCHITECTURE_ROADMAP_V1.md": {
+      "bytes": 419961,
+      "sha256": "0d32095c264a58bc349bb6360b9fc99cc520c5e417f0aa3a71fe800aeb59452d"
+    },
+    "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md": {
+      "bytes": 23677,
+      "sha256": "eb82e436de3675d77dcc0e9c9f02d77d1396f07955929390aac9ca9b36728fcd"
+    },
+    "docs/maintenance/core_47/README.md": {
+      "bytes": 21062,
+      "sha256": "2e7c69509c9096aebd0365e28be23a96cc0bcfed89994e88cfd6869f6c870c6b"
+    },
+    "docs/maintenance/core_47/calibration-questions.json": {
+      "bytes": 2752,
+      "sha256": "49fb5353205dc352bd9ecb707adb778c94d6b17f2579360bf1be620a65a4d417"
+    },
+    "docs/maintenance/core_47/calibration-raw.json.gz": {
+      "bytes": 26631,
+      "sha256": "c434675542f28eba0d17398e50d9550bcb68be77f07a96a517d836239fc90845"
+    },
+    "docs/maintenance/core_47/calibration-reading.json": {
+      "bytes": 901,
+      "sha256": "da687a17f17252617bcffa79f9da2ac3b537175cbca4f91c158eb5f362814728"
+    },
+    "docs/maintenance/core_47/calibration-reading.txt": {
+      "bytes": 2178,
+      "sha256": "e70ac65afc901ffe3f15eac93f452d921c9d18c6089898c32e9200760356839a"
+    },
+    "docs/maintenance/core_47/calibration-scores.json.gz": {
+      "bytes": 15579,
+      "sha256": "8c31729707d559ea745f881e12f3126cedd79e536fefa8b61d64721261b67ae5"
+    },
+    "docs/maintenance/core_47/calibration-summary.json": {
+      "bytes": 11154,
+      "sha256": "82e862e390de01c94ee667f568bb03651fc0fda20fcd2142cde3cbd3f1695ae1"
+    },
+    "docs/maintenance/core_47/control-questions.json": {
+      "bytes": 12955,
+      "sha256": "b6b2aa938804486885a3c58ad21719d86360499eea3f4225a763b5dba645036a"
+    },
+    "docs/maintenance/core_47/control-raw.json.gz": {
+      "bytes": 111129,
+      "sha256": "ee42fe167f5cfa5cc59a2eae818985b97fea89f25413518e14d543e20da4eb32"
+    },
+    "docs/maintenance/core_47/control-reading.json": {
+      "bytes": 1309,
+      "sha256": "dcac642ef94bfb79d448bfe71699f0313d52444ca5e1359055c6187c726c811b"
+    },
+    "docs/maintenance/core_47/control-reading.txt": {
+      "bytes": 11186,
+      "sha256": "67ee754c9242f761a514fe3e6c3d8085c38e644697035cd6a17e6404e2067008"
+    },
+    "docs/maintenance/core_47/control-scores.json.gz": {
+      "bytes": 73920,
+      "sha256": "9d28258bfdee28c24ea2667e95fbd46f146b3913f32e2321ab1e7c462a3f6779"
+    },
+    "docs/maintenance/core_47/control-summary.json": {
+      "bytes": 13624,
+      "sha256": "6b0fae27cd598a8cc05476b889ac3dd3cc20bb131b6ed1de909aa2bb9fd4e2d8"
+    },
+    "docs/maintenance/core_47/control.txt": {
+      "bytes": 16789,
+      "sha256": "fa3379e38bdb5416bd493f0547a7025bb74b9c0c4c6f8ea528daac7c5a9cfaf2"
+    },
+    "docs/maintenance/core_47/diagnostic-questions.json": {
+      "bytes": 2410,
+      "sha256": "6c0735b75073efc2eef34160ea286fa8793743f6d995f9665b8e41c9e2303db8"
+    },
+    "docs/maintenance/core_47/diagnostic-raw.json.gz": {
+      "bytes": 31419,
+      "sha256": "62bd1a0c45980b45a7c6239597da155815c62d64c595495dfb5c5776e2ea23e9"
+    },
+    "docs/maintenance/core_47/diagnostic-reading.json": {
+      "bytes": 933,
+      "sha256": "8bd57708006447f5d791faeda10ec5c93f5ea7c6a3e5a9baa1974f613044ef9c"
+    },
+    "docs/maintenance/core_47/diagnostic-reading.txt": {
+      "bytes": 1726,
+      "sha256": "26bc3ac7d49835a33a3ea21fb155c54a0c11a164f60d5721781743b2035e5397"
+    },
+    "docs/maintenance/core_47/diagnostic-scores.json.gz": {
+      "bytes": 14982,
+      "sha256": "4d1f895ac031b4ede515a8fa9943f9a37374c47db4a3e080eddcfb3830f110ca"
+    },
+    "docs/maintenance/core_47/diagnostic-summary.json": {
+      "bytes": 13535,
+      "sha256": "1048ba7b4a3677e611c6779097ba60e60de910241941649a41cc2b87d55eb726"
+    },
+    "docs/maintenance/core_47/health.json": {
+      "bytes": 848,
+      "sha256": "9057df471b850b02ba279ae7080e6a70b44bfeea3356d901cad222598ade86e7"
+    },
+    "docs/maintenance/core_47/input-audit.json": {
+      "bytes": 13067,
+      "sha256": "e418b47098395603f2002d2eb629c4f4a305d2280a3048eb76923c98656bad78"
+    },
+    "docs/maintenance/core_47/losses.json.gz": {
+      "bytes": 3164,
+      "sha256": "696853d439f3623fc9e5aca83e6221b7f14fe6cc170bbdf2a66c213ead63b6b1"
+    },
+    "docs/maintenance/core_47/policies.json": {
+      "bytes": 240,
+      "sha256": "c49a43bcbffa1a5d9c5bdec480964fb5ee2bbd4add8c657638b244b47dc5fb40"
+    },
+    "docs/maintenance/core_47/protocol.md": {
+      "bytes": 11226,
+      "sha256": "9b2f6ac5387533ffc2572d8e5fe30c739367e8ba13b0b4e50baf5e999379c5da"
+    },
+    "docs/maintenance/core_47/recipe.md": {
+      "bytes": 6630,
+      "sha256": "739c105145a3065dd6853e130ecc6565c2ee197dc1d9486fda1f9c663c4c20aa"
+    },
+    "docs/project/README.md": {
+      "bytes": 8795,
+      "sha256": "ba58b033b5e51604ee7c71bfd3e7235d06dcb12ff85f9394cebc19fd2842bd5a"
+    },
+    "docs/project/research.md": {
+      "bytes": 23435,
+      "sha256": "6a14f9ccb44b99fab3642b595047a0c27010a322dc09b9956f70fe33ba22630e"
+    },
+    "tools/analyze_core47_losses.py": {
+      "bytes": 6152,
+      "sha256": "c661e8464c790ab832cf0a4c819cf7b92b028340bb39b8de1652a64c92138bf6"
+    },
+    "tools/audit_core47.py": {
+      "bytes": 3529,
+      "sha256": "66d4d6cde1d497340baf9bbf1979032d641a3f1fe87f55dd0599f469537a05b9"
+    },
+    "tools/check_core47_inputs.py": {
+      "bytes": 4281,
+      "sha256": "5d846ae09bc751fea36b182ba202162007c560d441d05232f701253f5b1ef0fa"
+    },
+    "tools/core47_fragments.py": {
+      "bytes": 7967,
+      "sha256": "b3e77cf6766f33983adcd2edf77b36c83332a662aff47f3a4b0ac9dd8cbc6800"
+    },
+    "tools/eval_core47.py": {
+      "bytes": 12304,
+      "sha256": "f74c16bea42d6968cbe52911e0014098d55d77403222373c47a21a768895758d"
+    },
+    "tools/run_core47.py": {
+      "bytes": 8896,
+      "sha256": "da80f8195c3c42b68f9cade6e031ffe5663d0892c684d94abc29358fb9f9b964"
+    }
+  }
+}

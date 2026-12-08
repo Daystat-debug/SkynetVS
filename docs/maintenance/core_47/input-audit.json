@@ -1,0 +1,471 @@
+{
+  "origin": "ef1be396621631c698309572f9daf60a17d230dc",
+  "models": {
+    "qwen": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+    "nemotron": "be5d9a656a51922f24f1f09a759cebb694e1f5d9728bf0ef9f8c972c5a0b5ef2"
+  },
+  "active_records_sha256": "31765c4c35a43de4b1bf4639d3e0b93423620e9566564a8945047988f964215e",
+  "active_records": 56,
+  "panels": {
+    "diagnostic": {
+      "nemotron-direct": 12,
+      "nemotron-fragments": 12,
+      "nemotron-prose": 12,
+      "nemotron-thinking": 12,
+      "qwen-direct": 12,
+      "qwen-fragments": 12,
+      "qwen-prose": 12,
+      "qwen-thinking": 12
+    },
+    "calibration": {
+      "nemotron-direct": 14,
+      "nemotron-fragments": 14,
+      "nemotron-prose": 14,
+      "nemotron-thinking": 14,
+      "qwen-direct": 14,
+      "qwen-fragments": 14,
+      "qwen-prose": 14,
+      "qwen-thinking": 14
+    },
+    "control": {
+      "nemotron-direct": 60,
+      "nemotron-fragments": 60,
+      "nemotron-literal46": 60,
+      "nemotron-prose": 60,
+      "nemotron-thinking": 60,
+      "qwen-direct": 60,
+      "qwen-fragments": 60,
+      "qwen-literal46": 60,
+      "qwen-prose": 60,
+      "qwen-thinking": 60
+    }
+  },
+  "corpus": {
+    "control": 60,
+    "training_graphs": 58,
+    "inherited_base_examples": 204,
+    "historical": 103,
+    "repeated_masked_templates": 0,
+    "shared_masked_with_45": 0,
+    "shared_masked_with_46": 0
+  },
+  "lineage": {
+    "lex:аудиосервис": {
+      "frozen_bank_form": "аудиосервис"
+    },
+    "lex:получает": {
+      "frozen_bank_form": "получает"
+    },
+    "lex:состояние": {
+      "frozen_bank_form": "состояние"
+    },
+    "lex:привязки": {
+      "frozen_bank_form": "привязки"
+    },
+    "facet:проверено": {
+      "core44_bank_form": "проверено"
+    },
+    "lex:модуле подтверждения": {
+      "frozen_bank_form": "модуле подтверждения"
+    },
+    "lex:подтверждения": {
+      "frozen_bank_form": "подтверждения"
+    },
+    "lex:метаданных": {
+      "frozen_bank_form": "метаданных"
+    },
+    "lex:получают": {
+      "frozen_bank_form": "получают"
+    },
+    "lex:слоты": {
+      "frozen_bank_form": "слоты"
+    },
+    "facet:после чтения": {
+      "core44_bank_form": "после чтения"
+    },
+    "facet:до сохранения": {
+      "core44_bank_form": "до сохранения"
+    },
+    "lex:сервис погоды": {
+      "frozen_bank_form": "сервис погоды"
+    },
+    "lex:текущих измерений": {
+      "frozen_bank_form": "текущих измерений"
+    },
+    "lex:температуру": {
+      "frozen_bank_form": "температуру"
+    },
+    "facet:один раз": {
+      "core44_bank_form": "один раз"
+    },
+    "lex:модуль подтверждения": {
+      "frozen_bank_form": "модуль подтверждения"
+    },
+    "lex:таймера": {
+      "frozen_bank_form": "таймера"
+    },
+    "ledger:lesson-D15": {
+      "record": "lesson-D15",
+      "forms": [
+        "зерно пуска",
+        "зерна пуска"
+      ],
+      "scope": [
+        "timer"
+      ]
+    },
+    "lex:срок": {
+      "frozen_bank_form": "срок"
+    },
+    "facet:после сброса": {
+      "core44_bank_form": "после сброса"
+    },
+    "facet:после проверки": {
+      "core44_bank_form": "после проверки"
+    },
+    "lex:погодный модуль": {
+      "frozen_bank_form": "погодный модуль"
+    },
+    "lex:название города": {
+      "frozen_bank_form": "название города"
+    },
+    "lex:результат": {
+      "frozen_bank_form": "результат"
+    },
+    "facet:не пуст": {
+      "core44_bank_form": "не пуст"
+    },
+    "facet:пуст": {
+      "core44_bank_form": "пуст"
+    },
+    "lex:таймере": {
+      "frozen_bank_form": "таймере"
+    },
+    "lex:звуковой сервис": {
+      "frozen_bank_form": "звуковой сервис"
+    },
+    "lex:цель": {
+      "frozen_bank_form": "цель"
+    },
+    "facet:после сохранения": {
+      "core44_bank_form": "после сохранения"
+    },
+    "facet:перед перезапуском": {
+      "core44_bank_form": "перед перезапуском"
+    },
+    "lex:службе таймера": {
+      "frozen_bank_form": "службе таймера"
+    },
+    "facet:проверен": {
+      "core44_bank_form": "проверен"
+    },
+    "facet:не проверен": {
+      "core44_bank_form": "не проверен"
+    },
+    "lex:аудиомодуля": {
+      "frozen_bank_form": "аудиомодуля"
+    },
+    "lex:код устройства": {
+      "frozen_bank_form": "код устройства"
+    },
+    "lex:устройства": {
+      "frozen_bank_form": "устройства"
+    },
+    "facet:списком": {
+      "core44_bank_form": "списком"
+    },
+    "lex:парсер длительности": {
+      "frozen_bank_form": "парсер длительности"
+    },
+    "lex:длительности": {
+      "frozen_bank_form": "длительности"
+    },
+    "lex:нормализует": {
+      "frozen_bank_form": "нормализует"
+    },
+    "lex:текст": {
+      "frozen_bank_form": "текст"
+    },
+    "lex:очищенный текст": {
+      "frozen_bank_form": "очищенный текст"
+    },
+    "facet:пуста": {
+      "core44_bank_form": "пуста"
+    },
+    "lex:погодном модуле": {
+      "frozen_bank_form": "погодном модуле"
+    },
+    "lex:скорость ветра": {
+      "frozen_bank_form": "скорость ветра"
+    },
+    "ledger:lesson-D11": {
+      "record": "lesson-D11",
+      "forms": [
+        "веер станций",
+        "веера станций"
+      ],
+      "scope": [
+        "weather"
+      ]
+    },
+    "lex:аудиомодуль": {
+      "frozen_bank_form": "аудиомодуль"
+    },
+    "facet:после перезапуска": {
+      "core44_bank_form": "после перезапуска"
+    },
+    "facet:до опроса": {
+      "core44_bank_form": "до опроса"
+    },
+    "lex:погодный сервис": {
+      "frozen_bank_form": "погодный сервис"
+    },
+    "lex:ответ": {
+      "frozen_bank_form": "ответ"
+    },
+    "facet:кратко": {
+      "core44_bank_form": "кратко"
+    },
+    "lex:вычисляет": {
+      "frozen_bank_form": "вычисляет"
+    },
+    "lex:секунды": {
+      "frozen_bank_form": "секунды"
+    },
+    "ledger:D08": {
+      "record": "D08",
+      "forms": [
+        "разборе распоряжений",
+        "разбор распоряжений"
+      ],
+      "scope": [
+        "*"
+      ]
+    },
+    "lex:преобразует": {
+      "frozen_bank_form": "преобразует"
+    },
+    "lex:подготовленную строку": {
+      "frozen_bank_form": "подготовленную строку"
+    },
+    "lex:извлекает": {
+      "frozen_bank_form": "извлекает"
+    },
+    "facet:не пуста": {
+      "core44_bank_form": "не пуста"
+    },
+    "lex:широта": {
+      "frozen_bank_form": "широта"
+    },
+    "lex:аудиосервисе": {
+      "frozen_bank_form": "аудиосервисе"
+    },
+    "lex:имя устройства": {
+      "frozen_bank_form": "имя устройства"
+    },
+    "lex:парсере длительности": {
+      "frozen_bank_form": "парсере длительности"
+    },
+    "lex:вычисляют": {
+      "frozen_bank_form": "вычисляют"
+    },
+    "lex:число": {
+      "frozen_bank_form": "число"
+    },
+    "facet:не округлён": {
+      "core44_bank_form": "не округлён"
+    },
+    "lex:служба таймера": {
+      "frozen_bank_form": "служба таймера"
+    },
+    "facet:до проверки": {
+      "core44_bank_form": "до проверки"
+    },
+    "lex:что": {
+      "frozen_bank_form": "что"
+    },
+    "lex:что происходит": {
+      "frozen_bank_form": "что происходит"
+    },
+    "ledger:D13": {
+      "record": "D13",
+      "forms": [
+        "речевая строка",
+        "речевую строку",
+        "речевой строки"
+      ],
+      "scope": [
+        "hotword",
+        "command"
+      ]
+    },
+    "facet:правый": {
+      "core44_bank_form": "правый"
+    },
+    "facet:запланировано": {
+      "core44_bank_form": "запланировано"
+    },
+    "facet:запланирован": {
+      "core44_bank_form": "запланирован"
+    },
+    "lex:детекторе обращения": {
+      "frozen_bank_form": "детекторе обращения"
+    },
+    "lex:токены": {
+      "frozen_bank_form": "токены"
+    },
+    "facet:до очистки": {
+      "core44_bank_form": "до очистки"
+    },
+    "ledger:D06": {
+      "record": "D06",
+      "forms": [
+        "шаг изменения",
+        "шага изменения"
+      ],
+      "scope": [
+        "audio"
+      ]
+    },
+    "lex:таймер": {
+      "frozen_bank_form": "таймер"
+    },
+    "facet:после объединения": {
+      "core44_bank_form": "после объединения"
+    },
+    "lex:текст вопроса": {
+      "frozen_bank_form": "текст вопроса"
+    },
+    "lex:намерение": {
+      "frozen_bank_form": "намерение"
+    },
+    "facet:в виде таблицы": {
+      "core44_bank_form": "в виде таблицы"
+    },
+    "lex:величина": {
+      "frozen_bank_form": "величина"
+    },
+    "lex:аудиосервиса": {
+      "frozen_bank_form": "аудиосервиса"
+    },
+    "ledger:lesson-D14": {
+      "record": "lesson-D14",
+      "forms": [
+        "запас хода",
+        "запаса хода"
+      ],
+      "scope": [
+        "audio"
+      ]
+    },
+    "lex:долготу": {
+      "frozen_bank_form": "долготу"
+    },
+    "ledger:stage43-D08": {
+      "record": "stage43-D08",
+      "forms": [
+        "печать цикла",
+        "печати цикла"
+      ],
+      "scope": [
+        "timer"
+      ]
+    },
+    "facet:при повторе": {
+      "core44_bank_form": "при повторе"
+    },
+    "ledger:stage43-D02": {
+      "record": "stage43-D02",
+      "forms": [
+        "гнездо тракта",
+        "гнезда тракта"
+      ],
+      "scope": [
+        "audio"
+      ]
+    },
+    "facet:формулой": {
+      "core44_bank_form": "формулой"
+    },
+    "lex:детектор обращения": {
+      "frozen_bank_form": "детектор обращения"
+    },
+    "ledger:stage43-D11": {
+      "record": "stage43-D11",
+      "forms": [
+        "пакет минут",
+        "пакета минут"
+      ],
+      "scope": [
+        "duration"
+      ]
+    },
+    "lex:управление звуком": {
+      "frozen_bank_form": "управление звуком"
+    },
+    "ledger:D10": {
+      "record": "D10",
+      "forms": [
+        "паспорт канала",
+        "паспорта канала"
+      ],
+      "scope": [
+        "audio"
+      ]
+    },
+    "ledger:lesson-D01": {
+      "record": "lesson-D01",
+      "forms": [
+        "паспорт канала",
+        "паспорта канала"
+      ],
+      "scope": [
+        "timer"
+      ]
+    },
+    "facet:во время отмены": {
+      "core44_bank_form": "во время отмены"
+    },
+    "ledger:stage43-D09": {
+      "record": "stage43-D09",
+      "forms": [
+        "рубеж обращения",
+        "рубежа обращения"
+      ],
+      "scope": [
+        "hotword"
+      ]
+    },
+    "facet:до сравнения": {
+      "core44_bank_form": "до сравнения"
+    },
+    "lex:преобразование": {
+      "frozen_bank_form": "преобразование"
+    },
+    "lex:сервисе погоды": {
+      "frozen_bank_form": "сервисе погоды"
+    },
+    "ledger:D04": {
+      "record": "D04",
+      "forms": [
+        "индекс явления",
+        "индекса явления"
+      ],
+      "scope": [
+        "weather"
+      ]
+    },
+    "lex:чем": {
+      "frozen_bank_form": "чем"
+    },
+    "lex:проверка": {
+      "frozen_bank_form": "проверка"
+    },
+    "facet:не запланирована": {
+      "core44_bank_form": "не запланирована"
+    },
+    "lex:преобразуют": {
+      "frozen_bank_form": "преобразуют"
+    }
+  }
+}

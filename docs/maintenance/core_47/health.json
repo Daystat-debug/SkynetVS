@@ -1,0 +1,39 @@
+{
+  "after_gpu_used_mib": 1786,
+  "bench": [
+    {
+      "build_commit": "8642541b2",
+      "backends": "Vulkan",
+      "devices": "Vulkan0",
+      "model_type": "qwen3 8B Q4_K - Medium",
+      "n_prompt": 16,
+      "n_gen": 0,
+      "avg_ts": 702.68205
+    },
+    {
+      "build_commit": "8642541b2",
+      "backends": "Vulkan",
+      "devices": "Vulkan0",
+      "model_type": "qwen3 8B Q4_K - Medium",
+      "n_prompt": 0,
+      "n_gen": 8,
+      "avg_ts": 95.144084
+    }
+  ],
+  "stand_servers": 0,
+  "cpu": {
+    "joint45": {
+      "replayed": 60,
+      "median_s": 0.0054845000013301615,
+      "working_set": 54599680,
+      "peak_working_set": 54599680
+    },
+    "rule": {
+      "replayed": 60,
+      "median_s": 0.00045029999819234945,
+      "working_set": 54624256,
+      "peak_working_set": 54624256
+    },
+    "gpu_idle_mib": 1786
+  }
+}

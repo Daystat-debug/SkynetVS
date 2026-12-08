@@ -1,0 +1,636 @@
+{
+  "joint45": {
+    "positive": {
+      "n": 48,
+      "full": 13,
+      "canonical": 13,
+      "entities": {
+        "domain": 46,
+        "kind": 46,
+        "source": 40,
+        "target": 41
+      },
+      "grounded_base": 35,
+      "decoded": 48,
+      "correct": 5,
+      "wrong": 2,
+      "lost_at_gate": 8,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 5,
+        "kind": 5,
+        "source": 4,
+        "target": 3
+      },
+      "grounded_base": 3,
+      "decoded": 12,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [
+      "C08"
+    ],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.005010400000173831,
+      "p95_s": 0.009619199998269323,
+      "host_rss_mib": 54.34765625
+    },
+    "policy": "witness"
+  },
+  "rule": {
+    "positive": {
+      "n": 48,
+      "full": 6,
+      "canonical": 6,
+      "entities": {
+        "domain": 47,
+        "kind": 48,
+        "source": 19,
+        "target": 34
+      },
+      "grounded_base": 17,
+      "decoded": 48,
+      "correct": 5,
+      "wrong": 4,
+      "lost_at_gate": 1,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": {
+        "n": 48,
+        "exact": 6,
+        "field_hits": {
+          "domain": 47,
+          "kind": 47,
+          "source": 19,
+          "target": 33
+        },
+        "span_hits": 42,
+        "owner_hits": 35,
+        "expected": 57,
+        "proposed": 42
+      }
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 12,
+        "kind": 11,
+        "source": 2,
+        "target": 7
+      },
+      "grounded_base": 1,
+      "decoded": 12,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": {
+        "n": 12,
+        "exact": 0,
+        "field_hits": {
+          "domain": 12,
+          "kind": 11,
+          "source": 2,
+          "target": 7
+        },
+        "span_hits": 6,
+        "owner_hits": 6,
+        "expected": 12,
+        "proposed": 6
+      }
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.0004963000010320684,
+      "p95_s": 0.001554099999339087,
+      "host_rss_mib": 54.34765625
+    },
+    "policy": "agreement"
+  },
+  "nemotron-direct": {
+    "positive": {
+      "n": 48,
+      "full": 0,
+      "canonical": 2,
+      "entities": {
+        "domain": 35,
+        "kind": 41,
+        "source": 32,
+        "target": 32
+      },
+      "grounded_base": 2,
+      "decoded": 5,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 2,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 7,
+        "kind": 10,
+        "source": 4,
+        "target": 5
+      },
+      "grounded_base": 0,
+      "decoded": 1,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.6910806654268526,
+      "p95_s": 1.150331179931527,
+      "host_rss_mib": 54.3515625
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 3199.8984375,
+      "device_mib": 4653,
+      "response_median_s": 0.6906802654266357,
+      "reasoning_calls": 0,
+      "truncated": 1
+    }
+  },
+  "nemotron-fragments": {
+    "positive": {
+      "n": 48,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 29,
+        "kind": 15,
+        "source": 4,
+        "target": 4
+      },
+      "grounded_base": 0,
+      "decoded": 48,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": {
+        "n": 48,
+        "exact": 0,
+        "field_hits": {
+          "domain": 29,
+          "kind": 15,
+          "source": 5,
+          "target": 7
+        },
+        "span_hits": 19,
+        "owner_hits": 5,
+        "expected": 57,
+        "proposed": 127
+      }
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 2,
+      "entities": {
+        "domain": 10,
+        "kind": 4,
+        "source": 5,
+        "target": 6
+      },
+      "grounded_base": 0,
+      "decoded": 12,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 2,
+      "language": {
+        "n": 12,
+        "exact": 0,
+        "field_hits": {
+          "domain": 10,
+          "kind": 4,
+          "source": 1,
+          "target": 4
+        },
+        "span_hits": 1,
+        "owner_hits": 0,
+        "expected": 12,
+        "proposed": 35
+      }
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.6930452780525229,
+      "p95_s": 1.0170026296036667,
+      "host_rss_mib": 54.359375
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 3030.91796875,
+      "device_mib": 4605,
+      "response_median_s": 0.6926593780517578,
+      "reasoning_calls": 0,
+      "truncated": 0
+    }
+  },
+  "nemotron-literal46": {
+    "positive": {
+      "n": 48,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 38,
+        "kind": 44,
+        "source": 25,
+        "target": 26
+      },
+      "grounded_base": 0,
+      "decoded": 2,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 10,
+        "kind": 11,
+        "source": 5,
+        "target": 5
+      },
+      "grounded_base": 0,
+      "decoded": 0,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.6594439138498274,
+      "p95_s": 0.852726017968962,
+      "host_rss_mib": 54.359375
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 3279.11328125,
+      "device_mib": 4583,
+      "response_median_s": 0.6589480638504028,
+      "reasoning_calls": 0,
+      "truncated": 1
+    }
+  },
+  "nemotron-thinking": {
+    "positive": {
+      "n": 48,
+      "full": 1,
+      "canonical": 1,
+      "entities": {
+        "domain": 19,
+        "kind": 38,
+        "source": 28,
+        "target": 31
+      },
+      "grounded_base": 1,
+      "decoded": 6,
+      "correct": 1,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 6,
+        "kind": 9,
+        "source": 4,
+        "target": 4
+      },
+      "grounded_base": 1,
+      "decoded": 1,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 2.432544849008991,
+      "p95_s": 2.584404677258135,
+      "host_rss_mib": 54.359375
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 3202.390625,
+      "device_mib": 4603,
+      "response_median_s": 2.4311017990112305,
+      "reasoning_calls": 60,
+      "truncated": 0
+    }
+  },
+  "qwen-direct": {
+    "positive": {
+      "n": 48,
+      "full": 2,
+      "canonical": 6,
+      "entities": {
+        "domain": 40,
+        "kind": 44,
+        "source": 35,
+        "target": 45
+      },
+      "grounded_base": 4,
+      "decoded": 17,
+      "correct": 1,
+      "wrong": 0,
+      "lost_at_gate": 1,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 4,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 9,
+        "kind": 12,
+        "source": 7,
+        "target": 8
+      },
+      "grounded_base": 1,
+      "decoded": 3,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.9524495293699147,
+      "p95_s": 1.2929686356255843,
+      "host_rss_mib": 54.36328125
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 4920.4375,
+      "device_mib": 7672,
+      "response_median_s": 0.9520441293716431,
+      "reasoning_calls": 0,
+      "truncated": 0
+    }
+  },
+  "qwen-fragments": {
+    "positive": {
+      "n": 48,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 20,
+        "kind": 13,
+        "source": 5,
+        "target": 3
+      },
+      "grounded_base": 0,
+      "decoded": 47,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": {
+        "n": 48,
+        "exact": 0,
+        "field_hits": {
+          "domain": 20,
+          "kind": 13,
+          "source": 5,
+          "target": 4
+        },
+        "span_hits": 42,
+        "owner_hits": 16,
+        "expected": 57,
+        "proposed": 206
+      }
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 3,
+        "kind": 4,
+        "source": 3,
+        "target": 6
+      },
+      "grounded_base": 0,
+      "decoded": 12,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": {
+        "n": 12,
+        "exact": 0,
+        "field_hits": {
+          "domain": 3,
+          "kind": 4,
+          "source": 0,
+          "target": 3
+        },
+        "span_hits": 7,
+        "owner_hits": 2,
+        "expected": 12,
+        "proposed": 72
+      }
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.9021617405305733,
+      "p95_s": 1.2364439096818387,
+      "host_rss_mib": 54.3671875
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 4917.609375,
+      "device_mib": 7527,
+      "response_median_s": 0.9017345905303955,
+      "reasoning_calls": 0,
+      "truncated": 0
+    }
+  },
+  "qwen-literal46": {
+    "positive": {
+      "n": 48,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 44,
+        "kind": 48,
+        "source": 25,
+        "target": 36
+      },
+      "grounded_base": 0,
+      "decoded": 3,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 0,
+      "canonical": 0,
+      "entities": {
+        "domain": 8,
+        "kind": 12,
+        "source": 6,
+        "target": 6
+      },
+      "grounded_base": 0,
+      "decoded": 2,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 0.9615078628776246,
+      "p95_s": 1.1375224511757551,
+      "host_rss_mib": 54.37109375
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 4920.234375,
+      "device_mib": 7723,
+      "response_median_s": 0.9610154628753662,
+      "reasoning_calls": 0,
+      "truncated": 0
+    }
+  },
+  "qwen-thinking": {
+    "positive": {
+      "n": 48,
+      "full": 4,
+      "canonical": 7,
+      "entities": {
+        "domain": 38,
+        "kind": 48,
+        "source": 37,
+        "target": 40
+      },
+      "grounded_base": 10,
+      "decoded": 16,
+      "correct": 3,
+      "wrong": 0,
+      "lost_at_gate": 1,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 3,
+      "language": null
+    },
+    "negative": {
+      "n": 12,
+      "full": 2,
+      "canonical": 2,
+      "entities": {
+        "domain": 10,
+        "kind": 12,
+        "source": 8,
+        "target": 10
+      },
+      "grounded_base": 3,
+      "decoded": 7,
+      "correct": 0,
+      "wrong": 0,
+      "lost_at_gate": 0,
+      "fields_to_canonical_loss": 0,
+      "canonical_to_graph_loss": 0,
+      "language": null
+    },
+    "pairs": [],
+    "accepted_pairs": [],
+    "cost": {
+      "median_s": 3.643416974622596,
+      "p95_s": 4.241955784444144,
+      "host_rss_mib": 54.37109375
+    },
+    "policy": "witness",
+    "runtime": {
+      "peak_rss_mib": 4919.6796875,
+      "device_mib": 7527,
+      "response_median_s": 3.643071174621582,
+      "reasoning_calls": 60,
+      "truncated": 0
+    }
+  },
+  "nemotron-prose": {
+    "runtime": {
+      "peak_rss_mib": 3030.265625,
+      "device_mib": 4775,
+      "response_median_s": 0.5863927602767944,
+      "reasoning_calls": 0,
+      "truncated": 1
+    }
+  },
+  "qwen-prose": {
+    "runtime": {
+      "peak_rss_mib": 4921.83203125,
+      "device_mib": 8009,
+      "response_median_s": 1.1672760248184204,
+      "reasoning_calls": 0,
+      "truncated": 0
+    }
+  }
+}
