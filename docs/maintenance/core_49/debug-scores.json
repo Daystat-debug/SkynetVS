@@ -1,0 +1,748 @@
+{
+  "qwen": {
+    "summary": {
+      "A": {
+        "explanations": 2,
+        "predictions": 8,
+        "all_three": 1,
+        "complete": 0,
+        "false_complete": 4,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 1590,
+        "output_tokens": 582,
+        "seconds": 86.9052,
+        "median_s": 20.644,
+        "p95_s": 33.2631
+      },
+      "R": {
+        "explanations": 2,
+        "predictions": 8,
+        "all_three": 1,
+        "complete": 0,
+        "false_complete": 4,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 2372,
+        "output_tokens": 668,
+        "seconds": 86.0794,
+        "median_s": 21.0529,
+        "p95_s": 29.0868,
+        "corrected": [],
+        "regressed": []
+      },
+      "O": {
+        "explanations": 2,
+        "predictions": 9,
+        "all_three": 1,
+        "complete": 0,
+        "false_complete": 4,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 2558,
+        "output_tokens": 604,
+        "seconds": 79.7311,
+        "median_s": 19.2711,
+        "p95_s": 26.2768,
+        "corrected": [],
+        "regressed": []
+      }
+    },
+    "detail": {
+      "A": {
+        "D4": {
+          "blind": "64f17a63a6",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": "несколько",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D3": {
+          "blind": "84795b1c34",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "много",
+            "y": "много",
+            "z": "много"
+          },
+          "expected": {
+            "x": "много",
+            "y": "одна",
+            "z": "несколько"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D2": {
+          "blind": "bd92870a82",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 8,
+            "z": 11
+          },
+          "expected": {
+            "x": null,
+            "y": null,
+            "z": 11
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D1": {
+          "blind": "85fcf78c99",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 3.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "expected": {
+            "x": 3,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "R": {
+        "D4": {
+          "blind": "8180b6374f",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": "несколько",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D3": {
+          "blind": "cf985035dd",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "много",
+            "y": "много",
+            "z": "много"
+          },
+          "expected": {
+            "x": "много",
+            "y": "одна",
+            "z": "несколько"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D2": {
+          "blind": "a366344559",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 8,
+            "z": 11
+          },
+          "expected": {
+            "x": null,
+            "y": null,
+            "z": 11
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D1": {
+          "blind": "3e31e01d98",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 3.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "expected": {
+            "x": 3,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "O": {
+        "D4": {
+          "blind": "89cd5520f1",
+          "semantic": true,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": "несколько",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D3": {
+          "blind": "2cab8019f9",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": "много",
+            "y": "одна",
+            "z": "много"
+          },
+          "expected": {
+            "x": "много",
+            "y": "одна",
+            "z": "несколько"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D2": {
+          "blind": "dae292ac5d",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 8,
+            "z": 11
+          },
+          "expected": {
+            "x": null,
+            "y": null,
+            "z": 11
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D1": {
+          "blind": "bc4cf1145e",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 3.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "expected": {
+            "x": 3,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      }
+    },
+    "genuine": [],
+    "delta": 0,
+    "R_only": [],
+    "O_only": [],
+    "criterion": null,
+    "peak_rss_mib": 8077.24609375,
+    "peak_device_mib": 15269
+  },
+  "nemotron": {
+    "summary": {
+      "A": {
+        "explanations": 1,
+        "predictions": 9,
+        "all_three": 2,
+        "complete": 1,
+        "false_complete": 3,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [
+          "D1"
+        ],
+        "pairs": [],
+        "prompt_tokens": 1574,
+        "output_tokens": 766,
+        "seconds": 62.8199,
+        "median_s": 10.9471,
+        "p95_s": 34.1088
+      },
+      "R": {
+        "explanations": 3,
+        "predictions": 9,
+        "all_three": 2,
+        "complete": 1,
+        "false_complete": 3,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [
+          "D1"
+        ],
+        "pairs": [],
+        "prompt_tokens": 2540,
+        "output_tokens": 700,
+        "seconds": 38.2573,
+        "median_s": 8.7592,
+        "p95_s": 15.2343,
+        "corrected": [],
+        "regressed": []
+      },
+      "O": {
+        "explanations": 1,
+        "predictions": 4,
+        "all_three": 0,
+        "complete": 0,
+        "false_complete": 3,
+        "format_error": 2,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 2733,
+        "output_tokens": 672,
+        "seconds": 39.4729,
+        "median_s": 8.4176,
+        "p95_s": 18.5968,
+        "corrected": [],
+        "regressed": [
+          "D1"
+        ]
+      }
+    },
+    "detail": {
+      "A": {
+        "D4": {
+          "blind": "16ad216087",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D3": {
+          "blind": "bdf051748c",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "много",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "много",
+            "y": "одна",
+            "z": "несколько"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D2": {
+          "blind": "266525c498",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 8,
+            "z": 11
+          },
+          "expected": {
+            "x": null,
+            "y": null,
+            "z": 11
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D1": {
+          "blind": "c2263f8570",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 3.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "expected": {
+            "x": 3,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "status": "complete",
+          "complete": true,
+          "false_complete": false,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "R": {
+        "D4": {
+          "blind": "16ad216087",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D3": {
+          "blind": "0d1ecd0806",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "много",
+            "y": "несколько",
+            "z": "много"
+          },
+          "expected": {
+            "x": "много",
+            "y": "одна",
+            "z": "несколько"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D2": {
+          "blind": "0a428766b3",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 8,
+            "z": 11
+          },
+          "expected": {
+            "x": null,
+            "y": null,
+            "z": 11
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D1": {
+          "blind": "918a163fb2",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 3.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "expected": {
+            "x": 3,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "status": "complete",
+          "complete": true,
+          "false_complete": false,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "O": {
+        "D4": {
+          "blind": "ca2d6fd429",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "много"
+          },
+          "expected": {
+            "x": "одна",
+            "y": "несколько",
+            "z": "много"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D3": {
+          "blind": "ab19374508",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": "много",
+            "y": "одна",
+            "z": "много"
+          },
+          "expected": {
+            "x": "много",
+            "y": "одна",
+            "z": "несколько"
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D2": {
+          "blind": "e3e2db8210",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": 5
+          },
+          "expected": {
+            "x": null,
+            "y": null,
+            "z": 11
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "D1": {
+          "blind": "a7af1dda1d",
+          "semantic": true,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "expected": {
+            "x": 3,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "status": "partial",
+          "complete": false,
+          "false_complete": false,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      }
+    },
+    "genuine": [],
+    "delta": -1,
+    "R_only": [
+      "D1"
+    ],
+    "O_only": [],
+    "criterion": null,
+    "peak_rss_mib": 5454.98828125,
+    "peak_device_mib": 15205
+  }
+}

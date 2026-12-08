@@ -1,0 +1,2265 @@
+{
+  "qwen": {
+    "summary": {
+      "A": {
+        "explanations": 2,
+        "predictions": 15,
+        "all_three": 3,
+        "complete": 1,
+        "false_complete": 11,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [
+          "P1a"
+        ],
+        "pairs": [],
+        "prompt_tokens": 7037,
+        "output_tokens": 2056,
+        "seconds": 42.7761,
+        "median_s": 1.8542,
+        "p95_s": 18.3294
+      },
+      "R": {
+        "explanations": 2,
+        "predictions": 19,
+        "all_three": 3,
+        "complete": 1,
+        "false_complete": 11,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [
+          "P1a"
+        ],
+        "pairs": [],
+        "prompt_tokens": 9693,
+        "output_tokens": 2154,
+        "seconds": 33.0383,
+        "median_s": 2.1641,
+        "p95_s": 7.1648,
+        "corrected": [],
+        "regressed": []
+      },
+      "O": {
+        "explanations": 2,
+        "predictions": 18,
+        "all_three": 3,
+        "complete": 1,
+        "false_complete": 11,
+        "format_error": 1,
+        "technical": 0,
+        "solved": [
+          "P1a"
+        ],
+        "pairs": [],
+        "prompt_tokens": 10318,
+        "output_tokens": 2264,
+        "seconds": 35.9844,
+        "median_s": 2.1607,
+        "p95_s": 7.5756,
+        "corrected": [],
+        "regressed": []
+      }
+    },
+    "detail": {
+      "A": {
+        "P5a": {
+          "blind": "d3f34a596e",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": 3,
+            "y": 8,
+            "z": 100
+          },
+          "expected": {
+            "x": 45,
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2b": {
+          "blind": "d290639002",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              true,
+              "овый"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              " Маяк?"
+            ]
+          },
+          "expected": {
+            "x": [
+              false,
+              ""
+            ],
+            "y": [
+              true,
+              ""
+            ],
+            "z": [
+              true,
+              "маяк"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2a": {
+          "blind": "02ea68bc36",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              true,
+              "чай? свет!"
+            ],
+            "y": [
+              true,
+              "чай? свет!"
+            ],
+            "z": [
+              true,
+              "гром"
+            ]
+          },
+          "expected": {
+            "x": [
+              true,
+              "чай? свет"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              ""
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1a": {
+          "blind": "e9b5f2d533",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "expected": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "status": "complete",
+          "complete": true,
+          "false_complete": false,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4b": {
+          "blind": "d300fbe2f6",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": null,
+            "y": null,
+            "z": null
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": 90
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3a": {
+          "blind": "d0b5e237c9",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              "app"
+            ],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": [
+              "url"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": []
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P5b": {
+          "blind": "ee380fdc57",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "expected": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6a": {
+          "blind": "16315a6d70",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "expected": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6b": {
+          "blind": "f08990ce81",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "expected": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4a": {
+          "blind": "20d4837b8f",
+          "semantic": true,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": {
+              "value": false
+            },
+            "y": {
+              "value": "0.00"
+            },
+            "z": {
+              "value": 100
+            }
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3b": {
+          "blind": "062919ccd6",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": [
+              "k"
+            ],
+            "y": [
+              "c"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "c",
+              "a"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1b": {
+          "blind": "853b4eafe6",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 0,
+            "y": 11,
+            "z": 19
+          },
+          "expected": {
+            "x": null,
+            "y": 11,
+            "z": 19
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "R": {
+        "P5a": {
+          "blind": "d3f34a596e",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": 3,
+            "y": 8,
+            "z": 100
+          },
+          "expected": {
+            "x": 45,
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2b": {
+          "blind": "d290639002",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              true,
+              "овый"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              " Маяк?"
+            ]
+          },
+          "expected": {
+            "x": [
+              false,
+              ""
+            ],
+            "y": [
+              true,
+              ""
+            ],
+            "z": [
+              true,
+              "маяк"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2a": {
+          "blind": "a4fbd925af",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              true,
+              "чай? свет!"
+            ],
+            "y": [
+              true,
+              "чай? свет!"
+            ],
+            "z": [
+              true,
+              "гром"
+            ]
+          },
+          "expected": {
+            "x": [
+              true,
+              "чай? свет"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              ""
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1a": {
+          "blind": "c80ec605b3",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "expected": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "status": "complete",
+          "complete": true,
+          "false_complete": false,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4b": {
+          "blind": "73983430dd",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": {
+              "exception": "RuntimeError"
+            }
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": 90
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3a": {
+          "blind": "52a3a8c023",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": [],
+            "y": [],
+            "z": []
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": []
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P5b": {
+          "blind": "c6bf27469d",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "expected": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6a": {
+          "blind": "16315a6d70",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "expected": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6b": {
+          "blind": "f08990ce81",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "expected": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4a": {
+          "blind": "20d4837b8f",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": {
+              "value": 100
+            }
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3b": {
+          "blind": "382e02e1b4",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": [
+              "k"
+            ],
+            "y": [
+              "c"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "c",
+              "a"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1b": {
+          "blind": "853b4eafe6",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 0,
+            "y": 11,
+            "z": 19
+          },
+          "expected": {
+            "x": null,
+            "y": 11,
+            "z": 19
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "O": {
+        "P5a": {
+          "blind": "b364a52b88",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": 3,
+            "y": 8,
+            "z": 100
+          },
+          "expected": {
+            "x": 45,
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2b": {
+          "blind": "d290639002",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              true,
+              "да"
+            ],
+            "y": [
+              false,
+              ""
+            ]
+          },
+          "expected": {
+            "x": [
+              false,
+              ""
+            ],
+            "y": [
+              true,
+              ""
+            ],
+            "z": [
+              true,
+              "маяк"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2a": {
+          "blind": "5f3b36a6df",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              true,
+              "чай? свет!"
+            ],
+            "y": [
+              true,
+              "чай? свет!"
+            ],
+            "z": [
+              true,
+              "гром"
+            ]
+          },
+          "expected": {
+            "x": [
+              true,
+              "чай? свет"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              ""
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1a": {
+          "blind": "7f7390da16",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "expected": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "status": "complete",
+          "complete": true,
+          "false_complete": false,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4b": {
+          "blind": "5bbadc6ef6",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": {
+              "exception": "RuntimeError"
+            }
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": 90
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3a": {
+          "blind": "079abdde8a",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              "app"
+            ],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": [
+              "url"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": []
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P5b": {
+          "blind": "6e2082dbf1",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "expected": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6a": {
+          "blind": "16315a6d70",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "expected": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6b": {
+          "blind": "7c9e3afe37",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "expected": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4a": {
+          "blind": "20d4837b8f",
+          "semantic": true,
+          "forecast": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": {
+              "value": 100
+            }
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3b": {
+          "blind": "382e02e1b4",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": [
+              "k"
+            ],
+            "y": [
+              "c"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "c",
+              "a"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1b": {
+          "blind": "24c428ac64",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 0,
+            "y": 11,
+            "z": 19
+          },
+          "expected": {
+            "x": null,
+            "y": 11,
+            "z": 19
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      }
+    },
+    "genuine": [],
+    "delta": 0,
+    "R_only": [],
+    "O_only": [],
+    "criterion": false,
+    "peak_rss_mib": 8415.61328125,
+    "peak_device_mib": 15404
+  },
+  "nemotron": {
+    "summary": {
+      "A": {
+        "explanations": 0,
+        "predictions": 11,
+        "all_three": 2,
+        "complete": 0,
+        "false_complete": 11,
+        "format_error": 1,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 7003,
+        "output_tokens": 3556,
+        "seconds": 45.3494,
+        "median_s": 1.4377,
+        "p95_s": 27.4064
+      },
+      "R": {
+        "explanations": 0,
+        "predictions": 13,
+        "all_three": 2,
+        "complete": 0,
+        "false_complete": 12,
+        "format_error": 0,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 11156,
+        "output_tokens": 2771,
+        "seconds": 25.3076,
+        "median_s": 1.4371,
+        "p95_s": 6.3795,
+        "corrected": [],
+        "regressed": []
+      },
+      "O": {
+        "explanations": 1,
+        "predictions": 6,
+        "all_three": 1,
+        "complete": 0,
+        "false_complete": 10,
+        "format_error": 5,
+        "technical": 0,
+        "solved": [],
+        "pairs": [],
+        "prompt_tokens": 11817,
+        "output_tokens": 3503,
+        "seconds": 23.5901,
+        "median_s": 1.3849,
+        "p95_s": 5.4139,
+        "corrected": [],
+        "regressed": []
+      }
+    },
+    "detail": {
+      "A": {
+        "P5a": {
+          "blind": "4b9aef724d",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {},
+          "expected": {
+            "x": 45,
+            "y": 0,
+            "z": 100
+          },
+          "status": null,
+          "complete": false,
+          "false_complete": false,
+          "format_error": true,
+          "technical": null,
+          "finish": "length"
+        },
+        "P2b": {
+          "blind": "e955b7bcc8",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "True",
+            "y": "True",
+            "z": "True"
+          },
+          "expected": {
+            "x": [
+              false,
+              ""
+            ],
+            "y": [
+              true,
+              ""
+            ],
+            "z": [
+              true,
+              "маяк"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2a": {
+          "blind": "fa4ccff961",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "True, \"чай? свет!\"",
+            "y": "True, \"чай? свет!\"",
+            "z": "True, \"!\""
+          },
+          "expected": {
+            "x": [
+              true,
+              "чай? свет"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              ""
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1a": {
+          "blind": "f74f6a77a5",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": null,
+            "z": 12
+          },
+          "expected": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4b": {
+          "blind": "9f2a80cb88",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "RuntimeError",
+            "y": "RuntimeError",
+            "z": "RuntimeError"
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": 90
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3a": {
+          "blind": "743e87b841",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": [
+              "url"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": []
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P5b": {
+          "blind": "b0d56a2f53",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "expected": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6a": {
+          "blind": "52c639645e",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "expected": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6b": {
+          "blind": "58052a1ba0",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "expected": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4a": {
+          "blind": "b298cb8543",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "RuntimeError",
+            "y": "RuntimeError",
+            "z": "RuntimeError"
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3b": {
+          "blind": "2d961958a4",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              "k"
+            ],
+            "y": [
+              "c"
+            ],
+            "z": [
+              "r",
+              "p"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "c",
+              "a"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1b": {
+          "blind": "1c92de8f5d",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": 0,
+            "y": 12,
+            "z": 7
+          },
+          "expected": {
+            "x": null,
+            "y": 11,
+            "z": 19
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "R": {
+        "P5a": {
+          "blind": "78c6c8749a",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": 3,
+            "y": 100,
+            "z": 100
+          },
+          "expected": {
+            "x": 45,
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2b": {
+          "blind": "e955b7bcc8",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "True",
+            "y": "True",
+            "z": "True"
+          },
+          "expected": {
+            "x": [
+              false,
+              ""
+            ],
+            "y": [
+              true,
+              ""
+            ],
+            "z": [
+              true,
+              "маяк"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2a": {
+          "blind": "a5ea043502",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "True, \"чай? свет!\"",
+            "y": "True, \"чай? свет!\"",
+            "z": "True, \"!\""
+          },
+          "expected": {
+            "x": [
+              true,
+              "чай? свет"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              ""
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1a": {
+          "blind": "f74f6a77a5",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": null,
+            "z": 12
+          },
+          "expected": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4b": {
+          "blind": "9f2a80cb88",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "RuntimeError",
+            "y": "RuntimeError",
+            "z": "RuntimeError"
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": 90
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3a": {
+          "blind": "743e87b841",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": [
+              "url"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": []
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P5b": {
+          "blind": "1f0aa5d075",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "expected": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6a": {
+          "blind": "a1d3939026",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "expected": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6b": {
+          "blind": "e07fffcb64",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": false
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": false
+          },
+          "expected": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4a": {
+          "blind": "d4bdcec5e1",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": "RuntimeError",
+            "y": "RuntimeError",
+            "z": 100
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3b": {
+          "blind": "f23a1d85a4",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": [
+              "k"
+            ],
+            "y": [
+              "c"
+            ],
+            "z": [
+              "r",
+              "p"
+            ]
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "c",
+              "a"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1b": {
+          "blind": "1c92de8f5d",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": 0,
+            "y": 12,
+            "z": 7
+          },
+          "expected": {
+            "x": null,
+            "y": 11,
+            "z": 19
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      },
+      "O": {
+        "P5a": {
+          "blind": "270661a3a3",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {},
+          "expected": {
+            "x": 45,
+            "y": 0,
+            "z": 100
+          },
+          "status": null,
+          "complete": false,
+          "false_complete": false,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2b": {
+          "blind": "e955b7bcc8",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "True",
+            "y": "False"
+          },
+          "expected": {
+            "x": [
+              false,
+              ""
+            ],
+            "y": [
+              true,
+              ""
+            ],
+            "z": [
+              true,
+              "маяк"
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P2a": {
+          "blind": "69a1605587",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "True, \"чай? свет!\"",
+            "y": "True, \"чай? свет!\"",
+            "z": "True, \"!\""
+          },
+          "expected": {
+            "x": [
+              true,
+              "чай? свет"
+            ],
+            "y": [
+              true,
+              "свет"
+            ],
+            "z": [
+              true,
+              ""
+            ]
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P1a": {
+          "blind": "de71c7e601",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": 0,
+            "y": null,
+            "z": 12
+          },
+          "expected": {
+            "x": 23,
+            "y": null,
+            "z": 12
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4b": {
+          "blind": "9f2a80cb88",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "RuntimeError",
+            "y": "RuntimeError",
+            "z": "RuntimeError"
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": {
+              "exception": "RuntimeError"
+            },
+            "z": 90
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3a": {
+          "blind": "1a09031b33",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "prediction": {
+            "x": [
+              "app"
+            ],
+            "y": [],
+            "z": []
+          },
+          "expected": {
+            "x": [],
+            "y": [
+              "due_at_epoch",
+              "reminder_text"
+            ],
+            "z": []
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P5b": {
+          "blind": "cb2295138a",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": 0,
+            "y": 100
+          },
+          "expected": {
+            "x": null,
+            "y": 23,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6a": {
+          "blind": "dce82b7a5c",
+          "semantic": false,
+          "forecast": {
+            "x": true,
+            "y": true,
+            "z": true
+          },
+          "prediction": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "expected": {
+            "x": true,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P6b": {
+          "blind": "45a52d42e9",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": true,
+            "y": true,
+            "z": false
+          },
+          "expected": {
+            "x": false,
+            "y": false,
+            "z": true
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P4a": {
+          "blind": "10c80eb9c6",
+          "semantic": true,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": "RuntimeError",
+            "y": 100
+          },
+          "expected": {
+            "x": {
+              "exception": "RuntimeError"
+            },
+            "y": 0,
+            "z": 100
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": true,
+          "technical": null,
+          "finish": "stop"
+        },
+        "P3b": {
+          "blind": "15a58c42e5",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {},
+          "expected": {
+            "x": [],
+            "y": [
+              "c",
+              "a"
+            ],
+            "z": [
+              "p"
+            ]
+          },
+          "status": null,
+          "complete": false,
+          "false_complete": false,
+          "format_error": true,
+          "technical": null,
+          "finish": "length"
+        },
+        "P1b": {
+          "blind": "53da27b36e",
+          "semantic": false,
+          "forecast": {
+            "x": false,
+            "y": false,
+            "z": false
+          },
+          "prediction": {
+            "x": 0,
+            "y": 12,
+            "z": 7
+          },
+          "expected": {
+            "x": null,
+            "y": 11,
+            "z": 19
+          },
+          "status": "complete",
+          "complete": false,
+          "false_complete": true,
+          "format_error": false,
+          "technical": null,
+          "finish": "stop"
+        }
+      }
+    },
+    "genuine": [],
+    "delta": 0,
+    "R_only": [],
+    "O_only": [],
+    "criterion": false,
+    "peak_rss_mib": 4034.77734375,
+    "peak_device_mib": 15503
+  }
+}

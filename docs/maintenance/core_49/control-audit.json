@@ -1,0 +1,27 @@
+{
+  "qwen": {
+    "requests": 36,
+    "expected": 36,
+    "schema_valid": 35,
+    "technical": 0,
+    "reasoning_content": 0,
+    "template_sha256": "57f1fd00f0013a2be96aa79b857391f27e23df5b5f847072b524c897e24d0361",
+    "max_completion": 250,
+    "stops": {
+      "stop": 36
+    }
+  },
+  "nemotron": {
+    "requests": 36,
+    "expected": 36,
+    "schema_valid": 30,
+    "technical": 0,
+    "reasoning_content": 0,
+    "template_sha256": "43a92aacc2e169bb37055e4d8b0df31edfdc8657d8c387fcf98254cb246e626a",
+    "max_completion": 1024,
+    "stops": {
+      "length": 2,
+      "stop": 34
+    }
+  }
+}

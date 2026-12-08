@@ -1,0 +1,25 @@
+{
+  "bench": [
+    {
+      "build_commit": "8642541b2",
+      "backends": "Vulkan",
+      "devices": "Vulkan0",
+      "n_prompt": 16,
+      "n_gen": 0,
+      "avg_ts": 137.645065
+    },
+    {
+      "build_commit": "8642541b2",
+      "backends": "Vulkan",
+      "devices": "Vulkan0",
+      "n_prompt": 0,
+      "n_gen": 8,
+      "avg_ts": 11.016672
+    }
+  ],
+  "active_stand_servers": 0,
+  "gpu_used_mib": 14035,
+  "free_d_bytes": 76557406208,
+  "temp_cache_files": 0,
+  "weights_memory_runtime_reverified": true
+}
