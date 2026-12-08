@@ -1,0 +1,18 @@
+{
+  "post_runtime_audit": {
+    "models": {
+      "qwen": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+      "nemotron": "be5d9a656a51922f24f1f09a759cebb694e1f5d9728bf0ef9f8c972c5a0b5ef2"
+    },
+    "runtime_files": 53,
+    "active_records": 56,
+    "active_records_sha256": "31765c4c35a43de4b1bf4639d3e0b93423620e9566564a8945047988f964215e"
+  },
+  "post_device_check": "Available devices:\r\n  Vulkan0: NVIDIA GeForce RTX 5070 Ti (15995 MiB, 15227 MiB free)\r\n  Vulkan1: AMD Radeon(TM) Graphics (16186 MiB, 15377 MiB free)",
+  "stage_processes": 0,
+  "temp_cache_files": 0,
+  "free_disk_bytes": 76556431360,
+  "free_ram_bytes": 4614881280,
+  "gpu_end": "13539 MiB, 4 %",
+  "freeze": "c7c90e0b6e4dd809da48c48e59b7d43063d1e666"
+}

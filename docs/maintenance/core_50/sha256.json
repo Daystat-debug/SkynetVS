@@ -1,0 +1,66 @@
+{
+  "base": "053a2c6a0fb2ea6bc5318cadbe078bd2eaf8ddbb",
+  "freeze": "c7c90e0b6e4dd809da48c48e59b7d43063d1e666",
+  "git_blobs": {
+    "docs/architecture/SKYNETVS_ARCHITECTURE_ROADMAP_V1.md": {
+      "bytes": 422035,
+      "sha256": "b2c9ca0e58679e14f3e0eb4e07ac99e7a67a6c1b8fe270e8c57784137268eec4"
+    },
+    "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md": {
+      "bytes": 26779,
+      "sha256": "9fb9ba6f3ba9372b94a66c516ad46fe934213333bdca411bcd071fc08407efec"
+    },
+    "docs/maintenance/core_50/README.md": {
+      "bytes": 10024,
+      "sha256": "d2121d16e68f00691c2151ef28fe6cf1f6013b2add272c06c76644fb19cb8071"
+    },
+    "docs/maintenance/core_50/health.json": {
+      "bytes": 753,
+      "sha256": "278c7a40856979fcd983acc455d867db9dacf67bcb6b0928b9d14b2b57c49c5c"
+    },
+    "docs/maintenance/core_50/main-raw.json.gz": {
+      "bytes": 110975,
+      "sha256": "a0c71b4a8222fdeadeae94c9e799d3a88fa2c986d697176e3d21bddbe2d0c2f8"
+    },
+    "docs/maintenance/core_50/main-scores.json": {
+      "bytes": 32515,
+      "sha256": "8858f9cb21ddf6510cd6c8f916c28e83a8db701381489e3b98ce5bca3a696d5a"
+    },
+    "docs/maintenance/core_50/preflight.json": {
+      "bytes": 2963,
+      "sha256": "cc6a0127eb556c742f7baa38ed93e94d918133cf7233e04a0004da38a915e11d"
+    },
+    "docs/maintenance/core_50/protocol.md": {
+      "bytes": 9988,
+      "sha256": "b498b61985a12c3da832ee038ff68738c8ae16c4adb524925239972947ed4c09"
+    },
+    "docs/maintenance/core_50/replay.md": {
+      "bytes": 3266,
+      "sha256": "7c3a9d9d58bc70a2c6e040b00e465c673aaa63d5bec3f76cfa029c027388b571"
+    },
+    "docs/maintenance/core_50/smoke-raw.json.gz": {
+      "bytes": 21184,
+      "sha256": "da870806e86185dbfb2e8ea1bd72dc73519cbd2fb798ea412a5fdc11b7676d65"
+    },
+    "docs/maintenance/core_50/smoke-scores.json": {
+      "bytes": 6878,
+      "sha256": "3a1c57424f7f9cd8a605f7edf3045b8180b9cbb7bdee7230c247a0588c30b9c1"
+    },
+    "docs/project/README.md": {
+      "bytes": 8895,
+      "sha256": "3226ba8cbbeda855310ccf29e87f1210fcf5d86986bd26a55b13ec928c77f628"
+    },
+    "docs/project/research.md": {
+      "bytes": 25908,
+      "sha256": "09e12d9f965871a7c61885f8da698a0287b3b96ddabdde49f726327f43aa0683"
+    },
+    "tools/run_core50.py": {
+      "bytes": 7552,
+      "sha256": "fdb847fb2e5b789bbd00e25144dbb7ccc87b4b575694bfe968d486be049c95ef"
+    },
+    "tools/score_core50.py": {
+      "bytes": 6500,
+      "sha256": "1ab6b6a893cb89c3607e9aa3662f61e72d5ad1c571c50067285bf6d56d6547bc"
+    }
+  }
+}

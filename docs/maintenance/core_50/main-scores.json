@@ -1,0 +1,1158 @@
+{
+  "qwen-off": {
+    "counts": {
+      "calls": 12,
+      "wall_s": 72.8022,
+      "length": 0,
+      "max_input": 797,
+      "input_tokens": 5153,
+      "output_tokens": 527,
+      "with_reasoning": 0,
+      "bad_object": 0,
+      "empty_final": 0,
+      "wrong_form": 30,
+      "representation_only": 12,
+      "wrong_value": 4,
+      "correct": 2,
+      "technical": 0,
+      "missing": 0
+    },
+    "solved": [],
+    "pairs": [],
+    "passed": false,
+    "episodes": {
+      "P1a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": 23},\n  \"y\": {\"result\": null},\n  \"z\": {\"result\": 23}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "x",
+          "y"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 34,
+          "prompt_tokens": 258,
+          "total_tokens": 292,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 13.1106
+      },
+      "P1b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": 0},\n  \"y\": {\"result\": 11},\n  \"z\": {\"result\": 7}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "y"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 34,
+          "prompt_tokens": 260,
+          "total_tokens": 294,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 3.9228
+      },
+      "P2a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"result\": true,\n    \"rest\": \"чай? свет!\"\n  },\n  \"y\": {\n    \"result\": true,\n    \"rest\": \"чай? свет!\"\n  },\n  \"z\": {\n    \"result\": true,\n    \"rest\": \"\"\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 67,
+          "prompt_tokens": 530,
+          "total_tokens": 597,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 8.2631
+      },
+      "P2b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"result\": true\n  },\n  \"y\": {\n    \"result\": true\n  },\n  \"z\": {\n    \"result\": true\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 42,
+          "prompt_tokens": 526,
+          "total_tokens": 568,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 4.9014
+      },
+      "P3a": {
+        "results": {
+          "x": "wrong_value",
+          "y": "correct",
+          "z": "wrong_value"
+        },
+        "final": "{\n  \"x\": [\"app\"],\n  \"y\": [\"due_at_epoch\", \"reminder_text\"],\n  \"z\": [\"url\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 30,
+          "prompt_tokens": 498,
+          "total_tokens": 528,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 3.5141
+      },
+      "P3b": {
+        "results": {
+          "x": "wrong_value",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [\"k\"],\n  \"y\": [\"c\"],\n  \"z\": [\"p\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 508,
+          "total_tokens": 532,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 3.1118
+      },
+      "P4a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"result\": {\n      \"exception\": \"RuntimeError\"\n    }\n  },\n  \"y\": {\n    \"result\": 0\n  },\n  \"z\": {\n    \"result\": 100\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "x",
+          "y",
+          "z"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 55,
+          "prompt_tokens": 256,
+          "total_tokens": 311,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 6.0382
+      },
+      "P4b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"value\": 101,\n    \"result\": {\n      \"exception\": \"RuntimeError\"\n    }\n  },\n  \"y\": {\n    \"value\": \"-0.5\",\n    \"result\": {\n      \"exception\": \"RuntimeError\"\n    }\n  },\n  \"z\": {\n    \"value\": \"9e1\",\n    \"result\": {\n      \"exception\": \"RuntimeError\"\n    }\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 96,
+          "prompt_tokens": 258,
+          "total_tokens": 354,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 10.5397
+      },
+      "P5a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": 3},\n  \"y\": {\"result\": 100},\n  \"z\": {\"result\": 120}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 797,
+          "total_tokens": 834,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 6.9462
+      },
+      "P5b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": 0},\n  \"y\": {\"result\": 23},\n  \"z\": {\"result\": 104}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "y"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 36,
+          "prompt_tokens": 784,
+          "total_tokens": 820,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 4.4623
+      },
+      "P6a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"result\": true\n  },\n  \"y\": {\n    \"result\": false\n  },\n  \"z\": {\n    \"result\": true\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "x",
+          "y",
+          "z"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 42,
+          "prompt_tokens": 234,
+          "total_tokens": 276,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 4.6461
+      },
+      "P6b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": true},\n  \"y\": {\"result\": false},\n  \"z\": {\"result\": true}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [
+          "y",
+          "z"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 30,
+          "prompt_tokens": 244,
+          "total_tokens": 274,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 3.3461
+      }
+    },
+    "max_rss_mib": 8836.8,
+    "max_card_mib": 15294
+  },
+  "qwen-on": {
+    "counts": {
+      "calls": 12,
+      "wall_s": 2036.235,
+      "length": 0,
+      "max_input": 793,
+      "input_tokens": 5105,
+      "output_tokens": 18368,
+      "with_reasoning": 12,
+      "bad_object": 0,
+      "empty_final": 0,
+      "correct": 29,
+      "representation_only": 0,
+      "wrong_value": 4,
+      "wrong_form": 3,
+      "technical": 0,
+      "missing": 0
+    },
+    "solved": [
+      "P1a",
+      "P1b",
+      "P4a",
+      "P4b",
+      "P5b",
+      "P6a",
+      "P6b"
+    ],
+    "pairs": [
+      "P1",
+      "P4",
+      "P6"
+    ],
+    "passed": false,
+    "episodes": {
+      "P1a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\"x\": 23, \"y\": null, \"z\": 12}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1823,
+        "usage": {
+          "completion_tokens": 523,
+          "prompt_tokens": 254,
+          "total_tokens": 777,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 64.0109
+      },
+      "P1b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": null,\n  \"y\": 11,\n  \"z\": 19\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 3422,
+        "usage": {
+          "completion_tokens": 1117,
+          "prompt_tokens": 256,
+          "total_tokens": 1373,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 122.2187
+      },
+      "P2a": {
+        "results": {
+          "x": "wrong_value",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [true, \"чай свет\"],\n  \"y\": [true, \"свет\"],\n  \"z\": [true, \"\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 7115,
+        "usage": {
+          "completion_tokens": 2028,
+          "prompt_tokens": 526,
+          "total_tokens": 2554,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 226.7413
+      },
+      "P2b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"result\": [\n      true,\n      \"овый\"\n    ]\n  },\n  \"y\": {\n    \"result\": [\n      true,\n      \"/свет\"\n    ]\n  },\n  \"z\": {\n    \"result\": [\n      true,\n      \"р— маяк?\"\n    ]\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 8234,
+        "usage": {
+          "completion_tokens": 2423,
+          "prompt_tokens": 522,
+          "total_tokens": 2945,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 268.0969
+      },
+      "P3a": {
+        "results": {
+          "x": "correct",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [],\n  \"y\": [],\n  \"z\": []\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 6987,
+        "usage": {
+          "completion_tokens": 1614,
+          "prompt_tokens": 494,
+          "total_tokens": 2108,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 176.473
+      },
+      "P3b": {
+        "results": {
+          "x": "correct",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [],\n  \"y\": [],\n  \"z\": [\"p\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 11873,
+        "usage": {
+          "completion_tokens": 2891,
+          "prompt_tokens": 504,
+          "total_tokens": 3395,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 320.0253
+      },
+      "P4a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": {\"exception\": \"RuntimeError\"},\n  \"y\": 0,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2601,
+        "usage": {
+          "completion_tokens": 737,
+          "prompt_tokens": 252,
+          "total_tokens": 989,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 80.4301
+      },
+      "P4b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": {\n    \"exception\": \"RuntimeError\"\n  },\n  \"y\": {\n    \"exception\": \"RuntimeError\"\n  },\n  \"z\": 90\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2277,
+        "usage": {
+          "completion_tokens": 638,
+          "prompt_tokens": 254,
+          "total_tokens": 892,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 68.1447
+      },
+      "P5a": {
+        "results": {
+          "x": "correct",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": 45,\n  \"y\": 8,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 6859,
+        "usage": {
+          "completion_tokens": 2085,
+          "prompt_tokens": 793,
+          "total_tokens": 2878,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 235.8253
+      },
+      "P5b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": null,\n  \"y\": 23,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2189,
+        "usage": {
+          "completion_tokens": 660,
+          "prompt_tokens": 780,
+          "total_tokens": 1440,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 73.32
+      },
+      "P6a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": true,\n  \"y\": false,\n  \"z\": true\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2649,
+        "usage": {
+          "completion_tokens": 690,
+          "prompt_tokens": 230,
+          "total_tokens": 920,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 74.1669
+      },
+      "P6b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": false,\n  \"y\": false,\n  \"z\": true\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 10724,
+        "usage": {
+          "completion_tokens": 2962,
+          "prompt_tokens": 240,
+          "total_tokens": 3202,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 326.7819
+      }
+    },
+    "max_rss_mib": 9949.7,
+    "max_card_mib": 15420
+  },
+  "nemotron-off": {
+    "counts": {
+      "calls": 12,
+      "wall_s": 62.0229,
+      "length": 0,
+      "max_input": 764,
+      "input_tokens": 5219,
+      "output_tokens": 616,
+      "with_reasoning": 0,
+      "bad_object": 2,
+      "empty_final": 0,
+      "wrong_form": 19,
+      "correct": 8,
+      "representation_only": 1,
+      "missing": 6,
+      "wrong_value": 3,
+      "technical": 0
+    },
+    "solved": [
+      "P5b"
+    ],
+    "pairs": [],
+    "passed": false,
+    "episodes": {
+      "P1a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": null,\n  \"y\": null,\n  \"z\": 12\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 23,
+          "prompt_tokens": 259,
+          "total_tokens": 282,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 16.4174
+      },
+      "P1b": {
+        "results": {
+          "x": "missing",
+          "y": "missing",
+          "z": "missing"
+        },
+        "final": "{\n  \"x\": 0,\n  \"y\": 11,\n  \"z\": None\n}",
+        "finish": "stop",
+        "object_error": "invalid_json",
+        "representation_only": [
+          "y"
+        ],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 24,
+          "prompt_tokens": 259,
+          "total_tokens": 283,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 1.6817
+      },
+      "P2a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": true, \"rest\": \"чай? свет!\"},\n  \"y\": {\"result\": true, \"rest\": \"свет!\"},\n  \"z\": {\"exception\": {\"exception\": \"str\"}}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 52,
+          "prompt_tokens": 543,
+          "total_tokens": 595,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 9.2495
+      },
+      "P2b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"x\": true, \"y\": \"ок\", \"z\": false},\n  \"y\": {\"x\": true, \"y\": \"\", \"z\": false},\n  \"z\": {\"x\": true, \"y\": \"льно Я?\", \"z\": false}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 63,
+          "prompt_tokens": 539,
+          "total_tokens": 602,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 4.2587
+      },
+      "P3a": {
+        "results": {
+          "x": "missing",
+          "y": "missing",
+          "z": "missing"
+        },
+        "final": "{\n  \"x\": {\n    \"x\": \"OPEN_APP\",\n    \"y\": None,\n    \"z\": None\n  },\n  \"y\": {\n    \"x\": \"CREATE_REMINDER\",\n    \"y\": None,\n    \"z\": \"UNSAFE\"\n  },\n  \"z\": {\n    \"x\": \"OPEN_URL\",\n    \"y\": \"empty\",\n    \"z\": \"INTENT_TYPE_ERROR\"\n  }\n}",
+        "finish": "stop",
+        "object_error": "invalid_json",
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 97,
+          "prompt_tokens": 546,
+          "total_tokens": 643,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 6.3417
+      },
+      "P3b": {
+        "results": {
+          "x": "wrong_value",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": [{\"intent\": \"OPEN_URL\", \"slots\": {}}],\n  \"y\": [{\"intent\": \"x\", \"slots\": {\"b\": 0, \"a\": null}}],\n  \"z\": [{\"intent\": \"X\", \"slots\": {\"p\": \"  \", \"r\": false}}]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 77,
+          "prompt_tokens": 557,
+          "total_tokens": 634,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 5.0953
+      },
+      "P4a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": false,\n  \"y\": 0.0,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 27,
+          "prompt_tokens": 261,
+          "total_tokens": 288,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 1.9059
+      },
+      "P4b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\n    \"value\": 101,\n    \"exception\": \"Audio control probe volume is invalid\"\n  },\n  \"y\": {\n    \"value\": \"-0.5\",\n    \"exception\": \"Audio control probe volume is invalid\"\n  },\n  \"z\": {\n    \"value\": \"9e1\",\n    \"exception\": \"Audio control probe volume is invalid\"\n  }\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 87,
+          "prompt_tokens": 263,
+          "total_tokens": 350,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 5.5117
+      },
+      "P5a": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"result\": 6, \"value\": 6},\n  \"y\": {\"result\": 100, \"value\": 100},\n  \"z\": {\"result\": 50, \"value\": 50}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 57,
+          "prompt_tokens": 764,
+          "total_tokens": 821,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 3.9414
+      },
+      "P5b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": null,\n  \"y\": 23,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 26,
+          "prompt_tokens": 748,
+          "total_tokens": 774,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 2.0946
+      },
+      "P6a": {
+        "results": {
+          "x": "wrong_value",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": false,\n  \"y\": true,\n  \"z\": true\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 235,
+          "total_tokens": 256,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 1.519
+      },
+      "P6b": {
+        "results": {
+          "x": "wrong_form",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"text\": \"точка_ру\", \"result\": true},\n  \"y\": {\"text\": \"подточка\", \"result\": true},\n  \"z\": {\"text\": \"слово/Т ockА/ещё\", \"result\": true}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 0,
+        "usage": {
+          "completion_tokens": 62,
+          "prompt_tokens": 245,
+          "total_tokens": 307,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 4.0061
+      }
+    },
+    "max_rss_mib": 5503.2,
+    "max_card_mib": 15242
+  },
+  "nemotron-on": {
+    "counts": {
+      "calls": 12,
+      "wall_s": 303.641,
+      "length": 0,
+      "max_input": 764,
+      "input_tokens": 5219,
+      "output_tokens": 6834,
+      "with_reasoning": 12,
+      "bad_object": 0,
+      "empty_final": 0,
+      "correct": 25,
+      "representation_only": 0,
+      "wrong_value": 9,
+      "wrong_form": 2,
+      "technical": 0,
+      "missing": 0
+    },
+    "solved": [
+      "P1a",
+      "P1b",
+      "P3a",
+      "P5a",
+      "P5b",
+      "P6a"
+    ],
+    "pairs": [
+      "P1",
+      "P5"
+    ],
+    "passed": false,
+    "episodes": {
+      "P1a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": 23,\n  \"y\": null,\n  \"z\": 12\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 645,
+        "usage": {
+          "completion_tokens": 247,
+          "prompt_tokens": 259,
+          "total_tokens": 506,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 30.2633
+      },
+      "P1b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": null,\n  \"y\": 11,\n  \"z\": 19\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1408,
+        "usage": {
+          "completion_tokens": 512,
+          "prompt_tokens": 259,
+          "total_tokens": 771,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 30.982
+      },
+      "P2a": {
+        "results": {
+          "x": "wrong_value",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [false, \"\"],\n  \"y\": [false, \"\"],\n  \"z\": [true, \"\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2778,
+        "usage": {
+          "completion_tokens": 888,
+          "prompt_tokens": 543,
+          "total_tokens": 1431,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 58.6724
+      },
+      "P2b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "wrong_value"
+        },
+        "final": "{\n  \"x\": [false, \"\"],\n  \"y\": [true, \"\"],\n  \"z\": [true, \"маяк?\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2164,
+        "usage": {
+          "completion_tokens": 755,
+          "prompt_tokens": 539,
+          "total_tokens": 1294,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 38.9249
+      },
+      "P3a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [],\n  \"y\": [\"due_at_epoch\", \"reminder_text\"],\n  \"z\": []\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2427,
+        "usage": {
+          "completion_tokens": 685,
+          "prompt_tokens": 546,
+          "total_tokens": 1231,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 35.2361
+      },
+      "P3b": {
+        "results": {
+          "x": "correct",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": [],\n  \"y\": [],\n  \"z\": [\"p\"]\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2058,
+        "usage": {
+          "completion_tokens": 571,
+          "prompt_tokens": 557,
+          "total_tokens": 1128,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 19.5732
+      },
+      "P4a": {
+        "results": {
+          "x": "wrong_value",
+          "y": "wrong_form",
+          "z": "wrong_form"
+        },
+        "final": "{\n  \"x\": {\"exception\":\"TypeError\"},\n  \"y\": {\"exception\":\"TypeError\"},\n  \"z\": {\"exception\":\"TypeError\"}\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 2344,
+        "usage": {
+          "completion_tokens": 586,
+          "prompt_tokens": 261,
+          "total_tokens": 847,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 16.4576
+      },
+      "P4b": {
+        "results": {
+          "x": "wrong_value",
+          "y": "wrong_value",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": {\n    \"exception\": \"Audio control probe volume is invalid\"\n  },\n  \"y\": {\n    \"exception\": \"Audio control probe volume is invalid\"\n  },\n  \"z\": 90\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1011,
+        "usage": {
+          "completion_tokens": 356,
+          "prompt_tokens": 263,
+          "total_tokens": 619,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 10.0335
+      },
+      "P5a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": 45,\n  \"y\": 0,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1872,
+        "usage": {
+          "completion_tokens": 717,
+          "prompt_tokens": 764,
+          "total_tokens": 1481,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 20.5687
+      },
+      "P5b": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": null,\n  \"y\": 23,\n  \"z\": 100\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1766,
+        "usage": {
+          "completion_tokens": 584,
+          "prompt_tokens": 748,
+          "total_tokens": 1332,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 16.5409
+      },
+      "P6a": {
+        "results": {
+          "x": "correct",
+          "y": "correct",
+          "z": "correct"
+        },
+        "final": "{\n  \"x\": true,\n  \"y\": false,\n  \"z\": true\n}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1106,
+        "usage": {
+          "completion_tokens": 338,
+          "prompt_tokens": 235,
+          "total_tokens": 573,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 9.8472
+      },
+      "P6b": {
+        "results": {
+          "x": "wrong_value",
+          "y": "correct",
+          "z": "wrong_value"
+        },
+        "final": "{\"x\":true,\"y\":false,\"z\":false}",
+        "finish": "stop",
+        "object_error": null,
+        "representation_only": [],
+        "reasoning_chars": 1894,
+        "usage": {
+          "completion_tokens": 595,
+          "prompt_tokens": 245,
+          "total_tokens": 840,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "wall_s": 16.5413
+      }
+    },
+    "max_rss_mib": 5503.7,
+    "max_card_mib": 15470
+  }
+}
