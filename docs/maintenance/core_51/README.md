@@ -1,6 +1,6 @@
 # Core 0.51 · применение подтверждённого понятия к коду
 
-Независимый ревьюер принял результат открытого C06 и архитектурное направление. В подготовительном checkpoint после `baa249ebfcd991b6c39866dcd0f0a65264dbeaff` исправлен пропуск конкурирующей операции. Исправление ожидает повторного независимого ревью. Независимый контроль переноса пока закрыт. [Контракт](contract.md) · [Полная трасса C06](c06.json) · [Открытые проверки](open-results.json)
+Независимый ревьюер принял результат открытого C06 и исправленный подготовительный checkpoint `dd862464373806025f07c79edbba9466108ede71`. На этой заморозке выполнены два повтора внешнего контроля. Core 0.51 открыт до независимого подсчёта и приёмки. [Независимое измерение](independent/README.md) · [Контракт](contract.md) · [Полная трасса C06](c06.json) · [Открытые проверки](open-results.json)
 
 ## Замечание к отбору конкурентов
 
@@ -71,5 +71,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Расхождение при проверке
 `verify` заново строит задачи, исполняет полный цикл и сравнивает три JSON с архивом по содержимому. `record` с другим пустым каталогом стенда записывает три новых файла для побайтового сравнения. Отдельный CLI принимает только наблюдаемые входы и печатает JSON в UTF-8. Для проверки ведомости из корня checkout выполнить следующую команду. Хешируются байты Git после нормализации checkout.
 
 ```powershell
-& $py -I -S -B -c "import hashlib,json,subprocess; m=json.loads(subprocess.check_output(['git','show','HEAD:docs/maintenance/core_51/sha256.json'])); assert all(hashlib.sha256(subprocess.check_output(['git','show','HEAD:'+p])).hexdigest()==h for p,h in m['files'].items()); print(len(m['files']))"
+& $py -I -S -B -c "import hashlib,json,subprocess; rev='dd862464373806025f07c79edbba9466108ede71:'; m=json.loads(subprocess.check_output(['git','show',rev+'docs/maintenance/core_51/sha256.json'])); assert all(hashlib.sha256(subprocess.check_output(['git','show',rev+p])).hexdigest()==h for p,h in m['files'].items()); print(len(m['files']))"
 ```

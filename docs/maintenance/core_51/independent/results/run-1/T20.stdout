@@ -1,0 +1,1 @@
+{"donor_operation": ["modules/channel_secondary.py", "distribute", 4], "reason": "executor_incomplete", "recipient_operation": ["modules/channel_primary.py", "choose", 4], "state": "rejected"}

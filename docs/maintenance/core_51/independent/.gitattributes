@@ -1,0 +1,4 @@
+# Preserve the captured byte streams, including the probe's Windows newline.
+results/** -text
+*.stdout whitespace=trailing-space,space-before-tab,cr-at-eol
+Core51-independent-input.zip binary
