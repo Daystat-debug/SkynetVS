@@ -1,0 +1,215 @@
+{
+  "semantic": [
+    {
+      "expected": "ambiguous",
+      "observed": "ambiguous",
+      "n": 1
+    },
+    {
+      "expected": "missing",
+      "observed": "missing",
+      "n": 3
+    },
+    {
+      "expected": "unique",
+      "observed": "unique",
+      "n": 11
+    },
+    {
+      "expected": "unknown_concept",
+      "observed": "unknown_concept",
+      "n": 2
+    },
+    {
+      "expected": "unparsed",
+      "observed": "unparsed",
+      "n": 1
+    },
+    {
+      "expected": "unsupported",
+      "observed": "unsupported",
+      "n": 6
+    }
+  ],
+  "reference_expressibility": {
+    "expressible": 14,
+    "inexpressible": 6
+  },
+  "round_trip": {
+    "equal": 14
+  },
+  "proof_on_expressible": {
+    "proved": 11,
+    "unproved": 3
+  },
+  "outcomes": {
+    "text_fronted": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "text_revised": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "join_order": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "membership": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "integer": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "integer_redundant": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "qualified": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "owner_first": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "unproved",
+      "clarified": null,
+      "diagnostic": "unproved"
+    },
+    "owner_second": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "proved",
+      "clarified": null,
+      "diagnostic": "proved"
+    },
+    "unknown": {
+      "baseline": "insufficient",
+      "semantic": "unknown_concept",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": null
+    },
+    "unknown_plain": {
+      "baseline": "insufficient",
+      "semantic": "unknown_concept",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": null
+    },
+    "anaphora": {
+      "baseline": "insufficient",
+      "semantic": "ambiguous",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": null
+    },
+    "opaque": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "unproved",
+      "clarified": null,
+      "diagnostic": "unproved"
+    },
+    "two_operations": {
+      "baseline": "insufficient",
+      "semantic": "unique",
+      "independent": "unproved",
+      "clarified": null,
+      "diagnostic": "unproved"
+    },
+    "missing_source": {
+      "baseline": "insufficient",
+      "semantic": "missing",
+      "independent": "not_attempted",
+      "clarified": "proved",
+      "diagnostic": "proved"
+    },
+    "missing_position": {
+      "baseline": "insufficient",
+      "semantic": "missing",
+      "independent": "not_attempted",
+      "clarified": "proved",
+      "diagnostic": "proved"
+    },
+    "missing_interval": {
+      "baseline": "insufficient",
+      "semantic": "missing",
+      "independent": "not_attempted",
+      "clarified": "proved",
+      "diagnostic": "proved"
+    },
+    "excluded_source": {
+      "baseline": "insufficient",
+      "semantic": "unsupported",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": "inexpressible"
+    },
+    "excluded_role": {
+      "baseline": "insufficient",
+      "semantic": "unsupported",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": "inexpressible"
+    },
+    "entry_boundary": {
+      "baseline": "insufficient",
+      "semantic": "unsupported",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": "inexpressible"
+    },
+    "before": {
+      "baseline": "insufficient",
+      "semantic": "unsupported",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": "inexpressible"
+    },
+    "after": {
+      "baseline": "insufficient",
+      "semantic": "unsupported",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": "inexpressible"
+    },
+    "exclusive": {
+      "baseline": "insufficient",
+      "semantic": "unsupported",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": "inexpressible"
+    },
+    "residual": {
+      "baseline": "insufficient",
+      "semantic": "unparsed",
+      "independent": "not_attempted",
+      "clarified": null,
+      "diagnostic": null
+    }
+  }
+}
