@@ -200,6 +200,48 @@ def resolve_gap(record, gap, reply, limit=None):
         gap=gap, prompt=PROMPTS[gap], reply=reply, before=before))
 
 
+def frozen_lookup_failure(question, ledger, reason):
+    """Classify a lookup already reached by the frozen reader, in its original scope."""
+    if reason == "no_unique_confirmed_sense":
+        match = next(m for p in arithmetic.QUESTIONS if (m := p.fullmatch(question)))
+        area = match["domain"].casefold()
+        domain = arithmetic.DOMAINS.get(area, area.removeprefix("модуле "))
+        term = "owner"
+        # 0.51 requires explicit domain membership, including for historical names.
+        definitions = [(event, entry) for event, entry in
+                       language.entries(ledger, "entity", match[term], domain)
+                       if domain in entry["scope"]]
+    elif reason in {"ambiguous_domain", "no_unique_confirmed_transformation",
+                    "outside_text_definition_grammar", "unknown_text_instruction",
+                    "conflicting_sign_definition"}:
+        match = next(m for p in language.PATTERNS if (m := p.fullmatch(question)))
+        area = match["area"].casefold()
+        places = language.entries(ledger, "domain", area, "*")
+        if len(places) > 1:
+            return dict(state="ambiguous", area=cite(question, *match.span("area")),
+                        alternatives=[dict(event=i, domain=e["value"]) for i, e in places], candidates=[])
+        if places:
+            domain = places[0][1]["value"]
+        elif area in ("детекторе обращения", "модуле обращения"):
+            domain = "hotword"
+        else:
+            # At this point 0.52 has validated the literal module spelling.
+            domain = area.removeprefix("модуле ")
+        term = "term"
+        definitions = language.entries(ledger, "entity", match[term], domain)
+    else:
+        return None
+
+    mention = cite(question, *match.span(term))
+    if not definitions:
+        return dict(state="unknown_concept", term=mention, candidates=[])
+    senses = [dict(event=i, definition=e["explanation"]) for i, e in definitions]
+    if len(definitions) > 1:
+        return dict(state="ambiguous", term=mention, alternatives=senses, candidates=[])
+    return dict(state="unsupported", term=mention, domain=domain, lesson=senses[0],
+                reason=reason, candidates=[])
+
+
 def interpret(question, events, reply=None):
     try:
         frozen = language.read(events, question, True)
@@ -208,6 +250,9 @@ def interpret(question, events, reply=None):
     else:
         return dict(state="unique", route="frozen_language", candidates=[legacy(frozen)])
     ledger = language.Ledger(events)
+    failure = frozen_lookup_failure(question, ledger, previous_reason)
+    if failure is not None:
+        return failure
     active = ledger.active
     forms = [s for e in active.values() if e["head"]=="entity" for s in e["forms"]]
     areas = [s for e in active.values() if e["head"]=="domain" for s in e["forms"]]
@@ -216,18 +261,6 @@ def interpret(question, events, reply=None):
     def stopped(state, reason):
         return dict(state=state, reason=reason, fragments=refs, residual=parts.residue,
                     constraints=parts.extra, candidates=[])
-    if previous_reason in ("no_unique_confirmed_transformation","no_unique_confirmed_sense"):
-        for pat in [*language.PATTERNS,*arithmetic.QUESTIONS]:
-            m = pat.fullmatch(question)
-            if m:
-                group = "term" if "term" in m.groupdict() else "owner"
-                area = m.groupdict().get("area") or m["domain"]
-                domain = arithmetic.DOMAINS.get(area.lower(),area.lower().removeprefix("модуле "))
-                defs = language.entries(language.Ledger(events),"entity",m[group],domain)
-                if not defs:
-                    return dict(state="unknown_concept", term=cite(question,*m.span(group)), candidates=[])
-                return dict(state="ambiguous", term=cite(question,*m.span(group)),
-                            alternatives=[dict(event=i,definition=e["explanation"]) for i,e in defs], candidates=[])
     if parts.residue:
         return stopped("unparsed","unbound_question_fragment")
     if "anaphor" in vals or "antecedents" in vals:

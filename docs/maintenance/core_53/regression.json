@@ -8,11 +8,11 @@
       "-X",
       "utf8",
       "docs/maintenance/core_52/independent/replay.py",
-      "D:\\SkynetVS-Lab\\core53-e8a8180\\external"
+      "D:\\SkynetVS-Lab\\core53-scope-0cf7f767\\external"
     ],
     "exit": 0,
     "stdout": "",
-    "stderr": "D:/SkynetVS-Lab/core53-e8a8180/external/input/snapshot.bundle is okay\n"
+    "stderr": "D:/SkynetVS-Lab/core53-scope-0cf7f767/external/input/snapshot.bundle is okay\n"
   },
   {
     "argv": [
@@ -23,11 +23,11 @@
       "-X",
       "utf8",
       "docs/maintenance/core_51/independent/replay.py",
-      "D:\\SkynetVS-Lab\\core53-e8a8180\\baseline"
+      "D:\\SkynetVS-Lab\\core53-scope-0cf7f767\\baseline"
     ],
     "exit": 0,
     "stdout": "",
-    "stderr": "D:/SkynetVS-Lab/core53-e8a8180/baseline/input/snapshot.bundle is okay\n"
+    "stderr": "D:/SkynetVS-Lab/core53-scope-0cf7f767/baseline/input/snapshot.bundle is okay\n"
   },
   {
     "argv": [
@@ -39,7 +39,7 @@
       "utf8",
       "tools/core_51/open_checks.py",
       "verify",
-      "D:\\SkynetVS-Lab\\core53-e8a8180\\open"
+      "D:\\SkynetVS-Lab\\core53-scope-0cf7f767\\open"
     ],
     "exit": 0,
     "stdout": "verify c06-input.json input\r\nverify c06.json answered\r\nverify open-results.json 25\r\n",
@@ -54,7 +54,7 @@
       "-X",
       "utf8",
       "tools/core_51/census_checks.py",
-      "D:\\SkynetVS-Lab\\core53-e8a8180\\census"
+      "D:\\SkynetVS-Lab\\core53-scope-0cf7f767\\census"
     ],
     "exit": 0,
     "stdout": "review 2 insufficient opaque_predicate\r\nopaque_call_first 2 insufficient opaque_predicate\r\nsplit_bounds 2 insufficient modulo_not_established\r\nsplit_with_call 2 insufficient opaque_predicate\r\nnegative_bound 2 insufficient nonliteral_or_indirect_bound\r\ndisjunction 2 insufficient opaque_predicate\r\nnegation 2 insufficient opaque_predicate\r\nrelevant_equality 2 insufficient opaque_predicate\r\nsole_disjoint_indirect_equality 2 insufficient nonliteral_or_indirect_bound\r\nmixed_disjoint_name_equality 2 insufficient opaque_predicate\r\nmixed_indirect_equality 2 insufficient nonliteral_or_indirect_bound\r\nmixed_disjoint_indirect_equality 1 answered outside discovery scope\r\nhidden_in_call 1 answered outside discovery scope\r\nproved_difference 2 answered different_written_integer_constraint\r\n",
@@ -69,7 +69,7 @@
       "-X",
       "utf8",
       "tools/core_52/regress.py",
-      "D:\\SkynetVS-Lab\\core53-e8a8180",
+      "D:\\SkynetVS-Lab\\core53-scope-0cf7f767",
       "--verify"
     ],
     "exit": 0,
@@ -85,7 +85,7 @@
       "-X",
       "utf8",
       "tools/core_52/text_checks.py",
-      "D:\\SkynetVS-Lab\\core53-e8a8180",
+      "D:\\SkynetVS-Lab\\core53-scope-0cf7f767",
       "--verify"
     ],
     "exit": 0,
