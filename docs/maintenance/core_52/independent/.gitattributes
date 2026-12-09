@@ -2,4 +2,5 @@
 results/** -text
 *.stdout whitespace=trailing-space,space-before-tab,cr-at-eol
 *.zip binary
+Core52-independent-rubric.json -text
 sha256.json text eol=lf

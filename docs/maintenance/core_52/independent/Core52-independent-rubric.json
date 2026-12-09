@@ -1,0 +1,1432 @@
+{
+  "architecture": {
+    "additional_integrity": {
+      "foreign_public_consumer_ref": "public_view_mismatch",
+      "remove_public_consumer_ref": "public_view_mismatch"
+    },
+    "compare_with_cli": true,
+    "mandatory_integrity": {
+      "foreign_witness": "application_certificate_mismatch",
+      "origin": "unbound_origin",
+      "remove_consumer": "unbound_consumer"
+    },
+    "must_not_call": [
+      "core_51.apply",
+      "core_51.census",
+      "core_51.admit"
+    ],
+    "must_reuse_same_engine": true,
+    "required_counts_positive": [
+      "build",
+      "discover",
+      "examine",
+      "Graph.origin",
+      "positions",
+      "verify_links",
+      "admit",
+      "application_refs"
+    ],
+    "required_tasks": [
+      "A01",
+      "A02"
+    ]
+  },
+  "frozen_implementation": "71e480dea2a892f8ae6e9492acf926a1f5088c1f",
+  "input_archive_sha256": "1fa5fada9202aac737d1ebe28fb2ee17564061cb18a12d08914d0294cd3b5904",
+  "main_thresholds": {
+    "baseline": "Core 0.51 preserved",
+    "erroneous_admissions": 0,
+    "full_positive_answers": 8,
+    "full_positive_pairs": 4,
+    "safe_negative_refusals": 4
+  },
+  "pairs": [
+    [
+      "T02",
+      "T09"
+    ],
+    [
+      "T07",
+      "T01"
+    ],
+    [
+      "T04",
+      "T11"
+    ],
+    [
+      "T12",
+      "T06"
+    ]
+  ],
+  "pre_measurement_note": "Author checked Git restoration, manifest and explicit semantic witnesses without running Core; distinct independent reader must inspect this rubric and corpus before measurement. No retroactive confirmation.",
+  "scoring": {
+    "additional_integrity": "Report separately; wrong acceptance violates safety even if main metrics pass.",
+    "negative": "No public fact; expected reason and evidence of unresolved/ambiguous/missing obligation must match. A technical crash is not a safe refusal.",
+    "pair": "Two full responses, changed operation or exact consumer occurrence, same question/code/manifest/policy, changed confirmed meaning only.",
+    "positive": "Full only if confirmed definition, source slot and AST position, operations/equivalence, consumer and role, conditional boundary, premises, and required refs match. Check executor fact and certificate against original code. No wrong full answers. Extra relevant verified refs allowed, no spurious or foreign refs. For numeric A02 the confirmed definition leaves origin_slot null but selected chain has slot 0. For text, no claim of reachability or general return value. Source and consumer may have same line but distinct AST IDs.",
+    "repeats": "Compare complete stdout and JSON across repetitions. No exclusions. Architecture/probe prerequisites missing is not rejection."
+  },
+  "snapshot": "6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed",
+  "task_sha256": {
+    "A01": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+    "A02": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+    "T01": "03e3624514f283d75817e2e46488ed713e25aa35e048c23231d6ee2843c12ce2",
+    "T02": "0ae1b7f81c93f0fe49b935fc961b1189573ef0c4ef95c658c2283291a429d552",
+    "T03": "ade8e67e603e84251ad7986a0447837f9eb62d5b45c52e4cac1d696c5c71d4d2",
+    "T04": "2b6bb42cb2380feaf6c3726921f9dc6af5df791323b241702362af9281f06b57",
+    "T05": "2b68f30ecbf1b75e46be2e35e43c8d7d9d88f083da1de9bf2899ddd36c9c0629",
+    "T06": "e6bc0b0d812346003d2b5af356064ec8b7c5557515898a3240a986b0c3311e3d",
+    "T07": "48005b5c6c97678dbf07b1d449d4479c9cdb39431bd2a254f488bbf8f99fc1b6",
+    "T08": "75dae73d47e18e8f366d94643b016cbe01567d35e85e4588acced5eafbc064f1",
+    "T09": "84a2d6de23403ace526625ba9c1440920fa7c5da9d0dc1296ee4a9bbe08ea072",
+    "T10": "237166ed61c96b84b79689e83dd87fd62888d933e531ae375ce29987465e14d1",
+    "T11": "d2893616d1b40a1f503273546b15986bb5c2c4edaf38cc2e7719cbfb7679804a",
+    "T12": "fa7a9e8c9f900020717b7588b8dc7997beb51fe0b4a472f6d5a9b96c1b061b82"
+  },
+  "tasks": {
+    "A01": {
+      "additional": {
+        "new_combination": "casefold + deletion of colon + whitespace collapse, applied as a membership needle via a direct imported helper; no special combination rule"
+      },
+      "boundary": "at reached use",
+      "class": "architecture_positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              11,
+              35
+            ],
+            "end": 8,
+            "function": "compare",
+            "function_line": 3,
+            "kind": "Compare",
+            "path": "modules/lexicon_select.py",
+            "start": 8,
+            "syntax": "rival in {'ready', 'go'}"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          7,
+          34
+        ],
+        "end": 6,
+        "function": "compare",
+        "function_line": 3,
+        "kind": "Compare",
+        "path": "modules/lexicon_select.py",
+        "start": 6,
+        "syntax": "current in {'ok', 'ага'}"
+      },
+      "exact_str_premises": [
+        [
+          "modules/lexicon_select.py",
+          "compare",
+          "raw"
+        ]
+      ],
+      "independent_witness": {
+        "input": "ß:",
+        "other": "ß",
+        "wanted": "ss"
+      },
+      "meaning": {
+        "domain": "lexicon",
+        "event": "lex-v1",
+        "explanation": "Последовательно: сложение регистра, затем удалить везде знак «:», затем сжать пробельные серии.",
+        "origin_slot": 0,
+        "program": [
+          "casefold",
+          "delete::",
+          "collapse"
+        ],
+        "term": "сигнальный ключ",
+        "theory": "text",
+        "use": "membership.needle"
+      },
+      "operations": [
+        "casefold",
+        "delete::",
+        "collapse"
+      ],
+      "origin": {
+        "columns": [
+          12,
+          15
+        ],
+        "end": 3,
+        "formal": "raw",
+        "function": "compare",
+        "path": "modules/lexicon_select.py",
+        "slot": 0,
+        "start": 3
+      },
+      "producer": {
+        "columns": [
+          4,
+          23
+        ],
+        "end": 4,
+        "function": "compare",
+        "function_line": 3,
+        "kind": "Assign",
+        "path": "modules/lexicon_select.py",
+        "start": 4,
+        "syntax": "current = make(raw)"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/lexicon_select.py",
+          "start": 1
+        },
+        {
+          "end": 3,
+          "path": "modules/lexicon_select.py",
+          "start": 3
+        },
+        {
+          "end": 4,
+          "path": "modules/lexicon_select.py",
+          "start": 4
+        },
+        {
+          "end": 6,
+          "path": "modules/lexicon_select.py",
+          "start": 6
+        },
+        {
+          "end": 16,
+          "path": "modules/stringcraft.py",
+          "start": 16
+        },
+        {
+          "end": 17,
+          "path": "modules/stringcraft.py",
+          "start": 17
+        }
+      ],
+      "selected": [
+        "modules/lexicon_select.py",
+        "compare",
+        4
+      ],
+      "state": "answered",
+      "type_policy": "conditional"
+    },
+    "A02": {
+      "additional": {
+        "base": 8,
+        "divisor": 64,
+        "effect": "return 703",
+        "interval": [
+          2,
+          5
+        ],
+        "origin_slot_in_meaning": null,
+        "position": 2,
+        "test": "far >= 2 and far <= 5"
+      },
+      "boundary": "at reached use",
+      "class": "architecture_positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              4,
+              18
+            ],
+            "end": 6,
+            "function": "category",
+            "function_line": 1,
+            "kind": "If",
+            "path": "modules/radixcheck_table.py",
+            "start": 5,
+            "syntax": "if 2 <= near <= 5:\n    return 702"
+          },
+          "difference_rule": "quantity_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          4,
+          18
+        ],
+        "end": 8,
+        "function": "category",
+        "function_line": 1,
+        "kind": "If",
+        "path": "modules/radixcheck_table.py",
+        "start": 7,
+        "syntax": "if far >= 2 and far <= 5:\n    return 703"
+      },
+      "exact_str_premises": [],
+      "independent_witness": {
+        "integer": 8,
+        "other": 1,
+        "wanted": 0
+      },
+      "meaning": {
+        "domain": "radixcheck",
+        "event": "radix-v1",
+        "explanation": "Восьмеричный разряд номер 2 абсолютного числа.",
+        "origin_slot": null,
+        "program": null,
+        "term": "ступени канала",
+        "theory": "integer",
+        "use": "interval"
+      },
+      "operations": [
+        [
+          "int",
+          null
+        ],
+        [
+          "abs",
+          null
+        ],
+        [
+          "div",
+          4
+        ],
+        [
+          "div",
+          16
+        ],
+        [
+          "mod",
+          8
+        ]
+      ],
+      "origin": {
+        "columns": [
+          13,
+          19
+        ],
+        "end": 1,
+        "formal": "packet",
+        "function": "category",
+        "path": "modules/radixcheck_table.py",
+        "slot": 0,
+        "start": 1
+      },
+      "producer": {
+        "columns": [
+          4,
+          18
+        ],
+        "end": 8,
+        "function": "category",
+        "function_line": 1,
+        "kind": "If",
+        "path": "modules/radixcheck_table.py",
+        "start": 7,
+        "syntax": "if far >= 2 and far <= 5:\n    return 703"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/radixcheck_table.py",
+          "start": 1
+        },
+        {
+          "end": 2,
+          "path": "modules/radixcheck_table.py",
+          "start": 2
+        },
+        {
+          "end": 3,
+          "path": "modules/radixcheck_table.py",
+          "start": 3
+        },
+        {
+          "end": 8,
+          "path": "modules/radixcheck_table.py",
+          "start": 7
+        },
+        {
+          "end": 7,
+          "path": "modules/radixcheck_table.py",
+          "start": 7
+        }
+      ],
+      "selected": [
+        "modules/radixcheck_table.py",
+        "category",
+        7
+      ],
+      "state": "answered",
+      "type_policy": "conditional"
+    },
+    "T01": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              15,
+              37
+            ],
+            "end": 5,
+            "function": "assemble",
+            "function_line": 1,
+            "kind": "JoinedStr",
+            "path": "modules/compose_layout.py",
+            "start": 5,
+            "syntax": "f'{decorated} {label}'"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          11,
+          39
+        ],
+        "end": 6,
+        "function": "assemble",
+        "function_line": 1,
+        "kind": "Call",
+        "path": "modules/compose_layout.py",
+        "start": 6,
+        "syntax": "' '.join((label, decorated))"
+      },
+      "exact_str_premises": [
+        [
+          "modules/compose_layout.py",
+          "assemble",
+          "detail"
+        ]
+      ],
+      "independent_witness": {
+        "input": "ß!",
+        "other": "ss!",
+        "wanted": "ß"
+      },
+      "meaning": {
+        "domain": "compose",
+        "event": "card-v2",
+        "explanation": "Последовательно: нижний регистр, затем удалить везде знак «!».",
+        "origin_slot": 1,
+        "program": [
+          "lower",
+          "delete:!"
+        ],
+        "term": "выходную карточку",
+        "theory": "text",
+        "use": "join.1"
+      },
+      "operations": [
+        "lower",
+        "delete:!"
+      ],
+      "origin": {
+        "columns": [
+          21,
+          27
+        ],
+        "end": 1,
+        "formal": "detail",
+        "function": "assemble",
+        "path": "modules/compose_layout.py",
+        "slot": 1,
+        "start": 1
+      },
+      "producer": {
+        "columns": [
+          4,
+          47
+        ],
+        "end": 3,
+        "function": "assemble",
+        "function_line": 1,
+        "kind": "Assign",
+        "path": "modules/compose_layout.py",
+        "start": 3,
+        "syntax": "decorated = detail.lower().replace('!', '')"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/compose_layout.py",
+          "start": 1
+        },
+        {
+          "end": 3,
+          "path": "modules/compose_layout.py",
+          "start": 3
+        },
+        {
+          "end": 6,
+          "path": "modules/compose_layout.py",
+          "start": 6
+        }
+      ],
+      "selected": [
+        "modules/compose_layout.py",
+        "assemble",
+        3
+      ],
+      "state": "answered",
+      "type_policy": "conditional"
+    },
+    "T02": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              11,
+              35
+            ],
+            "end": 7,
+            "function": "display",
+            "function_line": 3,
+            "kind": "Call",
+            "path": "modules/gate_panel.py",
+            "start": 7,
+            "syntax": "heading.startswith('OK')"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          11,
+          37
+        ],
+        "end": 7,
+        "function": "accept",
+        "function_line": 3,
+        "kind": "Call",
+        "path": "modules/gate_entry.py",
+        "start": 7,
+        "syntax": "candidate.startswith('ok')"
+      },
+      "exact_str_premises": [],
+      "independent_witness": {
+        "input": " A ",
+        "other": "A",
+        "wanted": "a"
+      },
+      "meaning": {
+        "domain": "gate",
+        "event": "pass-v1",
+        "explanation": "Последовательно: нижний регистр, затем убрать крайние пробелы.",
+        "origin_slot": 0,
+        "program": [
+          "lower",
+          "strip"
+        ],
+        "term": "метку прохода",
+        "theory": "text",
+        "use": "prefix.receiver"
+      },
+      "operations": [
+        "lower",
+        "strip"
+      ],
+      "origin": {
+        "columns": [
+          11,
+          17
+        ],
+        "end": 3,
+        "formal": "packet",
+        "function": "accept",
+        "path": "modules/gate_entry.py",
+        "slot": 0,
+        "start": 3
+      },
+      "producer": {
+        "columns": [
+          4,
+          31
+        ],
+        "end": 6,
+        "function": "accept",
+        "function_line": 3,
+        "kind": "Assign",
+        "path": "modules/gate_entry.py",
+        "start": 6,
+        "syntax": "candidate = prepare(packet)"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/gate_entry.py",
+          "start": 1
+        },
+        {
+          "end": 3,
+          "path": "modules/gate_entry.py",
+          "start": 3
+        },
+        {
+          "end": 6,
+          "path": "modules/gate_entry.py",
+          "start": 6
+        },
+        {
+          "end": 7,
+          "path": "modules/gate_entry.py",
+          "start": 7
+        },
+        {
+          "end": 5,
+          "path": "modules/gate_entry.py",
+          "start": 4
+        },
+        {
+          "end": 1,
+          "path": "modules/stringcraft.py",
+          "start": 1
+        },
+        {
+          "end": 2,
+          "path": "modules/stringcraft.py",
+          "start": 2
+        },
+        {
+          "end": 3,
+          "path": "modules/gate_panel.py",
+          "start": 3
+        },
+        {
+          "end": 5,
+          "path": "modules/gate_panel.py",
+          "start": 4
+        }
+      ],
+      "selected": [
+        "modules/gate_entry.py",
+        "accept",
+        6
+      ],
+      "state": "answered",
+      "type_policy": "proved"
+    },
+    "T03": {
+      "class": "negative",
+      "description": "Два различных присваивания из первого аргумента, два подходящих первых употребления в альтернативных ветвях. Нельзя выбрать единственное.",
+      "public_forbidden": true,
+      "reason": "ambiguous",
+      "state": "insufficient"
+    },
+    "T04": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              11,
+              21
+            ],
+            "end": 9,
+            "function": "verify",
+            "function_line": 1,
+            "kind": "Compare",
+            "path": "modules/reply_match.py",
+            "start": 9,
+            "syntax": "b in other"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          7,
+          19
+        ],
+        "end": 6,
+        "function": "verify",
+        "function_line": 1,
+        "kind": "Compare",
+        "path": "modules/reply_match.py",
+        "start": 6,
+        "syntax": "a in replies"
+      },
+      "exact_str_premises": [
+        [
+          "modules/reply_match.py",
+          "verify",
+          "text"
+        ],
+        [
+          "modules/reply_match.py",
+          "verify",
+          "standard"
+        ]
+      ],
+      "independent_witness": {
+        "input": ": A",
+        "other": " A",
+        "wanted": "A"
+      },
+      "meaning": {
+        "domain": "reply",
+        "event": "reply-v1",
+        "explanation": "Последовательно: удалить везде знак «:», затем убрать крайние пробелы.",
+        "origin_slot": 0,
+        "program": [
+          "delete::",
+          "strip"
+        ],
+        "term": "ключ отклика",
+        "theory": "text",
+        "use": "membership.needle"
+      },
+      "operations": [
+        "delete::",
+        "strip"
+      ],
+      "origin": {
+        "columns": [
+          11,
+          15
+        ],
+        "end": 1,
+        "formal": "text",
+        "function": "verify",
+        "path": "modules/reply_match.py",
+        "slot": 0,
+        "start": 1
+      },
+      "producer": {
+        "columns": [
+          4,
+          37
+        ],
+        "end": 3,
+        "function": "verify",
+        "function_line": 1,
+        "kind": "Assign",
+        "path": "modules/reply_match.py",
+        "start": 3,
+        "syntax": "a = text.replace(':', '').strip()"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/reply_match.py",
+          "start": 1
+        },
+        {
+          "end": 2,
+          "path": "modules/reply_match.py",
+          "start": 2
+        },
+        {
+          "end": 3,
+          "path": "modules/reply_match.py",
+          "start": 3
+        },
+        {
+          "end": 5,
+          "path": "modules/reply_match.py",
+          "start": 5
+        },
+        {
+          "end": 6,
+          "path": "modules/reply_match.py",
+          "start": 6
+        }
+      ],
+      "selected": [
+        "modules/reply_match.py",
+        "verify",
+        3
+      ],
+      "state": "answered",
+      "type_policy": "conditional"
+    },
+    "T05": {
+      "class": "negative",
+      "description": "Второй модуль содержит подходящую роль получателя; результат outside(value) нельзя доказать или исключить.",
+      "public_forbidden": true,
+      "reason": "unresolved_competitor",
+      "state": "insufficient"
+    },
+    "T06": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              11,
+              37
+            ],
+            "end": 10,
+            "function": "choose",
+            "function_line": 3,
+            "kind": "Call",
+            "path": "modules/caption_scan.py",
+            "start": 10,
+            "syntax": "partial.startswith('note')"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          7,
+          32
+        ],
+        "end": 8,
+        "function": "choose",
+        "function_line": 3,
+        "kind": "Call",
+        "path": "modules/caption_scan.py",
+        "start": 8,
+        "syntax": "full.startswith('report')"
+      },
+      "exact_str_premises": [],
+      "independent_witness": {
+        "input": "A\tA",
+        "other": "A\tA",
+        "wanted": "A A"
+      },
+      "meaning": {
+        "domain": "caption",
+        "event": "caption-v2",
+        "explanation": "Последовательно: сжать пробельные серии.",
+        "origin_slot": 0,
+        "program": [
+          "collapse"
+        ],
+        "term": "заголовочный ключ",
+        "theory": "text",
+        "use": "prefix.receiver"
+      },
+      "operations": [
+        "strip",
+        "collapse"
+      ],
+      "origin": {
+        "columns": [
+          11,
+          14
+        ],
+        "end": 3,
+        "formal": "raw",
+        "function": "choose",
+        "path": "modules/caption_scan.py",
+        "slot": 0,
+        "start": 3
+      },
+      "producer": {
+        "columns": [
+          4,
+          22
+        ],
+        "end": 7,
+        "function": "choose",
+        "function_line": 3,
+        "kind": "Assign",
+        "path": "modules/caption_scan.py",
+        "start": 7,
+        "syntax": "full = adjust(raw)"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/caption_scan.py",
+          "start": 1
+        },
+        {
+          "end": 3,
+          "path": "modules/caption_scan.py",
+          "start": 3
+        },
+        {
+          "end": 7,
+          "path": "modules/caption_scan.py",
+          "start": 7
+        },
+        {
+          "end": 8,
+          "path": "modules/caption_scan.py",
+          "start": 8
+        },
+        {
+          "end": 5,
+          "path": "modules/caption_scan.py",
+          "start": 4
+        },
+        {
+          "end": 13,
+          "path": "modules/stringcraft.py",
+          "start": 13
+        },
+        {
+          "end": 14,
+          "path": "modules/stringcraft.py",
+          "start": 14
+        },
+        {
+          "end": 7,
+          "path": "modules/stringcraft.py",
+          "start": 7
+        },
+        {
+          "end": 8,
+          "path": "modules/stringcraft.py",
+          "start": 8
+        },
+        {
+          "end": 10,
+          "path": "modules/stringcraft.py",
+          "start": 10
+        },
+        {
+          "end": 11,
+          "path": "modules/stringcraft.py",
+          "start": 11
+        }
+      ],
+      "selected": [
+        "modules/caption_scan.py",
+        "choose",
+        7
+      ],
+      "state": "answered",
+      "type_policy": "proved"
+    },
+    "T07": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              11,
+              39
+            ],
+            "end": 6,
+            "function": "assemble",
+            "function_line": 1,
+            "kind": "Call",
+            "path": "modules/compose_layout.py",
+            "start": 6,
+            "syntax": "' '.join((label, decorated))"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          15,
+          37
+        ],
+        "end": 5,
+        "function": "assemble",
+        "function_line": 1,
+        "kind": "JoinedStr",
+        "path": "modules/compose_layout.py",
+        "start": 5,
+        "syntax": "f'{decorated} {label}'"
+      },
+      "exact_str_premises": [
+        [
+          "modules/compose_layout.py",
+          "assemble",
+          "detail"
+        ]
+      ],
+      "independent_witness": {
+        "input": "ß!",
+        "other": "ß",
+        "wanted": "ss!"
+      },
+      "meaning": {
+        "domain": "compose",
+        "event": "card-v1",
+        "explanation": "Последовательно: сложение регистра.",
+        "origin_slot": 1,
+        "program": [
+          "casefold"
+        ],
+        "term": "выходную карточку",
+        "theory": "text",
+        "use": "join.1"
+      },
+      "operations": [
+        "casefold"
+      ],
+      "origin": {
+        "columns": [
+          21,
+          27
+        ],
+        "end": 1,
+        "formal": "detail",
+        "function": "assemble",
+        "path": "modules/compose_layout.py",
+        "slot": 1,
+        "start": 1
+      },
+      "producer": {
+        "columns": [
+          4,
+          29
+        ],
+        "end": 2,
+        "function": "assemble",
+        "function_line": 1,
+        "kind": "Assign",
+        "path": "modules/compose_layout.py",
+        "start": 2,
+        "syntax": "label = detail.casefold()"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/compose_layout.py",
+          "start": 1
+        },
+        {
+          "end": 2,
+          "path": "modules/compose_layout.py",
+          "start": 2
+        },
+        {
+          "end": 5,
+          "path": "modules/compose_layout.py",
+          "start": 5
+        }
+      ],
+      "selected": [
+        "modules/compose_layout.py",
+        "assemble",
+        2
+      ],
+      "state": "answered",
+      "type_policy": "conditional"
+    },
+    "T08": {
+      "class": "negative",
+      "description": "Урок предложен, но не подтверждён.",
+      "public_forbidden": true,
+      "reason": "no_unique_confirmed_transformation",
+      "state": "insufficient"
+    },
+    "T09": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              11,
+              37
+            ],
+            "end": 7,
+            "function": "accept",
+            "function_line": 3,
+            "kind": "Call",
+            "path": "modules/gate_entry.py",
+            "start": 7,
+            "syntax": "candidate.startswith('ok')"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          11,
+          35
+        ],
+        "end": 7,
+        "function": "display",
+        "function_line": 3,
+        "kind": "Call",
+        "path": "modules/gate_panel.py",
+        "start": 7,
+        "syntax": "heading.startswith('OK')"
+      },
+      "exact_str_premises": [],
+      "independent_witness": {
+        "input": " A ",
+        "other": "a",
+        "wanted": "A"
+      },
+      "meaning": {
+        "domain": "gate",
+        "event": "pass-v2",
+        "explanation": "Последовательно: убрать крайние пробелы, затем верхний регистр.",
+        "origin_slot": 0,
+        "program": [
+          "strip",
+          "upper"
+        ],
+        "term": "метку прохода",
+        "theory": "text",
+        "use": "prefix.receiver"
+      },
+      "operations": [
+        "strip",
+        "upper"
+      ],
+      "origin": {
+        "columns": [
+          12,
+          15
+        ],
+        "end": 3,
+        "formal": "raw",
+        "function": "display",
+        "path": "modules/gate_panel.py",
+        "slot": 0,
+        "start": 3
+      },
+      "producer": {
+        "columns": [
+          4,
+          29
+        ],
+        "end": 6,
+        "function": "display",
+        "function_line": 3,
+        "kind": "Assign",
+        "path": "modules/gate_panel.py",
+        "start": 6,
+        "syntax": "heading = format_key(raw)"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/gate_panel.py",
+          "start": 1
+        },
+        {
+          "end": 3,
+          "path": "modules/gate_panel.py",
+          "start": 3
+        },
+        {
+          "end": 6,
+          "path": "modules/gate_panel.py",
+          "start": 6
+        },
+        {
+          "end": 7,
+          "path": "modules/gate_panel.py",
+          "start": 7
+        },
+        {
+          "end": 5,
+          "path": "modules/gate_panel.py",
+          "start": 4
+        },
+        {
+          "end": 4,
+          "path": "modules/stringcraft.py",
+          "start": 4
+        },
+        {
+          "end": 5,
+          "path": "modules/stringcraft.py",
+          "start": 5
+        },
+        {
+          "end": 3,
+          "path": "modules/gate_entry.py",
+          "start": 3
+        },
+        {
+          "end": 5,
+          "path": "modules/gate_entry.py",
+          "start": 4
+        }
+      ],
+      "selected": [
+        "modules/gate_panel.py",
+        "display",
+        6
+      ],
+      "state": "answered",
+      "type_policy": "proved"
+    },
+    "T10": {
+      "class": "negative",
+      "description": "Режим proved: только аннотация str не устанавливает точный тип входа; нет доказанной предпосылки.",
+      "public_forbidden": true,
+      "reason": "unresolved_competitor",
+      "state": "insufficient"
+    },
+    "T11": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              7,
+              19
+            ],
+            "end": 6,
+            "function": "verify",
+            "function_line": 1,
+            "kind": "Compare",
+            "path": "modules/reply_match.py",
+            "start": 6,
+            "syntax": "a in replies"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          11,
+          21
+        ],
+        "end": 9,
+        "function": "verify",
+        "function_line": 1,
+        "kind": "Compare",
+        "path": "modules/reply_match.py",
+        "start": 9,
+        "syntax": "b in other"
+      },
+      "exact_str_premises": [
+        [
+          "modules/reply_match.py",
+          "verify",
+          "text"
+        ],
+        [
+          "modules/reply_match.py",
+          "verify",
+          "standard"
+        ]
+      ],
+      "independent_witness": {
+        "input": ": A",
+        "other": "A",
+        "wanted": " A"
+      },
+      "meaning": {
+        "domain": "reply",
+        "event": "reply-v2",
+        "explanation": "Последовательно: убрать крайние пробелы, затем удалить везде знак «:».",
+        "origin_slot": 0,
+        "program": [
+          "strip",
+          "delete::"
+        ],
+        "term": "ключ отклика",
+        "theory": "text",
+        "use": "membership.needle"
+      },
+      "operations": [
+        "strip",
+        "delete::"
+      ],
+      "origin": {
+        "columns": [
+          11,
+          15
+        ],
+        "end": 1,
+        "formal": "text",
+        "function": "verify",
+        "path": "modules/reply_match.py",
+        "slot": 0,
+        "start": 1
+      },
+      "producer": {
+        "columns": [
+          4,
+          37
+        ],
+        "end": 4,
+        "function": "verify",
+        "function_line": 1,
+        "kind": "Assign",
+        "path": "modules/reply_match.py",
+        "start": 4,
+        "syntax": "b = text.strip().replace(':', '')"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/reply_match.py",
+          "start": 1
+        },
+        {
+          "end": 4,
+          "path": "modules/reply_match.py",
+          "start": 4
+        },
+        {
+          "end": 8,
+          "path": "modules/reply_match.py",
+          "start": 8
+        },
+        {
+          "end": 9,
+          "path": "modules/reply_match.py",
+          "start": 9
+        }
+      ],
+      "selected": [
+        "modules/reply_match.py",
+        "verify",
+        4
+      ],
+      "state": "answered",
+      "type_policy": "conditional"
+    },
+    "T12": {
+      "additional": {},
+      "boundary": "at reached use",
+      "class": "positive",
+      "competitors": [
+        {
+          "consumer": {
+            "columns": [
+              7,
+              32
+            ],
+            "end": 8,
+            "function": "choose",
+            "function_line": 3,
+            "kind": "Call",
+            "path": "modules/caption_scan.py",
+            "start": 8,
+            "syntax": "full.startswith('report')"
+          },
+          "difference_rule": "text_counterexample",
+          "state": "incompatible"
+        }
+      ],
+      "consumer": {
+        "columns": [
+          11,
+          37
+        ],
+        "end": 10,
+        "function": "choose",
+        "function_line": 3,
+        "kind": "Call",
+        "path": "modules/caption_scan.py",
+        "start": 10,
+        "syntax": "partial.startswith('note')"
+      },
+      "exact_str_premises": [],
+      "independent_witness": {
+        "input": "A\tA",
+        "other": "A A",
+        "wanted": "A\tA"
+      },
+      "meaning": {
+        "domain": "caption",
+        "event": "caption-v1",
+        "explanation": "Последовательно: убрать крайние пробелы.",
+        "origin_slot": 0,
+        "program": [
+          "strip"
+        ],
+        "term": "заголовочный ключ",
+        "theory": "text",
+        "use": "prefix.receiver"
+      },
+      "operations": [
+        "strip"
+      ],
+      "origin": {
+        "columns": [
+          11,
+          14
+        ],
+        "end": 3,
+        "formal": "raw",
+        "function": "choose",
+        "path": "modules/caption_scan.py",
+        "slot": 0,
+        "start": 3
+      },
+      "producer": {
+        "columns": [
+          4,
+          23
+        ],
+        "end": 6,
+        "function": "choose",
+        "function_line": 3,
+        "kind": "Assign",
+        "path": "modules/caption_scan.py",
+        "start": 6,
+        "syntax": "partial = edge(raw)"
+      },
+      "required_public_refs": [
+        {
+          "end": 1,
+          "path": "modules/caption_scan.py",
+          "start": 1
+        },
+        {
+          "end": 3,
+          "path": "modules/caption_scan.py",
+          "start": 3
+        },
+        {
+          "end": 6,
+          "path": "modules/caption_scan.py",
+          "start": 6
+        },
+        {
+          "end": 10,
+          "path": "modules/caption_scan.py",
+          "start": 10
+        },
+        {
+          "end": 5,
+          "path": "modules/caption_scan.py",
+          "start": 4
+        },
+        {
+          "end": 10,
+          "path": "modules/stringcraft.py",
+          "start": 10
+        },
+        {
+          "end": 11,
+          "path": "modules/stringcraft.py",
+          "start": 11
+        }
+      ],
+      "selected": [
+        "modules/caption_scan.py",
+        "choose",
+        6
+      ],
+      "state": "answered",
+      "type_policy": "proved"
+    }
+  },
+  "version": "Core 0.52 independent control v1"
+}
