@@ -278,6 +278,10 @@ def build(src, trees, m, type_policy):
                 selected=None if reason else matches[0]["subject"], reason=reason)
 
 
+VALUE_EDGES = {"assigned_value", "read_definition", "actual_to_formal", "read_formal",
+               "return_to_call", "input_to_operation"}
+
+
 def verify_links(row, meaning):
     """Check graph connectivity independent of AST rebuilding, for either theory."""
     origin, consumer = row["origin"], row["consumer"]
@@ -286,8 +290,7 @@ def verify_links(row, meaning):
         raise Undetermined("unbound_origin")
     downstream = defaultdict(list)
     for parent, kind, child in edges:
-        if kind in {"assigned_value", "read_definition", "actual_to_formal", "read_formal",
-                    "return_to_call", "input_to_operation"}:
+        if kind in VALUE_EDGES:
             if parent not in row["nodes"] or child not in row["nodes"]:
                 raise Undetermined("missing_value_witness")
             downstream[parent].append(child)
@@ -314,6 +317,43 @@ def exact_operation(src, trees, catalog, certificate, meaning):
     kind = "guard" if meaning["use"] == "interval" else "assign"
     return (len(matches) == 1 and matches[0].kind == kind and
             Graph(src, trees).node(matches[0].fn, matches[0].node) == winner["operation"])
+
+
+def application_refs(winner, candidates):
+    """Project the reached use's prerequisites from the rebuilt, admitted graph."""
+    required = VALUE_EDGES | {"guard_predicate", "membership_container", "container_definition",
+                              "reply_member", "resolves_import", "exact_str_at_entry"}
+    required.update(f"{winner['role']}[{i}]" for i in range(len(winner["used_values"])))
+    parents = defaultdict(list)
+    for parent, kind, child in winner["edges"]:
+        if kind in required:
+            parents[child].append(parent)
+
+    pending = [winner["consumer"]]
+    visited = set()
+    refs = {}
+
+    def cite(row, node):
+        ref = row["nodes"][node]["ref"]
+        refs[ref["path"], ref["start"], ref["end"]] = ref
+
+    while pending:
+        node = pending.pop()
+        if node not in visited:
+            visited.add(node)
+            cite(winner, node)
+            pending.extend(parents[node])
+
+    for row in candidates:
+        # Conditional inputs are named even when used to exclude a competitor.
+        for premise in row["premises"]:
+            cite(row, premise["formal"])
+        if row is not winner and any(d["rule"] == "text_counterexample" for d in row["differences"]):
+            for guard, kind, formal in row["edges"]:
+                if kind == "exact_str_at_entry":
+                    cite(row, guard)
+                    cite(row, formal)
+    return [refs[key] for key in sorted(refs)]
 
 
 def admit(src, events, question, knowledge, record, type_policy="conditional"):
@@ -349,7 +389,8 @@ def checked_view(src, events, question, knowledge, record, type_policy):
     premises = {p["formal"]: p for r in actual["candidates"] for p in r["premises"]}
     view["application_fact"] = dict(confirmed=meaning["event"], source=winner["origin"], role=winner["role"],
                                     consumer=winner["consumer"], premises=list(premises.values()), boundary="at reached use",
-                                    operations=winner["operations"], fact=winner["fact_id"], refs=view["claims"][0]["refs"])
+                                    operations=winner["operations"], fact=winner["fact_id"],
+                                    refs=application_refs(winner, actual["candidates"]))
     encoded = json.dumps([meaning,actual], ensure_ascii=False, sort_keys=True, separators=(",",":")).encode()
     view["application_fact"]["certificate_sha256"] = hashlib.sha256(encoded).hexdigest()
     if meaning["theory"] == "text":

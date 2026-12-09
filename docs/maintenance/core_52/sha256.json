@@ -1,16 +1,16 @@
 {
   "docs/architecture/SKYNETVS_ARCHITECTURE_ROADMAP_V1.md": "554b08dacdff15e56cc3977c2615da25ffa7ddf586d716a21850f0bfe96a90f0",
   "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md": "5f4a6dc3e17b4eb5e52b74b368e2786789e28c7d259a1d9bb5cb681f62f82e6e",
-  "docs/maintenance/core_52/README.md": "1dcf5e235f0363144cd8fc7a6eff7681d2f7acb642b557cad2ecfa272c27bd7c",
-  "docs/maintenance/core_52/arithmetic.json.gz": "64ff36f7f808aa941abc825d658cc1d50a30ac7ed732df951626aeb80c282755",
-  "docs/maintenance/core_52/contract.md": "07cd6e0516021d4d5d158380a999b2552e880aee0a1df6926f0090eeba33a375",
-  "docs/maintenance/core_52/text.json.gz": "c087f410611415c5fc0cb1408eaf010bde4993dc7a0e27298e09aff99981e4a6",
+  "docs/maintenance/core_52/README.md": "aa2472336f6a76b03adc2d2710f8a75eef4fba69554a59b4bbbb868a67302241",
+  "docs/maintenance/core_52/arithmetic.json.gz": "f4d7be2ca615d1a3f5ad181a9fa791191b88116157b765df5689ec39c35dca19",
+  "docs/maintenance/core_52/contract.md": "cbddae2bb5bdf9c358b8af98c25caffebd62a9c6eec86204077d55866246df8e",
+  "docs/maintenance/core_52/text.json.gz": "1d6238f2e95465c494c9054b767d82b7fe40506524a4397e83625ab55fb05010",
   "docs/project/README.md": "bc4ed362c260618e85c43002da935ae3ba809e27c3bb4465f862c1fb704b9f60",
   "docs/project/research.md": "91abf5e804fe7591016c69238514d1da6145c660d1713306d22b99a89edf68ce",
-  "tools/core_52/chains.py": "ee92eec3fdeaaa6100260aef186905815397a82876301506680a1f7fa1356b7c",
+  "tools/core_52/chains.py": "e12f2be362f3d4e19d10555ccc8fce37dd4b1f4193cf2ede82db91dbb44594e0",
   "tools/core_52/language.py": "be8a549dff9b117e2c229f8d32e81e49b37bb95faa9d515de40a64278690d8ef",
   "tools/core_52/probe.py": "300e8559eb8fc70fe84f7545bbec959a83c9f20d5e300f239c05f0831e14de7a",
-  "tools/core_52/regress.py": "40d44c1d99838aab43cd29487d921bc4d55d438d0c962dd8e356de6de42a4113",
-  "tools/core_52/text_checks.py": "2bcb05b7576241fd7fd5f70f1c45f3585eecfc73b471a9d22e0898ca70c0c2ac",
+  "tools/core_52/regress.py": "e0b8827038cc4b8acce350a45ecad732601526d422ddfb317243b301e9b78188",
+  "tools/core_52/text_checks.py": "1ef3249ba93c37d98eead3ed3dce67c4886fb0c4a83d824ddbe8d2d6968eca73",
   "tools/core_52/theories.py": "b44c948542f829b63028fbdeafc9de2f32222ecfaf792dea9223618d8142d23a"
 }

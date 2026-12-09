@@ -32,6 +32,15 @@ def historical():
         "C24":"При проверке эха в модуле обращения как из речевой строки получают подготовленную строку для сравнения с репликами?",
     }
     src = chains.base.relations.core.Snapshot()
+    # Expected Git spans are test oracles only. They are never supplied to apply().
+    fragments = "modules/command_fragments.py"
+    hotword = "modules/hotword_utils.py"
+    evidence = {
+        "C15": {fragments: [(5,5), (24,24), (31,31), (40,40)], hotword: [(9,9), (10,10)]},
+        "C23": {hotword: [(9,9), (10,10), (22,22), (38,38), (47,47)]},
+        "C24": {hotword: [(9,9), (10,10), (90,90), (92,92), (98,98), (99,99),
+                          (104,108), (105,105), (106,106), (107,107), (110,110)]},
+    }
     results = {}
     for key, q in questions.items():
         absent = chains.apply(src, events, q)
@@ -39,6 +48,9 @@ def historical():
         augmented = chains.apply(src, events+new, q)
         equal(augmented["state"], "answered", key+str(augmented.get("reason")))
         fact = augmented["public"]["application_fact"]
+        expected = [chains.calls.with_url(src, src.span(path, lo, hi)["ref"], path, lo, hi)
+                    for path, spans in evidence[key].items() for lo, hi in spans]
+        equal(fact["refs"], expected, key+" public evidence")
         equal(fact["role"], {"C15":"join.0","C23":"prefix.receiver","C24":"membership.needle"}[key], key)
         assert fact["premises"] and "типе str" in fact["text"]
         results[key] = dict(question=q, original=absent, augmented=augmented)
@@ -130,7 +142,9 @@ def checks(stand):
     case("annotation_only",source=PREFIX.replace("inspect(x,", "inspect(x: str,"),
          policy="proved",reason="unresolved_competitor",competitor="exact_str_unproved")
     guarded = PREFIX.replace("    a =", "    if type(x) is not str:\n        return 0\n    a =")
-    case("proved_runtime_type",source=guarded,policy="proved",selected=4)
+    _, checked = case("proved_runtime_type",source=guarded,policy="proved",selected=4)
+    refs = checked["public"]["application_fact"]["refs"]
+    equal([(r["start"], r["end"]) for r in refs], [(1,1), (2,3), (4,4), (6,6)], "runtime type evidence")
 
     delete = "удалить везде знак «,»"
     collapse = "сжать пробельные серии"

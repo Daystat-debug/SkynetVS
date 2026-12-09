@@ -60,7 +60,8 @@ def compare(prior, new):
 
 def damage(src, events, question, record, domain):
     tests = []
-    for kind in ("origin", "remove_consumer", "foreign_witness", "operand_syntax", "application_reference", "executor_reference"):
+    for kind in ("origin", "remove_consumer", "foreign_witness", "operand_syntax", "application_reference",
+                 "executor_reference", "remove_public_consumer_ref", "foreign_public_consumer_ref"):
         obj = copy.deepcopy(record)
         row, = [r for r in obj["application"]["candidates"] if r["state"] == "proved"]
         if kind == "origin":
@@ -75,13 +76,24 @@ def damage(src, events, question, record, domain):
             row["nodes"][operand]["syntax"] = "other_operand"
         elif kind == "application_reference":
             row["nodes"][row["origin"]]["ref"]["excerpt_sha256"] = "0"*64
-        else:
+        elif kind == "executor_reference":
             obj["proof"]["claims"][0]["refs"][0]["excerpt_sha256"] = "0"*64
+        else:
+            refs = obj["public"]["application_fact"]["refs"]
+            index = refs.index(row["nodes"][row["consumer"]]["ref"])
+            if kind == "remove_public_consumer_ref":
+                refs.pop(index)
+            else:
+                other = next(r for r in obj["application"]["candidates"] if r is not row)
+                foreign = other["nodes"][other["consumer"]]["ref"]
+                assert foreign not in refs
+                refs[index] = foreign
         try:
             chains.admit(src, events, question, True, obj)
         except Undetermined as exc:
             expected = {"origin":"unbound_origin", "remove_consumer":"unbound_consumer",
-                        "executor_reference":"closure_refusal"}.get(kind, "application_certificate_mismatch")
+                        "executor_reference":"closure_refusal", "remove_public_consumer_ref":"public_view_mismatch",
+                        "foreign_public_consumer_ref":"public_view_mismatch"}.get(kind, "application_certificate_mismatch")
             equal(str(exc), expected, kind)
             tests.append(dict(theory=domain, mutation=kind, rejection=str(exc)))
         else:
