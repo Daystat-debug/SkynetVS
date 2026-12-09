@@ -1,0 +1,262 @@
+[
+  {
+    "task": "T01",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T02",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T03",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T04",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T05",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T06",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T07",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T08",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T09",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T10",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T11",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "T12",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01-architecture",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02-architecture",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01-origin",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01-remove_consumer",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01-foreign_witness",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01-remove_public_consumer_ref",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A01-foreign_public_consumer_ref",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02-origin",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02-remove_consumer",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02-foreign_witness",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02-remove_public_consumer_ref",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "A02-foreign_public_consumer_ref",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  }
+]

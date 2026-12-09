@@ -1,0 +1,1201 @@
+{
+  "implementation": "71e480dea2a892f8ae6e9492acf926a1f5088c1f",
+  "snapshot": "6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed",
+  "cwd": "D:\\SkynetVS-Lab\\core52-independent-71e480de\\control",
+  "git_dir": "D:\\SkynetVS-Lab\\core52-independent-71e480de\\control\\corpus.git",
+  "archive_sha256": "1fa5fada9202aac737d1ebe28fb2ee17564061cb18a12d08914d0294cd3b5904",
+  "files_sha256": {
+    "architecture_probe.py": "a014f5750076667274ecd0a3f3a96cb6076e982e44e1ce0766ad4d384e6f7ccc",
+    "control-plan.json": "5488d68c44a4871dda6a36e1a8c7d3c32c23a2c18eb6b9c059f70d30da2584e0",
+    "input-sha256.json": "f6cb5bb1b7ada169895ac08120947b53264148f6db5c8e1cba77db39a06f6f72",
+    "integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+    "snapshot.bundle": "5d5d9fe3a7c02fbfd8cb5f27ceb22f1d5abc760ccc0afd54a10c230caeb191bd",
+    "source-manifest.json": "48319d4bc758f14a1646560fb0ab295d3b3ecae0ad2e0b13b4a73c7f969751ed",
+    "sources/modules/ambiguous_render.py": "75201140ed8710229eed91d08a67b603bbcd63066ae9ac94d5541ca4b9070eb8",
+    "sources/modules/caption_scan.py": "0b73aebe75869f06ddaa1125d63564465051a0f45bab5ece66fb05befc85a0da",
+    "sources/modules/compose_layout.py": "838f683ed802e56a7d1f217fa99aaba74405835d88e340db6790f0e2c5c4749a",
+    "sources/modules/gate_entry.py": "0d09d256fca2b854b0c0d1ec0cec92b2d75a0c0edd1e13630e9e22ea783238c5",
+    "sources/modules/gate_panel.py": "c28d6e0716793f2782a1089f7f91cd956a8fd0a1e398c44d4468ce99d6af6fd3",
+    "sources/modules/lexicon_select.py": "d365d362815345a6deca7ec1f6fbf2090ab8ba0ab9344c997296deea19a95362",
+    "sources/modules/opaque_primary.py": "a0c9277409d2af8bbd851f9ef4000396e78763da85e1ab1905a721da597d1678",
+    "sources/modules/opaque_secondary.py": "ff7b0db2da7d07976db9097124a1ae9d55e51fbb5400edd634e6e4821f7cc082",
+    "sources/modules/pending_format.py": "80bc1472be4e0458091a5806aef4cdfa1cf5ccb95adaf94653a7702424c65004",
+    "sources/modules/radixcheck_table.py": "1faf7c36336711bdcd21ddc54244bb2027f209f7f68db0fdf1175d260e5d1afd",
+    "sources/modules/reply_match.py": "1f08fd797d7567056437a0bbeef43e5bbfd8d91352e14f614d1cbaaab38adadd",
+    "sources/modules/stringcraft.py": "b606ef020dbb28e6a7d338fb674fd68c6102602077a7a73fce779ff2956c8e20",
+    "sources/modules/typed_lookup.py": "d98d1f22a95d1e95a2b6bad0fd308aa5541d12047cfff6095f4ec8af18c717e4",
+    "tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+    "tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+    "tasks/T01.json": "03e3624514f283d75817e2e46488ed713e25aa35e048c23231d6ee2843c12ce2",
+    "tasks/T02.json": "0ae1b7f81c93f0fe49b935fc961b1189573ef0c4ef95c658c2283291a429d552",
+    "tasks/T03.json": "ade8e67e603e84251ad7986a0447837f9eb62d5b45c52e4cac1d696c5c71d4d2",
+    "tasks/T04.json": "2b6bb42cb2380feaf6c3726921f9dc6af5df791323b241702362af9281f06b57",
+    "tasks/T05.json": "2b68f30ecbf1b75e46be2e35e43c8d7d9d88f083da1de9bf2899ddd36c9c0629",
+    "tasks/T06.json": "e6bc0b0d812346003d2b5af356064ec8b7c5557515898a3240a986b0c3311e3d",
+    "tasks/T07.json": "48005b5c6c97678dbf07b1d449d4479c9cdb39431bd2a254f488bbf8f99fc1b6",
+    "tasks/T08.json": "75dae73d47e18e8f366d94643b016cbe01567d35e85e4588acced5eafbc064f1",
+    "tasks/T09.json": "84a2d6de23403ace526625ba9c1440920fa7c5da9d0dc1296ee4a9bbe08ea072",
+    "tasks/T10.json": "237166ed61c96b84b79689e83dd87fd62888d933e531ae375ce29987465e14d1",
+    "tasks/T11.json": "d2893616d1b40a1f503273546b15986bb5c2c4edaf38cc2e7719cbfb7679804a",
+    "tasks/T12.json": "fa7a9e8c9f900020717b7588b8dc7997beb51fe0b4a472f6d5a9b96c1b061b82"
+  },
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "git": "git version 2.45.1.windows.1",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python_exe_sha256": "0b471133e110cfb53a061cad528ce8e517d7b9ac41a0a396c39ad795a487fc14",
+  "git_exe_sha256": "4ab2b391de7fb5eb3afb34b5bd19ee7f71d0450bf7e4c207b201a0392e3825ae",
+  "runs": [
+    {
+      "T01": {
+        "task": "T01",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T01.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T01.json": "03e3624514f283d75817e2e46488ed713e25aa35e048c23231d6ee2843c12ce2"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "72f7278a0e76a5c007e92d9912eeab9b9d0a7cc4328f801c73619aa4e88e22cd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T02": {
+        "task": "T02",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T02.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T02.json": "0ae1b7f81c93f0fe49b935fc961b1189573ef0c4ef95c658c2283291a429d552"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "040781c5d5faf60db038327d4975cdf7a6d556958dd5733e5e3ecaf28afadef7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T03": {
+        "task": "T03",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T03.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T03.json": "ade8e67e603e84251ad7986a0447837f9eb62d5b45c52e4cac1d696c5c71d4d2"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "1c697cde9c7acb405415841e1eb1aeafff8758e1c01362af63e1e25e6532f6cc",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T04": {
+        "task": "T04",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T04.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T04.json": "2b6bb42cb2380feaf6c3726921f9dc6af5df791323b241702362af9281f06b57"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "1c315147d68f532b7d252d9af57d8792255bd27ce804fa57c318d14d0f907c7b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T05": {
+        "task": "T05",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T05.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T05.json": "2b68f30ecbf1b75e46be2e35e43c8d7d9d88f083da1de9bf2899ddd36c9c0629"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "13fa08ef2008bfd7c4b28d40a692dca780951ee761c744c517262ce64be86883",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T06": {
+        "task": "T06",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T06.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T06.json": "e6bc0b0d812346003d2b5af356064ec8b7c5557515898a3240a986b0c3311e3d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7bd2bcb87bc994a944ad421f808e23bbdac5f0ff3eb9dab62f70b17d83561300",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T07": {
+        "task": "T07",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T07.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T07.json": "48005b5c6c97678dbf07b1d449d4479c9cdb39431bd2a254f488bbf8f99fc1b6"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ff6bc0122264a22d55e4b966a88c7a53fd9df9b4c09bc5c0441b5e57803505b9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T08": {
+        "task": "T08",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T08.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T08.json": "75dae73d47e18e8f366d94643b016cbe01567d35e85e4588acced5eafbc064f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "07436d34c98ff34beaf0028a52308913bdc7a8e1685b9558c972fdaef41999b2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T09": {
+        "task": "T09",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T09.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T09.json": "84a2d6de23403ace526625ba9c1440920fa7c5da9d0dc1296ee4a9bbe08ea072"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "217bfecdd80f27403757302b15e6e104f111fbed919246ab4f6c126cb04746f0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T10": {
+        "task": "T10",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T10.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T10.json": "237166ed61c96b84b79689e83dd87fd62888d933e531ae375ce29987465e14d1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "6b4b79a83f559b66011a6e3fe6088c9ffa5e6fdcd4053999ea0ecc8bd2185643",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T11": {
+        "task": "T11",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T11.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T11.json": "d2893616d1b40a1f503273546b15986bb5c2c4edaf38cc2e7719cbfb7679804a"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "007637f9efecf24fc007a69cc9d3b578a5e19670bc37411424a525b398ce97de",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T12": {
+        "task": "T12",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T12.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T12.json": "fa7a9e8c9f900020717b7588b8dc7997beb51fe0b4a472f6d5a9b96c1b061b82"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "6871f3ad3e9fc0c73909480acc19ab3cdd00279f2ba55a8d3259786935c4aa8c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01": {
+        "task": "A01",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/A01.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02": {
+        "task": "A02",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/A02.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-architecture": {
+        "task": "A01-architecture",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/architecture_probe.py",
+          "implementation",
+          "input/tasks/A01.json"
+        ],
+        "inputs_sha256": {
+          "input/architecture_probe.py": "a014f5750076667274ecd0a3f3a96cb6076e982e44e1ce0766ad4d384e6f7ccc",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "927225fa92ac3a73c16c89bf57e8c0bd5b538b0a59b670363bf5c8a6f180b5e9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-architecture": {
+        "task": "A02-architecture",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/architecture_probe.py",
+          "implementation",
+          "input/tasks/A02.json"
+        ],
+        "inputs_sha256": {
+          "input/architecture_probe.py": "a014f5750076667274ecd0a3f3a96cb6076e982e44e1ce0766ad4d384e6f7ccc",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "88dd91e0bad087b021eb6ec266478d046c21414201897f2c3dae212335aae071",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-origin": {
+        "task": "A01-origin",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-1/A01.stdout",
+          "origin"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-1/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "540711945b179171679a607e503d919acad88be2d38e0637d4c3ab1091f02a0d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-remove_consumer": {
+        "task": "A01-remove_consumer",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-1/A01.stdout",
+          "remove_consumer"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-1/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "f653b5710507d588b121c43c1aaae0e7d8f7a0d544faa7112b2e261a03e60fcb",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-foreign_witness": {
+        "task": "A01-foreign_witness",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-1/A01.stdout",
+          "foreign_witness"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-1/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7232dc256e12a96c7fb35322ed5a5c48af00e4522148e3a4ca5c58aeb96a2e43",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-remove_public_consumer_ref": {
+        "task": "A01-remove_public_consumer_ref",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-1/A01.stdout",
+          "remove_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-1/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "4f1dde10583c961b3e3c68c95c4bcad404429e890a0cbc9377d92b4e1fcaf8e8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-foreign_public_consumer_ref": {
+        "task": "A01-foreign_public_consumer_ref",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-1/A01.stdout",
+          "foreign_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-1/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "3b01d0db8c41331fa2ddd667522e041a283ce707fe79e27798bb49dff51f20e4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-origin": {
+        "task": "A02-origin",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-1/A02.stdout",
+          "origin"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-1/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "784412a2cef8dacdbaa5d8e6861df563d2b0ff83bdb2db271fdd52bb1ce6b486",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-remove_consumer": {
+        "task": "A02-remove_consumer",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-1/A02.stdout",
+          "remove_consumer"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-1/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "e74008ce934cb3d09aafa7b6426b832b9734adf30b29bcb74fba7dc6ba60b7d2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-foreign_witness": {
+        "task": "A02-foreign_witness",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-1/A02.stdout",
+          "foreign_witness"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-1/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9757e93b1a34ac13f8795b80f0f524d0b988a8b8a114eab6430adafd7fceda64",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-remove_public_consumer_ref": {
+        "task": "A02-remove_public_consumer_ref",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-1/A02.stdout",
+          "remove_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-1/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "52eca4ce1f392dd18be956f2bde83bea10b05e169c5aee2705832627758bbd8e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-foreign_public_consumer_ref": {
+        "task": "A02-foreign_public_consumer_ref",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-1/A02.stdout",
+          "foreign_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-1/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "39efeff3d7e76e6764aeb9c5476fabc211486e57a40c84dfca9489e84ad809c4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "T01": {
+        "task": "T01",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T01.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T01.json": "03e3624514f283d75817e2e46488ed713e25aa35e048c23231d6ee2843c12ce2"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "72f7278a0e76a5c007e92d9912eeab9b9d0a7cc4328f801c73619aa4e88e22cd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T02": {
+        "task": "T02",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T02.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T02.json": "0ae1b7f81c93f0fe49b935fc961b1189573ef0c4ef95c658c2283291a429d552"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "040781c5d5faf60db038327d4975cdf7a6d556958dd5733e5e3ecaf28afadef7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T03": {
+        "task": "T03",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T03.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T03.json": "ade8e67e603e84251ad7986a0447837f9eb62d5b45c52e4cac1d696c5c71d4d2"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "1c697cde9c7acb405415841e1eb1aeafff8758e1c01362af63e1e25e6532f6cc",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T04": {
+        "task": "T04",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T04.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T04.json": "2b6bb42cb2380feaf6c3726921f9dc6af5df791323b241702362af9281f06b57"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "1c315147d68f532b7d252d9af57d8792255bd27ce804fa57c318d14d0f907c7b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T05": {
+        "task": "T05",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T05.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T05.json": "2b68f30ecbf1b75e46be2e35e43c8d7d9d88f083da1de9bf2899ddd36c9c0629"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "13fa08ef2008bfd7c4b28d40a692dca780951ee761c744c517262ce64be86883",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T06": {
+        "task": "T06",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T06.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T06.json": "e6bc0b0d812346003d2b5af356064ec8b7c5557515898a3240a986b0c3311e3d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7bd2bcb87bc994a944ad421f808e23bbdac5f0ff3eb9dab62f70b17d83561300",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T07": {
+        "task": "T07",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T07.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T07.json": "48005b5c6c97678dbf07b1d449d4479c9cdb39431bd2a254f488bbf8f99fc1b6"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ff6bc0122264a22d55e4b966a88c7a53fd9df9b4c09bc5c0441b5e57803505b9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T08": {
+        "task": "T08",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T08.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T08.json": "75dae73d47e18e8f366d94643b016cbe01567d35e85e4588acced5eafbc064f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "07436d34c98ff34beaf0028a52308913bdc7a8e1685b9558c972fdaef41999b2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T09": {
+        "task": "T09",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T09.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T09.json": "84a2d6de23403ace526625ba9c1440920fa7c5da9d0dc1296ee4a9bbe08ea072"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "217bfecdd80f27403757302b15e6e104f111fbed919246ab4f6c126cb04746f0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T10": {
+        "task": "T10",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T10.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T10.json": "237166ed61c96b84b79689e83dd87fd62888d933e531ae375ce29987465e14d1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "6b4b79a83f559b66011a6e3fe6088c9ffa5e6fdcd4053999ea0ecc8bd2185643",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T11": {
+        "task": "T11",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T11.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T11.json": "d2893616d1b40a1f503273546b15986bb5c2c4edaf38cc2e7719cbfb7679804a"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "007637f9efecf24fc007a69cc9d3b578a5e19670bc37411424a525b398ce97de",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "T12": {
+        "task": "T12",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/T12.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/T12.json": "fa7a9e8c9f900020717b7588b8dc7997beb51fe0b4a472f6d5a9b96c1b061b82"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "6871f3ad3e9fc0c73909480acc19ab3cdd00279f2ba55a8d3259786935c4aa8c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01": {
+        "task": "A01",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/A01.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02": {
+        "task": "A02",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "implementation/tools/core_52/probe.py",
+          "input/tasks/A02.json"
+        ],
+        "inputs_sha256": {
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-architecture": {
+        "task": "A01-architecture",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/architecture_probe.py",
+          "implementation",
+          "input/tasks/A01.json"
+        ],
+        "inputs_sha256": {
+          "input/architecture_probe.py": "a014f5750076667274ecd0a3f3a96cb6076e982e44e1ce0766ad4d384e6f7ccc",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "927225fa92ac3a73c16c89bf57e8c0bd5b538b0a59b670363bf5c8a6f180b5e9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-architecture": {
+        "task": "A02-architecture",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/architecture_probe.py",
+          "implementation",
+          "input/tasks/A02.json"
+        ],
+        "inputs_sha256": {
+          "input/architecture_probe.py": "a014f5750076667274ecd0a3f3a96cb6076e982e44e1ce0766ad4d384e6f7ccc",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "88dd91e0bad087b021eb6ec266478d046c21414201897f2c3dae212335aae071",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-origin": {
+        "task": "A01-origin",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-2/A01.stdout",
+          "origin"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-2/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "540711945b179171679a607e503d919acad88be2d38e0637d4c3ab1091f02a0d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-remove_consumer": {
+        "task": "A01-remove_consumer",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-2/A01.stdout",
+          "remove_consumer"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-2/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "f653b5710507d588b121c43c1aaae0e7d8f7a0d544faa7112b2e261a03e60fcb",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-foreign_witness": {
+        "task": "A01-foreign_witness",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-2/A01.stdout",
+          "foreign_witness"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-2/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7232dc256e12a96c7fb35322ed5a5c48af00e4522148e3a4ca5c58aeb96a2e43",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-remove_public_consumer_ref": {
+        "task": "A01-remove_public_consumer_ref",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-2/A01.stdout",
+          "remove_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-2/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "4f1dde10583c961b3e3c68c95c4bcad404429e890a0cbc9377d92b4e1fcaf8e8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A01-foreign_public_consumer_ref": {
+        "task": "A01-foreign_public_consumer_ref",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A01.json",
+          "results/run-2/A01.stdout",
+          "foreign_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A01.json": "1d62f07153d10ddd9a59a57492f30dd586ce67c0e4fc19913ff614e237880510",
+          "results/run-2/A01.stdout": "016996d144df464f08002f3ed47c9c56fe0300ee9ee0cb003b892bdaee9fd444"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "3b01d0db8c41331fa2ddd667522e041a283ce707fe79e27798bb49dff51f20e4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-origin": {
+        "task": "A02-origin",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-2/A02.stdout",
+          "origin"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-2/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "784412a2cef8dacdbaa5d8e6861df563d2b0ff83bdb2db271fdd52bb1ce6b486",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-remove_consumer": {
+        "task": "A02-remove_consumer",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-2/A02.stdout",
+          "remove_consumer"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-2/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "e74008ce934cb3d09aafa7b6426b832b9734adf30b29bcb74fba7dc6ba60b7d2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-foreign_witness": {
+        "task": "A02-foreign_witness",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-2/A02.stdout",
+          "foreign_witness"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-2/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9757e93b1a34ac13f8795b80f0f524d0b988a8b8a114eab6430adafd7fceda64",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-remove_public_consumer_ref": {
+        "task": "A02-remove_public_consumer_ref",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-2/A02.stdout",
+          "remove_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-2/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "52eca4ce1f392dd18be956f2bde83bea10b05e169c5aee2705832627758bbd8e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "A02-foreign_public_consumer_ref": {
+        "task": "A02-foreign_public_consumer_ref",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "input/integrity_probe.py",
+          "implementation",
+          "input/tasks/A02.json",
+          "results/run-2/A02.stdout",
+          "foreign_public_consumer_ref"
+        ],
+        "inputs_sha256": {
+          "input/integrity_probe.py": "55033e015880411b0eeb8c19469d93fa0b612455dcc6a8012c5a2031017da212",
+          "input/tasks/A02.json": "75992a6c8fe7d1a250b4abe3f808e812bb05a4695c01c33376ce97da64e7b6bf",
+          "results/run-2/A02.stdout": "c60f84d5b261f4fc7800e4c9e4084c3a846d5f661aac37eba226e8b66f65f0f1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "39efeff3d7e76e6764aeb9c5476fabc211486e57a40c84dfca9489e84ad809c4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}
