@@ -1,0 +1,986 @@
+{
+  "after": {
+    "application": {
+      "candidates": [
+        {
+          "bounds": [
+            2,
+            4
+          ],
+          "differences": [],
+          "guard": {
+            "columns": [
+              7,
+              18
+            ],
+            "ref": {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 3,
+              "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 3,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+            },
+            "syntax": "2 <= a <= 4"
+          },
+          "operands": [
+            {
+              "columns": [
+                12,
+                13
+              ],
+              "ref": {
+                "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                "end": 3,
+                "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+                "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+                "path": "arithmetic.py",
+                "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                "start": 3,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+              },
+              "syntax": "a"
+            },
+            {
+              "columns": [
+                12,
+                13
+              ],
+              "ref": {
+                "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                "end": 3,
+                "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+                "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+                "path": "arithmetic.py",
+                "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                "start": 3,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+              },
+              "syntax": "a"
+            }
+          ],
+          "state": "proved",
+          "steps": [
+            {
+              "definition": {
+                "columns": [
+                  4,
+                  24
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "a = abs(int(x)) % 10"
+              },
+              "read": {
+                "columns": [
+                  12,
+                  13
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 3,
+                  "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 3,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+                },
+                "syntax": "a"
+              },
+              "rule": "single_dominating_local"
+            },
+            {
+              "rule": "exact_integer_modulo",
+              "site": {
+                "columns": [
+                  8,
+                  24
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "abs(int(x)) % 10"
+              }
+            },
+            {
+              "rule": "standard_builtin_abs",
+              "site": {
+                "columns": [
+                  8,
+                  19
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "abs(int(x))"
+              }
+            },
+            {
+              "rule": "standard_builtin_int",
+              "site": {
+                "columns": [
+                  12,
+                  18
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "int(x)"
+              }
+            },
+            {
+              "formal": {
+                "columns": [
+                  10,
+                  11
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 1,
+                  "excerpt_sha256": "cce22949f72ecf379ecf291d378a265365b79bd638822470a3337c478a6ebb91",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:1-1",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 1,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L1-L1"
+                },
+                "syntax": "x"
+              },
+              "read": {
+                "columns": [
+                  16,
+                  17
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "x"
+              },
+              "rule": "positional_formal"
+            }
+          ],
+          "subject": [
+            "arithmetic.py",
+            "route",
+            3
+          ],
+          "value": {
+            "conversion": {
+              "columns": [
+                12,
+                18
+              ],
+              "ref": {
+                "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                "end": 2,
+                "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                "path": "arithmetic.py",
+                "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                "start": 2,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+              },
+              "syntax": "int(x)"
+            },
+            "divisor": 1,
+            "formal": "x",
+            "modulus": 10,
+            "slot": 0
+          }
+        },
+        {
+          "guard": {
+            "columns": [
+              7,
+              27
+            ],
+            "ref": {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 10,
+              "excerpt_sha256": "77280695102301985d4b990038ec686421a7f8824bd93a3b17b6147529acd6fc",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:10-10",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 10,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L10-L10"
+            },
+            "syntax": "2 <= b <= 4 and flag"
+          },
+          "reason": "opaque_predicate",
+          "state": "unresolved",
+          "steps": [],
+          "subject": [
+            "arithmetic.py",
+            "another",
+            10
+          ]
+        }
+      ],
+      "reason": "unresolved_competitor",
+      "scopes": [
+        [
+          "arithmetic.py",
+          "route",
+          1
+        ],
+        [
+          "arithmetic.py",
+          "another",
+          8
+        ]
+      ],
+      "selected": null,
+      "snapshot": "31f8f94d5f64277f12f31030f20eb221e51bd33e"
+    },
+    "meaning": {
+      "arithmetic": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+      "attachment": "one interval; condition for the confirmed owner; closed integer endpoints",
+      "base": 10,
+      "citations": {
+        "direction": {
+          "quote": "проверка",
+          "span": [
+            21,
+            29
+          ]
+        },
+        "domain": {
+          "quote": "модуле арифметики",
+          "span": [
+            2,
+            19
+          ]
+        },
+        "effect": {
+          "quote": "результат ветви",
+          "span": [
+            44,
+            59
+          ]
+        },
+        "hi": {
+          "quote": "4",
+          "span": [
+            78,
+            79
+          ]
+        },
+        "lo": {
+          "quote": "2",
+          "span": [
+            73,
+            74
+          ]
+        },
+        "owner": {
+          "quote": "отсчёта",
+          "span": [
+            34,
+            41
+          ]
+        }
+      },
+      "definition_citations": {
+        "base": {
+          "quote": "Десятичный",
+          "span": [
+            0,
+            10
+          ]
+        },
+        "magnitude": {
+          "quote": "абсолютного числа",
+          "span": [
+            25,
+            42
+          ]
+        },
+        "position": {
+          "quote": "единиц",
+          "span": [
+            18,
+            24
+          ]
+        }
+      },
+      "divisor": 1,
+      "domain": "arithmetic",
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "form": {
+        "boundary": [
+          "point",
+          "результат ветви"
+        ],
+        "condition": [
+          "reached",
+          "результат ветви"
+        ],
+        "direction": [
+          "conditional",
+          "проверка"
+        ],
+        "effect": [
+          "consequence",
+          "результат ветви"
+        ],
+        "object": [
+          "branch",
+          "результат ветви"
+        ]
+      },
+      "interval": [
+        2,
+        4
+      ],
+      "origin_slot": null,
+      "position": 0,
+      "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?"
+    },
+    "proof": {
+      "actions": [
+        {
+          "status": "started",
+          "target": "authorized blobs",
+          "tool": "index_operations"
+        },
+        {
+          "status": "started",
+          "target": "operation index",
+          "tool": "select_relation"
+        }
+      ],
+      "claims": [],
+      "closure": {
+        "closed": false,
+        "reason": "no_complete_proposal"
+      },
+      "evidence": [],
+      "evidence_count": 0,
+      "exclusions": [],
+      "gaps": [
+        "unresolved_competitor"
+      ],
+      "nodes": {},
+      "reason": "unresolved_competitor",
+      "selected": null,
+      "snapshot": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+      "state": "insufficient",
+      "steps": 2
+    },
+    "reason": "unresolved_competitor",
+    "state": "insufficient"
+  },
+  "before": {
+    "application": {
+      "candidates": [
+        {
+          "bounds": [
+            2,
+            4
+          ],
+          "differences": [],
+          "guard": {
+            "columns": [
+              7,
+              18
+            ],
+            "ref": {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 3,
+              "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 3,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+            },
+            "syntax": "2 <= a <= 4"
+          },
+          "operands": [
+            {
+              "columns": [
+                12,
+                13
+              ],
+              "ref": {
+                "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                "end": 3,
+                "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+                "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+                "path": "arithmetic.py",
+                "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                "start": 3,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+              },
+              "syntax": "a"
+            },
+            {
+              "columns": [
+                12,
+                13
+              ],
+              "ref": {
+                "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                "end": 3,
+                "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+                "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+                "path": "arithmetic.py",
+                "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                "start": 3,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+              },
+              "syntax": "a"
+            }
+          ],
+          "state": "proved",
+          "steps": [
+            {
+              "definition": {
+                "columns": [
+                  4,
+                  24
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "a = abs(int(x)) % 10"
+              },
+              "read": {
+                "columns": [
+                  12,
+                  13
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 3,
+                  "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 3,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+                },
+                "syntax": "a"
+              },
+              "rule": "single_dominating_local"
+            },
+            {
+              "rule": "exact_integer_modulo",
+              "site": {
+                "columns": [
+                  8,
+                  24
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "abs(int(x)) % 10"
+              }
+            },
+            {
+              "rule": "standard_builtin_abs",
+              "site": {
+                "columns": [
+                  8,
+                  19
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "abs(int(x))"
+              }
+            },
+            {
+              "rule": "standard_builtin_int",
+              "site": {
+                "columns": [
+                  12,
+                  18
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "int(x)"
+              }
+            },
+            {
+              "formal": {
+                "columns": [
+                  10,
+                  11
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 1,
+                  "excerpt_sha256": "cce22949f72ecf379ecf291d378a265365b79bd638822470a3337c478a6ebb91",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:1-1",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 1,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L1-L1"
+                },
+                "syntax": "x"
+              },
+              "read": {
+                "columns": [
+                  16,
+                  17
+                ],
+                "ref": {
+                  "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                  "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                  "end": 2,
+                  "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                  "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                  "path": "arithmetic.py",
+                  "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                  "start": 2,
+                  "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+                },
+                "syntax": "x"
+              },
+              "rule": "positional_formal"
+            }
+          ],
+          "subject": [
+            "arithmetic.py",
+            "route",
+            3
+          ],
+          "value": {
+            "conversion": {
+              "columns": [
+                12,
+                18
+              ],
+              "ref": {
+                "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+                "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+                "end": 2,
+                "excerpt_sha256": "1aa2bba58dbc3d4cdbfba94b88e54e71c8536b6ae43fec77aa004499c8a7fd7b",
+                "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:2-2",
+                "path": "arithmetic.py",
+                "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+                "start": 2,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L2-L2"
+              },
+              "syntax": "int(x)"
+            },
+            "divisor": 1,
+            "formal": "x",
+            "modulus": 10,
+            "slot": 0
+          }
+        }
+      ],
+      "reason": null,
+      "scopes": [
+        [
+          "arithmetic.py",
+          "route",
+          1
+        ]
+      ],
+      "selected": [
+        "arithmetic.py",
+        "route",
+        3
+      ],
+      "snapshot": "31f8f94d5f64277f12f31030f20eb221e51bd33e"
+    },
+    "meaning": {
+      "arithmetic": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+      "attachment": "one interval; condition for the confirmed owner; closed integer endpoints",
+      "base": 10,
+      "citations": {
+        "direction": {
+          "quote": "проверка",
+          "span": [
+            21,
+            29
+          ]
+        },
+        "domain": {
+          "quote": "модуле арифметики",
+          "span": [
+            2,
+            19
+          ]
+        },
+        "effect": {
+          "quote": "результат ветви",
+          "span": [
+            44,
+            59
+          ]
+        },
+        "hi": {
+          "quote": "4",
+          "span": [
+            78,
+            79
+          ]
+        },
+        "lo": {
+          "quote": "2",
+          "span": [
+            73,
+            74
+          ]
+        },
+        "owner": {
+          "quote": "отсчёта",
+          "span": [
+            34,
+            41
+          ]
+        }
+      },
+      "definition_citations": {
+        "base": {
+          "quote": "Десятичный",
+          "span": [
+            0,
+            10
+          ]
+        },
+        "magnitude": {
+          "quote": "абсолютного числа",
+          "span": [
+            25,
+            42
+          ]
+        },
+        "position": {
+          "quote": "единиц",
+          "span": [
+            18,
+            24
+          ]
+        }
+      },
+      "divisor": 1,
+      "domain": "arithmetic",
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "form": {
+        "boundary": [
+          "point",
+          "результат ветви"
+        ],
+        "condition": [
+          "reached",
+          "результат ветви"
+        ],
+        "direction": [
+          "conditional",
+          "проверка"
+        ],
+        "effect": [
+          "consequence",
+          "результат ветви"
+        ],
+        "object": [
+          "branch",
+          "результат ветви"
+        ]
+      },
+      "interval": [
+        2,
+        4
+      ],
+      "origin_slot": null,
+      "position": 0,
+      "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?"
+    },
+    "proof": {
+      "actions": [
+        {
+          "status": "started",
+          "target": "authorized blobs",
+          "tool": "index_operations"
+        },
+        {
+          "status": "started",
+          "target": "operation index",
+          "tool": "select_relation"
+        },
+        {
+          "status": "started",
+          "target": "conditional",
+          "tool": "bind_obligation"
+        },
+        {
+          "status": "started",
+          "target": "branch",
+          "tool": "inspect_relation"
+        },
+        {
+          "status": "started",
+          "target": "['arithmetic.py', 'route', 3]",
+          "tool": "check_closure"
+        }
+      ],
+      "claims": [
+        {
+          "refs": [
+            {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 3,
+              "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 3,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+            },
+            {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 4,
+              "excerpt_sha256": "2d744175afa1e41a2305bc051022d76d729a9a17d377c98147eea4c33272933e",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:4-4",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 4,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L4-L4"
+            }
+          ],
+          "text": "При достижении проверки и истинности 2 <= a <= 4 ветвь содержит return 'first'."
+        }
+      ],
+      "closure": {
+        "closed": true,
+        "required_nodes": 0
+      },
+      "evidence": [
+        {
+          "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+          "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+          "end": 3,
+          "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+          "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+          "path": "arithmetic.py",
+          "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+          "start": 3,
+          "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+        },
+        {
+          "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+          "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+          "end": 4,
+          "excerpt_sha256": "2d744175afa1e41a2305bc051022d76d729a9a17d377c98147eea4c33272933e",
+          "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:4-4",
+          "path": "arithmetic.py",
+          "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+          "start": 4,
+          "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L4-L4"
+        }
+      ],
+      "evidence_count": 2,
+      "exclusions": [],
+      "gaps": [],
+      "nodes": {},
+      "reason": null,
+      "selected": [
+        "arithmetic.py",
+        "route",
+        3
+      ],
+      "snapshot": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+      "state": "answered",
+      "steps": 5
+    },
+    "public": {
+      "claims": [
+        {
+          "refs": [
+            {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 3,
+              "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 3,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+            },
+            {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 4,
+              "excerpt_sha256": "2d744175afa1e41a2305bc051022d76d729a9a17d377c98147eea4c33272933e",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:4-4",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 4,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L4-L4"
+            }
+          ],
+          "text": "При достижении проверки и истинности 2 <= a <= 4 ветвь содержит return 'first'."
+        }
+      ],
+      "results": [
+        {
+          "fact": {
+            "effect": "return 'first'",
+            "kind": "guard",
+            "test": "2 <= a <= 4"
+          },
+          "refs": [
+            {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 3,
+              "excerpt_sha256": "dd193ef4fab51987696489c4e285392e020ea211e392035772ce94cfe51a284b",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:3-3",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 3,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L3-L3"
+            },
+            {
+              "blob_oid": "290dc480c6557cbb63c519443fc51a8b9494e41b",
+              "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+              "end": 4,
+              "excerpt_sha256": "2d744175afa1e41a2305bc051022d76d729a9a17d377c98147eea4c33272933e",
+              "id": "31f8f94d5f64277f12f31030f20eb221e51bd33e:arithmetic.py:4-4",
+              "path": "arithmetic.py",
+              "source_sha256": "a7376fbf78196b73f7e3beb2b389d1c77fcd783dc8164748cfb76924bee5abb5",
+              "start": 4,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/31f8f94d5f64277f12f31030f20eb221e51bd33e/arithmetic.py#L4-L4"
+            }
+          ]
+        }
+      ],
+      "state": "answered"
+    },
+    "state": "answered"
+  },
+  "task": {
+    "arithmetic": true,
+    "commit": "31f8f94d5f64277f12f31030f20eb221e51bd33e",
+    "events": [
+      {
+        "id": "before",
+        "step": "ask"
+      },
+      {
+        "entry": {
+          "explanation": "Десятичный разряд единиц абсолютного числа.",
+          "forms": [
+            "отсчёта"
+          ],
+          "head": "entity",
+          "scope": [
+            "arithmetic"
+          ],
+          "speaker": "open development operator",
+          "value": "opaque"
+        },
+        "id": "before",
+        "step": "explain"
+      },
+      {
+        "id": "before",
+        "replaces": null,
+        "step": "confirm"
+      }
+    ],
+    "manifest": {
+      "arithmetic.py": "290dc480c6557cbb63c519443fc51a8b9494e41b"
+    },
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?"
+  }
+}

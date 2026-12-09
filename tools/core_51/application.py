@@ -45,27 +45,52 @@ def interval(test):
     return reads, [max(lower) if lower else None, min(upper) if upper else None]
 
 
-def written_bounds(test):
-    """Include explicit bounded comparisons even when their producer is wholly opaque."""
-    parts = test.values if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And) else [test]
+def written_integer(node):
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        value = literal(node.operand)
+        if value is not None:
+            return -value if isinstance(node.op, ast.USub) else value
+    return literal(node)
+
+
+def written_bounds(test, requested):
+    """Nominate on visible comparisons. These signals never certify a predicate."""
+    pending = [test]
     lower = upper = False
-    for part in parts:
+    all_literal = True
+    equality = False
+    while pending:
+        part = pending.pop()
+        if isinstance(part, ast.BoolOp):
+            pending.extend(part.values)
+            continue
+        if isinstance(part, ast.UnaryOp) and isinstance(part.op, ast.Not):
+            pending.append(part.operand)
+            continue
         if not isinstance(part, ast.Compare):
-            return False
+            all_literal = False
+            continue
         for left, op, right in zip([part.left, *part.comparators], part.ops, part.comparators):
-            number_first = literal(left) is not None
-            if number_first == (literal(right) is not None):
-                return False
+            left_bound, right_bound = written_integer(left), written_integer(right)
+            number_first = left_bound is not None
+            if number_first == (right_bound is not None):
+                all_literal = False
+                continue
             if isinstance(op, ast.Eq):
-                lower = upper = True
+                equality = True
+                operand, value = (right, left_bound) if number_first else (left, right_bound)
+                if isinstance(operand, ast.Name) or requested[0] <= value <= requested[1]:
+                    return True
             elif isinstance(op, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)):
                 if isinstance(op, (ast.Gt, ast.GtE)) != number_first:
                     lower = True
                 else:
                     upper = True
             else:
-                return False
-    return lower and upper
+                all_literal = False
+    # Keep whole literal equality predicates even for an indirect operand outside the range.
+    # Opposite bound directions merely nominate; interval() later checks the whole guard.
+    return (lower and upper) or (all_literal and equality)
 
 
 class Derivation:
@@ -181,7 +206,8 @@ def census(src, trees, meaning):
                 continue
             nodes = list(ast.walk(fn))
             has_mod = any(isinstance(n, ast.Mod) for n in nodes)
-            guards = [n for n in nodes if isinstance(n, ast.If) and (has_mod or written_bounds(n.test))]
+            guards = [n for n in nodes if isinstance(n, ast.If)
+                      and (has_mod or written_bounds(n.test, meaning["interval"]))]
             if not guards:
                 continue
             scopes.append([path, fn.name, fn.lineno])
