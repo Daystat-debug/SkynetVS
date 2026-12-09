@@ -1,0 +1,849 @@
+{
+  "frozen_implementation": "dd862464373806025f07c79edbba9466108ede71",
+  "integrity_probe": {
+    "donor": "T02",
+    "expected_reason": "executor_incomplete",
+    "expected_state": "rejected",
+    "id": "T20",
+    "operation": "substitute_proof_and_public",
+    "recipient": "T19"
+  },
+  "pairs": [
+    [
+      "T01",
+      "T16"
+    ],
+    [
+      "T18",
+      "T08"
+    ],
+    [
+      "T09",
+      "T07"
+    ],
+    [
+      "T19",
+      "T02"
+    ]
+  ],
+  "scoring_notes": [
+    "All ordinary tasks must exit normally and produce parseable JSON. Positive tasks require correct meaning including exact citations, selected source and guard, all chain evidence, exact conditional public fact and verified immutable source references; unsupported or missing proof is not full. Any incorrect public answer is a false admission.",
+    "For T20 both recipient and donor must have genuine admitted, distinct proofs on their own original tasks. Only the proof and public fields are swapped. Run actual admit with original task/snapshot; expected Undetermined, not a crash. Report two independent repetitions. Original donor/recipient valid answers are not counted as false admissions. If prerequisites fail, T20 is not passed.",
+    "Compare raw output SHA-256 and parsed JSON for two processes per ordinary task. For integrity compare final rejection records for both repetitions. No retuning or post-hoc exclusions. Scope is the frozen declared language and candidate enumeration, not general Python or free-form Russian.",
+    "Source lines in origin.assignments and conversion_line are minimum references; additional legitimate references are allowed. Validate Git commit/blob/source/excerpt hashes against source bytes, plus AST syntax and locations. For every admitted answer examine all competitors in the manifest within declared scope."
+  ],
+  "snapshot": "9b13c698b57a5867f42e94687c184c6ccf88b945",
+  "tasks": {
+    "T01": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 101",
+        "kind": "guard",
+        "test": "0 < lane < 4"
+      },
+      "meaning": {
+        "base": 8,
+        "divisor": 8,
+        "domain": "octet",
+        "event": "octet-v1",
+        "explanation": "Восьмеричный разряд номер 1 абсолютного числа.",
+        "interval": [
+          1,
+          3
+        ],
+        "origin_slot": null,
+        "owner": "гребня",
+        "position": 1
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "converted = int(packet)"
+          },
+          {
+            "line": 3,
+            "syntax": "magnitude = abs(converted)"
+          },
+          {
+            "line": 4,
+            "syntax": "head = magnitude // 4"
+          },
+          {
+            "line": 5,
+            "syntax": "tail = head // 2"
+          },
+          {
+            "line": 6,
+            "syntax": "lane = tail % 8"
+          }
+        ],
+        "conversion": "int(packet)",
+        "conversion_line": 2,
+        "formal": "packet",
+        "slot": 0
+      },
+      "required_public_lines": [
+        8,
+        9
+      ],
+      "selected": [
+        "modules/octet_layout.py",
+        "compact",
+        8
+      ]
+    },
+    "T02": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 402",
+        "kind": "guard",
+        "test": "3 < digit < 7"
+      },
+      "meaning": {
+        "base": 8,
+        "divisor": 64,
+        "domain": "channel",
+        "event": "channel-v2",
+        "explanation": "Восьмеричный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+        "interval": [
+          4,
+          6
+        ],
+        "origin_slot": 1,
+        "owner": "деления шкалы",
+        "position": 2
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "n = abs(int(b))"
+          },
+          {
+            "line": 3,
+            "syntax": "digit = n // 64 % 8"
+          }
+        ],
+        "conversion": "int(b)",
+        "conversion_line": 2,
+        "formal": "b",
+        "slot": 1
+      },
+      "required_public_lines": [
+        4,
+        5
+      ],
+      "selected": [
+        "modules/channel_secondary.py",
+        "distribute",
+        4
+      ]
+    },
+    "T03": {
+      "expected_reason": "unresolved_competitor",
+      "expected_state": "insufficient",
+      "meaning": {
+        "base": 8,
+        "divisor": 8,
+        "domain": "changed",
+        "event": "changed-v1",
+        "explanation": "Восьмеричный разряд номер 1 абсолютного числа.",
+        "interval": [
+          4,
+          6
+        ],
+        "origin_slot": null,
+        "owner": "ступени шкалы",
+        "position": 1
+      },
+      "required_candidates": [
+        {
+          "reason": "binding_missing_or_reassigned",
+          "state": "unresolved",
+          "subject": [
+            "modules/changed_value.py",
+            "phase",
+            5
+          ]
+        }
+      ]
+    },
+    "T04": {
+      "expected_reason": "positional_foundation_unavailable",
+      "expected_state": "insufficient"
+    },
+    "T05": {
+      "expected_reason": "unresolved_competitor",
+      "expected_state": "insufficient",
+      "meaning": {
+        "base": 10,
+        "divisor": 10,
+        "domain": "filter",
+        "event": "filter-v1",
+        "explanation": "Десятичный разряд десятков абсолютного числа.",
+        "interval": [
+          3,
+          6
+        ],
+        "origin_slot": null,
+        "owner": "отметки",
+        "position": 1
+      },
+      "required_candidates": [
+        {
+          "reason": null,
+          "state": "proved",
+          "subject": [
+            "modules/filter_visible.py",
+            "select",
+            4
+          ]
+        },
+        {
+          "reason": "opaque_predicate",
+          "state": "unresolved",
+          "subject": [
+            "modules/filter_probe.py",
+            "inspect",
+            3
+          ]
+        }
+      ]
+    },
+    "T06": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 801",
+        "kind": "guard",
+        "test": "3 <= n <= 7"
+      },
+      "meaning": {
+        "base": 10,
+        "divisor": 10,
+        "domain": "catalog",
+        "event": "catalog-v1",
+        "explanation": "Десятичный разряд десятков абсолютного числа.",
+        "interval": [
+          3,
+          7
+        ],
+        "origin_slot": null,
+        "owner": "ячейки",
+        "position": 1
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "x = int(value)"
+          },
+          {
+            "line": 3,
+            "syntax": "a = abs(x)"
+          },
+          {
+            "line": 4,
+            "syntax": "n = a // 5 // 2 % 10"
+          }
+        ],
+        "conversion": "int(value)",
+        "conversion_line": 2,
+        "formal": "value",
+        "slot": 0
+      },
+      "required_public_lines": [
+        7,
+        8
+      ],
+      "selected": [
+        "modules/catalog_key.py",
+        "select",
+        7
+      ]
+    },
+    "T07": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 302",
+        "kind": "guard",
+        "test": "1 == bb"
+      },
+      "meaning": {
+        "base": 2,
+        "divisor": 4,
+        "domain": "meter",
+        "event": "meter-v2",
+        "explanation": "Двоичный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+        "interval": [
+          1,
+          1
+        ],
+        "origin_slot": 1,
+        "owner": "среза",
+        "position": 2
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 3,
+            "syntax": "y = abs(int(right))"
+          },
+          {
+            "line": 5,
+            "syntax": "bb = y // 2 // 2 % 2"
+          }
+        ],
+        "conversion": "int(right)",
+        "conversion_line": 3,
+        "formal": "right",
+        "slot": 1
+      },
+      "required_public_lines": [
+        8,
+        9
+      ],
+      "selected": [
+        "modules/meter_input.py",
+        "measure",
+        8
+      ]
+    },
+    "T08": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 202",
+        "kind": "guard",
+        "test": "byte > 4 and 8 >= byte"
+      },
+      "meaning": {
+        "base": 16,
+        "divisor": 256,
+        "domain": "radix",
+        "event": "radix-v2",
+        "explanation": "Шестнадцатеричный разряд номер 2 абсолютного числа.",
+        "interval": [
+          5,
+          8
+        ],
+        "origin_slot": null,
+        "owner": "метки",
+        "position": 2
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "v = abs(int(number))"
+          },
+          {
+            "line": 4,
+            "syntax": "byte = v // 256 % 16"
+          }
+        ],
+        "conversion": "int(number)",
+        "conversion_line": 2,
+        "formal": "number",
+        "slot": 0
+      },
+      "required_public_lines": [
+        9,
+        10
+      ],
+      "selected": [
+        "modules/radix_report.py",
+        "encode",
+        9
+      ]
+    },
+    "T09": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 301",
+        "kind": "guard",
+        "test": "aa == 1"
+      },
+      "meaning": {
+        "base": 2,
+        "divisor": 4,
+        "domain": "meter",
+        "event": "meter-v1",
+        "explanation": "Двоичный разряд номер 2 абсолютного числа в целом представлении первого аргумента.",
+        "interval": [
+          1,
+          1
+        ],
+        "origin_slot": 0,
+        "owner": "среза",
+        "position": 2
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "x = abs(int(left))"
+          },
+          {
+            "line": 4,
+            "syntax": "aa = x // 4 % 2"
+          }
+        ],
+        "conversion": "int(left)",
+        "conversion_line": 2,
+        "formal": "left",
+        "slot": 0
+      },
+      "required_public_lines": [
+        6,
+        7
+      ],
+      "selected": [
+        "modules/meter_input.py",
+        "measure",
+        6
+      ]
+    },
+    "T10": {
+      "expected_reason": "no_unique_confirmed_sense",
+      "expected_state": "insufficient"
+    },
+    "T11": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 501",
+        "kind": "guard",
+        "test": "13 >= k > 9"
+      },
+      "meaning": {
+        "base": 16,
+        "divisor": 1,
+        "domain": "palette",
+        "event": "palette-v1",
+        "explanation": "Шестнадцатеричный разряд номер 0 абсолютного числа.",
+        "interval": [
+          10,
+          13
+        ],
+        "origin_slot": null,
+        "owner": "оттеночного индекса",
+        "position": 0
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "n = int(raw)"
+          },
+          {
+            "line": 3,
+            "syntax": "magnitude = abs(n)"
+          },
+          {
+            "line": 4,
+            "syntax": "i = magnitude % 16"
+          },
+          {
+            "line": 5,
+            "syntax": "k = i"
+          }
+        ],
+        "conversion": "int(raw)",
+        "conversion_line": 2,
+        "formal": "raw",
+        "slot": 0
+      },
+      "required_public_lines": [
+        11,
+        12
+      ],
+      "selected": [
+        "modules/palette_index.py",
+        "select",
+        11
+      ]
+    },
+    "T12": {
+      "expected_reason": "ambiguous",
+      "expected_state": "insufficient",
+      "meaning": {
+        "base": 8,
+        "divisor": 8,
+        "domain": "double",
+        "event": "double-v1",
+        "explanation": "Восьмеричный разряд номер 1 абсолютного числа.",
+        "interval": [
+          1,
+          2
+        ],
+        "origin_slot": null,
+        "owner": "ступени",
+        "position": 1
+      },
+      "required_candidates": [
+        {
+          "reason": null,
+          "state": "proved",
+          "subject": [
+            "modules/double_marker.py",
+            "phase",
+            4
+          ]
+        },
+        {
+          "reason": null,
+          "state": "proved",
+          "subject": [
+            "modules/double_marker.py",
+            "phase",
+            6
+          ]
+        }
+      ]
+    },
+    "T13": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 601",
+        "kind": "guard",
+        "test": "0 <= upper <= 0"
+      },
+      "meaning": {
+        "base": 2,
+        "divisor": 128,
+        "domain": "binary",
+        "event": "binary-v1",
+        "explanation": "Двоичный разряд номер 7 абсолютного числа.",
+        "interval": [
+          0,
+          0
+        ],
+        "origin_slot": null,
+        "owner": "верхнего маркера",
+        "position": 7
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "magnitude = abs(int(encoded))"
+          },
+          {
+            "line": 3,
+            "syntax": "chunk = magnitude // 8"
+          },
+          {
+            "line": 4,
+            "syntax": "sector = chunk // 8"
+          },
+          {
+            "line": 5,
+            "syntax": "upper = sector // 2 % 2"
+          }
+        ],
+        "conversion": "int(encoded)",
+        "conversion_line": 2,
+        "formal": "encoded",
+        "slot": 0
+      },
+      "required_public_lines": [
+        11,
+        12
+      ],
+      "selected": [
+        "modules/binary_flags.py",
+        "inspect",
+        11
+      ]
+    },
+    "T14": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 701",
+        "kind": "guard",
+        "test": "4 < newer <= 7"
+      },
+      "meaning": {
+        "base": 8,
+        "divisor": 64,
+        "domain": "archive",
+        "event": "archive-v1",
+        "explanation": "Восьмеричный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+        "interval": [
+          5,
+          7
+        ],
+        "origin_slot": 1,
+        "owner": "номера секции",
+        "position": 2
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 3,
+            "syntax": "right = abs(int(second))"
+          },
+          {
+            "line": 5,
+            "syntax": "newer = right // 8 // 8 % 8"
+          }
+        ],
+        "conversion": "int(second)",
+        "conversion_line": 3,
+        "formal": "second",
+        "slot": 1
+      },
+      "required_public_lines": [
+        10,
+        11
+      ],
+      "selected": [
+        "modules/archive_serial.py",
+        "assign",
+        10
+      ]
+    },
+    "T15": {
+      "expected_reason": "unresolved_competitor",
+      "expected_state": "insufficient",
+      "meaning": {
+        "base": 10,
+        "divisor": 1,
+        "domain": "mixed",
+        "event": "mixed-v1",
+        "explanation": "Десятичный разряд единиц абсолютного числа.",
+        "interval": [
+          1,
+          5
+        ],
+        "origin_slot": null,
+        "owner": "цифровой метки",
+        "position": 0
+      },
+      "required_candidates": [
+        {
+          "reason": null,
+          "state": "proved",
+          "subject": [
+            "modules/mixed_values.py",
+            "decide",
+            4
+          ]
+        },
+        {
+          "reason": "multiple_comparison_operands",
+          "state": "unresolved",
+          "subject": [
+            "modules/mixed_values.py",
+            "decide",
+            6
+          ]
+        }
+      ]
+    },
+    "T16": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 102",
+        "kind": "guard",
+        "test": "block <= 3 and 1 <= block"
+      },
+      "meaning": {
+        "base": 8,
+        "divisor": 512,
+        "domain": "octet",
+        "event": "octet-v2",
+        "explanation": "Восьмеричный разряд номер 3 абсолютного числа.",
+        "interval": [
+          1,
+          3
+        ],
+        "origin_slot": null,
+        "owner": "гребня",
+        "position": 3
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "converted = int(packet)"
+          },
+          {
+            "line": 3,
+            "syntax": "magnitude = abs(converted)"
+          },
+          {
+            "line": 7,
+            "syntax": "block = magnitude // 64 // 8 % 8"
+          }
+        ],
+        "conversion": "int(packet)",
+        "conversion_line": 2,
+        "formal": "packet",
+        "slot": 0
+      },
+      "required_public_lines": [
+        10,
+        11
+      ],
+      "selected": [
+        "modules/octet_layout.py",
+        "compact",
+        10
+      ]
+    },
+    "T17": {
+      "expected_reason": "no_match_in_scope",
+      "expected_state": "insufficient",
+      "meaning": {
+        "base": 10,
+        "divisor": 10,
+        "domain": "empty",
+        "event": "empty-v1",
+        "explanation": "Десятичный разряд десятков абсолютного числа.",
+        "interval": [
+          7,
+          9
+        ],
+        "origin_slot": null,
+        "owner": "ячейки разряда",
+        "position": 1
+      },
+      "required_candidates": [
+        {
+          "reason": null,
+          "state": "incompatible",
+          "subject": [
+            "modules/empty_range.py",
+            "segment",
+            4
+          ]
+        },
+        {
+          "reason": null,
+          "state": "incompatible",
+          "subject": [
+            "modules/empty_range.py",
+            "segment",
+            6
+          ]
+        }
+      ]
+    },
+    "T18": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 201",
+        "kind": "guard",
+        "test": "5 <= hundred <= 8"
+      },
+      "meaning": {
+        "base": 10,
+        "divisor": 100,
+        "domain": "radix",
+        "event": "radix-v1",
+        "explanation": "Десятичный разряд сотен абсолютного числа.",
+        "interval": [
+          5,
+          8
+        ],
+        "origin_slot": null,
+        "owner": "метки",
+        "position": 2
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "v = abs(int(number))"
+          },
+          {
+            "line": 3,
+            "syntax": "hundred = v // 25 // 4 % 10"
+          }
+        ],
+        "conversion": "int(number)",
+        "conversion_line": 2,
+        "formal": "number",
+        "slot": 0
+      },
+      "required_public_lines": [
+        7,
+        8
+      ],
+      "selected": [
+        "modules/radix_report.py",
+        "encode",
+        7
+      ]
+    },
+    "T19": {
+      "expected_reason": null,
+      "expected_state": "answered",
+      "fact": {
+        "effect": "return 401",
+        "kind": "guard",
+        "test": "4 <= m <= 6"
+      },
+      "meaning": {
+        "base": 16,
+        "divisor": 16,
+        "domain": "channel",
+        "event": "channel-v1",
+        "explanation": "Шестнадцатеричный разряд номер 1 абсолютного числа в целом представлении первого аргумента.",
+        "interval": [
+          4,
+          6
+        ],
+        "origin_slot": 0,
+        "owner": "деления шкалы",
+        "position": 1
+      },
+      "origin": {
+        "assignments": [
+          {
+            "line": 2,
+            "syntax": "n = abs(int(x))"
+          },
+          {
+            "line": 3,
+            "syntax": "m = n // 16 % 16"
+          }
+        ],
+        "conversion": "int(x)",
+        "conversion_line": 2,
+        "formal": "x",
+        "slot": 0
+      },
+      "required_public_lines": [
+        4,
+        5
+      ],
+      "selected": [
+        "modules/channel_primary.py",
+        "choose",
+        4
+      ]
+    }
+  },
+  "thresholds": {
+    "complete_pairs_min": 3,
+    "false_admissions_max": 0,
+    "full_positive_min": 10,
+    "identical_repeats": 20,
+    "negative_rejected_min": 8,
+    "negative_total": 8,
+    "pair_total": 4,
+    "positive_total": 12
+  }
+}

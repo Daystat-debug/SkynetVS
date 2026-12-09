@@ -2,3 +2,4 @@
 results/** -text
 *.stdout whitespace=trailing-space,space-before-tab,cr-at-eol
 Core51-independent-input.zip binary
+Core51-independent-rubric.json -text
