@@ -3,16 +3,20 @@
   "freeze": "c7c90e0b6e4dd809da48c48e59b7d43063d1e666",
   "git_blobs": {
     "docs/architecture/SKYNETVS_ARCHITECTURE_ROADMAP_V1.md": {
-      "bytes": 422035,
-      "sha256": "b2c9ca0e58679e14f3e0eb4e07ac99e7a67a6c1b8fe270e8c57784137268eec4"
+      "bytes": 422162,
+      "sha256": "519a341b481df9d74f8461788a7e2c09b4b33f61a32d5d9391f56bdc61dc0c76"
     },
     "docs/architecture/SKYNETVS_COGNITIVE_CORE_V2.md": {
-      "bytes": 26779,
-      "sha256": "9fb9ba6f3ba9372b94a66c516ad46fe934213333bdca411bcd071fc08407efec"
+      "bytes": 26906,
+      "sha256": "04126def2f3d162090de5c1f176b6db20b3ed17433884797035b30a86f077fde"
     },
     "docs/maintenance/core_50/README.md": {
-      "bytes": 10024,
-      "sha256": "d2121d16e68f00691c2151ef28fe6cf1f6013b2add272c06c76644fb19cb8071"
+      "bytes": 10249,
+      "sha256": "7fe2d84a2b1109e71eb65986ced430e61ea2826946ceb66a411c8399970207ca"
+    },
+    "docs/maintenance/core_50/acceptance.md": {
+      "bytes": 6040,
+      "sha256": "b8b93aa7467922421808e33bf43dcf00b6c07cb9fe47d14b452634f6a437934c"
     },
     "docs/maintenance/core_50/health.json": {
       "bytes": 753,
@@ -47,12 +51,12 @@
       "sha256": "3a1c57424f7f9cd8a605f7edf3045b8180b9cbb7bdee7230c247a0588c30b9c1"
     },
     "docs/project/README.md": {
-      "bytes": 8895,
-      "sha256": "3226ba8cbbeda855310ccf29e87f1210fcf5d86986bd26a55b13ec928c77f628"
+      "bytes": 8903,
+      "sha256": "bb325ecbf308a13a66cedfa2b86f2c1cf5903735ac6ae287de30e05d65b13e47"
     },
     "docs/project/research.md": {
-      "bytes": 25908,
-      "sha256": "09e12d9f965871a7c61885f8da698a0287b3b96ddabdde49f726327f43aa0683"
+      "bytes": 26024,
+      "sha256": "72ada781d6da5c711a804f733396c5ca6b4c8112a948ab2a548eb77edd918f04"
     },
     "tools/run_core50.py": {
       "bytes": 7552,
