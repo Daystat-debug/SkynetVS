@@ -1,0 +1,1225 @@
+{
+  "application": {
+    "candidates": [
+      {
+        "bounds": [
+          11,
+          14
+        ],
+        "differences": [
+          {
+            "actual": 10,
+            "integer": 10,
+            "rule": "quantity_counterexample",
+            "wanted": 0
+          },
+          {
+            "actual": [
+              11,
+              14
+            ],
+            "digit": 2,
+            "rule": "different_written_integer_constraint",
+            "wanted": [
+              2,
+              4
+            ]
+          }
+        ],
+        "guard": {
+          "columns": [
+            7,
+            27
+          ],
+          "ref": {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 283,
+            "excerpt_sha256": "afab71db153fb86548d772eb8f1f45e4d0992924a7a8f213c37cb6561c19396e",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:283-283",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 283,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L283-L283"
+          },
+          "syntax": "11 <= last_two <= 14"
+        },
+        "operands": [
+          {
+            "columns": [
+              13,
+              21
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 283,
+              "excerpt_sha256": "afab71db153fb86548d772eb8f1f45e4d0992924a7a8f213c37cb6561c19396e",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:283-283",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 283,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L283-L283"
+            },
+            "syntax": "last_two"
+          },
+          {
+            "columns": [
+              13,
+              21
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 283,
+              "excerpt_sha256": "afab71db153fb86548d772eb8f1f45e4d0992924a7a8f213c37cb6561c19396e",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:283-283",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 283,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L283-L283"
+            },
+            "syntax": "last_two"
+          }
+        ],
+        "state": "incompatible",
+        "steps": [
+          {
+            "definition": {
+              "columns": [
+                4,
+                30
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 280,
+                "excerpt_sha256": "4beff6d19fdd961d957736c3b5a34a2f3b00506897d78f292536ae13c9b84b7d",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:280-280",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 280,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L280-L280"
+              },
+              "syntax": "last_two = value_abs % 100"
+            },
+            "read": {
+              "columns": [
+                13,
+                21
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 283,
+                "excerpt_sha256": "afab71db153fb86548d772eb8f1f45e4d0992924a7a8f213c37cb6561c19396e",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:283-283",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 283,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L283-L283"
+              },
+              "syntax": "last_two"
+            },
+            "rule": "single_dominating_local"
+          },
+          {
+            "rule": "exact_integer_modulo",
+            "site": {
+              "columns": [
+                15,
+                30
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 280,
+                "excerpt_sha256": "4beff6d19fdd961d957736c3b5a34a2f3b00506897d78f292536ae13c9b84b7d",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:280-280",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 280,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L280-L280"
+              },
+              "syntax": "value_abs % 100"
+            }
+          },
+          {
+            "definition": {
+              "columns": [
+                4,
+                31
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "value_abs = abs(int(value))"
+            },
+            "read": {
+              "columns": [
+                15,
+                24
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 280,
+                "excerpt_sha256": "4beff6d19fdd961d957736c3b5a34a2f3b00506897d78f292536ae13c9b84b7d",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:280-280",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 280,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L280-L280"
+              },
+              "syntax": "value_abs"
+            },
+            "rule": "single_dominating_local"
+          },
+          {
+            "rule": "standard_builtin_abs",
+            "site": {
+              "columns": [
+                16,
+                31
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "abs(int(value))"
+            }
+          },
+          {
+            "rule": "standard_builtin_int",
+            "site": {
+              "columns": [
+                20,
+                30
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "int(value)"
+            }
+          },
+          {
+            "formal": {
+              "columns": [
+                4,
+                14
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 276,
+                "excerpt_sha256": "426d5367c60fc4f39e66f07dfa5eabbd9c3ddb2711d7b023f1aac18a6e210afc",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:276-276",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 276,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L276-L276"
+              },
+              "syntax": "value: int"
+            },
+            "read": {
+              "columns": [
+                24,
+                29
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "value"
+            },
+            "rule": "positional_formal"
+          }
+        ],
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          283
+        ],
+        "value": {
+          "conversion": {
+            "columns": [
+              20,
+              30
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 279,
+              "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 279,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+            },
+            "syntax": "int(value)"
+          },
+          "divisor": 1,
+          "formal": "value",
+          "modulus": 100,
+          "slot": 0
+        }
+      },
+      {
+        "bounds": [
+          1,
+          1
+        ],
+        "differences": [
+          {
+            "actual": [
+              1,
+              1
+            ],
+            "digit": 1,
+            "rule": "different_written_integer_constraint",
+            "wanted": [
+              2,
+              4
+            ]
+          }
+        ],
+        "guard": {
+          "columns": [
+            7,
+            16
+          ],
+          "ref": {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 286,
+            "excerpt_sha256": "5a87331765724d5a264fee6ffe27c807cfd358f4e249a4e84eb05c0b23ad1e71",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:286-286",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 286,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L286-L286"
+          },
+          "syntax": "last == 1"
+        },
+        "operands": [
+          {
+            "columns": [
+              7,
+              11
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 286,
+              "excerpt_sha256": "5a87331765724d5a264fee6ffe27c807cfd358f4e249a4e84eb05c0b23ad1e71",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:286-286",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 286,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L286-L286"
+            },
+            "syntax": "last"
+          }
+        ],
+        "state": "incompatible",
+        "steps": [
+          {
+            "definition": {
+              "columns": [
+                4,
+                25
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 281,
+                "excerpt_sha256": "2ae3fe11b68bfec2ebe74194076b669927d18fcf7e01a6e0de173883bc6aff06",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:281-281",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 281,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L281-L281"
+              },
+              "syntax": "last = value_abs % 10"
+            },
+            "read": {
+              "columns": [
+                7,
+                11
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 286,
+                "excerpt_sha256": "5a87331765724d5a264fee6ffe27c807cfd358f4e249a4e84eb05c0b23ad1e71",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:286-286",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 286,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L286-L286"
+              },
+              "syntax": "last"
+            },
+            "rule": "single_dominating_local"
+          },
+          {
+            "rule": "exact_integer_modulo",
+            "site": {
+              "columns": [
+                11,
+                25
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 281,
+                "excerpt_sha256": "2ae3fe11b68bfec2ebe74194076b669927d18fcf7e01a6e0de173883bc6aff06",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:281-281",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 281,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L281-L281"
+              },
+              "syntax": "value_abs % 10"
+            }
+          },
+          {
+            "definition": {
+              "columns": [
+                4,
+                31
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "value_abs = abs(int(value))"
+            },
+            "read": {
+              "columns": [
+                11,
+                20
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 281,
+                "excerpt_sha256": "2ae3fe11b68bfec2ebe74194076b669927d18fcf7e01a6e0de173883bc6aff06",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:281-281",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 281,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L281-L281"
+              },
+              "syntax": "value_abs"
+            },
+            "rule": "single_dominating_local"
+          },
+          {
+            "rule": "standard_builtin_abs",
+            "site": {
+              "columns": [
+                16,
+                31
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "abs(int(value))"
+            }
+          },
+          {
+            "rule": "standard_builtin_int",
+            "site": {
+              "columns": [
+                20,
+                30
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "int(value)"
+            }
+          },
+          {
+            "formal": {
+              "columns": [
+                4,
+                14
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 276,
+                "excerpt_sha256": "426d5367c60fc4f39e66f07dfa5eabbd9c3ddb2711d7b023f1aac18a6e210afc",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:276-276",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 276,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L276-L276"
+              },
+              "syntax": "value: int"
+            },
+            "read": {
+              "columns": [
+                24,
+                29
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "value"
+            },
+            "rule": "positional_formal"
+          }
+        ],
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          286
+        ],
+        "value": {
+          "conversion": {
+            "columns": [
+              20,
+              30
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 279,
+              "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 279,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+            },
+            "syntax": "int(value)"
+          },
+          "divisor": 1,
+          "formal": "value",
+          "modulus": 10,
+          "slot": 0
+        }
+      },
+      {
+        "bounds": [
+          2,
+          4
+        ],
+        "differences": [],
+        "guard": {
+          "columns": [
+            7,
+            21
+          ],
+          "ref": {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 289,
+            "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 289,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+          },
+          "syntax": "2 <= last <= 4"
+        },
+        "operands": [
+          {
+            "columns": [
+              12,
+              16
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 289,
+              "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 289,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+            },
+            "syntax": "last"
+          },
+          {
+            "columns": [
+              12,
+              16
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 289,
+              "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 289,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+            },
+            "syntax": "last"
+          }
+        ],
+        "state": "proved",
+        "steps": [
+          {
+            "definition": {
+              "columns": [
+                4,
+                25
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 281,
+                "excerpt_sha256": "2ae3fe11b68bfec2ebe74194076b669927d18fcf7e01a6e0de173883bc6aff06",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:281-281",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 281,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L281-L281"
+              },
+              "syntax": "last = value_abs % 10"
+            },
+            "read": {
+              "columns": [
+                12,
+                16
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 289,
+                "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 289,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+              },
+              "syntax": "last"
+            },
+            "rule": "single_dominating_local"
+          },
+          {
+            "rule": "exact_integer_modulo",
+            "site": {
+              "columns": [
+                11,
+                25
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 281,
+                "excerpt_sha256": "2ae3fe11b68bfec2ebe74194076b669927d18fcf7e01a6e0de173883bc6aff06",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:281-281",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 281,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L281-L281"
+              },
+              "syntax": "value_abs % 10"
+            }
+          },
+          {
+            "definition": {
+              "columns": [
+                4,
+                31
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "value_abs = abs(int(value))"
+            },
+            "read": {
+              "columns": [
+                11,
+                20
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 281,
+                "excerpt_sha256": "2ae3fe11b68bfec2ebe74194076b669927d18fcf7e01a6e0de173883bc6aff06",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:281-281",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 281,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L281-L281"
+              },
+              "syntax": "value_abs"
+            },
+            "rule": "single_dominating_local"
+          },
+          {
+            "rule": "standard_builtin_abs",
+            "site": {
+              "columns": [
+                16,
+                31
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "abs(int(value))"
+            }
+          },
+          {
+            "rule": "standard_builtin_int",
+            "site": {
+              "columns": [
+                20,
+                30
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "int(value)"
+            }
+          },
+          {
+            "formal": {
+              "columns": [
+                4,
+                14
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 276,
+                "excerpt_sha256": "426d5367c60fc4f39e66f07dfa5eabbd9c3ddb2711d7b023f1aac18a6e210afc",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:276-276",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 276,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L276-L276"
+              },
+              "syntax": "value: int"
+            },
+            "read": {
+              "columns": [
+                24,
+                29
+              ],
+              "ref": {
+                "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+                "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+                "end": 279,
+                "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+                "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+                "path": "modules/duration_parser.py",
+                "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+                "start": 279,
+                "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+              },
+              "syntax": "value"
+            },
+            "rule": "positional_formal"
+          }
+        ],
+        "subject": [
+          "modules/duration_parser.py",
+          "_plural_ru",
+          289
+        ],
+        "value": {
+          "conversion": {
+            "columns": [
+              20,
+              30
+            ],
+            "ref": {
+              "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+              "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+              "end": 279,
+              "excerpt_sha256": "46f4aaf8778443397485dac75bf758e760172832cd504838302ea2289953d6e7",
+              "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:279-279",
+              "path": "modules/duration_parser.py",
+              "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+              "start": 279,
+              "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L279-L279"
+            },
+            "syntax": "int(value)"
+          },
+          "divisor": 1,
+          "formal": "value",
+          "modulus": 10,
+          "slot": 0
+        }
+      }
+    ],
+    "reason": null,
+    "scopes": [
+      [
+        "modules/duration_parser.py",
+        "_plural_ru",
+        275
+      ]
+    ],
+    "selected": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      289
+    ],
+    "snapshot": "30516bb093f3775066a381fbace5c5a6544d65f7"
+  },
+  "meaning": {
+    "arithmetic": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+    "attachment": "one interval; condition for the confirmed owner; closed integer endpoints",
+    "base": 10,
+    "citations": {
+      "direction": {
+        "quote": "условие",
+        "span": [
+          70,
+          77
+        ]
+      },
+      "domain": {
+        "quote": "парсере длительности",
+        "span": [
+          2,
+          22
+        ]
+      },
+      "effect": {
+        "quote": "исход ветви",
+        "span": [
+          97,
+          108
+        ]
+      },
+      "hi": {
+        "quote": "четырёх",
+        "span": [
+          54,
+          61
+        ]
+      },
+      "lo": {
+        "quote": "двух",
+        "span": [
+          46,
+          50
+        ]
+      },
+      "owner": {
+        "quote": "цифры единиц",
+        "span": [
+          82,
+          94
+        ]
+      }
+    },
+    "definition_citations": {
+      "base": {
+        "quote": "Десятичный",
+        "span": [
+          0,
+          10
+        ]
+      },
+      "magnitude": {
+        "quote": "абсолютного числа",
+        "span": [
+          25,
+          42
+        ]
+      },
+      "position": {
+        "quote": "единиц",
+        "span": [
+          18,
+          24
+        ]
+      },
+      "usage": {
+        "quote": "склонении",
+        "span": [
+          61,
+          70
+        ]
+      }
+    },
+    "divisor": 1,
+    "domain": "duration",
+    "event": "D03",
+    "explanation": "Десятичный разряд единиц абсолютного числа, используемый при склонении.",
+    "form": {
+      "boundary": [
+        "point",
+        "исход ветви"
+      ],
+      "condition": [
+        "reached",
+        "исход ветви"
+      ],
+      "direction": [
+        "conditional",
+        "условие"
+      ],
+      "effect": [
+        "consequence",
+        "исход ветви"
+      ],
+      "object": [
+        "branch",
+        "исход ветви"
+      ]
+    },
+    "interval": [
+      2,
+      4
+    ],
+    "origin_slot": null,
+    "position": 0,
+    "question": "В парсере длительности интересует диапазон от двух до четырёх. Каковы условие для цифры единиц и исход ветви?"
+  },
+  "proof": {
+    "actions": [
+      {
+        "status": "started",
+        "target": "authorized blobs",
+        "tool": "index_operations"
+      },
+      {
+        "status": "started",
+        "target": "operation index",
+        "tool": "select_relation"
+      },
+      {
+        "status": "started",
+        "target": "conditional",
+        "tool": "bind_obligation"
+      },
+      {
+        "status": "started",
+        "target": "branch",
+        "tool": "inspect_relation"
+      },
+      {
+        "status": "started",
+        "target": "['modules/duration_parser.py', '_plural_ru', 289]",
+        "tool": "check_closure"
+      }
+    ],
+    "claims": [
+      {
+        "refs": [
+          {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 289,
+            "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 289,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+          },
+          {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 290,
+            "excerpt_sha256": "c8e356b9cb9c83555bbe39716c89214aaeaaab2b66709eb3494b5717b3f5b16d",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:290-290",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 290,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L290-L290"
+          }
+        ],
+        "text": "При достижении проверки и истинности 2 <= last <= 4 ветвь содержит return forms[1]."
+      }
+    ],
+    "closure": {
+      "closed": true,
+      "required_nodes": 0
+    },
+    "evidence": [
+      {
+        "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+        "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+        "end": 289,
+        "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+        "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+        "path": "modules/duration_parser.py",
+        "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+        "start": 289,
+        "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+      },
+      {
+        "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+        "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+        "end": 284,
+        "excerpt_sha256": "ce85fecb1507f6c7859f07bdc6d363059aebf3d54595456aa7568b2eb1cfed3f",
+        "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:283-284",
+        "path": "modules/duration_parser.py",
+        "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+        "start": 283,
+        "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L283-L284"
+      },
+      {
+        "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+        "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+        "end": 287,
+        "excerpt_sha256": "8873239bf0c10a272dc402b3e0d3e3ea923ba73e1e78bb4dfbf8d868a9f3bbca",
+        "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:286-287",
+        "path": "modules/duration_parser.py",
+        "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+        "start": 286,
+        "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L286-L287"
+      },
+      {
+        "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+        "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+        "end": 290,
+        "excerpt_sha256": "c8e356b9cb9c83555bbe39716c89214aaeaaab2b66709eb3494b5717b3f5b16d",
+        "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:290-290",
+        "path": "modules/duration_parser.py",
+        "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+        "start": 290,
+        "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L290-L290"
+      }
+    ],
+    "evidence_count": 4,
+    "exclusions": [
+      {
+        "anchors": [
+          {
+            "lines": [
+              289,
+              289
+            ],
+            "ref_id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289"
+          },
+          {
+            "lines": [
+              283,
+              284
+            ],
+            "ref_id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:283-284"
+          }
+        ],
+        "expression": "if 11 <= last_two <= 14:\n    return forms[2]",
+        "object": "исход ветви",
+        "premise": "исход ветви",
+        "rule": "reach_given_at_point"
+      },
+      {
+        "anchors": [
+          {
+            "lines": [
+              289,
+              289
+            ],
+            "ref_id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289"
+          },
+          {
+            "lines": [
+              286,
+              287
+            ],
+            "ref_id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:286-287"
+          }
+        ],
+        "expression": "if last == 1:\n    return forms[0]",
+        "object": "исход ветви",
+        "premise": "исход ветви",
+        "rule": "reach_given_at_point"
+      },
+      {
+        "anchors": [
+          {
+            "lines": [
+              290,
+              290
+            ],
+            "ref_id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:290-290"
+          },
+          {
+            "lines": [
+              290,
+              290
+            ],
+            "ref_id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:290-290"
+          }
+        ],
+        "expression": "forms",
+        "object": "исход ветви",
+        "premise": "исход ветви",
+        "rule": "symbolic_expression_only"
+      }
+    ],
+    "gaps": [],
+    "nodes": {},
+    "reason": null,
+    "selected": [
+      "modules/duration_parser.py",
+      "_plural_ru",
+      289
+    ],
+    "snapshot": "30516bb093f3775066a381fbace5c5a6544d65f7",
+    "state": "answered",
+    "steps": 5
+  },
+  "public": {
+    "claims": [
+      {
+        "refs": [
+          {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 289,
+            "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 289,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+          },
+          {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 290,
+            "excerpt_sha256": "c8e356b9cb9c83555bbe39716c89214aaeaaab2b66709eb3494b5717b3f5b16d",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:290-290",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 290,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L290-L290"
+          }
+        ],
+        "text": "При достижении проверки и истинности 2 <= last <= 4 ветвь содержит return forms[1]."
+      }
+    ],
+    "results": [
+      {
+        "fact": {
+          "effect": "return forms[1]",
+          "kind": "guard",
+          "test": "2 <= last <= 4"
+        },
+        "refs": [
+          {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 289,
+            "excerpt_sha256": "68ce1c4fa422682436e9bc9dc3148a48e415a305f48fd9ab4f12e471a8625ac5",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:289-289",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 289,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L289-L289"
+          },
+          {
+            "blob_oid": "ed596f0387b9876224419026989e3112d4e5e737",
+            "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+            "end": 290,
+            "excerpt_sha256": "c8e356b9cb9c83555bbe39716c89214aaeaaab2b66709eb3494b5717b3f5b16d",
+            "id": "30516bb093f3775066a381fbace5c5a6544d65f7:modules/duration_parser.py:290-290",
+            "path": "modules/duration_parser.py",
+            "source_sha256": "44d4fa3424b93cc4a54552f3b2a5bf02459e77aaf09974e5d9feba8faa34c2c2",
+            "start": 290,
+            "url": "https://github.com/Daystat-debug/SkynetVS/blob/30516bb093f3775066a381fbace5c5a6544d65f7/modules/duration_parser.py#L290-L290"
+          }
+        ]
+      }
+    ],
+    "state": "answered"
+  },
+  "state": "answered"
+}

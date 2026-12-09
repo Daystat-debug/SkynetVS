@@ -1,0 +1,844 @@
+[
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "confirmed_units",
+    "public_facts": [
+      {
+        "effect": "return 'lower'",
+        "kind": "guard",
+        "test": "1 < u and 5 > u"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      7
+    ],
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "confirmed_revision",
+    "public_facts": [
+      {
+        "effect": "return 'upper'",
+        "kind": "guard",
+        "test": "2 <= v <= 4"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      5
+    ],
+    "sense": {
+      "base": 10,
+      "event": "after",
+      "explanation": "Десятичный разряд десятков абсолютного числа.",
+      "origin_slot": null,
+      "position": 1
+    },
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "dispatch",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "dispatch",
+          7
+        ]
+      }
+    ],
+    "check": "renamed",
+    "public_facts": [
+      {
+        "effect": "return 'lower'",
+        "kind": "guard",
+        "test": "1 < t and 5 > t"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "dispatch",
+      7
+    ],
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "eefd5df7b5b98c882197d519264efc40d1a17f3c",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "different_written_integer_constraint"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "other_interval",
+    "public_facts": [
+      {
+        "effect": "return 'upper'",
+        "kind": "guard",
+        "test": "5 <= u <= 7"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 5 до 7?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      5
+    ],
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "5cf1257a3ae04de66fee24d7ec7e0979b61c03b4",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "equivalent_guard",
+    "public_facts": [
+      {
+        "effect": "return 'lower'",
+        "kind": "guard",
+        "test": "4 >= u >= 2"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      7
+    ],
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "1de29938a77ba2a3aa48046d5d617e638d387f5d",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "two_origins_unspecified",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "ambiguous",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "4290d749dd4a43af9e6cd531b203001d5e2710ec",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "distinct_formal_slot"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "bound_origin_lower",
+    "public_facts": [
+      {
+        "effect": "return 'lower'",
+        "kind": "guard",
+        "test": "1 < u and 5 > u"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      7
+    ],
+    "sense": {
+      "base": 10,
+      "event": "S",
+      "explanation": "Десятичный разряд единиц абсолютного числа в целом представлении первого аргумента.",
+      "origin_slot": 0,
+      "position": 0
+    },
+    "snapshot": "4290d749dd4a43af9e6cd531b203001d5e2710ec",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "distinct_formal_slot"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "bound_origin_upper",
+    "public_facts": [
+      {
+        "effect": "return 'upper'",
+        "kind": "guard",
+        "test": "2 <= v <= 4"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      5
+    ],
+    "sense": {
+      "base": 10,
+      "event": "S",
+      "explanation": "Десятичный разряд единиц абсолютного числа в целом представлении второго аргумента.",
+      "origin_slot": 1,
+      "position": 0
+    },
+    "snapshot": "4290d749dd4a43af9e6cd531b203001d5e2710ec",
+    "state": "answered"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "same_origin_two_matches",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "ambiguous",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "e8f088144ba84a9feddc6778de08826a82b60435",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample",
+          "different_written_integer_constraint"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "different_written_integer_constraint"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "no_match",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 6 до 8?",
+    "reason": "no_match_in_scope",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [],
+    "check": "outside_digit_domain",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 12 до 14?",
+    "reason": "interval_contains_no_digit",
+    "selected": null,
+    "sense": {},
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample",
+          "different_written_integer_constraint"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "different_bounds_equivalent_on_digit_domain"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "bounds_differ_only_outside_domain",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 9?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "84f061882d8d297ab5922759e8a1f24698d1f1dc",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [],
+    "check": "pending",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "no_unique_confirmed_sense",
+    "selected": null,
+    "sense": {},
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [],
+    "check": "no_foundation",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "positional_foundation_unavailable",
+    "selected": null,
+    "sense": {},
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "modulo_not_established"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "opaque_competitor",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "d1da558f99633e64b1787d811b06c55d52cd9022",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "opaque_predicate"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "unsupported_condition_competitor",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "96506325573c901ebaa49ab112ae4e392a0ecea9",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      },
+      {
+        "reasons": [
+          "modulo_not_established"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "inspect",
+          13
+        ]
+      }
+    ],
+    "check": "opaque_origin_in_another_function",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "7bfb219ecb29660e42a01c309d87e45c72bdb724",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          6
+        ]
+      },
+      {
+        "reasons": [
+          "binding_missing_or_reassigned"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          8
+        ]
+      }
+    ],
+    "check": "reassigned",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "0e519bdd3f7ae9479a93e1953322160df174e024",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "definition_not_dominating_local"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "definition_not_dominating_local"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "annotation_only",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "82aaaee34c7985383c4f92a007422f55c70231ed",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [
+          "unproved_builtin_int"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          6
+        ]
+      },
+      {
+        "reasons": [
+          "unproved_builtin_int"
+        ],
+        "state": "unresolved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          8
+        ]
+      }
+    ],
+    "check": "shadowed_builtin",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": "unresolved_competitor",
+    "selected": null,
+    "sense": {
+      "base": 10,
+      "event": "before",
+      "explanation": "Десятичный разряд единиц абсолютного числа.",
+      "origin_slot": null,
+      "position": 0
+    },
+    "snapshot": "77550ea1be03bd96a73a2bba6429a2a6cf2e7fb4",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [],
+    "check": "unattached_condition",
+    "public_facts": [],
+    "question": "В модуле арифметики: проверка для отсчёта и другого числа и результат ветви, интервал от 2 до 4?",
+    "reason": "no_unique_confirmed_sense",
+    "selected": null,
+    "sense": {},
+    "snapshot": "459c04bd60827a5fae34d9ce6f4cc23ec72dac72",
+    "state": "insufficient"
+  },
+  {
+    "candidates": [
+      {
+        "reasons": [],
+        "state": "proved",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          5
+        ]
+      },
+      {
+        "reasons": [
+          "quantity_counterexample"
+        ],
+        "state": "incompatible",
+        "subject": [
+          "arithmetic.py",
+          "classify",
+          7
+        ]
+      }
+    ],
+    "check": "second_base_and_position",
+    "public_facts": [
+      {
+        "effect": "return 'upper'",
+        "kind": "guard",
+        "test": "2 <= v <= 4"
+      }
+    ],
+    "question": "В модуле арифметики: проверка для отсчёта и результат ветви, интервал от 2 до 4?",
+    "reason": null,
+    "selected": [
+      "arithmetic.py",
+      "classify",
+      5
+    ],
+    "sense": {
+      "base": 16,
+      "event": "hex",
+      "explanation": "Шестнадцатеричный разряд номер 2 абсолютного числа.",
+      "origin_slot": null,
+      "position": 2
+    },
+    "snapshot": "b7598d8e4306956bdd4daebee1d8711d0ffa1494",
+    "state": "answered"
+  },
+  {
+    "check": "operand",
+    "reason": "application_certificate_mismatch",
+    "state": "rejected"
+  },
+  {
+    "check": "application_reference",
+    "reason": "application_certificate_mismatch",
+    "state": "rejected"
+  },
+  {
+    "check": "executor_reference",
+    "reason": "closure_refusal",
+    "state": "rejected"
+  }
+]
