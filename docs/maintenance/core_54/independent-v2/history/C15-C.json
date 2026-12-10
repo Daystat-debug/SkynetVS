@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+    "-I",
+    "-S",
+    "-B",
+    "-X",
+    "utf8",
+    "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\src\\tools\\core_54\\probe.py",
+    "run",
+    "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\src\\docs\\maintenance\\core_54\\independent-v2\\history\\C15-task.json",
+    "--journal",
+    "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\src\\docs\\maintenance\\core_54\\independent-v2\\history\\C15-journal.json",
+    "--mode",
+    "C"
+  ],
+  "cwd": "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\src",
+  "GIT_DIR": "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\historical-c15.git",
+  "exit": 0,
+  "stdout_sha256": "a0023be588d481abcdf23f51dad0cac73121fa1e80d578d02c39fe4c70e26220",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

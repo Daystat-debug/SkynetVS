@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+    "-I",
+    "-S",
+    "-B",
+    "-X",
+    "utf8",
+    "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\src\\tools\\core_54\\replay53.py",
+    "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\history"
+  ],
+  "cwd": "D:\\SkynetVS-Lab\\core54-measure-v2-0d3c12f4\\src",
+  "GIT_DIR": null,
+  "exit": 0,
+  "stdout_sha256": "cf7b73ba523b2ef14d9da7c83b93f99ac0d0b893b9d58973034d8be0c21e3354",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

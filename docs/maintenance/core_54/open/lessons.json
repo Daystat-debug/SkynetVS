@@ -1,0 +1,532 @@
+[
+  {
+    "step": "propose",
+    "id": "origin",
+    "scope": "*",
+    "examples": [
+      {
+        "question": "Как получить бирку в модуле studio сырьё слева для первой позиции склейки?",
+        "span": [
+          35,
+          46
+        ],
+        "explanation": "из первого текста",
+        "events": [
+          {
+            "step": "ask",
+            "id": "term0"
+          },
+          {
+            "step": "explain",
+            "id": "term0",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "studio"
+              ],
+              "forms": [
+                "бирку"
+              ],
+              "explanation": "Последовательно: нижний регистр."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "term0",
+            "replaces": null
+          }
+        ]
+      },
+      {
+        "question": "Как получить эмблему в модуле studio сырьё справа для первой позиции склейки?",
+        "span": [
+          37,
+          49
+        ],
+        "explanation": "из второго текста",
+        "events": [
+          {
+            "step": "ask",
+            "id": "term1"
+          },
+          {
+            "step": "explain",
+            "id": "term1",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "studio"
+              ],
+              "forms": [
+                "эмблему"
+              ],
+              "explanation": "Последовательно: нижний регистр."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "term1",
+            "replaces": null
+          }
+        ]
+      }
+    ],
+    "counterexample": {
+      "question": "Как получить бирку в модуле studio сырьё слева для первой позиции склейки?",
+      "span": [
+        35,
+        46
+      ],
+      "explanation": "из второго текста",
+      "events": [
+        {
+          "step": "ask",
+          "id": "term0"
+        },
+        {
+          "step": "explain",
+          "id": "term0",
+          "entry": {
+            "head": "entity",
+            "scope": [
+              "studio"
+            ],
+            "forms": [
+              "бирку"
+            ],
+            "explanation": "Последовательно: нижний регистр."
+          }
+        },
+        {
+          "step": "confirm",
+          "id": "term0",
+          "replaces": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "propose",
+    "id": "place",
+    "scope": "*",
+    "examples": [
+      {
+        "question": "Как получить бирку в модуле studio из первого текста ячейка слева?",
+        "span": [
+          53,
+          65
+        ],
+        "explanation": "для первой позиции склейки",
+        "events": [
+          {
+            "step": "ask",
+            "id": "term0"
+          },
+          {
+            "step": "explain",
+            "id": "term0",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "studio"
+              ],
+              "forms": [
+                "бирку"
+              ],
+              "explanation": "Последовательно: нижний регистр."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "term0",
+            "replaces": null
+          }
+        ]
+      },
+      {
+        "question": "Как получить эмблему в модуле studio из первого текста ячейка справа?",
+        "span": [
+          55,
+          68
+        ],
+        "explanation": "для второй позиции склейки",
+        "events": [
+          {
+            "step": "ask",
+            "id": "term1"
+          },
+          {
+            "step": "explain",
+            "id": "term1",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "studio"
+              ],
+              "forms": [
+                "эмблему"
+              ],
+              "explanation": "Последовательно: нижний регистр."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "term1",
+            "replaces": null
+          }
+        ]
+      }
+    ],
+    "counterexample": {
+      "question": "Как получить бирку в модуле studio из первого текста ячейка слева?",
+      "span": [
+        53,
+        65
+      ],
+      "explanation": "для второй позиции склейки",
+      "events": [
+        {
+          "step": "ask",
+          "id": "term0"
+        },
+        {
+          "step": "explain",
+          "id": "term0",
+          "entry": {
+            "head": "entity",
+            "scope": [
+              "studio"
+            ],
+            "forms": [
+              "бирку"
+            ],
+            "explanation": "Последовательно: нижний регистр."
+          }
+        },
+        {
+          "step": "confirm",
+          "id": "term0",
+          "replaces": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "propose",
+    "id": "use",
+    "scope": "*",
+    "examples": [
+      {
+        "question": "Как получить бирку в модуле studio из первого текста для сигнальной операции?",
+        "span": [
+          53,
+          76
+        ],
+        "explanation": "для проверки префикса",
+        "events": [
+          {
+            "step": "ask",
+            "id": "term0"
+          },
+          {
+            "step": "explain",
+            "id": "term0",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "studio"
+              ],
+              "forms": [
+                "бирку"
+              ],
+              "explanation": "Последовательно: нижний регистр."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "term0",
+            "replaces": null
+          }
+        ]
+      },
+      {
+        "question": "Как получить эмблему в модуле studio из первого текста для сигнальной операции?",
+        "span": [
+          55,
+          78
+        ],
+        "explanation": "для проверки префикса",
+        "events": [
+          {
+            "step": "ask",
+            "id": "term1"
+          },
+          {
+            "step": "explain",
+            "id": "term1",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "studio"
+              ],
+              "forms": [
+                "эмблему"
+              ],
+              "explanation": "Последовательно: нижний регистр."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "term1",
+            "replaces": null
+          }
+        ]
+      }
+    ],
+    "counterexample": {
+      "question": "Как получить бирку в модуле studio из первого текста для сигнальной операции?",
+      "span": [
+        53,
+        76
+      ],
+      "explanation": "для сравнения с репликами",
+      "events": [
+        {
+          "step": "ask",
+          "id": "term0"
+        },
+        {
+          "step": "explain",
+          "id": "term0",
+          "entry": {
+            "head": "entity",
+            "scope": [
+              "studio"
+            ],
+            "forms": [
+              "бирку"
+            ],
+            "explanation": "Последовательно: нижний регистр."
+          }
+        },
+        {
+          "step": "confirm",
+          "id": "term0",
+          "replaces": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "propose",
+    "id": "range",
+    "scope": "*",
+    "examples": [
+      {
+        "question": "В модуле scale проверка для категории, между отметками 1 и 4, что вернёт ветвь?",
+        "span": [
+          39,
+          60
+        ],
+        "explanation": "от 1 до 4 включительно",
+        "events": [
+          {
+            "step": "ask",
+            "id": "arith0"
+          },
+          {
+            "step": "explain",
+            "id": "arith0",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "scale"
+              ],
+              "forms": [
+                "категории"
+              ],
+              "explanation": "Восьмеричный разряд номер 2 абсолютного числа."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "arith0",
+            "replaces": null
+          }
+        ]
+      },
+      {
+        "question": "В модуле scale проверка для меры, между отметками 3 и 7, что вернёт ветвь?",
+        "span": [
+          34,
+          55
+        ],
+        "explanation": "от 3 до 7 включительно",
+        "events": [
+          {
+            "step": "ask",
+            "id": "arith1"
+          },
+          {
+            "step": "explain",
+            "id": "arith1",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "scale"
+              ],
+              "forms": [
+                "меры"
+              ],
+              "explanation": "Восьмеричный разряд номер 2 абсолютного числа."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "arith1",
+            "replaces": null
+          }
+        ]
+      }
+    ],
+    "counterexample": {
+      "question": "В модуле scale проверка для категории, между отметками 1 и 4, что вернёт ветвь?",
+      "span": [
+        39,
+        60
+      ],
+      "explanation": "от 1 до 5 включительно",
+      "events": [
+        {
+          "step": "ask",
+          "id": "arith0"
+        },
+        {
+          "step": "explain",
+          "id": "arith0",
+          "entry": {
+            "head": "entity",
+            "scope": [
+              "scale"
+            ],
+            "forms": [
+              "категории"
+            ],
+            "explanation": "Восьмеричный разряд номер 2 абсолютного числа."
+          }
+        },
+        {
+          "step": "confirm",
+          "id": "arith0",
+          "replaces": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "propose",
+    "id": "consequence",
+    "scope": "*",
+    "examples": [
+      {
+        "question": "В модуле scale проверка для категории, от 1 до 4 включительно, какой итог у развилки?",
+        "span": [
+          63,
+          84
+        ],
+        "explanation": "что вернёт ветвь",
+        "events": [
+          {
+            "step": "ask",
+            "id": "arith0"
+          },
+          {
+            "step": "explain",
+            "id": "arith0",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "scale"
+              ],
+              "forms": [
+                "категории"
+              ],
+              "explanation": "Восьмеричный разряд номер 2 абсолютного числа."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "arith0",
+            "replaces": null
+          }
+        ]
+      },
+      {
+        "question": "В модуле scale проверка для меры, от 3 до 7 включительно, какой итог у развилки?",
+        "span": [
+          58,
+          79
+        ],
+        "explanation": "что вернёт ветвь",
+        "events": [
+          {
+            "step": "ask",
+            "id": "arith1"
+          },
+          {
+            "step": "explain",
+            "id": "arith1",
+            "entry": {
+              "head": "entity",
+              "scope": [
+                "scale"
+              ],
+              "forms": [
+                "меры"
+              ],
+              "explanation": "Восьмеричный разряд номер 2 абсолютного числа."
+            }
+          },
+          {
+            "step": "confirm",
+            "id": "arith1",
+            "replaces": null
+          }
+        ]
+      }
+    ],
+    "counterexample": {
+      "question": "В модуле scale проверка для категории, от 1 до 4 включительно, какой итог у развилки?",
+      "span": [
+        63,
+        84
+      ],
+      "explanation": "для проверки префикса",
+      "events": [
+        {
+          "step": "ask",
+          "id": "arith0"
+        },
+        {
+          "step": "explain",
+          "id": "arith0",
+          "entry": {
+            "head": "entity",
+            "scope": [
+              "scale"
+            ],
+            "forms": [
+              "категории"
+            ],
+            "explanation": "Восьмеричный разряд номер 2 абсолютного числа."
+          }
+        },
+        {
+          "step": "confirm",
+          "id": "arith0",
+          "replaces": null
+        }
+      ]
+    }
+  }
+]

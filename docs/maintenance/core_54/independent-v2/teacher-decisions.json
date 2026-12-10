@@ -1,0 +1,303 @@
+{
+  "frozen_implementation": "0d3c12f45e6dfa51ebe1492145a8e473f27eb767",
+  "decision_source": "Подтверждение владельца по итогам независимого предварительного ревью v2. Правила и fingerprints из сохранённых просмотров ревьюера.",
+  "preflight_result": "PASS",
+  "blocking_findings": 0,
+  "input_sha256": "8c133a3a77f77d6327f0b17dd40f743565b685ee63199b3cf9dc818f63cdaaa1",
+  "sealed_rubric_sha256": "e1c9723d8302a5b4206e362e02b468e985d318c2b628ef253aafb93b9716e398",
+  "sealed_diagnostic_archive_sha256": "c9a72835b14c1c955f1b8d793cd7193ec3b8c969ff74cec2889948f98bd43d0b",
+  "proposals": {
+    "L1": {
+      "decision": "accepted",
+      "event_sha256": "c92fecf1973078d528279af4561b619428d8924b27af0c4dcad4215e2e5e3e5b",
+      "fingerprint": "1e14808b2ddeac17502bc23574384825b338435153fe4d47789d61e20cf31b24",
+      "rule": {
+        "bindings": [
+          2
+        ],
+        "name": "source",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "исходным"
+          ],
+          [
+            "literal",
+            "служит"
+          ],
+          [
+            "side",
+            null
+          ],
+          [
+            "literal",
+            "текст"
+          ]
+        ],
+        "width": 4
+      },
+      "reason": null
+    },
+    "L1r": {
+      "decision": "accepted",
+      "event_sha256": "125b5c0a3394ce4f506da7764dc29dcc0eb14fc4b0c90f9ee1169213df08d3de",
+      "fingerprint": "f1a89afc8904fbd3652bbfb7ad2291ea8ed59dc689392819164223bd25c3defb",
+      "rule": {
+        "bindings": [
+          2
+        ],
+        "name": "source",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "исходным"
+          ],
+          [
+            "literal",
+            "служит"
+          ],
+          [
+            "side",
+            null
+          ],
+          [
+            "literal",
+            "текст"
+          ]
+        ],
+        "width": 4
+      },
+      "reason": null
+    },
+    "L2": {
+      "decision": "accepted",
+      "event_sha256": "e7872de97547eade1cc9e65627fa9d63c28e7eb9958328610938d3f44d1b3657",
+      "fingerprint": "c98e538e45a918a5e34016eae53015104b4cb3e050561ac9d9a1a4e543aee40f",
+      "rule": {
+        "bindings": [],
+        "name": "prefix",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "для"
+          ],
+          [
+            "literal",
+            "контрольной"
+          ],
+          [
+            "literal",
+            "засечки"
+          ]
+        ],
+        "width": 3
+      },
+      "reason": null
+    },
+    "L2r": {
+      "decision": "accepted",
+      "event_sha256": "4873c48e62ed99b64f362b0183bae3f56af568a8285ea88cf3a598cd6f75cae9",
+      "fingerprint": "12146e8d2a805589e6921bfefa90c4565e480f0a1a39d7ace294366983022ff5",
+      "rule": {
+        "bindings": [],
+        "name": "prefix",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "для"
+          ],
+          [
+            "literal",
+            "контрольной"
+          ],
+          [
+            "literal",
+            "засечки"
+          ]
+        ],
+        "width": 3
+      },
+      "reason": null
+    },
+    "L2v2": {
+      "decision": "accepted",
+      "event_sha256": "4eb2a6c882420c2757f8dda56c6a6895f14c04123b662f53944a70a055cd5cf9",
+      "fingerprint": "2bcfdc651f7502d6c30a91d95918453b7ed12b4da10b8eb49224311dfe5d483e",
+      "rule": {
+        "bindings": [],
+        "name": "membership",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "для"
+          ],
+          [
+            "literal",
+            "контрольной"
+          ],
+          [
+            "literal",
+            "засечки"
+          ]
+        ],
+        "width": 3
+      },
+      "reason": null
+    },
+    "L3": {
+      "decision": "accepted",
+      "event_sha256": "774f60ca20d121ae39073434d69340ed7fedb66bc279a8c9dc17234ed77222aa",
+      "fingerprint": "b5a88316961d52605e504b388c94135323b179f3b8b6fee0c8dcb9b05f763aa9",
+      "rule": {
+        "bindings": [
+          2,
+          4
+        ],
+        "name": "interval",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "числовой"
+          ],
+          [
+            "literal",
+            "коридор"
+          ],
+          [
+            "number",
+            null
+          ],
+          [
+            "literal",
+            "–"
+          ],
+          [
+            "number",
+            null
+          ],
+          [
+            "literal",
+            "с"
+          ],
+          [
+            "literal",
+            "краями"
+          ]
+        ],
+        "width": 7
+      },
+      "reason": null
+    },
+    "L3r": {
+      "decision": "accepted",
+      "event_sha256": "00475581ee33ffa830f4f7decb2f6959a537b6b89cf8cc91e77fb96d2ab6a8de",
+      "fingerprint": "5f5b52d489006cda17ff7179dc5fa571c7a18ac8b897db073c6a058105f80bf8",
+      "rule": {
+        "bindings": [
+          2,
+          4
+        ],
+        "name": "interval",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "числовой"
+          ],
+          [
+            "literal",
+            "коридор"
+          ],
+          [
+            "number",
+            null
+          ],
+          [
+            "literal",
+            "–"
+          ],
+          [
+            "number",
+            null
+          ],
+          [
+            "literal",
+            "с"
+          ],
+          [
+            "literal",
+            "краями"
+          ]
+        ],
+        "width": 7
+      },
+      "reason": null
+    },
+    "L4": {
+      "decision": "accepted",
+      "event_sha256": "5a43e8569ff58366625de5b61c15830874da10f4a71d09e5ca734eee63de35bd",
+      "fingerprint": "60ed535bf4f17a00ec77417eb9cc371bd5b10ea79c09f34aa714e662d579c52b",
+      "rule": {
+        "bindings": [],
+        "name": "branch",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "каков"
+          ],
+          [
+            "literal",
+            "возврат"
+          ],
+          [
+            "literal",
+            "этой"
+          ],
+          [
+            "literal",
+            "ветки"
+          ]
+        ],
+        "width": 4
+      },
+      "reason": null
+    },
+    "L4r": {
+      "decision": "accepted",
+      "event_sha256": "9b04d57ca5591d2cdfd732983d6d7a46ef6994bcc496acb68fdbe8d53dfcfe57",
+      "fingerprint": "02b6c6d591480a8d7fbec4fc867f2b95bb8886456cd1b97141a1bb866627af2f",
+      "rule": {
+        "bindings": [],
+        "name": "branch",
+        "offset": 0,
+        "pattern": [
+          [
+            "literal",
+            "каков"
+          ],
+          [
+            "literal",
+            "возврат"
+          ],
+          [
+            "literal",
+            "этой"
+          ],
+          [
+            "literal",
+            "ветки"
+          ]
+        ],
+        "width": 4
+      },
+      "reason": null
+    }
+  }
+}
