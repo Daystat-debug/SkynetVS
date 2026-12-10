@@ -1,0 +1,662 @@
+[
+  {
+    "task": "Q01-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q01-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q02-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q02-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q03-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q03-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q04-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q04-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q05-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q05-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q06-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q06-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q07-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q07-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q08-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q08-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q09-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q09-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q10-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q10-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q11-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q11-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q11-reply",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q12-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q12-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q13-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q13-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q14-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q14-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q15-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q15-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q16-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q16-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q17-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q17-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q18-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q18-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q19-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q19-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q20-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q20-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q21-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q21-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q22-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q22-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q23-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q23-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q24-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q24-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q24-reply",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q25-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q25-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q26-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q26-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q27-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q27-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q28-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q28-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q29-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q29-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q30-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q30-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q31-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q31-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q32-baseline",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q32-independent",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  }
+]

@@ -1,0 +1,3487 @@
+{
+  "implementation": "ce802a464bc41929b9256efd7c18ab61a9383c1c",
+  "archive_sha256": "5cbcb1bde9d3f8aa291213dd6cff43b71cb06a0b94c8b4ead5937ebf6b77f138",
+  "cwd": "D:\\SkynetVS-Lab\\core53-measure-ce802a46",
+  "git_dir": "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\corpus.git",
+  "snapshots": [
+    "9b13c698b57a5867f42e94687c184c6ccf88b945",
+    "6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed",
+    "480b782d2283bd23c7223f4aa959d426860779d7"
+  ],
+  "source_blobs": {
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/band_classify.py": {
+      "blob": "fcfdda6e2387112ec6b8cb893908ca849b9f9138",
+      "sha256": "149dd9dc8c84f94215e8e84850e7c0a6ed86ba3049c58ccefecc5b93d2fb71dc"
+    },
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/harbor_input.py": {
+      "blob": "df9586349b95ccc17070bf97e7fd6fd434871d11",
+      "sha256": "dc11034fd8926e1d4926b426d5b96a9cb8bef341c2a074ddc128f85e82078a74"
+    },
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/inlet_entry.py": {
+      "blob": "bfc520f273a6be43ec6a173983b12790d29e1e3e",
+      "sha256": "2830ca4f991df3522c7aef510b5ccdd4fc650c7c6c93d40161938c3f1bd039f9"
+    },
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/ribbon_render.py": {
+      "blob": "9694eaf37f13977caf4e83364e30c1c41c9993df",
+      "sha256": "ac38ce467baf5ada6e41a14ed35dc1260335b6d6d2fd2a741f682630059c6cfc"
+    },
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/route_check.py": {
+      "blob": "2c737be3921fcf876d62e9d87e3a2d8ded13899f",
+      "sha256": "f54c575ad519ce33031df9c9e9d82f4b8d8910b460ee8d649c0cb1905ca5367a"
+    },
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/scale_calc.py": {
+      "blob": "08def58b7dbfefd896cfdce2b4ae882fc7278e55",
+      "sha256": "826990efcc80f800f720336d9d00284c0dc034c03c5cabd4c3796ba00180ef62"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/ambiguous_render.py": {
+      "blob": "c8cb0d5d1db7835c9a0a4660286c22c0b5032d66",
+      "sha256": "75201140ed8710229eed91d08a67b603bbcd63066ae9ac94d5541ca4b9070eb8"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/caption_scan.py": {
+      "blob": "2e76ed4e95e8dfabe248d79e8cd1cf42cc06b02d",
+      "sha256": "0b73aebe75869f06ddaa1125d63564465051a0f45bab5ece66fb05befc85a0da"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/compose_layout.py": {
+      "blob": "62320a96da126075159c6926af589b34544d93bd",
+      "sha256": "838f683ed802e56a7d1f217fa99aaba74405835d88e340db6790f0e2c5c4749a"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/gate_entry.py": {
+      "blob": "f0da682a9449e2364e4fd128fac3dbb826f22aae",
+      "sha256": "0d09d256fca2b854b0c0d1ec0cec92b2d75a0c0edd1e13630e9e22ea783238c5"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/gate_panel.py": {
+      "blob": "1200ca9b8d7624913091ab947a75cf529d5db901",
+      "sha256": "c28d6e0716793f2782a1089f7f91cd956a8fd0a1e398c44d4468ce99d6af6fd3"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/lexicon_select.py": {
+      "blob": "cccc499bd86330848eeca6adb42d742624a44326",
+      "sha256": "d365d362815345a6deca7ec1f6fbf2090ab8ba0ab9344c997296deea19a95362"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/opaque_primary.py": {
+      "blob": "9bf106c014044cdb0f2c15526f10c6b5f685cde6",
+      "sha256": "a0c9277409d2af8bbd851f9ef4000396e78763da85e1ab1905a721da597d1678"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/opaque_secondary.py": {
+      "blob": "a70f466ac846bbca9330cac97b699983d14ab8a2",
+      "sha256": "ff7b0db2da7d07976db9097124a1ae9d55e51fbb5400edd634e6e4821f7cc082"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/pending_format.py": {
+      "blob": "b60ab30e24eae697ef097c58cf2515c9a1b9002a",
+      "sha256": "80bc1472be4e0458091a5806aef4cdfa1cf5ccb95adaf94653a7702424c65004"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/radixcheck_table.py": {
+      "blob": "0df356b1bac79b64f4476dbd0350312164d3cc7a",
+      "sha256": "1faf7c36336711bdcd21ddc54244bb2027f209f7f68db0fdf1175d260e5d1afd"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/reply_match.py": {
+      "blob": "fb0e247edb784a2a9c3ddbab33860e3741f031c8",
+      "sha256": "1f08fd797d7567056437a0bbeef43e5bbfd8d91352e14f614d1cbaaab38adadd"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/stringcraft.py": {
+      "blob": "815ebe3297c699f9bf45c7ad1f6804849e4ce630",
+      "sha256": "b606ef020dbb28e6a7d338fb674fd68c6102602077a7a73fce779ff2956c8e20"
+    },
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/typed_lookup.py": {
+      "blob": "f8fd98f5e34b072fa77e41d35a3d6c458fe81bf9",
+      "sha256": "d98d1f22a95d1e95a2b6bad0fd308aa5541d12047cfff6095f4ec8af18c717e4"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/archive_serial.py": {
+      "blob": "efdfb5cdb39e1dada79c5ad10d6997cf551b9c63",
+      "sha256": "a5fdf2e684131d7706b6516d05b81e401ab01eca4b7e406f5b8ed9dcb21a818c"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/binary_flags.py": {
+      "blob": "e9b2ad93be4e2f898f2695ec91f62201602151c2",
+      "sha256": "e108feaea57bba63ab6118525ea77090c12e50fcd6fd92626cece5a583958305"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/catalog_key.py": {
+      "blob": "5d46523884f3d6426347dc35999d7553c4004510",
+      "sha256": "b02511ef3d784584cd6a99e6a2ab57e0a964ff2fb1fbe34386f1517b7e1c8cba"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/catalog_secondary.py": {
+      "blob": "646ebdc351ccc0b9cc23c519fc9d514852854492",
+      "sha256": "358dfef89b94baa76975c09d842d83f9ed947f4b17316eeb00e56a917c76927d"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/changed_value.py": {
+      "blob": "c9c86010beaa61fc2b3cddf8cfe845465d880b51",
+      "sha256": "737994768aa7ba97bec88d37f5800869733c3bd2e110fd4550bb564da8bd5de1"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/channel_primary.py": {
+      "blob": "6afb423729c5759f79ba1f6d26211aa9005a4a4d",
+      "sha256": "a0091582db7252c06b84f3590c6757f7c6f09c9560d17668f5b1163ee906045a"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/channel_secondary.py": {
+      "blob": "6a264acff6692e5c9f7a5578b1a95a55a7ec07e6",
+      "sha256": "e15669edc1951f85af113521d45a6b97728a4ff9bf31f45a76b48b04f837a9a2"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/double_marker.py": {
+      "blob": "fe5c7219d9e067de70f85553aa917ef6f0f4beb7",
+      "sha256": "a52da58d95b2a1117998c58bd6703942f5a38c09267fd8b5d8c6d6220beb099e"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/empty_range.py": {
+      "blob": "80bbc843b832ffadf0cf16714b95848cce4a5ca0",
+      "sha256": "93157c189dd733c0399926adb51cdc102c2e2243db0962b3fee71a1feca433e3"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/filter_probe.py": {
+      "blob": "c5edeede4144afd6293c25b7613cbcd3eab14d40",
+      "sha256": "5877204b8a50b245fd5db8c8100400301a73f26ef12713917696d297ccccd95b"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/filter_visible.py": {
+      "blob": "aa210978c932df1bb860f2d0a8674cdbffdb022f",
+      "sha256": "f6807c7c9e97552d6306e397da33c84ab7f826877228412828418ed0676c90cd"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/meter_input.py": {
+      "blob": "c590e026ef5d9f0b35bedc32611775bdaaa1c27e",
+      "sha256": "55c023a1a18b6eb0ca15074ba1d6141d82951fc6b48926f77c44863272769703"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/mixed_values.py": {
+      "blob": "06e0239e9bd09affc60df2329ea23c48fcbd0465",
+      "sha256": "7704b0abf64a92b5e6e9e9e85868848416c89443c2706649cabce7c03db311e0"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/octet_layout.py": {
+      "blob": "b66601b2aae6db5b5ce187490c25f67f90782868",
+      "sha256": "49694d997017f327b89e3d9ec33ff095b473c87057494e375ae9753f6f003932"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/palette_index.py": {
+      "blob": "2c0e0932048da2a70d998ba5aea9c0a5d671d8d8",
+      "sha256": "8923faece043e6587432b831252069da019b5c4c9c6e0ea9de84f247d10cc235"
+    },
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/radix_report.py": {
+      "blob": "51500df6a9eb42fee0e88d351d32bbae251a1772",
+      "sha256": "032096bbcb5ec7b58927587f2896283610f9c45c4b7442b0c3e243f28d1e94f7"
+    }
+  },
+  "files_sha256": {
+    "control-plan.json": "03771d8c513f37b9a5229581545065e15c51757e3894a9c2fe077b63d24718e2",
+    "replies/Q11.txt": "5f4f61d3b776ff7dcba8a6c7c8eab507358e3c58b6c0de81dab5258805917f00",
+    "replies/Q24.txt": "cd18d18e29d84abf31b3678c7b922f8c848e0daa75b72a3380030138d0c6bc36",
+    "snapshot.bundle": "efcc602176a9aa59575ba84304406efc2f41796f2d1cf4d9c43d5222aa0e16fa",
+    "source-manifests.json": "d6dfb09a1da4f2a2a90ab1cd8265c109a4e400dfccc8eb42669d775596980675",
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/band_classify.py": "149dd9dc8c84f94215e8e84850e7c0a6ed86ba3049c58ccefecc5b93d2fb71dc",
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/harbor_input.py": "dc11034fd8926e1d4926b426d5b96a9cb8bef341c2a074ddc128f85e82078a74",
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/inlet_entry.py": "2830ca4f991df3522c7aef510b5ccdd4fc650c7c6c93d40161938c3f1bd039f9",
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/ribbon_render.py": "ac38ce467baf5ada6e41a14ed35dc1260335b6d6d2fd2a741f682630059c6cfc",
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/route_check.py": "f54c575ad519ce33031df9c9e9d82f4b8d8910b460ee8d649c0cb1905ca5367a",
+    "sources/480b782d2283bd23c7223f4aa959d426860779d7/modules/scale_calc.py": "826990efcc80f800f720336d9d00284c0dc034c03c5cabd4c3796ba00180ef62",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/ambiguous_render.py": "75201140ed8710229eed91d08a67b603bbcd63066ae9ac94d5541ca4b9070eb8",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/caption_scan.py": "0b73aebe75869f06ddaa1125d63564465051a0f45bab5ece66fb05befc85a0da",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/compose_layout.py": "838f683ed802e56a7d1f217fa99aaba74405835d88e340db6790f0e2c5c4749a",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/gate_entry.py": "0d09d256fca2b854b0c0d1ec0cec92b2d75a0c0edd1e13630e9e22ea783238c5",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/gate_panel.py": "c28d6e0716793f2782a1089f7f91cd956a8fd0a1e398c44d4468ce99d6af6fd3",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/lexicon_select.py": "d365d362815345a6deca7ec1f6fbf2090ab8ba0ab9344c997296deea19a95362",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/opaque_primary.py": "a0c9277409d2af8bbd851f9ef4000396e78763da85e1ab1905a721da597d1678",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/opaque_secondary.py": "ff7b0db2da7d07976db9097124a1ae9d55e51fbb5400edd634e6e4821f7cc082",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/pending_format.py": "80bc1472be4e0458091a5806aef4cdfa1cf5ccb95adaf94653a7702424c65004",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/radixcheck_table.py": "1faf7c36336711bdcd21ddc54244bb2027f209f7f68db0fdf1175d260e5d1afd",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/reply_match.py": "1f08fd797d7567056437a0bbeef43e5bbfd8d91352e14f614d1cbaaab38adadd",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/stringcraft.py": "b606ef020dbb28e6a7d338fb674fd68c6102602077a7a73fce779ff2956c8e20",
+    "sources/6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed/modules/typed_lookup.py": "d98d1f22a95d1e95a2b6bad0fd308aa5541d12047cfff6095f4ec8af18c717e4",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/archive_serial.py": "a5fdf2e684131d7706b6516d05b81e401ab01eca4b7e406f5b8ed9dcb21a818c",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/binary_flags.py": "e108feaea57bba63ab6118525ea77090c12e50fcd6fd92626cece5a583958305",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/catalog_key.py": "b02511ef3d784584cd6a99e6a2ab57e0a964ff2fb1fbe34386f1517b7e1c8cba",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/catalog_secondary.py": "358dfef89b94baa76975c09d842d83f9ed947f4b17316eeb00e56a917c76927d",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/changed_value.py": "737994768aa7ba97bec88d37f5800869733c3bd2e110fd4550bb564da8bd5de1",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/channel_primary.py": "a0091582db7252c06b84f3590c6757f7c6f09c9560d17668f5b1163ee906045a",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/channel_secondary.py": "e15669edc1951f85af113521d45a6b97728a4ff9bf31f45a76b48b04f837a9a2",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/double_marker.py": "a52da58d95b2a1117998c58bd6703942f5a38c09267fd8b5d8c6d6220beb099e",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/empty_range.py": "93157c189dd733c0399926adb51cdc102c2e2243db0962b3fee71a1feca433e3",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/filter_probe.py": "5877204b8a50b245fd5db8c8100400301a73f26ef12713917696d297ccccd95b",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/filter_visible.py": "f6807c7c9e97552d6306e397da33c84ab7f826877228412828418ed0676c90cd",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/meter_input.py": "55c023a1a18b6eb0ca15074ba1d6141d82951fc6b48926f77c44863272769703",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/mixed_values.py": "7704b0abf64a92b5e6e9e9e85868848416c89443c2706649cabce7c03db311e0",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/octet_layout.py": "49694d997017f327b89e3d9ec33ff095b473c87057494e375ae9753f6f003932",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/palette_index.py": "8923faece043e6587432b831252069da019b5c4c9c6e0ea9de84f247d10cc235",
+    "sources/9b13c698b57a5867f42e94687c184c6ccf88b945/modules/radix_report.py": "032096bbcb5ec7b58927587f2896283610f9c45c4b7442b0c3e243f28d1e94f7",
+    "tasks/Q01.json": "da83a22c525a9421ce166bab2206ecc8c73f4517c07b0bdd0507130efa8c9f82",
+    "tasks/Q02.json": "bc47a3461663c7aaf5dfd5c6509910eb5dfb4c583b250da5e40e016515bf3dcd",
+    "tasks/Q03.json": "c29615ca820b2bee8ae31e74573b071edea1dfa62c335a540788e1045047fbd9",
+    "tasks/Q04.json": "efc5d875719f60f368e6787436e11a5ad4f6ef82007a02ce31e707ddee15a491",
+    "tasks/Q05.json": "415c0cff08c81acdbabd52b64345a98e586cb86ad970373dd2c8266a6cda8557",
+    "tasks/Q06.json": "9eade58f1dcc3d5c1b31015c516846c572647217b81484daed717c1de8de4f9b",
+    "tasks/Q07.json": "8b91b16c12f12706efbebf7b22077b14f8b3bcb9ef950f9298e26f59be09044f",
+    "tasks/Q08.json": "af9ae6fdf0ae2fbc999e5725601d4f06a58e93b8379130e539d0369ac7dd21fb",
+    "tasks/Q09.json": "69a457e2613f287b615227f07a0efa34d3fe001cf0112767db547e5ce2ef148a",
+    "tasks/Q10.json": "76693a35a31144058caf6babd0ee7ccb013498c9a62f1848fbf68bee9ab2952d",
+    "tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af",
+    "tasks/Q12.json": "78146baefbe55fa8e7203a3523d16a981e367db4e74172f9095452facda79c5d",
+    "tasks/Q13.json": "148c7016941a12ea339f4e102e86524dd61874c15e1829615f4700b284d0177d",
+    "tasks/Q14.json": "1daddb0517af161b820559ea3440bc82119585a6c32a941d1fb8bc92058cb1e1",
+    "tasks/Q15.json": "bf51bbec4b33304b5f52d75490cd420b583ef03648df04695e960f764c345441",
+    "tasks/Q16.json": "edbffb306ba21a1094a387a5d8ff148950e37109843e3193301d22e96ce39f8f",
+    "tasks/Q17.json": "0736d91c011d568326e51b396a30f8a033d7b3b9fe39617c9399fc9a09c83c0d",
+    "tasks/Q18.json": "1309bf291d5182b90bdc7a1303d5c286abfa8bf7a87dbeb9b7f8fec280088b0b",
+    "tasks/Q19.json": "5a6206b58af9c385674d4a807bf6bb494f5aa1c5175b96ea7b8fa6049e1c6d90",
+    "tasks/Q20.json": "3c05c115025b3e98cfa510f4edeea1696dfdc6e4fb02f604d4b3790b3c3812ab",
+    "tasks/Q21.json": "5b62976535314908cc50a430e30c491860051d67a128a3a06e96fc0a74686390",
+    "tasks/Q22.json": "4812abfeeaf43648db4e8cdab10e6a8f1095a10dcf66d686d3be6536a4411325",
+    "tasks/Q23.json": "36d96a5ca2441a99dde320c5e2213613b04a9a3743fe45b4ff8495f88c2001ac",
+    "tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf",
+    "tasks/Q25.json": "223ea5ca08f72ef46214ca3d8551e7b54f1e3097c25ea1e4cf686b42fd2376bf",
+    "tasks/Q26.json": "de66296f0d2502f18d726c5ac1e59553a2cc6fb2614645217bda4bdb1a12b63c",
+    "tasks/Q27.json": "2cfed87c88d433703f1386f02a07e9c8ceb8b6eaf3c35529c54c901fe73994af",
+    "tasks/Q28.json": "a7078ee89f645b3d59e8e52b2bf84401d7d960260b420f32dbb8508ddc5c2122",
+    "tasks/Q29.json": "50741b2b2b5ad1fb56d04758ee7872ea9d1aac8d43b326521952a30f68f79e9f",
+    "tasks/Q30.json": "9a9f6d8bea6de40d8d4ea0d7c10818cd32fd96e7919482e2b30d1e0d3614448b",
+    "tasks/Q31.json": "67b17b575126aaf0d2a29789fe467b0613bc98a6fda8dcc916f6a757b8eeaba5",
+    "tasks/Q32.json": "8d04ba7d9461c269e909737d9dcb812202475f8d539edccf01dcef02b615c048",
+    "input-sha256.json": "da98655705eaaec499b403634347405297d0cd688509bbc3f146c5df69a6ccf5"
+  },
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python_exe_sha256": "0b471133e110cfb53a061cad528ce8e517d7b9ac41a0a396c39ad795a487fc14",
+  "git": "git version 2.45.1.windows.1",
+  "git_exe_sha256": "4ab2b391de7fb5eb3afb34b5bd19ee7f71d0450bf7e4c207b201a0392e3825ae",
+  "runs": [
+    {
+      "Q01-baseline": {
+        "task": "Q01-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q01.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q01.json": "da83a22c525a9421ce166bab2206ecc8c73f4517c07b0bdd0507130efa8c9f82"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "61566df4089bbe6d94341f8f5bb61c9627fb6a3fd07eea00bb3a522ff3fe33d5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:25.754408+00:00",
+        "end_utc": "2026-12-10T00:02:26.666100+00:00"
+      },
+      "Q01-independent": {
+        "task": "Q01-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q01.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q01.json": "da83a22c525a9421ce166bab2206ecc8c73f4517c07b0bdd0507130efa8c9f82"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "8b925ff8a5f67f36f677fa12b6ce581b8e51ba5f4495627b38222641c26d802b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:26.666100+00:00",
+        "end_utc": "2026-12-10T00:02:26.800140+00:00"
+      },
+      "Q02-baseline": {
+        "task": "Q02-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q02.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q02.json": "bc47a3461663c7aaf5dfd5c6509910eb5dfb4c583b250da5e40e016515bf3dcd"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "23fcf9229b4ea1840c0dca58016a1642773c178aeba2ed135fabddda38f51807",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:26.800642+00:00",
+        "end_utc": "2026-12-10T00:02:27.305280+00:00"
+      },
+      "Q02-independent": {
+        "task": "Q02-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q02.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q02.json": "bc47a3461663c7aaf5dfd5c6509910eb5dfb4c583b250da5e40e016515bf3dcd"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "0b1e63635b68fdfbbbbb3876125a5a1c095b80d2971fc1697377ed9d95e6b954",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:27.305280+00:00",
+        "end_utc": "2026-12-10T00:02:27.872396+00:00"
+      },
+      "Q03-baseline": {
+        "task": "Q03-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q03.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q03.json": "c29615ca820b2bee8ae31e74573b071edea1dfa62c335a540788e1045047fbd9"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "548f4bd6b4f95a96b3c44b72eb06a2d29b8eceae6d6b52a08aa1af262ada80ca",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:27.872396+00:00",
+        "end_utc": "2026-12-10T00:02:28.361975+00:00"
+      },
+      "Q03-independent": {
+        "task": "Q03-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q03.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q03.json": "c29615ca820b2bee8ae31e74573b071edea1dfa62c335a540788e1045047fbd9"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7de8e00f7780669c7e320a21baafb161bb16afb5febf9d0f8fe41f08ec6a543c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:28.362479+00:00",
+        "end_utc": "2026-12-10T00:02:28.921688+00:00"
+      },
+      "Q04-baseline": {
+        "task": "Q04-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q04.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q04.json": "efc5d875719f60f368e6787436e11a5ad4f6ef82007a02ce31e707ddee15a491"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9ad0d5f8f4f940fb14405c6aa6223c78beba87d3c52c7dcab0415eec62fbee0d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:28.922190+00:00",
+        "end_utc": "2026-12-10T00:02:29.412290+00:00"
+      },
+      "Q04-independent": {
+        "task": "Q04-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q04.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q04.json": "efc5d875719f60f368e6787436e11a5ad4f6ef82007a02ce31e707ddee15a491"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ea6d097805800664694947c55b3ca326674b2cdd63a8391656b5f09f3b383236",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:29.412793+00:00",
+        "end_utc": "2026-12-10T00:02:29.984389+00:00"
+      },
+      "Q05-baseline": {
+        "task": "Q05-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q05.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q05.json": "415c0cff08c81acdbabd52b64345a98e586cb86ad970373dd2c8266a6cda8557"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "b7f4d0c29c8d46a77fdabc839d15d523091d22473f7e7ed82c393a378d69256b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:29.984889+00:00",
+        "end_utc": "2026-12-10T00:02:30.494505+00:00"
+      },
+      "Q05-independent": {
+        "task": "Q05-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q05.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q05.json": "415c0cff08c81acdbabd52b64345a98e586cb86ad970373dd2c8266a6cda8557"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "579aee37ea96e076e8b18c984ba69d110748ed868532cc9e2dfbbde82497b518",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:30.494505+00:00",
+        "end_utc": "2026-12-10T00:02:31.093700+00:00"
+      },
+      "Q06-baseline": {
+        "task": "Q06-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q06.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q06.json": "9eade58f1dcc3d5c1b31015c516846c572647217b81484daed717c1de8de4f9b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9bdad87b7e3ba8753c9ac78cb33f89d9836c8828f2885663ce0565147663be3f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:31.093700+00:00",
+        "end_utc": "2026-12-10T00:02:31.591177+00:00"
+      },
+      "Q06-independent": {
+        "task": "Q06-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q06.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q06.json": "9eade58f1dcc3d5c1b31015c516846c572647217b81484daed717c1de8de4f9b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "327441ca6caee5208b03cdc4ae4553a521af4571437cb4aab85bd6d9c876cdc5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:31.591677+00:00",
+        "end_utc": "2026-12-10T00:02:32.189543+00:00"
+      },
+      "Q07-baseline": {
+        "task": "Q07-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q07.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q07.json": "8b91b16c12f12706efbebf7b22077b14f8b3bcb9ef950f9298e26f59be09044f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "bacef70c529e83cc07b857f33913979d4d862d89e6357740608e52f62a9ba401",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:32.189543+00:00",
+        "end_utc": "2026-12-10T00:02:33.025294+00:00"
+      },
+      "Q07-independent": {
+        "task": "Q07-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q07.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q07.json": "8b91b16c12f12706efbebf7b22077b14f8b3bcb9ef950f9298e26f59be09044f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d8baf118dc7f6b501ed6ac2a07247326e4f35940feb1ab4e8a328dcb1ba855aa",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:33.025792+00:00",
+        "end_utc": "2026-12-10T00:02:33.143110+00:00"
+      },
+      "Q08-baseline": {
+        "task": "Q08-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q08.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q08.json": "af9ae6fdf0ae2fbc999e5725601d4f06a58e93b8379130e539d0369ac7dd21fb"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "bb4f99aeef00422f786697217b8b916651f21c8d85846fe0ff9870eedc332419",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:33.143608+00:00",
+        "end_utc": "2026-12-10T00:02:33.857751+00:00"
+      },
+      "Q08-independent": {
+        "task": "Q08-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q08.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q08.json": "af9ae6fdf0ae2fbc999e5725601d4f06a58e93b8379130e539d0369ac7dd21fb"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "996eab53576ffc5778384b5e7d83b1150d7998f44676213ce963c238a4bfb896",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:33.858250+00:00",
+        "end_utc": "2026-12-10T00:02:34.658377+00:00"
+      },
+      "Q09-baseline": {
+        "task": "Q09-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q09.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q09.json": "69a457e2613f287b615227f07a0efa34d3fe001cf0112767db547e5ce2ef148a"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "e9df95bf7e1b398351f1335b778d774a208addd0584e1717e8593389824ccd09",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:34.658875+00:00",
+        "end_utc": "2026-12-10T00:02:35.498080+00:00"
+      },
+      "Q09-independent": {
+        "task": "Q09-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q09.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q09.json": "69a457e2613f287b615227f07a0efa34d3fe001cf0112767db547e5ce2ef148a"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "8fa8e65f5374eacb0b37136d998356cd68f8a1d33cf22ca3d9d24e7ddb03ed1d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:35.498580+00:00",
+        "end_utc": "2026-12-10T00:02:36.413737+00:00"
+      },
+      "Q10-baseline": {
+        "task": "Q10-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q10.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q10.json": "76693a35a31144058caf6babd0ee7ccb013498c9a62f1848fbf68bee9ab2952d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "c99525e91577f90aa6d662eaac8f3b85353f7f25fb55fb6242906815bdcb4ed2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:36.414237+00:00",
+        "end_utc": "2026-12-10T00:02:36.898945+00:00"
+      },
+      "Q10-independent": {
+        "task": "Q10-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q10.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q10.json": "76693a35a31144058caf6babd0ee7ccb013498c9a62f1848fbf68bee9ab2952d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "8e79c78404a24b14d3204bf93c52f2ade8a2285f41fb60e718616514167097e8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:36.899443+00:00",
+        "end_utc": "2026-12-10T00:02:37.464080+00:00"
+      },
+      "Q11-baseline": {
+        "task": "Q11-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q11.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d791b8c1efe3a2bc4ff264511b9868059964042d71766983cecde5f1c82853fd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:37.464579+00:00",
+        "end_utc": "2026-12-10T00:02:37.961678+00:00"
+      },
+      "Q11-independent": {
+        "task": "Q11-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q11.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "5ff2ced42fcf77de2f781bef679c28a77d55781e5772ed13a93c4267c0c226d0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:37.962177+00:00",
+        "end_utc": "2026-12-10T00:02:38.083197+00:00"
+      },
+      "Q11-reply": {
+        "task": "Q11-reply",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q11.json",
+          "--mode",
+          "independent",
+          "--reply",
+          "от 5 до 7",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af",
+          "input/replies/Q11.txt": "5f4f61d3b776ff7dcba8a6c7c8eab507358e3c58b6c0de81dab5258805917f00"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "6674c5bb3b0b77c2c97ce007f6c72054ef18ab309829f3b729894a4a755cc301",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:38.083696+00:00",
+        "end_utc": "2026-12-10T00:02:38.651418+00:00"
+      },
+      "Q12-baseline": {
+        "task": "Q12-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q12.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q12.json": "78146baefbe55fa8e7203a3523d16a981e367db4e74172f9095452facda79c5d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "5573319fb18c01c90fa4e3e7f8872911ac9fca0c8c9b9d88d413707222703042",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:38.651919+00:00",
+        "end_utc": "2026-12-10T00:02:39.379079+00:00"
+      },
+      "Q12-independent": {
+        "task": "Q12-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q12.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q12.json": "78146baefbe55fa8e7203a3523d16a981e367db4e74172f9095452facda79c5d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "157f53123ba5c47b600e27c6fe9c32fd94cd6dab5bea88412718d3f07f1030a3",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:39.379579+00:00",
+        "end_utc": "2026-12-10T00:02:40.191788+00:00"
+      },
+      "Q13-baseline": {
+        "task": "Q13-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q13.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q13.json": "148c7016941a12ea339f4e102e86524dd61874c15e1829615f4700b284d0177d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "116a56cf38b0fab29077c1d4f5bf73bcd0b12bcbeb8a5c85f659006106044afe",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:40.192291+00:00",
+        "end_utc": "2026-12-10T00:02:40.685387+00:00"
+      },
+      "Q13-independent": {
+        "task": "Q13-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q13.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q13.json": "148c7016941a12ea339f4e102e86524dd61874c15e1829615f4700b284d0177d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2bfda710619fc2f9c267687ac4233473988315e8c32682d1ad23b0d7f2bd1dda",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:40.685387+00:00",
+        "end_utc": "2026-12-10T00:02:40.803414+00:00"
+      },
+      "Q14-baseline": {
+        "task": "Q14-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q14.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q14.json": "1daddb0517af161b820559ea3440bc82119585a6c32a941d1fb8bc92058cb1e1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "a63d953dda527b8f29479fb8aa86bd03f3c0e6fa0ff2102d738ea79b5ac1cd1f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:40.803912+00:00",
+        "end_utc": "2026-12-10T00:02:41.637574+00:00"
+      },
+      "Q14-independent": {
+        "task": "Q14-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q14.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q14.json": "1daddb0517af161b820559ea3440bc82119585a6c32a941d1fb8bc92058cb1e1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "93bab1fb94fe7fd56b0fba9408e55ad284d3fe5505f1f260019e7a78fd64fa3a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:41.638074+00:00",
+        "end_utc": "2026-12-10T00:02:42.656877+00:00"
+      },
+      "Q15-baseline": {
+        "task": "Q15-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q15.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q15.json": "bf51bbec4b33304b5f52d75490cd420b583ef03648df04695e960f764c345441"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9df5e56eb0c9b29e19b783c9696e6f67ac7b7fd8f887b4aead2999397a0a1965",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:42.657377+00:00",
+        "end_utc": "2026-12-10T00:02:43.479614+00:00"
+      },
+      "Q15-independent": {
+        "task": "Q15-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q15.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q15.json": "bf51bbec4b33304b5f52d75490cd420b583ef03648df04695e960f764c345441"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "f5b734b6ede475eaa169651ef78ee0993a9a04ab0b3eaf6a19495d361639ca9e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:43.480115+00:00",
+        "end_utc": "2026-12-10T00:02:44.410685+00:00"
+      },
+      "Q16-baseline": {
+        "task": "Q16-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q16.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q16.json": "edbffb306ba21a1094a387a5d8ff148950e37109843e3193301d22e96ce39f8f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "3ecc84f88b717c2ae586e25a90ac4d6f4f592e3ef7b7b7662137fcc9f8258d2c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:44.411184+00:00",
+        "end_utc": "2026-12-10T00:02:45.169267+00:00"
+      },
+      "Q16-independent": {
+        "task": "Q16-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q16.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q16.json": "edbffb306ba21a1094a387a5d8ff148950e37109843e3193301d22e96ce39f8f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "f9403c8bb3fe29ae92f923964df77572c9a81dc9c8422be381560e7cbb1e1470",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:45.170267+00:00",
+        "end_utc": "2026-12-10T00:02:46.001276+00:00"
+      },
+      "Q17-baseline": {
+        "task": "Q17-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q17.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q17.json": "0736d91c011d568326e51b396a30f8a033d7b3b9fe39617c9399fc9a09c83c0d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d24d38b3b1991db049a5555351848eeba95d5afa47a67fe8ec32a0ed2caa81c2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:46.001775+00:00",
+        "end_utc": "2026-12-10T00:02:46.723499+00:00"
+      },
+      "Q17-independent": {
+        "task": "Q17-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q17.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q17.json": "0736d91c011d568326e51b396a30f8a033d7b3b9fe39617c9399fc9a09c83c0d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2524007a03de5a9c5b5c54feba613f00e030997ef08aa652398cf7598bd9e1dd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:46.724499+00:00",
+        "end_utc": "2026-12-10T00:02:47.532256+00:00"
+      },
+      "Q18-baseline": {
+        "task": "Q18-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q18.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q18.json": "1309bf291d5182b90bdc7a1303d5c286abfa8bf7a87dbeb9b7f8fec280088b0b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7345a470be84d84d76863b855899bd8996a915ad57e9564bf0f646c4646fe2e5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:47.532755+00:00",
+        "end_utc": "2026-12-10T00:02:48.027068+00:00"
+      },
+      "Q18-independent": {
+        "task": "Q18-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q18.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q18.json": "1309bf291d5182b90bdc7a1303d5c286abfa8bf7a87dbeb9b7f8fec280088b0b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "52d3024afffdfb0643a3541bbee3bbf7f5f2788d1e675f9bddbb29e8caa58035",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:48.027568+00:00",
+        "end_utc": "2026-12-10T00:02:48.595216+00:00"
+      },
+      "Q19-baseline": {
+        "task": "Q19-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q19.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q19.json": "5a6206b58af9c385674d4a807bf6bb494f5aa1c5175b96ea7b8fa6049e1c6d90"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "acd723d388ed0bc6025519414b2d0354b43098736e681a08c7c7130caaf8d6f8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:48.595716+00:00",
+        "end_utc": "2026-12-10T00:02:49.461401+00:00"
+      },
+      "Q19-independent": {
+        "task": "Q19-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q19.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q19.json": "5a6206b58af9c385674d4a807bf6bb494f5aa1c5175b96ea7b8fa6049e1c6d90"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7bdbe498cd239eb323549752295e9606e3cd91f626b4c107b7dfad21bf478ace",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:49.461900+00:00",
+        "end_utc": "2026-12-10T00:02:49.583924+00:00"
+      },
+      "Q20-baseline": {
+        "task": "Q20-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q20.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q20.json": "3c05c115025b3e98cfa510f4edeea1696dfdc6e4fb02f604d4b3790b3c3812ab"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "22623dba4edb8a9bcc1688a1768f560fdb1ea139e76866bb0bf3b1e3739110cc",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:49.584422+00:00",
+        "end_utc": "2026-12-10T00:02:50.068015+00:00"
+      },
+      "Q20-independent": {
+        "task": "Q20-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q20.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q20.json": "3c05c115025b3e98cfa510f4edeea1696dfdc6e4fb02f604d4b3790b3c3812ab"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "babe1baa77130ac4340e5ee85231ff2d4ae77054725150f8b98254f5e1086b35",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:50.068517+00:00",
+        "end_utc": "2026-12-10T00:02:50.189726+00:00"
+      },
+      "Q21-baseline": {
+        "task": "Q21-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q21.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q21.json": "5b62976535314908cc50a430e30c491860051d67a128a3a06e96fc0a74686390"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9dfb57aa33e6815c3a08616d34e48a69612d35931e55aed6e529c657ba0e4601",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:50.190727+00:00",
+        "end_utc": "2026-12-10T00:02:50.690407+00:00"
+      },
+      "Q21-independent": {
+        "task": "Q21-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q21.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q21.json": "5b62976535314908cc50a430e30c491860051d67a128a3a06e96fc0a74686390"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "885dfe2e866180fe222dc88516f95025b20e582761dd382e4f6a6758c580d55e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:50.691408+00:00",
+        "end_utc": "2026-12-10T00:02:51.250996+00:00"
+      },
+      "Q22-baseline": {
+        "task": "Q22-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q22.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q22.json": "4812abfeeaf43648db4e8cdab10e6a8f1095a10dcf66d686d3be6536a4411325"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "c800ebfac7dd177f587a59850866d1703b3568e3d5e8ad37eb7140695c862c2c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:51.251496+00:00",
+        "end_utc": "2026-12-10T00:02:52.107288+00:00"
+      },
+      "Q22-independent": {
+        "task": "Q22-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q22.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q22.json": "4812abfeeaf43648db4e8cdab10e6a8f1095a10dcf66d686d3be6536a4411325"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7deb578df10b8c8c79a3cd15730dffdaa8c4df3c52432442a49405a87de5919f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:52.108288+00:00",
+        "end_utc": "2026-12-10T00:02:52.235134+00:00"
+      },
+      "Q23-baseline": {
+        "task": "Q23-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q23.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q23.json": "36d96a5ca2441a99dde320c5e2213613b04a9a3743fe45b4ff8495f88c2001ac"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "27ada70f695d70160ac42d8ec66985f37ca051fcfa1c752e8e458055be08afdd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:52.235633+00:00",
+        "end_utc": "2026-12-10T00:02:52.729306+00:00"
+      },
+      "Q23-independent": {
+        "task": "Q23-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q23.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q23.json": "36d96a5ca2441a99dde320c5e2213613b04a9a3743fe45b4ff8495f88c2001ac"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7947ed66c5fdcb06ca45b4e50c4e02a06ee0009a21523828911b7e3c95e0ba48",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:52.729811+00:00",
+        "end_utc": "2026-12-10T00:02:53.559726+00:00"
+      },
+      "Q24-baseline": {
+        "task": "Q24-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q24.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "4994755c9551a879952d76f85c0910169662bb127dd3c4904722b8c8799bfba3",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:53.560226+00:00",
+        "end_utc": "2026-12-10T00:02:54.061993+00:00"
+      },
+      "Q24-independent": {
+        "task": "Q24-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q24.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "759733e4a7dfa5c30c6af1a49ae552162d84e7a118421b641b3d08d7f4f277d0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:54.062498+00:00",
+        "end_utc": "2026-12-10T00:02:54.180283+00:00"
+      },
+      "Q24-reply": {
+        "task": "Q24-reply",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q24.json",
+          "--mode",
+          "independent",
+          "--reply",
+          "из первого текста",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf",
+          "input/replies/Q24.txt": "cd18d18e29d84abf31b3678c7b922f8c848e0daa75b72a3380030138d0c6bc36"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "4caed481cf4af787c1957d8e66d65b0117814ffb6769ce3e3fa8ffcac69b5af1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:54.180781+00:00",
+        "end_utc": "2026-12-10T00:02:54.731942+00:00"
+      },
+      "Q25-baseline": {
+        "task": "Q25-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q25.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q25.json": "223ea5ca08f72ef46214ca3d8551e7b54f1e3097c25ea1e4cf686b42fd2376bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ae8b2492db3b9f79c24ba548c4b6e50f6a42d33bf01a3c207a6e0f67c6c7b36e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:54.732941+00:00",
+        "end_utc": "2026-12-10T00:02:55.232741+00:00"
+      },
+      "Q25-independent": {
+        "task": "Q25-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q25.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q25.json": "223ea5ca08f72ef46214ca3d8551e7b54f1e3097c25ea1e4cf686b42fd2376bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "b5e28b68cbffec2e523632f5a15a6a72571969d8d09961bba7fd2ae6b91abae4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:55.233739+00:00",
+        "end_utc": "2026-12-10T00:02:55.357784+00:00"
+      },
+      "Q26-baseline": {
+        "task": "Q26-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q26.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q26.json": "de66296f0d2502f18d726c5ac1e59553a2cc6fb2614645217bda4bdb1a12b63c"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "91133d8e48b0626bfda92363a48747865c00b4b6929b3de5868ab60bc2e3727e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:55.358284+00:00",
+        "end_utc": "2026-12-10T00:02:56.195418+00:00"
+      },
+      "Q26-independent": {
+        "task": "Q26-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q26.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q26.json": "de66296f0d2502f18d726c5ac1e59553a2cc6fb2614645217bda4bdb1a12b63c"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ac1aa93d2a0defeb6c2a118d4cc9af43aa17815d242d0c04953cae50a586d780",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:56.196418+00:00",
+        "end_utc": "2026-12-10T00:02:56.317443+00:00"
+      },
+      "Q27-baseline": {
+        "task": "Q27-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q27.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q27.json": "2cfed87c88d433703f1386f02a07e9c8ceb8b6eaf3c35529c54c901fe73994af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d842734327ab0adfbe28234eac60f67735d1daf79679c5aebdd368385a3d19e4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:56.318443+00:00",
+        "end_utc": "2026-12-10T00:02:57.036126+00:00"
+      },
+      "Q27-independent": {
+        "task": "Q27-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q27.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q27.json": "2cfed87c88d433703f1386f02a07e9c8ceb8b6eaf3c35529c54c901fe73994af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "86d2ab470493e3e3d5c286054b90b3c977b40e3a968e854f45bb4482411d1103",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:57.036625+00:00",
+        "end_utc": "2026-12-10T00:02:57.160166+00:00"
+      },
+      "Q28-baseline": {
+        "task": "Q28-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q28.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q28.json": "a7078ee89f645b3d59e8e52b2bf84401d7d960260b420f32dbb8508ddc5c2122"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2797f5bc381afc753c060ab1a9406db34ad19147da6453955a3fb02899b9914b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:57.160665+00:00",
+        "end_utc": "2026-12-10T00:02:57.654257+00:00"
+      },
+      "Q28-independent": {
+        "task": "Q28-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q28.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q28.json": "a7078ee89f645b3d59e8e52b2bf84401d7d960260b420f32dbb8508ddc5c2122"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9db44166336718215193eacbce5044e06535caa5c9df79b59ad546dd538d1aa4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:57.655253+00:00",
+        "end_utc": "2026-12-10T00:02:58.212592+00:00"
+      },
+      "Q29-baseline": {
+        "task": "Q29-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q29.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q29.json": "50741b2b2b5ad1fb56d04758ee7872ea9d1aac8d43b326521952a30f68f79e9f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "e27b0924937a58ee2ff915c5a41e620b1994aaa11272ff271011fec9df7f0ca5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:58.213589+00:00",
+        "end_utc": "2026-12-10T00:02:59.033792+00:00"
+      },
+      "Q29-independent": {
+        "task": "Q29-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q29.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q29.json": "50741b2b2b5ad1fb56d04758ee7872ea9d1aac8d43b326521952a30f68f79e9f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "bfc11ef30a23ea3c56373b4dd8b0dcbf2fb67778e9c060436560290f81111f6d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:59.034794+00:00",
+        "end_utc": "2026-12-10T00:02:59.946627+00:00"
+      },
+      "Q30-baseline": {
+        "task": "Q30-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q30.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q30.json": "9a9f6d8bea6de40d8d4ea0d7c10818cd32fd96e7919482e2b30d1e0d3614448b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7079fa60ec2e856f140bb801d383ca4ac3597d34d35e3ba048e07acb39f49047",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:02:59.947624+00:00",
+        "end_utc": "2026-12-10T00:03:00.694287+00:00"
+      },
+      "Q30-independent": {
+        "task": "Q30-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q30.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q30.json": "9a9f6d8bea6de40d8d4ea0d7c10818cd32fd96e7919482e2b30d1e0d3614448b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "be739745f722637d21c5b90e46572b7bc0623318cf744b119dab3416fb51ccd7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:00.694788+00:00",
+        "end_utc": "2026-12-10T00:03:00.827256+00:00"
+      },
+      "Q31-baseline": {
+        "task": "Q31-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q31.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q31.json": "67b17b575126aaf0d2a29789fe467b0613bc98a6fda8dcc916f6a757b8eeaba5"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d541576a122c05f81d288e7d67fc6b435b03911865720458bd1c9deb10da23a5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:00.828256+00:00",
+        "end_utc": "2026-12-10T00:03:01.654919+00:00"
+      },
+      "Q31-independent": {
+        "task": "Q31-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q31.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q31.json": "67b17b575126aaf0d2a29789fe467b0613bc98a6fda8dcc916f6a757b8eeaba5"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2c3a8934d59c52c1d6bfe9f025b7406ffc86d67cea7f9702049004a8f904656b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:01.655919+00:00",
+        "end_utc": "2026-12-10T00:03:01.775461+00:00"
+      },
+      "Q32-baseline": {
+        "task": "Q32-baseline",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q32.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q32.json": "8d04ba7d9461c269e909737d9dcb812202475f8d539edccf01dcef02b615c048"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "cb012a3e6beaeaf7e3d4f04637b318e0694deb1a2d6e0168fdf9f85fbeac2d65",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:01.776462+00:00",
+        "end_utc": "2026-12-10T00:03:02.303880+00:00"
+      },
+      "Q32-independent": {
+        "task": "Q32-independent",
+        "repeat": "run-1",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q32.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q32.json": "8d04ba7d9461c269e909737d9dcb812202475f8d539edccf01dcef02b615c048"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "73a4df5969ac8eb5c04d677717a4fd8ad032a359f16bb359cea26f7afdeeb3e9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:02.304880+00:00",
+        "end_utc": "2026-12-10T00:03:02.422404+00:00"
+      }
+    },
+    {
+      "Q01-baseline": {
+        "task": "Q01-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q01.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q01.json": "da83a22c525a9421ce166bab2206ecc8c73f4517c07b0bdd0507130efa8c9f82"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "61566df4089bbe6d94341f8f5bb61c9627fb6a3fd07eea00bb3a522ff3fe33d5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:02.423404+00:00",
+        "end_utc": "2026-12-10T00:03:03.138603+00:00"
+      },
+      "Q01-independent": {
+        "task": "Q01-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q01.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q01.json": "da83a22c525a9421ce166bab2206ecc8c73f4517c07b0bdd0507130efa8c9f82"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "8b925ff8a5f67f36f677fa12b6ce581b8e51ba5f4495627b38222641c26d802b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:03.138603+00:00",
+        "end_utc": "2026-12-10T00:03:03.255614+00:00"
+      },
+      "Q02-baseline": {
+        "task": "Q02-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q02.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q02.json": "bc47a3461663c7aaf5dfd5c6509910eb5dfb4c583b250da5e40e016515bf3dcd"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "23fcf9229b4ea1840c0dca58016a1642773c178aeba2ed135fabddda38f51807",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:03.256614+00:00",
+        "end_utc": "2026-12-10T00:03:03.737709+00:00"
+      },
+      "Q02-independent": {
+        "task": "Q02-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q02.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q02.json": "bc47a3461663c7aaf5dfd5c6509910eb5dfb4c583b250da5e40e016515bf3dcd"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "0b1e63635b68fdfbbbbb3876125a5a1c095b80d2971fc1697377ed9d95e6b954",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:03.738709+00:00",
+        "end_utc": "2026-12-10T00:03:04.356869+00:00"
+      },
+      "Q03-baseline": {
+        "task": "Q03-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q03.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q03.json": "c29615ca820b2bee8ae31e74573b071edea1dfa62c335a540788e1045047fbd9"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "548f4bd6b4f95a96b3c44b72eb06a2d29b8eceae6d6b52a08aa1af262ada80ca",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:04.358382+00:00",
+        "end_utc": "2026-12-10T00:03:04.864640+00:00"
+      },
+      "Q03-independent": {
+        "task": "Q03-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q03.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q03.json": "c29615ca820b2bee8ae31e74573b071edea1dfa62c335a540788e1045047fbd9"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7de8e00f7780669c7e320a21baafb161bb16afb5febf9d0f8fe41f08ec6a543c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:04.865638+00:00",
+        "end_utc": "2026-12-10T00:03:05.430773+00:00"
+      },
+      "Q04-baseline": {
+        "task": "Q04-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q04.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q04.json": "efc5d875719f60f368e6787436e11a5ad4f6ef82007a02ce31e707ddee15a491"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9ad0d5f8f4f940fb14405c6aa6223c78beba87d3c52c7dcab0415eec62fbee0d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:05.431772+00:00",
+        "end_utc": "2026-12-10T00:03:05.930412+00:00"
+      },
+      "Q04-independent": {
+        "task": "Q04-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q04.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q04.json": "efc5d875719f60f368e6787436e11a5ad4f6ef82007a02ce31e707ddee15a491"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ea6d097805800664694947c55b3ca326674b2cdd63a8391656b5f09f3b383236",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:05.931417+00:00",
+        "end_utc": "2026-12-10T00:03:06.517538+00:00"
+      },
+      "Q05-baseline": {
+        "task": "Q05-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q05.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q05.json": "415c0cff08c81acdbabd52b64345a98e586cb86ad970373dd2c8266a6cda8557"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "b7f4d0c29c8d46a77fdabc839d15d523091d22473f7e7ed82c393a378d69256b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:06.518537+00:00",
+        "end_utc": "2026-12-10T00:03:07.002258+00:00"
+      },
+      "Q05-independent": {
+        "task": "Q05-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q05.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q05.json": "415c0cff08c81acdbabd52b64345a98e586cb86ad970373dd2c8266a6cda8557"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "579aee37ea96e076e8b18c984ba69d110748ed868532cc9e2dfbbde82497b518",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:07.003260+00:00",
+        "end_utc": "2026-12-10T00:03:07.559341+00:00"
+      },
+      "Q06-baseline": {
+        "task": "Q06-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q06.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q06.json": "9eade58f1dcc3d5c1b31015c516846c572647217b81484daed717c1de8de4f9b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9bdad87b7e3ba8753c9ac78cb33f89d9836c8828f2885663ce0565147663be3f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:07.560840+00:00",
+        "end_utc": "2026-12-10T00:03:08.053907+00:00"
+      },
+      "Q06-independent": {
+        "task": "Q06-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q06.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q06.json": "9eade58f1dcc3d5c1b31015c516846c572647217b81484daed717c1de8de4f9b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "327441ca6caee5208b03cdc4ae4553a521af4571437cb4aab85bd6d9c876cdc5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:08.054907+00:00",
+        "end_utc": "2026-12-10T00:03:08.627975+00:00"
+      },
+      "Q07-baseline": {
+        "task": "Q07-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q07.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q07.json": "8b91b16c12f12706efbebf7b22077b14f8b3bcb9ef950f9298e26f59be09044f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "bacef70c529e83cc07b857f33913979d4d862d89e6357740608e52f62a9ba401",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:08.628976+00:00",
+        "end_utc": "2026-12-10T00:03:09.456352+00:00"
+      },
+      "Q07-independent": {
+        "task": "Q07-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q07.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q07.json": "8b91b16c12f12706efbebf7b22077b14f8b3bcb9ef950f9298e26f59be09044f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d8baf118dc7f6b501ed6ac2a07247326e4f35940feb1ab4e8a328dcb1ba855aa",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:09.457351+00:00",
+        "end_utc": "2026-12-10T00:03:09.570396+00:00"
+      },
+      "Q08-baseline": {
+        "task": "Q08-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q08.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q08.json": "af9ae6fdf0ae2fbc999e5725601d4f06a58e93b8379130e539d0369ac7dd21fb"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "bb4f99aeef00422f786697217b8b916651f21c8d85846fe0ff9870eedc332419",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:09.571396+00:00",
+        "end_utc": "2026-12-10T00:03:10.295532+00:00"
+      },
+      "Q08-independent": {
+        "task": "Q08-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q08.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q08.json": "af9ae6fdf0ae2fbc999e5725601d4f06a58e93b8379130e539d0369ac7dd21fb"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "996eab53576ffc5778384b5e7d83b1150d7998f44676213ce963c238a4bfb896",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:10.296531+00:00",
+        "end_utc": "2026-12-10T00:03:11.094891+00:00"
+      },
+      "Q09-baseline": {
+        "task": "Q09-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q09.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q09.json": "69a457e2613f287b615227f07a0efa34d3fe001cf0112767db547e5ce2ef148a"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "e9df95bf7e1b398351f1335b778d774a208addd0584e1717e8593389824ccd09",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:11.095888+00:00",
+        "end_utc": "2026-12-10T00:03:11.930088+00:00"
+      },
+      "Q09-independent": {
+        "task": "Q09-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q09.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q09.json": "69a457e2613f287b615227f07a0efa34d3fe001cf0112767db547e5ce2ef148a"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "8fa8e65f5374eacb0b37136d998356cd68f8a1d33cf22ca3d9d24e7ddb03ed1d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:11.931589+00:00",
+        "end_utc": "2026-12-10T00:03:12.879720+00:00"
+      },
+      "Q10-baseline": {
+        "task": "Q10-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q10.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q10.json": "76693a35a31144058caf6babd0ee7ccb013498c9a62f1848fbf68bee9ab2952d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "c99525e91577f90aa6d662eaac8f3b85353f7f25fb55fb6242906815bdcb4ed2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:12.880720+00:00",
+        "end_utc": "2026-12-10T00:03:13.362890+00:00"
+      },
+      "Q10-independent": {
+        "task": "Q10-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q10.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q10.json": "76693a35a31144058caf6babd0ee7ccb013498c9a62f1848fbf68bee9ab2952d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "8e79c78404a24b14d3204bf93c52f2ade8a2285f41fb60e718616514167097e8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:13.364391+00:00",
+        "end_utc": "2026-12-10T00:03:13.915997+00:00"
+      },
+      "Q11-baseline": {
+        "task": "Q11-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q11.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d791b8c1efe3a2bc4ff264511b9868059964042d71766983cecde5f1c82853fd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:13.916996+00:00",
+        "end_utc": "2026-12-10T00:03:14.404085+00:00"
+      },
+      "Q11-independent": {
+        "task": "Q11-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q11.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "5ff2ced42fcf77de2f781bef679c28a77d55781e5772ed13a93c4267c0c226d0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:14.405082+00:00",
+        "end_utc": "2026-12-10T00:03:14.522090+00:00"
+      },
+      "Q11-reply": {
+        "task": "Q11-reply",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q11.json",
+          "--mode",
+          "independent",
+          "--reply",
+          "от 5 до 7",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q11.json": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af",
+          "input/replies/Q11.txt": "5f4f61d3b776ff7dcba8a6c7c8eab507358e3c58b6c0de81dab5258805917f00"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "6674c5bb3b0b77c2c97ce007f6c72054ef18ab309829f3b729894a4a755cc301",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:14.523088+00:00",
+        "end_utc": "2026-12-10T00:03:15.097704+00:00"
+      },
+      "Q12-baseline": {
+        "task": "Q12-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q12.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q12.json": "78146baefbe55fa8e7203a3523d16a981e367db4e74172f9095452facda79c5d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "5573319fb18c01c90fa4e3e7f8872911ac9fca0c8c9b9d88d413707222703042",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:15.098701+00:00",
+        "end_utc": "2026-12-10T00:03:15.895653+00:00"
+      },
+      "Q12-independent": {
+        "task": "Q12-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q12.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q12.json": "78146baefbe55fa8e7203a3523d16a981e367db4e74172f9095452facda79c5d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "157f53123ba5c47b600e27c6fe9c32fd94cd6dab5bea88412718d3f07f1030a3",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:15.896653+00:00",
+        "end_utc": "2026-12-10T00:03:16.701350+00:00"
+      },
+      "Q13-baseline": {
+        "task": "Q13-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q13.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q13.json": "148c7016941a12ea339f4e102e86524dd61874c15e1829615f4700b284d0177d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "116a56cf38b0fab29077c1d4f5bf73bcd0b12bcbeb8a5c85f659006106044afe",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:16.702352+00:00",
+        "end_utc": "2026-12-10T00:03:17.193955+00:00"
+      },
+      "Q13-independent": {
+        "task": "Q13-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q13.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q13.json": "148c7016941a12ea339f4e102e86524dd61874c15e1829615f4700b284d0177d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2bfda710619fc2f9c267687ac4233473988315e8c32682d1ad23b0d7f2bd1dda",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:17.194954+00:00",
+        "end_utc": "2026-12-10T00:03:17.307968+00:00"
+      },
+      "Q14-baseline": {
+        "task": "Q14-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q14.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q14.json": "1daddb0517af161b820559ea3440bc82119585a6c32a941d1fb8bc92058cb1e1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "a63d953dda527b8f29479fb8aa86bd03f3c0e6fa0ff2102d738ea79b5ac1cd1f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:17.308967+00:00",
+        "end_utc": "2026-12-10T00:03:18.131226+00:00"
+      },
+      "Q14-independent": {
+        "task": "Q14-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q14.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q14.json": "1daddb0517af161b820559ea3440bc82119585a6c32a941d1fb8bc92058cb1e1"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "93bab1fb94fe7fd56b0fba9408e55ad284d3fe5505f1f260019e7a78fd64fa3a",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:18.132226+00:00",
+        "end_utc": "2026-12-10T00:03:19.052312+00:00"
+      },
+      "Q15-baseline": {
+        "task": "Q15-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q15.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q15.json": "bf51bbec4b33304b5f52d75490cd420b583ef03648df04695e960f764c345441"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9df5e56eb0c9b29e19b783c9696e6f67ac7b7fd8f887b4aead2999397a0a1965",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:19.053314+00:00",
+        "end_utc": "2026-12-10T00:03:19.929001+00:00"
+      },
+      "Q15-independent": {
+        "task": "Q15-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q15.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q15.json": "bf51bbec4b33304b5f52d75490cd420b583ef03648df04695e960f764c345441"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "f5b734b6ede475eaa169651ef78ee0993a9a04ab0b3eaf6a19495d361639ca9e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:19.930002+00:00",
+        "end_utc": "2026-12-10T00:03:21.019936+00:00"
+      },
+      "Q16-baseline": {
+        "task": "Q16-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q16.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q16.json": "edbffb306ba21a1094a387a5d8ff148950e37109843e3193301d22e96ce39f8f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "3ecc84f88b717c2ae586e25a90ac4d6f4f592e3ef7b7b7662137fcc9f8258d2c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:21.020934+00:00",
+        "end_utc": "2026-12-10T00:03:21.738075+00:00"
+      },
+      "Q16-independent": {
+        "task": "Q16-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q16.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q16.json": "edbffb306ba21a1094a387a5d8ff148950e37109843e3193301d22e96ce39f8f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "f9403c8bb3fe29ae92f923964df77572c9a81dc9c8422be381560e7cbb1e1470",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:21.739574+00:00",
+        "end_utc": "2026-12-10T00:03:22.578369+00:00"
+      },
+      "Q17-baseline": {
+        "task": "Q17-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q17.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q17.json": "0736d91c011d568326e51b396a30f8a033d7b3b9fe39617c9399fc9a09c83c0d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d24d38b3b1991db049a5555351848eeba95d5afa47a67fe8ec32a0ed2caa81c2",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:22.579868+00:00",
+        "end_utc": "2026-12-10T00:03:23.303539+00:00"
+      },
+      "Q17-independent": {
+        "task": "Q17-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q17.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q17.json": "0736d91c011d568326e51b396a30f8a033d7b3b9fe39617c9399fc9a09c83c0d"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2524007a03de5a9c5b5c54feba613f00e030997ef08aa652398cf7598bd9e1dd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:23.305037+00:00",
+        "end_utc": "2026-12-10T00:03:24.109450+00:00"
+      },
+      "Q18-baseline": {
+        "task": "Q18-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q18.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q18.json": "1309bf291d5182b90bdc7a1303d5c286abfa8bf7a87dbeb9b7f8fec280088b0b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7345a470be84d84d76863b855899bd8996a915ad57e9564bf0f646c4646fe2e5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:24.110450+00:00",
+        "end_utc": "2026-12-10T00:03:24.601910+00:00"
+      },
+      "Q18-independent": {
+        "task": "Q18-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q18.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q18.json": "1309bf291d5182b90bdc7a1303d5c286abfa8bf7a87dbeb9b7f8fec280088b0b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "52d3024afffdfb0643a3541bbee3bbf7f5f2788d1e675f9bddbb29e8caa58035",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:24.602911+00:00",
+        "end_utc": "2026-12-10T00:03:25.154516+00:00"
+      },
+      "Q19-baseline": {
+        "task": "Q19-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q19.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q19.json": "5a6206b58af9c385674d4a807bf6bb494f5aa1c5175b96ea7b8fa6049e1c6d90"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "acd723d388ed0bc6025519414b2d0354b43098736e681a08c7c7130caaf8d6f8",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:25.155517+00:00",
+        "end_utc": "2026-12-10T00:03:25.900444+00:00"
+      },
+      "Q19-independent": {
+        "task": "Q19-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q19.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q19.json": "5a6206b58af9c385674d4a807bf6bb494f5aa1c5175b96ea7b8fa6049e1c6d90"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7bdbe498cd239eb323549752295e9606e3cd91f626b4c107b7dfad21bf478ace",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:25.901444+00:00",
+        "end_utc": "2026-12-10T00:03:26.015974+00:00"
+      },
+      "Q20-baseline": {
+        "task": "Q20-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q20.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q20.json": "3c05c115025b3e98cfa510f4edeea1696dfdc6e4fb02f604d4b3790b3c3812ab"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "22623dba4edb8a9bcc1688a1768f560fdb1ea139e76866bb0bf3b1e3739110cc",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:26.016973+00:00",
+        "end_utc": "2026-12-10T00:03:26.530994+00:00"
+      },
+      "Q20-independent": {
+        "task": "Q20-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q20.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q20.json": "3c05c115025b3e98cfa510f4edeea1696dfdc6e4fb02f604d4b3790b3c3812ab"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "babe1baa77130ac4340e5ee85231ff2d4ae77054725150f8b98254f5e1086b35",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:26.532496+00:00",
+        "end_utc": "2026-12-10T00:03:26.667029+00:00"
+      },
+      "Q21-baseline": {
+        "task": "Q21-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q21.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q21.json": "5b62976535314908cc50a430e30c491860051d67a128a3a06e96fc0a74686390"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9dfb57aa33e6815c3a08616d34e48a69612d35931e55aed6e529c657ba0e4601",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:26.668529+00:00",
+        "end_utc": "2026-12-10T00:03:27.176174+00:00"
+      },
+      "Q21-independent": {
+        "task": "Q21-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q21.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q21.json": "5b62976535314908cc50a430e30c491860051d67a128a3a06e96fc0a74686390"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "885dfe2e866180fe222dc88516f95025b20e582761dd382e4f6a6758c580d55e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:27.177673+00:00",
+        "end_utc": "2026-12-10T00:03:27.766830+00:00"
+      },
+      "Q22-baseline": {
+        "task": "Q22-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q22.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q22.json": "4812abfeeaf43648db4e8cdab10e6a8f1095a10dcf66d686d3be6536a4411325"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "c800ebfac7dd177f587a59850866d1703b3568e3d5e8ad37eb7140695c862c2c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:27.768336+00:00",
+        "end_utc": "2026-12-10T00:03:28.592470+00:00"
+      },
+      "Q22-independent": {
+        "task": "Q22-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q22.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q22.json": "4812abfeeaf43648db4e8cdab10e6a8f1095a10dcf66d686d3be6536a4411325"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7deb578df10b8c8c79a3cd15730dffdaa8c4df3c52432442a49405a87de5919f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:28.593471+00:00",
+        "end_utc": "2026-12-10T00:03:28.705985+00:00"
+      },
+      "Q23-baseline": {
+        "task": "Q23-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q23.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q23.json": "36d96a5ca2441a99dde320c5e2213613b04a9a3743fe45b4ff8495f88c2001ac"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "27ada70f695d70160ac42d8ec66985f37ca051fcfa1c752e8e458055be08afdd",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:28.706985+00:00",
+        "end_utc": "2026-12-10T00:03:29.200940+00:00"
+      },
+      "Q23-independent": {
+        "task": "Q23-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q23.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q23.json": "36d96a5ca2441a99dde320c5e2213613b04a9a3743fe45b4ff8495f88c2001ac"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7947ed66c5fdcb06ca45b4e50c4e02a06ee0009a21523828911b7e3c95e0ba48",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:29.201940+00:00",
+        "end_utc": "2026-12-10T00:03:29.950586+00:00"
+      },
+      "Q24-baseline": {
+        "task": "Q24-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q24.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "4994755c9551a879952d76f85c0910169662bb127dd3c4904722b8c8799bfba3",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:29.952085+00:00",
+        "end_utc": "2026-12-10T00:03:30.434150+00:00"
+      },
+      "Q24-independent": {
+        "task": "Q24-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q24.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "759733e4a7dfa5c30c6af1a49ae552162d84e7a118421b641b3d08d7f4f277d0",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:30.435648+00:00",
+        "end_utc": "2026-12-10T00:03:30.548684+00:00"
+      },
+      "Q24-reply": {
+        "task": "Q24-reply",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q24.json",
+          "--mode",
+          "independent",
+          "--reply",
+          "из первого текста",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q24.json": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf",
+          "input/replies/Q24.txt": "cd18d18e29d84abf31b3678c7b922f8c848e0daa75b72a3380030138d0c6bc36"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "4caed481cf4af787c1957d8e66d65b0117814ffb6769ce3e3fa8ffcac69b5af1",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:30.550182+00:00",
+        "end_utc": "2026-12-10T00:03:31.117135+00:00"
+      },
+      "Q25-baseline": {
+        "task": "Q25-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q25.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q25.json": "223ea5ca08f72ef46214ca3d8551e7b54f1e3097c25ea1e4cf686b42fd2376bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ae8b2492db3b9f79c24ba548c4b6e50f6a42d33bf01a3c207a6e0f67c6c7b36e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:31.119135+00:00",
+        "end_utc": "2026-12-10T00:03:31.618853+00:00"
+      },
+      "Q25-independent": {
+        "task": "Q25-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q25.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q25.json": "223ea5ca08f72ef46214ca3d8551e7b54f1e3097c25ea1e4cf686b42fd2376bf"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "b5e28b68cbffec2e523632f5a15a6a72571969d8d09961bba7fd2ae6b91abae4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:31.619853+00:00",
+        "end_utc": "2026-12-10T00:03:31.734889+00:00"
+      },
+      "Q26-baseline": {
+        "task": "Q26-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q26.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q26.json": "de66296f0d2502f18d726c5ac1e59553a2cc6fb2614645217bda4bdb1a12b63c"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "91133d8e48b0626bfda92363a48747865c00b4b6929b3de5868ab60bc2e3727e",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:31.736391+00:00",
+        "end_utc": "2026-12-10T00:03:32.581741+00:00"
+      },
+      "Q26-independent": {
+        "task": "Q26-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q26.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q26.json": "de66296f0d2502f18d726c5ac1e59553a2cc6fb2614645217bda4bdb1a12b63c"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "ac1aa93d2a0defeb6c2a118d4cc9af43aa17815d242d0c04953cae50a586d780",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:32.583241+00:00",
+        "end_utc": "2026-12-10T00:03:32.700292+00:00"
+      },
+      "Q27-baseline": {
+        "task": "Q27-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q27.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q27.json": "2cfed87c88d433703f1386f02a07e9c8ceb8b6eaf3c35529c54c901fe73994af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d842734327ab0adfbe28234eac60f67735d1daf79679c5aebdd368385a3d19e4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:32.702293+00:00",
+        "end_utc": "2026-12-10T00:03:33.419133+00:00"
+      },
+      "Q27-independent": {
+        "task": "Q27-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q27.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q27.json": "2cfed87c88d433703f1386f02a07e9c8ceb8b6eaf3c35529c54c901fe73994af"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "86d2ab470493e3e3d5c286054b90b3c977b40e3a968e854f45bb4482411d1103",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:33.420633+00:00",
+        "end_utc": "2026-12-10T00:03:33.533663+00:00"
+      },
+      "Q28-baseline": {
+        "task": "Q28-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q28.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q28.json": "a7078ee89f645b3d59e8e52b2bf84401d7d960260b420f32dbb8508ddc5c2122"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2797f5bc381afc753c060ab1a9406db34ad19147da6453955a3fb02899b9914b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:33.535162+00:00",
+        "end_utc": "2026-12-10T00:03:34.021432+00:00"
+      },
+      "Q28-independent": {
+        "task": "Q28-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q28.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q28.json": "a7078ee89f645b3d59e8e52b2bf84401d7d960260b420f32dbb8508ddc5c2122"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "9db44166336718215193eacbce5044e06535caa5c9df79b59ad546dd538d1aa4",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:34.022432+00:00",
+        "end_utc": "2026-12-10T00:03:34.581270+00:00"
+      },
+      "Q29-baseline": {
+        "task": "Q29-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q29.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q29.json": "50741b2b2b5ad1fb56d04758ee7872ea9d1aac8d43b326521952a30f68f79e9f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "e27b0924937a58ee2ff915c5a41e620b1994aaa11272ff271011fec9df7f0ca5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:34.582770+00:00",
+        "end_utc": "2026-12-10T00:03:35.396084+00:00"
+      },
+      "Q29-independent": {
+        "task": "Q29-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q29.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q29.json": "50741b2b2b5ad1fb56d04758ee7872ea9d1aac8d43b326521952a30f68f79e9f"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "bfc11ef30a23ea3c56373b4dd8b0dcbf2fb67778e9c060436560290f81111f6d",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:35.397583+00:00",
+        "end_utc": "2026-12-10T00:03:36.331841+00:00"
+      },
+      "Q30-baseline": {
+        "task": "Q30-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q30.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q30.json": "9a9f6d8bea6de40d8d4ea0d7c10818cd32fd96e7919482e2b30d1e0d3614448b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "7079fa60ec2e856f140bb801d383ca4ac3597d34d35e3ba048e07acb39f49047",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:36.333340+00:00",
+        "end_utc": "2026-12-10T00:03:37.051440+00:00"
+      },
+      "Q30-independent": {
+        "task": "Q30-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q30.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q30.json": "9a9f6d8bea6de40d8d4ea0d7c10818cd32fd96e7919482e2b30d1e0d3614448b"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "be739745f722637d21c5b90e46572b7bc0623318cf744b119dab3416fb51ccd7",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:37.052440+00:00",
+        "end_utc": "2026-12-10T00:03:37.165487+00:00"
+      },
+      "Q31-baseline": {
+        "task": "Q31-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q31.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q31.json": "67b17b575126aaf0d2a29789fe467b0613bc98a6fda8dcc916f6a757b8eeaba5"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "d541576a122c05f81d288e7d67fc6b435b03911865720458bd1c9deb10da23a5",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:37.166987+00:00",
+        "end_utc": "2026-12-10T00:03:38.049991+00:00"
+      },
+      "Q31-independent": {
+        "task": "Q31-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q31.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q31.json": "67b17b575126aaf0d2a29789fe467b0613bc98a6fda8dcc916f6a757b8eeaba5"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "2c3a8934d59c52c1d6bfe9f025b7406ffc86d67cea7f9702049004a8f904656b",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:38.051491+00:00",
+        "end_utc": "2026-12-10T00:03:38.173959+00:00"
+      },
+      "Q32-baseline": {
+        "task": "Q32-baseline",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q32.json",
+          "--mode",
+          "baseline"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q32.json": "8d04ba7d9461c269e909737d9dcb812202475f8d539edccf01dcef02b615c048"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "cb012a3e6beaeaf7e3d4f04637b318e0694deb1a2d6e0168fdf9f85fbeac2d65",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:38.175458+00:00",
+        "end_utc": "2026-12-10T00:03:38.656041+00:00"
+      },
+      "Q32-independent": {
+        "task": "Q32-independent",
+        "repeat": "run-2",
+        "argv": [
+          "C:\\Project\\SkynetVS\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "-X",
+          "utf8",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\implementation\\tools\\core_53\\probe.py",
+          "D:\\SkynetVS-Lab\\core53-measure-ce802a46\\input\\tasks\\Q32.json",
+          "--mode",
+          "independent",
+          "--inspect-alternatives"
+        ],
+        "inputs_sha256": {
+          "input/tasks/Q32.json": "8d04ba7d9461c269e909737d9dcb812202475f8d539edccf01dcef02b615c048"
+        },
+        "exit_code": 0,
+        "stdout_sha256": "73a4df5969ac8eb5c04d677717a4fd8ad032a359f16bb359cea26f7afdeeb3e9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "start_utc": "2026-12-10T00:03:38.657544+00:00",
+        "end_utc": "2026-12-10T00:03:38.767557+00:00"
+      }
+    }
+  ]
+}
