@@ -91,6 +91,12 @@ def build(home):
     home.pause=QPushButton("Приостановить",objectName="primary")
     home.pause.clicked.connect(home.session.toggle)
     buttons.addWidget(home.pause,2)
+    from modules.desktop_release import CHANNEL
+    if CHANNEL == "lab":
+        chat = QPushButton("Чат")
+        chat.setAccessibleName("Чат")
+        chat.clicked.connect(home.open_chat)
+        buttons.addWidget(chat,1)
     settings=QPushButton("⚙  Настройки")
     settings.setAccessibleName("Настройки")
     settings.clicked.connect(home.open_settings)

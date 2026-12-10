@@ -1,5 +1,5 @@
 """Build-time identity and pinned update authorities. No key is supplied by the feed."""
-VERSION = "0.8.8"
+VERSION = "0.8.9"
 CHANNEL = "lab"
 PORT = 38742
 KEYS = {

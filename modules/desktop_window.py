@@ -75,6 +75,15 @@ class Window(QWidget):
         self.voice_dialog.raise_()
         self.voice_dialog.activateWindow()
 
+    def open_chat(self):
+        from modules.desktop_chat import Chat
+        if not hasattr(self, "chat"):
+            self.chat = Chat(self, self.paths.profile, self.paths.resources / "cognitive")
+        self.chat.showNormal()
+        self.chat.raise_()
+        self.chat.activateWindow()
+        self.chat.input.setFocus()
+
     def open_logs(self):
         folder = self.paths.data / "logs"
         folder.mkdir(parents=True, exist_ok=True)
@@ -101,6 +110,8 @@ class Window(QWidget):
 
     def closeEvent(self, event):
         event.ignore()
+        if hasattr(self, "chat"):
+            self.chat.close()
         if not self.tray.isSystemTrayAvailable():
             self.exit_app(reason="close_without_tray")
             return
@@ -124,6 +135,8 @@ class Window(QWidget):
     def exit_app(self, *, reason, handoff=False):
         if self.session.stopping.is_set():
             return
+        if hasattr(self, "chat"):
+            self.chat.close()
         if self.recorder.proc:
             self.recorder.stop()
         self.shutdown_event(reason)

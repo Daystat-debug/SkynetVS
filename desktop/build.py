@@ -24,6 +24,8 @@ def main():
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--voice-files", type=Path, required=True)
+    parser.add_argument("--embedded-python", type=Path, help="Pinned CPython 3.12.10 embeddable ZIP")
+    parser.add_argument("--git-distribution", type=Path, help="Pinned Git for Windows distribution root")
     args = parser.parse_args()
     output = args.output.resolve()
     if output.is_relative_to(ROOT) or output.exists():
@@ -36,6 +38,11 @@ def main():
             raise ValueError(f"{package} requires {expected}")
     assets = output / "assets"
     assets.mkdir(parents=True)
+    if CHANNEL == "lab":
+        from build_chat import prepare
+        if not (args.embedded_python and args.git_distribution):
+            parser.error("Lab requires --embedded-python and --git-distribution")
+        prepare(assets / "cognitive", args.embedded_python, args.git_distribution)
     bundled = {name: digest for name, digest in ASSETS.items() if not name.startswith("models/model_small/")}
     for name, digest in bundled.items():
         dest = assets / name

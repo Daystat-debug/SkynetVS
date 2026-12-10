@@ -1,0 +1,21 @@
+{
+  "LICENSE.txt": "5b2198d1645f767585e8a88ac0499b04472164c0d2da22e75ecf97ef443ab32e",
+  "mingw64/bin/git.exe": "dc1ede5d773e55d28f93ba10b7ad2aeb2d562ad514039bd93f4d396831f6db7b",
+  "mingw64/bin/libiconv-2.dll": "967189adfbc889fde89aafc867f7a1f02731f8592cf6fd5a4ace1929213e2e13",
+  "mingw64/bin/libintl-8.dll": "42a63cb4c3c28a683d9f6c3510de5ec17849eb18c097fa02cd78aeb800bff202",
+  "mingw64/bin/libpcre2-8-0.dll": "d45bc483e00500e9a847466f54a6a54d86148b71330fc133d4380389513f146f",
+  "mingw64/bin/libwinpthread-1.dll": "cc9ae61e899fdc2f7ff33b20564eeb179788dd921e44d673a80e0db162c706b3",
+  "mingw64/bin/zlib1.dll": "cb7ab3788d10940df874acd97b1821bbb5ee4a91f3eec11982bb5bf7a3c96443",
+  "mingw64/share/licenses/gettext-runtime/COPYING": "7ef2cdfe58e0c0460657b6598b49af29d4e03c1e41cbaf0e1da1eb8ad74b95d0",
+  "mingw64/share/licenses/gettext-runtime/intl/COPYING.LIB": "3fe5361f24b7c49ba12911c08f5a33f9cb18871d95d9fb881f5b8a4793e04288",
+  "mingw64/share/licenses/gettext-runtime/libasprintf/COPYING": "03133addae5b99a6148c538300e6d97074453089be1423b741bd081f18e2b298",
+  "mingw64/share/licenses/gettext-runtime/libasprintf/COPYING.LIB": "3fe5361f24b7c49ba12911c08f5a33f9cb18871d95d9fb881f5b8a4793e04288",
+  "mingw64/share/licenses/libiconv/COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+  "mingw64/share/licenses/libiconv/COPYING.LIB": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+  "mingw64/share/licenses/libiconv/libcharset/COPYING.LIB": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+  "mingw64/share/licenses/libiconv/README": "dd37af33149d9722d6edca08aeb1e18591dda95bb645d81a2f011a5d83088929",
+  "mingw64/share/licenses/libwinpthread/COPYING": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177",
+  "mingw64/share/licenses/pcre2/COPYING": "99272c55f3dcfa07a8a7e15a5c1a33096e4727de74241d65fa049fccfdd59507",
+  "mingw64/share/licenses/pcre2/LICENCE": "030087e2e8dd7c1bdd26057d25d4ded8f45bbf01ad458d68665ad04b8b0fbedf",
+  "mingw64/share/licenses/zlib/LICENSE": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+}
