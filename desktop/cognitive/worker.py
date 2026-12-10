@@ -65,7 +65,7 @@ def main():
         if payload["reply"] is not None:
             argv.append("--reply=" + payload["reply"])
         env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "TMP", "TEMP", "TMPDIR") if k in os.environ}
-        env.update(PATH=str(HERE / "git"), GIT_DIR=str(HERE / "source.git"),
+        env.update(LOCALAPPDATA=str(folder), APPDATA=str(folder), PATH=str(HERE / "git"), GIT_DIR=str(HERE / "source.git"),
                    GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_NO_REPLACE_OBJECTS="1")
         # Inherit the pipes to preserve the unchanged CLI's bytes and exit code.
         return subprocess.run(argv, env=env, cwd=HERE, stdin=subprocess.DEVNULL).returncode
