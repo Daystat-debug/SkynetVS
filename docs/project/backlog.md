@@ -6,7 +6,7 @@
 | F02 | Исследование локального женского нейросетевого TTS | Отложено |
 | F03 | Защита от распознавания собственной речи ассистента | Отложено |
 | F04 | Сравнительное исследование NLU старого voice-assistant и SkynetVS | Отложено |
-| F05 | Минимальный экспериментальный текстовый чат в существующем UI SkynetVS | Checkpoint COGNITIVE_LAB_CHAT_01 принят владельцем. Чат перенесён в кандидат штатной Lab 0.8.9, ожидающий независимой приёмки. [Стенд](../maintenance/cognitive_lab_chat_01/README.md) · [Поставка 0.8.9](../maintenance/desktop_089/README.md) |
+| F05 | Минимальный экспериментальный текстовый чат в существующем UI SkynetVS | Выполнено. Чат с Core 0.53 опубликован в Desktop Lab 0.8.9. [Исходный чат](../maintenance/cognitive_lab_chat_01/README.md) · [Публикация](../maintenance/desktop_089/publication/README.md) |
 
 ## Правила ведения
 

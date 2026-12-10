@@ -1,0 +1,53 @@
+{
+  "package": {
+    "path": "/v1/lab/8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93.zip",
+    "content_length": 197378442,
+    "date": "Thu, 10 Dec 2026 10:34:31 GMT",
+    "http": 200,
+    "bytes": 197378442,
+    "sha256": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93"
+  },
+  "reconstructed_bytes": 197378442,
+  "reconstructed_sha256": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+  "delta": {
+    "path": "/v1/lab/8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93-2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923.delta",
+    "content_length": 42479159,
+    "date": "Thu, 10 Dec 2026 10:34:32 GMT",
+    "http": 200,
+    "bytes": 42479159,
+    "sha256": "a0a5a18bed92a4cad50330ad311232cb9bffe709f293469060097d780b41098c"
+  },
+  "small_vosk": {
+    "path": "/v1/lab/model-30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1.zip",
+    "content_length": 46104806,
+    "date": "Thu, 10 Dec 2026 10:34:33 GMT",
+    "http": 200,
+    "bytes": 46104806,
+    "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb"
+  },
+  "version": "0.8.9",
+  "channel": "lab",
+  "endpoint": "http://127.0.0.1:38742/v1/lab/",
+  "checked_utc": "2026-12-10T10:34:33.714405+00:00",
+  "expires_utc": "2027-01-09T10:34:26+00:00",
+  "tree": "f8127dcacd811986c32bdce1d7d295c6f514f7cc",
+  "manifest_sha256": "fb1138f7156381df4696eebfcc82956f359fedab678aec8a6c32af9f88e56da5",
+  "pinned_signature_verified": true,
+  "accepted_checkpoint": "4ba5abaa06cb65c8ec5a60aa1166f6691c8ea15e",
+  "image": "sha256:3d0c8c2562cd4de49ed96aef3c66641cc3421da1b7f51e2dcd5603ecba69b55d",
+  "health": "healthy",
+  "old_container": "1c6cc67d260af6a8323b2f1d956dc9e04013a4ccbcb47bfbd7a98f8848f2c120",
+  "new_container": "7940e5e1ed418ceefa5628dabd22e4ef8db5a2723262ccb324d20b0eb8fc1335",
+  "active_catalog": "catalog-0.8.9-8659daefff1c",
+  "active_compose": "deploy\\updates-0.8.9-8659daefff1c\\updates.yaml",
+  "immutable_catalog_mount": true,
+  "recovery": {
+    "version": "0.8.8",
+    "catalog": "catalog-0.8.8-2a803a9f2385",
+    "bytes": 201273916,
+    "sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+    "signed_manifest_sha256": "91878ac761b914214bf7d0b92d6def937e7ef30e032c06719b38d1e48740a6e0",
+    "compose": "deploy\\updates-0.8.8-2a803a9f2385\\updates.yaml"
+  },
+  "diagnostics_unchanged": true
+}
