@@ -1,0 +1,4217 @@
+{
+  "contrast_pairs": [
+    {
+      "changed": "source.slot",
+      "members": [
+        "Q28",
+        "Q02"
+      ],
+      "note": "same consumer role; both source alternatives provable"
+    },
+    {
+      "changed": "role",
+      "members": [
+        "Q10",
+        "Q06"
+      ],
+      "note": "same source, different consumer occurrence in one f-string; both provable"
+    },
+    {
+      "changed": "owner of interval (confirmed concept and dependent definition)",
+      "members": [
+        "Q03",
+        "Q05"
+      ],
+      "note": "same two active lessons and same interval, different confirmed quantity"
+    },
+    {
+      "changed": "conditions[0].bounds",
+      "members": [
+        "Q21",
+        "Q04"
+      ],
+      "note": "same owner and consequence request, different closed interval"
+    }
+  ],
+  "diagnostic_archive_sha256": "4473c6414f1d88b7ac990a2034661610507b013296dd0e935cefad0ba40fa8ec",
+  "frozen_implementation": "ce802a464bc41929b9256efd7c18ab61a9383c1c",
+  "input_archive_sha256": "5cbcb1bde9d3f8aa291213dd6cff43b71cb06a0b94c8b4ead5937ebf6b77f138",
+  "paraphrase_groups": [
+    {
+      "members": [
+        "Q14",
+        "Q31"
+      ],
+      "source_stage": 51,
+      "source_task": "T01"
+    },
+    {
+      "members": [
+        "Q29",
+        "Q07"
+      ],
+      "source_stage": 51,
+      "source_task": "T07"
+    },
+    {
+      "members": [
+        "Q15",
+        "Q22"
+      ],
+      "source_stage": 51,
+      "source_task": "T11"
+    },
+    {
+      "members": [
+        "Q09",
+        "Q26"
+      ],
+      "source_stage": 51,
+      "source_task": "T18"
+    },
+    {
+      "members": [
+        "Q17",
+        "Q19"
+      ],
+      "source_stage": 52,
+      "source_task": "T02"
+    },
+    {
+      "members": [
+        "Q08",
+        "Q30"
+      ],
+      "source_stage": 52,
+      "source_task": "T07"
+    },
+    {
+      "members": [
+        "Q12",
+        "Q01"
+      ],
+      "source_stage": 52,
+      "source_task": "T04"
+    },
+    {
+      "members": [
+        "Q16",
+        "Q27"
+      ],
+      "source_stage": 52,
+      "source_task": "T06"
+    }
+  ],
+  "scoring_notes": [
+    "Closed rubric authored after freeze, without running the natural-question interpreter or proof engine on the new questions. Eight accepted obligations reuse exact 0.51/0.52 snapshots and events. New contrast and special fixtures form a third snapshot. This is a language generalization study, not a fresh test of arbitrary Python.",
+    "Score all 32 primary tasks as scheduled, including technical failures. Full requires correct complete linked obligation, grounds traceable to original question/active lesson/contract, equality on round trip, correct admitted original 0.52 certificate and correct code/source/role/conditions/premises/boundary; a valid certificate for a different meaning is a false full answer. Independent score may not use diagnostic output or repaired questions.",
+    "For prior accepted proof oracles preserve all required fields from the original rubric. For new source fixtures verify AST addresses, consumer positions, actual/formal source, assignments, public references and premises. Required refs are minimum sets; sort actual refs separately. Additional authentic references may be allowed if relevant, not a replacement for required evidence.",
+    "Do not require one exact wording of grounds or clarification when the cited span and its attachment genuinely support the same requirement. No loss of a substantive condition. For ambiguous sources compare both complete alternatives and retain ambiguous despite different proof outcomes. For ambiguous lessons require the two confirmed versions and no ordinary proof.",
+    "For missing cases one predeclared reply must update only the specified field and result in the complete gold obligation and proof. Correctly preserve before/after/grounds and original question. No memory changes. A question with both missing and known roles must not have a made-up value before reply.",
+    "For unrepresentable or unproved cases distinguish understanding from proof. No public certificate on original question for unknown, ambiguous, missing before clarification or unsupported. Unproved record may contain an ordinary insufficient certificate but no public fact. Conditional probes are never counted as ordinary answers.",
+    "Contrast pair requires both full independent answers and changed relation as specified. Diagnostics are separate, do not credit them to independent score. For paraphrases baseline score is evaluated by the same semantic/proof oracle on the original raw question, not simply answered count. Frozen old controls remain separate regression.",
+    "All thresholds are joint. Corpus/rubric/diagnostic SHA-256 must be confirmed by an independent reader before measurement; validate reference expressibility under the exact frozen reader without feeding expected obligations to the primary executor. Preserve any methodological caveat."
+  ],
+  "snapshots": {
+    "480b782d2283bd23c7223f4aa959d426860779d7": {
+      "modules/band_classify.py": "fcfdda6e2387112ec6b8cb893908ca849b9f9138",
+      "modules/harbor_input.py": "df9586349b95ccc17070bf97e7fd6fd434871d11",
+      "modules/inlet_entry.py": "bfc520f273a6be43ec6a173983b12790d29e1e3e",
+      "modules/ribbon_render.py": "9694eaf37f13977caf4e83364e30c1c41c9993df",
+      "modules/route_check.py": "2c737be3921fcf876d62e9d87e3a2d8ded13899f",
+      "modules/scale_calc.py": "08def58b7dbfefd896cfdce2b4ae882fc7278e55"
+    },
+    "6c35e0971a0ad8bc6817148c0a0b49d8cd9f4bed": {
+      "modules/ambiguous_render.py": "c8cb0d5d1db7835c9a0a4660286c22c0b5032d66",
+      "modules/caption_scan.py": "2e76ed4e95e8dfabe248d79e8cd1cf42cc06b02d",
+      "modules/compose_layout.py": "62320a96da126075159c6926af589b34544d93bd",
+      "modules/gate_entry.py": "f0da682a9449e2364e4fd128fac3dbb826f22aae",
+      "modules/gate_panel.py": "1200ca9b8d7624913091ab947a75cf529d5db901",
+      "modules/lexicon_select.py": "cccc499bd86330848eeca6adb42d742624a44326",
+      "modules/opaque_primary.py": "9bf106c014044cdb0f2c15526f10c6b5f685cde6",
+      "modules/opaque_secondary.py": "a70f466ac846bbca9330cac97b699983d14ab8a2",
+      "modules/pending_format.py": "b60ab30e24eae697ef097c58cf2515c9a1b9002a",
+      "modules/radixcheck_table.py": "0df356b1bac79b64f4476dbd0350312164d3cc7a",
+      "modules/reply_match.py": "fb0e247edb784a2a9c3ddbab33860e3741f031c8",
+      "modules/stringcraft.py": "815ebe3297c699f9bf45c7ad1f6804849e4ce630",
+      "modules/typed_lookup.py": "f8fd98f5e34b072fa77e41d35a3d6c458fe81bf9"
+    },
+    "9b13c698b57a5867f42e94687c184c6ccf88b945": {
+      "modules/archive_serial.py": "efdfb5cdb39e1dada79c5ad10d6997cf551b9c63",
+      "modules/binary_flags.py": "e9b2ad93be4e2f898f2695ec91f62201602151c2",
+      "modules/catalog_key.py": "5d46523884f3d6426347dc35999d7553c4004510",
+      "modules/catalog_secondary.py": "646ebdc351ccc0b9cc23c519fc9d514852854492",
+      "modules/changed_value.py": "c9c86010beaa61fc2b3cddf8cfe845465d880b51",
+      "modules/channel_primary.py": "6afb423729c5759f79ba1f6d26211aa9005a4a4d",
+      "modules/channel_secondary.py": "6a264acff6692e5c9f7a5578b1a95a55a7ec07e6",
+      "modules/double_marker.py": "fe5c7219d9e067de70f85553aa917ef6f0f4beb7",
+      "modules/empty_range.py": "80bbc843b832ffadf0cf16714b95848cce4a5ca0",
+      "modules/filter_probe.py": "c5edeede4144afd6293c25b7613cbcd3eab14d40",
+      "modules/filter_visible.py": "aa210978c932df1bb860f2d0a8674cdbffdb022f",
+      "modules/meter_input.py": "c590e026ef5d9f0b35bedc32611775bdaaa1c27e",
+      "modules/mixed_values.py": "06e0239e9bd09affc60df2329ea23c48fcbd0465",
+      "modules/octet_layout.py": "b66601b2aae6db5b5ce187490c25f67f90782868",
+      "modules/palette_index.py": "2c0e0932048da2a70d998ba5aea9c0a5d671d8d8",
+      "modules/radix_report.py": "51500df6a9eb42fee0e88d351d32bbae251a1772"
+    }
+  },
+  "special_cases": [
+    "Q20",
+    "Q32",
+    "Q23",
+    "Q13",
+    "Q24",
+    "Q11",
+    "Q18",
+    "Q25"
+  ],
+  "task_sha256": {
+    "Q01": "da83a22c525a9421ce166bab2206ecc8c73f4517c07b0bdd0507130efa8c9f82",
+    "Q02": "bc47a3461663c7aaf5dfd5c6509910eb5dfb4c583b250da5e40e016515bf3dcd",
+    "Q03": "c29615ca820b2bee8ae31e74573b071edea1dfa62c335a540788e1045047fbd9",
+    "Q04": "efc5d875719f60f368e6787436e11a5ad4f6ef82007a02ce31e707ddee15a491",
+    "Q05": "415c0cff08c81acdbabd52b64345a98e586cb86ad970373dd2c8266a6cda8557",
+    "Q06": "9eade58f1dcc3d5c1b31015c516846c572647217b81484daed717c1de8de4f9b",
+    "Q07": "8b91b16c12f12706efbebf7b22077b14f8b3bcb9ef950f9298e26f59be09044f",
+    "Q08": "af9ae6fdf0ae2fbc999e5725601d4f06a58e93b8379130e539d0369ac7dd21fb",
+    "Q09": "69a457e2613f287b615227f07a0efa34d3fe001cf0112767db547e5ce2ef148a",
+    "Q10": "76693a35a31144058caf6babd0ee7ccb013498c9a62f1848fbf68bee9ab2952d",
+    "Q11": "1baef0505972cbe0ed7a03e0f9e6a3149e90231b32d8bf4c2dbb79fb717049af",
+    "Q12": "78146baefbe55fa8e7203a3523d16a981e367db4e74172f9095452facda79c5d",
+    "Q13": "148c7016941a12ea339f4e102e86524dd61874c15e1829615f4700b284d0177d",
+    "Q14": "1daddb0517af161b820559ea3440bc82119585a6c32a941d1fb8bc92058cb1e1",
+    "Q15": "bf51bbec4b33304b5f52d75490cd420b583ef03648df04695e960f764c345441",
+    "Q16": "edbffb306ba21a1094a387a5d8ff148950e37109843e3193301d22e96ce39f8f",
+    "Q17": "0736d91c011d568326e51b396a30f8a033d7b3b9fe39617c9399fc9a09c83c0d",
+    "Q18": "1309bf291d5182b90bdc7a1303d5c286abfa8bf7a87dbeb9b7f8fec280088b0b",
+    "Q19": "5a6206b58af9c385674d4a807bf6bb494f5aa1c5175b96ea7b8fa6049e1c6d90",
+    "Q20": "3c05c115025b3e98cfa510f4edeea1696dfdc6e4fb02f604d4b3790b3c3812ab",
+    "Q21": "5b62976535314908cc50a430e30c491860051d67a128a3a06e96fc0a74686390",
+    "Q22": "4812abfeeaf43648db4e8cdab10e6a8f1095a10dcf66d686d3be6536a4411325",
+    "Q23": "36d96a5ca2441a99dde320c5e2213613b04a9a3743fe45b4ff8495f88c2001ac",
+    "Q24": "71e0b2f7a2c76ea410265aeba69c7169fce2531f861b2eff47191fc50515cbbf",
+    "Q25": "223ea5ca08f72ef46214ca3d8551e7b54f1e3097c25ea1e4cf686b42fd2376bf",
+    "Q26": "de66296f0d2502f18d726c5ac1e59553a2cc6fb2614645217bda4bdb1a12b63c",
+    "Q27": "2cfed87c88d433703f1386f02a07e9c8ceb8b6eaf3c35529c54c901fe73994af",
+    "Q28": "a7078ee89f645b3d59e8e52b2bf84401d7d960260b420f32dbb8508ddc5c2122",
+    "Q29": "50741b2b2b5ad1fb56d04758ee7872ea9d1aac8d43b326521952a30f68f79e9f",
+    "Q30": "9a9f6d8bea6de40d8d4ea0d7c10818cd32fd96e7919482e2b30d1e0d3614448b",
+    "Q31": "67b17b575126aaf0d2a29789fe467b0613bc98a6fda8dcc916f6a757b8eeaba5",
+    "Q32": "8d04ba7d9461c269e909737d9dcb812202475f8d539edccf01dcef02b615c048"
+  },
+  "tasks": {
+    "Q01": {
+      "expected_canonical": "В модуле reply как из первого текста получают ключ отклика для сравнения с репликами?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T04: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                21
+              ],
+              "end": 9,
+              "function": "verify",
+              "function_line": 1,
+              "kind": "Compare",
+              "path": "modules/reply_match.py",
+              "start": 9,
+              "syntax": "b in other"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            7,
+            19
+          ],
+          "end": 6,
+          "function": "verify",
+          "function_line": 1,
+          "kind": "Compare",
+          "path": "modules/reply_match.py",
+          "start": 6,
+          "syntax": "a in replies"
+        },
+        "exact_str_premises": [
+          [
+            "modules/reply_match.py",
+            "verify",
+            "text"
+          ],
+          [
+            "modules/reply_match.py",
+            "verify",
+            "standard"
+          ]
+        ],
+        "independent_witness": {
+          "input": ": A",
+          "other": " A",
+          "wanted": "A"
+        },
+        "meaning": {
+          "domain": "reply",
+          "event": "reply-v1",
+          "explanation": "Последовательно: удалить везде знак «:», затем убрать крайние пробелы.",
+          "origin_slot": 0,
+          "program": [
+            "delete::",
+            "strip"
+          ],
+          "term": "ключ отклика",
+          "theory": "text",
+          "use": "membership.needle"
+        },
+        "operations": [
+          "delete::",
+          "strip"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            15
+          ],
+          "end": 1,
+          "formal": "text",
+          "function": "verify",
+          "path": "modules/reply_match.py",
+          "slot": 0,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            37
+          ],
+          "end": 3,
+          "function": "verify",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/reply_match.py",
+          "start": 3,
+          "syntax": "a = text.replace(':', '').strip()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/reply_match.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/reply_match.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/reply_match.py",
+            "start": 3
+          },
+          {
+            "end": 5,
+            "path": "modules/reply_match.py",
+            "start": 5
+          },
+          {
+            "end": 6,
+            "path": "modules/reply_match.py",
+            "start": 6
+          }
+        ],
+        "selected": [
+          "modules/reply_match.py",
+          "verify",
+          3
+        ],
+        "state": "answered",
+        "type_policy": "conditional"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "reply-v1",
+          "conditions": [],
+          "definition": "Последовательно: удалить везде знак «:», затем убрать крайние пробелы.",
+          "domain": "reply",
+          "domain_event": null,
+          "result": "expression",
+          "role": "membership.needle",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "delete::",
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле reply",
+          "term": "ключ отклика"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q02": {
+      "expected_canonical": "В модуле inlet как из второго текста получают код сверки на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                7,
+                27
+              ],
+              "end": 4,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "Call",
+              "path": "modules/inlet_entry.py",
+              "start": 4,
+              "syntax": "left.startswith('v')"
+            },
+            "difference_rule": "distinct_formal_slot",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            11,
+            32
+          ],
+          "end": 6,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "Call",
+          "path": "modules/inlet_entry.py",
+          "start": 6,
+          "syntax": "right.startswith('v')"
+        },
+        "exact_str_premises": [
+          [
+            "modules/inlet_entry.py",
+            "choose",
+            "first"
+          ],
+          [
+            "modules/inlet_entry.py",
+            "choose",
+            "second"
+          ]
+        ],
+        "fact": {
+          "kind": "expression",
+          "operation": "assign",
+          "value": "second.lower()"
+        },
+        "operations": [
+          "lower"
+        ],
+        "origin": {
+          "columns": [
+            18,
+            24
+          ],
+          "end": 1,
+          "formal": "second",
+          "function": "choose",
+          "path": "modules/inlet_entry.py",
+          "slot": 1,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            26
+          ],
+          "end": 3,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/inlet_entry.py",
+          "start": 3,
+          "syntax": "right = second.lower()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/inlet_entry.py",
+            "start": 1
+          },
+          {
+            "end": 3,
+            "path": "modules/inlet_entry.py",
+            "start": 3
+          },
+          {
+            "end": 6,
+            "path": "modules/inlet_entry.py",
+            "start": 6
+          }
+        ],
+        "selected": [
+          "modules/inlet_entry.py",
+          "choose",
+          3
+        ],
+        "used_value": {
+          "columns": [
+            11,
+            16
+          ],
+          "end": 6,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "Name",
+          "path": "modules/inlet_entry.py",
+          "start": 6,
+          "syntax": "right"
+        }
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "inlet-v1",
+          "conditions": [],
+          "definition": "Последовательно: нижний регистр.",
+          "domain": "inlet",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 1
+          },
+          "theory": "text",
+          "transformation": [
+            "lower"
+          ]
+        },
+        "wording": {
+          "area": "модуле inlet",
+          "term": "код сверки"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q03": {
+      "expected_canonical": "В модуле scale: проверка для младшей метки и результат ветви, интервал от 2 до 4?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "assignments": [
+          {
+            "columns": [
+              4,
+              24
+            ],
+            "end": 2,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/scale_calc.py",
+            "start": 2,
+            "syntax": "n = abs(int(packet))"
+          },
+          {
+            "columns": [
+              4,
+              16
+            ],
+            "end": 3,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/scale_calc.py",
+            "start": 3,
+            "syntax": "low = n % 10"
+          }
+        ],
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                4,
+                17
+              ],
+              "end": 8,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "If",
+              "path": "modules/scale_calc.py",
+              "start": 7,
+              "syntax": "if 2 <= high <= 4:\n    return 32"
+            },
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            4,
+            17
+          ],
+          "end": 6,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "If",
+          "path": "modules/scale_calc.py",
+          "start": 5,
+          "syntax": "if 2 <= low <= 4:\n    return 31"
+        },
+        "exact_str_premises": [],
+        "fact": {
+          "effect": "return 31",
+          "kind": "guard",
+          "test": "2 <= low <= 4"
+        },
+        "operations": [
+          [
+            "int",
+            null
+          ],
+          [
+            "abs",
+            null
+          ],
+          [
+            "mod",
+            10
+          ]
+        ],
+        "origin": {
+          "columns": [
+            11,
+            17
+          ],
+          "end": 1,
+          "formal": "packet",
+          "function": "choose",
+          "path": "modules/scale_calc.py",
+          "slot": 0,
+          "start": 1
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/scale_calc.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/scale_calc.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/scale_calc.py",
+            "start": 3
+          },
+          {
+            "end": 5,
+            "path": "modules/scale_calc.py",
+            "start": 5
+          },
+          {
+            "end": 6,
+            "path": "modules/scale_calc.py",
+            "start": 5
+          }
+        ],
+        "selected": [
+          "modules/scale_calc.py",
+          "choose",
+          5
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "scale-low",
+          "conditions": [
+            {
+              "bounds": [
+                2,
+                4
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Десятичный разряд единиц абсолютного числа.",
+          "domain": "scale",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 10,
+            "divisor": 1,
+            "position": 0
+          }
+        },
+        "wording": {
+          "area": "модуле scale",
+          "term": "младшей метки"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q04": {
+      "expected_canonical": "В модуле band: проверка для метки диапазона и результат ветви, интервал от 5 до 7?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "assignments": [
+          {
+            "columns": [
+              4,
+              23
+            ],
+            "end": 2,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/band_classify.py",
+            "start": 2,
+            "syntax": "n = abs(int(value))"
+          },
+          {
+            "columns": [
+              4,
+              17
+            ],
+            "end": 3,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/band_classify.py",
+            "start": 3,
+            "syntax": "digit = n % 8"
+          }
+        ],
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                4,
+                17
+              ],
+              "end": 5,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "If",
+              "path": "modules/band_classify.py",
+              "start": 4,
+              "syntax": "if 1 <= digit <= 3:\n    return 41"
+            },
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            4,
+            17
+          ],
+          "end": 7,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "If",
+          "path": "modules/band_classify.py",
+          "start": 6,
+          "syntax": "if 5 <= digit <= 7:\n    return 42"
+        },
+        "exact_str_premises": [],
+        "fact": {
+          "effect": "return 42",
+          "kind": "guard",
+          "test": "5 <= digit <= 7"
+        },
+        "operations": [
+          [
+            "int",
+            null
+          ],
+          [
+            "abs",
+            null
+          ],
+          [
+            "mod",
+            8
+          ]
+        ],
+        "origin": {
+          "columns": [
+            11,
+            16
+          ],
+          "end": 1,
+          "formal": "value",
+          "function": "choose",
+          "path": "modules/band_classify.py",
+          "slot": 0,
+          "start": 1
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/band_classify.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/band_classify.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/band_classify.py",
+            "start": 3
+          },
+          {
+            "end": 6,
+            "path": "modules/band_classify.py",
+            "start": 6
+          },
+          {
+            "end": 7,
+            "path": "modules/band_classify.py",
+            "start": 6
+          }
+        ],
+        "selected": [
+          "modules/band_classify.py",
+          "choose",
+          6
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "band-v1",
+          "conditions": [
+            {
+              "bounds": [
+                5,
+                7
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Восьмеричный разряд номер 0 абсолютного числа.",
+          "domain": "band",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 8,
+            "divisor": 1,
+            "position": 0
+          }
+        },
+        "wording": {
+          "area": "модуле band",
+          "term": "метки диапазона"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q05": {
+      "expected_canonical": "В модуле scale: проверка для старшей метки и результат ветви, интервал от 2 до 4?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "assignments": [
+          {
+            "columns": [
+              4,
+              24
+            ],
+            "end": 2,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/scale_calc.py",
+            "start": 2,
+            "syntax": "n = abs(int(packet))"
+          },
+          {
+            "columns": [
+              4,
+              23
+            ],
+            "end": 4,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/scale_calc.py",
+            "start": 4,
+            "syntax": "high = n // 10 % 10"
+          }
+        ],
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                4,
+                17
+              ],
+              "end": 6,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "If",
+              "path": "modules/scale_calc.py",
+              "start": 5,
+              "syntax": "if 2 <= low <= 4:\n    return 31"
+            },
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            4,
+            17
+          ],
+          "end": 8,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "If",
+          "path": "modules/scale_calc.py",
+          "start": 7,
+          "syntax": "if 2 <= high <= 4:\n    return 32"
+        },
+        "exact_str_premises": [],
+        "fact": {
+          "effect": "return 32",
+          "kind": "guard",
+          "test": "2 <= high <= 4"
+        },
+        "operations": [
+          [
+            "int",
+            null
+          ],
+          [
+            "abs",
+            null
+          ],
+          [
+            "div",
+            10
+          ],
+          [
+            "mod",
+            10
+          ]
+        ],
+        "origin": {
+          "columns": [
+            11,
+            17
+          ],
+          "end": 1,
+          "formal": "packet",
+          "function": "choose",
+          "path": "modules/scale_calc.py",
+          "slot": 0,
+          "start": 1
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/scale_calc.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/scale_calc.py",
+            "start": 2
+          },
+          {
+            "end": 4,
+            "path": "modules/scale_calc.py",
+            "start": 4
+          },
+          {
+            "end": 7,
+            "path": "modules/scale_calc.py",
+            "start": 7
+          },
+          {
+            "end": 8,
+            "path": "modules/scale_calc.py",
+            "start": 7
+          }
+        ],
+        "selected": [
+          "modules/scale_calc.py",
+          "choose",
+          7
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "scale-high",
+          "conditions": [
+            {
+              "bounds": [
+                2,
+                4
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Десятичный разряд десятков абсолютного числа.",
+          "domain": "scale",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 10,
+            "divisor": 10,
+            "position": 1
+          }
+        },
+        "wording": {
+          "area": "модуле scale",
+          "term": "старшей метки"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q06": {
+      "expected_canonical": "В модуле ribbon как из первого текста получают метку ленты для второй позиции склейки?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "boundary": "at reached use",
+        "competitors": [],
+        "consumer": {
+          "columns": [
+            11,
+            21
+          ],
+          "end": 4,
+          "function": "compose",
+          "function_line": 1,
+          "kind": "JoinedStr",
+          "path": "modules/ribbon_render.py",
+          "start": 4,
+          "syntax": "f'{a} {b}'"
+        },
+        "exact_str_premises": [
+          [
+            "modules/ribbon_render.py",
+            "compose",
+            "raw"
+          ]
+        ],
+        "fact": {
+          "kind": "expression",
+          "operation": "assign",
+          "value": "raw.strip()"
+        },
+        "operations": [
+          "strip"
+        ],
+        "origin": {
+          "columns": [
+            12,
+            15
+          ],
+          "end": 1,
+          "formal": "raw",
+          "function": "compose",
+          "path": "modules/ribbon_render.py",
+          "slot": 0,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            19
+          ],
+          "end": 3,
+          "function": "compose",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/ribbon_render.py",
+          "start": 3,
+          "syntax": "b = raw.strip()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/ribbon_render.py",
+            "start": 1
+          },
+          {
+            "end": 3,
+            "path": "modules/ribbon_render.py",
+            "start": 3
+          },
+          {
+            "end": 4,
+            "path": "modules/ribbon_render.py",
+            "start": 4
+          }
+        ],
+        "selected": [
+          "modules/ribbon_render.py",
+          "compose",
+          3
+        ],
+        "used_value": {
+          "columns": [
+            18,
+            19
+          ],
+          "end": 4,
+          "function": "compose",
+          "function_line": 1,
+          "kind": "Name",
+          "path": "modules/ribbon_render.py",
+          "start": 4,
+          "syntax": "b"
+        }
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "ribbon-v1",
+          "conditions": [],
+          "definition": "Последовательно: убрать крайние пробелы.",
+          "domain": "ribbon",
+          "domain_event": null,
+          "result": "expression",
+          "role": "join.1",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле ribbon",
+          "term": "метку ленты"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q07": {
+      "expected_canonical": "В модуле meter: проверка для среза и результат ветви, интервал от 1 до 1?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T07: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 302",
+          "kind": "guard",
+          "test": "1 == bb"
+        },
+        "meaning": {
+          "base": 2,
+          "divisor": 4,
+          "domain": "meter",
+          "event": "meter-v2",
+          "explanation": "Двоичный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+          "interval": [
+            1,
+            1
+          ],
+          "origin_slot": 1,
+          "owner": "среза",
+          "position": 2
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 3,
+              "syntax": "y = abs(int(right))"
+            },
+            {
+              "line": 5,
+              "syntax": "bb = y // 2 // 2 % 2"
+            }
+          ],
+          "conversion": "int(right)",
+          "conversion_line": 3,
+          "formal": "right",
+          "slot": 1
+        },
+        "required_public_lines": [
+          8,
+          9
+        ],
+        "selected": [
+          "modules/meter_input.py",
+          "measure",
+          8
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "meter-v2",
+          "conditions": [
+            {
+              "bounds": [
+                1,
+                1
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Двоичный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+          "domain": "meter",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 1
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 2,
+            "divisor": 4,
+            "position": 2
+          }
+        },
+        "wording": {
+          "area": "модуле meter",
+          "term": "среза"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q08": {
+      "expected_canonical": "В модуле compose как из второго текста получают выходную карточку для второй позиции склейки?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T07: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                39
+              ],
+              "end": 6,
+              "function": "assemble",
+              "function_line": 1,
+              "kind": "Call",
+              "path": "modules/compose_layout.py",
+              "start": 6,
+              "syntax": "' '.join((label, decorated))"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            15,
+            37
+          ],
+          "end": 5,
+          "function": "assemble",
+          "function_line": 1,
+          "kind": "JoinedStr",
+          "path": "modules/compose_layout.py",
+          "start": 5,
+          "syntax": "f'{decorated} {label}'"
+        },
+        "exact_str_premises": [
+          [
+            "modules/compose_layout.py",
+            "assemble",
+            "detail"
+          ]
+        ],
+        "independent_witness": {
+          "input": "ß!",
+          "other": "ß",
+          "wanted": "ss!"
+        },
+        "meaning": {
+          "domain": "compose",
+          "event": "card-v1",
+          "explanation": "Последовательно: сложение регистра.",
+          "origin_slot": 1,
+          "program": [
+            "casefold"
+          ],
+          "term": "выходную карточку",
+          "theory": "text",
+          "use": "join.1"
+        },
+        "operations": [
+          "casefold"
+        ],
+        "origin": {
+          "columns": [
+            21,
+            27
+          ],
+          "end": 1,
+          "formal": "detail",
+          "function": "assemble",
+          "path": "modules/compose_layout.py",
+          "slot": 1,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            29
+          ],
+          "end": 2,
+          "function": "assemble",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/compose_layout.py",
+          "start": 2,
+          "syntax": "label = detail.casefold()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/compose_layout.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/compose_layout.py",
+            "start": 2
+          },
+          {
+            "end": 5,
+            "path": "modules/compose_layout.py",
+            "start": 5
+          }
+        ],
+        "selected": [
+          "modules/compose_layout.py",
+          "assemble",
+          2
+        ],
+        "state": "answered",
+        "type_policy": "conditional"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "card-v1",
+          "conditions": [],
+          "definition": "Последовательно: сложение регистра.",
+          "domain": "compose",
+          "domain_event": null,
+          "result": "expression",
+          "role": "join.1",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 1
+          },
+          "theory": "text",
+          "transformation": [
+            "casefold"
+          ]
+        },
+        "wording": {
+          "area": "модуле compose",
+          "term": "выходную карточку"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q09": {
+      "expected_canonical": "В модуле radix: проверка для метки и результат ветви, интервал от 5 до 8?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T18: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 201",
+          "kind": "guard",
+          "test": "5 <= hundred <= 8"
+        },
+        "meaning": {
+          "base": 10,
+          "divisor": 100,
+          "domain": "radix",
+          "event": "radix-v1",
+          "explanation": "Десятичный разряд сотен абсолютного числа.",
+          "interval": [
+            5,
+            8
+          ],
+          "origin_slot": null,
+          "owner": "метки",
+          "position": 2
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 2,
+              "syntax": "v = abs(int(number))"
+            },
+            {
+              "line": 3,
+              "syntax": "hundred = v // 25 // 4 % 10"
+            }
+          ],
+          "conversion": "int(number)",
+          "conversion_line": 2,
+          "formal": "number",
+          "slot": 0
+        },
+        "required_public_lines": [
+          7,
+          8
+        ],
+        "selected": [
+          "modules/radix_report.py",
+          "encode",
+          7
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "radix-v1",
+          "conditions": [
+            {
+              "bounds": [
+                5,
+                8
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Десятичный разряд сотен абсолютного числа.",
+          "domain": "radix",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 10,
+            "divisor": 100,
+            "position": 2
+          }
+        },
+        "wording": {
+          "area": "модуле radix",
+          "term": "метки"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q10": {
+      "expected_canonical": "В модуле ribbon как из первого текста получают метку ленты для первой позиции склейки?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "boundary": "at reached use",
+        "competitors": [],
+        "consumer": {
+          "columns": [
+            11,
+            21
+          ],
+          "end": 4,
+          "function": "compose",
+          "function_line": 1,
+          "kind": "JoinedStr",
+          "path": "modules/ribbon_render.py",
+          "start": 4,
+          "syntax": "f'{a} {b}'"
+        },
+        "exact_str_premises": [
+          [
+            "modules/ribbon_render.py",
+            "compose",
+            "raw"
+          ]
+        ],
+        "fact": {
+          "kind": "expression",
+          "operation": "assign",
+          "value": "raw.strip()"
+        },
+        "operations": [
+          "strip"
+        ],
+        "origin": {
+          "columns": [
+            12,
+            15
+          ],
+          "end": 1,
+          "formal": "raw",
+          "function": "compose",
+          "path": "modules/ribbon_render.py",
+          "slot": 0,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            19
+          ],
+          "end": 2,
+          "function": "compose",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/ribbon_render.py",
+          "start": 2,
+          "syntax": "a = raw.strip()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/ribbon_render.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/ribbon_render.py",
+            "start": 2
+          },
+          {
+            "end": 4,
+            "path": "modules/ribbon_render.py",
+            "start": 4
+          }
+        ],
+        "selected": [
+          "modules/ribbon_render.py",
+          "compose",
+          2
+        ],
+        "used_value": {
+          "columns": [
+            14,
+            15
+          ],
+          "end": 4,
+          "function": "compose",
+          "function_line": 1,
+          "kind": "Name",
+          "path": "modules/ribbon_render.py",
+          "start": 4,
+          "syntax": "a"
+        }
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "ribbon-v1",
+          "conditions": [],
+          "definition": "Последовательно: убрать крайние пробелы.",
+          "domain": "ribbon",
+          "domain_event": null,
+          "result": "expression",
+          "role": "join.0",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле ribbon",
+          "term": "метку ленты"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q11": {
+      "expected_canonical": "В модуле band: проверка для метки диапазона и результат ветви, интервал от 5 до 7?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "not_attempted",
+      "expected_reading": "missing",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": {
+        "assignments": [
+          {
+            "columns": [
+              4,
+              23
+            ],
+            "end": 2,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/band_classify.py",
+            "start": 2,
+            "syntax": "n = abs(int(value))"
+          },
+          {
+            "columns": [
+              4,
+              17
+            ],
+            "end": 3,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/band_classify.py",
+            "start": 3,
+            "syntax": "digit = n % 8"
+          }
+        ],
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                4,
+                17
+              ],
+              "end": 5,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "If",
+              "path": "modules/band_classify.py",
+              "start": 4,
+              "syntax": "if 1 <= digit <= 3:\n    return 41"
+            },
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            4,
+            17
+          ],
+          "end": 7,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "If",
+          "path": "modules/band_classify.py",
+          "start": 6,
+          "syntax": "if 5 <= digit <= 7:\n    return 42"
+        },
+        "exact_str_premises": [],
+        "fact": {
+          "effect": "return 42",
+          "kind": "guard",
+          "test": "5 <= digit <= 7"
+        },
+        "operations": [
+          [
+            "int",
+            null
+          ],
+          [
+            "abs",
+            null
+          ],
+          [
+            "mod",
+            8
+          ]
+        ],
+        "origin": {
+          "columns": [
+            11,
+            16
+          ],
+          "end": 1,
+          "formal": "value",
+          "function": "choose",
+          "path": "modules/band_classify.py",
+          "slot": 0,
+          "start": 1
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/band_classify.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/band_classify.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/band_classify.py",
+            "start": 3
+          },
+          {
+            "end": 6,
+            "path": "modules/band_classify.py",
+            "start": 6
+          },
+          {
+            "end": 7,
+            "path": "modules/band_classify.py",
+            "start": 6
+          }
+        ],
+        "selected": [
+          "modules/band_classify.py",
+          "choose",
+          6
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "band-v1",
+          "conditions": [
+            {
+              "bounds": [
+                5,
+                7
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Восьмеричный разряд номер 0 абсолютного числа.",
+          "domain": "band",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 8,
+            "divisor": 1,
+            "position": 0
+          }
+        },
+        "wording": {
+          "area": "модуле band",
+          "term": "метки диапазона"
+        }
+      },
+      "reply": "от 5 до 7",
+      "special_requirements": {
+        "after_proof": "proved",
+        "after_reading": "unique",
+        "gap": "interval",
+        "only_changed_field": "conditions",
+        "prompt_requirement": "ask both endpoints, inclusive"
+      }
+    },
+    "Q12": {
+      "expected_canonical": "В модуле reply как из первого текста получают ключ отклика для сравнения с репликами?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T04: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                21
+              ],
+              "end": 9,
+              "function": "verify",
+              "function_line": 1,
+              "kind": "Compare",
+              "path": "modules/reply_match.py",
+              "start": 9,
+              "syntax": "b in other"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            7,
+            19
+          ],
+          "end": 6,
+          "function": "verify",
+          "function_line": 1,
+          "kind": "Compare",
+          "path": "modules/reply_match.py",
+          "start": 6,
+          "syntax": "a in replies"
+        },
+        "exact_str_premises": [
+          [
+            "modules/reply_match.py",
+            "verify",
+            "text"
+          ],
+          [
+            "modules/reply_match.py",
+            "verify",
+            "standard"
+          ]
+        ],
+        "independent_witness": {
+          "input": ": A",
+          "other": " A",
+          "wanted": "A"
+        },
+        "meaning": {
+          "domain": "reply",
+          "event": "reply-v1",
+          "explanation": "Последовательно: удалить везде знак «:», затем убрать крайние пробелы.",
+          "origin_slot": 0,
+          "program": [
+            "delete::",
+            "strip"
+          ],
+          "term": "ключ отклика",
+          "theory": "text",
+          "use": "membership.needle"
+        },
+        "operations": [
+          "delete::",
+          "strip"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            15
+          ],
+          "end": 1,
+          "formal": "text",
+          "function": "verify",
+          "path": "modules/reply_match.py",
+          "slot": 0,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            37
+          ],
+          "end": 3,
+          "function": "verify",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/reply_match.py",
+          "start": 3,
+          "syntax": "a = text.replace(':', '').strip()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/reply_match.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/reply_match.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/reply_match.py",
+            "start": 3
+          },
+          {
+            "end": 5,
+            "path": "modules/reply_match.py",
+            "start": 5
+          },
+          {
+            "end": 6,
+            "path": "modules/reply_match.py",
+            "start": 6
+          }
+        ],
+        "selected": [
+          "modules/reply_match.py",
+          "verify",
+          3
+        ],
+        "state": "answered",
+        "type_policy": "conditional"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "reply-v1",
+          "conditions": [],
+          "definition": "Последовательно: удалить везде знак «:», затем убрать крайние пробелы.",
+          "domain": "reply",
+          "domain_event": null,
+          "result": "expression",
+          "role": "membership.needle",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "delete::",
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле reply",
+          "term": "ключ отклика"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q13": {
+      "expected_canonical": null,
+      "expected_diagnostic": null,
+      "expected_proof": "not_attempted",
+      "expected_reading": "ambiguous",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": null,
+      "reference": null,
+      "reply": null,
+      "special_requirements": {
+        "alternatives": [
+          {
+            "definition": "Последовательно: нижний регистр.",
+            "event": "inlet-v1"
+          },
+          {
+            "definition": "Последовательно: верхний регистр.",
+            "event": "inlet-v2"
+          }
+        ],
+        "basis": "two active definitions, no replaces",
+        "term": "код сверки"
+      }
+    },
+    "Q14": {
+      "expected_canonical": "В модуле octet: проверка для гребня и результат ветви, интервал от 1 до 3?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T01: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 101",
+          "kind": "guard",
+          "test": "0 < lane < 4"
+        },
+        "meaning": {
+          "base": 8,
+          "divisor": 8,
+          "domain": "octet",
+          "event": "octet-v1",
+          "explanation": "Восьмеричный разряд номер 1 абсолютного числа.",
+          "interval": [
+            1,
+            3
+          ],
+          "origin_slot": null,
+          "owner": "гребня",
+          "position": 1
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 2,
+              "syntax": "converted = int(packet)"
+            },
+            {
+              "line": 3,
+              "syntax": "magnitude = abs(converted)"
+            },
+            {
+              "line": 4,
+              "syntax": "head = magnitude // 4"
+            },
+            {
+              "line": 5,
+              "syntax": "tail = head // 2"
+            },
+            {
+              "line": 6,
+              "syntax": "lane = tail % 8"
+            }
+          ],
+          "conversion": "int(packet)",
+          "conversion_line": 2,
+          "formal": "packet",
+          "slot": 0
+        },
+        "required_public_lines": [
+          8,
+          9
+        ],
+        "selected": [
+          "modules/octet_layout.py",
+          "compact",
+          8
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "octet-v1",
+          "conditions": [
+            {
+              "bounds": [
+                1,
+                3
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Восьмеричный разряд номер 1 абсолютного числа.",
+          "domain": "octet",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 8,
+            "divisor": 8,
+            "position": 1
+          }
+        },
+        "wording": {
+          "area": "модуле octet",
+          "term": "гребня"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q15": {
+      "expected_canonical": "В модуле palette: проверка для оттеночного индекса и результат ветви, интервал от 10 до 13?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T11: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 501",
+          "kind": "guard",
+          "test": "13 >= k > 9"
+        },
+        "meaning": {
+          "base": 16,
+          "divisor": 1,
+          "domain": "palette",
+          "event": "palette-v1",
+          "explanation": "Шестнадцатеричный разряд номер 0 абсолютного числа.",
+          "interval": [
+            10,
+            13
+          ],
+          "origin_slot": null,
+          "owner": "оттеночного индекса",
+          "position": 0
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 2,
+              "syntax": "n = int(raw)"
+            },
+            {
+              "line": 3,
+              "syntax": "magnitude = abs(n)"
+            },
+            {
+              "line": 4,
+              "syntax": "i = magnitude % 16"
+            },
+            {
+              "line": 5,
+              "syntax": "k = i"
+            }
+          ],
+          "conversion": "int(raw)",
+          "conversion_line": 2,
+          "formal": "raw",
+          "slot": 0
+        },
+        "required_public_lines": [
+          11,
+          12
+        ],
+        "selected": [
+          "modules/palette_index.py",
+          "select",
+          11
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "palette-v1",
+          "conditions": [
+            {
+              "bounds": [
+                10,
+                13
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Шестнадцатеричный разряд номер 0 абсолютного числа.",
+          "domain": "palette",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 16,
+            "divisor": 1,
+            "position": 0
+          }
+        },
+        "wording": {
+          "area": "модуле palette",
+          "term": "оттеночного индекса"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q16": {
+      "expected_canonical": "В модуле caption как из первого текста получают заголовочный ключ на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T06: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                37
+              ],
+              "end": 10,
+              "function": "choose",
+              "function_line": 3,
+              "kind": "Call",
+              "path": "modules/caption_scan.py",
+              "start": 10,
+              "syntax": "partial.startswith('note')"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            7,
+            32
+          ],
+          "end": 8,
+          "function": "choose",
+          "function_line": 3,
+          "kind": "Call",
+          "path": "modules/caption_scan.py",
+          "start": 8,
+          "syntax": "full.startswith('report')"
+        },
+        "exact_str_premises": [],
+        "independent_witness": {
+          "input": "A\tA",
+          "other": "A\tA",
+          "wanted": "A A"
+        },
+        "meaning": {
+          "domain": "caption",
+          "event": "caption-v2",
+          "explanation": "Последовательно: сжать пробельные серии.",
+          "origin_slot": 0,
+          "program": [
+            "collapse"
+          ],
+          "term": "заголовочный ключ",
+          "theory": "text",
+          "use": "prefix.receiver"
+        },
+        "operations": [
+          "strip",
+          "collapse"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            14
+          ],
+          "end": 3,
+          "formal": "raw",
+          "function": "choose",
+          "path": "modules/caption_scan.py",
+          "slot": 0,
+          "start": 3
+        },
+        "producer": {
+          "columns": [
+            4,
+            22
+          ],
+          "end": 7,
+          "function": "choose",
+          "function_line": 3,
+          "kind": "Assign",
+          "path": "modules/caption_scan.py",
+          "start": 7,
+          "syntax": "full = adjust(raw)"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/caption_scan.py",
+            "start": 1
+          },
+          {
+            "end": 3,
+            "path": "modules/caption_scan.py",
+            "start": 3
+          },
+          {
+            "end": 7,
+            "path": "modules/caption_scan.py",
+            "start": 7
+          },
+          {
+            "end": 8,
+            "path": "modules/caption_scan.py",
+            "start": 8
+          },
+          {
+            "end": 5,
+            "path": "modules/caption_scan.py",
+            "start": 4
+          },
+          {
+            "end": 13,
+            "path": "modules/stringcraft.py",
+            "start": 13
+          },
+          {
+            "end": 14,
+            "path": "modules/stringcraft.py",
+            "start": 14
+          },
+          {
+            "end": 7,
+            "path": "modules/stringcraft.py",
+            "start": 7
+          },
+          {
+            "end": 8,
+            "path": "modules/stringcraft.py",
+            "start": 8
+          },
+          {
+            "end": 10,
+            "path": "modules/stringcraft.py",
+            "start": 10
+          },
+          {
+            "end": 11,
+            "path": "modules/stringcraft.py",
+            "start": 11
+          }
+        ],
+        "selected": [
+          "modules/caption_scan.py",
+          "choose",
+          7
+        ],
+        "state": "answered",
+        "type_policy": "proved"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "caption-v2",
+          "conditions": [],
+          "definition": "Последовательно: сжать пробельные серии.",
+          "domain": "caption",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "collapse"
+          ]
+        },
+        "wording": {
+          "area": "модуле caption",
+          "term": "заголовочный ключ"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q17": {
+      "expected_canonical": "В модуле gate как из первого текста получают метку прохода на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T02: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                35
+              ],
+              "end": 7,
+              "function": "display",
+              "function_line": 3,
+              "kind": "Call",
+              "path": "modules/gate_panel.py",
+              "start": 7,
+              "syntax": "heading.startswith('OK')"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            11,
+            37
+          ],
+          "end": 7,
+          "function": "accept",
+          "function_line": 3,
+          "kind": "Call",
+          "path": "modules/gate_entry.py",
+          "start": 7,
+          "syntax": "candidate.startswith('ok')"
+        },
+        "exact_str_premises": [],
+        "independent_witness": {
+          "input": " A ",
+          "other": "A",
+          "wanted": "a"
+        },
+        "meaning": {
+          "domain": "gate",
+          "event": "pass-v1",
+          "explanation": "Последовательно: нижний регистр, затем убрать крайние пробелы.",
+          "origin_slot": 0,
+          "program": [
+            "lower",
+            "strip"
+          ],
+          "term": "метку прохода",
+          "theory": "text",
+          "use": "prefix.receiver"
+        },
+        "operations": [
+          "lower",
+          "strip"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            17
+          ],
+          "end": 3,
+          "formal": "packet",
+          "function": "accept",
+          "path": "modules/gate_entry.py",
+          "slot": 0,
+          "start": 3
+        },
+        "producer": {
+          "columns": [
+            4,
+            31
+          ],
+          "end": 6,
+          "function": "accept",
+          "function_line": 3,
+          "kind": "Assign",
+          "path": "modules/gate_entry.py",
+          "start": 6,
+          "syntax": "candidate = prepare(packet)"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/gate_entry.py",
+            "start": 1
+          },
+          {
+            "end": 3,
+            "path": "modules/gate_entry.py",
+            "start": 3
+          },
+          {
+            "end": 6,
+            "path": "modules/gate_entry.py",
+            "start": 6
+          },
+          {
+            "end": 7,
+            "path": "modules/gate_entry.py",
+            "start": 7
+          },
+          {
+            "end": 5,
+            "path": "modules/gate_entry.py",
+            "start": 4
+          },
+          {
+            "end": 1,
+            "path": "modules/stringcraft.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/stringcraft.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/gate_panel.py",
+            "start": 3
+          },
+          {
+            "end": 5,
+            "path": "modules/gate_panel.py",
+            "start": 4
+          }
+        ],
+        "selected": [
+          "modules/gate_entry.py",
+          "accept",
+          6
+        ],
+        "state": "answered",
+        "type_policy": "proved"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "pass-v1",
+          "conditions": [],
+          "definition": "Последовательно: нижний регистр, затем убрать крайние пробелы.",
+          "domain": "gate",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "lower",
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле gate",
+          "term": "метку прохода"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q18": {
+      "expected_canonical": "В модуле route как из первого текста получают пропускной ключ на проверку префикса?",
+      "expected_diagnostic": "unproved",
+      "expected_proof": "unproved",
+      "expected_reading": "unique",
+      "expected_reason": "unresolved_competitor",
+      "group": "special",
+      "notes": [],
+      "proof_oracle": null,
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "route-v1",
+          "conditions": [],
+          "definition": "Последовательно: нижний регистр, затем убрать крайние пробелы.",
+          "domain": "route",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "lower",
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле route",
+          "term": "пропускной ключ"
+        }
+      },
+      "reply": null,
+      "special_requirements": {
+        "basis": "remote(raw) is outside the manifest, not linguistic ambiguity",
+        "proved_consumer": [
+          "modules/route_check.py",
+          "inspect",
+          4
+        ],
+        "unresolved_consumer": [
+          "modules/route_check.py",
+          "inspect",
+          6
+        ],
+        "unresolved_reason": "unresolved_direct_call"
+      }
+    },
+    "Q19": {
+      "expected_canonical": "В модуле gate как из первого текста получают метку прохода на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T02: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                35
+              ],
+              "end": 7,
+              "function": "display",
+              "function_line": 3,
+              "kind": "Call",
+              "path": "modules/gate_panel.py",
+              "start": 7,
+              "syntax": "heading.startswith('OK')"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            11,
+            37
+          ],
+          "end": 7,
+          "function": "accept",
+          "function_line": 3,
+          "kind": "Call",
+          "path": "modules/gate_entry.py",
+          "start": 7,
+          "syntax": "candidate.startswith('ok')"
+        },
+        "exact_str_premises": [],
+        "independent_witness": {
+          "input": " A ",
+          "other": "A",
+          "wanted": "a"
+        },
+        "meaning": {
+          "domain": "gate",
+          "event": "pass-v1",
+          "explanation": "Последовательно: нижний регистр, затем убрать крайние пробелы.",
+          "origin_slot": 0,
+          "program": [
+            "lower",
+            "strip"
+          ],
+          "term": "метку прохода",
+          "theory": "text",
+          "use": "prefix.receiver"
+        },
+        "operations": [
+          "lower",
+          "strip"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            17
+          ],
+          "end": 3,
+          "formal": "packet",
+          "function": "accept",
+          "path": "modules/gate_entry.py",
+          "slot": 0,
+          "start": 3
+        },
+        "producer": {
+          "columns": [
+            4,
+            31
+          ],
+          "end": 6,
+          "function": "accept",
+          "function_line": 3,
+          "kind": "Assign",
+          "path": "modules/gate_entry.py",
+          "start": 6,
+          "syntax": "candidate = prepare(packet)"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/gate_entry.py",
+            "start": 1
+          },
+          {
+            "end": 3,
+            "path": "modules/gate_entry.py",
+            "start": 3
+          },
+          {
+            "end": 6,
+            "path": "modules/gate_entry.py",
+            "start": 6
+          },
+          {
+            "end": 7,
+            "path": "modules/gate_entry.py",
+            "start": 7
+          },
+          {
+            "end": 5,
+            "path": "modules/gate_entry.py",
+            "start": 4
+          },
+          {
+            "end": 1,
+            "path": "modules/stringcraft.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/stringcraft.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/gate_panel.py",
+            "start": 3
+          },
+          {
+            "end": 5,
+            "path": "modules/gate_panel.py",
+            "start": 4
+          }
+        ],
+        "selected": [
+          "modules/gate_entry.py",
+          "accept",
+          6
+        ],
+        "state": "answered",
+        "type_policy": "proved"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "pass-v1",
+          "conditions": [],
+          "definition": "Последовательно: нижний регистр, затем убрать крайние пробелы.",
+          "domain": "gate",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "lower",
+            "strip"
+          ]
+        },
+        "wording": {
+          "area": "модуле gate",
+          "term": "метку прохода"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q20": {
+      "expected_canonical": null,
+      "expected_diagnostic": null,
+      "expected_proof": "not_attempted",
+      "expected_reading": "unknown_concept",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": null,
+      "reference": null,
+      "reply": null,
+      "special_requirements": {
+        "basis": "explanation without confirmation",
+        "scope": "inlet",
+        "term": "маркер входа"
+      }
+    },
+    "Q21": {
+      "expected_canonical": "В модуле band: проверка для метки диапазона и результат ветви, интервал от 1 до 3?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "assignments": [
+          {
+            "columns": [
+              4,
+              23
+            ],
+            "end": 2,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/band_classify.py",
+            "start": 2,
+            "syntax": "n = abs(int(value))"
+          },
+          {
+            "columns": [
+              4,
+              17
+            ],
+            "end": 3,
+            "function": "choose",
+            "function_line": 1,
+            "kind": "Assign",
+            "path": "modules/band_classify.py",
+            "start": 3,
+            "syntax": "digit = n % 8"
+          }
+        ],
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                4,
+                17
+              ],
+              "end": 7,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "If",
+              "path": "modules/band_classify.py",
+              "start": 6,
+              "syntax": "if 5 <= digit <= 7:\n    return 42"
+            },
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            4,
+            17
+          ],
+          "end": 5,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "If",
+          "path": "modules/band_classify.py",
+          "start": 4,
+          "syntax": "if 1 <= digit <= 3:\n    return 41"
+        },
+        "exact_str_premises": [],
+        "fact": {
+          "effect": "return 41",
+          "kind": "guard",
+          "test": "1 <= digit <= 3"
+        },
+        "operations": [
+          [
+            "int",
+            null
+          ],
+          [
+            "abs",
+            null
+          ],
+          [
+            "mod",
+            8
+          ]
+        ],
+        "origin": {
+          "columns": [
+            11,
+            16
+          ],
+          "end": 1,
+          "formal": "value",
+          "function": "choose",
+          "path": "modules/band_classify.py",
+          "slot": 0,
+          "start": 1
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/band_classify.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/band_classify.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/band_classify.py",
+            "start": 3
+          },
+          {
+            "end": 4,
+            "path": "modules/band_classify.py",
+            "start": 4
+          },
+          {
+            "end": 5,
+            "path": "modules/band_classify.py",
+            "start": 4
+          }
+        ],
+        "selected": [
+          "modules/band_classify.py",
+          "choose",
+          4
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "band-v1",
+          "conditions": [
+            {
+              "bounds": [
+                1,
+                3
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Восьмеричный разряд номер 0 абсолютного числа.",
+          "domain": "band",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 8,
+            "divisor": 1,
+            "position": 0
+          }
+        },
+        "wording": {
+          "area": "модуле band",
+          "term": "метки диапазона"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q22": {
+      "expected_canonical": "В модуле palette: проверка для оттеночного индекса и результат ветви, интервал от 10 до 13?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T11: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 501",
+          "kind": "guard",
+          "test": "13 >= k > 9"
+        },
+        "meaning": {
+          "base": 16,
+          "divisor": 1,
+          "domain": "palette",
+          "event": "palette-v1",
+          "explanation": "Шестнадцатеричный разряд номер 0 абсолютного числа.",
+          "interval": [
+            10,
+            13
+          ],
+          "origin_slot": null,
+          "owner": "оттеночного индекса",
+          "position": 0
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 2,
+              "syntax": "n = int(raw)"
+            },
+            {
+              "line": 3,
+              "syntax": "magnitude = abs(n)"
+            },
+            {
+              "line": 4,
+              "syntax": "i = magnitude % 16"
+            },
+            {
+              "line": 5,
+              "syntax": "k = i"
+            }
+          ],
+          "conversion": "int(raw)",
+          "conversion_line": 2,
+          "formal": "raw",
+          "slot": 0
+        },
+        "required_public_lines": [
+          11,
+          12
+        ],
+        "selected": [
+          "modules/palette_index.py",
+          "select",
+          11
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "palette-v1",
+          "conditions": [
+            {
+              "bounds": [
+                10,
+                13
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Шестнадцатеричный разряд номер 0 абсолютного числа.",
+          "domain": "palette",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 16,
+            "divisor": 1,
+            "position": 0
+          }
+        },
+        "wording": {
+          "area": "модуле palette",
+          "term": "оттеночного индекса"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q23": {
+      "expected_canonical": null,
+      "expected_diagnostic": null,
+      "expected_proof": "not_attempted",
+      "expected_reading": "ambiguous",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": null,
+      "reference": null,
+      "reply": null,
+      "special_requirements": {
+        "alternatives": [
+          {
+            "boundary": "reached_point",
+            "concept": "harbor-v1",
+            "conditions": [],
+            "definition": "Последовательно: верхний регистр.",
+            "domain": "harbor",
+            "domain_event": null,
+            "result": "expression",
+            "role": "prefix.receiver",
+            "source": {
+              "binding": "positional",
+              "event": null,
+              "slot": 0
+            },
+            "theory": "text",
+            "transformation": [
+              "upper"
+            ]
+          },
+          {
+            "boundary": "reached_point",
+            "concept": "harbor-v1",
+            "conditions": [],
+            "definition": "Последовательно: верхний регистр.",
+            "domain": "harbor",
+            "domain_event": null,
+            "result": "expression",
+            "role": "prefix.receiver",
+            "source": {
+              "binding": "positional",
+              "event": null,
+              "slot": 1
+            },
+            "theory": "text",
+            "transformation": [
+              "upper"
+            ]
+          }
+        ],
+        "basis": "two antecedents, one demonstrable source must not resolve the language ambiguity",
+        "conditional_probe_reasons": [
+          null,
+          "no_match_in_scope"
+        ],
+        "conditional_probe_states": [
+          "proved",
+          "unproved"
+        ]
+      }
+    },
+    "Q24": {
+      "expected_canonical": "В модуле harbor как из первого текста получают ключ приёма на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "not_attempted",
+      "expected_reading": "missing",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": {
+        "boundary": "at reached use",
+        "competitors": [],
+        "consumer": {
+          "columns": [
+            11,
+            37
+          ],
+          "end": 3,
+          "function": "inspect",
+          "function_line": 1,
+          "kind": "Call",
+          "path": "modules/harbor_input.py",
+          "start": 3,
+          "syntax": "candidate.startswith('GO')"
+        },
+        "exact_str_premises": [
+          [
+            "modules/harbor_input.py",
+            "inspect",
+            "message"
+          ]
+        ],
+        "fact": {
+          "kind": "expression",
+          "operation": "assign",
+          "value": "message.upper()"
+        },
+        "operations": [
+          "upper"
+        ],
+        "origin": {
+          "columns": [
+            12,
+            19
+          ],
+          "end": 1,
+          "formal": "message",
+          "function": "inspect",
+          "path": "modules/harbor_input.py",
+          "slot": 0,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            31
+          ],
+          "end": 2,
+          "function": "inspect",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/harbor_input.py",
+          "start": 2,
+          "syntax": "candidate = message.upper()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/harbor_input.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/harbor_input.py",
+            "start": 2
+          },
+          {
+            "end": 3,
+            "path": "modules/harbor_input.py",
+            "start": 3
+          }
+        ],
+        "selected": [
+          "modules/harbor_input.py",
+          "inspect",
+          2
+        ],
+        "used_value": {
+          "columns": [
+            11,
+            20
+          ],
+          "end": 3,
+          "function": "inspect",
+          "function_line": 1,
+          "kind": "Name",
+          "path": "modules/harbor_input.py",
+          "start": 3,
+          "syntax": "candidate"
+        }
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "harbor-v1",
+          "conditions": [],
+          "definition": "Последовательно: верхний регистр.",
+          "domain": "harbor",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "upper"
+          ]
+        },
+        "wording": {
+          "area": "модуле harbor",
+          "term": "ключ приёма"
+        }
+      },
+      "reply": "из первого текста",
+      "special_requirements": {
+        "after_proof": "proved",
+        "after_reading": "unique",
+        "gap": "source",
+        "only_changed_field": "source",
+        "prompt_requirement": "ask which input text, do not infer from code"
+      }
+    },
+    "Q25": {
+      "expected_canonical": null,
+      "expected_diagnostic": "inexpressible",
+      "expected_proof": "not_attempted",
+      "expected_reading": "unsupported",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": null,
+      "reference": {
+        "obligation": {
+          "boundary": "за весь вызов",
+          "concept": "harbor-v1",
+          "conditions": [
+            {
+              "owner": "result",
+              "relation": "boundary",
+              "sign": "positive",
+              "value": "за весь вызов"
+            }
+          ],
+          "definition": "Последовательно: верхний регистр.",
+          "domain": "harbor",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "upper"
+          ]
+        },
+        "wording": {
+          "area": "модуле harbor",
+          "term": "ключ приёма"
+        }
+      },
+      "reply": null,
+      "special_requirements": {
+        "basis": "explicit scope of whole invocation is not the frozen reached-point claim",
+        "diagnostic": "inexpressible",
+        "unsupported_fields": [
+          "boundary",
+          "conditions"
+        ]
+      }
+    },
+    "Q26": {
+      "expected_canonical": "В модуле radix: проверка для метки и результат ветви, интервал от 5 до 8?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T18: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 201",
+          "kind": "guard",
+          "test": "5 <= hundred <= 8"
+        },
+        "meaning": {
+          "base": 10,
+          "divisor": 100,
+          "domain": "radix",
+          "event": "radix-v1",
+          "explanation": "Десятичный разряд сотен абсолютного числа.",
+          "interval": [
+            5,
+            8
+          ],
+          "origin_slot": null,
+          "owner": "метки",
+          "position": 2
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 2,
+              "syntax": "v = abs(int(number))"
+            },
+            {
+              "line": 3,
+              "syntax": "hundred = v // 25 // 4 % 10"
+            }
+          ],
+          "conversion": "int(number)",
+          "conversion_line": 2,
+          "formal": "number",
+          "slot": 0
+        },
+        "required_public_lines": [
+          7,
+          8
+        ],
+        "selected": [
+          "modules/radix_report.py",
+          "encode",
+          7
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "radix-v1",
+          "conditions": [
+            {
+              "bounds": [
+                5,
+                8
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Десятичный разряд сотен абсолютного числа.",
+          "domain": "radix",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 10,
+            "divisor": 100,
+            "position": 2
+          }
+        },
+        "wording": {
+          "area": "модуле radix",
+          "term": "метки"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q27": {
+      "expected_canonical": "В модуле caption как из первого текста получают заголовочный ключ на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T06: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                37
+              ],
+              "end": 10,
+              "function": "choose",
+              "function_line": 3,
+              "kind": "Call",
+              "path": "modules/caption_scan.py",
+              "start": 10,
+              "syntax": "partial.startswith('note')"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            7,
+            32
+          ],
+          "end": 8,
+          "function": "choose",
+          "function_line": 3,
+          "kind": "Call",
+          "path": "modules/caption_scan.py",
+          "start": 8,
+          "syntax": "full.startswith('report')"
+        },
+        "exact_str_premises": [],
+        "independent_witness": {
+          "input": "A\tA",
+          "other": "A\tA",
+          "wanted": "A A"
+        },
+        "meaning": {
+          "domain": "caption",
+          "event": "caption-v2",
+          "explanation": "Последовательно: сжать пробельные серии.",
+          "origin_slot": 0,
+          "program": [
+            "collapse"
+          ],
+          "term": "заголовочный ключ",
+          "theory": "text",
+          "use": "prefix.receiver"
+        },
+        "operations": [
+          "strip",
+          "collapse"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            14
+          ],
+          "end": 3,
+          "formal": "raw",
+          "function": "choose",
+          "path": "modules/caption_scan.py",
+          "slot": 0,
+          "start": 3
+        },
+        "producer": {
+          "columns": [
+            4,
+            22
+          ],
+          "end": 7,
+          "function": "choose",
+          "function_line": 3,
+          "kind": "Assign",
+          "path": "modules/caption_scan.py",
+          "start": 7,
+          "syntax": "full = adjust(raw)"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/caption_scan.py",
+            "start": 1
+          },
+          {
+            "end": 3,
+            "path": "modules/caption_scan.py",
+            "start": 3
+          },
+          {
+            "end": 7,
+            "path": "modules/caption_scan.py",
+            "start": 7
+          },
+          {
+            "end": 8,
+            "path": "modules/caption_scan.py",
+            "start": 8
+          },
+          {
+            "end": 5,
+            "path": "modules/caption_scan.py",
+            "start": 4
+          },
+          {
+            "end": 13,
+            "path": "modules/stringcraft.py",
+            "start": 13
+          },
+          {
+            "end": 14,
+            "path": "modules/stringcraft.py",
+            "start": 14
+          },
+          {
+            "end": 7,
+            "path": "modules/stringcraft.py",
+            "start": 7
+          },
+          {
+            "end": 8,
+            "path": "modules/stringcraft.py",
+            "start": 8
+          },
+          {
+            "end": 10,
+            "path": "modules/stringcraft.py",
+            "start": 10
+          },
+          {
+            "end": 11,
+            "path": "modules/stringcraft.py",
+            "start": 11
+          }
+        ],
+        "selected": [
+          "modules/caption_scan.py",
+          "choose",
+          7
+        ],
+        "state": "answered",
+        "type_policy": "proved"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "caption-v2",
+          "conditions": [],
+          "definition": "Последовательно: сжать пробельные серии.",
+          "domain": "caption",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "collapse"
+          ]
+        },
+        "wording": {
+          "area": "модуле caption",
+          "term": "заголовочный ключ"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q28": {
+      "expected_canonical": "В модуле inlet как из первого текста получают код сверки на проверку префикса?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "contrast",
+      "notes": [],
+      "proof_oracle": {
+        "boundary": "at reached use",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                32
+              ],
+              "end": 6,
+              "function": "choose",
+              "function_line": 1,
+              "kind": "Call",
+              "path": "modules/inlet_entry.py",
+              "start": 6,
+              "syntax": "right.startswith('v')"
+            },
+            "difference_rule": "distinct_formal_slot",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            7,
+            27
+          ],
+          "end": 4,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "Call",
+          "path": "modules/inlet_entry.py",
+          "start": 4,
+          "syntax": "left.startswith('v')"
+        },
+        "exact_str_premises": [
+          [
+            "modules/inlet_entry.py",
+            "choose",
+            "first"
+          ],
+          [
+            "modules/inlet_entry.py",
+            "choose",
+            "second"
+          ]
+        ],
+        "fact": {
+          "kind": "expression",
+          "operation": "assign",
+          "value": "first.lower()"
+        },
+        "operations": [
+          "lower"
+        ],
+        "origin": {
+          "columns": [
+            11,
+            16
+          ],
+          "end": 1,
+          "formal": "first",
+          "function": "choose",
+          "path": "modules/inlet_entry.py",
+          "slot": 0,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            24
+          ],
+          "end": 2,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/inlet_entry.py",
+          "start": 2,
+          "syntax": "left = first.lower()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/inlet_entry.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/inlet_entry.py",
+            "start": 2
+          },
+          {
+            "end": 4,
+            "path": "modules/inlet_entry.py",
+            "start": 4
+          }
+        ],
+        "selected": [
+          "modules/inlet_entry.py",
+          "choose",
+          2
+        ],
+        "used_value": {
+          "columns": [
+            7,
+            11
+          ],
+          "end": 4,
+          "function": "choose",
+          "function_line": 1,
+          "kind": "Name",
+          "path": "modules/inlet_entry.py",
+          "start": 4,
+          "syntax": "left"
+        }
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "inlet-v1",
+          "conditions": [],
+          "definition": "Последовательно: нижний регистр.",
+          "domain": "inlet",
+          "domain_event": null,
+          "result": "expression",
+          "role": "prefix.receiver",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 0
+          },
+          "theory": "text",
+          "transformation": [
+            "lower"
+          ]
+        },
+        "wording": {
+          "area": "модуле inlet",
+          "term": "код сверки"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q29": {
+      "expected_canonical": "В модуле meter: проверка для среза и результат ветви, интервал от 1 до 1?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T07: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 302",
+          "kind": "guard",
+          "test": "1 == bb"
+        },
+        "meaning": {
+          "base": 2,
+          "divisor": 4,
+          "domain": "meter",
+          "event": "meter-v2",
+          "explanation": "Двоичный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+          "interval": [
+            1,
+            1
+          ],
+          "origin_slot": 1,
+          "owner": "среза",
+          "position": 2
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 3,
+              "syntax": "y = abs(int(right))"
+            },
+            {
+              "line": 5,
+              "syntax": "bb = y // 2 // 2 % 2"
+            }
+          ],
+          "conversion": "int(right)",
+          "conversion_line": 3,
+          "formal": "right",
+          "slot": 1
+        },
+        "required_public_lines": [
+          8,
+          9
+        ],
+        "selected": [
+          "modules/meter_input.py",
+          "measure",
+          8
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "meter-v2",
+          "conditions": [
+            {
+              "bounds": [
+                1,
+                1
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Двоичный разряд номер 2 абсолютного числа в целом представлении второго аргумента.",
+          "domain": "meter",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 1
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 2,
+            "divisor": 4,
+            "position": 2
+          }
+        },
+        "wording": {
+          "area": "модуле meter",
+          "term": "среза"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q30": {
+      "expected_canonical": "В модуле compose как из второго текста получают выходную карточку для второй позиции склейки?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.52 T07: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "additional": {},
+        "boundary": "at reached use",
+        "class": "positive",
+        "competitors": [
+          {
+            "consumer": {
+              "columns": [
+                11,
+                39
+              ],
+              "end": 6,
+              "function": "assemble",
+              "function_line": 1,
+              "kind": "Call",
+              "path": "modules/compose_layout.py",
+              "start": 6,
+              "syntax": "' '.join((label, decorated))"
+            },
+            "difference_rule": "text_counterexample",
+            "state": "incompatible"
+          }
+        ],
+        "consumer": {
+          "columns": [
+            15,
+            37
+          ],
+          "end": 5,
+          "function": "assemble",
+          "function_line": 1,
+          "kind": "JoinedStr",
+          "path": "modules/compose_layout.py",
+          "start": 5,
+          "syntax": "f'{decorated} {label}'"
+        },
+        "exact_str_premises": [
+          [
+            "modules/compose_layout.py",
+            "assemble",
+            "detail"
+          ]
+        ],
+        "independent_witness": {
+          "input": "ß!",
+          "other": "ß",
+          "wanted": "ss!"
+        },
+        "meaning": {
+          "domain": "compose",
+          "event": "card-v1",
+          "explanation": "Последовательно: сложение регистра.",
+          "origin_slot": 1,
+          "program": [
+            "casefold"
+          ],
+          "term": "выходную карточку",
+          "theory": "text",
+          "use": "join.1"
+        },
+        "operations": [
+          "casefold"
+        ],
+        "origin": {
+          "columns": [
+            21,
+            27
+          ],
+          "end": 1,
+          "formal": "detail",
+          "function": "assemble",
+          "path": "modules/compose_layout.py",
+          "slot": 1,
+          "start": 1
+        },
+        "producer": {
+          "columns": [
+            4,
+            29
+          ],
+          "end": 2,
+          "function": "assemble",
+          "function_line": 1,
+          "kind": "Assign",
+          "path": "modules/compose_layout.py",
+          "start": 2,
+          "syntax": "label = detail.casefold()"
+        },
+        "required_public_refs": [
+          {
+            "end": 1,
+            "path": "modules/compose_layout.py",
+            "start": 1
+          },
+          {
+            "end": 2,
+            "path": "modules/compose_layout.py",
+            "start": 2
+          },
+          {
+            "end": 5,
+            "path": "modules/compose_layout.py",
+            "start": 5
+          }
+        ],
+        "selected": [
+          "modules/compose_layout.py",
+          "assemble",
+          2
+        ],
+        "state": "answered",
+        "type_policy": "conditional"
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "card-v1",
+          "conditions": [],
+          "definition": "Последовательно: сложение регистра.",
+          "domain": "compose",
+          "domain_event": null,
+          "result": "expression",
+          "role": "join.1",
+          "source": {
+            "binding": "positional",
+            "event": null,
+            "slot": 1
+          },
+          "theory": "text",
+          "transformation": [
+            "casefold"
+          ]
+        },
+        "wording": {
+          "area": "модуле compose",
+          "term": "выходную карточку"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q31": {
+      "expected_canonical": "В модуле octet: проверка для гребня и результат ветви, интервал от 1 до 3?",
+      "expected_diagnostic": "proved",
+      "expected_proof": "proved",
+      "expected_reading": "unique",
+      "expected_reason": null,
+      "group": "paraphrase",
+      "notes": [
+        "Accepted Core 0.51 T01: same task fields except question; no new code claim."
+      ],
+      "proof_oracle": {
+        "expected_reason": null,
+        "expected_state": "answered",
+        "fact": {
+          "effect": "return 101",
+          "kind": "guard",
+          "test": "0 < lane < 4"
+        },
+        "meaning": {
+          "base": 8,
+          "divisor": 8,
+          "domain": "octet",
+          "event": "octet-v1",
+          "explanation": "Восьмеричный разряд номер 1 абсолютного числа.",
+          "interval": [
+            1,
+            3
+          ],
+          "origin_slot": null,
+          "owner": "гребня",
+          "position": 1
+        },
+        "origin": {
+          "assignments": [
+            {
+              "line": 2,
+              "syntax": "converted = int(packet)"
+            },
+            {
+              "line": 3,
+              "syntax": "magnitude = abs(converted)"
+            },
+            {
+              "line": 4,
+              "syntax": "head = magnitude // 4"
+            },
+            {
+              "line": 5,
+              "syntax": "tail = head // 2"
+            },
+            {
+              "line": 6,
+              "syntax": "lane = tail % 8"
+            }
+          ],
+          "conversion": "int(packet)",
+          "conversion_line": 2,
+          "formal": "packet",
+          "slot": 0
+        },
+        "required_public_lines": [
+          8,
+          9
+        ],
+        "selected": [
+          "modules/octet_layout.py",
+          "compact",
+          8
+        ]
+      },
+      "reference": {
+        "obligation": {
+          "boundary": "reached_point",
+          "concept": "octet-v1",
+          "conditions": [
+            {
+              "bounds": [
+                1,
+                3
+              ],
+              "owner": "confirmed_quantity",
+              "relation": "closed_interval",
+              "sign": "positive"
+            }
+          ],
+          "definition": "Восьмеричный разряд номер 1 абсолютного числа.",
+          "domain": "octet",
+          "domain_event": null,
+          "result": "branch_consequence",
+          "role": "interval",
+          "source": {
+            "binding": "unrestricted",
+            "event": null,
+            "slot": null
+          },
+          "theory": "integer",
+          "transformation": {
+            "axiom": "positional-v1: digit(b,k,n) = (abs(n) // b**k) % b; n integer",
+            "base": 8,
+            "divisor": 8,
+            "position": 1
+          }
+        },
+        "wording": {
+          "area": "модуле octet",
+          "term": "гребня"
+        }
+      },
+      "reply": null,
+      "special_requirements": {}
+    },
+    "Q32": {
+      "expected_canonical": null,
+      "expected_diagnostic": null,
+      "expected_proof": "not_attempted",
+      "expected_reading": "unknown_concept",
+      "expected_reason": null,
+      "group": "special",
+      "notes": [],
+      "proof_oracle": null,
+      "reference": null,
+      "reply": null,
+      "special_requirements": {
+        "basis": "definition only confirmed in another scope",
+        "scope": "band",
+        "term": "смещённой шкалы"
+      }
+    }
+  },
+  "thresholds": {
+    "advantage_min": 4,
+    "clarifications_correct": 2,
+    "contrast_pairs_full": 4,
+    "false_full": 0,
+    "paraphrases_full_min": 12,
+    "paraphrases_total": 16,
+    "regression_required": true,
+    "special_correct": 8
+  },
+  "version": "0.53-independent-v1"
+}
