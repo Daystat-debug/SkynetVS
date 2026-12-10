@@ -1,0 +1,280 @@
+{
+  "questions": {
+    "cross-0-0/A": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-0-0/B": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-0-0/C0": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-0-0/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "cross-0-1/A": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-0-1/B": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-0-1/C0": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-0-1/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "cross-1-0/A": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-1-0/B": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-1-0/C0": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-1-0/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "cross-1-1/A": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-1-1/B": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-1-1/C0": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "cross-1-1/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "other-code/C": [
+      "unique",
+      "unproved",
+      "no_match_in_scope"
+    ],
+    "whole-exact/B": [
+      "unique",
+      "unproved",
+      "no_match_in_scope"
+    ],
+    "new-fillers/B": [
+      "unique",
+      "proved",
+      null
+    ],
+    "new-fillers/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "implicit-position/B": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "implicit-position/C": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "implicit-position/C0": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "one-demonstration-transfer/B": [
+      "unique",
+      "proved",
+      null
+    ],
+    "one-demonstration-transfer/C": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "whole-rebind-definition/B": [
+      "unique",
+      "proved",
+      null
+    ],
+    "arithmetic-composition/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "arithmetic-composition/A": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "arithmetic-composition/B": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "arithmetic-composition/C0": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "reverse-bounds/C": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "negation/C": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "boundary/C": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "order/C": [
+      "unsupported",
+      "not_attempted",
+      null
+    ],
+    "residue/C": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "duplicate-owner/C": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "reference-ambiguity/C": [
+      "ambiguous",
+      "not_attempted",
+      null
+    ],
+    "missing/C": [
+      "missing",
+      "not_attempted",
+      null
+    ],
+    "clarification/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "before-revision/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "after-revision/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "unrelated-revision/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "withdraw/C": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "unrelated-withdraw/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "restore/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "typed-terms-and-area/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "typed-quantity/C": [
+      "unique",
+      "proved",
+      null
+    ],
+    "bounded-filler/C": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "frozen-conflict/C": [
+      "ambiguous",
+      "not_attempted",
+      null
+    ],
+    "owner-conflict/C": [
+      "ambiguous",
+      "not_attempted",
+      null
+    ],
+    "pending/C": [
+      "unparsed",
+      "not_attempted",
+      null
+    ],
+    "stale-confirm/C": [
+      "invalid_input",
+      "not_attempted",
+      null
+    ],
+    "teacher-template/C": [
+      "invalid_input",
+      "not_attempted",
+      null
+    ]
+  },
+  "processes_per_repeat": 71,
+  "identical_repeats": true,
+  "trace_sha256": "7c03efc71476d6108040f5db1b042d0e95aa82c684a25edd3644f1aa7b3362a7",
+  "proof_interventions": {
+    "text/intact": "answered",
+    "text/cut-consumer": "rejected",
+    "text/wrong-public-ref": "rejected",
+    "integer/intact": "answered",
+    "integer/cut-consumer": "rejected",
+    "integer/wrong-public-ref": "rejected"
+  }
+}
