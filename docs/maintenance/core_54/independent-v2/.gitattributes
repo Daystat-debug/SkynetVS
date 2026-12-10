@@ -1,0 +1,4 @@
+*.json text eol=lf
+*.md text eol=lf
+*.stdout -text whitespace=trailing-space,cr-at-eol
+*.stderr -text
