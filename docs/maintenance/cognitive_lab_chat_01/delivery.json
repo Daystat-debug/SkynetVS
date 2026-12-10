@@ -1,0 +1,85 @@
+{
+  "research_base": "9dc126a8ec4ee257f517a49354f24629834ed936",
+  "desktop_base": "30516bb093f3775066a381fbace5c5a6544d65f7",
+  "core": "ce802a464bc41929b9256efd7c18ab61a9383c1c",
+  "core_files_verified": 82,
+  "core_manifest_sha256": "d3a6b7a182f2e5cd2c80b58f5d30383ad202de8280ccd0a91d8ed58491fe5dc5",
+  "git_source_objects": [
+    "085fa9bd37e4be72819bcbd6e43470d5f334e317",
+    "12043496dfbb49cb4595e3d3940e44459f530d32",
+    "1379c15e5afadf373bf93ae24204e93a11006ccf",
+    "1af97dc987cef28b83c1a98297284ccb0d1ee16a",
+    "240ae66bb9ef8e6593ce53d2013b0d6431b8fa45",
+    "30516bb093f3775066a381fbace5c5a6544d65f7",
+    "371a1ea0462e295fd1f2a0fb1c70b3512d54527f",
+    "4d625d1e8442073b9133d032053bd05146fa55b3",
+    "527208b668ba96acbce5c7c51869ef70543ae0a5",
+    "59a44ff26b995cf6f430113c08976043b2375074",
+    "9f996e9ce87dbfb18fff71e6885fde15739ec950",
+    "ed596f0387b9876224419026989e3112d4e5e737",
+    "f022954018113b59e1a1e1c9c25db567a2bcf1c6"
+  ],
+  "source_blobs_verified": 10,
+  "git_alternates": [],
+  "git_remotes": [],
+  "independent_profile_sha256": "5c173b91962911ca13782461738304cf02986ba322abc60c4d58763c4d1fc312",
+  "worker_sha256": "2a2ee27cbae0b3f712f58f70db069be5af1a7ce221014a0b38f469172832a8df",
+  "desktop_delta": [
+    "desktop_preview.py",
+    "modules/desktop_chat.py",
+    "modules/desktop_home.py",
+    "modules/desktop_window.py"
+  ],
+  "owner_build": {
+    "desktop_build": {
+      "channel": "lab",
+      "install_protocol": 2,
+      "profile_schema": 1,
+      "version": "Desktop Preview 0.8.8",
+      "commit": "df2ea1545e35e946be3c73b2d60f656c097db811",
+      "tree": "9811e235a72d345e17c86594b3fa1093767b4522",
+      "sha256": {
+        "data/intents.json": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+        "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
+        "models/nlu_intent.joblib": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+      }
+    },
+    "exe_sha256": "1cf9e57f6b4ac81517e0b6341c911aec5337119e8c554217a275a57dc9b0e1ec"
+  },
+  "clean_recipe_build": {
+    "desktop_build": {
+      "channel": "lab",
+      "install_protocol": 2,
+      "profile_schema": 1,
+      "version": "Desktop Preview 0.8.8",
+      "commit": "22935b7f57af732e578e6d2e2d508c2636cb2be5",
+      "tree": "9811e235a72d345e17c86594b3fa1093767b4522",
+      "sha256": {
+        "data/intents.json": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+        "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
+        "models/nlu_intent.joblib": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+      }
+    },
+    "exe_sha256": "5251fb3eb94c5dfcb5040f5f5725276bf9fdb3ae8733c1f21cbafd6efeba5aa5"
+  },
+  "shortcut_launch": {
+    "shortcut": "D:\\SkynetVS-Lab\\cognitive-lab-chat-01\\SkynetVS Core Chat.lnk",
+    "target": "D:\\SkynetVS-Lab\\cognitive-lab-chat-01\\app\\SkynetVS.exe",
+    "profile": "D:\\SkynetVS-Lab\\cognitive-lab-chat-01\\local\\SkynetVS-Profiles\\lab\\Default",
+    "caption": "Чат · SkynetVS",
+    "existing_turns": 0,
+    "manager": 34088,
+    "worker": 23108,
+    "exit_code": 0
+  },
+  "ui_cli_matches": 12,
+  "proof_files": {
+    "chat.png": "7a1ac6fe366a7c23ff16135c452202b710f5a6fcd9f27c9584c75176e8fcbbe9",
+    "ui-cli.json.gz": "f781c41f3cd6472c23ae0299cf0599fc0db1b8fba5fac3abb5645dab1648690e"
+  },
+  "history_restart": {
+    "dialogs": 2,
+    "turns": 20,
+    "visible": true
+  }
+}

@@ -1,0 +1,79 @@
+diff --git a/desktop_preview.py b/desktop_preview.py
+index 59041c6..331cc6e 100644
+--- a/desktop_preview.py
++++ b/desktop_preview.py
+@@ -139,6 +139,13 @@ def run():
+ 
+ 
+ if __name__ == "__main__":
++    # This local build is rooted beside the owner's isolated Lab launcher.
++    stand = Path(sys.executable).resolve().parent.parent
++    if (stand.parent != Path("D:/SkynetVS-Lab") or
++            not (stand / "runtime/worker.py").is_file()):
++        raise RuntimeError("Запустите экспериментальный Desktop из его стенда на D:")
++    os.environ.update(LOCALAPPDATA=str(stand / "local"), APPDATA=str(stand / "roaming"),
++                      TEMP=str(stand / "tmp"), TMP=str(stand / "tmp"), TMPDIR=str(stand / "tmp"))
+     multiprocessing.freeze_support()
+     if sys.argv[1:] == ["--voice-phonemes"]:
+         from modules.desktop_pronunciation import run as pronunciation
+diff --git a/modules/desktop_home.py b/modules/desktop_home.py
+index 771bb73..f8814b3 100644
+--- a/modules/desktop_home.py
++++ b/modules/desktop_home.py
+@@ -91,6 +91,10 @@ def build(home):
+     home.pause=QPushButton("Приостановить",objectName="primary")
+     home.pause.clicked.connect(home.session.toggle)
+     buttons.addWidget(home.pause,2)
++    chat = QPushButton("Чат")
++    chat.setAccessibleName("Чат")
++    chat.clicked.connect(home.open_chat)
++    buttons.addWidget(chat,1)
+     settings=QPushButton("⚙  Настройки")
+     settings.setAccessibleName("Настройки")
+     settings.clicked.connect(home.open_settings)
+diff --git a/modules/desktop_window.py b/modules/desktop_window.py
+index 00b0612..a7e76bc 100644
+--- a/modules/desktop_window.py
++++ b/modules/desktop_window.py
+@@ -4,6 +4,7 @@ import json
+ import os
+ import subprocess
+ import threading
++from pathlib import Path
+ import time
+ import traceback
+ 
+@@ -75,6 +76,15 @@ class Window(QWidget):
+         self.voice_dialog.raise_()
+         self.voice_dialog.activateWindow()
+ 
++    def open_chat(self):
++        from modules.desktop_chat import Chat
++        if not hasattr(self, "chat"):
++            self.chat = Chat(self, self.paths.profile, Path(os.environ["LOCALAPPDATA"]).parent)
++        self.chat.showNormal()
++        self.chat.raise_()
++        self.chat.activateWindow()
++        self.chat.input.setFocus()
++
+     def open_logs(self):
+         folder = self.paths.data / "logs"
+         folder.mkdir(parents=True, exist_ok=True)
+@@ -101,6 +111,8 @@ class Window(QWidget):
+ 
+     def closeEvent(self, event):
+         event.ignore()
++        if hasattr(self, "chat"):
++            self.chat.close()
+         if not self.tray.isSystemTrayAvailable():
+             self.exit_app(reason="close_without_tray")
+             return
+@@ -124,6 +136,8 @@ class Window(QWidget):
+     def exit_app(self, *, reason, handoff=False):
+         if self.session.stopping.is_set():
+             return
++        if hasattr(self, "chat"):
++            self.chat.close()
+         if self.recorder.proc:
+             self.recorder.stop()
+         self.shutdown_event(reason)

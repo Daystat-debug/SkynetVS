@@ -1,0 +1,121 @@
+{
+  "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+  "events": [
+    {
+      "id": "D03",
+      "step": "ask"
+    },
+    {
+      "entry": {
+        "explanation": "Десятичный разряд единиц абсолютного числа, используемый при склонении.",
+        "forms": [
+          "цифра единиц",
+          "цифру единиц",
+          "цифры единиц"
+        ],
+        "head": "entity",
+        "scope": [
+          "duration"
+        ]
+      },
+      "id": "D03",
+      "step": "explain"
+    },
+    {
+      "id": "D03",
+      "replaces": null,
+      "step": "confirm"
+    },
+    {
+      "id": "D08",
+      "step": "ask"
+    },
+    {
+      "entry": {
+        "explanation": "Область обработки голосовых команд, включая склейку частей и классификацию исхода.",
+        "forms": [
+          "разборе распоряжений",
+          "разбор распоряжений"
+        ],
+        "head": "domain",
+        "scope": [
+          "*"
+        ],
+        "value": "command"
+      },
+      "id": "D08",
+      "step": "explain"
+    },
+    {
+      "id": "D08",
+      "replaces": null,
+      "step": "confirm"
+    },
+    {
+      "id": "D13",
+      "step": "ask"
+    },
+    {
+      "entry": {
+        "explanation": "Текст входной голосовой фразы до нормализации.",
+        "forms": [
+          "речевая строка",
+          "речевую строку",
+          "речевой строки"
+        ],
+        "head": "entity",
+        "scope": [
+          "hotword",
+          "command"
+        ],
+        "value": "text"
+      },
+      "id": "D13",
+      "step": "explain"
+    },
+    {
+      "id": "D13",
+      "replaces": null,
+      "step": "confirm"
+    },
+    {
+      "id": "open-text",
+      "step": "ask"
+    },
+    {
+      "entry": {
+        "explanation": "Последовательно: нижний регистр, затем сжать пробельные серии.",
+        "forms": [
+          "очищенный текст",
+          "подготовленную строку"
+        ],
+        "head": "entity",
+        "scope": [
+          "hotword",
+          "command"
+        ]
+      },
+      "id": "open-text",
+      "step": "explain"
+    },
+    {
+      "id": "open-text",
+      "replaces": null,
+      "step": "confirm"
+    }
+  ],
+  "knowledge": true,
+  "manifest": {
+    "modules/audio_control.py": "f022954018113b59e1a1e1c9c25db567a2bcf1c6",
+    "modules/command_fragments.py": "12043496dfbb49cb4595e3d3940e44459f530d32",
+    "modules/command_outcome.py": "1af97dc987cef28b83c1a98297284ccb0d1ee16a",
+    "modules/command_processor.py": "4d625d1e8442073b9133d032053bd05146fa55b3",
+    "modules/confirmation.py": "240ae66bb9ef8e6593ce53d2013b0d6431b8fa45",
+    "modules/dictation_commands.py": "1379c15e5afadf373bf93ae24204e93a11006ccf",
+    "modules/duration_parser.py": "ed596f0387b9876224419026989e3112d4e5e737",
+    "modules/hotword_utils.py": "085fa9bd37e4be72819bcbd6e43470d5f334e317",
+    "modules/timer_service.py": "371a1ea0462e295fd1f2a0fb1c70b3512d54527f",
+    "modules/weather_service.py": "59a44ff26b995cf6f430113c08976043b2375074"
+  },
+  "type_policy": "conditional"
+}
