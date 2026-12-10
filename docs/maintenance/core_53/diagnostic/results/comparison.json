@@ -1,0 +1,282 @@
+[
+  {
+    "task": "Q01-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q02-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q03-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q04-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q05-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q06-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q07-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q08-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q09-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q10-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q11-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q12-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q14-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q15-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q16-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q17-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q18-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q19-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q21-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q22-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q24-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q25-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q26-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q27-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q28-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q29-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q30-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  },
+  {
+    "task": "Q31-diagnostic",
+    "stdout_identical": true,
+    "json_equal": true,
+    "stderr_identical": true,
+    "exit_codes": [
+      0,
+      0
+    ]
+  }
+]

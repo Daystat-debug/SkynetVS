@@ -1,0 +1,5 @@
+# Preserve measured bytes across Windows checkouts.
+*.stdout whitespace=trailing-space,space-before-tab,cr-at-eol
+*.zip binary
+*.json text eol=lf
+results/** -text !eol
