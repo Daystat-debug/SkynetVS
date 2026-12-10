@@ -1,0 +1,27 @@
+{
+  "zip": "SkynetVS-Desktop-Lab-0.8.9.zip",
+  "bytes": 197378442,
+  "sha256": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+  "members": 1180,
+  "uncompressed": 415703934,
+  "exe_sha256": "ee906d1be07d0449beb2452a58c5fbd8e62efc4ee547968a6a492e7228e000d7",
+  "base_sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923",
+  "delta": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93-2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923.delta",
+  "delta_bytes": 42479159,
+  "delta_sha256": "a0a5a18bed92a4cad50330ad311232cb9bffe709f293469060097d780b41098c",
+  "reused_compressed_bytes": 154917282,
+  "files_sha256": "07ed01a68ba67bdebc97cd0c2ce006e08ff6ddd8f42d01f4171a93f409a12a1f",
+  "build": {
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "version": "Desktop Preview 0.8.9",
+    "commit": "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba",
+    "tree": "f8127dcacd811986c32bdce1d7d295c6f514f7cc",
+    "sha256": {
+      "data/intents.json": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+      "data/say_templates.json": "07a9aa965fe260d83e7a85b1f1e44bebc4b842f91390736c486460467ad0d170",
+      "models/nlu_intent.joblib": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e"
+    }
+  }
+}

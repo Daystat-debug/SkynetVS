@@ -1,0 +1,50 @@
+{
+  "C06": {
+    "state": "proved",
+    "stdout_sha256": "83d7da3a19f0c77d6aee669cf67c8863d87dd4cfc6d9f7843b69c5e9a14b28e7"
+  },
+  "C15": {
+    "state": "proved",
+    "stdout_sha256": "fecc885591a79144ef14289f9a5db16392941b911aacb3743b1f5ae8501eaf6f"
+  },
+  "C23": {
+    "state": "proved",
+    "stdout_sha256": "514e4b6d2d20dcdea106f885f0cd07c21fa8885659f0ce47ca65c77aa167301d"
+  },
+  "C24": {
+    "state": "proved",
+    "stdout_sha256": "b3172ddcf0cedf8ca2fbb2370b0f46d0797fa8eff9b867ca2288e3e915b3797d"
+  },
+  "ambiguous": {
+    "state": "ambiguous",
+    "stdout_sha256": "01a5617b995d9ff4d3067bdb09d2d964ec30b36573bb56df2d19b87387b92ff4"
+  },
+  "arbitrary": {
+    "state": "unparsed",
+    "stdout_sha256": "4ec7f770cc432d7ea5f0a1111a61b33d69e1e665e6efa1b9b2418265fbb1dc70"
+  },
+  "missing": {
+    "state": "missing",
+    "stdout_sha256": "9f3c587c5aa188071207e82eb175da9cdf0bee9ad52cb7c1809a794630481dcf"
+  },
+  "new": {
+    "state": "proved",
+    "stdout_sha256": "1fee6975664b925af378120730aab3c541345e68771dc98b03220e0b6a0e4c56"
+  },
+  "reply": {
+    "state": "proved",
+    "stdout_sha256": "c7b4c0bfad47a157ff9b67580ee59a72d5127a0b942b01f62845e27dd2339732"
+  },
+  "unknown": {
+    "state": "unknown_concept",
+    "stdout_sha256": "b35b336096362677fc972bb21beb548b3d813af2dafdbc23a25c4d4c1894f9a9"
+  },
+  "unproved": {
+    "state": "unproved",
+    "stdout_sha256": "d7db51d94808c56912df6fc16bd1523fbec8de8005985027a0fc7918884b856d"
+  },
+  "unsupported": {
+    "state": "unsupported",
+    "stdout_sha256": "3d13ab8f99ce94646b61de65057d7911fd15334b3710cf2608031e552936396e"
+  }
+}
