@@ -268,7 +268,7 @@
   },
   "processes_per_repeat": 71,
   "identical_repeats": true,
-  "trace_sha256": "7c03efc71476d6108040f5db1b042d0e95aa82c684a25edd3644f1aa7b3362a7",
+  "trace_sha256": "3b5df6380582655391a935d0e41aa90260c85f7512621d024171135f599e109b",
   "proof_interventions": {
     "text/intact": "answered",
     "text/cut-consumer": "rejected",

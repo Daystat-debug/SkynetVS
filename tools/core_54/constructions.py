@@ -1,7 +1,8 @@
 """Apply confirmed constructions to the question; no access to the proof catalog."""
 from acquisition import (GRAMMAR, TOKEN, Invalid, atoms, digest, infer, language, pattern,
                          render, replay, require)
-from reader import Fragments, arithmetic, interpret
+from reader import Fragments, USES, arithmetic, interpret
+from obligation import RESULT, interval, source
 
 
 def matches(rule, seq, whole=False):
@@ -96,30 +97,36 @@ def original_coordinates(obj, question, mapping):
     return {k:original_coordinates(v, question, mapping) for k,v in obj.items()}
 
 
+def edit_facts(edit):
+    """The local contribution, independent of other edits or a proof candidate."""
+    name, values = edit["name"], edit["values"]
+    if name in ("join","prefix","membership"):
+        return dict(role=USES[edit["clause"]])
+    if name == "interval":
+        return fragment_facts("bounds", values)
+    if name in ("value","quantity"):
+        return fragment_facts("text" if name == "value" else "integer", values[0])
+    if name == "branch":
+        return {"result":"branch_consequence"}
+    if name == "scope":
+        return {"area":values[0]}
+    require(name == "source", "unknown_primitive")
+    return fragment_facts("source", values[0])
+
+
+def candidate_facts(candidate):
+    words = candidate["wording"]
+    return dict(candidate["obligation"], term=words["term"].casefold(), area=words["area"].casefold())
+
+
 def ownership(edit, candidate):
-    ob = candidate["obligation"]
-    name, v = edit["name"], edit["values"]
-    field = GRAMMAR[name][0]
-    lo, hi = edit["normalized_span"]
+    field = GRAMMAR[edit["name"]][0]
     refs = candidate["grounds"][field]
-    cited = [g["span"] for g in refs if g.get("from_") == "question"]
-    linked = any(max(a, lo) < min(b, hi) for a, b in cited)
-    if name == "source":
-        correct = ob["source"]["slot"] == v[0]
-    elif name == "interval":
-        correct = v[0] <= v[1] and any(c.get("owner") == "confirmed_quantity" and c.get("bounds") == v
-                      and c.get("relation") == "closed_interval" for c in ob["conditions"])
-    elif name in ("join", "prefix", "membership"):
-        role = "join."+str(v[0]) if name == "join" else {
-            "prefix":"prefix.receiver", "membership":"membership.needle"}[name]
-        correct = ob["role"] == role
-    elif name == "scope":
-        correct = candidate["wording"]["area"].casefold() == v[0]
-    elif name == "branch":
-        correct = ob["result"] == "branch_consequence"
-    else:
-        correct = (candidate["wording"]["term"].casefold() == v[0] and
-                   ob["theory"] == ("integer" if name == "quantity" else "text"))
+    linked = any(g.get("from_") == "question" and overlaps(edit["normalized_span"], g["span"]) for g in refs)
+    correct = not differences(edit_facts(edit), candidate_facts(candidate))
+    if edit["name"] == "interval":
+        low, high = edit["values"]
+        correct = correct and low <= high
     return dict(field=field, grounded=linked, correct=correct, lesson=edit["id"], span=edit["span"])
 
 
@@ -142,37 +149,93 @@ def fragments(question, events):
     return Fragments(question, forms("entity"), [*arithmetic.DOMAINS, *forms("domain")]).read()
 
 
-def original_conflicts(question, events, edits):
-    """Keep independently recognized relations even if the whole source question had residue."""
-    parts = fragments(question, events)
+def condition_refines(original, actual):
+    if original == actual:
+        return True
+    if original.get("bounds") != "required":
+        return False
+    bounds = actual.get("bounds")
+    return (isinstance(bounds, list) and len(bounds) == 2 and
+            all(type(n) is int for n in bounds) and 0 <= bounds[0] <= bounds[1] <= 999 and
+            dict(actual, bounds="required") == original)
+
+
+def refines(field, original, actual):
+    """Concrete facts stay fixed. A required field may only narrow its original domain."""
+    if original == actual:
+        return True
+    if field == "role" and isinstance(original, dict) and original.get("binding") == "required":
+        allowed = original["allowed"]
+        if isinstance(actual, str):
+            return actual in allowed
+        return (isinstance(actual, dict) and actual.get("binding") == "required" and
+                bool(actual.get("allowed")) and set(actual["allowed"]).issubset(allowed))
+    if field == "source" and original.get("binding") == "required":
+        return (actual.get("binding") == "positional" and type(actual.get("slot")) is int and
+                actual["slot"] in (0, 1) and
+                (original["event"] is None or actual.get("event") == original["event"]))
+    if field == "conditions":
+        return all(any(condition_refines(c, a) for a in actual) for c in original)
+    return False
+
+
+def differences(required, actual):
+    return [k for k, v in required.items() if k not in actual or not refines(k, v, actual[k])]
+
+
+def fragment_facts(kind, value):
+    if kind == "join_gap":
+        return {"role": {"binding":"required", "allowed":["join.0","join.1"]}}
+    if kind in ("text", "integer"):
+        return dict(term=value.casefold(), theory=kind, result=RESULT[kind])
+    if kind == "how":
+        return dict(result="expression")
+    if kind == "effect":
+        return dict(result="branch_consequence")
+    if kind == "bounds":
+        return dict(conditions=[interval(*value)])
+    if kind == "source":
+        return dict(source=source(value))
+    if kind == "context":
+        return dict(conditions=[dict(owner="consumer", relation="context", sign="positive",
+                                     value=language.CONTEXTS[value])])
+    return {kind:value}
+
+
+def original_conflicts(parts, edits, reading):
+    """Check local ownership at the edited span and constraints on the resulting obligation."""
     conflicts = []
-    owners = dict(source="source", role="role", bounds="conditions", area="domain",
-                  text="concept", integer="concept", effect="result", context="context",
-                  source_choice="source_choice", anaphor="anaphor", antecedents="antecedents")
-    for edit in edits:
-        lo, hi = edit["span"]
-        field = GRAMMAR[edit["name"]][0]
-        for key, owner in owners.items():
-            for value, ref in zip(parts.values.get(key, []), parts.grounds.get(key, [])):
-                a, b = ref["span"]
-                if max(lo, a) >= min(hi, b):
+    candidates = reading["candidates"] if reading["state"] in ("missing","unique") else []
+    local = [(edit, edit_facts(edit)) for edit in edits]
+    outcomes = [candidate_facts(c) for c in candidates]
+    for kind, values in parts.values.items():
+        if kind == "courtesy":
+            continue
+        for value, ref in zip(values, parts.grounds[kind]):
+            required = fragment_facts(kind, value)
+            for edit, contribution in local:
+                if not overlaps(ref["span"], edit["span"]):
                     continue
-                expected = edit["values"]
-                same = field == owner
-                if same and key == "role":
-                    role = {"prefix":"prefix.receiver", "membership":"membership.needle"}.get(edit["name"])
-                    same = value == (role or "join."+str(expected[0]))
-                elif same and key == "bounds":
-                    same = value == expected
-                elif same and key in ("source", "area", "text", "integer"):
-                    same = value == expected[0]
-                if not same:
-                    conflicts.append(dict(existing=key, value=value, evidence=ref, proposed=edit["id"]))
-        for constraint, ref in parts.extra:
-            a,b = ref["span"]
-            if max(lo,a) < min(hi,b):
-                conflicts.append(dict(existing=constraint, evidence=ref, proposed=edit["id"]))
+                if differences(required, contribution):
+                    conflicts.append(dict(existing=kind, value=value, evidence=ref, proposed=edit["id"]))
+            # 0.53 cannot select a unique antecedent of this explicit choice.
+            if kind in ("anaphor","antecedents","source_choice"):
+                if candidates:
+                    conflicts.append(dict(existing=kind, value=value, evidence=ref, fields=["source"]))
+                continue
+            for facts in outcomes:
+                lost = differences(required, facts)
+                if lost:
+                    conflicts.append(dict(existing=kind, value=value, evidence=ref, fields=lost))
+    for constraint, ref in parts.extra:
+        if any(overlaps(ref["span"], e["span"]) for e in edits) or any(
+                differences({"conditions":[constraint]}, c["obligation"]) for c in candidates):
+            conflicts.append(dict(existing=constraint, evidence=ref))
     return conflicts
+
+
+def overlaps(left, right):
+    return max(left[0], right[0]) < min(left[1], right[1])
 
 
 def decide(question, events, reply, journal, mode):
@@ -196,23 +259,35 @@ def decide(question, events, reply, journal, mode):
     local = fragments(phrase, events)
     legacy = reading.get("route") == "frozen_language"
     residue = [] if legacy else original_coordinates(local.residue, question, mapping)
-    collisions = original_conflicts(question, events, edits)
+    collisions = original_conflicts(fragments(question, events), edits, reading)
     checks = [ownership(edit, c) for c in reading["candidates"] for edit in edits
-              if reading["state"] == "unique"]
+              if reading["state"] in ("missing","unique")]
     trace.update(normalized=phrase, edits=edits, owner_checks=checks, original_conflicts=collisions,
                  coverage=dict(unbound=residue, complete=not residue, segments=mapping,
                                grammar="frozen_fullmatch" if legacy else "constituents"))
     mapped = original_coordinates(reading, question, mapping)
+    # An unsolicited reply can mask the original reading in the public 0.53 response.
+    # Recover its constraints before comparing the two interpretations.
+    if base.get("reason") == "unsolicited_clarification":
+        base = frozen_read(question, events, None)
+        trace["before_reply"] = base
     if base["state"] == "unique":
         same = (reading["state"] == "unique" and
                 base["candidates"][0]["obligation"] == reading["candidates"][0]["obligation"])
         if not same:
             return dict(state="ambiguous", reason="frozen_acquired_conflict",
                         candidates=base["candidates"]+mapped["candidates"], acquisition=trace)
+    if base["state"] == "missing" and reading["state"] in ("missing", "unique"):
+        prior, = base["candidates"]
+        current, = mapped["candidates"]
+        lost = differences(prior["obligation"], current["obligation"])
+        if lost:
+            collisions.append(dict(existing="partial_obligation", fields=lost, gap=base["gap"]))
     if base["state"] in ("unsupported", "ambiguous") and reading["state"] == "unique":
         return dict(state=base["state"], reason="unresolved_original_constraint",
                     candidates=base["candidates"], acquisition=trace)
     if collisions:
+        trace["rejected_reading"] = mapped
         return dict(state="ambiguous", reason="original_relation_conflict", candidates=[], acquisition=trace)
     if residue and reading["state"] == "unique":
         return dict(state="unparsed", reason="uncovered_fragment", candidates=[], acquisition=trace)

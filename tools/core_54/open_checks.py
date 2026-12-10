@@ -82,6 +82,18 @@ def definitions(domain, term, explanation, ident):
             dict(step="confirm", id=ident, replaces=None)]
 
 
+def alternate(original, ident, anchor, interpretation, counter):
+    event = copy.deepcopy(original)
+    event["id"] = ident
+    for demo in [*event["examples"], event["counterexample"]]:
+        a, b = demo["span"]
+        demo["question"] = demo["question"][:a]+anchor+demo["question"][b:]
+        demo["span"] = [a, a+len(anchor)]
+        demo["explanation"] = interpretation
+    event["counterexample"]["explanation"] = counter
+    return event
+
+
 def suite(root):
     root.mkdir(parents=True, exist_ok=False)
     for key in ("TMP", "TEMP", "TMPDIR", "LOCALAPPDATA", "PIP_CACHE_DIR"):
@@ -222,19 +234,9 @@ def suite(root):
           ["source"]["slot"] == 0, "followup")
 
     orig = proposals[2]
-    def alternate(ident, anchor, interpretation, counter):
-        event = copy.deepcopy(orig)
-        event["id"] = ident
-        for demo in [*event["examples"],event["counterexample"]]:
-            a,b = demo["span"]
-            demo["question"] = demo["question"][:a]+anchor+demo["question"][b:]
-            demo["span"] = [a,a+len(anchor)]
-            demo["explanation"] = interpretation
-        event["counterexample"]["explanation"] = counter
-        return event
     before = prefix+"сырьё слева для сигнальной операции?"
     check(answered(run("before-revision", before))["role"] == "prefix.receiver", "v1")
-    change = alternate("use2", "для сигнальной операции", "для сравнения с репликами", "для проверки префикса")
+    change = alternate(orig, "use2", "для сигнальной операции", "для сравнения с репликами", "для проверки префикса")
     revised = teach(change, journal, "use")
     write("revised", revised)
     check(answered(run("after-revision", before, lessons=revised))["role"] == "membership.needle", "v2")
@@ -281,7 +283,7 @@ def suite(root):
           "numeric subject")
     protected = lexical.replace("нашивку","нашивку только при входе")
     stopped(run("bounded-filler",protected,lessons=extra_log), "unparsed")
-    conflict = alternate("collision", "для проверки префикса", "для сравнения с репликами", "для проверки префикса")
+    conflict = alternate(orig, "collision", "для проверки префикса", "для сравнения с репликами", "для проверки префикса")
     colliding = teach(conflict, journal)
     write("colliding", colliding)
     frozen_q = prefix+"из первого текста для проверки префикса?"
