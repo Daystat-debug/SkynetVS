@@ -1,0 +1,14 @@
+[
+  "missing_scenario",
+  "timer_id",
+  "deadline",
+  "operation",
+  "state",
+  "generation",
+  "no_external_effect",
+  "speech_before_receipt",
+  "duplicate_recovery",
+  "no_process_death",
+  "missing_legacy_edge",
+  "concurrent_duplicate"
+]

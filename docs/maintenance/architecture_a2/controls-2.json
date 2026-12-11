@@ -1,0 +1,647 @@
+{
+  "fenced": true,
+  "legacy": [
+    [
+      "enabled",
+      "SET_TIMER",
+      "actions",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "SET_TIMER",
+      "router",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "SET_TIMER",
+      "old_hwa",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "SET_TIMER",
+      "pending",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "SET_TIMER",
+      "fallback",
+      "action_failed"
+    ],
+    [
+      "enabled",
+      "SET_TIMER",
+      "retired",
+      "action_failed"
+    ],
+    [
+      "enabled",
+      "CANCEL_TIMER",
+      "actions",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "CANCEL_TIMER",
+      "router",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "CANCEL_TIMER",
+      "old_hwa",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "CANCEL_TIMER",
+      "pending",
+      "blocked"
+    ],
+    [
+      "enabled",
+      "CANCEL_TIMER",
+      "fallback",
+      "action_failed"
+    ],
+    [
+      "enabled",
+      "CANCEL_TIMER",
+      "retired",
+      "action_failed"
+    ],
+    [
+      "disabled",
+      "SET_TIMER",
+      "actions",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "SET_TIMER",
+      "router",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "SET_TIMER",
+      "old_hwa",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "SET_TIMER",
+      "pending",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "SET_TIMER",
+      "fallback",
+      "action_failed"
+    ],
+    [
+      "disabled",
+      "SET_TIMER",
+      "retired",
+      "action_failed"
+    ],
+    [
+      "disabled",
+      "CANCEL_TIMER",
+      "actions",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "CANCEL_TIMER",
+      "router",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "CANCEL_TIMER",
+      "old_hwa",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "CANCEL_TIMER",
+      "pending",
+      "blocked"
+    ],
+    [
+      "disabled",
+      "CANCEL_TIMER",
+      "fallback",
+      "action_failed"
+    ],
+    [
+      "disabled",
+      "CANCEL_TIMER",
+      "retired",
+      "action_failed"
+    ],
+    [
+      "unknown",
+      "SET_TIMER",
+      "actions",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "SET_TIMER",
+      "router",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "SET_TIMER",
+      "old_hwa",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "SET_TIMER",
+      "pending",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "SET_TIMER",
+      "fallback",
+      "action_failed"
+    ],
+    [
+      "unknown",
+      "SET_TIMER",
+      "retired",
+      "action_failed"
+    ],
+    [
+      "unknown",
+      "CANCEL_TIMER",
+      "actions",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "CANCEL_TIMER",
+      "router",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "CANCEL_TIMER",
+      "old_hwa",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "CANCEL_TIMER",
+      "pending",
+      "blocked"
+    ],
+    [
+      "unknown",
+      "CANCEL_TIMER",
+      "fallback",
+      "action_failed"
+    ],
+    [
+      "unknown",
+      "CANCEL_TIMER",
+      "retired",
+      "action_failed"
+    ]
+  ],
+  "missing_and_wrong_scope_blocked": true,
+  "observed": {
+    "calls": [
+      {
+        "action": "SET_TIMER",
+        "at": 1000,
+        "op": "a51b6b1262588c7317484d128faba0d9",
+        "seq": 1
+      }
+    ],
+    "clock": [
+      {
+        "now": 1000
+      }
+    ],
+    "effects": [
+      {
+        "deadline": 1300,
+        "op": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "target": "a51b6b1262588c7317484d128faba0d9",
+        "version": 1
+      }
+    ],
+    "host": [
+      {
+        "boot": 3,
+        "enabled": 1,
+        "epoch": 8,
+        "id": 1,
+        "pending": null,
+        "scope": "11111111111111111111111111111111",
+        "watermark": 1000
+      }
+    ],
+    "ops": [
+      {
+        "binding": "42bed33a0ab066073b301b658b69cc2ddf3fd9097e4007507718ba10758c10ed",
+        "key": "ba5efd839a226850904bafc24c2e8773",
+        "phase": "done",
+        "receipt": {
+          "code": "withdrawn_before_call",
+          "result": {
+            "code": "withdrawn_before_call",
+            "effect": "NOT_STARTED",
+            "output": {},
+            "policy_fingerprint": "",
+            "request_fingerprint": "",
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "DENIED",
+            "verification": "NOT_RUN"
+          },
+          "status": "DENIED"
+        },
+        "request": {
+          "action": "SET_TIMER",
+          "parameters": {
+            "deadline": 1300,
+            "generation": 0,
+            "permit_until": 1005,
+            "prior_id": "",
+            "target": "ba5efd839a226850904bafc24c2e8773"
+          },
+          "request_id": "ba5efd839a226850904bafc24c2e8773",
+          "schema": "HWA02_ACTION_REQUEST_V1",
+          "scope_id": "11111111111111111111111111111111",
+          "version": 2
+        }
+      },
+      {
+        "binding": "8024d82562345daf1839e4808e70e7c5a99493e5674889d9084522f4e14c9d4d",
+        "key": "a940702235e8923ec2957ecc0070ee9c",
+        "phase": "done",
+        "receipt": {
+          "code": "withdrawn_before_call",
+          "status": "WITHDRAWN"
+        },
+        "request": null
+      },
+      {
+        "binding": "2ab46f92edcb8ede4d89899f80c46b6060a33dcf045435e1116a8635ee151dee",
+        "key": "a51b6b1262588c7317484d128faba0d9",
+        "phase": "done",
+        "receipt": {
+          "action": "SET_TIMER",
+          "at": 1000,
+          "code": "verified",
+          "deadline": 1300,
+          "observed": {
+            "deadline": 1300,
+            "generation": 1,
+            "operation": "a51b6b1262588c7317484d128faba0d9",
+            "state": "active",
+            "timer_id": "a51b6b1262588c7317484d128faba0d9"
+          },
+          "operation": "a51b6b1262588c7317484d128faba0d9",
+          "result": {
+            "code": "verified",
+            "effect": "VERIFIED",
+            "output": {},
+            "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+            "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "verification": "VERIFIED"
+          },
+          "status": "SUCCEEDED",
+          "target": "a51b6b1262588c7317484d128faba0d9"
+        },
+        "request": {
+          "action": "SET_TIMER",
+          "parameters": {
+            "deadline": 1300,
+            "generation": 0,
+            "permit_until": 1005,
+            "prior_id": "",
+            "target": "a51b6b1262588c7317484d128faba0d9"
+          },
+          "request_id": "a51b6b1262588c7317484d128faba0d9",
+          "schema": "HWA02_ACTION_REQUEST_V1",
+          "scope_id": "11111111111111111111111111111111",
+          "version": 2
+        }
+      }
+    ],
+    "timer": [
+      {
+        "deadline": 1300,
+        "gen": 1,
+        "id": "a51b6b1262588c7317484d128faba0d9",
+        "op": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active"
+      }
+    ]
+  },
+  "parallel": [
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    },
+    {
+      "action": "SET_TIMER",
+      "at": 1000,
+      "code": "verified",
+      "deadline": 1300,
+      "observed": {
+        "deadline": 1300,
+        "generation": 1,
+        "operation": "a51b6b1262588c7317484d128faba0d9",
+        "state": "active",
+        "timer_id": "a51b6b1262588c7317484d128faba0d9"
+      },
+      "operation": "a51b6b1262588c7317484d128faba0d9",
+      "replayed": true,
+      "result": {
+        "code": "verified",
+        "effect": "VERIFIED",
+        "output": {},
+        "policy_fingerprint": "6618a79f7633c12d222bef4610d8ebaed7ec84500a96516569abb38fcbca42c4",
+        "request_fingerprint": "c7a150194dd6f1750563ba295f2f7a86d3fe17be17d5747c66c6a212faff7d86",
+        "schema": "HWA02_ACTION_RESULT_V1",
+        "status": "SUCCEEDED",
+        "verification": "VERIFIED"
+      },
+      "status": "SUCCEEDED",
+      "target": "a51b6b1262588c7317484d128faba0d9"
+    }
+  ],
+  "withdrawal": {
+    "calls": [],
+    "clock": [
+      {
+        "now": 1000
+      }
+    ],
+    "effects": [],
+    "host": [
+      {
+        "boot": 2,
+        "enabled": 1,
+        "epoch": 4,
+        "id": 1,
+        "pending": null,
+        "scope": "11111111111111111111111111111111",
+        "watermark": 1000
+      }
+    ],
+    "ops": [
+      {
+        "binding": "42bed33a0ab066073b301b658b69cc2ddf3fd9097e4007507718ba10758c10ed",
+        "key": "ba5efd839a226850904bafc24c2e8773",
+        "phase": "done",
+        "receipt": {
+          "code": "withdrawn_before_call",
+          "result": {
+            "code": "withdrawn_before_call",
+            "effect": "NOT_STARTED",
+            "output": {},
+            "policy_fingerprint": "",
+            "request_fingerprint": "",
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "DENIED",
+            "verification": "NOT_RUN"
+          },
+          "status": "DENIED"
+        },
+        "request": {
+          "action": "SET_TIMER",
+          "parameters": {
+            "deadline": 1300,
+            "generation": 0,
+            "permit_until": 1005,
+            "prior_id": "",
+            "target": "ba5efd839a226850904bafc24c2e8773"
+          },
+          "request_id": "ba5efd839a226850904bafc24c2e8773",
+          "schema": "HWA02_ACTION_REQUEST_V1",
+          "scope_id": "11111111111111111111111111111111",
+          "version": 2
+        }
+      },
+      {
+        "binding": "8024d82562345daf1839e4808e70e7c5a99493e5674889d9084522f4e14c9d4d",
+        "key": "a940702235e8923ec2957ecc0070ee9c",
+        "phase": "done",
+        "receipt": {
+          "code": "withdrawn_before_call",
+          "status": "WITHDRAWN"
+        },
+        "request": null
+      }
+    ],
+    "timer": [
+      {
+        "deadline": 0,
+        "gen": 0,
+        "id": "",
+        "op": "",
+        "state": "empty"
+      }
+    ]
+  }
+}

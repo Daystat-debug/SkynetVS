@@ -1,4 +1,10 @@
 {
+  "timer_v2": {
+    "task": "Проверяемый таймер A2, журнал операций, отмена и восстановление квитанции",
+    "entry": "skynet_v2/coordinator.py",
+    "boundary": "skynet_v2/timer.py",
+    "check": "tools/architecture_a2/check.py"
+  },
   "replay": {
     "task": "Стенд A1, проигрыватель, трассы, инвентаризация и матрица эффектов",
     "entry": "tools/architecture_a1/replay.py",

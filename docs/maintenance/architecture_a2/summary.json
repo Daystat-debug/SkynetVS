@@ -1,0 +1,37 @@
+{
+  "base": "97b3171d75259c0c8f28e257ec5621c31f6bddf8",
+  "python": "3.12.10",
+  "sha256": {
+    "controls-1.json": "39e717794ff116a2b7d8b264f35321a0b956bd0f0f53c747af95242a73af0cd5",
+    "controls-2.json": "39e717794ff116a2b7d8b264f35321a0b956bd0f0f53c747af95242a73af0cd5",
+    "negative.json": "d8632379d319b43ac72d420e6234aa819d7ea045a41befae5cb73003e74e1d3a",
+    "run-1.json.gz": "221859b978f3b6730c085c0b9e9ee46f6e5dde50ffbe4b87ca9590cf31bded1e",
+    "run-2.json.gz": "221859b978f3b6730c085c0b9e9ee46f6e5dde50ffbe4b87ca9590cf31bded1e"
+  },
+  "sources": {
+    "skynet_v2/__init__.py": "c78ed0c6b39e28f787bec11cd48c0e52d4f850f8a979d55a186ada69fae270e6",
+    "skynet_v2/coordinator.py": "828a75c34cc7c8f4fc2ac99723bd753cd84757a1712059fb83667624ea6dba20",
+    "skynet_v2/host.py": "ad8b7c5a1a0e22a3dc4b2b26c608ff0bc9a8f1d629ba7cf3faafb13f5d762478",
+    "skynet_v2/journal.py": "13694a75cdd9ad1398e80ca1264d82d94b4ae69db37c4440b334b9e17d083c06",
+    "skynet_v2/language.py": "47493b88aa76c6418647c04b2d27124f67de42737eaa37fb5a21f0813c576235",
+    "skynet_v2/timer.py": "2d0a138acfa1554ac81d7c54529d2ec1e7baf2faa97891873f835387f6c20e05",
+    "tools/architecture_a2/bench.py": "08578181ce2504457cc743b98483e0024adefc4b87987e5916f623dcf0a9aab2",
+    "tools/architecture_a2/cases.py": "ebfe95da61832b6ad922d02b389c8eaa2480ca5aacee5e020e32e8e6e52f2e7b",
+    "tools/architecture_a2/check.py": "6216a691e25b213a746e74c49796f1e779b1373c145ca0d4cafe2c0181838a72",
+    "tools/architecture_a2/collect.py": "1874e2ff5ac185f48defb53ab68c86fc3bdc96b12553e812c42b91bfd5f88f62",
+    "tools/architecture_a2/controls.py": "99da2edebf0fd538885b6465417fd7c0c8c05c79b1e1faf841c9af7c3aa8f309",
+    "tools/architecture_a2/negative.py": "d3b4c12ac236e2b46c83639553b80b70089df62006a0434052dc13d64602e9d4",
+    "tools/architecture_a2/run.py": "06ec26b5d1df22e9aaf57fd945b68283e06c50f11c7c6a7c57e91d5db162d177",
+    "tools/architecture_a2/virtual.py": "303c26fc4f6183d95b07fc7a974e72d076a7c9ac0009a21582d9efef642c6814"
+  },
+  "sqlite": "3.49.1",
+  "stats": {
+    "crashes": 44,
+    "effects": 113,
+    "ordinary": 98,
+    "port_calls": 123,
+    "scenarios": 142,
+    "steps": 461
+  },
+  "trace": "33adbbbcc6a7fcf36190be28a698e1655c4b40b9d91b97033f16329caf88f464"
+}
