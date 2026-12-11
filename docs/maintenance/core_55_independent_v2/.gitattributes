@@ -1,0 +1,3 @@
+*.gz -text
+*.zip -text
+*.json text eol=lf
