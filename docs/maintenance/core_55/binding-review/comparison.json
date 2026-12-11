@@ -1,0 +1,806 @@
+{
+  "original": "a1dce3204ead185548627af364554f72e3b2836c",
+  "implementation": "4ec75d317d96f74607cf9608a74239d99cb10a8a",
+  "checks": {
+    "before": {
+      "identical_repeat_pairs": 88,
+      "source_file_sha256": {
+        "dialogue.py": "e64cb44472ec7cb596b5c9c934cbc54f30619d4c9b3ae509f66b0b2d7edc169a",
+        "metrics.py": "149ceec275c3f3ab8bf7002cee4d63f557b83984469f0c9ce7bce554cdd0bdfa"
+      },
+      "archives": [
+        {
+          "archive": "before-1.json.gz",
+          "archive_sha256": "f5124ce5906be7f6a17f03dff239d9278316cec44b83b6225675b862b55557fd",
+          "uncompressed_sha256": "0bfa5e54d27196825f7e6adc2ae4da19400a354af9dca54abd0a9f1d7f6fcd6b",
+          "operations": {
+            "start": 12,
+            "reply": 64,
+            "prove": 12
+          },
+          "language_exchanges": 88,
+          "nonzero_exits": 0,
+          "nonempty_stderr": 0
+        },
+        {
+          "archive": "before-2.json.gz",
+          "archive_sha256": "ef2e6e99c3e9988308a40ef15aeda37da244f693c8526418e948812a428b82b5",
+          "uncompressed_sha256": "12f5999cf9e726ac98719813a094be3777ca45e251bbbc718cf9cec5a22be182",
+          "operations": {
+            "start": 12,
+            "reply": 64,
+            "prove": 12
+          },
+          "language_exchanges": 88,
+          "nonzero_exits": 0,
+          "nonempty_stderr": 0
+        }
+      ]
+    },
+    "after": {
+      "identical_repeat_pairs": 88,
+      "source_file_sha256": {
+        "dialogue.py": "86f88a1d7718433fd04aafe7141a2a3b949cfeacfdd634a0d7a000b2a327acb4",
+        "metrics.py": "149ceec275c3f3ab8bf7002cee4d63f557b83984469f0c9ce7bce554cdd0bdfa"
+      },
+      "archives": [
+        {
+          "archive": "after-1.json.gz",
+          "archive_sha256": "a0a405734c13d038219240af5f05a8f63ae238976ee7c6152f7856405a9ca300",
+          "uncompressed_sha256": "acc09761ec116a9e6c5fe2f4acf490141b80edb0d0bf3f712efaddb32a92b049",
+          "operations": {
+            "start": 12,
+            "reply": 64,
+            "prove": 12
+          },
+          "language_exchanges": 88,
+          "nonzero_exits": 0,
+          "nonempty_stderr": 0
+        },
+        {
+          "archive": "after-2.json.gz",
+          "archive_sha256": "30bb67b71c81ab62d46179415772f97fcf33fdfaeda63678f0b0bec382992498",
+          "uncompressed_sha256": "b70f39f86078aa4e3555a438a8c93cc0cddfabbf5779067be9b8b8878ab10d56",
+          "operations": {
+            "start": 12,
+            "reply": 64,
+            "prove": 12
+          },
+          "language_exchanges": 88,
+          "nonzero_exits": 0,
+          "nonempty_stderr": 0
+        }
+      ]
+    }
+  },
+  "metric": {
+    "eight_confirmed": {
+      "joint": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "max_units": 5,
+      "median_units": 5.0,
+      "passes_joint_and_attribution": false,
+      "total_units": 40,
+      "unattributed": [
+        8
+      ]
+    },
+    "seven_confirmed": {
+      "joint": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "max_units": 5,
+      "median_units": 5.0,
+      "passes_joint_and_attribution": true,
+      "total_units": 40,
+      "unattributed": []
+    }
+  },
+  "cases": {
+    "before": {
+      "distinct-from-start": {
+        "first": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 11
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "fixed": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "schedule": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "target": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 11
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        }
+      },
+      "separating-negative": {
+        "first": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "fixed": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "schedule": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "target": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        }
+      },
+      "weak-negative": {
+        "first": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите тот же оборот в другом контексте с иным предметом. Имеющиеся показы оставляют привязку неопределённой.",
+              "vary": []
+            }
+          ]
+        },
+        "fixed": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей. Имеющиеся показы оставляют привязку неопределённой."
+            }
+          ]
+        },
+        "schedule": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей. Имеющиеся показы оставляют привязку неопределённой."
+            }
+          ]
+        },
+        "target": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите тот же оборот в другом контексте с иным предметом. Имеющиеся показы оставляют привязку неопределённой.",
+              "vary": []
+            }
+          ]
+        }
+      }
+    },
+    "after": {
+      "distinct-from-start": {
+        "first": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 11
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "fixed": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "schedule": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "target": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 11
+                }
+              ]
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        }
+      },
+      "separating-negative": {
+        "first": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "distinct_positions": [
+                [
+                  1,
+                  3
+                ]
+              ],
+              "kind": "negative",
+              "prompt": "Дайте отвергнутое толкование, различающее порядок заполнителей. Внутри одного оборота задайте разные значения на позициях 2 и 4."
+            }
+          ]
+        },
+        "fixed": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "schedule": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            }
+          ]
+        },
+        "target": {
+          "cost": 5,
+          "positives": 2,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "distinct_positions": [
+                [
+                  1,
+                  3
+                ]
+              ],
+              "kind": "negative",
+              "prompt": "Дайте отвергнутое толкование, различающее порядок заполнителей. Внутри одного оборота задайте разные значения на позициях 2 и 4."
+            }
+          ]
+        }
+      },
+      "weak-negative": {
+        "first": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "distinct_positions": [
+                [
+                  1,
+                  3
+                ]
+              ],
+              "kind": "negative",
+              "prompt": "Дайте отвергнутое толкование, различающее порядок заполнителей. Внутри одного оборота задайте разные значения на позициях 2 и 4."
+            },
+            {
+              "distinct_positions": [
+                [
+                  1,
+                  3
+                ]
+              ],
+              "kind": "positive",
+              "prompt": "Дайте положительный показ с локальным объяснением. Внутри одного оборота задайте разные значения на позициях 2 и 4.",
+              "vary": []
+            }
+          ]
+        },
+        "fixed": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей. Имеющиеся показы оставляют привязку неопределённой."
+            }
+          ]
+        },
+        "schedule": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей."
+            },
+            {
+              "kind": "negative",
+              "prompt": "Дайте близкое неверное толкование той же конструкции в одном учебном примере."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Дайте другой контекст и измените значения заполнителей. Имеющиеся показы оставляют привязку неопределённой."
+            }
+          ]
+        },
+        "target": {
+          "cost": 6,
+          "positives": 3,
+          "transfer": "proved",
+          "requests": [
+            {
+              "kind": "positive",
+              "prompt": "Покажите один отдельный учебный вопрос с этим оборотом и объясните выделение."
+            },
+            {
+              "kind": "positive",
+              "prompt": "Покажите другое употребление, изменив указанные значения по отдельности.",
+              "vary": [
+                {
+                  "kind": "number",
+                  "position": 1,
+                  "previous": 10
+                },
+                {
+                  "kind": "number",
+                  "position": 3,
+                  "previous": 10
+                }
+              ]
+            },
+            {
+              "distinct_positions": [
+                [
+                  1,
+                  3
+                ]
+              ],
+              "kind": "negative",
+              "prompt": "Дайте отвергнутое толкование, различающее порядок заполнителей. Внутри одного оборота задайте разные значения на позициях 2 и 4."
+            },
+            {
+              "distinct_positions": [
+                [
+                  1,
+                  3
+                ]
+              ],
+              "kind": "positive",
+              "prompt": "Дайте положительный показ с локальным объяснением. Внутри одного оборота задайте разные значения на позициях 2 и 4.",
+              "vary": []
+            }
+          ]
+        }
+      }
+    }
+  },
+  "control_pairs_before_after": {
+    "run-1": 44,
+    "run-2": 44
+  }
+}

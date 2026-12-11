@@ -1,0 +1,120 @@
+{
+  "accepted_freeze": "7a79dcb3812b2eaec56cb0f6c001e8049cd5057f",
+  "executor_commit": "43ec50fbe5a0616420697e10515329a546b3ca4b",
+  "unchanged_frozen_entries": 47,
+  "frozen_manifest_sha256": "67a952bf30019fe1fd77797ecc5d2ad6751b28da133cb436d7b55f36820328b7",
+  "public_inputs": {
+    "bank": "1b87a0cae6c3c7cd8d25e93f3cbecc421f8c9451e4ebe2705c8e489e962ede6e",
+    "plan": "848bf0b45edb1bed2cb79c6ca53e25c428ab2e71fbe21c18fcd109d2596ef456"
+  },
+  "source_objects": [
+    {
+      "commit": "50de13f37155659969e315625bedc586d05892c5",
+      "oid": "ba98a0bc98113ffc8b0d370e3d35829779247d06",
+      "path": "modules/loom.py",
+      "sha256": "4787ff791aa239cf38978cb1dcf0170fa62b5ac525142ae622667a262ebbae4c"
+    },
+    {
+      "commit": "50de13f37155659969e315625bedc586d05892c5",
+      "oid": "f608d62fb56e61a486c055d63ed1e93a275e1a53",
+      "path": "modules/scale.py",
+      "sha256": "531ff8b2b69071afe77d9d62db41a15f9e38dc19e144434466e4516f658bcb36"
+    }
+  ],
+  "primary_episodes_per_repeat": 16,
+  "primary_units_per_repeat": 64,
+  "mechanical_audit": {
+    "per_repeat": {
+      "worker": 516,
+      "receipts": 340,
+      "teacher": 128,
+      "own_transfers": 16,
+      "attributed_and_restored": 12,
+      "failed_lesson_with_transfer": 4
+    },
+    "rejections": {
+      "strict_size": "contract series size",
+      "rubric": "unexpected_fields",
+      "reference": "unexpected_fields",
+      "expected": "unexpected_fields",
+      "teacher_policy_route": "unexpected_fields",
+      "original_as_transfer": "transfer repeats exposed question",
+      "missing_special": "contract experiment size",
+      "wrong_git_blob": "snapshot tree mismatch"
+    },
+    "teacher_controls": [
+      "scope amendment",
+      "teacher veto",
+      "ambiguous matching decline",
+      "supplemental witness"
+    ]
+  },
+  "comparison": {
+    "operations": {
+      "compare-prove": 192,
+      "prove": 148,
+      "reply": 128,
+      "revoke": 12,
+      "start": 36,
+      "teacher": 128
+    },
+    "pairs": 644,
+    "public_smoke": true,
+    "repeats": [
+      {
+        "archive": "run-1.jsonl.gz",
+        "episodes_sha256": "776ffe807fe4d968284c06922b6c59881e6ade26f680a6cea480671b08b6c462",
+        "index_sha256": "5f9bfe370f7fd55f822fe0b0f5ad14c8063f52696a705848bc0000f22d737f75",
+        "sha256": "2ff02d18713bec5ce84026bf7bd9245bf41f1d4f796db77ac76560c73a9568cf"
+      },
+      {
+        "archive": "run-2.jsonl.gz",
+        "episodes_sha256": "776ffe807fe4d968284c06922b6c59881e6ade26f680a6cea480671b08b6c462",
+        "index_sha256": "5f9bfe370f7fd55f822fe0b0f5ad14c8063f52696a705848bc0000f22d737f75",
+        "sha256": "3577b2ac7ee85cd2e2ac3cd9fe17672a9bbbca932a918f1b266749f2f2b9b299"
+      }
+    ]
+  },
+  "public_guards": {
+    "pairs": 92,
+    "repeats": [
+      {
+        "archive": "run-1.json.gz",
+        "sha256": "bab76155df1bb9cf393de1eb389192b20700465be1787d38bbebf512101fd01e"
+      },
+      {
+        "archive": "run-2.json.gz",
+        "sha256": "844af9f089bbe8220e62d2a0ae1a03974fc2c20935ffcb2d6eeffa2d7febfd25"
+      }
+    ],
+    "scores": {
+      "historical": {
+        "C15": [
+          "proved",
+          "unsupported",
+          "unsupported",
+          "unsupported"
+        ],
+        "Q03": "unique / unproved / unresolved_competitor",
+        "pairs": 134,
+        "regression_sha256": "82e8095363326111938d7d9987e62beed7c2e58fdaec02772e77a35ce979ee0f"
+      },
+      "lifecycle": "stale offer, all witnesses, null replacement, correction, revoke and restore checked"
+    }
+  },
+  "complete": {
+    "public_smoke": true,
+    "sha256": {
+      "comparison.json": "57dd6592a9e0a4c66ba802c8fc7c086aba1546dc699379299da37cb9f8fef096",
+      "guards-process.json": "3722f8c16e22af0a5536e1b5312eb5799253cf6e50d5e8b4bf1c8631dfbf9053",
+      "guards/comparison.json": "f604d220f72d6db6389b523827c75008c48c3aceff117da51c11797bf3c27cb3",
+      "inputs.json": "4350a1ffcff24e525d1bf7558bf6b440caaba4a21dcded14f86d56a47972c5b1"
+    }
+  },
+  "archive": {
+    "name": "public-evidence.zip",
+    "sha256": "8cc0b135de498e7aeae2a1d30ebc2001b44532a652be301f15842ae114313e8d",
+    "members": 17,
+    "size": 2634122
+  }
+}
