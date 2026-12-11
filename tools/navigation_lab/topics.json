@@ -1,4 +1,10 @@
 {
+  "language_v2": {
+    "task": "Понимание времени и выбора приложения A3, разметка и проверка корпуса",
+    "entry": "skynet_v2/semantics.py",
+    "boundary": "skynet_v2/interpret.py",
+    "check": "tools/architecture_a3/check.py"
+  },
   "timer_v2": {
     "task": "Проверяемый таймер A2, журнал операций, отмена и восстановление квитанции",
     "entry": "skynet_v2/coordinator.py",

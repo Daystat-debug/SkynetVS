@@ -4,9 +4,9 @@
 
 ## Где остановились
 
-Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md) и [A1](../maintenance/architecture_a2/a1-acceptance.md) приняты независимо со статусом PASS WITH LIMITATIONS. **[A2 — кандидат на независимую приёмку](../maintenance/architecture_a2/README.md).** Изолированный текстовый маршрут таймера с проверкой состояния и восстановлением. Исполнитель виртуальный. При неопределённом результате новые эффекты блокируются до сверки. Поставка Desktop и [база A1](../maintenance/architecture_a1/README.md) сохранены. Другие ветки, действующий клиент, профили, production и сервер обновлений вне работ. Core 0.56 не открыт.
+Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md), [A1](../maintenance/architecture_a2/a1-acceptance.md) и [A2](../maintenance/architecture_a3/a2-acceptance.md) приняты независимо со статусом PASS WITH LIMITATIONS. **[A3 — кандидат на независимую приёмку](../maintenance/architecture_a3/README.md).** Изолированный текстовый разбор времени и целей приложений. На открытом материале выбран простой вариант. Перенос и готовность к поставке не подтверждены. Действующий Desktop, профили, production и сервер обновлений вне работ. Core 0.56 не открыт.
 
-В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Изолированные испытания только на D:. Проверить локальный diff и текущие указания. После приёмки A2 и допуска к A3 следующий результат — проверка понимания и корпуса по [принятому плану](transition.md).
+В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. Следующий результат — [закрытое измерение рецензента](../maintenance/architecture_a3/review.md) на замороженном кандидате и независимый вердикт. Остановиться до приёмки и поручения владельца. [План](transition.md)
 
 | Какой вопрос | Где ответ |
 |---|---|

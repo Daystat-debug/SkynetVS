@@ -1,0 +1,46 @@
+train	launch	request OPEN_APP calc	[открой] {калькулятор}
+train	launch	deny OPEN_APP calc	!не [открывай] {калькулятор}
+train	stop	request CLOSE_APP notepad	[закрой программу] {блокнот}
+train	stop	deny CLOSE_APP notepad	!не [закрывай программу] {блокнот}
+train	contrast	request OPEN_APP discord chrome	[запусти] {дискорд} а не <хром>
+train	contrast	request OPEN_APP chrome discord	[запусти] {хром} а не <дискорд>
+train	reverse	request CLOSE_APP calc explorer	[закрой] не <проводник> а {калькулятор}
+train	reverse	request CLOSE_APP explorer calc	[закрой] не <калькулятор> а {проводник}
+train	short	request SET_TIMER 30	[таймер] на {30 секунд}
+train	short	request SET_TIMER 20	[таймер] на {двадцать секунд}
+train	minutes	request SET_TIMER 120	[поставь таймер] на {две минуты}
+train	minutes	deny SET_TIMER 120	!не [ставь таймер] на {две минуты}
+train	long	request SET_TIMER 3660	[запусти таймер] на {1 час 1 минуту}
+train	redo	request SET_TIMER 60 120	[установи таймер] на {минуту} а не на <две минуты>
+train	missing	request SET_TIMER 8 - unit	[поставь] на {восемь}
+train	incomplete	request SET_TIMER - - duration	[запусти таймер]
+train	ambiguous	request OPEN_APP - - app	[запусти] {браузер}
+train	query	question	как открыть блокнот
+train	report	quote	напиши открой калькулятор
+train	link	compound	закрой проводник и запусти калькулятор
+train	condition	condition	если получится поставь таймер на час
+train	junk	unsupported	мой калькулятор сломан
+train	conflict	conflict OPEN_APP calc calc	[открой] {кальк} а не <калькулятор>
+train	audio	request MUSIC_PLAY	[включи музыку]
+train	end	request CANCEL_TIMER	[останови таймер]
+dev	appPrefix	request OPEN_APP editor	пожалуйста, [открой приложение] {редактор кода}
+dev	appPrefix	deny OPEN_APP editor	пожалуйста, !не [открывай приложение] {редактор кода}
+dev	other	request CLOSE_APP chrome edge	[выключи] {гугл хром}, а не <эдж>
+dev	brief	request SET_TIMER 2700	[установи] на {сорок пять минут}
+dev	longer	request SET_TIMER 125	[таймер] {две минуты пять секунд}
+dev	noncommand	unsupported	мне нужен блокнот
+dev	advice	question	скажи как запустить проводник
+cal	later	request OPEN_APP paint	[включи] {пейнт} пожалуйста
+cal	program	request CLOSE_APP discord	[закрой приложение] {discord}
+cal	count	request SET_TIMER 5 - unit	[установи таймер] на {5}
+cal	uncertain	request CLOSE_APP - - app	[закрой] {браузер}
+cal	negative	deny SET_TIMER 3600	!не [устанавливай таймер] на {час}
+cal	multi	compound	запусти блокнот и закрой хром
+cal	impossible	unsupported	таймер на ноль минут
+cal	mention	quote	цитата запусти пейнт
+tune	window	request OPEN_APP edge	[запусти программу] {майкрософт эдж}
+tune	duration	request SET_TIMER 780	[поставь] на {13 минут}
+tune	not	deny CLOSE_APP chrome	!не [закрывай] {гугл хром}
+tune	different	request SET_TIMER 120 60	[поставь таймер] не на <минуту> а на {две минуты}
+tune	unknown	unsupported	открой несуществующий файл
+tune	background	condition	когда закончу запусти браузер
