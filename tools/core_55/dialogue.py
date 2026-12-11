@@ -2,7 +2,7 @@
 import itertools
 import re
 
-from acquisition import (GRAMMAR, PROTECTED, Invalid, atoms, demonstration, digest, explanation,
+from acquisition import (GRAMMAR, PROTECTED, Invalid, atoms, demonstration, digest, explanation, infer,
                          fields, pattern, proposal, render, replay, require)
 from constructions import decide, matches
 from reader import interpret
@@ -192,6 +192,25 @@ def current_offer(state, journal):
     return dict(event=event, confirm=confirm, rule=view["rule"], token=token), None
 
 
+def indistinguishable_positions(shows):
+    """Report exchangeable input columns only for a genuinely ambiguous frozen induction."""
+    try:
+        infer(shows)
+    except Invalid as exc:
+        if str(exc) != "underdetermined_binding":
+            return []
+    else:
+        return []
+    columns = {}
+    for seq, part, _, _ in map(demonstration, shows):
+        for offset, index in enumerate(part):
+            atom = seq[index]
+            if atom.kind != "literal":
+                columns.setdefault((atom.kind, offset), []).append(atom.value)
+    return [[left, right] for (kind, left), (other, right) in itertools.combinations(columns, 2)
+            if kind == other and columns[kind, left] == columns[other, right]]
+
+
 def evidence_request(state, kind, variation=False):
     first = state["positive"][:1]
     details = {}
@@ -219,6 +238,14 @@ def evidence_request(state, kind, variation=False):
                 prompt = "Покажите тот же оборот в другом контексте с иным предметом."
         if variation:
             prompt += " Имеющиеся показы оставляют привязку неопределённой."
+    if state["policy"] in ("target", "first") and len(state["positive"]) >= 2:
+        pairs = indistinguishable_positions(state["positive"])
+        if pairs:
+            details["distinct_positions"] = pairs
+            positions = ", ".join(f"{a+1} и {b+1}" for a, b in pairs)
+            witness = ("Дайте отвергнутое толкование, различающее порядок заполнителей."
+                       if kind == "negative" else "Дайте положительный показ с локальным объяснением.")
+            prompt = f"{witness} Внутри одного оборота задайте разные значения на позициях {positions}."
     return ask(state, kind, prompt, **details)
 
 
