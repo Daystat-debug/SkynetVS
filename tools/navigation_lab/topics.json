@@ -1,4 +1,10 @@
 {
+  "replay": {
+    "task": "Стенд A1, проигрыватель, трассы, инвентаризация и матрица эффектов",
+    "entry": "tools/architecture_a1/replay.py",
+    "boundary": "tools/architecture_a1/boundary.py",
+    "check": "tools/architecture_a1/check.py"
+  },
   "voice": {
     "task": "Голосовой цикл, запуск и остановка служб",
     "entry": "main.py",

@@ -1,6 +1,8 @@
 # Реализованные контракты и ограничения
 
-Исходный снимок этой ветки — Desktop Lab 0.8.9. Сверяйте с [точной поставкой](https://github.com/Daystat-debug/SkynetVS/blob/bbd952d9ad15e7c6a5d47d9151f13591260549bc/docs/maintenance/desktop_089/README.md) и [ведомостью A0](../maintenance/architecture_v2_01/README.md). [Целевая архитектура](../architecture/target/README.md) имеет статус предложения.
+Исходный снимок этой ветки — Desktop Lab 0.8.9. Сверяйте с [точной поставкой](https://github.com/Daystat-debug/SkynetVS/blob/bbd952d9ad15e7c6a5d47d9151f13591260549bc/docs/maintenance/desktop_089/README.md) и [ведомостью A0](../maintenance/architecture_v2_01/README.md). [Целевая архитектура](../architecture/target/README.md) принята как проект.
+
+В A1 добавлен [лабораторный проигрыватель](../../tools/architecture_a1/replay.py). Вход — закреплённые тексты после STT, выход — трассы до имитаторов портов и запросов речи. Существующие точки входа приложения его не вызывают. [Маршруты, риски и границы измерения](../maintenance/architecture_a1/routes.md).
 
 - [Текстовый чат](../../modules/desktop_chat.py) запускает отдельный [процесс](../../desktop/cognitive/worker.py) с [закреплённым профилем](../../desktop/cognitive/profile.json) Core 0.53. История чата не доказывает непрерывного обучения. Результаты 0.54 и 0.55 относятся к лаборатории.
 - В [голосовом пути](../../modules/command_processor.py) отдельные операции, включая [таймер](../../modules/timer_action_runtime.py) и [относительную громкость](../../modules/volume_action_runtime.py), используют специальную границу исполнения. Нельзя распространять её гарантии на все [Actions](../../modules/actions.py). Для части запретов в A0 зарегистрирован вызов тестового порта, а при сбое снимка — результат executed. [Трасса](../maintenance/architecture_v2_01/baseline.json)

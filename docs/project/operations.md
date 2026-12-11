@@ -1,5 +1,7 @@
 # Рабочие маршруты
 
+Для проверки A1 из корня ветки с Python 3.12 выполните `python -I -S -B -X utf8 tools/architecture_a1/check.py`. Эта проверка читает доказательства и историю Git без запуска приложения. [Независимый повтор на D:](../maintenance/architecture_a1/README.md#воспроизведение) · [Очистка и возврат отчёта](../maintenance/architecture_a1/cleanup.md).
+
 Для возврата к **Desktop Lab 0.8.9** используйте [комплект A0](../maintenance/architecture_v2_01/restore.md). [Поставка](https://github.com/Daystat-debug/SkynetVS/blob/bbd952d9ad15e7c6a5d47d9151f13591260549bc/docs/maintenance/desktop_089/README.md) · [Публикация и предыдущий пакет 0.8.8](https://github.com/Daystat-debug/SkynetVS/blob/bbd952d9ad15e7c6a5d47d9151f13591260549bc/docs/maintenance/desktop_089/publication/README.md). Инструкции ниже для более ранних выпусков относятся к указанным версиям. Для архитектурной ветки не выполняйте операции с действующей установкой, сервером или main.
 
 Выберите маршрут по объекту проверки. Команда из старого отчёта служит рецептом для его снимка. Операторские полномочия определяют текущее задание, правила репозитория и явные разрешения владельца. [Правила стендов, checkpoint и публикации](../../AGENTS.md)

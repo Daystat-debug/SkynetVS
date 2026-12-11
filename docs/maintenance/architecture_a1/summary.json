@@ -1,0 +1,103 @@
+{
+  "base": "3ba62003a09efbf4ff536011ad69d2dd0d4f5cac",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "decisions_sha256": "88436184e0c31d7a2bc23af3994f572d863ce403bcefc8b408272f9a41d0d187",
+  "exits": {
+    "risk": 1,
+    "run-1": 0,
+    "run-2": 0,
+    "timer_action_runtime": 1,
+    "timer_action_runtime_lf": 1,
+    "volume_action_runtime": 1,
+    "volume_action_runtime_lf": 1
+  },
+  "matrix": {
+    "_execute_handlers": 35,
+    "_reply_handlers": 41,
+    "rows": 45,
+    "skills": 51
+  },
+  "observations": {
+    "decisions": 960,
+    "direct_nlu": 132,
+    "dispatches": 700,
+    "rows": 958
+  },
+  "profiles": [
+    {
+      "all": {
+        "max_ns": 18053600,
+        "n": 958,
+        "p50_ns": 3812200,
+        "p95_ns": 4712700
+      },
+      "eval": {
+        "max_ns": 5515500,
+        "n": 132,
+        "p50_ns": 3743200,
+        "p95_ns": 4660900
+      },
+      "pair": {
+        "max_ns": 4309700,
+        "n": 20,
+        "p50_ns": 3825600,
+        "p95_ns": 4301200
+      },
+      "train": {
+        "max_ns": 18053600,
+        "n": 799,
+        "p50_ns": 3818500,
+        "p95_ns": 4791500
+      }
+    },
+    {
+      "all": {
+        "max_ns": 17555800,
+        "n": 958,
+        "p50_ns": 3770600,
+        "p95_ns": 4828300
+      },
+      "eval": {
+        "max_ns": 5005500,
+        "n": 132,
+        "p50_ns": 3573700,
+        "p95_ns": 4398600
+      },
+      "pair": {
+        "max_ns": 4828300,
+        "n": 20,
+        "p50_ns": 4052700,
+        "p95_ns": 4611000
+      },
+      "train": {
+        "max_ns": 17555800,
+        "n": 799,
+        "p50_ns": 3788700,
+        "p95_ns": 4967700
+      }
+    }
+  ],
+  "python": "3.12.10",
+  "sha256": {
+    "inventory.json.gz": "cc09145580814460274cf15a648858f764f5c2c01f6ad461780964c96575d1a0",
+    "perf-1.json": "960a11e5b168c1bc3feaab3d2902d5e11540baab030ca839e3703b35e4203c27",
+    "perf-2.json": "217c0f5575fd8e6a69f2c1d97f0b2aef5a0ba9d2c4c448bed69865c4e223d332",
+    "risk.txt": "4c7d13933cd81fcefd7260a3403dc494978b9b4ab63b4b226bd7506584a80f9f",
+    "run-1.json.gz": "67cf68f76b4aaf3dc940a86556799527262c4356c9311a0322da40fb7e48ab8a",
+    "run-2.json.gz": "67cf68f76b4aaf3dc940a86556799527262c4356c9311a0322da40fb7e48ab8a",
+    "timer_action_runtime.txt.gz": "f4da2211710dfcaad6d623ced1ea281d78b10803d8f4cadee8f8fb2ecafe1432",
+    "timer_action_runtime_lf.txt.gz": "b9eec9ce38dc384b476094c3fc816082377f11e88d05d6d910c43a782ea9c1e7",
+    "volume_action_runtime.txt.gz": "2aab764effcceda70fae5ffa6dfbd46be0eb291d58376f7c17f6ba2f37e22aed",
+    "volume_action_runtime_lf.txt.gz": "8ce17fd3de13de0980bd7c575a29f67942fb554da56f26ac448b3a137935b92c"
+  },
+  "threads": 1,
+  "windows": [
+    10,
+    0,
+    26300
+  ],
+  "worker_ms": [
+    5614,
+    4859
+  ]
+}
