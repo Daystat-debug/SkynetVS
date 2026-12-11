@@ -1,0 +1,42 @@
+{
+  "refs": [
+    {
+      "tag": "return/2026-12-12/main",
+      "object": "a7c56a3d019a07575c9dcdbedda740e0fe6eea44",
+      "commit": "30516bb093f3775066a381fbace5c5a6544d65f7",
+      "tree": "9f996e9ce87dbfb18fff71e6885fde15739ec950"
+    },
+    {
+      "tag": "return/2026-12-12/research-core-055",
+      "object": "cf39bd39677811018e2d55beac3dfafe01473c70",
+      "commit": "bbd952d9ad15e7c6a5d47d9151f13591260549bc",
+      "tree": "1cf6a1b4619133aa5f09167d0b92c18958b52ef0"
+    },
+    {
+      "tag": "return/2026-12-12/desktop-lab-0.8.9",
+      "object": "b82f72b5ee27f2cf32f69fe137ad595aecfb7076",
+      "commit": "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba",
+      "tree": "f8127dcacd811986c32bdce1d7d295c6f514f7cc"
+    }
+  ],
+  "local_main": "1c6ac3040471661837fd6ff900652ef6b4a5e0b3",
+  "local_main_behind": 322,
+  "bundle": {
+    "file": "SkynetVS.bundle",
+    "bytes": 36216460,
+    "sha256": "c15d52fb7b01261501cd0b1bf74491745472ea4e8c1d8b3fa5df1938f7c7978d"
+  },
+  "artifacts_sha256": "656ae6ebd81dbe5f251f6f395a806d857e3c695b4586d4fe206277580ba12cf8",
+  "checks": {
+    "clean_restore_tree": "f8127dcacd811986c32bdce1d7d295c6f514f7cc",
+    "zip_members": 1180,
+    "core_files": 82,
+    "signatures": [
+      "0.8.8",
+      "0.8.9"
+    ],
+    "delta_compared_bytes": 197378442,
+    "frozen_055_files": 47,
+    "archives_055": 3
+  }
+}

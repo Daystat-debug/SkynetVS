@@ -1,6 +1,6 @@
 # SkynetVS — локальный интеллектуальный помощник для Windows
 
-**Начните с [контекста проекта](docs/project/README.md)**. Там указаны назначение Fast Path и Cognitive Core, фактическое состояние main и Desktop Lab, ограничения и согласованные этапы. Для работы в любой ветке используйте [правила репозитория](AGENTS.md). Согласованные будущие задачи перечислены в [backlog](docs/project/backlog.md).
+**Архитектурная ветка SkynetVS** основана на точных исходниках Desktop Lab 0.8.9. Начните с [правил работы](AGENTS.md) и [состояния проекта](docs/project/README.md). Для ревью откройте [точки возврата и аудит](docs/maintenance/architecture_v2_01/README.md), [проект системы](docs/architecture/target/README.md) и [план перехода](docs/project/transition.md).
 
 ## Руководство по исходному голосовому runtime
 

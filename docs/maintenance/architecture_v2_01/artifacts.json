@@ -1,0 +1,46 @@
+{
+  "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93-2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923.delta": {
+    "bytes": 42479159,
+    "sha256": "a0a5a18bed92a4cad50330ad311232cb9bffe709f293469060097d780b41098c"
+  },
+  "SkynetVS-Desktop-Lab-0.8.8.zip": {
+    "bytes": 201273916,
+    "sha256": "2a803a9f2385f116161caa9b2361c25c6932fded825fec5010876a0c06009923"
+  },
+  "SkynetVS-Desktop-Lab-0.8.9.zip": {
+    "bytes": 197378442,
+    "sha256": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93"
+  },
+  "delivery.json": {
+    "bytes": 1344,
+    "sha256": "b1ecbeaab89c1661a2d1086b91fb9374395bf8600432fdd5501b32cd3dc1ffdc"
+  },
+  "desktop.bundle": {
+    "bytes": 16023,
+    "sha256": "955f4ccd3cdcaaccc231f9a3a35d3f6425e0ad71f75445b0391eff81d9cbdb68"
+  },
+  "files.json.gz": {
+    "bytes": 60033,
+    "sha256": "07ed01a68ba67bdebc97cd0c2ce006e08ff6ddd8f42d01f4171a93f409a12a1f"
+  },
+  "model-30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1.zip": {
+    "bytes": 46104806,
+    "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb"
+  },
+  "published.json": {
+    "bytes": 2463,
+    "sha256": "b6be1d38ae17ea297ad578f175d24406f6fd642721e15eb97db245b4490f9b0d"
+  },
+  "python.zip": {
+    "bytes": 11133606,
+    "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"
+  },
+  "recovery-release.json": {
+    "bytes": 603,
+    "sha256": "91878ac761b914214bf7d0b92d6def937e7ef30e032c06719b38d1e48740a6e0"
+  },
+  "release.json": {
+    "bytes": 603,
+    "sha256": "fb1138f7156381df4696eebfcc82956f359fedab678aec8a6c32af9f88e56da5"
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "source": "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba",
+  "sklearn": "1.8.0",
+  "python": "3.12.10",
+  "model_sha256": "4f02349ec86c5095494984c423aa89889a32334039c185f43972af04f9dc8f9e",
+  "threshold": 0.35,
+  "examples": 799,
+  "classes": 51,
+  "weighted": 840,
+  "calibration_overlap": 12,
+  "folds": [
+    {
+      "calibration": 280,
+      "repeated_rows": 7,
+      "distinct_repeats": 7
+    },
+    {
+      "calibration": 280,
+      "repeated_rows": 15,
+      "distinct_repeats": 8
+    },
+    {
+      "calibration": 280,
+      "repeated_rows": 31,
+      "distinct_repeats": 11
+    }
+  ],
+  "eval_intents_matched": 132,
+  "eval_counts": [
+    {
+      "positive": false,
+      "in_train": false,
+      "model_called": false,
+      "n": 8
+    },
+    {
+      "positive": false,
+      "in_train": false,
+      "model_called": true,
+      "n": 1
+    },
+    {
+      "positive": false,
+      "in_train": true,
+      "model_called": true,
+      "n": 2
+    },
+    {
+      "positive": true,
+      "in_train": false,
+      "model_called": false,
+      "n": 7
+    },
+    {
+      "positive": true,
+      "in_train": false,
+      "model_called": true,
+      "n": 13
+    },
+    {
+      "positive": true,
+      "in_train": true,
+      "model_called": false,
+      "n": 36
+    },
+    {
+      "positive": true,
+      "in_train": true,
+      "model_called": true,
+      "n": 65
+    }
+  ],
+  "pairs": [
+    [
+      {
+        "text": "открой блокнот",
+        "dispatch": [
+          "OPEN_APP"
+        ],
+        "result": "executed",
+        "confidence": 0.493,
+        "source": "model",
+        "slots": {
+          "app": "notepad"
+        }
+      },
+      {
+        "text": "не открывай блокнот",
+        "dispatch": [
+          "OPEN_APP"
+        ],
+        "result": "executed",
+        "confidence": 0.376,
+        "source": "model",
+        "slots": {
+          "app": "notepad"
+        }
+      }
+    ],
+    [
+      {
+        "text": "включи музыку",
+        "dispatch": [
+          "MUSIC_PLAY"
+        ],
+        "result": "executed",
+        "confidence": 0.521,
+        "source": "model",
+        "slots": {}
+      },
+      {
+        "text": "не включай музыку",
+        "dispatch": [
+          "MUSIC_PLAY"
+        ],
+        "result": "executed",
+        "confidence": 0.429,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "выключи звук",
+        "dispatch": [
+          "MUTE"
+        ],
+        "result": "executed",
+        "confidence": 1.0,
+        "source": "exact_intent_rule",
+        "slots": {}
+      },
+      {
+        "text": "не выключай звук",
+        "dispatch": [
+          "MUTE"
+        ],
+        "result": "executed",
+        "confidence": 0.358,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "сделай скриншот",
+        "dispatch": [
+          "SCREENSHOT"
+        ],
+        "result": "executed",
+        "confidence": 0.701,
+        "source": "model",
+        "slots": {}
+      },
+      {
+        "text": "не делай скриншот",
+        "dispatch": [],
+        "result": "not_accepted",
+        "confidence": 0.668,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "запусти запись экрана",
+        "dispatch": [
+          "START_SCREEN_RECORDING"
+        ],
+        "result": "executed",
+        "confidence": 0.698,
+        "source": "model",
+        "slots": {}
+      },
+      {
+        "text": "не запускай запись экрана",
+        "dispatch": [],
+        "result": "not_accepted",
+        "confidence": 0.576,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "нажми энтер",
+        "dispatch": [
+          "PRESS_ENTER"
+        ],
+        "result": "executed",
+        "confidence": 1.0,
+        "source": "exact_intent_rule",
+        "slots": {}
+      },
+      {
+        "text": "не нажимай энтер",
+        "dispatch": [
+          "PRESS_ENTER"
+        ],
+        "result": "executed",
+        "confidence": 0.686,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "открой калькулятор",
+        "dispatch": [
+          "OPEN_APP"
+        ],
+        "result": "executed",
+        "confidence": 0.39,
+        "source": "model",
+        "slots": {
+          "app": "calc"
+        }
+      },
+      {
+        "text": "не открывай калькулятор",
+        "dispatch": [],
+        "result": "not_accepted",
+        "confidence": 0.336,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "поставь таймер на пять минут",
+        "dispatch": [
+          "SET_TIMER"
+        ],
+        "result": "executed",
+        "confidence": 1.0,
+        "source": "set_timer_rule",
+        "slots": {
+          "duration_seconds": 300
+        }
+      },
+      {
+        "text": "не ставь таймер на пять минут",
+        "dispatch": [
+          "SET_TIMER"
+        ],
+        "result": "executed",
+        "confidence": 1.0,
+        "source": "set_timer_rule",
+        "slots": {
+          "duration_seconds": 300
+        }
+      }
+    ],
+    [
+      {
+        "text": "поставь музыку на паузу",
+        "dispatch": [
+          "MUSIC_PAUSE"
+        ],
+        "result": "executed",
+        "confidence": 0.742,
+        "source": "model",
+        "slots": {}
+      },
+      {
+        "text": "не ставь музыку на паузу",
+        "dispatch": [
+          "MUSIC_PAUSE"
+        ],
+        "result": "executed",
+        "confidence": 0.706,
+        "source": "model",
+        "slots": {}
+      }
+    ],
+    [
+      {
+        "text": "закрой окно",
+        "dispatch": [
+          "CLOSE_ACTIVE_WINDOW"
+        ],
+        "result": "executed",
+        "confidence": 0.688,
+        "source": "model",
+        "slots": {}
+      },
+      {
+        "text": "не закрывай окно",
+        "dispatch": [
+          "CLOSE_ACTIVE_WINDOW"
+        ],
+        "result": "executed",
+        "confidence": 0.572,
+        "source": "model",
+        "slots": {}
+      }
+    ]
+  ],
+  "negative_dispatch": 7,
+  "swaps": [
+    {
+      "text": "открой блокнот а не калькулятор",
+      "dispatch": [
+        "OPEN_APP"
+      ],
+      "result": "executed",
+      "confidence": 0.415,
+      "source": "model",
+      "slots": {
+        "app": "calc"
+      }
+    },
+    {
+      "text": "открой калькулятор а не блокнот",
+      "dispatch": [
+        "OPEN_APP"
+      ],
+      "result": "executed",
+      "confidence": 0.415,
+      "source": "model",
+      "slots": {
+        "app": "calc"
+      }
+    }
+  ],
+  "vector_diff": 0,
+  "screenshot_failure": [
+    "tts_request",
+    "service_error",
+    "error_log_calls=1",
+    "executed"
+  ]
+}
