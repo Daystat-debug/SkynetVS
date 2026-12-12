@@ -12,6 +12,7 @@ import wave
 
 from .profile import check
 from .voice import address,interruption,Endpoint
+from .decoder import Decoder
 from .winvoice import command,edge_text,ssml
 
 
@@ -101,17 +102,28 @@ class Speech:
     def __init__(self,assets):
         self.assets = assets
         self.model = self.name = None
+        self.secondary = Decoder(assets)
 
     def load(self,name):
         import vosk
-        if name!=self.name:
+        check(name in ("small","large"),"unknown_model")
+        if self.model is None:
             vosk.SetLogLevel(-1)
+            self.model = vosk.Model(str(self.assets.get("small")))
+        if name!=self.name:
             if name=="large":
-                import psutil
-                check(psutil.virtual_memory().available>=9.5*1024**3,"large_model_memory")
-            path = self.assets.get(name)
-            self.model = vosk.Model(str(path))
+                self.secondary.start()
+            else:
+                self.secondary.close()
             self.name = name
+
+    def status(self):
+        if self.model is None:
+            return "не загружена"
+        return {"off":"малая","memory":"малая · для большой нужно 9,5 ГиБ",
+                "missing":"малая · пакет не найден","loading":"малая · загрузка большой",
+                "ready":"малая и большая","failed":"малая · ошибка декодера",
+                "timeout":"малая · превышено время ожидания"}[self.secondary.state]
 
     def transcribe(self,frames):
         import vosk
@@ -123,16 +135,20 @@ class Speech:
         pieces.append(json.loads(rec.FinalResult())["text"])
         return " ".join(v for v in pieces if v).strip()
 
-    def utterance(self,chunks):
+    def utterance(self,chunks,cancel=None):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
         rec = vosk.KaldiRecognizer(self.model,16000)
+        buffer = bytearray()
         for block in chunks:
+            if self.name=="large" and len(buffer)<=12*32000:
+                buffer.extend(block)
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
                 if text:
-                    return text
-        return json.loads(rec.FinalResult())["text"].strip()
+                    return self.secondary.compare(buffer,text,cancel)
+                buffer.clear()
+        return self.secondary.compare(buffer,json.loads(rec.FinalResult())["text"].strip(),cancel)
 
     def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False):
         """Keep Vosk running over silent intervals and unaddressed utterances.
@@ -141,24 +157,33 @@ class Speech:
         import vosk
         rec = vosk.KaldiRecognizer(self.model,16000)
         rec.SetWords(True)
+        from collections import deque
+        recent = deque(maxlen=240)
         last = time.monotonic()
         for block in chunks:
             check(not cancel.is_set(),"cancelled")
             if time.monotonic()-last>=1:
                 check(validate(),"changed")
                 last = time.monotonic()
+            if not stop_only and self.name=="large":
+                recent.append(block)
             if rec.AcceptWaveform(block):
                 result = json.loads(rec.Result())
                 text = result.get("text","").strip()
                 words = result.get("result")
                 if not words or not text or address(text) is None:
+                    recent.clear()
                     continue
                 if stop_only and not interruption(text):
                     continue
                 duration = words[-1]["end"]-words[0]["start"]
                 if 0<duration<=9 and len(text)<=256:
                     check(validate() and not cancel.is_set(),"changed")
-                    return Endpoint(text,time.monotonic(),duration)
+                    end = time.monotonic()
+                    if recent:
+                        text = self.secondary.compare(b"".join(recent),text,cancel,timeout=.70)
+                    return Endpoint(text,end,duration)
+                recent.clear()
         # No FinalResult on a broken stream, stopped microphone or partial tail.
         return None
 
@@ -178,7 +203,7 @@ class Speech:
         check(not cancel.is_set(),"cancelled")
         binding = input_binding(options["device"])
         with closing(blocks(options["seconds"],cancel,binding[0])) as stream:
-            text = self.utterance(stream)
+            text = self.utterance(stream,cancel)
         check(binding==input_binding(options["device"]) and not cancel.is_set(),"changed")
         return text
 

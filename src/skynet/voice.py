@@ -18,8 +18,14 @@ class Window:
 
 
 @dataclass(frozen=True)
+class Disagreement:
+    small: str
+    large: str
+
+
+@dataclass(frozen=True)
 class Endpoint:
-    text: str
+    text: str | Disagreement
     finished: float
     duration: float
 
@@ -152,11 +158,26 @@ class Voice:
             if not w or w.id!=uid or self.output or final is not True:
                 return None
             self.window = None
+            pair = text if isinstance(text,Disagreement) else None
+            if pair:
+                text = pair.small
             if (self.host.epoch!=w.epoch or self.host.ready()>=w.expires or w.device!=self.device
                     or type(text) is not str or len(text)>256 or not text.isprintable()
                     or len(variants)>5 or any(v!=text for v in variants)
                     or not text.strip()):
                 return None
+            if pair:
+                # A disagreement can only fill an editable draft after a local click.
+                if (not self.host.platform or self.binding!=self.host.platform.generation or self.host.pending
+                        or self.host.dictating() or type(pair.large) is not str or not pair.large.isprintable()
+                        or not 1<=len(pair.large)<=256 or pair.large==text):
+                    return None
+                first,second = address(text),address(pair.large)
+                if self.require_address and (not first or not second):
+                    return None
+                if (first is None)!=(second is None) or first=="" or second=="":
+                    return None
+                return dict(status="DISAGREEMENT",text=first or text,suggestion=second or pair.large)
             reply = ""
             if self.host.platform:
                 from .language import parse

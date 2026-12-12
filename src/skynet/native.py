@@ -115,7 +115,7 @@ class Windows:
             check(self.p.db.execute("SELECT scope FROM meta").fetchone()[0]==self.p.scope,"profile")
             parts.append(f"Профиль доступен. Непроверенных операций Windows — {len(self.uncertain())}")
             if self.ui:
-                parts.append("Vosk · "+(self.ui.speech.name or "не загружена"))
+                parts.append("Vosk · "+self.ui.speech.status())
                 parts.append("Сеть "+("разрешена" if self.options["network"] else "запрещена"))
             proc = self.recorder.proc
             parts.append("Запись "+("остановлена" if not proc else "идёт" if proc.poll() is None else "прервана"))

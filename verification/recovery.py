@@ -13,9 +13,9 @@ from slots import exclusive,state,local
 from vault import freeze,sha
 from skynet.profile import check
 
-OLD = "c68ab45bccb2ff54ab022522e1e73165a9de7faa0689ed8edd0c7a92f6d54593"
-NEW = "aee0457d78ebad08dc3c8d8123240f3bdbd4b8a322ba3bcd87c476ed4f3a606f"
-REV = "c6be228d1fbb586cc65518c05cfd5f3464f58436"
+OLD = "aee0457d78ebad08dc3c8d8123240f3bdbd4b8a322ba3bcd87c476ed4f3a606f"
+NEW = "7032eeac6fb85e5d6a2a61981d5691a6c171e96ca33aeabfcf66d16a99ae0239"
+REV = "87910ddf181eedf3eed1a433df65b86f74429c18"
 PY = [sys.executable,"-I","-B","-X","utf8"]
 
 # Kill only this disposable installer, with no exception unwinding or cleanup.
@@ -35,7 +35,7 @@ def cut(src,dst):
         os._exit(82)
     return replace(src,dst)
 os.replace = cut
-package.install(lab,lab/"build9",sys.argv[4])
+package.install(lab,lab/"build10",sys.argv[4])
 """
 
 
@@ -62,11 +62,11 @@ def false_container(lab,work):
 
 
 def exercise(stand,lab):
-    for name in ("build8","build9"):
+    for name in ("build9","build10"):
         (lab/name).mkdir()
         for filename in ("manifest.json","manifest.sig","test.pub","SkynetVS.zip"):
             shutil.copyfile(local(stand/name/filename),lab/name/filename)
-    old,new = lab/"build8",lab/"build9"
+    old,new = lab/"build9",lab/"build10"
     log = []
     def record(event,result):
         log.append(dict(event=event,result=result,pair=list(state(lab))))
@@ -85,14 +85,14 @@ def exercise(stand,lab):
         check(result.returncode==expected,"installer crash boundary")
         record(phase,expected)
 
-    run("restore","build8","--pin",OLD)
+    run("restore","build9","--pin",OLD)
     first,previous = state(lab)
     check(first and not previous,"empty lab")
     record("initial",sha(lab/first/"SkynetVS.exe"))
     marker = lab/"active"
     marker.write_text(first,encoding="ascii")
     with exclusive(lab):
-        run("restore","build9","--pin",NEW,deny="deployment busy")
+        run("restore","build10","--pin",NEW,deny="deployment busy")
         record("concurrent","deployment busy")
     fault("before",81)
     check(state(lab)==(first,None) and marker.read_text("ascii")==first,"legacy pointer changed")
@@ -102,10 +102,10 @@ def exercise(stand,lab):
     check(previous==first and second!=first,"lost previous")
     rejected = false_container(lab,new)
     record("installed",sha(lab/second/"SkynetVS.exe"))
-    cmd = ["rollback","build8","--pin",OLD,"--from-slot",second]
+    cmd = ["rollback","build9","--pin",OLD,"--from-slot",second]
     run(*cmd[:-1],first,deny="stale rollback")
     record("stale","stale rollback")
-    run("rollback","build8","--pin",NEW,"--from-slot",second,deny="untrusted test key")
+    run("rollback","build9","--pin",NEW,"--from-slot",second,deny="untrusted test key")
     record("wrong_key","untrusted test key")
     extra = lab/first/"__pycache__"
     extra.mkdir()
@@ -127,7 +127,7 @@ def exercise(stand,lab):
     resource = lab/second/"_internal/skynet/resources.json"
     original = sha(resource)
     resource.write_bytes(b"{}")
-    run("cycle","build9","--pin",NEW,deny="slot changed")
+    run("cycle","build10","--pin",NEW,deny="slot changed")
     check(not list(lab.glob("desk-cycle-*")),"launched changed slot")
     record("damaged_active","slot changed")
     run(*cmd)
@@ -135,11 +135,11 @@ def exercise(stand,lab):
     record("rollback",sha(lab/first/"SkynetVS.exe"))
     run(*cmd,deny="stale rollback")
     record("replay","stale rollback")
-    run("rollback","build9","--pin",NEW,"--from-slot",first,deny="slot changed")
+    run("rollback","build10","--pin",NEW,"--from-slot",first,deny="slot changed")
     record("damaged_previous","slot changed")
-    run("cycle","build8","--pin",OLD,"--revision","current",deny="source mismatch")
+    run("cycle","build9","--pin",OLD,"--revision","current",deny="source mismatch")
     record("different_sources","source mismatch")
-    run("cycle","build8","--pin",OLD,"--revision",REV)
+    run("cycle","build9","--pin",OLD,"--revision",REV)
     [result] = [p for p in lab.glob("desk-cycle-*.json") if p.stem.count("-")==2]
     cycle = json.loads(result.read_bytes())
     check(cycle["process_exit"]==0 and state(lab)==(first,second),"old executable")

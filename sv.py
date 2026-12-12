@@ -19,6 +19,7 @@ COMMANDS = {
     "train":"Обучить новый кандидат NLU без замены действующих весов",
     "prepare":"Подготовить изолированные ресурсы из 0.8.9 и хранилища",
     "large":"Добавить проверенную большую Vosk на стенд, без смены активной модели",
+    "speech":"Проверить импорт Vosk и предварительное прослушивание без устройств",
     "start":"Открыть Desktop в отдельном профиле на D:",
     "diagnose":"Пройти проверку интерфейса, голоса WAV, чата и таймера",
     "media":"Собрать проверку дорожек и создать синтетические MP4 и M4A без устройств",
@@ -35,7 +36,7 @@ COMMANDS = {
     "verify":"Сверить подпись, ZIP и все файлы по внешнему отпечатку",
     "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
-    "recovery":"Проверить аварийное переключение build8 и build9 на временном стенде",
+    "recovery":"Проверить аварийное переключение build9 и build10 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -68,6 +69,8 @@ def main():
             p.add_argument("--no-classifier",action="store_true")
         if name in ("build","restore","probe","verify","launch","cycle","rollback"):
             p.add_argument("folder",help="Имя каталога сборки внутри стенда")
+        if name=="speech":
+            p.add_argument("--source",type=Path,default=ROOT/"models/model_large",help="Папка Vosk ru-0.42")
         if name=="rollback":
             p.add_argument("--from-slot",required=True,help="Текущий активный слот по выводу slots")
         if name in ("probe","launch","cycle"):
@@ -106,7 +109,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -131,6 +134,9 @@ def main():
     elif cmd=="cadence":
         need((d/"dialogue/0.wav").exists(),"Выполните dialogue.")
         run(py+["-c",BOOT,d/"deps","verification/cadence.py",d,uid])
+    elif cmd=="speech":
+        need((d/"audio/0.wav").exists(),"Выполните audio.")
+        run(py+["-c",BOOT,d/"deps","verification/speech.py",d,uid,a.source.absolute()])
     elif cmd=="experience":
         run(py+["-c",BOOT,d/"deps","verification/experience.py",d,uid])
     elif cmd in ("start","diagnose"):

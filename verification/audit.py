@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "aee0457d78ebad08dc3c8d8123240f3bdbd4b8a322ba3bcd87c476ed4f3a606f"
+PIN = "7032eeac6fb85e5d6a2a61981d5691a6c171e96ca33aeabfcf66d16a99ae0239"
 
 
 def check(ok,reason):
@@ -44,20 +44,22 @@ def package():
     key = VerifyKey((d/"test.pub").read_bytes())
     raw = key.verify((d/"manifest.json").read_bytes(),(d/"manifest.sig").read_bytes())
     m = json.loads(raw)
-    check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==752,"package")
+    check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==753,"package")
     check(m["files"]["assets/media_check.exe"]==
           read(ROOT/"src/skynet/resources.json")["inspector"]["sha256"],"inspector pin")
+    check(m["files"]["_internal/skynet/vosk_ru.json"]==sha(ROOT/"src/skynet/vosk_ru.json")
+          and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="d4243a99f892e4707703e0ce8e0dde81207e99dde8a16c3095621f07d29d7a7d","zip identity")
+    check(m["zip"]=="24251b61db8cec0dfe17c602da2a78e34f2e478118cda0ebce30590819697fb4","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="c6be228d1fbb586cc65518c05cfd5f3464f58436" and
-          report["archives"]==["41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704",doc["zip"]],
+    check(report["revision"]=="87910ddf181eedf3eed1a433df65b86f74429c18" and
+          report["archives"]==["d4243a99f892e4707703e0ce8e0dde81207e99dde8a16c3095621f07d29d7a7d",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -67,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
+    old = "09e2875674e128f526d010b00f8bf4ac574338f79434a627eadf009ae28a8ce5"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -160,7 +162,28 @@ def capture_checks(data):
               (status,plan)==(("ASK",expect) if ok else ("DENIED",None)),"scope escalation")
 
 
+def speech():
+    files = read(ROOT/"src/skynet/vosk_ru.json")
+    version = sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    d = read(E/"speech.json")
+    check(d["files"]==len(files)==38 and d["bytes"]==sum(v[0] for v in files.values())==3691640335 and
+          version==d["version"]=="44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970","pack")
+    check(d["stages"]==["cancelled","failed","ready","failed"] and d["large"]=="memory","import")
+    cmd = "поставь таймер на пять минут"
+    check(d["missing"]==cmd and d["heard"]==[cmd] and
+          d["conflicts"]==dict(rejected=4,transferred="громче",external=0),"speech fallback")
+    check(d["preview"][:4]==["Скайнет на связи.","pavel",12,112] and pcm_stats(d["preview"][4],16000),
+          "voice preview")
+    for origin in ("source","exe"):
+        row = read(E/(origin+".json"))
+        check(row["pack"]==version and row["decoder"]==dict(model="small",agreement=cmd,fallback=cmd,
+              conflict=dict(status="DISAGREEMENT",text="отмени таймер",suggestion=cmd),exit="failed"),
+              "paired process")
+    print("Vosk package verified, small decoder fallback, no large-model inference")
+
+
 def runtime():
+    speech()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     times = read(E/"text-ns.json")
     check(len(times)==120 and min(times)>0,"latency")

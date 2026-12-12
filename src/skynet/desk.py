@@ -17,6 +17,7 @@ from .native import Plan
 from .knowledge import PHRASE_READS,APPS,phrase_label
 from .profile import check,token
 from .sound import Speech,input_devices
+from .pack_ui import PackView
 from .workspace import reminders
 
 DEFAULTS = dict(network=False,capture=False,system=False,city="",record_mic=False,loopback=False,
@@ -279,6 +280,8 @@ class Desktop(QMainWindow):
         form.addRow("Озвучивание",combo("voice",[("Ирина · Windows","irina"),("Павел · Windows","pavel"),
                                                 ("Руслан · Piper","ruslan"),("Светлана · Edge, сеть","edge")]))
         form.addRow("Модель Vosk",combo("model",[("Малая","small"),("Большая · при наличии","large")]))
+        self.pack = PackView(self.port.assets.pack)
+        form.addRow("Пакет речи",self.pack)
         self.microphones = combo("device",[("Системный вход","")])
         self.enumerate_inputs()
         form.addRow("Микрофон",self.microphones)
@@ -303,7 +306,8 @@ class Desktop(QMainWindow):
             form.addRow(b)
         self.saved = label("")
         config.addWidget(self.saved)
-        config.addLayout(row(button("Проверить голос",lambda:self.say("Скайнет на связи.")),
+        self.preview_button = button("Проверить голос",self.preview_voice)
+        config.addLayout(row(self.preview_button,
                              button("Сохранить",self.save,"primary")))
         health.addWidget(label("Тестовая сборка B · автообновление отключено. Поставку и возврат проверяйте через sv.py verify и restore."))
         self.info = QPlainTextEdit(readOnly=True)
@@ -324,6 +328,8 @@ class Desktop(QMainWindow):
         self.stack.setCurrentIndex(i)
         for j,b in enumerate(self.buttons):
             b.setChecked(i==j)
+        if i==3:
+            self.pack.refresh()
         if i==4:
             self.diagnostics()
 
@@ -378,8 +384,26 @@ class Desktop(QMainWindow):
             index = self.microphones.count()-1
         self.microphones.setCurrentIndex(index)
 
+    def preview_voice(self):
+        if self.worker or self.standby or self.host.pending:
+            self.saved.setText("Завершите текущий запрос и выключите микрофон перед проверкой.")
+            return
+        text = "Скайнет на связи."
+        opts = dict(self.options,voice=self.widgets["voice"].currentData(),gain=self.widgets["gain"].value(),
+                    speed=self.widgets["speed"].value(),interrupt=False)
+        if opts["voice"]=="edge":
+            if not (opts["network"] and self.widgets["network"].isChecked()):
+                self.saved.setText("Для Светланы сначала разрешите сеть и сохраните настройки.")
+                return
+            if not self.confirm("Передать в Edge TTS только эту фразу?\n"+text):
+                return
+            opts["online_once"] = True
+        self.saved.setText("Проверяю выбранный голос…")
+        output = self.speech.online if opts["voice"]=="edge" else self.speech.speak
+        self.audio("preview",lambda cancel:output(text,opts,cancel))
+
     def save(self):
-        self.cancel()
+        updated = self.options.copy()
         for key,w in self.widgets.items():
             if isinstance(w,QCheckBox):
                 v = w.isChecked()
@@ -389,12 +413,26 @@ class Desktop(QMainWindow):
                 v = w.currentData()
             else:
                 v = w.text().strip()
-            self.options[key] = v
+            updated[key] = v
+        if updated["model"]=="large" and not self.port.assets.pack.present():
+            self.saved.setText("Сначала импортируйте большую модель. Настройки не изменены.")
+            return
+        self.cancel()
         path = self.host.profile.path/"settings.json"
         tmp = path.with_suffix("."+token()+".tmp")
-        with tmp.open("x",encoding="utf-8") as f:
-            json.dump(self.options,f)
-        os.replace(tmp,path)
+        try:
+            with tmp.open("x",encoding="utf-8") as f:
+                json.dump(updated,f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp,path)
+        except OSError:
+            self.saved.setText("Ошибка сохранения. Настройки не изменены.")
+            return
+        self.options.update(updated)
+        if not self.worker and (updated["model"]!="large" or self.speech.secondary.state!="ready"):
+            self.speech.secondary.close()
+            self.speech.name = "small" if self.speech.model else None
         self.saved.setText("Сохранено. Чувствительные разрешения сбросятся при перезапуске.")
         self.state.setText("Настройки сохранены")
 
@@ -606,6 +644,7 @@ class Desktop(QMainWindow):
     def diagnostics(self):
         data = self.client.invoke("inspect")
         data.pop("workspace")
+        data["Vosk"] = self.speech.status()
         data["uncertain"] = [list(r) for r in self.port.uncertain()]
         data["actions"] = [list(r) for r in self.host.profile.db.execute(
             "SELECT skill,state,at FROM external ORDER BY rowid DESC LIMIT 25")]
@@ -640,7 +679,7 @@ class Desktop(QMainWindow):
                 result = None
             self.bridge.done.emit(kind,ticket,result)
         self.state.setText({"sample":"Микрофон · обучение","address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
-                            "speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
+                            "preview":"Проверка голоса","speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
                             else "Озвучивание"}[kind])
         self.worker = threading.Thread(target=run,daemon=True)
         self.worker.start()
@@ -722,6 +761,9 @@ class Desktop(QMainWindow):
         self.worker = None
         self.state.setText("Готов")
         if self.exiting or ticket!=self.ticket:
+            if self.options["model"]=="small" and self.speech.name=="large":
+                self.speech.secondary.close()
+                self.speech.name = "small"
             return
         self.ticket = None
         if self.yield_to_alert:
@@ -731,6 +773,8 @@ class Desktop(QMainWindow):
                 QTimer.singleShot(80,self.resume_audio)
             return
         if kind=="prepare":
+            if self.speech.name=="large":
+                self.write("Vosk",self.speech.status())
             if not result:
                 self.stop_audio()
                 self.write("Микрофон","Не удалось загрузить модель.")
@@ -752,6 +796,11 @@ class Desktop(QMainWindow):
                 if index>0:
                     self.lesson_note.setText("Возможный смысл по оценке NLU · "+self.meaning.itemText(index))
             return
+        if kind=="preview":
+            self.client.voice.finished(ticket)
+            self.saved.setText("Проверка завершена. Настройки не сохранены." if result else
+                               "Проверьте голос и устройство вывода.")
+            return
         if kind=="speak":
             self.client.voice.finished(ticket)
             if result is None:
@@ -768,6 +817,11 @@ class Desktop(QMainWindow):
                     self.say("Слушаю.",ack=True)
                 if not self.standby:
                     self.state.setText("Нажмите микрофон для команды")
+            elif r.get("status")=="DISAGREEMENT":
+                self.write("Малая модель",r["text"])
+                self.write("Большая модель",r["suggestion"])
+                self.offer(r["suggestion"])
+                self.hint.setText("Модели разошлись. Проверьте вариант перед отправкой.")
             elif r.get("status")=="DRAFT":
                 self.write("Голос",r["text"])
                 self.offer(r["suggestion"])
@@ -849,6 +903,8 @@ class Desktop(QMainWindow):
         self.exiting = True
         self.poller.stop()
         self.stop_audio()
+        self.pack.shutdown()
+        self.speech.secondary.shutdown()
         if self.chat:
             self.chat.close()
             self.chat.db.close()

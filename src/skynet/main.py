@@ -7,6 +7,10 @@ import subprocess
 import sys
 import time
 
+if __name__=="__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()
+
 if not getattr(sys,"frozen",False):
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
@@ -108,6 +112,40 @@ def lesson_probe(app,window):
         rows.append([phrase,sample,value,learned["status"],transcript,reply["status"],seconds,after["status"]])
     window.select(0)
     return rows
+
+
+def decoder_probe(window,lab):
+    """Use a second small decoder to test transport and loss without loading the large model."""
+    from skynet.voice import Disagreement,pcm
+    from skynet.decoder import Decoder
+    peer = Decoder(window.port.assets)
+    data = pcm((lab/"audio/0.wav").read_bytes())
+    text = window.speech.transcribe(data)
+    check(text=="поставь таймер на пять минут","test input")
+    try:
+        peer.start("small")
+        end = time.monotonic()+30
+        while not peer.ready() and peer.state=="loading" and time.monotonic()<end:
+            time.sleep(.025)
+        check(peer.ready(),"isolated decoder")
+        agreed = peer.compare(data,text,None)
+        opposed = peer.compare(data,"отмени таймер",None)
+        check(agreed==text and opposed==Disagreement("отмени таймер",text),"paired text")
+        c = window.client
+        key = c.invoke("listen")["id"]
+        draft = c.invoke("final",key,opposed)
+        check(draft==dict(status="DISAGREEMENT",text="отмени таймер",suggestion=text)
+              and not c.voice.preview and not c.host.pending and not c.host.read("TIMER_STATUS")["value"],
+              "no authority from difference")
+        check(c.invoke("final",key,text)["status"]=="IGNORED","no second final")
+        peer.proc.terminate()
+        peer.proc.join(3)
+        check(not peer.proc.is_alive(),"process still running")
+        fallback = peer.compare(data,text,None)
+        check(fallback==text and peer.state=="failed","decoder recovery")
+        return dict(model="small",agreement=agreed,conflict=draft,fallback=fallback,exit=peer.state)
+    finally:
+        peer.close()
 
 
 def probe(app,window,assets,lab):
@@ -250,6 +288,9 @@ def probe(app,window,assets,lab):
         window.send("отмени таймер")
         result["standby"] = standby_probe(window,lab)
     result["lessons"] = lesson_probe(app,window)
+    result["decoder"] = decoder_probe(window,lab)
+    if assets.pack.present():
+        result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
     return result
 
@@ -327,7 +368,13 @@ def main():
     from skynet.desk import Desktop,settings
     from skynet.native import Windows
     app = QApplication([])
-    assets = Assets(args.assets or base/"assets")
+    # Packages share their stand's content-addressed model store across slot changes.
+    stand = lab
+    if not getattr(sys,"frozen",False):
+        stand = (args.assets or base/"assets").resolve().parent
+    elif not args.probe and base.name.startswith("slot-") and LAB in base.parent.parents:
+        stand = base.parent
+    assets = Assets(args.assets or base/"assets",stand=stand)
     model = None
     if not args.no_classifier:
         model = Classifier(assets.get("nlu").read_bytes())

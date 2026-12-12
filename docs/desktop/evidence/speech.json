@@ -1,0 +1,32 @@
+{
+  "version": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970",
+  "files": 38,
+  "bytes": 3691640335,
+  "missing": "поставь таймер на пять минут",
+  "preview": [
+    "Скайнет на связи.",
+    "pavel",
+    12,
+    112,
+    {
+      "frames": 29180,
+      "rate": 16000,
+      "peak": 13229
+    }
+  ],
+  "large": "memory",
+  "heard": [
+    "поставь таймер на пять минут"
+  ],
+  "stages": [
+    "cancelled",
+    "failed",
+    "ready",
+    "failed"
+  ],
+  "conflicts": {
+    "rejected": 4,
+    "transferred": "громче",
+    "external": 0
+  }
+}

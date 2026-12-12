@@ -46,11 +46,8 @@ if __name__=="__main__":
     if sys.argv[2:]==["large"]:
         if dest.resolve()!=dest or not dest.is_relative_to(LAB) or not dest.is_dir():
             raise ValueError("prepare the D stand first")
-        info = json.loads((ROOT/"src/skynet/resources.json").read_bytes())["large"]
-        src = verified(STORE,info)
-        if shutil.disk_usage(dest).free<5*1024**3:
-            raise OSError("need 5 GiB free on D:")
-        shutil.copytree(src,dest/info["path"])
-        print(verified(dest,info))
+        from skynet.vosk_pack import Pack
+        index = json.loads((ROOT/"src/skynet/resources.json").read_bytes())
+        print(Pack(dest.parent).install(STORE/index["large"]["path"]))
     else:
         prepare(dest)

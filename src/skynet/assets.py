@@ -33,9 +33,13 @@ def verified(root,meta):
 
 
 class Assets:
-    def __init__(self,root):
+    def __init__(self,root,*,stand=None):
+        from .vosk_pack import Pack
         self.root = root.resolve(strict=True)
+        self.pack = Pack(stand or self.root.parent)
         self.index = json.loads(Path(__file__).with_name("resources.json").read_bytes())
 
     def get(self,name):
+        if name=="large":
+            return self.pack.verify()
         return verified(self.root,self.index[name])
