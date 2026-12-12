@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-from skynet_nlu.surface import FORMS, OPEN, CLOSE, SET, STOP
+from skynet_nlu.surface import FORMS
 
 
 @dataclass(frozen=True, order=True)
@@ -18,17 +18,20 @@ SCOPE = frozenset("""
 спустя перед до после потом скоро позже завтра через во время вчера раньше позже сначала при
 давай давайте может возможно или либо но отмена отбой стоп вместо то иначе бы для зачем
 вдруг фраза фразу реплика команду команда слова слово пример примера примере команды команд
-вариант варианта текста текста текст диктовки диктовка записи просьба просьбу цитаты
-объясни напомни показать показать рассказать написать подскажи спроси запись шутки теста
+вариант варианта текста текст диктовки диктовка записи просьба просьбу цитаты
+объясни напомни показать рассказать написать подскажи спроси запись шутки теста
 отмены отменить запрета отказа запрет отложи запусти открой закрыть открыть условии
+нажми нажмите нажимай сделай сделайте делай включай выключай удали отправь позвони
+выйди распечатай выбери добавь поставь проверь сохрани введи покажи запиши установи
+возможно сомневаюсь ошибке например дословно значит что значит произнеси
 """.split())
 # Reported or hypothetical speech is never a background fact in this grammar.
-SPEECH = re.compile(r"(?:.*(?:сказ|говор|произнос|просил|пиш|напиш|печат|цитир|спрос|чита|упом|"
+SPEECH = re.compile(r"(?:.*(?:сказ|говор(?:ил|ю|ит|и|я|ят|им|ишь)|произнос|просил|пиш|напиш|печат|цитир|спрос|чита|упом|"
                     r"переда|напомн|слыш|покаж|объясн|команд|повтор|попрос|инструкц|отмен|запре|"
                     r"совет|пример|слово|фраз|шутк|цитат|отказ|отлож|запуск|открыт[ьи]|закрыт[ьи]).*)")
 SOFT = {"слушай","послушай","слушайте","эй","привет","ладно","так","ну","теперь",
-        "быстро","скорее","поскорее","пожалуйcта","срочно","плиз","побыстрее",
-        "пожалуй","окей","хорошо","да","пожалуйста","мне","сейчас","уже","просто"}
+        "быстро","скорее","поскорее","срочно","плиз","побыстрее",
+        "окей","хорошо","да","пожалуйста","мне","сейчас","уже","просто"}
 ADDRESS = {"помощник","скай","скайнет","skynet","друг"}
 # Derivations of completion/state, as distinct from reports of what someone said.
 STATE = re.compile(r"(?:закончил|законч(?:ил|ен)|заверш(?:ил|ен)|сохранил|сохранен|"
@@ -45,7 +48,7 @@ GOAL = {"хочу","хотим","надо","нужно","собираюсь","п
 STOP_WORDS = {"я","мы","мне","себе","у","меня","нас","уже","все","совсем","давно","наконец",
               "сейчас","еще","тут","только","что","как","раз","теперь","просто","снова","опять"}
 GENITIVE = re.compile(r"[а-я]{2,}(?:а|я|и|ы|ей|ов|ев|ок|ек|ии|ия|их|ых|ого|его|ью|ет|ат|ут|ин|иц|ел)")
-VERBAL = re.compile(r".*(?:ли|лась|лось|лись|лся|ла|ло|ит|ет|ют|йте|й|ть|ти|л)$")
+VERBAL = re.compile(r".*(?:ли|лась|лось|лись|лся|ла|ло|ит|ет|ют|йте|[ауяыий]й|ть|ти|л)$")
 
 
 def content(a):
@@ -54,12 +57,15 @@ def content(a):
             and re.fullmatch("[а-я]{2,32}",w) is not None)
 
 
-def noun_group(seq):
+def noun_group(seq,temporal=False):
     # A bounded, non-clausal complement with a case-marked final word.
     if len(seq)==1 and seq[0].word in {"меня","нас","себя"}:
         return True
-    return (1<=len(seq)<=4 and all(content(a) and not VERBAL.fullmatch(a.word) for a in seq)
-            and GENITIVE.fullmatch(seq[-1].word) is not None)
+    return (1<=len(seq)<=4 and all(content(a) and (not VERBAL.fullmatch(a.word)
+                or temporal and a.word.endswith("ла") and len(seq)>1) for a in seq)
+            and (GENITIVE.fullmatch(seq[-1].word) is not None or len(seq)>1
+                 and seq[0].word.endswith(("ия","ки","та")) and
+                 re.fullmatch("[а-я]{2,}[бвгджзклмнпрстфхцчшщ]",seq[-1].word) is not None))
 
 
 def argument(words):
@@ -88,7 +94,7 @@ def relation(seq):
     if w[0]=="до" and "осталось" in w:
         from skynet_nlu.policy import seconds
         i = w.index("осталось")
-        if noun_group(seq[1:i]):
+        if noun_group(seq[1:i],temporal=True):
             try:
                 seconds(seq[i+1:])
                 return "horizon"
@@ -115,7 +121,8 @@ def relation(seq):
     if len(facts)!=1:
         return ""
     idx = facts[0]
-    rest = [t for i,t in enumerate(seq) if i!=idx and t.word not in STOP_WORDS-{"что","только","как","раз"}]
+    rest = [t for i,t in enumerate(seq) if i!=idx and t.word not in STOP_WORDS-{"что","только","как","раз"}
+            and not (i==0 and t.word in SOFT|ADDRESS)]
     if len(rest)==1 and rest[0].kind=="app" and w[idx] in {
             "открыт","закрыт","включен","запущен","завис","работает"}:
         return "state"

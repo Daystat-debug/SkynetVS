@@ -11,6 +11,20 @@ OBLIQUE = {"хрома":"хром","блокнота":"блокнот","пров
            "дискорда":"дискорд","пейнта":"пейнт","эджа":"эдж","калька":"кальк"}
 
 
+def boundary_evidence(tokens,start,end,kind):
+    # A missing comma can be recovered only at an explicit imperative or at
+    # a right-hand clause with a separately expressed subject or motive.
+    if (not start or tokens[start-1].word in SEPARATORS) and (
+            end==len(tokens) or tokens[end].word in SEPARATORS):
+        return True
+    if not start and end<len(tokens):
+        return tokens[end].word in FORMS and not FORMS[tokens[end].word][1]
+    if start and end==len(tokens):
+        return (kind in ("intent","redundant") or
+                kind=="fact" and end-start>=2 and tokens[start].kind=="word")
+    return False
+
+
 def splits(tokens):
     """A fact or motive must be attached at a clause edge. Permit local adjuncts too."""
     edges = [i for i,t in enumerate(tokens) if t.word in SEPARATORS]
@@ -23,6 +37,14 @@ def splits(tokens):
                 spans.append(Link(left,right,kind))
         left = right+1
     for i,t in enumerate(tokens):
+        if t.word in FORMS and i:
+            k = relation(tokens[:i])
+            if k in {"intent","state","horizon","fact"} and boundary_evidence(tokens,0,i,k):
+                spans.append(Link(0,i,k))
+        if i and i+1<len(tokens) and i>=len(tokens)-12:
+            k = relation(tokens[i:])
+            if k in {"intent","redundant","fact"} and boundary_evidence(tokens,i,len(tokens),k):
+                spans.append(Link(i,len(tokens),k))
         if t.word in {"для","на","у","прямо"}:
             for j in range(min(i+5,len(tokens)),i+1,-1):
                 k = relation(tokens[i:j])
@@ -83,8 +105,7 @@ def project(x,links):
         elif not s.role or relation(chunk)!=s.role:
             raise ValueError("unsupported_link")
         elif s.role in ("fact","intent","state","horizon","redundant"):
-            if ((a and tokens[a-1].word not in SEPARATORS)
-                    or (b<len(tokens) and tokens[b].word not in SEPARATORS)):
+            if not boundary_evidence(tokens,a,b,s.role):
                 raise ValueError("clause")
         elif s.role=="purpose":
             if any(t.word in OBLIQUE for t in chunk):
