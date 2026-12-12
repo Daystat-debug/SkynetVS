@@ -1,4 +1,10 @@
 {
+  "a3_transfer": {
+    "task": "Обобщение языка A3, удержание семейств, перенос отношений и границы покрытия",
+    "entry": "tools/a3_transfer/transfer.py",
+    "boundary": "tools/a3_coverage/coverage.py",
+    "check": "tools/a3_transfer/audit.py"
+  },
   "a3_context": {
     "task": "Контекст реплики A3, выбор гипотезы и проверка фоновых отношений",
     "entry": "skynet_context/decide.py",
