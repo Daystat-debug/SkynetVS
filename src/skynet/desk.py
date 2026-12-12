@@ -297,6 +297,10 @@ class Desktop(QMainWindow):
             field = QLineEdit(self.options[key])
             self.widgets[key] = field
             form.addRow(text,field)
+        self.sites = QLineEdit()
+        self.sites.setPlaceholderText("Например, example.com docs.example.com")
+        form.addRow("Дополнительные сайты",self.sites)
+        form.addRow(label("Только для этого сеанса. До 16 точных доменных имён через пробел, без пути и протокола. Разрешение сети и подтверждение открытия нужны отдельно."))
         for key,text in (("spoken","Озвучивать ответы"),("wake","Ожидать «Скайнет» в начале голосовой команды"),
                          ("interrupt","В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
                          ("tray","Сворачивать в трей при закрытии"),("network","Разрешить веб и погоду на сеанс"),
@@ -415,6 +419,12 @@ class Desktop(QMainWindow):
             else:
                 v = w.text().strip()
             updated[key] = v
+        from .targets import sites
+        try:
+            allowed = sites(self.sites.text())
+        except ValueError:
+            self.saved.setText("Проверьте список доменов. Настройки не изменены.")
+            return
         if updated["model"]=="large" and not self.port.assets.pack.present():
             self.saved.setText("Сначала импортируйте большую модель. Настройки не изменены.")
             return
@@ -430,6 +440,9 @@ class Desktop(QMainWindow):
         except OSError:
             self.saved.setText("Ошибка сохранения. Настройки не изменены.")
             return
+        self.port.sites = allowed if updated["network"] else frozenset()
+        if not updated["network"]:
+            self.sites.clear()
         self.options.update(updated)
         if not self.worker and (updated["model"]!="large" or self.speech.secondary.state!="ready"):
             self.speech.secondary.close()
@@ -519,7 +532,7 @@ class Desktop(QMainWindow):
     def offer(self,phrase=None):
         self.draft = phrase
         self.use_draft.setVisible(bool(phrase))
-        self.hint.setText("Черновик NLU · "+phrase if phrase else "")
+        self.hint.setText("Предложение · "+phrase if phrase else "")
 
     def copy_draft(self):
         if self.draft and not self.text.text():
@@ -562,8 +575,6 @@ class Desktop(QMainWindow):
         if result.get("status")=="LEARNED":
             self.refresh_facts()
         self.write("Скайнет",answer)
-        if self.draft:
-            self.hint.setText(self.hint.text()+"   ·   "+f"{self.port.language.last[0][1]:.0%}")
         question = result.get("code") in QUESTIONS
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):

@@ -6,6 +6,7 @@
 | Критерии и последовательность | [План](transition.md) | [Контракты](../../verification/contracts.py) |
 | Архитектура, решения, ограничения и очистка | [Аудит B](../desktop/README.md) | [Host](../../src/skynet/host.py), [порт Windows](../../src/skynet/native.py) |
 | Сопоставление с 0.8.9 | [Паритет](../desktop/parity.md) | [Корпус](../../verification/intents.json), [живые наблюдения](../desktop/evidence/live) |
+| Выбор цели и ответы | [Интерфейс](../desktop/run.md), [оценка NLU](../desktop/models.md) | [Каталог](../../src/skynet/targets.py), [тип вопроса](../../src/skynet/dialogue.py), [проверка](../../verification/target_trials.py) |
 | Веб-команды и уточнения | [Порядок действий](../desktop/run.md) | [Поиск](../../src/skynet/search.py), [продолжение вопроса](../../src/skynet/host.py), [проверка назначения](../../verification/experience.py) |
 | Настройки и распознавание | [Реестр моделей](../desktop/models.md), [запуск](../desktop/run.md) | [Импорт](../../src/skynet/vosk_pack.py), [панель](../../src/skynet/pack_ui.py), [второй декодер](../../src/skynet/decoder.py), [проверка Qt](../../verification/speech.py) |
 | Напоминания, голосовой цикл и запись | [Инварианты и результаты](../desktop/README.md) | [Время](../../src/skynet/temporal.py), [окно ввода](../../src/skynet/voice.py), [проверки](../../verification/experience.py), [границы фразы](../../verification/cadence.py), [голосовые ответы](../../src/skynet/responses.py), [проверка PCM](../../src/skynet/sound.py) |

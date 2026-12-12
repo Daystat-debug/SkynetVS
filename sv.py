@@ -27,6 +27,7 @@ COMMANDS = {
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речевой протокол, подсказки и очередь без внешних эффектов",
+    "targets":"Проверить выбор цели, уточнения и распознавание без вызова приложений",
     "test":"Проверить контракты B и повторить регрессию A в новых профилях",
     "evaluate":"Сравнить NLU на трёх открытых разбиениях",
     "clock":"Проверить два реальных срока в новом профиле без озвучивания",
@@ -36,7 +37,7 @@ COMMANDS = {
     "verify":"Сверить подпись, ZIP и все файлы по внешнему отпечатку",
     "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
-    "recovery":"Проверить аварийное переключение build10 и build11 на временном стенде",
+    "recovery":"Проверить аварийное переключение build11 и build12 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -109,7 +110,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech","targets"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -137,6 +138,8 @@ def main():
     elif cmd=="speech":
         need((d/"audio/0.wav").exists(),"Выполните audio.")
         run(py+["-c",BOOT,d/"deps","verification/speech.py",d,uid,a.source.absolute()])
+    elif cmd=="targets":
+        run(py+["-c",BOOT,d/"deps","verification/target_trials.py",d,uid])
     elif cmd=="experience":
         run(py+["-c",BOOT,d/"deps","verification/experience.py",d,uid])
     elif cmd in ("start","diagnose"):

@@ -1,14 +1,11 @@
 """Independent acceptance of complete commands. Model scores can suggest, never grant."""
-import json
-from pathlib import Path
 import re
 
+from . import targets
 from .intents import Intent,interpret
 from .temporal import temporal,quantity
 from .recording import request as capture_request
 
-ENTITIES = json.loads(Path(__file__).with_name("entities.json").read_bytes())
-ITEM = {e["code"]:e for section in ENTITIES.values() for e in section}
 FORMS = {
     "GREET":"здравствуй|добрый день|ты тут|алло",
     "TIMER_STATUS":"сколько осталось на таймере|сколько осталось до конца таймера|проверь таймер",
@@ -155,6 +152,8 @@ def parse(text,now=None):
         n = quantity(m[1])
         if n is not None and 0<=n<=100:
             return Intent("SET_VOLUME",str(n))
+    if s in {"установи громкость","поставь громкость","выставь громкость"}:
+        return Intent("SET_VOLUME")
     if meaning:=temporal(s,now):
         return meaning
     original = " ".join(text.split()).removesuffix(".")
@@ -165,22 +164,8 @@ def parse(text,now=None):
     if search:=request(original):
         return search
 
-    if m:=re.fullmatch("(открой|запусти|покажи|закрой) (.+)",s):
-        found = set()
-        for domain,skill,prefix in [("APP","OPEN_APP","приложение "),("FOLDER","OPEN_FOLDER","папку "),
-                                    ("SITE","OPEN_URL","сайт "),("SETTINGS","OPEN_SETTINGS","настройки ")]:
-            if m[1]=="закрой":
-                if domain!="APP":
-                    continue
-                skill = "CLOSE_APP"
-            for e in ENTITIES[domain]:
-                if domain=="FOLDER" and m[1]=="покажи":
-                    continue
-                names = {normalize(x) for x in [e["title"],*e["aliases"]]}
-                if m[2] in names or m[2].removeprefix(prefix) in names:
-                    found.add(Intent(skill,e["code"]))
-        if found:
-            return found.pop() if len(found)==1 else Intent("DENY")
+    if command:=targets.request(s):
+        return command
     return interpret(s)
 
 
@@ -211,14 +196,18 @@ class Understanding:
                 return label
 
     def suggestion(self,text):
-        s = normalize(text)
-        if (not self.last or not re.fullmatch("[а-яa-z ]{2,64}",s) or
+        s = normalize(text).removesuffix("?")
+        if (not re.fullmatch("[а-яa-z -]{2,64}",s) or
                 re.search(r"\b(не|нет|если|сказал\w*|говорил\w*|вместо|или|потом|нельзя|без|пример|цитата|и|но|чтобы|отмена|когда)\b",s)):
             return None
         if not 1<=len(s.split())<=6:
             return None
         label = self.confident()
-        if not label or not compatible(label,s):
+        if item:=targets.draft(s,label):
+            candidate = "открой "+targets.ITEM[item.value]["title"]
+            return candidate if parse(candidate)==item else None
+        if (not label or label in targets.DOMAIN or not compatible(label,s) or "-" in s
+                or s.startswith(("можно мне ","мне бы ","откроешь ","покажешь ","запустишь "))):
             return None
         candidate = SUGGEST.get(label)
         if candidate and parse(candidate).skill==label:

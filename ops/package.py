@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 from nacl.signing import SigningKey,VerifyKey
@@ -40,8 +41,18 @@ def build(stand,work):
     check(work.resolve()==work and work.is_relative_to(LAB) and not work.exists(),"new build folder")
     check(shutil.disk_usage(stand).free>=4*1024**3,"need 4 GiB on D:")
     work.mkdir()
-    folder = work/"staging"
-    folder.mkdir()
+    # Only the freshly allocated scratch directory belongs to this build.
+    # Preserve it on failure, including verification failure, for diagnosis.
+    with tempfile.TemporaryDirectory(dir=work,prefix="compile-",delete=False) as scratch:
+        folder = Path(scratch)
+        check(local(folder)==folder and folder.parent==work,"build path")
+        assemble(stand,work,folder)
+        check(verify(work,sha(work/"test.pub"))["sources"]==inventory(ROOT/"src"),"build changed")
+        check(local(folder)==folder,"build path")
+        shutil.rmtree(folder)
+
+
+def assemble(stand,work,folder):
     src = folder/"src"
     shutil.copytree(ROOT/"src/skynet",src/"skynet",ignore=shutil.ignore_patterns("__pycache__"))
     sources = inventory(src)

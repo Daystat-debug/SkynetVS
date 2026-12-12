@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "fce0cd37a02af9eb053c0ef942304882af74c376be2ef0a72a9ec87ae7c04843"
+PIN = "e72eecc667b7a9c763bd79d82c3ff45a8dc8951f8ebcf05a82c9465f0ee3477c"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="b3ee82847a5dafd0d48522eecc9ec40987cee08191a25251030d00e4e1289778","zip identity")
+    check(m["zip"]=="fe869a797f36ef317e1e2c759fde453802785b7a48b425292c31e14fd5e2a36e","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="d4d7ce615c7d7482eac3e26a4a0b6a3cc473304d" and
-          report["archives"]==["24251b61db8cec0dfe17c602da2a78e34f2e478118cda0ebce30590819697fb4",doc["zip"]],
+    check(report["revision"]=="1281f01941585aea1996062223ad116248139c07" and
+          report["archives"]==["b3ee82847a5dafd0d48522eecc9ec40987cee08191a25251030d00e4e1289778",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "c6ff4e61b1841f3d92275b06bdc3f69ddb829abd024371aed983d7342ac667d2"
+    old = "a21d8c30ad496eab72a6e1f58f09dc18638706d9beab7f853519792bbe9356bb"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -110,7 +110,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,447,352) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,451,348) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -197,7 +197,57 @@ def destinations():
     print("search drafts 2, revoked plans 6, no browser or system calls")
 
 
+def targets():
+    d = read(E/"targets.json")
+    check(len(set(d["refused"]))==15 and d["revoked"] and d["external"]==0,"site policy")
+    expected = [("OPEN_URL","github"),("OPEN_FOLDER","downloads"),("OPEN_SETTINGS","display"),
+                ("OPEN_APP","chrome"),("CLOSE_APP","calc"),("SET_VOLUME","32")]
+    check([(s,v) for a,b,s,v,r in d["questions"]]==expected,"question type")
+    for a,b,s,v,r in d["questions"]:
+        check(len(r)==13 and list(r.values()).count("target_reply")==9 and
+              [r[k] for k in ("changed","late","approval","replay")]==
+              ["stale_target","expired_or_untrusted","not_confirmation","expired_or_untrusted"],"slot guards")
+    catalog = read(ROOT/"src/skynet/entities.json")
+    domains = {"APP":"OPEN_APP","SITE":"OPEN_URL","FOLDER":"OPEN_FOLDER","SETTINGS":"OPEN_SETTINGS"}
+    frames = ("откроешь ","можно открыть ","хочу открыть ","открой-ка ","мне нужно открыть ",
+              "покажешь ","можно мне ","мне бы ")
+    cases = {(f+e["title"],domains[k],e["code"]):"открой "+e["title"]
+             for k in domains for e in catalog[k] for f in frames}
+    rows = d["catalogue"]
+    check(len(cases)==len(rows)==184 and {tuple(r[:3]) for r in rows}==set(cases),"draft coverage")
+    for t,goal,code,label,a,b in rows:
+        wanted = cases[t,goal,code]
+        check(a in (wanted,None) and b in (wanted,None) and (a==b or (not a and label==goal)),"draft identity")
+    counts = [sum(a is not None for t,g,v,l,a,b in rows),sum(b is not None for t,g,v,l,a,b in rows),
+              sum(g==l for t,g,v,l,a,b in rows)]
+    check(counts==[132,144,79],"draft comparison")
+    trials = d["audio"]
+    check(len(trials)==len({(r["voice"],r["prompt"],r["reply"]) for r in trials})==14,"paired wav")
+    phrases = {("Открой сайт","Гитхаб"):["OPEN_URL","github"],
+               ("Открой сайт","Ютуб"):["OPEN_URL","youtube"],
+               ("Открой папку","Загрузки"):["OPEN_FOLDER","downloads"],
+               ("Открой приложение","Блокнот"):["OPEN_APP","notepad"],
+               ("Открой раздел настроек","Звук"):["OPEN_SETTINGS","sound"],
+               ("Установи громкость","Сорок два процента"):["SET_VOLUME","42"],
+               ("Открой программу","Калькулятор"):["OPEN_APP","calc"]}
+    for t in trials:
+        a,b = t["prompt"],t["reply"]
+        check(t["voice"] in ("irina","pavel") and t["expected"]==phrases[a,b] and
+              t["question"]==(t["first"][0]==a.lower()) and t["argument"]==(t["second"][0]==b.lower())
+              and t["both"]==(t["question"] and t["argument"]) and
+              all(re.fullmatch("[a-f0-9]{64}",t[k][1]) for k in ("first","second")),"wav receipt")
+    check([sum(t["both"] for t in trials if t["voice"]==v) for v in ("irina","pavel")]==[5,3]
+          and sum(t["question"] for t in trials)==sum(t["argument"] for t in trials)==11,"acoustic failures")
+    for name in ("source","exe"):
+        check(read(E/(name+".json"))["targets"]==[
+            ["открой сайт","ютуб","Какой сайт открыть?","OPEN_URL","https://www.youtube.com"],
+            ["открой раздел настроек","звук","Какой раздел настроек открыть?","OPEN_SETTINGS","ms-settings:sound"]],
+              "wav targets")
+    print("target questions 6, drafts 132 -> 144 / 184, both WAV slots 8 / 14")
+
+
 def runtime():
+    targets()
     destinations()
     speech()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")

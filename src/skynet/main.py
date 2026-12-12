@@ -180,6 +180,38 @@ def search_probe(window):
         c.invoke("cancel")
 
 
+def target_probe(window):
+    """Two complete spoken turns ending before the Windows approval boundary."""
+    from skynet.voice import pcm
+    c = window.client
+    speech = window.speech
+    def hear(text):
+        wave = speech.render(text,"irina",100)
+        heard = speech.transcribe(pcm(wave))
+        check(heard==text.lower(),"target transcript")
+        uid = c.invoke("listen")["id"]
+        proposal = c.invoke("final",uid,heard)
+        return heard,c.invoke("review",proposal["review"])
+
+    original = window.options["network"]
+    try:
+        window.options["network"] = True
+        records = []
+        for start,end,expected in [("Открой сайт","Ютуб","https://www.youtube.com"),
+                                   ("Открой раздел настроек","Звук","ms-settings:sound")]:
+            a,q = hear(start)
+            check(q.get("code")=="ask_target","question")
+            b,r = hear(end)
+            check(r.get("code")=="windows" and r["nonce"]!=q["nonce"] and
+                  r["preview"]["target"]==expected,"target mismatch")
+            records.append([a,b,q["message"],r["preview"]["skill"],expected])
+            c.invoke("cancel")
+        return records
+    finally:
+        window.options["network"] = original
+        c.invoke("cancel")
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -322,6 +354,7 @@ def probe(app,window,assets,lab):
     result["lessons"] = lesson_probe(app,window)
     result["decoder"] = decoder_probe(window,lab)
     result["search"] = search_probe(window)
+    result["targets"] = target_probe(window)
     if assets.pack.present():
         result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")

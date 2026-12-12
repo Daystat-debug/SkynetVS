@@ -12,7 +12,7 @@ class Intent:
     lookup: str = ""
 
 
-QUESTIONS = {"ask_unit","ask_duration","ask_search"}
+QUESTIONS = frozenset({"ask_unit","ask_duration","ask_search","ask_target"})
 
 
 LITERAL = {

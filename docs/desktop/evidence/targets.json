@@ -1,0 +1,1905 @@
+{
+  "refused": [
+    "localhost",
+    "a.local",
+    "127.0.0.1",
+    "https://example.com",
+    "*.example.com",
+    "one..example",
+    "x.example:443",
+    "a.example/b",
+    "a@b.example",
+    "xn--ov.example",
+    "а.example",
+    "-a.example",
+    "a.example?b",
+    "a.example#b",
+    "x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example x.example "
+  ],
+  "revoked": true,
+  "questions": [
+    [
+      "открой сайт",
+      "гитхаб",
+      "OPEN_URL",
+      "github",
+      {
+        "да": "target_reply",
+        "нет": "target_reply",
+        "открой блокнот": "target_reply",
+        "ютуб или гугл": "target_reply",
+        "пример гитхаб": "target_reply",
+        "не гитхаб": "target_reply",
+        "потом гитхаб": "target_reply",
+        "гитхаб и закрой окно": "target_reply",
+        "101 процент": "target_reply",
+        "changed": "stale_target",
+        "late": "expired_or_untrusted",
+        "approval": "not_confirmation",
+        "replay": "expired_or_untrusted"
+      }
+    ],
+    [
+      "открой папку",
+      "загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      {
+        "да": "target_reply",
+        "нет": "target_reply",
+        "открой блокнот": "target_reply",
+        "ютуб или гугл": "target_reply",
+        "пример загрузки": "target_reply",
+        "не загрузки": "target_reply",
+        "потом загрузки": "target_reply",
+        "загрузки и закрой окно": "target_reply",
+        "101 процент": "target_reply",
+        "changed": "stale_target",
+        "late": "expired_or_untrusted",
+        "approval": "not_confirmation",
+        "replay": "expired_or_untrusted"
+      }
+    ],
+    [
+      "открой раздел настроек",
+      "экран",
+      "OPEN_SETTINGS",
+      "display",
+      {
+        "да": "target_reply",
+        "нет": "target_reply",
+        "открой блокнот": "target_reply",
+        "ютуб или гугл": "target_reply",
+        "пример экран": "target_reply",
+        "не экран": "target_reply",
+        "потом экран": "target_reply",
+        "экран и закрой окно": "target_reply",
+        "101 процент": "target_reply",
+        "changed": "stale_target",
+        "late": "expired_or_untrusted",
+        "approval": "not_confirmation",
+        "replay": "expired_or_untrusted"
+      }
+    ],
+    [
+      "открой приложение",
+      "браузер",
+      "OPEN_APP",
+      "chrome",
+      {
+        "да": "target_reply",
+        "нет": "target_reply",
+        "открой блокнот": "target_reply",
+        "ютуб или гугл": "target_reply",
+        "пример браузер": "target_reply",
+        "не браузер": "target_reply",
+        "потом браузер": "target_reply",
+        "браузер и закрой окно": "target_reply",
+        "101 процент": "target_reply",
+        "changed": "stale_target",
+        "late": "expired_or_untrusted",
+        "approval": "not_confirmation",
+        "replay": "expired_or_untrusted"
+      }
+    ],
+    [
+      "закрой программу",
+      "калькулятор",
+      "CLOSE_APP",
+      "calc",
+      {
+        "да": "target_reply",
+        "нет": "target_reply",
+        "открой блокнот": "target_reply",
+        "ютуб или гугл": "target_reply",
+        "пример калькулятор": "target_reply",
+        "не калькулятор": "target_reply",
+        "потом калькулятор": "target_reply",
+        "калькулятор и закрой окно": "target_reply",
+        "101 процент": "target_reply",
+        "changed": "stale_target",
+        "late": "expired_or_untrusted",
+        "approval": "not_confirmation",
+        "replay": "expired_or_untrusted"
+      }
+    ],
+    [
+      "установи громкость",
+      "на тридцать два процента",
+      "SET_VOLUME",
+      "32",
+      {
+        "да": "target_reply",
+        "нет": "target_reply",
+        "открой блокнот": "target_reply",
+        "ютуб или гугл": "target_reply",
+        "пример на тридцать два процента": "target_reply",
+        "не на тридцать два процента": "target_reply",
+        "потом на тридцать два процента": "target_reply",
+        "на тридцать два процента и закрой окно": "target_reply",
+        "101 процент": "target_reply",
+        "changed": "stale_target",
+        "late": "expired_or_untrusted",
+        "approval": "not_confirmation",
+        "replay": "expired_or_untrusted"
+      }
+    ]
+  ],
+  "catalogue": [
+    [
+      "откроешь блокнот",
+      "OPEN_APP",
+      "notepad",
+      "OPEN_APP",
+      "открой блокнот",
+      "открой блокнот"
+    ],
+    [
+      "можно открыть блокнот",
+      "OPEN_APP",
+      "notepad",
+      null,
+      "открой блокнот",
+      "открой блокнот"
+    ],
+    [
+      "хочу открыть блокнот",
+      "OPEN_APP",
+      "notepad",
+      null,
+      "открой блокнот",
+      "открой блокнот"
+    ],
+    [
+      "открой-ка блокнот",
+      "OPEN_APP",
+      "notepad",
+      "OPEN_APP",
+      "открой блокнот",
+      "открой блокнот"
+    ],
+    [
+      "мне нужно открыть блокнот",
+      "OPEN_APP",
+      "notepad",
+      null,
+      "открой блокнот",
+      "открой блокнот"
+    ],
+    [
+      "покажешь блокнот",
+      "OPEN_APP",
+      "notepad",
+      null,
+      null,
+      null
+    ],
+    [
+      "можно мне блокнот",
+      "OPEN_APP",
+      "notepad",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы блокнот",
+      "OPEN_APP",
+      "notepad",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      "открой калькулятор",
+      "открой калькулятор"
+    ],
+    [
+      "можно открыть калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      "открой калькулятор",
+      "открой калькулятор"
+    ],
+    [
+      "хочу открыть калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      "открой калькулятор",
+      "открой калькулятор"
+    ],
+    [
+      "открой-ка калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      "открой калькулятор",
+      "открой калькулятор"
+    ],
+    [
+      "мне нужно открыть калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      "открой калькулятор",
+      "открой калькулятор"
+    ],
+    [
+      "покажешь калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      null,
+      null
+    ],
+    [
+      "можно мне калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы калькулятор",
+      "OPEN_APP",
+      "calc",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь браузер",
+      "OPEN_APP",
+      "chrome",
+      "OPEN_APP",
+      "открой браузер",
+      "открой браузер"
+    ],
+    [
+      "можно открыть браузер",
+      "OPEN_APP",
+      "chrome",
+      null,
+      "открой браузер",
+      "открой браузер"
+    ],
+    [
+      "хочу открыть браузер",
+      "OPEN_APP",
+      "chrome",
+      null,
+      "открой браузер",
+      "открой браузер"
+    ],
+    [
+      "открой-ка браузер",
+      "OPEN_APP",
+      "chrome",
+      "OPEN_APP",
+      "открой браузер",
+      "открой браузер"
+    ],
+    [
+      "мне нужно открыть браузер",
+      "OPEN_APP",
+      "chrome",
+      null,
+      "открой браузер",
+      "открой браузер"
+    ],
+    [
+      "покажешь браузер",
+      "OPEN_APP",
+      "chrome",
+      null,
+      null,
+      null
+    ],
+    [
+      "можно мне браузер",
+      "OPEN_APP",
+      "chrome",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы браузер",
+      "OPEN_APP",
+      "chrome",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь дискорд",
+      "OPEN_APP",
+      "discord",
+      "OPEN_APP",
+      "открой дискорд",
+      "открой дискорд"
+    ],
+    [
+      "можно открыть дискорд",
+      "OPEN_APP",
+      "discord",
+      null,
+      "открой дискорд",
+      "открой дискорд"
+    ],
+    [
+      "хочу открыть дискорд",
+      "OPEN_APP",
+      "discord",
+      null,
+      "открой дискорд",
+      "открой дискорд"
+    ],
+    [
+      "открой-ка дискорд",
+      "OPEN_APP",
+      "discord",
+      "OPEN_APP",
+      "открой дискорд",
+      "открой дискорд"
+    ],
+    [
+      "мне нужно открыть дискорд",
+      "OPEN_APP",
+      "discord",
+      null,
+      "открой дискорд",
+      "открой дискорд"
+    ],
+    [
+      "покажешь дискорд",
+      "OPEN_APP",
+      "discord",
+      null,
+      null,
+      null
+    ],
+    [
+      "можно мне дискорд",
+      "OPEN_APP",
+      "discord",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы дискорд",
+      "OPEN_APP",
+      "discord",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь проводник",
+      "OPEN_APP",
+      "explorer",
+      "OPEN_APP",
+      "открой проводник",
+      "открой проводник"
+    ],
+    [
+      "можно открыть проводник",
+      "OPEN_APP",
+      "explorer",
+      null,
+      "открой проводник",
+      "открой проводник"
+    ],
+    [
+      "хочу открыть проводник",
+      "OPEN_APP",
+      "explorer",
+      null,
+      "открой проводник",
+      "открой проводник"
+    ],
+    [
+      "открой-ка проводник",
+      "OPEN_APP",
+      "explorer",
+      "OPEN_APP",
+      "открой проводник",
+      "открой проводник"
+    ],
+    [
+      "мне нужно открыть проводник",
+      "OPEN_APP",
+      "explorer",
+      null,
+      "открой проводник",
+      "открой проводник"
+    ],
+    [
+      "покажешь проводник",
+      "OPEN_APP",
+      "explorer",
+      null,
+      null,
+      null
+    ],
+    [
+      "можно мне проводник",
+      "OPEN_APP",
+      "explorer",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы проводник",
+      "OPEN_APP",
+      "explorer",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь ютуб",
+      "OPEN_URL",
+      "youtube",
+      "OPEN_URL",
+      "открой ютуб",
+      "открой ютуб"
+    ],
+    [
+      "можно открыть ютуб",
+      "OPEN_URL",
+      "youtube",
+      null,
+      "открой ютуб",
+      "открой ютуб"
+    ],
+    [
+      "хочу открыть ютуб",
+      "OPEN_URL",
+      "youtube",
+      null,
+      "открой ютуб",
+      "открой ютуб"
+    ],
+    [
+      "открой-ка ютуб",
+      "OPEN_URL",
+      "youtube",
+      "OPEN_URL",
+      "открой ютуб",
+      "открой ютуб"
+    ],
+    [
+      "мне нужно открыть ютуб",
+      "OPEN_URL",
+      "youtube",
+      null,
+      "открой ютуб",
+      "открой ютуб"
+    ],
+    [
+      "покажешь ютуб",
+      "OPEN_URL",
+      "youtube",
+      null,
+      "открой ютуб",
+      "открой ютуб"
+    ],
+    [
+      "можно мне ютуб",
+      "OPEN_URL",
+      "youtube",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы ютуб",
+      "OPEN_URL",
+      "youtube",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь гугл",
+      "OPEN_URL",
+      "google",
+      "OPEN_URL",
+      "открой гугл",
+      "открой гугл"
+    ],
+    [
+      "можно открыть гугл",
+      "OPEN_URL",
+      "google",
+      null,
+      "открой гугл",
+      "открой гугл"
+    ],
+    [
+      "хочу открыть гугл",
+      "OPEN_URL",
+      "google",
+      null,
+      "открой гугл",
+      "открой гугл"
+    ],
+    [
+      "открой-ка гугл",
+      "OPEN_URL",
+      "google",
+      "OPEN_URL",
+      "открой гугл",
+      "открой гугл"
+    ],
+    [
+      "мне нужно открыть гугл",
+      "OPEN_URL",
+      "google",
+      null,
+      "открой гугл",
+      "открой гугл"
+    ],
+    [
+      "покажешь гугл",
+      "OPEN_URL",
+      "google",
+      null,
+      "открой гугл",
+      "открой гугл"
+    ],
+    [
+      "можно мне гугл",
+      "OPEN_URL",
+      "google",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы гугл",
+      "OPEN_URL",
+      "google",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь гитхаб",
+      "OPEN_URL",
+      "github",
+      "OPEN_URL",
+      "открой гитхаб",
+      "открой гитхаб"
+    ],
+    [
+      "можно открыть гитхаб",
+      "OPEN_URL",
+      "github",
+      null,
+      "открой гитхаб",
+      "открой гитхаб"
+    ],
+    [
+      "хочу открыть гитхаб",
+      "OPEN_URL",
+      "github",
+      null,
+      "открой гитхаб",
+      "открой гитхаб"
+    ],
+    [
+      "открой-ка гитхаб",
+      "OPEN_URL",
+      "github",
+      "OPEN_URL",
+      "открой гитхаб",
+      "открой гитхаб"
+    ],
+    [
+      "мне нужно открыть гитхаб",
+      "OPEN_URL",
+      "github",
+      null,
+      "открой гитхаб",
+      "открой гитхаб"
+    ],
+    [
+      "покажешь гитхаб",
+      "OPEN_URL",
+      "github",
+      null,
+      "открой гитхаб",
+      "открой гитхаб"
+    ],
+    [
+      "можно мне гитхаб",
+      "OPEN_URL",
+      "github",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы гитхаб",
+      "OPEN_URL",
+      "github",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь gmail",
+      "OPEN_URL",
+      "gmail",
+      "OPEN_URL",
+      "открой gmail",
+      "открой gmail"
+    ],
+    [
+      "можно открыть gmail",
+      "OPEN_URL",
+      "gmail",
+      null,
+      "открой gmail",
+      "открой gmail"
+    ],
+    [
+      "хочу открыть gmail",
+      "OPEN_URL",
+      "gmail",
+      null,
+      "открой gmail",
+      "открой gmail"
+    ],
+    [
+      "открой-ка gmail",
+      "OPEN_URL",
+      "gmail",
+      "OPEN_URL",
+      "открой gmail",
+      "открой gmail"
+    ],
+    [
+      "мне нужно открыть gmail",
+      "OPEN_URL",
+      "gmail",
+      null,
+      "открой gmail",
+      "открой gmail"
+    ],
+    [
+      "покажешь gmail",
+      "OPEN_URL",
+      "gmail",
+      null,
+      "открой gmail",
+      "открой gmail"
+    ],
+    [
+      "можно мне gmail",
+      "OPEN_URL",
+      "gmail",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы gmail",
+      "OPEN_URL",
+      "gmail",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      "OPEN_URL",
+      "открой chatgpt",
+      "открой chatgpt"
+    ],
+    [
+      "можно открыть chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      null,
+      "открой chatgpt",
+      "открой chatgpt"
+    ],
+    [
+      "хочу открыть chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      null,
+      "открой chatgpt",
+      "открой chatgpt"
+    ],
+    [
+      "открой-ка chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      "OPEN_URL",
+      "открой chatgpt",
+      "открой chatgpt"
+    ],
+    [
+      "мне нужно открыть chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      null,
+      "открой chatgpt",
+      "открой chatgpt"
+    ],
+    [
+      "покажешь chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      null,
+      "открой chatgpt",
+      "открой chatgpt"
+    ],
+    [
+      "можно мне chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы chatgpt",
+      "OPEN_URL",
+      "chatgpt",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь хабр",
+      "OPEN_URL",
+      "habr",
+      "OPEN_URL",
+      "открой хабр",
+      "открой хабр"
+    ],
+    [
+      "можно открыть хабр",
+      "OPEN_URL",
+      "habr",
+      null,
+      "открой хабр",
+      "открой хабр"
+    ],
+    [
+      "хочу открыть хабр",
+      "OPEN_URL",
+      "habr",
+      null,
+      "открой хабр",
+      "открой хабр"
+    ],
+    [
+      "открой-ка хабр",
+      "OPEN_URL",
+      "habr",
+      "OPEN_URL",
+      "открой хабр",
+      "открой хабр"
+    ],
+    [
+      "мне нужно открыть хабр",
+      "OPEN_URL",
+      "habr",
+      null,
+      "открой хабр",
+      "открой хабр"
+    ],
+    [
+      "покажешь хабр",
+      "OPEN_URL",
+      "habr",
+      null,
+      "открой хабр",
+      "открой хабр"
+    ],
+    [
+      "можно мне хабр",
+      "OPEN_URL",
+      "habr",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы хабр",
+      "OPEN_URL",
+      "habr",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь яндекс",
+      "OPEN_URL",
+      "yandex",
+      "OPEN_URL",
+      "открой яндекс",
+      "открой яндекс"
+    ],
+    [
+      "можно открыть яндекс",
+      "OPEN_URL",
+      "yandex",
+      null,
+      "открой яндекс",
+      "открой яндекс"
+    ],
+    [
+      "хочу открыть яндекс",
+      "OPEN_URL",
+      "yandex",
+      null,
+      "открой яндекс",
+      "открой яндекс"
+    ],
+    [
+      "открой-ка яндекс",
+      "OPEN_URL",
+      "yandex",
+      "OPEN_URL",
+      "открой яндекс",
+      "открой яндекс"
+    ],
+    [
+      "мне нужно открыть яндекс",
+      "OPEN_URL",
+      "yandex",
+      null,
+      "открой яндекс",
+      "открой яндекс"
+    ],
+    [
+      "покажешь яндекс",
+      "OPEN_URL",
+      "yandex",
+      null,
+      "открой яндекс",
+      "открой яндекс"
+    ],
+    [
+      "можно мне яндекс",
+      "OPEN_URL",
+      "yandex",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы яндекс",
+      "OPEN_URL",
+      "yandex",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь вк",
+      "OPEN_URL",
+      "vk",
+      "OPEN_URL",
+      "открой вк",
+      "открой вк"
+    ],
+    [
+      "можно открыть вк",
+      "OPEN_URL",
+      "vk",
+      null,
+      "открой вк",
+      "открой вк"
+    ],
+    [
+      "хочу открыть вк",
+      "OPEN_URL",
+      "vk",
+      null,
+      "открой вк",
+      "открой вк"
+    ],
+    [
+      "открой-ка вк",
+      "OPEN_URL",
+      "vk",
+      "OPEN_URL",
+      "открой вк",
+      "открой вк"
+    ],
+    [
+      "мне нужно открыть вк",
+      "OPEN_URL",
+      "vk",
+      null,
+      "открой вк",
+      "открой вк"
+    ],
+    [
+      "покажешь вк",
+      "OPEN_URL",
+      "vk",
+      null,
+      "открой вк",
+      "открой вк"
+    ],
+    [
+      "можно мне вк",
+      "OPEN_URL",
+      "vk",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы вк",
+      "OPEN_URL",
+      "vk",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь openai",
+      "OPEN_URL",
+      "openai",
+      "OPEN_URL",
+      "открой openai",
+      "открой openai"
+    ],
+    [
+      "можно открыть openai",
+      "OPEN_URL",
+      "openai",
+      null,
+      "открой openai",
+      "открой openai"
+    ],
+    [
+      "хочу открыть openai",
+      "OPEN_URL",
+      "openai",
+      null,
+      "открой openai",
+      "открой openai"
+    ],
+    [
+      "открой-ка openai",
+      "OPEN_URL",
+      "openai",
+      "OPEN_URL",
+      "открой openai",
+      "открой openai"
+    ],
+    [
+      "мне нужно открыть openai",
+      "OPEN_URL",
+      "openai",
+      null,
+      "открой openai",
+      "открой openai"
+    ],
+    [
+      "покажешь openai",
+      "OPEN_URL",
+      "openai",
+      null,
+      "открой openai",
+      "открой openai"
+    ],
+    [
+      "можно мне openai",
+      "OPEN_URL",
+      "openai",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы openai",
+      "OPEN_URL",
+      "openai",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      "OPEN_FOLDER",
+      "открой загрузки",
+      "открой загрузки"
+    ],
+    [
+      "можно открыть загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      null,
+      "открой загрузки",
+      "открой загрузки"
+    ],
+    [
+      "хочу открыть загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      null,
+      "открой загрузки",
+      "открой загрузки"
+    ],
+    [
+      "открой-ка загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      "OPEN_FOLDER",
+      "открой загрузки",
+      "открой загрузки"
+    ],
+    [
+      "мне нужно открыть загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      null,
+      "открой загрузки",
+      "открой загрузки"
+    ],
+    [
+      "покажешь загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      null,
+      "открой загрузки",
+      "открой загрузки"
+    ],
+    [
+      "можно мне загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы загрузки",
+      "OPEN_FOLDER",
+      "downloads",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      "OPEN_FOLDER",
+      "открой рабочий стол",
+      "открой рабочий стол"
+    ],
+    [
+      "можно открыть рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      null,
+      "открой рабочий стол",
+      "открой рабочий стол"
+    ],
+    [
+      "хочу открыть рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      null,
+      "открой рабочий стол",
+      "открой рабочий стол"
+    ],
+    [
+      "открой-ка рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      "OPEN_FOLDER",
+      "открой рабочий стол",
+      "открой рабочий стол"
+    ],
+    [
+      "мне нужно открыть рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      null,
+      "открой рабочий стол",
+      "открой рабочий стол"
+    ],
+    [
+      "покажешь рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      null,
+      null,
+      null
+    ],
+    [
+      "можно мне рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы рабочий стол",
+      "OPEN_FOLDER",
+      "desktop",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      "открой документы",
+      "открой документы"
+    ],
+    [
+      "можно открыть документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      "открой документы",
+      "открой документы"
+    ],
+    [
+      "хочу открыть документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      "открой документы",
+      "открой документы"
+    ],
+    [
+      "открой-ка документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      "открой документы",
+      "открой документы"
+    ],
+    [
+      "мне нужно открыть документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      "открой документы",
+      "открой документы"
+    ],
+    [
+      "покажешь документы",
+      "OPEN_FOLDER",
+      "documents",
+      null,
+      "открой документы",
+      "открой документы"
+    ],
+    [
+      "можно мне документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      null,
+      "открой документы"
+    ],
+    [
+      "мне бы документы",
+      "OPEN_FOLDER",
+      "documents",
+      "OPEN_FOLDER",
+      null,
+      "открой документы"
+    ],
+    [
+      "откроешь картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      "OPEN_FOLDER",
+      "открой картинки",
+      "открой картинки"
+    ],
+    [
+      "можно открыть картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      null,
+      "открой картинки",
+      "открой картинки"
+    ],
+    [
+      "хочу открыть картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      null,
+      "открой картинки",
+      "открой картинки"
+    ],
+    [
+      "открой-ка картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      "OPEN_FOLDER",
+      "открой картинки",
+      "открой картинки"
+    ],
+    [
+      "мне нужно открыть картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      null,
+      "открой картинки",
+      "открой картинки"
+    ],
+    [
+      "покажешь картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      null,
+      "открой картинки",
+      "открой картинки"
+    ],
+    [
+      "можно мне картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      null,
+      null,
+      null
+    ],
+    [
+      "мне бы картинки",
+      "OPEN_FOLDER",
+      "pictures",
+      null,
+      null,
+      null
+    ],
+    [
+      "откроешь настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      "открой настройки",
+      "открой настройки"
+    ],
+    [
+      "можно открыть настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      "открой настройки",
+      "открой настройки"
+    ],
+    [
+      "хочу открыть настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      "открой настройки",
+      "открой настройки"
+    ],
+    [
+      "открой-ка настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      "открой настройки",
+      "открой настройки"
+    ],
+    [
+      "мне нужно открыть настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      "открой настройки",
+      "открой настройки"
+    ],
+    [
+      "покажешь настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      "открой настройки",
+      "открой настройки"
+    ],
+    [
+      "можно мне настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки"
+    ],
+    [
+      "мне бы настройки",
+      "OPEN_SETTINGS",
+      "system",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки"
+    ],
+    [
+      "откроешь настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      "открой настройки звука",
+      "открой настройки звука"
+    ],
+    [
+      "можно открыть настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      "открой настройки звука",
+      "открой настройки звука"
+    ],
+    [
+      "хочу открыть настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      "открой настройки звука",
+      "открой настройки звука"
+    ],
+    [
+      "открой-ка настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      "открой настройки звука",
+      "открой настройки звука"
+    ],
+    [
+      "мне нужно открыть настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      "открой настройки звука",
+      "открой настройки звука"
+    ],
+    [
+      "покажешь настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      "открой настройки звука",
+      "открой настройки звука"
+    ],
+    [
+      "можно мне настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки звука"
+    ],
+    [
+      "мне бы настройки звука",
+      "OPEN_SETTINGS",
+      "sound",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки звука"
+    ],
+    [
+      "откроешь настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      "открой настройки сети",
+      "открой настройки сети"
+    ],
+    [
+      "можно открыть настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      "открой настройки сети",
+      "открой настройки сети"
+    ],
+    [
+      "хочу открыть настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      "открой настройки сети",
+      "открой настройки сети"
+    ],
+    [
+      "открой-ка настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      "открой настройки сети",
+      "открой настройки сети"
+    ],
+    [
+      "мне нужно открыть настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      "открой настройки сети",
+      "открой настройки сети"
+    ],
+    [
+      "покажешь настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      "открой настройки сети",
+      "открой настройки сети"
+    ],
+    [
+      "можно мне настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки сети"
+    ],
+    [
+      "мне бы настройки сети",
+      "OPEN_SETTINGS",
+      "network",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки сети"
+    ],
+    [
+      "откроешь настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      "открой настройки bluetooth",
+      "открой настройки bluetooth"
+    ],
+    [
+      "можно открыть настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      "открой настройки bluetooth",
+      "открой настройки bluetooth"
+    ],
+    [
+      "хочу открыть настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      "открой настройки bluetooth",
+      "открой настройки bluetooth"
+    ],
+    [
+      "открой-ка настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      "открой настройки bluetooth",
+      "открой настройки bluetooth"
+    ],
+    [
+      "мне нужно открыть настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      "открой настройки bluetooth",
+      "открой настройки bluetooth"
+    ],
+    [
+      "покажешь настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      "открой настройки bluetooth",
+      "открой настройки bluetooth"
+    ],
+    [
+      "можно мне настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки bluetooth"
+    ],
+    [
+      "мне бы настройки bluetooth",
+      "OPEN_SETTINGS",
+      "bluetooth",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки bluetooth"
+    ],
+    [
+      "откроешь настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      "открой настройки экрана",
+      "открой настройки экрана"
+    ],
+    [
+      "можно открыть настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      "открой настройки экрана",
+      "открой настройки экрана"
+    ],
+    [
+      "хочу открыть настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      "открой настройки экрана",
+      "открой настройки экрана"
+    ],
+    [
+      "открой-ка настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      "открой настройки экрана",
+      "открой настройки экрана"
+    ],
+    [
+      "мне нужно открыть настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      "открой настройки экрана",
+      "открой настройки экрана"
+    ],
+    [
+      "покажешь настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      "открой настройки экрана",
+      "открой настройки экрана"
+    ],
+    [
+      "можно мне настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки экрана"
+    ],
+    [
+      "мне бы настройки экрана",
+      "OPEN_SETTINGS",
+      "display",
+      "OPEN_SETTINGS",
+      null,
+      "открой настройки экрана"
+    ]
+  ],
+  "audio": [
+    {
+      "voice": "irina",
+      "prompt": "Открой сайт",
+      "reply": "Гитхаб",
+      "expected": [
+        "OPEN_URL",
+        "github"
+      ],
+      "first": [
+        "открой сайт",
+        "cffe190bf1e1e0266dd0935106534e592db7d671a5dab395e5daa771034259b4"
+      ],
+      "second": [
+        "гид ха",
+        "029fabe1e090a9993d043b1e840d7abf722c71a46f1d1d3bcf8e926726e58bc9"
+      ],
+      "question": true,
+      "argument": false,
+      "both": false
+    },
+    {
+      "voice": "irina",
+      "prompt": "Открой сайт",
+      "reply": "Ютуб",
+      "expected": [
+        "OPEN_URL",
+        "youtube"
+      ],
+      "first": [
+        "открой сайт",
+        "cffe190bf1e1e0266dd0935106534e592db7d671a5dab395e5daa771034259b4"
+      ],
+      "second": [
+        "ютуб",
+        "72719ae758fb4a0435cee827e23b2a812c6fc40dc3ee4814273450640e35a9ea"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "irina",
+      "prompt": "Открой папку",
+      "reply": "Загрузки",
+      "expected": [
+        "OPEN_FOLDER",
+        "downloads"
+      ],
+      "first": [
+        "открой папку",
+        "0c71a79a86b7ec95a4397115afb2acad173130169e3e6ba2ce1f4a9936464348"
+      ],
+      "second": [
+        "загрузки",
+        "8c4fec35de4863091eee53f8488e38431d1bc13d924e2371d52712dcc4aecf02"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "irina",
+      "prompt": "Открой приложение",
+      "reply": "Блокнот",
+      "expected": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "first": [
+        "открой приложении",
+        "b48e7e7f64ed3833a6d2c1dabdc7139da0367eb0008ab0c766c94a492504ade4"
+      ],
+      "second": [
+        "блокнот",
+        "d99e335f9673947f9b58201ed943bb3b86da0d40182d658b6bfe3313be5bbfed"
+      ],
+      "question": false,
+      "argument": true,
+      "both": false
+    },
+    {
+      "voice": "irina",
+      "prompt": "Открой раздел настроек",
+      "reply": "Звук",
+      "expected": [
+        "OPEN_SETTINGS",
+        "sound"
+      ],
+      "first": [
+        "открой раздел настроек",
+        "850511e7f0dbde2eea5cf9342fe5c380a9306bb4cc62d87e6ba68d1ddb19ccab"
+      ],
+      "second": [
+        "звук",
+        "c4790da6a569a909d63d2ca29927aa4ddee26ff6069ef8d800b6f20557a86115"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "irina",
+      "prompt": "Установи громкость",
+      "reply": "Сорок два процента",
+      "expected": [
+        "SET_VOLUME",
+        "42"
+      ],
+      "first": [
+        "установи громкость",
+        "4a9fcf44e580ab32bde2a071459d92ff1530d0cc3b09c6e909351abec121fefd"
+      ],
+      "second": [
+        "сорок два процента",
+        "01a43a74d3cd063c43d97254fced7f8dea0f110cc6cbf36c832f1c62f2b2ee64"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "irina",
+      "prompt": "Открой программу",
+      "reply": "Калькулятор",
+      "expected": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "first": [
+        "открой программу",
+        "a60ea334081e6b3efc1d0617f46f16c80e37f660a60fd1c141360e4774bf2828"
+      ],
+      "second": [
+        "калькулятор",
+        "1ef6d0d9190c92983e0946f25c1ccc718dee6fd73ea6f4a05d375a8905829a44"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Открой сайт",
+      "reply": "Гитхаб",
+      "expected": [
+        "OPEN_URL",
+        "github"
+      ],
+      "first": [
+        "открой сайт",
+        "0a7556e152aeee777d1e67924ad6d4e77fddcd49485646af2d70f32107ce8509"
+      ],
+      "second": [
+        "гид хав",
+        "079835afe5d1250e548fbcaf61444a9bb014e9286238c70b589a6325ff8fd7e5"
+      ],
+      "question": true,
+      "argument": false,
+      "both": false
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Открой сайт",
+      "reply": "Ютуб",
+      "expected": [
+        "OPEN_URL",
+        "youtube"
+      ],
+      "first": [
+        "открой сайт",
+        "0a7556e152aeee777d1e67924ad6d4e77fddcd49485646af2d70f32107ce8509"
+      ],
+      "second": [
+        "ютюб",
+        "f625bc5cb39d5f051bd0fa53747dc3458228a393dbfdb80373fe2760d87e2128"
+      ],
+      "question": true,
+      "argument": false,
+      "both": false
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Открой папку",
+      "reply": "Загрузки",
+      "expected": [
+        "OPEN_FOLDER",
+        "downloads"
+      ],
+      "first": [
+        "открой хватку",
+        "b9f90a1c6972681caeb57823eaa832c7e4894ff2715efad9f4d55bba65c63086"
+      ],
+      "second": [
+        "загрузки",
+        "36bd09af8e1f188e826304d96d07521e1b930b6cd2610832f588e512e38b447c"
+      ],
+      "question": false,
+      "argument": true,
+      "both": false
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Открой приложение",
+      "reply": "Блокнот",
+      "expected": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "first": [
+        "открой приложении",
+        "96ed0d278c7352b51155eb4b6469fde81d9daac2ab10ae7e754dafe9e1071f42"
+      ],
+      "second": [
+        "блокнот",
+        "bf0dd0790a813857f7869b7be3e060d4c48e629a553f439ce5e794458f5d35c5"
+      ],
+      "question": false,
+      "argument": true,
+      "both": false
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Открой раздел настроек",
+      "reply": "Звук",
+      "expected": [
+        "OPEN_SETTINGS",
+        "sound"
+      ],
+      "first": [
+        "открой раздел настроек",
+        "5ffafd9fdbe47262ee108bbd39687e6b89283a658fe3f4bbd001d0ab7014c91d"
+      ],
+      "second": [
+        "звук",
+        "d28d41f6d3e79e357ed4f89a57898f63a57dc09dd11cbb8754af3a9b98934d94"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Установи громкость",
+      "reply": "Сорок два процента",
+      "expected": [
+        "SET_VOLUME",
+        "42"
+      ],
+      "first": [
+        "установи громкость",
+        "08b8059330e159173897a67453fd780475b091a9d3eeef06f0959e800d6107fd"
+      ],
+      "second": [
+        "сорок два процента",
+        "86dbc4818c98af8f0fa87b7b57223c725a1a7dc9b07b8c316f526b7d2974bd3a"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    },
+    {
+      "voice": "pavel",
+      "prompt": "Открой программу",
+      "reply": "Калькулятор",
+      "expected": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "first": [
+        "открой программу",
+        "2f88359b92fbede43636f74dbbc6cfd3915a7cce8e53457f3311aa17dc91a009"
+      ],
+      "second": [
+        "калькулятор",
+        "8688e2eff4d96e01ac3eaff584cf27096e0706238f97aea83df4e77a84947b3d"
+      ],
+      "question": true,
+      "argument": true,
+      "both": true
+    }
+  ],
+  "external": 0
+}

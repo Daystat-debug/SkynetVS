@@ -213,7 +213,7 @@ class Host:
                     or pending[2] not in QUESTIONS|{"replace"}
                     or (pending[2]=="replace" and not owner)):
                 return refuse("expired_or_untrusted")
-            if pending[2]!="ask_search":
+            if pending[2] in {"ask_duration","ask_unit","replace"}:
                 reply = event.text
                 if self.platform and pending[2]=="ask_duration":
                     from .temporal import timer_reply
@@ -221,10 +221,12 @@ class Host:
                 return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
         platform = self.platform
         if event.reply:
-            from .search import answer
-            intent = answer(pending[3],event.text)
-            if not intent or not platform or self.dictating():
-                return refuse("search_reply")
+            slot = pending[3]
+            if not platform or self.dictating() or platform.generation!=slot.generation:
+                return refuse("stale_target")
+            intent = slot.fill(event.text)
+            if not intent or intent.skill!=slot.skill or not intent.value:
+                return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
         elif self.dictating():
             if platform:
                 from .language import parse
@@ -272,12 +274,10 @@ class Host:
         if external:
             if self.blocked(intent.skill):
                 return refuse("disabled_or_unresolved")
-            from .search import PROVIDERS
-            if intent.skill in PROVIDERS and not intent.value:
-                if not platform.options.get("network"):
-                    return refuse("network_disabled")
-                return self.ask("ask_search",intent.skill,dict(provider=PROVIDERS[intent.skill]),event.expires)
+            from .dialogue import missing
             try:
+                if question:=missing(intent,platform):
+                    return self.ask(*question,expires=event.expires)
                 plan = platform.plan(intent.skill,fact.value if fact else intent.value,op)
             except ValueError as exc:
                 return refuse(str(exc))

@@ -17,7 +17,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 32928
+    "ruslan": 33440
   },
   "waveforms": {
     "irina": {
@@ -31,7 +31,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 16442,
+      "frames": 16698,
       "rate": 22050,
       "peak": 32767
     }
@@ -162,7 +162,7 @@
     [
       "SET_TIMER",
       true,
-      258606
+      254926
     ],
     [
       "CANCEL_TIMER",
@@ -261,7 +261,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 922
+        "elapsed_ms": 906
       },
       {
         "order": [
@@ -273,7 +273,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 797
+        "elapsed_ms": 813
       },
       {
         "order": [
@@ -295,7 +295,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 750
+        "elapsed_ms": 766
       },
       {
         "order": [
@@ -306,7 +306,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 859
+        "elapsed_ms": 906
       }
     ],
     "stop": "скайнет замолчи",
@@ -358,6 +358,22 @@
       "YouTube",
       "SEARCH_YOUTUBE",
       "https://www.youtube.com/results?search_query=C%2B%2B+%26+Qt"
+    ]
+  ],
+  "targets": [
+    [
+      "открой сайт",
+      "ютуб",
+      "Какой сайт открыть?",
+      "OPEN_URL",
+      "https://www.youtube.com"
+    ],
+    [
+      "открой раздел настроек",
+      "звук",
+      "Какой раздел настроек открыть?",
+      "OPEN_SETTINGS",
+      "ms-settings:sound"
     ]
   ],
   "pack": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970"

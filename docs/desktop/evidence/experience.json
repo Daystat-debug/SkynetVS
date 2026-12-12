@@ -228,6 +228,14 @@
       ],
       [
         "OPEN_APP",
+        4,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "OPEN_APP",
         5,
         "DENY",
         "DENY",
@@ -1212,6 +1220,14 @@
       ],
       [
         "OPEN_URL",
+        18,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "OPEN_URL",
         19,
         "DENY",
         "DENY",
@@ -1596,6 +1612,14 @@
       ],
       [
         "CLOSE_APP",
+        5,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "CLOSE_APP",
         6,
         "DENY",
         "DENY",
@@ -1629,6 +1653,14 @@
       [
         "CLOSE_APP",
         10,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "CLOSE_APP",
+        11,
         "DENY",
         "DENY",
         "DENY",

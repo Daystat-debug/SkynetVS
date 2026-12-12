@@ -16,7 +16,7 @@ from .kernel.action_contract import (
     ActionVerification, ExecutorOutcome, ExecutorStatus, ParameterRule, VerificationStatus,
     parameters_from_dict)
 from .kernel.coordinator import digest
-from .language import ITEM
+from .targets import ITEM,url
 from .profile import check,transaction
 from .services import Recorder,media,media_ok,weather
 
@@ -53,6 +53,7 @@ class Windows:
 
     def __init__(self,assets,language,options):
         self.assets,self.language,self.options = assets,language,options
+        self.sites = frozenset()
         self.recorder = Recorder(assets)
         self.export_destination = None
         self.generation = 0
@@ -267,7 +268,7 @@ class Windows:
             elif skill=="OPEN_SETTINGS":
                 dest = ITEM[value]["uri"]
             elif skill=="OPEN_URL":
-                dest = ITEM[value]["url"]
+                dest = url(value,self.sites)
             else:
                 from .search import query as valid_query
                 check(valid_query(value),"empty_query")
@@ -275,7 +276,10 @@ class Windows:
                         else "https://www.google.com/search?q=")
                 dest = base+quote_plus(value)
             check(not online or dest.startswith("https://"),"scheme")
-            return Plan(skill,dest,dest,lambda:not online or self.options.get("network") is True,
+            def fresh():
+                return (not online or self.options.get("network") is True) and (
+                    skill!="OPEN_URL" or url(value,self.sites)==dest)
+            return Plan(skill,dest,dest,fresh,
                         lambda:os.startfile(dest),
                         lambda:False,Effect.NETWORK if online else Effect.HOST_UI,handoff=True)
         if skill=="WEATHER":
