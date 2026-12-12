@@ -1,0 +1,30 @@
+dev	d1	request SET_TIMER 3720	на час и две минуты заведи мне таймер
+dev	d2	request CANCEL_TIMER	сбросьте сейчас таймер
+dev	d3	request CLOSE_APP edge	эдж пожалуйста завершите
+dev	d4	request OPEN_APP calc explorer	кальк а не проводник запустите
+dev	d5	request SET_TIMER 100	поставьте на сто секунд
+dev	d6	deny CLOSE_APP paint	не закрывайте пейнт пожалуйста
+dev	d7	request OPEN_APP - - app	откройте пожалуйста браузер
+dev	d8	request SET_TIMER 300 180	не на три минуты а на пять минут поставь таймер
+dev	d9	unsupported	я уже открыл блокнот
+cal	c1	request OPEN_APP explorer	проводник включи
+cal	c2	request CLOSE_APP calc	кальк заверши
+cal	c3	request OPEN_APP chrome	открой мне chrome
+cal	c4	request CLOSE_APP editor	остановите редактор кода
+cal	c5	request CANCEL_TIMER	удалите пожалуйста таймер
+cal	c6	request SET_TIMER 5400	на полтора часа поставь таймер
+cal	c7	request SET_TIMER 1200	таймер на двадцать минут установите
+cal	c8	request SET_TIMER 14	задай на 14 секунд обратный отсчёт
+cal	c9	request SET_TIMER 56 50	поставь на 56 секунд а не на 50 секунд
+cal	c10	request SET_TIMER - - duration	таймер пожалуйста установи
+cal	c11	request OPEN_APP - - app	пожалуйста включи браузер
+cal	c12	request CLOSE_APP editor paint	закрой редактор кода а не пейнт
+cal	c13	unsupported	дискорд мне не нужен
+tune	u1	request OPEN_APP notepad	прошу запустить notepad
+tune	u2	request CLOSE_APP chrome	программу chrome выключи
+tune	u3	request SET_TIMER 5640	поставьте таймер на час и тридцать четыре минуты
+tune	u4	request CANCEL_TIMER	останови мне обратный отсчет
+tune	u5	deny OPEN_APP calc	не нужно запускать калькулятор
+tune	u6	request SET_TIMER 95 - unit	установи на девяносто пять
+tune	u7	request OPEN_APP edge discord	не дискорд а edge включи
+tune	u8	unsupported	завтра надо поставить таймер
