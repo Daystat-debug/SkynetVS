@@ -1,5 +1,7 @@
 """Local workspace transitions. These resources are never Windows desktop objects."""
 from copy import deepcopy
+from datetime import datetime
+import re
 
 SKILLS = frozenset({"CREATE_REMINDER","CANCEL_REMINDER"})
 
@@ -17,12 +19,23 @@ def reminders(state):
     return [state["reminder"]] if state["reminder"] else []
 
 
+def matching(state,query):
+    """Match complete words in order, never a substring of a different word."""
+    pattern = re.compile(r"(?<!\w)"+re.escape(query.phrase)+r"(?!\w)")
+    matches = []
+    for item in reminders(state):
+        if query.day and datetime.fromtimestamp(item["deadline"]).date().isoformat()!=query.day:
+            continue
+        body = " ".join(item["body"].casefold().replace("ё","е").split())
+        if not query.phrase or body==query.phrase or (not query.exact and pattern.search(body)):
+            matches.append(item)
+    return sorted(matches,key=lambda r:r["deadline"])
+
+
 def select_reminder(state,selector):
     entries = reminders(state)
     if selector=="latest":
         entries = entries[-1:]
-    elif selector.startswith("body:"):
-        entries = [r for r in entries if r["body"]==selector[5:]]
     elif selector.startswith("id:"):
         entries = [r for r in entries if r["id"]==selector[3:]]
     elif selector:

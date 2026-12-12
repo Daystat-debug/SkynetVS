@@ -35,6 +35,38 @@ class Argument:
                 return Intent(self.skill,str(value))
 
 
+@dataclass(frozen=True)
+class ReminderChoice:
+    """The displayed order is frozen. The answer cannot name an arbitrary ID or operation."""
+    generation: int
+    ids: tuple[str,...]
+    days: tuple[str,...]
+    skill: str = "CANCEL_REMINDER"
+
+    def fill(self,text):
+        raw = " ".join(text.lower().replace("ё","е").split()).removesuffix(".")
+        words = {"первое":1,"второе":2,"третье":3,"номер один":1,"номер два":2,"номер три":3}
+        index = words.get(raw.removeprefix("выбери "))
+        if m:=re.fullmatch(r"(?:номер )?([123])",raw):
+            index = int(m[1])
+        if raw and self.days.count(raw)==1:
+            index = self.days.index(raw)+1
+        if index and index<=len(self.ids):
+            return Intent(self.skill,"id:"+self.ids[index-1])
+
+
+def reminder_choice(generation,items,now,expires):
+    from datetime import date
+    today = date.fromtimestamp(now)
+    def relative(timestamp):
+        offset = (date.fromtimestamp(timestamp)-today).days
+        if date.fromtimestamp(expires)==today and 0<=offset<=2:
+            return ("сегодня","завтра","послезавтра")[offset]
+        return ""
+    days = tuple(relative(r["deadline"]) for r in items)
+    return ReminderChoice(generation,tuple(r["id"] for r in items),days)
+
+
 def missing(intent,port):
     skill = intent.skill
     if intent.value or skill not in PROMPTS and skill not in search.PROVIDERS:

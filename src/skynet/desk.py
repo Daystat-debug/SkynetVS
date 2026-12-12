@@ -748,7 +748,7 @@ class Desktop(QMainWindow):
             self.enumerate_outputs()
             if result["status"]=="UNKNOWN":
                 return result
-        question = result.get("code") in QUESTIONS
+        question = result.get("code") in QUESTIONS or result.get("followup",{}).get("code") in QUESTIONS
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
             from .responses import spoken_reply

@@ -6,13 +6,20 @@ from .knowledge import APPS
 
 
 @dataclass(frozen=True)
+class ReminderQuery:
+    phrase: str
+    day: str = ""
+    exact: bool = False
+
+
+@dataclass(frozen=True)
 class Intent:
     skill: str
-    value: str = ""
+    value: str | ReminderQuery = ""
     lookup: str = ""
 
 
-QUESTIONS = frozenset({"ask_unit","ask_duration","ask_search","ask_target"})
+QUESTIONS = frozenset({"ask_unit","ask_duration","ask_search","ask_target","ask_reminder"})
 
 
 LITERAL = {

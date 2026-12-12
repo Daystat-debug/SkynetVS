@@ -7,13 +7,13 @@ import time
 
 from .clockwork import Reader, TimerWriter
 from .effects import Notice,Workspace
-from .intents import Intent, QUESTIONS
+from .intents import Intent, QUESTIONS, ReminderQuery
 from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, PHRASE_ACTIONS, phrase_key,phrase_label
 from .memory import Memory
 from .profile import Profile, token, transaction, check
-from .workspace import reminders, select_reminder
+from .workspace import matching, reminders, select_reminder
 
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
 READS = {"GREET","TIMER_STATUS","LIST_REMINDERS"}
@@ -334,6 +334,8 @@ class Host:
                 return refuse("stale_target")
             intent = slot.fill(event.text)
             if not intent or intent.skill!=slot.skill or not intent.value:
+                if pending[2]=="ask_reminder":
+                    return refuse("reminder_reply")
                 return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
         elif selection is not None:
             intent = Intent("CANCEL_REMINDER","id:"+selection.uid)
@@ -373,7 +375,7 @@ class Host:
             except Exception:
                 return refuse("no_observation")
         if not external and intent.skill in READS:
-            return self.read(intent.skill)
+            return self.read(intent.skill,intent.value) if intent.skill=="LIST_REMINDERS" else self.read(intent.skill)
         if not external and intent.skill not in TIMERS|self.world.skills:
             r = refuse("unsupported")
             r["suggestion"] = platform.language.suggestion(event.text)
@@ -423,7 +425,25 @@ class Host:
                     return refuse("disabled_or_unresolved")
                 target = intent.value+" → "+phrase_label(fact.value)
             if intent.skill=="CANCEL_REMINDER":
-                target = select_reminder(before,intent.value)
+                if event.reply and pending[5]!=stamp:
+                    return refuse("changed")
+                if isinstance(intent.value,ReminderQuery):
+                    matches = matching(before,intent.value)
+                    if not matches:
+                        return refuse("no_reminder")
+                    if len(matches)>1:
+                        # Deny the ambiguous operation. The follow-up can only fill a slot.
+                        denied = refuse("ambiguous_reminder")
+                        if len(matches)<=3 and not self.blocked(intent.skill):
+                            from .dialogue import reminder_choice
+                            choice = reminder_choice(platform.generation,matches,now,event.expires)
+                            options = [dict(deadline=r["deadline"],body=r["body"],day=day)
+                                       for r,day in zip(matches,choice.days)]
+                            denied["followup"] = self.ask("ask_reminder",choice,options,event.expires,stamp)
+                        return denied
+                    target = matches[0]
+                else:
+                    target = select_reminder(before,intent.value)
                 if selection and (target["deadline"],target["body"])!=(selection.deadline,selection.body):
                     return refuse("changed")
                 payload = (event,Intent(intent.skill,"id:"+target["id"]),fact,"")
@@ -438,11 +458,13 @@ class Host:
             return self.ask("action",payload,preview,event.expires,stamp)
         return self._perform(*payload,confirmed=False)
 
-    def read(self,skill):
+    def read(self,skill,query=None):
         now = self.ready()
         state = self.world.snapshot()[2]
         t = self.world.reader.read()
         if skill=="LIST_REMINDERS":
+            if isinstance(query,ReminderQuery):
+                return dict(status="ANSWER",skill=skill,value=matching(state,query),filtered=True)
             return dict(status="ANSWER",skill=skill,value=sorted(reminders(state),key=lambda r:r["deadline"]))
         return dict(status="ANSWER",skill=skill,value={
             "GREET":"Здравствуйте!", "TIMER_STATUS":max(0,t.deadline-now) if t.active(now) else 0}[skill])

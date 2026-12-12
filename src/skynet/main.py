@@ -233,6 +233,82 @@ def health_probe(app,assets):
     return rows
 
 
+def agenda_probe(app,assets):
+    """Two endpoint decisions and one local Qt approval. No physical input or playback."""
+    from hashlib import sha256
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.responses import spoken_reply
+    from skynet.sound import waveform
+    from skynet.voice import pcm
+    start = 1767250800
+    now = [start]
+    name = "desk-pick-"+token()
+    def open_host(new=False):
+        return Host(name,new,clock=lambda:now[0],platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+    h = open_host(True)
+    c = Console(h)
+    view = Desktop(c,True)
+    heard = []
+    def listen(phrase):
+        wav = view.speech.render(phrase,"irina",100)
+        frames = pcm(wav)+bytes(48000)
+        raw = view.speech.utterance((frames[i:i+1600] for i in range(0,len(frames),1600)))
+        check(raw==phrase.lower(),"unexpected reminder transcript")
+        uid = c.invoke("listen")["id"]
+        proposal = c.invoke("final",uid,raw)
+        heard.append([raw,sha256(wav).hexdigest()])
+        return c.invoke("review",proposal["review"])
+    try:
+        view.poller.stop()
+        view.show()
+        view.speech.load("small")
+        for when in ("завтра в девять утра","через час"):
+            q = c.invoke("text","напомни "+when+" купить хлеб")
+            check(c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","agenda fixture")
+        original = h.world.snapshot()
+        r = listen("Отмени напоминание про хлеб")
+        check(r["status"]=="DENIED" and r["followup"]["code"]=="ask_reminder","ambiguous")
+        view.handle(r)
+        prompt = spoken_reply(r,r["message"])
+        ticket = c.voice.speaking()
+        stats = waveform(view.speech.render(prompt,"irina",100))
+        c.voice.finished(ticket)
+        now[0] += 1+stats["frames"]//stats["rate"]
+        choice = listen("Номер два")
+        check(choice.get("code")=="action" and choice["nonce"]!=r["followup"]["nonce"] and
+              choice["preview"]["skill"]=="CANCEL_REMINDER" and
+              choice["preview"]["target"]["deadline"]==start+82800 and h.world.snapshot()==original,
+              "no authority from answer")
+        dialogs = []
+        def consent():
+            box = app.activeModalWidget()
+            if isinstance(box,QMessageBox) and box.parent() is view:
+                valid = (box.defaultButton() is box.button(QMessageBox.No) and
+                         box.text()=="Отменить напоминание?\n02.01.2026 09:00:00\nкупить хлеб")
+                dialogs.append(valid)
+                box.button(QMessageBox.Yes if valid else QMessageBox.No).click()
+        QTimer.singleShot(0,consent)
+        result = view.handle(choice)
+        check(dialogs==[True] and result["status"]=="SUCCEEDED","local approval")
+        late = c.invoke("approve",choice["nonce"])
+        check(late["status"]=="DENIED","duplicate")
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+    h = open_host()
+    try:
+        [row] = h.read("LIST_REMINDERS")["value"]
+        check(row["deadline"]==start+3600 and row["body"]=="купить хлеб" and
+              h.world.snapshot()[0]==3,"wrong reminder")
+        return dict(heard=heard,prompt=prompt,pcm=stats,dialogs=dialogs,late=late["code"],left=row["deadline"]-start)
+    finally:
+        h.close()
+
+
 def inbox_probe(app,assets):
     """Qt buttons, real local grants and a cold reopen, with a synthetic clock."""
     from PySide6.QtCore import QTimer
@@ -929,6 +1005,7 @@ def probe(app,window,assets,lab):
     result["personal"] = personal_probe(window)
     result["addresses"] = address_probe(window)
     result["migration"] = migration_probe(window,lab)
+    result["agenda"] = agenda_probe(app,assets)
     result["inbox"] = inbox_probe(app,assets)
     result["queue_review"] = queue_probe(app,assets)
     result["health"] = health_probe(app,assets)

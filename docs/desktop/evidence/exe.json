@@ -174,7 +174,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 29856
+    "ruslan": 33952
   },
   "waveforms": {
     "irina": {
@@ -188,7 +188,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 14906,
+      "frames": 16954,
       "rate": 22050,
       "peak": 32767
     }
@@ -319,7 +319,7 @@
     [
       "SET_TIMER",
       true,
-      263406
+      253646
     ],
     [
       "CANCEL_TIMER",
@@ -418,7 +418,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 1062
+        "elapsed_ms": 1000
       },
       {
         "order": [
@@ -430,7 +430,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 969
+        "elapsed_ms": 906
       },
       {
         "order": [
@@ -441,7 +441,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 844
+        "elapsed_ms": 875
       },
       {
         "order": [
@@ -452,7 +452,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 812
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -463,7 +463,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 844
+        "elapsed_ms": 922
       }
     ],
     "stop": "скайнет замолчи",
@@ -490,7 +490,7 @@
       "LEARNED",
       "пора заваривать чай",
       "ASK",
-      179,
+      180,
       "DENIED"
     ]
   ],
@@ -653,6 +653,29 @@
     "external": 0,
     "active_unchanged": true,
     "source_unchanged": true
+  },
+  "agenda": {
+    "heard": [
+      [
+        "отмени напоминание про хлеб",
+        "d1d9a27b6dee186eb5edb55749d77b75bcf32dd05ca2378f775bcab61bb101a5"
+      ],
+      [
+        "номер два",
+        "1efa1803e402fe5f796f3669df787c9bdcb087d0ed440f26bc858a20b722146e"
+      ]
+    ],
+    "prompt": "Какое отменить? Первое сегодня, второе завтра.",
+    "pcm": {
+      "frames": 90800,
+      "rate": 16000,
+      "peak": 17001
+    },
+    "dialogs": [
+      true
+    ],
+    "late": "stale",
+    "left": 3600
   },
   "inbox": {
     "states": [

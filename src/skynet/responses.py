@@ -36,7 +36,8 @@ REFUSALS = {
     "single_line":"Поле не поддерживает переносы строк.",
     "stale_target":"Цель или разрешение изменились. Проверьте настройки и повторно выберите цель.",
     "selection":"Проверьте границы выделения в поле ввода.",
-    "ambiguous_reminder":"Подходит несколько напоминаний. Назовите точный текст или укажите последнее.",
+    "ambiguous_reminder":"Подходит несколько напоминаний. Уточните день или текст во вкладке «Напоминания».",
+    "reminder_reply":"Ничего не отменено. Повторите запрос и выберите один номер.",
     "no_reminder":"Подходящего напоминания нет.","duplicate_reminder":"На это время уже есть такое напоминание.",
     "duration":"Проверьте срок. Он должен оставаться в будущем при подтверждении.",
     "system_disabled":"Системные действия отключены.",
@@ -74,6 +75,14 @@ def message(result,default):
         return "Выходы могли измениться частично. Проверьте все три назначения в диагностике. Повтора не было."
     if result["status"]=="SUCCEEDED":
         return VERIFIED.get(result.get("skill"),default)
+    if result.get("followup",{}).get("code")=="ask_reminder":
+        import time
+        items = result["followup"]["preview"]
+        lines = [f"{i}. "+time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(r["deadline"]))+" · "+r["body"]
+                 for i,r in enumerate(items,1)]
+        return "Какое напоминание отменить?\n"+"\n".join(lines)+"\nОтветьте, например, «номер два»."
+    if result.get("filtered") and not result["value"]:
+        return "По этому запросу напоминаний нет."
     if result["status"]=="DENIED":
         return REFUSALS.get(result["code"],"Действие отклонено. Код "+result["code"])
     if result["status"]=="ANSWER" and result.get("skill")=="TIMER_STATUS":
@@ -84,6 +93,21 @@ def message(result,default):
 
 def spoken_reply(result,display):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if result.get("followup",{}).get("code")=="ask_reminder":
+        import time
+        rows = result["followup"]["preview"]
+        names = ("Первое","второе","третье")
+        # Use a single distinguishing attribute. Reading all titles can consume the whole turn.
+        times = [time.localtime(r["deadline"]) for r in rows]
+        for details in ([r["day"] for r in rows],
+                        [time.strftime("в %H:%M",t) for t in times],
+                        [r["body"] for r in rows]):
+            if not all(details) or len({s.casefold().replace("ё","е") for s in details})!=len(rows):
+                continue
+            text = "Какое отменить? "+", ".join(name+" "+detail for name,detail in zip(names,details))+"."
+            if len(text)<=64:
+                return text
+        return "Назовите номер из списка на экране."
     if result.get("skill")=="SYSTEM_STATUS" and result.get("status")=="ANSWER":
         return result["summary"]
     if result.get("skill")=="SHOW_IP" and result.get("status")=="SUCCEEDED":

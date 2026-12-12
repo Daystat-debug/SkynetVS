@@ -174,7 +174,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 29344
+    "ruslan": 33440
   },
   "waveforms": {
     "irina": {
@@ -188,7 +188,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 14650,
+      "frames": 16698,
       "rate": 22050,
       "peak": 32767
     }
@@ -319,7 +319,7 @@
     [
       "SET_TIMER",
       true,
-      261646
+      250606
     ],
     [
       "CANCEL_TIMER",
@@ -418,7 +418,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 906
+        "elapsed_ms": 969
       },
       {
         "order": [
@@ -463,7 +463,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 812
+        "elapsed_ms": 828
       }
     ],
     "stop": "скайнет замолчи",
@@ -653,6 +653,29 @@
     "external": 0,
     "active_unchanged": true,
     "source_unchanged": true
+  },
+  "agenda": {
+    "heard": [
+      [
+        "отмени напоминание про хлеб",
+        "d1d9a27b6dee186eb5edb55749d77b75bcf32dd05ca2378f775bcab61bb101a5"
+      ],
+      [
+        "номер два",
+        "1efa1803e402fe5f796f3669df787c9bdcb087d0ed440f26bc858a20b722146e"
+      ]
+    ],
+    "prompt": "Какое отменить? Первое сегодня, второе завтра.",
+    "pcm": {
+      "frames": 90800,
+      "rate": 16000,
+      "peak": 17001
+    },
+    "dialogs": [
+      true
+    ],
+    "late": "stale",
+    "left": 3600
   },
   "inbox": {
     "states": [

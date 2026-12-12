@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Голосовой поиск и выбор напоминания | [Порядок](../desktop/run.md), [аудит](../desktop/README.md) | [Запрос](../../src/skynet/temporal.py), [сопоставление](../../src/skynet/workspace.py), [выбор](../../src/skynet/dialogue.py), [допуск](../../src/skynet/host.py), [сравнение](../../verification/agenda.py), [EXE](../desktop/evidence/exe.json) |
 | Список напоминаний и прочтение | [Использование](../desktop/run.md), [аудит](../desktop/README.md) | [Вкладка](../../src/skynet/inbox.py), [координатор](../../src/skynet/host.py), [журнал](../../src/skynet/effects.py), [конкуренция и сбои](../../verification/receipts.py), [результаты](../desktop/evidence/experience.json), [EXE](../desktop/evidence/exe.json) |
 | Ввод во время вопроса и очередь уведомлений | [Порядок](../desktop/run.md), [аудит](../desktop/README.md) | [Окно](../../src/skynet/desk.py), [голос](../../src/skynet/voice.py), [проверка ответа](../../src/skynet/host.py), [сравнение](../../verification/overlap.py), [события](../desktop/evidence/experience.json), [EXE](../desktop/evidence/exe.json) |
 | Прерывание реплики и дежурство | [Управление](../desktop/run.md), [аудит](../desktop/README.md) | [Ввод и вывод](../../src/skynet/sound.py), [окно](../../src/skynet/desk.py), [синтез и захват на стенде](../../verification/interruptions.py), [первичные события](../desktop/evidence/interruptions.json), [EXE](../desktop/evidence/exe.json) |
