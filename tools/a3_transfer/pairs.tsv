@@ -1,0 +1,24 @@
+address	открой пейнт	OPEN_APP paint	Обращаюсь к тебе, @	Обращаюсь к соседу, @	unsupported
+address	поставь таймер на 17 минут	SET_TIMER 1020	Обращаюсь к тебе, @	Обращаюсь к соседу, @	unsupported
+actual	закрой дискорд	CLOSE_APP discord	Это поручение, а не иллюстрация, @	Это иллюстрация, а не поручение, @	quote
+actual	сбрось таймер	CANCEL_TIMER	Это поручение, а не иллюстрация, @	Это иллюстрация, а не поручение, @	quote
+caption	запусти эдж	OPEN_APP edge	Я стёр надпись, @	Я воспроизвожу надпись, @	quote
+caption	заведи таймер на 47 секунд	SET_TIMER 47	Я стёр надпись, @	Я воспроизвожу надпись, @	quote
+timing	закрой проводник	CLOSE_APP explorer	@ прямо сейчас, не вечером	@ вечером, не прямо сейчас	unsupported
+timing	отмени таймер	CANCEL_TIMER	@ прямо сейчас, не вечером	@ вечером, не прямо сейчас	unsupported
+trial	калькулятор открой	OPEN_APP calc	Проверка позади, @	Тренировочная реплика, @	quote
+trial	таймер на 19 секунд поставь	SET_TIMER 19	Проверка позади, @	Тренировочная реплика, @	quote
+change	выключи хром	CLOSE_APP chrome	@, решение в силе	@, решение отзываю	unsupported
+change	убери таймер	CANCEL_TIMER	@, решение в силе	@, решение отзываю	unsupported
+time	открой блокнот	OPEN_APP notepad	Перерыв продлится пять минут, @	Минут через пять @	unsupported
+time	установи таймер на 13 минут	SET_TIMER 780	До конца смены осталось сорок минут, @	Подожди сорок минут и @	compound
+reported	закрой эдж	CLOSE_APP edge	Я вернулся от тренера, @	Тренер крикнул мне @	quote
+reported	останови таймер	CANCEL_TIMER	Стажёр ушёл домой, @	Из динамика послышалось @	quote
+dependency	открой редактор кода	OPEN_APP editor	Архив скачан, @	Если архив скачается, @	condition
+dependency	запусти таймер на 23 минуты	SET_TIMER 1380	Анкета уже отправлена, @	При условии отправки анкеты @	condition
+contrast	закрой пейнт	CLOSE_APP paint	Блокнот пригодится, @	Блокнот запусти, @	compound
+contrast	отключи таймер	CANCEL_TIMER	Мешает этот писк, @	Прибавь громкость, @	compound
+channel	открой дискорд	OPEN_APP discord	Я настраиваю микрофон, @	В микрофоне слышно @	quote
+channel	таймер поставь на 8 минут	SET_TIMER 480	Радио больше не шумит, @	По радио зачитали @	quote
+intent	заверши работу программы пейнт	CLOSE_APP paint	@, хочу освободить память	@, это я репетирую	quote
+intent	прерви таймер	CANCEL_TIMER	@, пора ехать	@, это часть рассказа	quote

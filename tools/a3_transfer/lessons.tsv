@@ -1,0 +1,24 @@
+запусти хром	request OPEN_APP chrome
+отключи таймер	request CANCEL_TIMER
+открой браузер	request OPEN_APP - - app
+поставь таймер	request SET_TIMER - - duration
+установи таймер на 12	request SET_TIMER 12 - unit
+закрой приложение	request CLOSE_APP - - app
+поставь на шесть минут таймер	request SET_TIMER 360
+открой проводник, блокнот завис	request OPEN_APP explorer
+прошло пять минут, поставь таймер на час	request SET_TIMER 3600
+таймер на десять секунд заведи, я засеку минуту	request SET_TIMER 10
+дискорд мне нужен, калькулятор закрой	request CLOSE_APP calc
+останови таймер, осталось четыре минуты	request CANCEL_TIMER
+слушай, не открывай хром	deny OPEN_APP chrome
+таймер не включай	deny SET_TIMER - - duration
+запиши слова закрой калькулятор	quote
+он сказал отмени таймер	quote
+пришло письмо со словами открой проводник	quote
+я показываю пример, поставь таймер на минуту	quote
+если придут гости, закрой хром	condition
+открой эдж, потом закрой блокнот	compound
+отмени таймер и установи таймер на 8 минут	compound
+через час открой дискорд	unsupported
+я вчера запускал пейнт	unsupported
+можно ли сбросить таймер	question
