@@ -12,6 +12,7 @@
   "process_exit": 0,
   "rows": [
     {
+      "lesson": "LEARNED",
       "previous": [],
       "skill": "RESTART_SKYNETVS",
       "speed": 103,
@@ -19,6 +20,7 @@
       "visible": false
     },
     {
+      "lesson": "GREET",
       "previous": [
         [
           "RESTART_SKYNETVS",

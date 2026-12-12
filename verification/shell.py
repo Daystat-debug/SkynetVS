@@ -44,6 +44,13 @@ def check_ui(stand,name):
                     result = view.client.invoke("approve",r["nonce"])
                     check(result["status"]=="SUCCEEDED" and view.stack.currentIndex()==2,"memory")
                     trace["memory_page"] = view.stack.currentIndex()
+                    q = view.client.invoke("teach","phrase","ясного утра","GREET")
+                    check(view.client.invoke("approve",q["nonce"])["status"]=="LEARNED","offline learning")
+                    w = view.client.invoke("listen")
+                    r = view.client.invoke("final",w["id"],"ясного утра")
+                    reply = view.client.invoke("review",r["review"])
+                    check(reply["skill"]=="GREET" and reply["status"]=="ANSWER","offline recall")
+                    trace["phrase"] = reply["skill"]
                     view.select(4)
                     check("START_LEARNING" in view.info.toPlainText(),"journal")
                     for text in ("замолчи","перестань слушать"):
@@ -78,7 +85,7 @@ def check_package(stand):
     from nacl.exceptions import BadSignatureError
     import hashlib
     src = root/"docs/desktop/evidence/package"
-    pin = "1737935e6396c1728fde6e7c298da502761a38eda73febb649d6f28e4164180b"
+    pin = "8af2295814c3a20875292d93b4c9db748835f492b1ec8d03ae761a3a2b475d40"
     with tempfile.TemporaryDirectory(dir=stand) as d:
         target = Path(d)
         for file in ("manifest.json","manifest.sig","test.pub"):

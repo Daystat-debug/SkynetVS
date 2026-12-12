@@ -10,7 +10,7 @@ from .effects import Workspace
 from .intents import interpret, Intent
 from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal
-from .knowledge import Lesson, CONTEXTS
+from .knowledge import Lesson, CONTEXTS, PHRASE_READS, phrase_key,phrase_label
 from .memory import Memory
 from .profile import Profile, token, transaction, check
 from .workspace import SKILLS, CONSENT, reminders, select_reminder
@@ -116,9 +116,19 @@ class Host:
         with self.lock:
             self.ready()
             self.cancel()
+            if kind=="phrase":
+                from .language import parse
+                name = phrase_key(name)
+                check(self.platform and not self.dictating() and parse(name,self.ready()).skill=="DENY",
+                      "reserved_phrase")
+                check(self.memory.resolve("phrase",self.context,name).state=="missing","already_bound")
             lesson = Lesson(kind,self.context,name.lower().replace("ё","е"),value)
             check(lesson.valid(),"invalid_lesson")
             return self.ask("learn",lesson,asdict(lesson))
+
+    def personal(self,text):
+        """Called only for complete out-of-grammar input, never for a pending answer."""
+        return self.memory.resolve("phrase",self.context,phrase_key(text))
 
     def dictating(self):
         if self.platform:
@@ -223,6 +233,17 @@ class Host:
                 intent = Intent("APPEND_DRAFT",event.text)
         else:
             intent = platform.language.read(event.text,now) if platform else interpret(event.text)
+        if platform and intent.skill=="DENY":
+            evidence = self.personal(event.text)
+            if evidence.state=="unique":
+                name = phrase_key(event.text)
+                if not self.memory.verify(evidence,"phrase",self.context,name):
+                    return refuse("evidence")
+                if evidence.value in PHRASE_READS:
+                    return dict(self.read(evidence.value),evidence=evidence.ids)
+                intent = Intent("SET_TIMER",name,"phrase")
+            elif evidence.state!="missing":
+                return refuse(evidence.state)
         external = platform and intent.skill in platform.skills
         if platform and intent.skill in platform.reads:
             try:
@@ -259,6 +280,10 @@ class Host:
             stamp = digest([snapshot,asdict(self.world.reader.read())])
             before = snapshot[2]
             target = fact.value if fact else intent.value
+            if intent.lookup=="phrase":
+                if self.blocked(intent.skill):
+                    return refuse("disabled_or_unresolved")
+                target = intent.value+" → "+phrase_label(fact.value)
             if intent.skill=="CLOSE_ACTIVE_WINDOW":
                 target = before["windows"][-1] if before["windows"] else None
             if intent.skill=="CANCEL_REMINDER":
@@ -305,7 +330,7 @@ class Host:
             if not self.memory.verify(fact,intent.lookup,self.context,value):
                 return refuse("evidence")
             value = fact.value
-            if intent.lookup=="duration":
+            if intent.lookup in ("duration","phrase"):
                 value = "поставь таймер на "+value+" секунд"
         before = self.world.snapshot()
         timer = self.world.reader.read()

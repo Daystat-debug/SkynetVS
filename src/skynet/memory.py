@@ -2,6 +2,7 @@
 
 from .profile import transaction, token, check
 from .knowledge import Lesson, infer
+from .kernel.coordinator import digest
 
 
 class Memory:
@@ -12,11 +13,17 @@ class Memory:
         return [dict(row) for row in self.p.db.execute(
             "SELECT * FROM facts WHERE id NOT IN (SELECT id FROM revoked) ORDER BY version")]
 
+    def receipt(self,lesson,nonce,uid,now,version):
+        binding = [self.p.scope,lesson.kind,lesson.context,lesson.name,lesson.value,nonce,uid,now,version]
+        return nonce+"."+digest(binding)
+
     def activate(self,lesson,source,now):
         check(type(lesson) is Lesson and lesson.valid(),"lesson")
         uid = token()
         with transaction(self.p.db) as db:
             self.p.bump()
+            if lesson.kind=="phrase":
+                source = self.receipt(lesson,source,uid,now,self.p.version)
             db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?)",
                        (uid,lesson.kind,lesson.name,lesson.value,lesson.context,source,now,self.p.version))
         return uid
@@ -27,8 +34,14 @@ class Memory:
     def verify(self,evidence,kind,context,name):
         if evidence.state!="unique" or not Lesson(kind,context,name,evidence.value).valid():
             return False
-        rows = list(self.p.db.execute("SELECT id,value FROM facts WHERE kind=? AND context=? AND name=? "
+        rows = list(self.p.db.execute("SELECT id,value,source,since,version FROM facts WHERE kind=? AND context=? AND name=? "
                     "AND id NOT IN (SELECT id FROM revoked) ORDER BY id",(kind,context,name)))
+        if kind=="phrase":
+            for row in rows:
+                source = row["source"]
+                if not isinstance(source,str) or len(source)!=97 or source!=self.receipt(
+                        Lesson(kind,context,name,row["value"]),source[:32],row["id"],row["since"],row["version"]):
+                    return False
         return (0<len(rows)<=32 and tuple(r[0] for r in rows)==evidence.ids
                 and all(r[1]==evidence.value for r in rows))
 

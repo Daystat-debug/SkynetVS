@@ -3,6 +3,7 @@
   "STOP_TALKING": "idle",
   "lifecycle_cancelled": true,
   "memory_page": 2,
+  "phrase": "GREET",
   "privileges_reset": true,
   "restored_speed": 96,
   "tamper_rejected": [

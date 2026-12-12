@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "1737935e6396c1728fde6e7c298da502761a38eda73febb649d6f28e4164180b"
+PIN = "8af2295814c3a20875292d93b4c9db748835f492b1ec8d03ae761a3a2b475d40"
 
 
 def check(ok,reason):
@@ -47,7 +47,7 @@ def package():
     check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==751,"package")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8","zip identity")
+    check(m["zip"]=="2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -73,7 +73,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,295,504) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,380,419) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -113,6 +113,11 @@ def runtime():
                        "IGNORED","review","IGNORED","review","DRAFT","review"],"dialogue")
         check([i for i,t,s,stop in d["dialogue"] if stop]==[2,10] and 59<=d["followup_seconds"]<=60,
               "stop or wake")
+        greeting,timer = d["lessons"]
+        check(greeting==["доброе утро","доброе утро","GREET","LEARNED","доброе утро","ANSWER",0,"DENIED"]
+              and timer[:6]==["пора заваривать чай","пора заваривать чай","180","LEARNED",
+                               "пора заваривать чай","ASK"] and 179<=timer[6]<=180
+              and timer[7]=="DENIED","voice lessons")
         ambient = d["standby"]
         trials = ambient["trials"]
         check([t["order"] for t in trials]==[[6,8,1],[4,6,0],[6,3],[6,4],[8,9]] and
@@ -149,13 +154,26 @@ def runtime():
     mentions = flow["recording"]["mentions"]
     check(flow["recording"]["revoked"] and len(mentions)==105 and mentions.count("DENIED")==103
           and mentions.count("ANSWER")==2,"capture controls")
+    indirect = flow["indirect"]
+    check(indirect["prefixes"]==["не ","пример ","он сказал ","если будет время "] and
+          indirect["rows"]==[[r[0],r[1]]+["DENY"]*4 for r in test["matrix"] if r[4]!="DENY"],"prefixes")
+    lesson = flow["lessons"]
+    check(len(lesson["refused"])==17 and all(row[2] in ("reserved_phrase","invalid_lesson","already_bound")
+          for row in lesson["refused"]) and lesson["activation"]==1 and
+          all(lesson[key] for key in ("stale","context","conflict","corruption","disabled")) and
+          lesson["revived"]==lesson["unexpected"]==0,"personal phrases")
+    expressions = flow["expressions"]
+    check([r[1] for r in expressions]==["WEATHER","WEATHER","MUSIC_PREV","VOLUME_UP","VOLUME_DOWN",
+          "PRESS_TAB","DICTATION_MODE_OFF","SYSTEM_STATUS"]+["DENY"]*9 and
+          [r[2] for r in expressions[:2]]==["минске","санкт-петербурге"],"language scope")
     cycle = read(E/"cycle.json")
+    check([r["lesson"] for r in cycle["rows"]]==["LEARNED","GREET"],"phrase after restart")
     check(cycle["process_exit"]==0 and cycle["history"]==[
         ["RESTART_SKYNETVS","SUBMITTED"],["EXIT_SKYNETVS","SUBMITTED"]],"lifecycle")
     check([r["previous"] for r in cycle["rows"]]==[[],cycle["history"][:1]]
           and all(r["speed"]==103 and not r["visible"] for r in cycle["rows"]),"successor")
     ui = read(E/"ui.json")
-    check(ui["privileges_reset"] and ui["restored_speed"]==96 and ui["lifecycle_cancelled"]
+    check(ui["phrase"]=="GREET" and ui["privileges_reset"] and ui["restored_speed"]==96 and ui["lifecycle_cancelled"]
           and ui["tamper_rejected"]==["key","archive","signature"],"Qt")
     print("A p95 ms",sorted(times)[113]/1e6,"Qt, clock, voice, chat and recovery checked")
 

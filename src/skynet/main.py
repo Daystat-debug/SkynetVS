@@ -63,6 +63,53 @@ def standby_probe(window,lab):
                                      for v in ("irina","pavel")})
 
 
+def lesson_probe(app,window):
+    """Two synthesized phrases via the sample worker. Only local timer and greeting outcomes."""
+    from skynet.voice import pcm
+    c = window.client
+    window.select(2)
+    rows = []
+    for phrase,value in (("доброе утро","GREET"),("пора заваривать чай","180")):
+        check(c.invoke("text",phrase)["status"]=="DENIED","novel phrase")
+        data = pcm(window.speech.render(phrase,"irina"))
+        window.audio("sample",lambda cancel:window.speech.transcribe(data))
+        end = time.monotonic()+10
+        while window.worker and time.monotonic()<end:
+            app.processEvents()
+            time.sleep(.015)
+        sample = window.phrase.text()
+        check(sample==phrase and not window.worker and not window.meaning.currentData() and
+              not c.host.personal(phrase).ids and not c.host.pending,"owner label needed")
+        q = c.invoke("teach","phrase",sample,value)
+        check(q["code"]=="learn" and not c.host.personal(phrase).ids,"learn review")
+        learned = c.invoke("approve",q["nonce"])
+        check(learned["status"]=="LEARNED","learning")
+        window.phrase.clear()
+        transcript = window.speech.transcribe(data)
+        w = c.invoke("listen")
+        offer = c.invoke("final",w["id"],transcript)
+        check("review" in offer and not c.host.pending,"transcript only")
+        reply = c.invoke("review",offer["review"])
+        seconds = 0
+        if value=="GREET":
+            check(reply["status"]=="ANSWER" and reply["skill"]=="GREET"
+                  and reply["evidence"]==(learned["id"],),"greeting")
+        else:
+            check(reply["code"]=="action" and reply["preview"]["skill"]=="SET_TIMER" and
+                  reply["preview"]["evidence"]==(learned["id"],) and
+                  not c.host.read("TIMER_STATUS")["value"],"timer consent")
+            result = c.invoke("approve",reply["nonce"])
+            seconds = c.host.read("TIMER_STATUS")["value"]
+            check(result["status"]=="SUCCEEDED" and 179<=seconds<=180,"timer readback")
+            check(c.invoke("text","отмени таймер")["status"]=="SUCCEEDED","timer cleanup")
+        c.invoke("erase",learned["id"])
+        after = c.invoke("text",phrase)
+        check(after["status"]=="DENIED","revoked")
+        rows.append([phrase,sample,value,learned["status"],transcript,reply["status"],seconds,after["status"]])
+    window.select(0)
+    return rows
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -181,6 +228,7 @@ def probe(app,window,assets,lab):
         check(receive(8).get("status")=="IGNORED","wake consumed")
         window.send("отмени таймер")
         result["standby"] = standby_probe(window,lab)
+    result["lessons"] = lesson_probe(app,window)
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
     return result
 
@@ -196,6 +244,17 @@ def cycle(app,view,phase):
         view.widgets["speed"].setValue(103)
         view.save()
     check(view.options["speed"]==103,"successor lost profile")
+    sample = "солнечного утра"
+    if phase=="first":
+        q = view.client.invoke("teach","phrase",sample,"GREET")
+        lesson = view.client.invoke("approve",q["nonce"])["status"]
+        check(lesson=="LEARNED","cycle learning")
+    else:
+        recalled = view.client.invoke("text",sample)
+        lesson = recalled.get("skill")
+        check(lesson=="GREET" and recalled["status"]=="ANSWER" and len(recalled["evidence"])==1,"recall")
+        view.client.invoke("erase",recalled["evidence"][0])
+        check(view.client.invoke("text",sample)["status"]=="DENIED","cycle deletion")
     phrase = "перезапусти себя" if phase=="first" else "заверши свою работу"
     skill = "RESTART_SKYNETVS" if phase=="first" else "EXIT_SKYNETVS"
     w = view.client.invoke("standby")
@@ -208,7 +267,7 @@ def cycle(app,view,phase):
     app.exec()
     check(view.exiting and not view.isVisible() and view.restart==(phase=="first"),"Qt shutdown")
     return dict(skill=skill,status=outcome["status"],visible=view.isVisible(),
-                speed=view.options["speed"],previous=previous)
+                speed=view.options["speed"],previous=previous,lesson=lesson)
 
 
 def main():

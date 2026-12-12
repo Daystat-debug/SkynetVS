@@ -62,6 +62,11 @@ def preview(result):
         verb = "Сохранить" if action=="CREATE_REMINDER" else "Отменить"
         return f"{verb} напоминание?\n{target['local']}\n{target['body']}"
     if result.get("code")=="learn":
+        if proposal["kind"]=="phrase":
+            from .knowledge import phrase_label
+            return (f"Сохранить фразу в профиле · {proposal['context']}?\n"
+                    f"«{proposal['name']}» → {phrase_label(proposal['value'])}\n"
+                    "Точное совпадение. Таймер потребует отдельного подтверждения.")
         return f"Запомнить привязку в {proposal['context']}?\n{proposal['name']} → {proposal['value']}"
     if result.get("code")=="replace":
         return result["message"]+"\n"+str(proposal.get("seconds",""))+" с"

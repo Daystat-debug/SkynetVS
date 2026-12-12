@@ -8,8 +8,8 @@ topics = {
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
     "actions": ("native services recording win32 output workspace effects kernel/action_broker","contracts experience runtime editor_live loopback_live screen_live","навык окн громк напомин диктов музык запис"),
     "timer": ("clockwork civil temporal kernel/coordinator kernel/journal kernel/timer","runtime experience","таймер срок напомин"),
-    "knowledge": ("knowledge memory","runtime","привязк памят урок знани обучен отзыв"),
-    "language": ("intents language classifier assets kernel/language","contracts evaluate","понимани язы команд nlu модел"),
+    "knowledge": ("knowledge memory host voice desk","runtime experience shell","привязк памят урок знани обучен отзыв фраз"),
+    "language": ("intents language classifier assets kernel/language","contracts evaluate experience","понимани язы команд nlu модел"),
     "audio": ("voice sound winvoice interface responses","contracts experience runtime cadence","реч микрофон аудио голос"),
     "desktop": ("main desk chat","audit","интерфейс сборк обновлен установк откат чат"),
 }

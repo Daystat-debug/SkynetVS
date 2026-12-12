@@ -53,15 +53,36 @@ class Voice:
         self.output = None
         self.device = "lab"
         self.awaiting = None
+        self.sample = None
         self.require_address = False
         self.listener = None
 
     def reset(self,device=None):
         with self.host.lock:
-            self.window = self.preview = self.output = self.listener = None
+            self.window = self.preview = self.output = self.listener = self.sample = None
             self.device = device or self.device
             self.awaiting = None
             self.host.cancel()
+
+    def begin_sample(self):
+        """The lesson microphone has no route to receive(), accept_local() or submit()."""
+        with self.host.lock:
+            check(self.host.platform and not self.output and not self.host.dictating(),"sample_busy")
+            self.reset()
+            self.sample = Window(token(),self.host.epoch,self.host.ready()+12,self.device)
+            return self.sample.id
+
+    def finish_sample(self,uid,text):
+        with self.host.lock:
+            w = self.sample
+            if not w or w.id!=uid:
+                return None
+            self.sample = None
+            if (self.output or w.epoch!=self.host.epoch or self.host.ready()>=w.expires or
+                    w.device!=self.device or type(text) is not str or not text.isprintable()
+                    or not 1<=len(text)<=120):
+                return None
+            return text.strip() or None
 
     def speaking(self,ack=False):
         with self.host.lock:
@@ -71,7 +92,7 @@ class Voice:
                 self.window = self.preview = None
             else:
                 self.reset()
-            self.listener = None
+            self.listener = self.sample = None
             self.output = token()
             return self.output
 
@@ -83,7 +104,7 @@ class Voice:
     def open(self,wake=False):
         with self.host.lock:
             check(not self.output,"echo")
-            self.listener = None
+            self.listener = self.sample = None
             now = self.host.ready()
             follow,self.awaiting = self.awaiting,None
             active = bool(wake and follow and follow[0]==self.host.epoch and follow[1]>now)
@@ -155,10 +176,13 @@ class Voice:
                 if p and p[2] in ("ask_unit","ask_duration"):
                     reply = p[0]
                 elif not self.host.dictating() and parse(text,self.host.ready()).skill=="DENY":
-                    suggestion = self.host.platform.language.draft(text)
-                    if suggestion:
-                        return dict(status="DRAFT",suggestion=suggestion,text=text)
-                    return None
+                    evidence = self.host.personal(text)
+                    if evidence.state!="unique":
+                        if evidence.state=="missing":
+                            suggestion = self.host.platform.language.draft(text)
+                            if suggestion:
+                                return dict(status="DRAFT",suggestion=suggestion,text=text)
+                        return None
             elif interpret(text).skill=="DENY" or self.host.world.snapshot()[2]["dictation"]:
                 return None
             self.preview = (token(),w,self.host.event(text,reply,uid=w.id))

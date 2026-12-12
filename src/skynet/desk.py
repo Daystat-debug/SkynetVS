@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QFra
 from . import win32
 from .chat import Chat
 from .native import Plan
+from .knowledge import PHRASE_READS,APPS,phrase_label
 from .profile import check,token
 from .sound import Speech,input_devices
 from .workspace import reminders
@@ -219,14 +220,52 @@ class Desktop(QMainWindow):
                               button("Запись · Сохранить как…",self.export_recording)))
         devices.addStretch()
         self.context = QComboBox()
-        self.context.addItems(["home","work"])
-        self.context.currentTextChanged.connect(lambda value:self.client.invoke("context",value))
+        self.context.addItem("Дома","home")
+        self.context.addItem("На работе","work")
+        self.context.currentIndexChanged.connect(lambda:self.client.invoke("context",self.context.currentData()))
+        memory.addLayout(row(label("Контекст обучения и команд"),self.context))
         self.kind = QComboBox()
-        self.kind.addItems(["alias","duration"])
-        self.word = QLineEdit(placeholderText="Имя")
-        self.value = QLineEdit(placeholderText="Значение")
-        memory.addWidget(label("Привязка alias для notepad, calc, editor, browser или duration в секундах. Команды «открой моё заметки», «поставь таймер режим чай»."))
-        memory.addLayout(row(self.context,self.kind,self.word,self.value,button("Запомнить",self.teach,"primary")))
+        self.kind.addItem("Приложение","alias")
+        self.kind.addItem("Длительность","duration")
+        self.word = QLineEdit(placeholderText="Короткое имя")
+        self.app_choice = QComboBox()
+        for title,code in APPS.items():
+            self.app_choice.addItem(title.capitalize(),code)
+        self.seconds = QSpinBox()
+        self.seconds.setRange(1,86400)
+        self.seconds.setSuffix(" с")
+        self.seconds.setValue(180)
+        values = QStackedWidget()
+        values.addWidget(self.app_choice)
+        values.addWidget(self.seconds)
+        values.setMaximumHeight(46)
+        self.kind.currentIndexChanged.connect(values.setCurrentIndex)
+        memory.addWidget(label("Короткие имена","active"))
+        memory.addWidget(label("Например, «открой моё приложение заметки» или «поставь таймер режим чай»."))
+        memory.addLayout(row(self.kind,self.word,values,button("Запомнить",self.teach,"primary")))
+        memory.addSpacing(8)
+        memory.addWidget(label("Личные фразы","active"))
+        memory.addWidget(label("Введите или произнесите 2–16 русских слов без обращения, знаков и других команд."))
+        self.phrase = QLineEdit(placeholderText="Например, «пора заваривать чай»")
+        self.phrase.setMaxLength(120)
+        self.meaning = QComboBox()
+        self.meaning.addItem("Выберите смысл",None)
+        for key,title in PHRASE_READS.items():
+            self.meaning.addItem(title,key)
+        self.meaning.addItem("Запустить таймер","SET_TIMER")
+        self.duration = QSpinBox()
+        self.duration.setRange(1,86400)
+        self.duration.setSuffix(" с")
+        self.duration.setValue(180)
+        self.duration.setEnabled(False)
+        self.meaning.currentIndexChanged.connect(
+            lambda:self.duration.setEnabled(self.meaning.currentData()=="SET_TIMER"))
+        self.phrase.textChanged.connect(self.reset_meaning)
+        self.lesson_note = label("")
+        memory.addLayout(row(self.phrase,button("Произнести фразу",self.listen_sample)))
+        memory.addLayout(row(self.meaning,self.duration,button("Запомнить фразу",self.teach_phrase,"primary")))
+        memory.addWidget(self.lesson_note)
+        memory.addWidget(label("Сохранённые привязки","active"))
         self.facts = QListWidget()
         memory.addWidget(self.facts)
         memory.addLayout(row(button("Отозвать и удалить",self.erase),button("Сохранить копию",lambda:self.memory("save")),
@@ -280,6 +319,8 @@ class Desktop(QMainWindow):
         self.poll()
 
     def select(self,i):
+        if i!=2 and self.client.voice.sample:
+            self.stop_audio()
         self.stack.setCurrentIndex(i)
         for j,b in enumerate(self.buttons):
             b.setChecked(i==j)
@@ -360,7 +401,48 @@ class Desktop(QMainWindow):
     def refresh_facts(self):
         self.facts.clear()
         for fact in self.host.memory.records():
-            self.facts.addItem(f"{fact['context']}   {fact['name']}   →   {fact['value']}   ·   {fact['id']}")
+            value = phrase_label(fact["value"]) if fact["kind"]=="phrase" else fact["value"]
+            context = self.context.itemText(self.context.findData(fact["context"]))
+            if fact["kind"]=="alias":
+                value = self.app_choice.itemText(self.app_choice.findData(value))
+            elif fact["kind"]=="duration":
+                value += " с"
+            self.facts.addItem(f"{context}    ·    {fact['name']}   →   {value}")
+            self.facts.item(self.facts.count()-1).setToolTip(fact["id"])
+            self.facts.item(self.facts.count()-1).setData(Qt.UserRole,fact["id"])
+
+    def reset_meaning(self):
+        self.meaning.setCurrentIndex(0)
+        self.lesson_note.setText("")
+
+    def listen_sample(self):
+        if self.worker or self.host.dictating() or self.phrase.text():
+            self.lesson_note.setText("Освободите поле, завершите диктовку и отключите дежурство.")
+            return
+        self.cancel()
+        opts = self.options.copy()
+        self.audio("sample",lambda cancel:self.speech.hear(opts,cancel))
+
+    def teach_phrase(self):
+        key = self.meaning.currentData()
+        if self.worker or not key or self.host.dictating():
+            self.lesson_note.setText("Завершите ввод и выберите смысл фразы.")
+            return
+        value = str(self.duration.value()) if key=="SET_TIMER" else key
+        self.cancel()
+        try:
+            proposal = self.client.invoke("teach","phrase",self.phrase.text(),value)
+        except ValueError as exc:
+            self.lesson_note.setText({"already_bound":"Фраза уже занята. Сначала отзовите прежнюю привязку.",
+                "reserved_phrase":"Это уже команда. Выберите другую фразу."}.get(str(exc),
+                "Выберите другую короткую фразу без команд, чисел и отрицания."))
+            return
+        result = self.handle(proposal)
+        if result and result["status"]=="LEARNED":
+            self.phrase.clear()
+            self.lesson_note.setText("Фраза сохранена в текущем контексте.")
+        else:
+            self.lesson_note.setText("Фраза не сохранена.")
 
     def memory(self,command):
         self.client.invoke(command)
@@ -368,14 +450,19 @@ class Desktop(QMainWindow):
 
     def teach(self):
         try:
-            self.handle(self.client.invoke("teach",self.kind.currentText(),self.word.text().strip(),self.value.text().strip()))
+            kind = self.kind.currentData()
+            value = self.app_choice.currentData() if kind=="alias" else str(self.seconds.value())
+            self.cancel()
+            result = self.handle(self.client.invoke("teach",kind,self.word.text().strip(),value))
+            if result and result["status"]=="LEARNED":
+                self.word.clear()
         except ValueError:
             QMessageBox.warning(self,"Привязка","Проверьте тип, русское имя и значение.")
 
     def erase(self):
-        index = self.facts.currentRow()
-        if index>=0 and self.confirm("Удалить выбранную привязку и отозвать разрешение?"):
-            self.client.invoke("erase",self.host.memory.records()[index]["id"])
+        item = self.facts.currentItem()
+        if item and self.confirm("Удалить выбранную привязку и отозвать разрешение?\n"+item.text()):
+            self.client.invoke("erase",item.data(Qt.UserRole))
             self.refresh_facts()
 
     def write(self,who,text):
@@ -442,6 +529,7 @@ class Desktop(QMainWindow):
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
             self.say(answer)
+        return result
 
     def cancel(self):
         self.offer()
@@ -535,6 +623,8 @@ class Desktop(QMainWindow):
         cancel = self.stop_event
         if kind=="prepare":
             self.ticket = token()
+        elif kind=="sample":
+            self.ticket = self.client.voice.begin_sample()
         elif kind=="address":
             self.ticket = self.client.voice.arm()
         elif kind=="listen":
@@ -548,7 +638,7 @@ class Desktop(QMainWindow):
             except Exception:
                 result = None
             self.bridge.done.emit(kind,ticket,result)
-        self.state.setText({"address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
+        self.state.setText({"sample":"Микрофон · обучение","address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
                             "speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
                             else "Озвучивание"}[kind])
         self.worker = threading.Thread(target=run,daemon=True)
@@ -647,6 +737,19 @@ class Desktop(QMainWindow):
                 self.resume_audio()
             elif not QApplication.activeModalWidget():
                 self.listen()
+            return
+        if kind=="sample":
+            text = self.client.voice.finish_sample(ticket,result)
+            if not text or self.phrase.text() or self.stack.currentIndex()!=2:
+                self.lesson_note.setText("Фраза не принята. Повторите ввод.")
+                return
+            self.phrase.setText(text)
+            self.lesson_note.setText("Проверьте фразу и выберите смысл. Пока ничего не сохранено.")
+            suggestion = self.port.language.choice(text)
+            if suggestion:
+                index = self.meaning.findData(suggestion)
+                if index>0:
+                    self.lesson_note.setText("Возможный смысл по оценке NLU · "+self.meaning.itemText(index))
             return
         if kind=="speak":
             self.client.voice.finished(ticket)

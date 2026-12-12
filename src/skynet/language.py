@@ -54,16 +54,86 @@ DIRECT = {text:k for k,forms in FORMS.items() for text in forms.split("|")}
 SUGGEST = {"GREET":"привет","TIMER_STATUS":"статус таймера","LIST_REMINDERS":"список напоминаний",
            "MUSIC_PLAY":"включи музыку","MUSIC_NEXT":"следующий трек","MUSIC_PREV":"предыдущий трек",
            "VOLUME_UP":"громче","VOLUME_DOWN":"тише","SYSTEM_STATUS":"статус системы",
-           "SET_TIMER":"поставь таймер","MUTE":"выключи звук","UNMUTE":"включи звук",
+           "MUTE":"выключи звук","UNMUTE":"включи звук",
            "MUSIC_PAUSE":"пауза","ACTIVE_WINDOW_INFO":"активное окно","STOP_TALKING":"замолчи",
-           "STOP_LISTEN":"перестань слушать","WEATHER":"погода","MUSIC_RESTART":"трек сначала",
+           "STOP_LISTEN":"перестань слушать","MUSIC_RESTART":"трек сначала",
            "AUDIO_OUTPUT_TOGGLE":"переключи звук","AUDIO_OUTPUT_HEADPHONES":"звук в наушники",
-           "AUDIO_OUTPUT_SPEAKERS":"звук на колонки","START_LEARNING":"режим обучения",
-           "DICTATION_MODE_ON":"включи диктовку","DICTATION_MODE_OFF":"выключи диктовку"}
+           "AUDIO_OUTPUT_SPEAKERS":"звук на колонки","START_LEARNING":"режим обучения"}
 
 
 def normalize(text):
     return " ".join(text.lower().replace("ё","е").split()).removesuffix(".")
+
+
+# Verb + complete object, with no free remainder. Object types constrain the action.
+MODES = {
+    "диктовку":"dictation", "режим диктовки":"dictation","режим ввода текста":"dictation",
+    "голосовой ввод":"dictation","ввод текста голосом":"dictation","печать голосом":"dictation",
+    "режим обучения":"lesson","обучение":"lesson","обучение командам":"lesson",
+    "музыку":"music","воспроизведение":"music",
+}
+START = {"начни","включи","запусти","открой","возобнови","продолжи"}
+END = {"останови","заверши","прекрати","выключи","отключи","закрой"}
+
+
+def operation(s):
+    verb,_,subject = s.partition(" ")
+    mode = MODES.get(subject)
+    if mode=="dictation":
+        if verb in START-{"открой"}:
+            return Intent("DICTATION_MODE_ON")
+        if verb in END:
+            return Intent("DICTATION_MODE_OFF")
+    if mode=="lesson" and verb in START:
+        return Intent("START_LEARNING")
+    if mode=="music":
+        if verb in START-{"открой"}:
+            return Intent("MUSIC_PLAY")
+        if verb in {"останови","приостанови"}:
+            return Intent("MUSIC_PAUSE")
+    if verb=="выйди" and subject in ("из режима диктовки","из режима ввода текста"):
+        return Intent("DICTATION_MODE_OFF")
+    if verb=="перейди" and subject=="в режим обучения":
+        return Intent("START_LEARNING")
+    if subject in ("звук","звука","громкость","громкости"):
+        if verb in ("увеличь","добавь","прибавь","подними"):
+            return Intent("VOLUME_UP")
+        if verb in ("уменьши","убавь","понизь","снизь"):
+            return Intent("VOLUME_DOWN")
+    if m:=re.fullmatch(r"сделай (?:(?:звук|громкость) )?(?:по)?(громче|тише)",s):
+        return Intent("VOLUME_UP" if m[1]=="громче" else "VOLUME_DOWN")
+    if m:=re.fullmatch(r"(?:включи |поставь |переключи на )?"
+                       r"(следующ|предыдущ|прошл)(?:ий трек|ый трек|ую песню|ая песня|ая композиция|ую композицию)",s):
+        return Intent("MUSIC_NEXT" if m[1]=="следующ" else "MUSIC_PREV")
+    if m:=re.fullmatch(r"(?:нажми (?:клавишу )?|вставь )(enter|энтер|таб|tab|табуляцию|backspace|бэк ?спейс|бэк ?спэйс)",s):
+        key = m[1]
+        if verb=="вставь" and key!="табуляцию":
+            return None
+        return Intent("PRESS_ENTER" if key in ("enter","энтер") else
+                      "PRESS_TAB" if key in ("таб","tab","табуляцию") else "PRESS_BACKSPACE")
+    if verb in ("сотри","удали","стереть") and subject in ("символ","последний символ","последнюю букву"):
+        return Intent("PRESS_BACKSPACE")
+    if verb in ("покажи","проверь") and subject in ("таймер","статус таймера","остаток таймера"):
+        return Intent("TIMER_STATUS")
+    if verb in ("проверь","покажи") and re.fullmatch(
+            r"(?:(?:состояние|статус|работоспособность) (?:системы|сервисов)|систему|сервисы)",subject):
+        return Intent("SYSTEM_STATUS")
+    if re.fullmatch(r"(?:диагностика|состояние|статус|отчет о состоянии) (?:системы|сервисов)",s):
+        return Intent("SYSTEM_STATUS")
+
+
+def forecast(s):
+    # This provider returns current conditions. Never drop a requested place or future date.
+    m = re.fullmatch(r"(?:(?:скажи|расскажи|покажи) )?(?:какая )?(?:сейчас )?погод[ау]"
+                     r"(?: (?:сегодня|сейчас))?(?: (?:в|во) ([а-яa-z-]{2,40}(?: [а-яa-z-]{2,20})?))?",s)
+    if not m:
+        return None
+    city = m[1] or ""
+    if city and (not re.fullmatch(r"[а-яa-z]+(?:[ -][а-яa-z]+)*",city) or
+                 re.search(r"\b(?:сегодня|сейчас|утром|вечером|днем|ночью|завтра|вчера|выходные|пятницу|"
+                           r"городе|другом|моем|году|или|но|не|потом|открой|закрой|скажи|включи)\b",city)):
+        return Intent("DENY")
+    return Intent("WEATHER",city)
 
 
 def parse(text,now=None):
@@ -72,6 +142,8 @@ def parse(text,now=None):
     s = re.sub(r"^скайнет[, ]+","",normalize(text))
     s = re.sub(r"^пожалуйста[, ]+","",s)
     s = re.sub(r"[, ]+пожалуйста$","",s)
+    if intent:=operation(s) or forecast(s):
+        return intent
     if capture:=capture_request(s):
         return capture
     if s in DIRECT:
@@ -126,6 +198,19 @@ class Understanding:
         self.last = self.model.rank(text)[:3] if self.model else []
         return self.suggestion(text)
 
+    def choice(self,text):
+        """One shared display threshold. Ranking never supplies an argument or a permit."""
+        if not self.model:
+            return None
+        self.last = self.model.rank(text)[:3]
+        return self.confident()
+
+    def confident(self):
+        if len(self.last)>=2:
+            label,p = self.last[0]
+            if p>=0.48 and p-self.last[1][1]>=0.20:
+                return label
+
     def suggestion(self,text):
         s = normalize(text)
         if (not self.last or not re.fullmatch("[а-яa-z ]{2,64}",s) or
@@ -133,8 +218,33 @@ class Understanding:
             return None
         if not 1<=len(s.split())<=6:
             return None
-        label,p = self.last[0]
-        if p>=0.48 and p-self.last[1][1]>=0.20:
-            candidate = SUGGEST.get(label)
-            if candidate and parse(candidate).skill==label:
-                return candidate
+        label = self.confident()
+        if not label or not compatible(label,s):
+            return None
+        candidate = SUGGEST.get(label)
+        if candidate and parse(candidate).skill==label:
+            return candidate
+
+
+def compatible(label,s):
+    # No replacement of explicit slots by defaults, or of one operation by its opposite.
+    if re.search(r"\b(?:секунд\w*|минут\w*|час\w*|процент\w*|завтра|послезавтра|запис\w*|"
+                 r"отмен\w*|удал\w*|запрет\w*|перестань|против|кроме|друг\w*)\b",s):
+        return False
+    if label.startswith("AUDIO_OUTPUT"):
+        return bool(re.fullmatch(r"(?:смени|переключи|выведи|включи) (?:звук |вывод )?(?:на |в )?"
+                                 r"(?:наушники|колонки|устройство вывода|аудио|вывод звука)",s)) and (
+            ("наушники" in s)==(label=="AUDIO_OUTPUT_HEADPHONES") and
+            ("колонки" in s)==(label=="AUDIO_OUTPUT_SPEAKERS"))
+    if label in ("VOLUME_UP","VOLUME_DOWN"):
+        up = re.search(r"\b(?:громче|погромче|прибавь|вверх|увеличь|добавь)\b",s)
+        down = re.search(r"\b(?:тише|потише|убавь|вниз|уменьши)\b",s)
+        return (bool(up)!=bool(down) and bool(up)==(label=="VOLUME_UP")
+                and not re.search(r"\b(?:музык\w*|плеер\w*|микрофон\w*|телевизор\w*)\b",s))
+    if label in ("MUTE","UNMUTE"):
+        return s in ({"мут","тишина","mute"} if label=="MUTE" else {"убери мут","unmute"})
+    if label.startswith("MUSIC_"):
+        return s in {"MUSIC_PLAY":{"играй музыку","play music"},"MUSIC_PAUSE":{"пауза музыку","стоп музыка","pause music"},
+                     "MUSIC_PREV":{"прошлый трек","prev"},"MUSIC_NEXT":{"переключи песню","переключи трек","next"},
+                     "MUSIC_RESTART":{"в начало трека","перемотай в начало","начни трек заново"}}.get(label,())
+    return True

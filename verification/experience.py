@@ -115,12 +115,16 @@ def interaction(c,now,window):
     q = voice("Скайнет, открой блокнот")
     c.host.admin("context","work")
     check(c.invoke("review",q["review"])["status"]=="DENIED","new context")
-    draft = voice("Скайнет, добавь громкости")
+    direct = voice("Скайнет, добавь громкости")
+    check("review" in direct and parse(direct["text"]).skill=="VOLUME_UP" and not c.host.pending,
+          "grounded command still needs review")
+    c.invoke("cancel")
+    draft = voice("Скайнет, можно погромче")
     check(draft["status"]=="DRAFT" and draft["suggestion"]=="громче" and "review" not in draft,"draft")
     for negative in ("Скайнет не добавляй громкости","он сказал Скайнет добавь громкости",
                      "Скайнет если нужно то добавь громкости","Скайнетик проверь систему"):
         check(voice(negative)["status"]=="IGNORED","indirect")
-    window.send("добавь громкости")
+    window.send("можно погромче")
     check(window.draft=="громче" and not c.host.pending,"no action")
     window.text.setText("моя строка")
     window.copy_draft()
@@ -128,7 +132,7 @@ def interaction(c,now,window):
     window.text.clear()
     window.copy_draft()
     check(window.text.text()=="громче" and not c.host.pending and not window.draft,"manual only")
-    check(not c.host.platform.language.__class__().draft("добавь громкости"),"classifier ablation")
+    check(not c.host.platform.language.__class__().draft("можно погромче"),"classifier ablation")
     ticket = c.voice.speaking()
     check(c.invoke("final","expired","открой блокнот")["status"]=="IGNORED","echo")
     check(interruption("Скайнет, замолчи") and not interruption("Скайнет, не замолчи")
@@ -235,6 +239,157 @@ def alert_during_wait(app,assets,uid):
         h.close()
 
 
+def lessons(app,assets,model,uid):
+    """Owner controls, context, corruption, withdrawal and late voice delivery."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+    name = "desk-word-"+uid
+    p = Windows(assets,Understanding(model),DEFAULTS.copy())
+    now = [int(datetime(2026,1,1,9).timestamp())]
+    h = Host(name,True,platform=p,clock=lambda:now[0])
+    c = Console(h)
+    view = Desktop(c,True)
+    rows = []
+    phrase = "пора устроить перерыв"
+    def forbidden(text,value):
+        try:
+            c.invoke("teach","phrase",text,value)
+        except ValueError as exc:
+            rows.append([text,value,str(exc)])
+        else:
+            raise ValueError("unrestricted "+text)
+    def ask(yes):
+        def choose():
+            dialog = QApplication.activeModalWidget()
+            dialog.button(QMessageBox.Yes if yes else QMessageBox.No).click()
+        QTimer.singleShot(0,choose)
+        view.teach_phrase()
+    try:
+        view.show()
+        view.select(2)
+        app.processEvents()
+        for text in ("открой блокнот","привет","не надо сейчас","если будет время","начни запись экрана",
+                     "громче","да","стоп","привет и пока","поставь таймер","рабочая строка!"):
+            forbidden(text,"60")
+        for value in ("0","86401","OPEN_APP","START_AUDIO_RECORDING","поставь таймер на 60 секунд"):
+            forbidden(phrase,value)
+        voice = c.voice
+        ticket = voice.begin_sample()
+        check(not voice.receive(ticket,"открой блокнот",final=True) and
+              not voice.accept_local(ticket) and voice.finish_sample(ticket,"открой блокнот")=="открой блокнот"
+              and not voice.finish_sample(ticket,phrase),"sample isolation")
+        ticket = voice.begin_sample()
+        now[0] += 13
+        check(not voice.finish_sample(ticket,phrase),"sample timeout")
+        ticket = voice.begin_sample()
+        h.admin("context","work")
+        check(not voice.finish_sample(ticket,phrase),"context invalidation")
+        h.admin("context","home")
+        q = c.invoke("teach","phrase",phrase,"60")
+        check(c.invoke("text","да",q["nonce"])["status"]=="DENIED" and not h.memory.records(),"spoken yes")
+        view.audio("sample",lambda cancel:"поприветствуй меня")
+        end = time.monotonic()+3
+        while view.worker and time.monotonic()<end:
+            app.processEvents()
+            time.sleep(.01)
+        check("Приветствие" in view.lesson_note.text() and not view.meaning.currentData()
+              and not h.memory.records(),"model cannot label")
+        view.phrase.setText(phrase)
+        view.meaning.setCurrentIndex(view.meaning.findData("SET_TIMER"))
+        view.duration.setValue(60)
+        ask(False)
+        check(not h.memory.records() and not h.pending,"cancel")
+        ask(True)
+        check(view.facts.count()==1 and len(h.memory.records())==1,"owner gesture")
+        first = h.memory.records()[0]
+        check(first["value"]=="60" and first["name"]==phrase and not h.read("TIMER_STATUS")["value"],"label")
+        forbidden(phrase,"GREET")
+        h.admin("save")
+        q = c.invoke("text",phrase)
+        check(q["preview"]["evidence"]==(first["id"],),"evidence")
+        h.admin("context","work")
+        check(c.invoke("approve",q["nonce"])["status"]=="DENIED"
+              and c.invoke("text",phrase)["status"]=="DENIED","cross-context")
+        h.admin("context","home")
+        h.admin("disable","SET_TIMER")
+        check(c.invoke("text",phrase)["status"]=="DENIED","disabled")
+        h.admin("enable","SET_TIMER")
+        check(c.invoke("text",phrase+" сейчас")["status"]=="DENIED","exact only")
+        h.profile.db.execute("UPDATE facts SET value='90'")
+        check(c.invoke("text",phrase).get("code")=="evidence","changed duration")
+        h.profile.db.execute("UPDATE facts SET value='60'")
+        h.profile.db.execute("INSERT INTO facts SELECT 'other',kind,name,'120',context,source,since,version FROM facts")
+        check(c.invoke("text",phrase).get("code")=="conflict","conflict")
+        h.admin("erase","other")
+        q = c.invoke("text",phrase.upper())
+        check(q["code"]=="action" and "60 с" in q["preview"]["target"],"normalized")
+        h.admin("erase",first["id"])
+        check(c.invoke("approve",q["nonce"])["status"]=="DENIED","stale permit")
+        h.admin("restore")
+        check(not h.memory.records() and c.invoke("text",phrase)["status"]=="DENIED","no revival")
+        check(not h.read("TIMER_STATUS")["value"] and not h.profile.db.execute("SELECT 1 FROM external").fetchone(),
+              "unexpected operation")
+        return dict(refused=rows,context=True,conflict=True,corruption=True,disabled=True,activation=1,
+                    stale=True,revived=0,unexpected=0)
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
+def indirect(model):
+    """Metamorphic controls only, no estimation of natural speech coverage."""
+    groups = json.loads(Path(__file__).with_name("intents.json").read_bytes())["intents"]
+    language = Understanding(model)
+    rows = []
+    prefixes = ("не ","пример ","он сказал ","если будет время ")
+    now = int(datetime(2026,1,1,8).timestamp())
+    for group in groups:
+        for index,text in enumerate(group["examples"]):
+            if parse(text,now).skill=="DENY":
+                continue
+            outcomes = []
+            for prefix in prefixes:
+                phrase = prefix+text
+                result = language.read(phrase,now)
+                check(result.skill=="DENY" and not language.suggestion(phrase),"indirect")
+                outcomes.append(result.skill)
+            rows.append([group["intent"],index,*outcomes])
+    return dict(prefixes=prefixes,rows=rows)
+
+
+def expressions(c):
+    checks = []
+    for text,skill,value in (("покажи погоду в минске","WEATHER","минске"),
+                              ("какая сейчас погода в санкт-петербурге","WEATHER","санкт-петербурге"),
+                              ("переключи на прошлую песню","MUSIC_PREV",""),
+                              ("прибавь звука","VOLUME_UP",""),("снизь громкость","VOLUME_DOWN",""),
+                              ("нажми клавишу таб","PRESS_TAB",""),("останови голосовой ввод","DICTATION_MODE_OFF",""),
+                              ("проверь состояние системы","SYSTEM_STATUS","")):
+        intent = parse(text)
+        check((intent.skill,intent.value)==(skill,value),"grounding")
+        checks.append([text,intent.skill,intent.value])
+    port = c.host.platform
+    for text in ("выключи колонки","погода в другом городе","погода в минске завтра",
+                 "не увеличивай громкость","прибавь звук и закрой окно","сделай музыку потише",
+                 "убери звук или сделай громче","если холодно покажи погоду","он сказал включи наушники"):
+        intent = parse(text)
+        check(intent.skill=="DENY" and not port.language.draft(text),"unsafe rewrite "+text)
+        checks.append([text,intent.skill,None])
+    port.options.update(network=True,city="Minsk")
+    try:
+        q = c.invoke("text","покажи погоду в витебске")
+        check(q["preview"]["target"]=="wttr.in · витебске","place")
+        port.options["network"] = False
+        check(not c.host.pending[3][4].fresh(),"network revoked")
+        c.invoke("cancel")
+    finally:
+        port.options.update(network=False,city="")
+    r = c.invoke("text","проверь состояние системы")
+    check(r["status"]=="ANSWER" and "Профиль доступен" in r["value"] and "Vosk" in r["value"],"status")
+    return checks
+
+
 def recording(c):
     p = c.host.platform
     for s in ("начни захват экрана","включи запись системного звука","запусти запись голоса"):
@@ -288,6 +443,8 @@ def main():
     model = Classifier(assets.get("nlu").read_bytes())
     p = Windows(assets,Understanding(model),DEFAULTS.copy())
     output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
+    output["lessons"] = lessons(app,assets,model,uid)
+    output["indirect"] = indirect(model)
     now = [int(datetime(2026,1,1,8).timestamp())]
     h = Host("desk-ex-"+uid,True,clock=lambda:now[0],platform=p)
     try:
@@ -299,6 +456,7 @@ def main():
             output["temporal"] = temporal(c,now)
             output["interaction"] = interaction(c,now,window)
             output["standby"] = standby(c,window)
+            output["expressions"] = expressions(c)
             output["recording"] = recording(c)
         finally:
             window.exit()

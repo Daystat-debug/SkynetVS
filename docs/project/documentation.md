@@ -8,6 +8,7 @@
 | Сопоставление с 0.8.9 | [Паритет](../desktop/parity.md) | [Корпус](../../verification/intents.json), [живые наблюдения](../desktop/evidence/live) |
 | Напоминания, голосовой цикл и запись | [Инварианты и результаты](../desktop/README.md) | [Время](../../src/skynet/temporal.py), [окно ввода](../../src/skynet/voice.py), [проверки](../../verification/experience.py), [границы фразы](../../verification/cadence.py) |
 | Диктовка и захват | [Границы Windows](../desktop/parity.md) | [Поля](../../src/skynet/win32.py), [согласие](../../src/skynet/native.py), [скрытые поля](../../verification/editor_live.py), [декодер](../../verification/audiocheck.cpp) |
+| Личные фразы и отзыв | [Правила и ограничения](../desktop/README.md) | [Типы уроков](../../src/skynet/knowledge.py), [проверка оснований](../../src/skynet/memory.py), [учебный канал](../../src/skynet/voice.py), [испытание](../../verification/experience.py) |
 | Модели и обучение | [Реестр](../desktop/models.md) | [Хранилище](../../ops/vault.py), [контракт](../../src/skynet/resources.json), [оценка](../../verification/evaluate.py) |
 | Запуск и проверка | [Стенд](../desktop/run.md) | [Команды](../../sv.py), [сборка](../../ops/package.py), [пересчёт](../../verification/audit.py) |
 | История A и возврат | [Возврат](../foundation/recovery.md), [полная база](https://github.com/Daystat-debug/SkynetVS/tree/afe967367b6e799a4896987cc9f89e4f0628f2e8) | [Git-проверка](../../ops/history.py) |

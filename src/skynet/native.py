@@ -108,7 +108,18 @@ class Windows:
     def read(self,skill):
         if skill=="SYSTEM_STATUS":
             import psutil
-            return f"ОЗУ {psutil.virtual_memory().percent}% · NLU {'включена' if self.language.model else 'отключена'}"
+            memory = psutil.virtual_memory()
+            parts = [f"ОЗУ занято {memory.percent}%, свободно {memory.available//1024**2} МиБ",
+                     f"Свободно на диске профиля {psutil.disk_usage(str(self.p.path)).free//1024**3} ГиБ",
+                     "NLU "+("загружена" if self.language.model else "отключена")]
+            check(self.p.db.execute("SELECT scope FROM meta").fetchone()[0]==self.p.scope,"profile")
+            parts.append(f"Профиль доступен. Непроверенных операций Windows — {len(self.uncertain())}")
+            if self.ui:
+                parts.append("Vosk · "+(self.ui.speech.name or "не загружена"))
+                parts.append("Сеть "+("разрешена" if self.options["network"] else "запрещена"))
+            proc = self.recorder.proc
+            parts.append("Запись "+("остановлена" if not proc else "идёт" if proc.poll() is None else "прервана"))
+            return ". ".join(parts)+"."
         if skill=="SHOW_IP":
             import psutil
             return ", ".join(sorted({a.address for values in psutil.net_if_addrs().values()
@@ -265,11 +276,12 @@ class Windows:
             return Plan(skill,dest,dest,lambda:True,lambda:os.startfile(dest),
                         lambda:False,Effect.NETWORK if online else Effect.HOST_UI,handoff=True)
         if skill=="WEATHER":
-            city = self.options["city"]
+            city = value or self.options["city"]
             check(self.options["network"] and city,"configure_weather")
             def query():
                 self.response = weather(city)
-            return Plan(skill,"wttr.in · "+city,city,lambda:True,query,
+            return Plan(skill,"wttr.in · "+city,city,
+                        lambda:self.options["network"] and (value or self.options["city"])==city,query,
                         lambda:bool(self.response),Effect.NETWORK,Risk.READ_ONLY)
         if skill in RECORD:
             rec = self.recorder
