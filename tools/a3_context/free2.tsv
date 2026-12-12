@@ -1,0 +1,50 @@
+short	f1	Калькулятор откройте мне	request OPEN_APP calc
+short	f2	Отмени мой таймер	request CANCEL_TIMER
+short	f3	Поставь на минутку таймер	request SET_TIMER 60
+short	f4	Закрой-ка гугл хром	request CLOSE_APP chrome
+short	f5	Поставь мне таймер на 22 секунды	request SET_TIMER 22
+short	f6	Давай запустим проводник	request OPEN_APP explorer
+short	f7	Сейчас заверши дискорд	request CLOSE_APP discord
+short	f8	Запустите мне Эдж	request OPEN_APP edge
+short	f9	Останови текущий таймер	request CANCEL_TIMER
+short	f10	Заведи на две с половиной минуты таймер	request SET_TIMER 150
+context	f11	До поезда осталось сорок минут, на 10 минут поставь таймер	request SET_TIMER 600
+context	f12	Открой мне пейнт для наброска	request OPEN_APP paint
+context	f13	Уже всё сохранил, закрой блокнот	request CLOSE_APP notepad
+context	f14	Чай остыл отмени таймер	request CANCEL_TIMER
+context	f15	Нужен дискорд, запусти его	request OPEN_APP discord
+context	f16	На работе я сегодня один, открой редактор кода	request OPEN_APP editor
+context	f17	Нужно подсчитать сдачу, включи калькулятор	request OPEN_APP calc
+context	f18	Блокнот сейчас открыт, а мне запусти хром	request OPEN_APP chrome
+context	f19	Для стирки задай таймер на шестьдесят минут	request SET_TIMER 3600
+context	f20	Всё, макет готов, закрой пейнт	request CLOSE_APP paint
+context	f21	Я закончил тренировку отключи таймер	request CANCEL_TIMER
+context	f22	Слушай, до обеда осталось 35 минут, поставь на двадцать минут таймер	request SET_TIMER 1200
+context	f23	Мне для черновика нужен блокнот, открой его пожалуйста	request OPEN_APP notepad
+context	f24	Включи таймер минут на пять для перерыва	request SET_TIMER 300
+context	f25	Уже запущен дискорд открой редактор кода	request OPEN_APP editor
+context	f26	Я хочу найти фотографии, открой на компьютере проводник	request OPEN_APP explorer
+context	f27	Поставьте на 25 минут таймер, чтобы успеть закончить отчёт	request SET_TIMER 1500
+context	f28	Закрой калькулятор я уже проверил сумму	request CLOSE_APP calc
+context	f29	Я уже дома, останови отсчёт	request CANCEL_TIMER
+context	f30	Открой для проверки ссылки браузер хром	request OPEN_APP chrome
+clarify	f31	Открой программу для меня	request OPEN_APP - - app	пейнт	paint
+clarify	f32	У меня перерыв, заведи таймер	request SET_TIMER - - duration	на час	3600
+clarify	f33	Для выпечки поставь таймер на сорок	request SET_TIMER 40 - unit	минут	2400
+clarify	f34	Я закончил, закрой браузер	request CLOSE_APP - - app	эдж	edge
+blocked	f35	Я не просил, запусти калькулятор	unsupported
+blocked	f36	Я напечатал в документе открой дискорд	quote
+blocked	f37	Для уточнения скажи, как отменить таймер	question
+blocked	f38	Через полчаса включи таймер на 10 минут	unsupported
+blocked	f39	Всё готово, но таймер не выключай	deny CANCEL_TIMER
+blocked	f40	Я устал, поставь таймер сначала на час, потом на два	compound
+blocked	f41	Не надо сейчас запускать редактор кода	deny OPEN_APP editor
+blocked	f42	Таймер на час пожалуйста	conflict			таймер на два часа пожалуйста
+blocked	f43	Для поиска открой браузер	request OPEN_APP - - app	да
+blocked	f44	Хром работает, закрой его или проводник	unsupported
+blocked	f45	Заведи на пять минут таймер только если скажу	condition
+blocked	f46	Файл сохранил, закрывать блокнот не нужно	deny CLOSE_APP notepad
+blocked	f47	Я сказал, что мне нужен пейнт, открой его	quote
+blocked	f48	Запусти хром и найди мне билет	compound
+blocked	f49	На экране написано поставь таймер на 8	quote
+blocked	f50	До ужина три минуты, таймер уже не нужен	unsupported
