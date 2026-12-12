@@ -17,7 +17,34 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 29856
+    "ruslan": 31904
+  },
+  "waveforms": {
+    "irina": {
+      "frames": 27280,
+      "rate": 16000,
+      "peak": 12459
+    },
+    "pavel": {
+      "frames": 24400,
+      "rate": 16000,
+      "peak": 18642
+    },
+    "ruslan": {
+      "frames": 15930,
+      "rate": 22050,
+      "peak": 32767
+    }
+  },
+  "spoken_list": {
+    "lines": 256,
+    "chars": 5387,
+    "summary": "Всего напоминаний — 256. Первое в списке на 1 января в 09:15:00. проверить почту",
+    "wave": {
+      "frames": 190960,
+      "rate": 16000,
+      "peak": 14750
+    }
   },
   "wav": [
     [
@@ -75,7 +102,7 @@
     [
       "SET_TIMER",
       true,
-      269486
+      274126
     ],
     [
       "CANCEL_TIMER",
@@ -174,7 +201,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 1157
+        "elapsed_ms": 938
       },
       {
         "order": [
@@ -186,7 +213,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 984
+        "elapsed_ms": 812
       },
       {
         "order": [
@@ -197,7 +224,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 969
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -208,7 +235,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 828
+        "elapsed_ms": 844
       },
       {
         "order": [
@@ -219,7 +246,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 937
+        "elapsed_ms": 875
       }
     ],
     "stop": "скайнет замолчи",

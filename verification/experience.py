@@ -239,6 +239,60 @@ def alert_during_wait(app,assets,uid):
         h.close()
 
 
+def narration(app,assets,uid):
+    """Populate real queue, drive Qt, replace only audio output. No online request."""
+    import io
+    import wave
+    from skynet.sound import waveform
+    from skynet.responses import spoken_reply
+    p = Windows(assets,Understanding(),dict(DEFAULTS,spoken=True))
+    now = int(datetime(2026,1,1,9).timestamp())
+    host = Host("desk-list-"+uid,True,platform=p,clock=lambda:now)
+    c = Console(host)
+    view = Desktop(c,True)
+    result = []
+    def sink(text,options,cancel):
+        data = view.speech.render(text,options["voice"])
+        result.append(dict(text=text,wave=waveform(data)))
+        return True
+    view.speech.speak = sink
+    try:
+        for i in reversed(range(1,21)):
+            r = act(c,"напомни через "+str(i)+" минут "+("проверить почту" if i==1 else "чай"))
+            check(r["status"]=="SUCCEEDED","queue setup")
+        items = host.read("LIST_REMINDERS")["value"]
+        view.send("список напоминаний",typed=True)
+        limit = time.monotonic()+15
+        while view.worker and time.monotonic()<limit:
+            app.processEvents()
+            time.sleep(.025)
+        log = view.log.toPlainText()
+        check(not view.worker and not c.voice.output and len(result)==1 and len(items)==20
+              and log.count("чай")==19 and log.count("проверить почту")==1
+              and items==host.read("LIST_REMINDERS")["value"],"list delivery")
+        check(result[0]["text"]=="Всего напоминаний — 20. Первое в списке на 1 января в 09:01:00. проверить почту",
+              "wrong summary")
+        negative = []
+        for label,channels,pcm in (("silent",1,bytes(3200)),("stereo",2,bytes([1])*3200),
+                                   ("short",1,bytes([1])*3200)):
+            out = io.BytesIO()
+            with wave.open(out,"wb") as w:
+                w.setparams((channels,2,16000,0,"NONE",""))
+                w.writeframes(pcm)
+            try:
+                waveform(out.getvalue()[:-100] if label=="short" else out.getvalue())
+            except ValueError as exc:
+                negative.append([label,str(exc)])
+        check(negative==[["silent","silent_speech"],["stereo","pcm"],["short","truncated_speech"]],"PCM guards")
+        check(spoken_reply(dict(status="DENIED"),"а"*400)=="а"*400 and
+              len(spoken_reply(dict(status="DENIED"),"а"*401))<400,"long response")
+        return dict(count=len(items),lines=log.count(" · "),delivery=result,negative=negative)
+    finally:
+        view.exit()
+        app.processEvents()
+        host.close()
+
+
 def lessons(app,assets,model,uid):
     """Owner controls, context, corruption, withdrawal and late voice delivery."""
     from PySide6.QtCore import QTimer
@@ -443,6 +497,7 @@ def main():
     model = Classifier(assets.get("nlu").read_bytes())
     p = Windows(assets,Understanding(model),DEFAULTS.copy())
     output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
+    output["narration"] = narration(app,assets,uid)
     output["lessons"] = lessons(app,assets,model,uid)
     output["indirect"] = indirect(model)
     now = [int(datetime(2026,1,1,8).timestamp())]

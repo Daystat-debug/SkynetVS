@@ -21,6 +21,34 @@
       47246
     ]
   ],
+  "narration": {
+    "count": 20,
+    "lines": 20,
+    "delivery": [
+      {
+        "text": "Всего напоминаний — 20. Первое в списке на 1 января в 09:01:00. проверить почту",
+        "wave": {
+          "frames": 170560,
+          "rate": 16000,
+          "peak": 16581
+        }
+      }
+    ],
+    "negative": [
+      [
+        "silent",
+        "silent_speech"
+      ],
+      [
+        "stereo",
+        "pcm"
+      ],
+      [
+        "short",
+        "truncated_speech"
+      ]
+    ]
+  },
   "lessons": {
     "refused": [
       [

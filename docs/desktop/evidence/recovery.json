@@ -1,7 +1,7 @@
 {
   "archives": [
-    "ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8",
-    "2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2"
+    "2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2",
+    "41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704"
   ],
   "cycle": {
     "history": [
@@ -17,6 +17,7 @@
     "process_exit": 0,
     "rows": [
       {
+        "lesson": "LEARNED",
         "previous": [],
         "skill": "RESTART_SKYNETVS",
         "speed": 103,
@@ -24,6 +25,7 @@
         "visible": false
       },
       {
+        "lesson": "GREET",
         "previous": [
           [
             "RESTART_SKYNETVS",
@@ -45,15 +47,15 @@
     {
       "event": "initial",
       "pair": [
-        "slot-305a2337e910",
+        "slot-dfa06ad22908",
         null
       ],
-      "result": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
     },
     {
       "event": "concurrent",
       "pair": [
-        "slot-305a2337e910",
+        "slot-dfa06ad22908",
         null
       ],
       "result": "deployment busy"
@@ -61,7 +63,7 @@
     {
       "event": "before",
       "pair": [
-        "slot-305a2337e910",
+        "slot-dfa06ad22908",
         null
       ],
       "result": 81
@@ -69,40 +71,40 @@
     {
       "event": "after",
       "pair": [
-        "slot-cc8a8e777a3c",
-        "slot-305a2337e910"
+        "slot-7a10b4d01fac",
+        "slot-dfa06ad22908"
       ],
       "result": 82
     },
     {
       "event": "installed",
       "pair": [
-        "slot-cc8a8e777a3c",
-        "slot-305a2337e910"
+        "slot-7a10b4d01fac",
+        "slot-dfa06ad22908"
       ],
-      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
+      "result": "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
     },
     {
       "event": "stale",
       "pair": [
-        "slot-cc8a8e777a3c",
-        "slot-305a2337e910"
+        "slot-7a10b4d01fac",
+        "slot-dfa06ad22908"
       ],
       "result": "stale rollback"
     },
     {
       "event": "wrong_key",
       "pair": [
-        "slot-cc8a8e777a3c",
-        "slot-305a2337e910"
+        "slot-7a10b4d01fac",
+        "slot-dfa06ad22908"
       ],
       "result": "untrusted test key"
     },
     {
       "event": "extra_file",
       "pair": [
-        "slot-cc8a8e777a3c",
-        "slot-305a2337e910"
+        "slot-7a10b4d01fac",
+        "slot-dfa06ad22908"
       ],
       "result": "slot changed"
     },
@@ -114,51 +116,51 @@
     {
       "event": "damaged_active",
       "pair": [
-        "slot-cc8a8e777a3c",
-        "slot-305a2337e910"
+        "slot-7a10b4d01fac",
+        "slot-dfa06ad22908"
       ],
       "result": "slot changed"
     },
     {
       "event": "rollback",
       "pair": [
-        "slot-305a2337e910",
-        "slot-cc8a8e777a3c"
+        "slot-dfa06ad22908",
+        "slot-7a10b4d01fac"
       ],
-      "result": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
     },
     {
       "event": "replay",
       "pair": [
-        "slot-305a2337e910",
-        "slot-cc8a8e777a3c"
+        "slot-dfa06ad22908",
+        "slot-7a10b4d01fac"
       ],
       "result": "stale rollback"
     },
     {
       "event": "damaged_previous",
       "pair": [
-        "slot-305a2337e910",
-        "slot-cc8a8e777a3c"
+        "slot-dfa06ad22908",
+        "slot-7a10b4d01fac"
       ],
       "result": "slot changed"
     },
     {
       "event": "different_sources",
       "pair": [
-        "slot-305a2337e910",
-        "slot-cc8a8e777a3c"
+        "slot-dfa06ad22908",
+        "slot-7a10b4d01fac"
       ],
       "result": "source mismatch"
     },
     {
       "event": "recovered",
       "pair": [
-        "slot-305a2337e910",
-        "slot-cc8a8e777a3c"
+        "slot-dfa06ad22908",
+        "slot-7a10b4d01fac"
       ],
-      "result": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
     }
   ],
-  "revision": "d6f8a94360a9b86a13fdcd1e8d1ee6b753d79b1e"
+  "revision": "68d8a2bdbff65c574a42aa4e52e73c471b6e52f6"
 }

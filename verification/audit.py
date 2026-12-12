@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "8af2295814c3a20875292d93b4c9db748835f492b1ec8d03ae761a3a2b475d40"
+PIN = "c68ab45bccb2ff54ab022522e1e73165a9de7faa0689ed8edd0c7a92f6d54593"
 
 
 def check(ok,reason):
@@ -47,22 +47,22 @@ def package():
     check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==751,"package")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2","zip identity")
+    check(m["zip"]=="41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="d6f8a94360a9b86a13fdcd1e8d1ee6b753d79b1e" and
-          report["archives"]==["ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8",doc["zip"]],
+    check(report["revision"]=="68d8a2bdbff65c574a42aa4e52e73c471b6e52f6" and
+          report["archives"]==["2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+    old = "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -75,7 +75,8 @@ def recovery():
     c = report["cycle"]
     history = [[k,"SUBMITTED"] for k in ("RESTART_SKYNETVS","EXIT_SKYNETVS")]
     check(c["process_exit"]==0 and c["history"]==history and
-          c["rows"]==[dict(previous=history[:i],skill=k,speed=103,status=s,visible=False)
+          c["rows"]==[dict(previous=history[:i],skill=k,speed=103,status=s,visible=False,
+                           lesson=("LEARNED","GREET")[i])
                       for i,(k,s) in enumerate(history)],"recovered process")
     print("recovery",len(rows),"observations, 2 process interruptions, previous EXE restarted")
 
@@ -118,6 +119,10 @@ def language():
     print("classes",len(routes),"fit",hit,"/ 799, direct",direct,"denied",denied,"grouped",score,"/ 798")
 
 
+def pcm_stats(row,rate):
+    return row["rate"]==rate and 0<row["peak"]<=32768 and 0<row["frames"]<=rate*180
+
+
 def runtime():
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     times = read(E/"text-ns.json")
@@ -137,6 +142,14 @@ def runtime():
               [(k,b) for k,b,n in d["roundtrip"] if n>44]==[("SET_TIMER",True),("CANCEL_TIMER",False)],"voice")
         check(d["devices"] and d["audio_output"] and min(d["synthesis"].values())>44,"devices")
         check(set(d["synthesis"])=={"irina","pavel","ruslan"},"local synthesis")
+        for voice in d["synthesis"]:
+            sample = d["waveforms"][voice]
+            check(pcm_stats(sample,22050 if voice=="ruslan" else 16000) and
+                  d["synthesis"][voice]>=sample["frames"]*2+44,"speech signal")
+        queue = d["spoken_list"]
+        check(queue["lines"]==256 and queue["chars"]==5387 and pcm_stats(queue["wave"],16000) and
+              queue["summary"]=="Всего напоминаний — 256. Первое в списке на 1 января в 09:15:00. проверить почту",
+              "spoken list")
         states = [row[2] for row in d["dialogue"]]
         check(states==["WAKE","review","review","IGNORED","IGNORED","review",
                        "IGNORED","review","IGNORED","review","DRAFT","review"],"dialogue")
@@ -171,6 +184,12 @@ def runtime():
     check([(r["i"],r["phase_ms"],r["bounded"][-1][3]) for r in paired if r["bounded"][-1][3]
            and r["expected"]!=r["bounded"][-1][3]]==[(5,2700,"громкость сорок два")],"truncation")
     flow = read(E/"experience.json")
+    narration = flow["narration"]
+    [delivery] = narration["delivery"]
+    check(narration["count"]==narration["lines"]==20 and pcm_stats(delivery["wave"],16000) and
+          delivery["text"]=="Всего напоминаний — 20. Первое в списке на 1 января в 09:01:00. проверить почту"
+          and narration["negative"]==[["silent","silent_speech"],["stereo","pcm"],["short","truncated_speech"]],
+          "Qt narration")
     check(flow["standby"]==dict(blocked=["cancel","new context","device","target","echo","stale","long",
           "unaddressed","overlap"],choices=[["Отмена",False,"Отмена"],["Исправить",True,"Отмена"],
           ["Принять",True,"Отмена"]],external=0),"standby guards")

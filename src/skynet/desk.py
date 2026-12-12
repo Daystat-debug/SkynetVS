@@ -528,7 +528,8 @@ class Desktop(QMainWindow):
         question = result.get("code") in ("ask_unit","ask_duration")
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
-            self.say(answer)
+            from .responses import spoken_reply
+            self.say(spoken_reply(result,answer))
         return result
 
     def cancel(self):

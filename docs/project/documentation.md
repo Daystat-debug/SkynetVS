@@ -6,7 +6,7 @@
 | Критерии и последовательность | [План](transition.md) | [Контракты](../../verification/contracts.py) |
 | Архитектура, решения, ограничения и очистка | [Аудит B](../desktop/README.md) | [Host](../../src/skynet/host.py), [порт Windows](../../src/skynet/native.py) |
 | Сопоставление с 0.8.9 | [Паритет](../desktop/parity.md) | [Корпус](../../verification/intents.json), [живые наблюдения](../desktop/evidence/live) |
-| Напоминания, голосовой цикл и запись | [Инварианты и результаты](../desktop/README.md) | [Время](../../src/skynet/temporal.py), [окно ввода](../../src/skynet/voice.py), [проверки](../../verification/experience.py), [границы фразы](../../verification/cadence.py) |
+| Напоминания, голосовой цикл и запись | [Инварианты и результаты](../desktop/README.md) | [Время](../../src/skynet/temporal.py), [окно ввода](../../src/skynet/voice.py), [проверки](../../verification/experience.py), [границы фразы](../../verification/cadence.py), [голосовые ответы](../../src/skynet/responses.py), [проверка PCM](../../src/skynet/sound.py) |
 | Диктовка и захват | [Границы Windows](../desktop/parity.md) | [Поля](../../src/skynet/win32.py), [согласие](../../src/skynet/native.py), [скрытые поля](../../verification/editor_live.py), [декодер](../../verification/audiocheck.cpp) |
 | Личные фразы и отзыв | [Правила и ограничения](../desktop/README.md) | [Типы уроков](../../src/skynet/knowledge.py), [проверка оснований](../../src/skynet/memory.py), [учебный канал](../../src/skynet/voice.py), [испытание](../../verification/experience.py) |
 | Модели и обучение | [Реестр](../desktop/models.md) | [Хранилище](../../ops/vault.py), [контракт](../../src/skynet/resources.json), [оценка](../../verification/evaluate.py) |

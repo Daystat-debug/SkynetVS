@@ -15,6 +15,21 @@ from .voice import address,interruption,Endpoint
 from .winvoice import command,edge_text,ssml
 
 
+def waveform(data):
+    """Validate the exact PCM contract before opening an output device."""
+    import array
+    check(44<len(data)<=16777216 and data.startswith(b"RIFF"),"synthesis")
+    with wave.open(io.BytesIO(data),"rb") as wav:
+        n,rate = wav.getnframes(),wav.getframerate()
+        check(wav.getsampwidth()==2 and wav.getnchannels()==1 and wav.getcomptype()=="NONE"
+              and 8000<=rate<=48000 and 0<n<=rate*180,"pcm")
+        frames = wav.readframes(n)
+        check(len(frames)==n*2,"truncated_speech")
+        peak = max(map(abs,array.array("h",frames)))
+        check(peak>0,"silent_speech")
+        return dict(frames=n,rate=rate,peak=peak)
+
+
 def input_devices():
     import sounddevice as sd
     systems = sd.query_hostapis()
@@ -212,7 +227,7 @@ class Speech:
             payload = dict(token=token,speed=speed,ssml=ssml(text))
             data = subprocess.run(command(),input=json.dumps(payload).encode(),capture_output=True,
                                   check=True,timeout=14,creationflags=subprocess.CREATE_NO_WINDOW).stdout
-        check(len(data)<=16777216 and data.startswith(b"RIFF"),"synthesis")
+        waveform(data)
         return data
 
     def online(self,text,options,cancel):

@@ -161,7 +161,23 @@ def probe(app,window,assets,lab):
     check(result["chat"]==["missing","proved"],"chat")
     speech = window.speech
     speech.load("small")
-    result["synthesis"] = {voice:len(speech.render("Проверка.",voice)) for voice in ("irina","pavel","ruslan")}
+    from skynet.sound import waveform
+    from skynet.responses import spoken_reply
+    samples = {voice:speech.render("Проверка.",voice) for voice in ("irina","pavel","ruslan")}
+    result["synthesis"] = {v:len(data) for v,data in samples.items()}
+    result["waveforms"] = {v:waveform(data) for v,data in samples.items()}
+    # Synthetic answers only. Values never enter the profile or a real audio device.
+    from skynet.interface import describe
+    from datetime import datetime
+    deadline = int(datetime(2026,1,1,9,15,0).timestamp())
+    queue = dict(status="ANSWER",skill="LIST_REMINDERS",
+                 value=[dict(deadline=deadline+i*60,body="проверить почту" if i==0 else "чай") for i in range(256)])
+    display = describe(queue)
+    summary = spoken_reply(queue,display)
+    check(len(display)>400 and len(summary)<=400 and "проверить почту" in summary and "чай" not in summary,
+          "spoken list")
+    result["spoken_list"] = dict(lines=len(display.splitlines()),chars=len(display),summary=summary,
+                                 wave=waveform(speech.render(summary,"irina")))
     result["wav"] = []
     for i in range(10):
         w = window.client.invoke("listen")

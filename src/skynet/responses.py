@@ -54,6 +54,24 @@ def message(result,default):
     return default
 
 
+def spoken_reply(result,display):
+    """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if result.get("status")=="ANSWER" and result.get("skill")=="LIST_REMINDERS":
+        items = result["value"]
+        if items:
+            import time
+            first = items[0]  # Host orders the single snapshot by deadline.
+            local = time.localtime(first["deadline"])
+            month = ("января февраля марта апреля мая июня июля августа сентября октября ноября декабря"
+                     .split()[local.tm_mon-1])
+            when = f"{local.tm_mday} {month} в {local.tm_hour:02}:{local.tm_min:02}:{local.tm_sec:02}"
+            prefix = "Напоминание" if len(items)==1 else f"Всего напоминаний — {len(items)}. Первое в списке"
+            return f"{prefix} на {when}. {first['body']}"
+    if len(display)>400:
+        return "Ответ слишком длинный для озвучивания. Полный текст в окне помощника."
+    return display
+
+
 def preview(result):
     proposal = result.get("preview",{})
     action = proposal.get("skill","")
