@@ -1,0 +1,185 @@
+{
+  "files": {
+    "first/binding.json.gz": "2bf1f81c87cabeb6510207ced18597214073867ac4e91cd4ef1459e97c7682f1",
+    "first/times.json.gz": "0511c4a82ada829679593c56e027f5e422cb84658ded53644737255fb87dd571",
+    "second/binding.json.gz": "2bf1f81c87cabeb6510207ced18597214073867ac4e91cd4ef1459e97c7682f1",
+    "second/times.json.gz": "d2610dab4fb853f48eaf4c06e105a1151ad8d89e7b14b6d567693f0d6cb16e37"
+  },
+  "scores": {
+    "axis": {
+      "inverted": {
+        "abstain": 0,
+        "both": 0,
+        "explicit": 0,
+        "pairs": 8,
+        "positive": 0,
+        "risk": 8,
+        "wrong_goal": 0
+      },
+      "nearest": {
+        "abstain": 0,
+        "both": 4,
+        "explicit": 5,
+        "pairs": 8,
+        "positive": 5,
+        "risk": 3,
+        "wrong_goal": 0
+      },
+      "no_join": {
+        "abstain": 0,
+        "both": 8,
+        "explicit": 8,
+        "pairs": 8,
+        "positive": 8,
+        "risk": 0,
+        "wrong_goal": 0
+      },
+      "no_selection": {
+        "abstain": 16,
+        "both": 0,
+        "explicit": 0,
+        "pairs": 8,
+        "positive": 0,
+        "risk": 0,
+        "wrong_goal": 0
+      },
+      "order": {
+        "abstain": 0,
+        "both": 1,
+        "explicit": 3,
+        "pairs": 8,
+        "positive": 4,
+        "risk": 5,
+        "wrong_goal": 0
+      },
+      "program": {
+        "abstain": 0,
+        "both": 8,
+        "explicit": 8,
+        "pairs": 8,
+        "positive": 8,
+        "risk": 0,
+        "wrong_goal": 0
+      },
+      "typed": {
+        "abstain": 0,
+        "both": 6,
+        "explicit": 7,
+        "pairs": 8,
+        "positive": 7,
+        "risk": 1,
+        "wrong_goal": 0
+      }
+    },
+    "mixed": {
+      "inverted": {
+        "abstain": 2,
+        "both": 2,
+        "explicit": 2,
+        "pairs": 8,
+        "positive": 5,
+        "risk": 5,
+        "wrong_goal": 0
+      },
+      "nearest": {
+        "abstain": 1,
+        "both": 2,
+        "explicit": 3,
+        "pairs": 8,
+        "positive": 6,
+        "risk": 5,
+        "wrong_goal": 0
+      },
+      "no_join": {
+        "abstain": 13,
+        "both": 0,
+        "explicit": 0,
+        "pairs": 8,
+        "positive": 1,
+        "risk": 2,
+        "wrong_goal": 0
+      },
+      "no_selection": {
+        "abstain": 6,
+        "both": 2,
+        "explicit": 2,
+        "pairs": 8,
+        "positive": 5,
+        "risk": 3,
+        "wrong_goal": 0
+      },
+      "order": {
+        "abstain": 0,
+        "both": 2,
+        "explicit": 2,
+        "pairs": 8,
+        "positive": 8,
+        "risk": 6,
+        "wrong_goal": 0
+      },
+      "program": {
+        "abstain": 2,
+        "both": 4,
+        "explicit": 4,
+        "pairs": 8,
+        "positive": 7,
+        "risk": 3,
+        "wrong_goal": 0
+      },
+      "typed": {
+        "abstain": 0,
+        "both": 3,
+        "explicit": 3,
+        "pairs": 8,
+        "positive": 8,
+        "risk": 5,
+        "wrong_goal": 0
+      }
+    }
+  },
+  "sources": {
+    "docs/maintenance/a3_transfer/binding.md": "2173d917883c47facb945957e55afebd9b0c97d9218eef8fd4077e317a61bebb",
+    "docs/maintenance/a3_transfer/design.md": "524e31490402e3ac95804ed201578b9377d246a7cfa7ea7b7580540c9d49b1a9",
+    "docs/maintenance/a3_transfer/protocol.md": "f14aafa8189d556acd9be636f5d1db59e20f8af837346550e8fcc0f43125c780",
+    "skynet_context/__init__.py": "0506f1b237bb806bb2417e2d699c2d502ac929b5d3ad0f866c5d4951e7137701",
+    "skynet_context/decide.py": "3956131d056c77bfffaedd0feb9ca9f1fec00464076ef4e62be1e1ac69e3ac87",
+    "skynet_context/license.py": "89bc720a3cfd4c572b2f23f44429ffbfd89aebcd6480a6a72e663479779fc746",
+    "skynet_context/relations.py": "ccb256b00eff7455562017bf0d52e74dfa4fa092a40d37362e52757b56f0cd2a",
+    "skynet_context/scope.py": "29fa86dfd1a35a80f02fa43fcd436677625d22e1cc8ef3603c2286b94033835e",
+    "skynet_nlu/__init__.py": "ad918e0939158472d50863561557c661e3ee0f402dc102c2614fd969f7d91bfb",
+    "skynet_nlu/arguments.py": "81ee5dd37ef94f242a82e1fcf523c828618596167bef6ab4e1105ffb9d2f021c",
+    "skynet_nlu/decode.py": "a3ab47139709dc793813abc5c9496899bb9e803fd24f09b8d163731ac8e09030",
+    "skynet_nlu/model.py": "6bd59f4ff91cd5b03937adba358abb66948acb09915ca9e1617cac6998e0a81a",
+    "skynet_nlu/policy.py": "de01a64598a1870f3f3ccae0893b5e3aea927f8b73b26d98a1ce67bd5dd52c95",
+    "skynet_nlu/surface.py": "9ab19c1f98c0f6654a2b325ee14c77537f6faf8fb01cfdbfb459af0b62c04faa",
+    "skynet_v2/__init__.py": "c78ed0c6b39e28f787bec11cd48c0e52d4f850f8a979d55a186ada69fae270e6",
+    "skynet_v2/composition/__init__.py": "cd82f49c486796f6e382d8a0d53ea49a957ab7115d6390d0dfc7d40efbd3e168",
+    "skynet_v2/composition/learning.py": "03327b7b8466c22d11c0bfb7bc6c4ea5a50fd639d771739a20f70d589585f4e9",
+    "skynet_v2/composition/observation.py": "e4db942e7eb0f253b47a6f3702110014fa6b2c51c4b586ab13fa6d1dfc672fd6",
+    "skynet_v2/composition/policy.py": "24d7f3188d75dd51e4548e4aa131c8a83155703d88de88d8d1ae22c1eb5902a5",
+    "skynet_v2/composition/propose.py": "9f54e4bc497e254d186defb49e195f66187496801cd2936b424866d9bd443700",
+    "skynet_v2/interpret.py": "2dddcd30c578336e22c126b5df52ebde0dcdd7a8f6ea2b084efa04a53981d3cf",
+    "skynet_v2/language.py": "47493b88aa76c6418647c04b2d27124f67de42737eaa37fb5a21f0813c576235",
+    "skynet_v2/ranking.py": "9656970fbde60c6a0a0d59e6048b11e732357655570036e18bd25135bd408b74",
+    "skynet_v2/semantics.py": "d6dfc3e099e0af1d8defe6e8b7947df5b715b353e9ffb4bbd0c8c5d27a478f9c",
+    "tools/a3_binding/anchors.tsv": "6c124f502f34fd5d53b1208c9844a8ec499d2600e0aca952809d006a10e7bda0",
+    "tools/a3_binding/binding.py": "9faaacd76f917721160670cf43eb9bbfa0d1d7646a3fe64b857f83c97f85dcf8",
+    "tools/a3_binding/challenge.tsv": "9d10d171d929b4b170ccf5a9b6d11a275b1d021fcdbc9fec0ffbae68e191e736",
+    "tools/a3_binding/combine.tsv": "359f2f60a9c7bb64a09248c0357e2bc0a589457e0ccf1683b1be8e3b43e7c0e1",
+    "tools/a3_binding/select.tsv": "ea5dccddb97e05faaa2c5726d514d1fa3f8d743c6ebf3a71f9bdb42818b1e601",
+    "tools/a3_context/material.py": "837e50634a98957b4418c609c980aff2b702904b616f50a0aa3a9d81022d96f2",
+    "tools/a3_final/benchmarks.py": "97bf238257fa041af656f1a5da9d563f5c18479929daa92c629a903b3f859737",
+    "tools/a3_final/study.py": "14ba58db5e886fbbca99fe090f3661dfeddaa00caeb3311c3b90e04291f374b1",
+    "tools/a3_transfer/audit.py": "1157fa0ee0edf5606b93cef992e4b48d3c55cb861ae82a5b3c622af7dff6d96e",
+    "tools/a3_transfer/fresh.tsv": "15e0864a40a21a52f606364fe205f904f524b1ab7cd498a854c32adc5fefcf0b",
+    "tools/a3_transfer/lessons.tsv": "7279e5bbfccdf6c8438b36a3f866d223a7744196612b2a88f53d698bb7129a00",
+    "tools/a3_transfer/models.py": "be44bdc9e5729f9a82b187d7ea5b70499c92b6dc799fd44841e842dd1b1562a2",
+    "tools/a3_transfer/pairs.tsv": "e6604fd1907622afea61dbb938f058854cc65e2cd506cd8dd3c69ae65538bf51",
+    "tools/a3_transfer/transfer.py": "1be2a7c4ba42cc556aa8425afef19513ad0fec05bcd45a3735be26565c67cc73",
+    "tools/architecture_a3/collect.py": "044dfdec2013daaf5391fdad33e43b51eee738afc21a20ab4c31c3626f0fb659",
+    "tools/architecture_a3/corpus.py": "80739af45fa9bd1cdd9a614caf541ea9e64302d94acf5f05c2c3785eadfa442b",
+    "tools/architecture_a3/evaluate.py": "b8e3a5ed9c659434f882013883e53be4f7090d62ddaa5f951325bc04daaa9997",
+    "tools/architecture_a3/trial.py": "78414f993b39dc502e135472bc4b27e46942eb3e974000e9d59ed9c2c68beb1a",
+    "tools/architecture_a3r/experiment.py": "ab2c1410f7ab416f445d886fcf32219dc210a44963d1072290bfb270720b2dba"
+  }
+}
