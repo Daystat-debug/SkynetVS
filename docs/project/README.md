@@ -4,9 +4,9 @@
 
 ## Где остановились
 
-Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md), [A1](../maintenance/architecture_a2/a1-acceptance.md) и [A2](../maintenance/architecture_a3/a2-acceptance.md) приняты независимо со статусом PASS WITH LIMITATIONS. После [диагностического FAIL A3](../maintenance/architecture_a3_diagnostic/README.md) владелец согласовал переработку. **[Малый опыт внутри A3 ожидает независимой приёмки](../maintenance/architecture_a3r/README.md).** Во второй пробе лучший итог 17/21 прямых предложений. Предел 95% не достигнут. Расширенное измерение и A4 не начаты. Действующий Desktop, профили, production и сервер обновлений вне работ. Core 0.56 не открыт.
+Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md), [A1](../maintenance/architecture_a2/a1-acceptance.md), [A2](../maintenance/architecture_a3/a2-acceptance.md) и [малый опыт внутри A3](../maintenance/a3_final/acceptance-506b841.md) приняты со статусом PASS WITH LIMITATIONS. A3 продолжается. [Диагностический FAIL](../maintenance/architecture_a3_diagnostic/README.md) сохраняется. Действующий Desktop, профили, production и сервер обновлений вне работ. Core 0.56 и A4 не открыты.
 
-В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. Следующий результат — независимая проверка малого опыта, включая пропущенные гипотезы и отказы политики. Остановиться до вердикта и дальнейшего поручения. Закрытые данные вне Git. [План](transition.md)
+В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. Следующая проверка — [готовность A3](../maintenance/a3_final/protocol.md). Закрытый диагностический материал вне Git, обучения и настройки. [План](transition.md)
 
 | Какой вопрос | Где ответ |
 |---|---|
