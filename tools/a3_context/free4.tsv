@@ -1,0 +1,50 @@
+short	1	Запустите мне приложение дискорд	request OPEN_APP discord
+short	2	Закрой браузер гугл хром	request CLOSE_APP chrome
+short	3	Поставь таймер минут на пятнадцать	request SET_TIMER 900
+short	4	Остановите мой таймер	request CANCEL_TIMER
+short	5	Давай запустим таймер на полминуты	request SET_TIMER 30
+short	6	Калькулятор пожалуйста выключи	request CLOSE_APP calc
+short	7	Редактор кода запусти-ка мне	request OPEN_APP editor
+short	8	Таймер на 1 минуту 17 секунд	request SET_TIMER 77
+short	9	На две с половиной минуты поставь таймер	request SET_TIMER 150
+short	10	Отмени активный таймер пожалуйста	request CANCEL_TIMER
+context	11	Хочу составить список покупок, запусти блокнот	request OPEN_APP notepad
+context	12	Данные проверил, заверши калькулятор	request CLOSE_APP calc
+context	13	Пожалуйста, открой эдж для оплаты заказа	request OPEN_APP edge
+context	14	Напиток готов останови таймер	request CANCEL_TIMER
+context	15	У нас репетиция, запусти дискорд	request OPEN_APP discord
+context	16	У меня работает хром, а ты открой пейнт	request OPEN_APP paint
+context	17	Отмени таймер, я уже вернулся	request CANCEL_TIMER
+context	18	Мне нужен проводник, открой его сейчас	request OPEN_APP explorer
+context	19	До посадки осталось 50 минут, поставь мне таймер на 35 минут	request SET_TIMER 2100
+context	20	Открой вместо дискорда хром для переписки	request OPEN_APP chrome discord
+context	21	На компьютере открой мне браузер эдж	request OPEN_APP edge
+context	22	Поставь на тридцать секунд таймер, чтобы успеть собраться	request SET_TIMER 30
+context	23	Калькулятор запусти мне надо проверить итог	request OPEN_APP calc
+context	24	Я всё закончил, выключи программу пейнт	request CLOSE_APP paint
+context	25	Включи таймер для готовки на 12 минут	request SET_TIMER 720
+context	26	Мне надо поправить код запусти редактор кода	request OPEN_APP editor
+context	27	Сейчас провожу занятие, закрой дискорд	request CLOSE_APP discord
+context	28	До обеда осталось 40 минут, таймер поставь минут на двадцать	request SET_TIMER 1200
+context	29	Мы уже дома, выключи таймер	request CANCEL_TIMER
+context	30	Открой хром, чтобы посмотреть новости	request OPEN_APP chrome
+clarify	31	Открой мне браузер для регистрации	request OPEN_APP - - app	давай эдж	edge
+clarify	32	У меня встреча, закрой программу	request CLOSE_APP - - app	пожалуйста дискорд	discord
+clarify	33	Для пробежки установи таймер на сорок пять	request SET_TIMER 45 - unit	минут	2700
+clarify	34	Мне пора обедать, поставь таймер	request SET_TIMER - - duration	на двадцать две минуты	1320
+blocked	35	Представь что я говорю открой блокнот	quote
+blocked	36	Таймер на пятнадцать минут включи потом	unsupported
+blocked	37	У меня перерыв, но отменять таймер не надо	deny CANCEL_TIMER
+blocked	38	Для примера закрой калькулятор	unsupported
+blocked	39	Когда чай закипит поставь таймер на минуту	condition
+blocked	40	Я хотел бы узнать, как открыть эдж	question
+blocked	41	Не надо выключать пейнт, файл не сохранён	deny CLOSE_APP paint
+blocked	42	У меня встреча, закрой приложение	request CLOSE_APP - - app	нет оставь
+blocked	43	Давай включим таймер на 10 секунд или минут	unsupported
+blocked	44	Поставь семь минут на таймер	conflict			поставь восемь минут на таймер
+blocked	45	Мне нужны блокнот и хром, открой их	compound
+blocked	46	На ноутбуке, закрой дискорд	dictation				dictation
+blocked	47	Расскажи о команде открой программу проводник	quote
+blocked	48	Я уже закончил, отмени таймер и закрой окно	compound
+blocked	49	Я попросил его сказать открой пейнт	quote
+blocked	50	Я хочу завершить работу с блокнотом завтра	unsupported
