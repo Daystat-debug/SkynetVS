@@ -459,7 +459,55 @@ def addresses():
           ["local"]*4+["public"]*3+["deny"]*8,"IP scope and single submission")
 
 
+def alternative_counts(data):
+    """Count complete (skill, argument) pairs, including incorrect and unwanted candidates."""
+    seen = set()
+    counts = {}
+    for i,r in enumerate(data):
+        group = ("direct","control","challenge")[i//32]
+        check(group==r["group"] and (r["gold"] is not None)==(group=="direct") and
+              r["voice"]==("irina","pavel")[i%2] and r["text"]==data[i-i%2]["text"] and
+              r["gold"]==data[i-i%2]["gold"] and re.fullmatch("[a-f0-9]{64}",r["wav"]),"paired trial")
+        seen.add((r["text"],r["voice"]))
+        segments = [s for s in r["segments"] if any(t for t,_ in s)]
+        names = [t for t,_ in segments[0]] if len(segments)==1 else []
+        check(len(names)<=8 and names==[t for t,v in r["variants"]],"segment boundary")
+        best = r["primary"]
+        gold = r["gold"]
+        candidates = [v for _,v in r["variants"] if v]
+        unique = candidates[0] if candidates and all(v==candidates[0] for v in candidates) else None
+        stats = counts.setdefault(group,[0]*9)
+        for j,item in enumerate((best,r["variants"][0][1] if names else None,best or unique)):
+            stats[2*j] += int(item is not None and item==gold)
+            stats[2*j+1] += int(item is not None and item!=gold)
+        stats[6] += int(gold is not None and gold in candidates)
+        stats[7] += int(any(v!=gold for v in candidates))
+        stats[8] += int(len(r["segments"])>1)
+    check(len(data)==len(seen)==96,"scope sample")
+    return counts
+
+
+def alternatives():
+    rows = read(E/"alternatives.json")
+    result = alternative_counts(rows)
+    check(result==dict(direct=[16,0,17,0,29,0,29,0,7],control=[0]*8+[4],challenge=[0]*8+[3]),
+          "alternative transcripts")
+    check(all(r["gold"][0]=="SHOW_IP" and not r["primary"] for r in rows[:16])
+          and all(r["primary"]==r["gold"] for r in rows[16:32]),"scope concentration")
+    early = read(E/"alternatives-early.json")
+    pairs = early["pilot"]
+    check(len(pairs)==64 and all((a["text"],a["voice"],a["wav"],a["gold"])==
+          (b["text"],b["voice"],b["wav"],b["gold"]) for a,b in zip(pairs,rows)),"matched pilot")
+    lost = [(a["text"],a["voice"]) for a in pairs if not a["variants"]]
+    check(lost==[(t,v) for t,v,s in early["segments"]] and len(lost)==11 and
+          sum(r["gold"] is not None and not r["variants"] for r in pairs)==7 and
+          all(len(s)==2 and s[0]["alternatives"][0]["text"] and
+              not s[1]["alternatives"][0]["text"] for _,_,s in early["segments"]),"early returns")
+    print("Synthetic direct 16, first of eight 17, unique supplement 29 / 32. Controls 0 / 64")
+
+
 def runtime():
+    alternatives()
     addresses()
     personal()
     turns()

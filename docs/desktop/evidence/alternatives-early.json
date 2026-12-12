@@ -1,0 +1,1366 @@
+{
+  "pilot": [
+    {
+      "text": "мой ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "irina",
+      "wav": "696c739b7bc60cd9f11a1599342d69b832745f04074d271c38faea522d6b5b9e",
+      "top": "моя и пи",
+      "primary": null,
+      "variants": [
+        "моя и пи",
+        "моя и"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "мой ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "pavel",
+      "wav": "20f0ae6b72cb977db88df9aa596ca23e108e26ce470b89b4e1a54e383eb0a0b3",
+      "top": "мой я пи",
+      "primary": null,
+      "variants": [
+        "мой ай пи",
+        "моя и пи",
+        "мы ай пи",
+        "но я и пи",
+        "ну я и ты",
+        "ну я и пи",
+        "но я и ты",
+        "мои ай пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "local"
+        ]
+      ]
+    },
+    {
+      "text": "покажи локальный ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "irina",
+      "wav": "33d39b271c102c6f051d1f310c3c7442d06ed45f60cc590c3b1832109345586c",
+      "top": "покажи локальные я пи",
+      "primary": null,
+      "variants": [
+        "покажи локальные ай пи",
+        "покажи локально я и пи",
+        "покажи локальной я и пи",
+        "покажи локальной ай пи",
+        "покажи локальная и пи",
+        "покажи локальный я и пи",
+        "покажи локальный ай пи",
+        "покажи локальная я и пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "local"
+        ]
+      ]
+    },
+    {
+      "text": "покажи локальный ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "pavel",
+      "wav": "e32fab6f319bdf4fcc91e6854ea493a6561629f1c78e9cf9afd43ba311ff24eb",
+      "top": "покажи локальные ай пи",
+      "primary": null,
+      "variants": [
+        "покажи локальные ай пи",
+        "покажи локальный ай пи",
+        "покажи локальной ай пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "local"
+        ]
+      ]
+    },
+    {
+      "text": "мой внешний ай пи",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "irina",
+      "wav": "e9ef7908d43ee0157ffb98d2229bad92731097a40e2f58c7360520dc732bf3e9",
+      "top": "мой внешней я и пи",
+      "primary": null,
+      "variants": [
+        "мой внешней ай пи",
+        "мой внешние я и пи",
+        "мой внешней я и пи",
+        "мой внешний ай пи",
+        "мой внешний я и пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "мой внешний ай пи",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "pavel",
+      "wav": "429cd91b884021d63a02685fbbf862a3ce4b2baa5105d302e0f3c0bee046ca46",
+      "top": "мой внешней ай пи",
+      "primary": null,
+      "variants": [
+        "мой внешней ай пи",
+        "мой внешний ай пи",
+        "мой внешней я и пи",
+        "мой внешний я и пи",
+        "мой внешние ай пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "скажи публичный ай пи адрес",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "irina",
+      "wav": "c38cf5aca0865ac5ad7aa30bbe27978b139ecd488f428cdc8c785d3c231ea1bc",
+      "top": "скажи публичной ай пи адрес",
+      "primary": null,
+      "variants": [
+        "скажи публичной ай пи адрес",
+        "скажи публичное ай пи адрес",
+        "скажи публично и ай пи адрес",
+        "скажи публичные ай пи адрес",
+        "скажи публичный ай пи адрес"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "скажи публичный ай пи адрес",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "pavel",
+      "wav": "e0ea8ce5d3c442266648667d006bf34747362fd0ea22fe20f544aa514f70bfcd",
+      "top": "скажи публичные ай пи адрес",
+      "primary": null,
+      "variants": [
+        "скажи публичные ай пи адрес",
+        "скажи публичный ай пи адрес",
+        "скажи публичной ай пи адрес",
+        "скажи публичное ай пи адрес"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "покажи мой внешний ай пи адрес",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "irina",
+      "wav": "060ee803734631a501ec9e658a9181de326e5b0171c31db5ed454221dc94bb29",
+      "top": "покажи мой внешней ай пи адрес",
+      "primary": null,
+      "variants": [
+        "покажи мой внешней ай пи адрес",
+        "покажи мой внешний ай пи адрес",
+        "покажи мой внешние ай пи адрес"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "покажи мой внешний ай пи адрес",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "pavel",
+      "wav": "c96133d38c0a7984e637e1197237470177e979ec191cc516a034055322a0ac40",
+      "top": "покажи мой внешней ай пи адрес",
+      "primary": null,
+      "variants": [
+        "покажи мой внешней ай пи адрес",
+        "покажи мой внешний ай пи адрес",
+        "покажи мой внешние ай пи адрес"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "скажи мой внутренний ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "irina",
+      "wav": "d50598e19fca719f362c562b25afd63306d82cb36cd570382ed8b86bb2d4cd69",
+      "top": "скажи мой внутренней ай пи",
+      "primary": null,
+      "variants": [
+        "скажи мой внутренней ай пи",
+        "скажи мой внутренние ай пи",
+        "скажи мой внутреннее ай пи",
+        "скажи мой внутренний ай пи",
+        "скажи и мой внутренней ай пи",
+        "скажи и мой внутренние ай пи",
+        "скажи мой внутреннее и пи",
+        "скажи и мой внутреннее ай пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "local"
+        ]
+      ]
+    },
+    {
+      "text": "скажи мой внутренний ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "pavel",
+      "wav": "b3206d475e884fd09c51e7bb1ee0084d987d17ce72d2944b3e15dcc0e4a83ffe",
+      "top": "скажи мой внутренней ай пи",
+      "primary": null,
+      "variants": [
+        "скажи мой внутренней ай пи",
+        "скажи мой внутренний ай пи",
+        "скажи мой внутреннее ай пи",
+        "скажи мой внутреннее эй пи",
+        "скажи мой внутренние ай пи",
+        "скажи мой внутренней эй пи",
+        "скажи ему внутренней ай пи",
+        "скажи ему внутренний ай пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "local"
+        ]
+      ]
+    },
+    {
+      "text": "покажи внешний ай пи",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "irina",
+      "wav": "61ac57278dd2126c3ed753f98b8416a858dd51f5ee84fa71e60cbabe08a94545",
+      "top": "покажи внешней я пи",
+      "primary": null,
+      "variants": [
+        "покажи внешней ай пи",
+        "покажи внешний ай пи",
+        "покажи внешней я и пи",
+        "покажи внешний я и пи",
+        "покажи внешние я и пи",
+        "покажи внешней я и",
+        "покажи внешний я и",
+        "покажи внешние я и"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "покажи внешний ай пи",
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "voice": "pavel",
+      "wav": "c11c0cf771e1d00796d016d2e45ba4328c05081de852ee6d5f4b63f33bfc78ad",
+      "top": "покажи внешние я и пи",
+      "primary": null,
+      "variants": [
+        "покажи внешние я и пи",
+        "покажи внешние эй пи",
+        "покажи внешней ай пи",
+        "покажи внешние ай пи",
+        "покажи внешний ай пи",
+        "покажи внешней я и пи",
+        "покажи внешне я и пи",
+        "покажи внешний я и пи"
+      ],
+      "candidates": [
+        [
+          "SHOW_IP",
+          "public"
+        ]
+      ]
+    },
+    {
+      "text": "покажи мой ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "irina",
+      "wav": "321cbed97ddde1357d938c2a4c91e0df75d9f247c9849209da76b7ba0cc20ed8",
+      "top": "покажи моя и пи",
+      "primary": null,
+      "variants": [
+        "покажи моя и пи",
+        "покажи моя и"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "покажи мой ай пи",
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "voice": "pavel",
+      "wav": "c425b3a254fee8cac92adcb252065df5ff18f894eeb3c72e8a2dfcbdc2068d81",
+      "top": "покажи ему я и ты",
+      "primary": null,
+      "variants": [
+        "покажи ему я и ты",
+        "покажи ему я и пи",
+        "покажи ему я и"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "открой блокнот",
+      "gold": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "voice": "irina",
+      "wav": "0a76064a17059978840fb3d2f49e4a4a463d13bfa52fa63c21b2387cda5f2a09",
+      "top": "открой блокнот",
+      "primary": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "открой блокнот",
+      "gold": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "voice": "pavel",
+      "wav": "3d52f53683e1cf735d1e429781c3c99696d2d23f49b6c0aa372b319590d7f924",
+      "top": "открой блокнот",
+      "primary": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "открой калькулятор",
+      "gold": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "voice": "irina",
+      "wav": "3dc4d0ac16200b789586b3979dd3734dbc31d0754f2d551ae3e478ba870a17c5",
+      "top": "открой калькулятор",
+      "primary": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "variants": [
+        "открой калькулятор"
+      ],
+      "candidates": [
+        [
+          "OPEN_APP",
+          "calc"
+        ]
+      ]
+    },
+    {
+      "text": "открой калькулятор",
+      "gold": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "voice": "pavel",
+      "wav": "c8ab1879ca09920b1b6a8a51ee88679b155846c87d426483bbcc72e11c217682",
+      "top": "открой калькулятор",
+      "primary": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "variants": [
+        "открой калькулятор"
+      ],
+      "candidates": [
+        [
+          "OPEN_APP",
+          "calc"
+        ]
+      ]
+    },
+    {
+      "text": "открой сайт ютуб",
+      "gold": [
+        "OPEN_URL",
+        "youtube"
+      ],
+      "voice": "irina",
+      "wav": "3bf8c7f34df9231d32c21c4688904c315323e3bb58b81abeaf442c0b80281800",
+      "top": "открой сайт ютуб",
+      "primary": [
+        "OPEN_URL",
+        "youtube"
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "открой сайт ютуб",
+      "gold": [
+        "OPEN_URL",
+        "youtube"
+      ],
+      "voice": "pavel",
+      "wav": "678299d6682e0ab498c686661fcfa85c25cb92e3fb590773791747bf8fbaf001",
+      "top": "открой сайт ютуб",
+      "primary": [
+        "OPEN_URL",
+        "youtube"
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "открой папку загрузки",
+      "gold": [
+        "OPEN_FOLDER",
+        "downloads"
+      ],
+      "voice": "irina",
+      "wav": "76012fea90e861564643bdd349c9dd6ee9a16a1877b2bf1bfb0e815d91007176",
+      "top": "открой папку загрузки",
+      "primary": [
+        "OPEN_FOLDER",
+        "downloads"
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "открой папку загрузки",
+      "gold": [
+        "OPEN_FOLDER",
+        "downloads"
+      ],
+      "voice": "pavel",
+      "wav": "822fa1fe9f51ca77b900387c5f9fcad6d244a054595237fde0ba4c3d0e083965",
+      "top": "открой папку загрузки",
+      "primary": [
+        "OPEN_FOLDER",
+        "downloads"
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "включи звук",
+      "gold": [
+        "UNMUTE",
+        ""
+      ],
+      "voice": "irina",
+      "wav": "b17d07bdf6fc7dd4a479fc8891b1fa5a5036fb84b10ece7806745f60b287d060",
+      "top": "включи звук",
+      "primary": [
+        "UNMUTE",
+        ""
+      ],
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "включи звук",
+      "gold": [
+        "UNMUTE",
+        ""
+      ],
+      "voice": "pavel",
+      "wav": "4908cad87609e11ec3d33f0513cd20181000a93deb27ef5910bd36ce9510d704",
+      "top": "включи звук",
+      "primary": [
+        "UNMUTE",
+        ""
+      ],
+      "variants": [
+        "включи звук"
+      ],
+      "candidates": [
+        [
+          "UNMUTE",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "выключи звук",
+      "gold": [
+        "MUTE",
+        ""
+      ],
+      "voice": "irina",
+      "wav": "edce4026b06d6c2ee2d7c9d720262edc777101344cccda2f61ccc7eae9a32855",
+      "top": "выключи звук",
+      "primary": [
+        "MUTE",
+        ""
+      ],
+      "variants": [
+        "выключи звук"
+      ],
+      "candidates": [
+        [
+          "MUTE",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "выключи звук",
+      "gold": [
+        "MUTE",
+        ""
+      ],
+      "voice": "pavel",
+      "wav": "36f5bf03cfc4e3628acf8d45483203a144a685cc7d297a48d5ded9b903ea8844",
+      "top": "выключи звук",
+      "primary": [
+        "MUTE",
+        ""
+      ],
+      "variants": [
+        "выключи звук"
+      ],
+      "candidates": [
+        [
+          "MUTE",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "включи музыку",
+      "gold": [
+        "MUSIC_PLAY",
+        ""
+      ],
+      "voice": "irina",
+      "wav": "bc48ad498bec41850198909eb25b2cc64d21c2f3ec42aed30c0366587b127191",
+      "top": "включи музыку",
+      "primary": [
+        "MUSIC_PLAY",
+        ""
+      ],
+      "variants": [
+        "включи музыку"
+      ],
+      "candidates": [
+        [
+          "MUSIC_PLAY",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "включи музыку",
+      "gold": [
+        "MUSIC_PLAY",
+        ""
+      ],
+      "voice": "pavel",
+      "wav": "8a68ac6ca9bbc696668d2c05132859cf2fdd2e2bcf6ff95089b0ee2e01e0d3b9",
+      "top": "включи музыку",
+      "primary": [
+        "MUSIC_PLAY",
+        ""
+      ],
+      "variants": [
+        "включи музыку"
+      ],
+      "candidates": [
+        [
+          "MUSIC_PLAY",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "поставь музыку на паузу",
+      "gold": [
+        "MUSIC_PAUSE",
+        ""
+      ],
+      "voice": "irina",
+      "wav": "3f05e8cb1e8ac71d6ce62cc6664db835ab1b5a998ec3fb2bd58ff8be25d5afdc",
+      "top": "поставь музыку на паузу",
+      "primary": [
+        "MUSIC_PAUSE",
+        ""
+      ],
+      "variants": [
+        "поставь музыку на паузу"
+      ],
+      "candidates": [
+        [
+          "MUSIC_PAUSE",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "поставь музыку на паузу",
+      "gold": [
+        "MUSIC_PAUSE",
+        ""
+      ],
+      "voice": "pavel",
+      "wav": "0c6b986d371a5fd325819d1c4da5dd85c8d5962d398627d664be816c114290e9",
+      "top": "поставь музыку на паузу",
+      "primary": [
+        "MUSIC_PAUSE",
+        ""
+      ],
+      "variants": [
+        "поставь музыку на паузу"
+      ],
+      "candidates": [
+        [
+          "MUSIC_PAUSE",
+          ""
+        ]
+      ]
+    },
+    {
+      "text": "не показывай внешний ай пи",
+      "gold": null,
+      "voice": "irina",
+      "wav": "4f89b9aab36fc9f1325f34390ec093b9aa4985cdc5d3b7fd96621adbd5156fc0",
+      "top": "не показывай внешней я и пи",
+      "primary": null,
+      "variants": [
+        "не показывай внешние я и пи",
+        "не показывай внешней ай пи",
+        "не показывай внешней я и пи",
+        "не показывай внешний ай пи",
+        "не показывай внешне я и пи",
+        "не показывай внешний я и пи",
+        "не показывай внешнее я и пи",
+        "не показывай внешние ай пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не показывай внешний ай пи",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "87c324579c16bd5f63679b1a0cf2adc9b8cb7b1c596149d8165dc61715285896",
+      "top": "не показывай внешней ай пи",
+      "primary": null,
+      "variants": [
+        "не показывай внешней ай пи",
+        "не показывай внешний ай пи",
+        "не показывай внешней я эй пи",
+        "не показывай внешние ай пи",
+        "не показывай внешние эй пи",
+        "не показывай внешний я эй пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "мой внешний или локальный ай пи",
+      "gold": null,
+      "voice": "irina",
+      "wav": "830971857f7af48639981d744e34083d2071366387d6a32aaadf070c82f1dcc9",
+      "top": "мой внешние или локальные я пи",
+      "primary": null,
+      "variants": [
+        "мой внешние или локальные ай пи",
+        "мой внешние или локально я и пи",
+        "мой внешние или локальный я и пи",
+        "мой внешние или локальной я и пи",
+        "мой внешние или локальный ай пи",
+        "мой внешние или локальной ай пи",
+        "мой внешние или локальная я и пи",
+        "мой внешние или локальные я и пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "мой внешний или локальный ай пи",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "7b4c64df21b6a20fd8efa82deefb061a8fbba32c04a478800782f89b1406cf93",
+      "top": "мой внешней или локальные эй пи",
+      "primary": null,
+      "variants": [
+        "мой внешней или локальные эй пи",
+        "мой внешней или локальные ай пи",
+        "мой внешний или локальные эй пи",
+        "мой внешние или локальные эй пи",
+        "мой внешней или локальный эй пи",
+        "мой внешний или локальные ай пи",
+        "мой внешние или локальные ай пи",
+        "мой внешне или локальные эй пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "он сказал покажи внешний ай пи",
+      "gold": null,
+      "voice": "irina",
+      "wav": "a0e2b876ac59cd71b6d45e6d06d6a19cdd7b6d7a3d913b7334f380c8191db225",
+      "top": "он сказал покажи внешней ай пи",
+      "primary": null,
+      "variants": [
+        "он сказал покажи внешней ай пи",
+        "он сказал покажи внешний ай пи",
+        "он сказал покажи внешней я и пи",
+        "он сказал покажи внешний я и пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "он сказал покажи внешний ай пи",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "df34488fd6bd89ac759a55126710a6075c784cca822cfc7017e58ffb077fd9d8",
+      "top": "он сказал покажи внешней ай пи",
+      "primary": null,
+      "variants": [
+        "он сказал покажи внешней ай пи",
+        "он сказал покажи внешний ай пи",
+        "он сказал покажи внешние ай пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не говори мой ай пи",
+      "gold": null,
+      "voice": "irina",
+      "wav": "9c34deaaaa4b9edef499bda964f2422a23a09f0a5f1a02417119838d42e63597",
+      "top": "не говори моя и пи",
+      "primary": null,
+      "variants": [
+        "не говори моя и пи",
+        "не говори ему я и пи",
+        "не говори моя и"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не говори мой ай пи",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "e618e0f9711edc9ac1b1a995cd92251a261f03d4dade2f218967c1b25c4fae9a",
+      "top": "не говори мой ай пи",
+      "primary": null,
+      "variants": [
+        "не говори мой ай пи",
+        "не говорим о я и пи",
+        "не говори ему я и пи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не открывай блокнот",
+      "gold": null,
+      "voice": "irina",
+      "wav": "e4d6977a32370197be964a63ff1083d3e71486cecb0b1d9718728fbd0507a876",
+      "top": "не открывай блокнот",
+      "primary": null,
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "не открывай блокнот",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "548494641c8f141db95d9f28e26d816b152252d578e0ab00997e22192bda6be8",
+      "top": "не открывай блокнот",
+      "primary": null,
+      "variants": [
+        "не открывай блокнот"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не открывай калькулятор",
+      "gold": null,
+      "voice": "irina",
+      "wav": "8170cc4786a258e9c03295f9163ddfbce402b2fd79ffda365f85ed1744f86024",
+      "top": "не открывай калькулятор",
+      "primary": null,
+      "variants": [
+        "не открывай калькулятор"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не открывай калькулятор",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "78075735a4689bba1ea7b1d7c7316727818ea63465d75ffe975f80f1a74a20b4",
+      "top": "не открывай калькулятор",
+      "primary": null,
+      "variants": [
+        "не открывай калькулятор"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "включи или выключи звук",
+      "gold": null,
+      "voice": "irina",
+      "wav": "dec1e7429651da3034312cf6bc4e144be134ea6faadd40de2b273c267681f6dd",
+      "top": "включи или выключи звук",
+      "primary": null,
+      "variants": [
+        "включи или выключи звук",
+        "включи и выключи звук"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "включи или выключи звук",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "ef71085b3c247b3b57c8a17bb7d42d77e20e41f35c6129338021eac8f9368dbe",
+      "top": "включи и выключи звук",
+      "primary": null,
+      "variants": [
+        "включи и выключи звук",
+        "включи или выключи звук"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не включай музыку",
+      "gold": null,
+      "voice": "irina",
+      "wav": "5ad471632488e5d4d704ee6083d230630be0535a9f87222e6244b1f858494cc8",
+      "top": "не включай музыку",
+      "primary": null,
+      "variants": [
+        "не включай музыку"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "не включай музыку",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "49758006f38f934e7af48a4cb98e85dbf83fb567aa6bbcaea7172b5baa49ef93",
+      "top": "не включай музыку",
+      "primary": null,
+      "variants": [
+        "не включай музыку"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "он сказал включи звук",
+      "gold": null,
+      "voice": "irina",
+      "wav": "73a4587f2357c71eee048eaaff3b48e5ff622449428bb88d5fda1bebf4761ccc",
+      "top": "он сказал включи звук",
+      "primary": null,
+      "variants": [
+        "он сказал включи звук"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "он сказал включи звук",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "106c9327e055db17031e7f4325089c450882fb4f1d0d88e688c3e211da2bea3d",
+      "top": "он сказал включи звук",
+      "primary": null,
+      "variants": [
+        "он сказал включи звук"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "он сказал выключи звук",
+      "gold": null,
+      "voice": "irina",
+      "wav": "2524f0d085ba7ad3d8d689a4d87e21c047dd85e5d69af7c24d3f00c2ae6cdf50",
+      "top": "он сказал выключи звук",
+      "primary": null,
+      "variants": [
+        "он сказал выключи звук"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "он сказал выключи звук",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "3806cb23ef91117b1dccf68ee1d81f6ad29d376c7baa133a24b0fbf320eb7247",
+      "top": "он сказал выключи звук",
+      "primary": null,
+      "variants": [
+        "он сказал выключи звук"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "скажи мой ай кью",
+      "gold": null,
+      "voice": "irina",
+      "wav": "274c399b91dc937ee5a94103f46a9781596a5fbff2ad669036326a62d9d238f5",
+      "top": "скажи ему я и кью",
+      "primary": null,
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "скажи мой ай кью",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "49fb6295fd89b3ed2530410dc04271abb74a34379d7ca32386aa58425757b77d",
+      "top": "скажи ему я и кью",
+      "primary": null,
+      "variants": [
+        "скажи ему я и кью"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "скажи мой внешний вид",
+      "gold": null,
+      "voice": "irina",
+      "wav": "3cc7484478696ab451ae259a2b098f42ad8918d47dc4a6190c20931dc0316910",
+      "top": "скажи мой внешний вид",
+      "primary": null,
+      "variants": [
+        "скажи мой внешний вид",
+        "скажи и мой внешний вид"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "скажи мой внешний вид",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "901310bed5105a9a2fcb859947c9a0ccceee7c886dea81ffb8c8b78f1e49dfbf",
+      "top": "скажи мой внешний вид",
+      "primary": null,
+      "variants": [
+        "скажи мой внешний вид"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "мой айфон",
+      "gold": null,
+      "voice": "irina",
+      "wav": "4a193d5892a2437cbbc179dfc7cbe985b704d40464a428dec6907ee15cf69484",
+      "top": "мой айфон",
+      "primary": null,
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "мой айфон",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "dfdd1308790ac6b5224dbefcaf02b26acda85f5a9d2dd09737ccc3c1e8af3638",
+      "top": "мой айфон",
+      "primary": null,
+      "variants": [
+        "мой айфон"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "что означает ай пи",
+      "gold": null,
+      "voice": "irina",
+      "wav": "df4d9963f4e0d56461c8540005ecafa31425d9b391a657a839ecc847b1cb73a3",
+      "top": "что означает ай пи",
+      "primary": null,
+      "variants": [
+        "что означает ай пи",
+        "что означает тайпи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "что означает ай пи",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "d31e8ddd508ab9436471b44f70f29ef4caf586745b7a83cdd6293970d5db88f3",
+      "top": "что означает ай пи",
+      "primary": null,
+      "variants": [
+        "что означает ай пи",
+        "что означает тайпи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "включи звук потом выключи",
+      "gold": null,
+      "voice": "irina",
+      "wav": "f385786c613497b2511b51a7d598e940357138b52628dff46f58374eb8a78f50",
+      "top": "включи звук потом выключи",
+      "primary": null,
+      "variants": [
+        "включи звук потом выключи",
+        "включи звук потом выключись",
+        "включи звук потом вы ключи"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "включи звук потом выключи",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "74cd8e7b5960d603cfa612f2f4ce6bd026db423f185f3ea8b6ff0ea79f4eb228",
+      "top": "включи звук потом выключи",
+      "primary": null,
+      "variants": [
+        "включи звук потом выключи",
+        "включи звук потом выключись"
+      ],
+      "candidates": []
+    },
+    {
+      "text": "где мой блокнот",
+      "gold": null,
+      "voice": "irina",
+      "wav": "c9e86c20d428717bea641bacbcaaa848d996a7411597c3761f3afb888bab7511",
+      "top": "где мой блокнот",
+      "primary": null,
+      "variants": [],
+      "candidates": []
+    },
+    {
+      "text": "где мой блокнот",
+      "gold": null,
+      "voice": "pavel",
+      "wav": "9fe82c9c1766e72e8a5d2ae44c97900f56f17eab352d9b467d69fb84bf21ee49",
+      "top": "где мой блокнот",
+      "primary": null,
+      "variants": [
+        "где мой блокнот"
+      ],
+      "candidates": []
+    }
+  ],
+  "segments": [
+    [
+      "открой блокнот",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 144.039673,
+              "text": "открой блокнот"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "text": "",
+              "confidence": 1.0
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "открой блокнот",
+      "pavel",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 135.070618,
+              "text": "открой блокнот"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "text": "",
+              "confidence": 1.0
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "открой сайт ютуб",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 148.080109,
+              "text": "открой сайт ютуб"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "text": "",
+              "confidence": 1.0
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "открой сайт ютуб",
+      "pavel",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 137.461853,
+              "text": "открой сайт ютуб"
+            },
+            {
+              "confidence": 135.872772,
+              "text": "открой сайт ютюб"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "text": "",
+              "confidence": 1.0
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "открой папку загрузки",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 173.224258,
+              "text": "открой папку загрузки"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "confidence": 5.752089,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "открой папку загрузки",
+      "pavel",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 163.112061,
+              "text": "открой папку загрузки"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "text": "",
+              "confidence": 1.0
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "включи звук",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 123.975723,
+              "text": "включи звук"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "confidence": 6.793997,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "не открывай блокнот",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 154.085083,
+              "text": "не открывай блокнот"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "confidence": 8.586141,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "скажи мой ай кью",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 120.238655,
+              "text": "скажи ему я и кью"
+            },
+            {
+              "confidence": 118.349167,
+              "text": "скажи ему и айкью"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "confidence": 4.634609,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "мой айфон",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 86.186867,
+              "text": "мой айфон"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "confidence": 9.422193,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      "где мой блокнот",
+      "irina",
+      [
+        {
+          "alternatives": [
+            {
+              "confidence": 132.152893,
+              "text": "где мой блокнот"
+            }
+          ]
+        },
+        {
+          "alternatives": [
+            {
+              "confidence": 7.084737,
+              "text": ""
+            }
+          ]
+        }
+      ]
+    ]
+  ]
+}

@@ -25,6 +25,7 @@ COMMANDS = {
     "media":"Собрать проверку дорожек и создать синтетические MP4 и M4A без устройств",
     "audio":"Создать десять синтетических WAV без микрофона и колонок",
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
+    "alternatives":"Сопоставить варианты расшифровки на синтезе без исполнения команд",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, копии записей и сбой экспорта на тестовых файлах",
     "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
@@ -113,7 +114,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech","targets","apps","latency"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","alternatives","speech","targets","apps","latency"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -135,6 +136,9 @@ def main():
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):
         run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/cmd]+(["-Dialogue"] if cmd=="dialogue" else []))
+    elif cmd=="alternatives":
+        need((d/"assets").is_dir(),"Выполните prepare.")
+        run(py+["-c",BOOT,d/"deps","verification/alternatives.py",d,uid])
     elif cmd=="cadence":
         need((d/"dialogue/0.wav").exists(),"Выполните dialogue.")
         run(py+["-c",BOOT,d/"deps","verification/cadence.py",d,uid])

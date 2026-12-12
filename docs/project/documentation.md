@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Варианты распознавания речи | [Ограничения](../desktop/README.md), [повтор](../desktop/run.md) | [Лабораторное сравнение](../../verification/alternatives.py), [первичные ряды](../desktop/evidence/alternatives.json) |
 | Область IP и согласие на сетевой запрос | [Использование](../desktop/run.md), [аудит](../desktop/README.md) | [Обработчик](../../src/skynet/native.py), [транспорт](../../src/skynet/services.py), [автономная проверка](../../verification/addresses.py), [разовый результат](../desktop/evidence/live/public-ip.json) |
 | Статус, ограничения и полномочия | [Передача](README.md), [правила](../../AGENTS.md) | HEAD, git status, поручение владельца |
 | Критерии и последовательность | [План](transition.md) | [Контракты](../../verification/contracts.py) |
