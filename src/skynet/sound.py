@@ -16,6 +16,40 @@ from .decoder import Decoder
 from .winvoice import command,edge_text,ssml
 
 
+def _synthesize(args,payload,timeout,cancel,cwd=None):
+    """Own and reap one direct child. Never search for or stop a process by name."""
+    if cancel is not None and cancel.is_set():
+        return None
+    with subprocess.Popen(args,cwd=cwd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW) as child:
+        finished = threading.Event()
+        def supervise():
+            while not finished.wait(.025):
+                if cancel.is_set():
+                    if child.poll() is None:
+                        child.kill()
+                    return
+        watcher = None
+        try:
+            if cancel is not None:
+                watcher = threading.Thread(target=supervise,daemon=True)
+                watcher.start()
+            output,_ = child.communicate(payload,timeout=timeout)
+        except BaseException:
+            if child.poll() is None:
+                child.kill()
+            child.communicate()
+            raise
+        finally:
+            finished.set()
+            if watcher and watcher.ident is not None:
+                watcher.join()
+        if cancel is not None and cancel.is_set():
+            return None
+        check(child.returncode==0,"synthesis_failed")
+        return output
+
+
 def waveform(data):
     """Validate the exact PCM contract before opening an output device."""
     import array
@@ -287,23 +321,33 @@ class Speech:
         return text
 
     def speak(self,text,options,cancel):
+        if cancel.is_set():
+            return False
         if not options.get("interrupt"):
             return self.play(text,options,cancel)
         # This reader holds neither Host nor the voice proposal channel.
         # It can only cancel this playback. The microphone closes before normal listening resumes.
         finished = threading.Event()
         errors = []
+        class Stop:
+            @staticmethod
+            def is_set():
+                return finished.is_set() or cancel.is_set()
         def monitor():
             try:
+                if Stop.is_set():
+                    return
                 binding = input_binding(options["device"])
-                with closing(blocks(None,finished,binding[0])) as stream:
-                    signal = self.addressed(stream,finished,lambda:binding==input_binding(options["device"]),
+                with closing(blocks(None,Stop,binding[0])) as stream:
+                    signal = self.addressed(stream,Stop,lambda:binding==input_binding(options["device"]),
                                             stop_only=True)
-                if signal and interruption(signal.text) and not finished.is_set():
+                check(signal and interruption(signal.text),"monitor_ended")
+                if not finished.is_set():
                     cancel.set()
             except Exception:
-                if not finished.is_set():
+                if not Stop.is_set():
                     errors.append("monitor")
+                    cancel.set()
         check(self.name==options["model"],"model_not_loaded")
         reader = threading.Thread(target=monitor,daemon=True)
         reader.start()
@@ -315,26 +359,31 @@ class Speech:
         check(not errors,"monitor_unavailable")
         return ok
 
-    def render(self,text,voice,speed=100):
+    def render(self,text,voice,speed=100,*,cancel=None):
         check(1<=len(text)<=400 and 70<=speed<=150,"speech_size")
+        if cancel is not None and cancel.is_set():
+            return None
         if voice=="ruslan":
             folder = self.assets.get("piper")
             with tempfile.TemporaryDirectory() as work:
                 path = Path(work)/"reply.wav"
                 args = [folder/"piper.exe","-q","-m",folder/"ruslan.onnx","--espeak_data",
                         folder/"espeak-ng-data","--length_scale",str(100/speed),"-f",path]
-                subprocess.run(args,cwd=folder,input=(text+"\n").encode(),capture_output=True,timeout=12,
-                               check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+                if _synthesize(args,(text+"\n").encode(),12,cancel,folder) is None:
+                    return None
                 data = path.read_bytes()
         else:
             token = {"irina":"MSTTS_V110_ruRU_IrinaM","pavel":"MSTTS_V110_ruRU_PavelM"}[voice]
             payload = dict(token=token,speed=speed,ssml=ssml(text))
-            data = subprocess.run(command(),input=json.dumps(payload).encode(),capture_output=True,
-                                  check=True,timeout=14,creationflags=subprocess.CREATE_NO_WINDOW).stdout
+            data = _synthesize(command(),json.dumps(payload).encode(),14,cancel)
+            if data is None:
+                return None
         waveform(data)
         return data
 
     def online(self,text,options,cancel):
+        if cancel.is_set():
+            return False
         import asyncio
         import ctypes
         import edge_tts
@@ -343,10 +392,25 @@ class Speech:
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)/"reply.mp3"
             async def generate():
+                if cancel.is_set():
+                    return
                 tts = edge_tts.Communicate(edge_text(text),voice="ru-RU-SvetlanaNeural",
                     rate=f"{options['speed']-100:+d}%",volume=f"{options['gain']-100:+d}%")
-                await asyncio.wait_for(tts.save(str(output)),12)
+                task = asyncio.create_task(tts.save(str(output)))
+                try:
+                    async with asyncio.timeout(12):
+                        while not task.done():
+                            if cancel.is_set():
+                                return
+                            await asyncio.wait((task,),timeout=.05)
+                        task.result()
+                finally:
+                    if not task.done():
+                        task.cancel()
+                    await asyncio.gather(task,return_exceptions=True)
             asyncio.run(generate())
+            if cancel.is_set():
+                return False
             check(0<output.stat().st_size<=5000000 and '"' not in str(output),"speech_file")
             send = ctypes.windll.winmm.mciSendStringW
             name = "voice"+secrets.token_hex(5)
@@ -366,6 +430,8 @@ class Speech:
                 send("close "+name,None,0,None)
 
     def play(self,text,options,cancel):
+        if cancel.is_set():
+            return False
         if options["voice"]=="edge":
             if options.get("online_once") and options.get("network"):
                 try:
@@ -376,12 +442,21 @@ class Speech:
             options = dict(options,voice="ruslan")
         import sounddevice as sd
         import array
-        data = self.render(text,options["voice"],options["speed"])
+        data = self.render(text,options["voice"],options["speed"],cancel=cancel)
+        if cancel.is_set() or data is None:
+            return False
         with wave.open(io.BytesIO(data),"rb") as wav:
             check(wav.getsampwidth()==2 and wav.getnchannels()==1,"pcm")
             rate = wav.getframerate()
+            if cancel.is_set():
+                return False
             with sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16") as out:
                 while not cancel.is_set() and (raw:=wav.readframes(rate//20)):
                     samples = array.array("h",raw)
-                    out.write(array.array("h",(int(s*options["gain"]/100) for s in samples)))
+                    chunk = array.array("h",(int(s*options["gain"]/100) for s in samples))
+                    if cancel.is_set():
+                        break
+                    out.write(chunk)
+                if cancel.is_set():
+                    out.abort(ignore_errors=False)
         return not cancel.is_set()

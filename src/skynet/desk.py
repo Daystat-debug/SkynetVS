@@ -95,7 +95,7 @@ class Desktop(QMainWindow):
         self.speech = Speech(self.port.assets)
         self.bridge = Bridge()
         self.bridge.done.connect(self.completed)
-        self.worker = self.ticket = self.stop_event = None
+        self.worker = self.ticket = self.stop_event = self.audio_id = None
         self.chat = None
         self.shown = set()
         self.announcements = []
@@ -167,6 +167,9 @@ class Desktop(QMainWindow):
         side.addWidget(self.state)
         self.monitor = button("Дежурный режим",self.toggle_standby)
         side.addWidget(self.monitor)
+        self.skip_reply = button("Прервать реплику",self.interrupt_reply)
+        self.skip_reply.hide()
+        side.addWidget(self.skip_reply)
         side.addWidget(button("Остановить звук",self.stop_audio))
         side.addWidget(button("Завершить",self.exit))
         layout.addWidget(self.stack,1)
@@ -930,8 +933,14 @@ class Desktop(QMainWindow):
                 self.host.admin("reviewed",uid)
         self.diagnostics()
 
+    def interrupt_reply(self):
+        if self.worker and self.ticket and self.ticket==self.client.voice.output:
+            self.stop_event.set()
+            self.skip_reply.setEnabled(False)
+            self.state.setText("Прерываю реплику…")
+
     def audio(self,kind,fn,*,wake=False,ack=False):
-        if self.worker:
+        if self.exiting or self.worker:
             return
         self.stop_event = threading.Event()
         cancel = self.stop_event
@@ -945,7 +954,9 @@ class Desktop(QMainWindow):
             self.ticket = self.client.voice.open(wake=wake).id
         else:
             self.ticket = self.client.voice.speaking(ack=ack)
-        ticket = self.ticket
+        ticket = self.audio_id = self.ticket
+        self.skip_reply.setEnabled(True)
+        self.skip_reply.setVisible(kind in ("speak","preview"))
         def run():
             try:
                 result = fn(cancel)
@@ -1063,9 +1074,15 @@ class Desktop(QMainWindow):
             self.write("Скайнет","Проверьте текст и отправьте заново. Предыдущий запрос отменён.")
 
     def completed(self,kind,ticket,result):
-        self.worker = None
+        if self.audio_id is not None and ticket!=self.audio_id:
+            return
+        self.worker = self.audio_id = None
+        self.skip_reply.hide()
         self.state.setText("Готов")
-        if self.exiting or ticket!=self.ticket:
+        if self.exiting:
+            self.close()
+            return
+        if ticket!=self.ticket:
             if self.options["model"]=="small" and self.speech.name=="large":
                 self.speech.secondary.close()
                 self.speech.name = "small"
@@ -1098,6 +1115,7 @@ class Desktop(QMainWindow):
         if kind=="preview":
             self.client.voice.finished(ticket)
             self.saved.setText("Проверка завершена. Настройки не сохранены." if result else
+                               "Проверка прервана." if self.stop_event.is_set() else
                                "Проверьте голос и устройство вывода.")
             return
         if kind=="speak":
@@ -1148,6 +1166,8 @@ class Desktop(QMainWindow):
         self.client.voice.awaiting = None
         self.monitor.setText("Дежурный режим")
         if self.worker:
+            self.skip_reply.setEnabled(False)
+            self.state.setText("Останавливаю звук…")
             self.stop_event.set()
             self.ticket = None
             self.client.voice.reset()
@@ -1238,6 +1258,11 @@ class Desktop(QMainWindow):
         self.poller.stop()
         self.host.stop_remote()
         self.stop_audio()
+        if self.worker:
+            self.setEnabled(False)
+            self.tray.hide()
+            event.ignore()
+            return
         self.pack.shutdown()
         self.speech.secondary.shutdown()
         if self.chat:

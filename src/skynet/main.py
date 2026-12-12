@@ -642,6 +642,34 @@ def output_probe(window):
     return dict(active=len(keys),roles=roles,unchanged=True,previews=rows)
 
 
+def interrupt_probe(app,window):
+    """Cancel a long preview during synthesis only. Never open a capture or playback stream."""
+    import threading
+    speech = window.speech
+    phrase = "Проверка отмены длинной реплики. "*11
+    rows = []
+    for voice in ("irina","pavel","ruslan"):
+        entered = threading.Event()
+        stopped = []
+        def synthesize(cancel):
+            entered.set()
+            result = speech.render(phrase,voice,cancel=cancel)
+            stopped.append(cancel.is_set() and result is None)
+            return result is not None
+        window.audio("preview",synthesize)
+        check(entered.wait(2) and window.skip_reply.isVisible(),"preview control")
+        window.skip_reply.click()
+        end = time.monotonic()+8
+        while window.worker and time.monotonic()<end:
+            app.processEvents()
+            time.sleep(.01)
+        check(not window.worker and stopped==[True] and not window.client.voice.output and
+              window.skip_reply.isHidden() and window.saved.text()=="Проверка прервана." and
+              not window.host.pending,"interrupt preview")
+        rows.append([voice,len(phrase),stopped[0]])
+    return rows
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -696,6 +724,7 @@ def probe(app,window,assets,lab):
     speech.load("small")
     from skynet.sound import waveform
     from skynet.responses import spoken_reply
+    result["interrupt"] = interrupt_probe(app,window)
     samples = {voice:speech.render("Проверка.",voice) for voice in ("irina","pavel","ruslan")}
     result["synthesis"] = {v:len(data) for v,data in samples.items()}
     result["waveforms"] = {v:waveform(data) for v,data in samples.items()}

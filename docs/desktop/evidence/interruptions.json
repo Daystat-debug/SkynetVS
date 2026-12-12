@@ -1,0 +1,157 @@
+{
+  "processes": [
+    [
+      "irina",
+      1,
+      1,
+      true
+    ],
+    [
+      "pavel",
+      1,
+      1,
+      true
+    ],
+    [
+      "ruslan",
+      1,
+      1,
+      true
+    ]
+  ],
+  "online": [
+    "create",
+    "save",
+    "released"
+  ],
+  "boundaries": [
+    [
+      "before",
+      []
+    ],
+    [
+      "render",
+      [
+        "render"
+      ]
+    ],
+    [
+      "write",
+      [
+        "render",
+        "open",
+        "write",
+        "abort",
+        "close"
+      ]
+    ]
+  ],
+  "streams": [
+    {
+      "mode": "voice",
+      "order": [
+        7,
+        3,
+        2
+      ],
+      "pcm": "9069e80842c4dd04fbbcf187636abe2de5043ca8252cc603c15db7cfe2219c34",
+      "heard": [
+        "скайнет замолчи"
+      ],
+      "blocks": 1,
+      "released": [
+        "abort",
+        "close"
+      ],
+      "resume": [
+        [
+          true,
+          true,
+          true,
+          false
+        ]
+      ],
+      "stopped": true
+    },
+    {
+      "mode": "control",
+      "order": [
+        7,
+        3,
+        8
+      ],
+      "pcm": "db6313fd407009d0da7611d6295736fb6b8f7afb5406db91afe7578b391af9e9",
+      "heard": [],
+      "blocks": 530,
+      "released": [
+        "close"
+      ],
+      "resume": [
+        [
+          true,
+          true,
+          true,
+          false
+        ]
+      ],
+      "stopped": true
+    },
+    {
+      "mode": "button",
+      "order": [
+        7,
+        3
+      ],
+      "pcm": "08702ffc4f4b232f981db10e973009963c04ddb4486d441f8d49ea1cd06952d0",
+      "heard": [],
+      "blocks": 1,
+      "released": [
+        "abort",
+        "close"
+      ],
+      "resume": [
+        [
+          true,
+          true,
+          true,
+          false
+        ]
+      ],
+      "stopped": true
+    },
+    {
+      "mode": "device",
+      "order": [
+        7,
+        3,
+        2
+      ],
+      "pcm": "9069e80842c4dd04fbbcf187636abe2de5043ca8252cc603c15db7cfe2219c34",
+      "heard": [],
+      "blocks": 1,
+      "released": [
+        "abort",
+        "close"
+      ],
+      "resume": [],
+      "stopped": true
+    },
+    {
+      "mode": "quit",
+      "order": [
+        7,
+        3
+      ],
+      "pcm": "08702ffc4f4b232f981db10e973009963c04ddb4486d441f8d49ea1cd06952d0",
+      "heard": [],
+      "blocks": 1,
+      "released": [
+        "abort",
+        "close"
+      ],
+      "resume": [],
+      "stopped": true
+    }
+  ],
+  "unknown_preserved": true
+}

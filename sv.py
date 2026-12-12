@@ -29,6 +29,7 @@ COMMANDS = {
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
     "repair":"Проверить ручное исправление распознавания на синтетической речи без устройств",
     "alternatives":"Сопоставить варианты расшифровки на синтезе без исполнения команд",
+    "interruptions":"Проверить отмену синтеза, прерывание ответа и остановку дежурства без устройств",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, экспорт и отзывчивость Qt при задержке сервиса без сети",
     "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
@@ -46,7 +47,7 @@ COMMANDS = {
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
     "disputes":"Проверить сбои таймера и сверку напоминаний, включая профиль двух прежних EXE",
     "continuity":"Сверить сохранность одного синтетического профиля при смене версий EXE и откате",
-    "recovery":"Проверить аварийное переключение build24 и build25 на временном стенде",
+    "recovery":"Проверить аварийное переключение build25 и build26 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -121,7 +122,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","alternatives","repair","speech","targets","apps","latency"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","latency"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -146,9 +147,10 @@ def main():
     elif cmd in ("alternatives","repair"):
         need((d/"assets").is_dir(),"Выполните prepare.")
         run(py+["-c",BOOT,d/"deps",f"verification/{cmd}.py",d,uid])
-    elif cmd=="cadence":
-        need((d/"dialogue/0.wav").exists(),"Выполните dialogue.")
-        run(py+["-c",BOOT,d/"deps","verification/cadence.py",d,uid])
+    elif cmd in ("cadence","interruptions"):
+        inputs = (1,3,5,7,8,9) if cmd=="cadence" else (2,3,7,8)
+        need(all((d/"dialogue"/f"{i}.wav").is_file() for i in inputs),"Выполните dialogue.")
+        run(py+["-c",BOOT,d/"deps",f"verification/{cmd}.py",d,uid])
     elif cmd=="speech":
         need((d/"audio/0.wav").exists(),"Выполните audio.")
         run(py+["-c",BOOT,d/"deps","verification/speech.py",d,uid,a.source.absolute()])

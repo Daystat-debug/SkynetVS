@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "8308bb4c80f2ec10df333bb4a3bccd9bfa457e650845b7c94ebbc6472634f2ec"
+PIN = "6f50bf1ca4e13ab77fabd5950abd1cf6b671b605e3f1feb4cfd5bfd63a3cd218"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="b1f323a208429f9dacfbc6b94c57e4e22f6884fcdb9c772060bc2c212787ba08","zip identity")
+    check(m["zip"]=="78493740e61a052c07150a1dee99448082882d20b5cfc732e7c511b52d87d699","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="8752c7230326d54a699b4709777a809a4753c4c9" and
-          report["archives"]==["712e2d61976cb112e2cd6d4c896c6f9b98a123e95aa27f4935ce548cfc93f627",doc["zip"]],
+    check(report["revision"]=="912bbc68fd03a769b296cf29f37a123a53298858" and
+          report["archives"]==["b1f323a208429f9dacfbc6b94c57e4e22f6884fcdb9c772060bc2c212787ba08",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "ca3eabb5905c0ba7db978a185e133ac50e63ec8a73b1be77f13bac49ce357420"
+    old = "cf0c1809a0d46cf80bbf3eaed5ac5bcf89da5322bd8be167a97da1a1b093ca28"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -227,6 +227,30 @@ def capture_checks(data):
               (status,plan)==(("ASK",expect) if ok else ("DENIED",None)),"scope escalation")
 
 
+def interruptions():
+    records = read(E/"interruptions.json")
+    voices = ["irina","pavel","ruslan"]
+    check(records["processes"]==[[name,1,1,True] for name in voices] and
+          records["online"]==["create","save","released"],"synthesis cancellation")
+    check(records["boundaries"]==[["before",[]],["render",["render"]],
+          ["write",["render","open","write","abort","close"]]],"output cancellation")
+    check(records["unknown_preserved"] is True and len(records["streams"])==5,"hold preserved")
+    for r,(mode,order) in zip(records["streams"],[("voice",[7,3,2]),("control",[7,3,8]),
+                                                  ("button",[7,3]),("device",[7,3,2]),("quit",[7,3])]):
+        check(r["mode"]==mode and r["order"]==order and r["stopped"] is True and
+              re.fullmatch("[0-9a-f]{64}",r["pcm"]) and
+              r["heard"]==(["скайнет замолчи"] if mode=="voice" else []) and
+              r["released"]==(["close"] if mode=="control" else ["abort","close"]) and
+              (r["blocks"]>1 if mode=="control" else r["blocks"]==1) and
+              r["resume"]==([] if mode in ("device","quit") else [[True,True,True,False]]),"stream ownership")
+    check(records["streams"][2]["pcm"]==records["streams"][4]["pcm"] and
+          records["streams"][0]["pcm"]==records["streams"][3]["pcm"],"paired input")
+    for origin in ("source","exe"):
+        check(read(E/(origin+".json"))["interrupt"]==[[name,363,True] for name in voices],
+              "preview cancellation")
+    print("3 local child exits, 3 restarts, 5 offscreen streams, 6 interrupted previews, no hardware")
+
+
 def speech():
     files = read(ROOT/"src/skynet/vosk_ru.json")
     version = sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
@@ -353,7 +377,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==43 and "skynet.transfer" in modules,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -666,6 +690,7 @@ def runtime():
     targets()
     destinations()
     speech()
+    interruptions()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     local = read(E/"latency.json")
     rows = local["ns"]
