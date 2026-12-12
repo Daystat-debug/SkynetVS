@@ -136,7 +136,9 @@ def collect():
     for regime,name,j,lessons,items,key in batches():
         pin = old.sha(old.encode(lessons))
         if pin not in weights:
-            weights[pin] = dict(lessons=lessons,model=train(lessons,CATALOG))
+            teacher = records[f"one/{name}/{j}"]["pin"] if regime=="reverse" else pin
+            roles = weights[teacher]["lessons"] if teacher!=pin else lessons
+            weights[pin] = dict(lessons=lessons,role_source=teacher,model=train(lessons,CATALOG,roles))
         tag = f"{regime}/{name}/{j}"
         result,times[tag] = run(items,weights[pin]["model"])
         records[tag] = dict(pin=pin,inputs=items,rows=result)

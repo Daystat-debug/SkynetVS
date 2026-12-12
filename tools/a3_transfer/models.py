@@ -112,15 +112,17 @@ def rank(tokens, edges, pointer):
     return sorted(edges,key=lambda e:-margin(e))
 
 
-def train(lessons, catalog):
+def train(lessons, catalog, pointer_lessons):
     """Only supervised requests train goal selection. Eight fixed online passes."""
     data, links = [], []
-    shuffled = list(lessons)
+    shuffled = list(zip(lessons,pointer_lessons,strict=True))
     Random(3051).shuffle(shuffled)
-    for text, frame in shuffled:
+    for (text, act_frame), (same, frame) in shuffled:
+        if text != same:
+            raise ValueError("unmatched pointer intervention")
         tokens = lex(text,catalog)
         edges = candidates(tokens)
-        data.append((tokens,edges,frame[0]))
+        data.append((tokens,edges,act_frame[0]))
         if frame[0]=="request":
             if not any(list(e.frame)==frame for e in edges):
                 raise ValueError("unreachable training goal: "+text)

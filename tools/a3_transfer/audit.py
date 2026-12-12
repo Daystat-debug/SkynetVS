@@ -113,6 +113,9 @@ def self_test(raw,keys):
             rev = groups[f"reverse/{family}/{i}"]
             swap = groups[f"swap/{family}/{i}"]
             require(one["pin"]==swap["pin"],"support")
+            control = raw["weights"][rev["pin"]]
+            require(control["role_source"]==one["pin"] and control["model"]["pointer"]==
+                    raw["weights"][one["pin"]]["model"]["pointer"],"pointer intervention")
             require(b["inputs"]==one["inputs"]==rev["inputs"],"observations")
             require(keys[tag]==keys[f"one/{family}/{i}"]==keys[f"reverse/{family}/{i}"],"answers")
             require([r["base"] for r in b["rows"]]==[r["base"] for r in one["rows"]],"frozen")
