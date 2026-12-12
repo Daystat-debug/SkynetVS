@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from threading import Lock
 
-from .surface import FORMS, OPEN, CLOSE, STOP, SET, fixed, boundary, lex, VALUES, SCALES
+from .surface import FORMS, JOINT, OPEN, CLOSE, STOP, SET, fixed, boundary, lex, VALUES, SCALES
 
 
 @dataclass(frozen=True)
@@ -125,7 +125,8 @@ def inspect(x, proof):
     # Account for every atom. Keep negation, contrast and predicate positions in scope.
     trace = []
     timers = int(bool(nominal))
-    nouns = preps = asks = 0
+    nouns = preps = asks = prompts = 0
+    verb = tokens[h].word
     for i,a in enumerate(tokens):
         if i in spans:
             if spans[i]:
@@ -136,24 +137,35 @@ def inspect(x, proof):
             trace.append(a.kind)
         elif a.kind=="timer" and not app:
             timers += 1
+        elif a.kind=="object_of" and f.skill==CLOSE:
+            if spans.get(i+1) not in ("goal","avoid") or not verb.startswith(("заверш","останов","прекрат")):
+                return Decision("object_scope")
+            nouns += 1
         elif a.kind=="noun" and app:
             nouns += 1
             if proof.goal and spans.get(i+1) not in ("goal","avoid"):
                 return Decision("noun_scope")
         elif a.kind=="prep" and f.skill==SET and spans.get(i+1) in ("goal","avoid"):
             preps += 1
-        elif a.kind=="courtesy":
+        elif a.kind=="particle" and i==h+1 and not infinitive and verb not in JOINT:
+            continue
+        elif a.kind=="prompt" and i<h:
+            prompts += 1
+        elif a.kind in ("courtesy","now"):
             if a.word=="прошу":
                 if i>=h:
                     return Decision("speech_act")
                 asks += 1
         elif a.kind!="punct":
             return Decision("residual")
-    if asks>1 or infinitive and not asks or timers>1 or nouns>1+bool(proof.avoid):
+    if (asks+prompts>1 or infinitive and not asks or timers>1 or nouns>1+bool(proof.avoid)
+            or (verb in JOINT)!=bool(prompts)):
+        return Decision("authority")
+    if verb.startswith("отсчита") and (not proof.goal or hole):
         return Decision("authority")
     if app and not proof.goal and nouns!=1:
         return Decision("missing_object_type")
-    if not app and not timers:
+    if not app and not timers and not verb.startswith("отсчита"):
         if f.skill!=SET or not preps or tokens[h].word not in {
                 "поставь","поставьте","поставить","установи","установите","установить"}:
             return Decision("missing_timer")

@@ -26,7 +26,9 @@ def sources():
              ROOT/"data/intents.json",*(HERE.parent/"architecture_a3r").glob("*.py"),
              *(HERE.parent/"architecture_a3r").glob("*.tsv"),
              *(ROOT/"modules"/f for f in ("action_contract.py","action_authority.py","action_broker.py"))]
-    return {**old.sources(),**{p.relative_to(ROOT).as_posix():old.sha(
+    files.append(OUT/"revision.md")
+    first = {p.relative_to(ROOT).as_posix():old.sha(p.read_bytes()) for p in (OUT/"first").glob("*")}
+    return {**old.sources(),**first,**{p.relative_to(ROOT).as_posix():old.sha(
         p.read_bytes().replace(b"\r\n",b"\n")) for p in files}}
 
 
@@ -43,7 +45,18 @@ def load(path):
 def development():
     w,log = train()
     require(log["size"]==28 and log["passes"]==4 and w["threshold"]==.8,"development choice")
-    return w,dict(training=log,small=small(w),attacks=attacks(w))
+    tests = dict(training=log,small=small(w),attacks=attacks(w))
+    # Regression only. Preserve the earlier primary stream and its own historical comparator.
+    from benchmarks import score
+    first = OUT/"first"
+    raw = load(first/"run-1.json.gz")["desktop"]
+    inputs,key = load(first/"inputs.json"),load(first/"key.json")
+    data,_ = playback(raw,inputs,w)
+    regression = score(inputs,key,data["rows"],raw,data["simple"])
+    a = regression["stats"]["rules"]
+    require(a["mandatory"] and a["direct_ok"]==210 and a["clarify_ok"]==24
+            and not a["extra_question"],"first extension regression")
+    return w,dict(**tests,earlier=dict(rows=data["rows"],result=regression))
 
 
 def child(stand,archive,i):

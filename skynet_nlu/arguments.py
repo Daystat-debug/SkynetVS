@@ -80,7 +80,8 @@ def alternatives(atoms, head, skill, args):
     timer = any(a.kind=="timer" for a in atoms)
     if skill in (OPEN,CLOSE) and (timer or any(s.kind!="app" for s in args)):
         return
-    if skill in (SET,STOP) and (any(s.kind=="app" for s in args) or skill==STOP and args):
+    app = any(a.kind=="noun" for a in atoms) or any(s.kind=="app" for s in args)
+    if skill in (SET,STOP) and (app or skill==STOP and args):
         return
     if len(args)>2:
         return

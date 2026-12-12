@@ -73,6 +73,19 @@ def attacks(w):
     for name in ("heads","edges"):
         log["remove_"+name] = [predict(t["obs"],t["reply"],"uncalibrated",{**w,name:{}})
                                for t in pilot.tasks("probe")]
+    for text,effect in (
+        ("откроем дискорд",None), ("давай откроем дискорд",["OPEN_APP","discord"]),
+        ("откроем дискорд завтра",None), ("давайте не откроем дискорд",None),
+        ("давайте откроем дискорд и хром",None), ("поставим таймер на 4 часа",None),
+        ("давай поставим таймер на 4 часа",["SET_TIMER",14400]),
+        ("не запускай-ка проводник",None), ("запусти-ка проводник",["OPEN_APP","explorer"]),
+        ("завершите работу программы хром",["CLOSE_APP","chrome"]),
+        ("не завершайте работу программы хром",None), ("отсчитай мне час с четвертью",["SET_TIMER",4500]),
+        ("сейчас таймер на 3 минуты нужен",None), ("поставь не сейчас таймер на час",None),
+        ("таймер на час с половиной и 2 часа",None), ("мне нужно запустить хром",None)):
+        a = predict(Input(text,CATALOG),"","rules")
+        require(a["effect"]==effect and not a["question"],text)
+        log[text] = a
     return log
 
 

@@ -55,6 +55,7 @@ def public(closed):
     from mechanism import CASES
     from guards import BRIDGE
     texts.extend(t[0] for t in (*CASES,*BRIDGE))
+    texts.extend(x["text"] for x in load(OUT/"first/inputs.json"))
     if closed:
         texts.extend(x["text"] for x in load(OUT/"inputs.json"))
     return set(map(normalized,texts))
