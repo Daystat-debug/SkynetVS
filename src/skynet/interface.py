@@ -16,6 +16,8 @@ def describe(r):
         if r.get("native"):
             return r.get("value") or "Результат проверен · "+r["skill"]
         return "Изменено в лабораторном профиле · "+r["skill"]+" · версия "+str(r["revision"])
+    if status=="WAITING":
+        return "Жду ответ сервиса. До завершения запроса новые действия приостановлены."
     if status=="SUBMITTED":
         return "Запрос передан Windows. Конечный результат не подтверждён."
     if status=="ASK" and r["code"]=="windows":
@@ -62,7 +64,12 @@ class Console:
                         workspace=h.world.snapshot(),timer=asdict(h.world.reader.read()),
                         disabled=[row[0] for row in h.profile.db.execute("SELECT skill FROM disabled")],
                         alerts=h.world.alerts())
+        elif verb=="collect_remote" and not args:
+            r = h.collect_remote()
+            if r is None:
+                return None
         elif verb=="cancel" and not args:
+            h.stop_remote()
             self.voice.reset()
             return dict(status="CANCELLED")
         elif verb in ("listen","standby") and not args:

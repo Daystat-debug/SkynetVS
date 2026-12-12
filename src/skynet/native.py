@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import time
+import threading
 from urllib.parse import quote_plus
 
 from . import win32 as win
@@ -44,6 +45,34 @@ class Plan:
     risk: Risk = Risk.REVERSIBLE
     handoff: bool = False
     launch: applications.Launch | None = None
+    reply: list | None = None
+
+
+class RemoteRead:
+    """One already-approved read. Only the host thread can finish its durable receipt."""
+    def __init__(self,op,plan,binding):
+        self.op,self.plan,self.binding = op,plan,binding
+        self.gate = threading.Lock()
+        self.cancelled = threading.Event()
+        self.done = threading.Event()
+        self.result = None
+        self.deadline = time.monotonic()+15
+
+    def stop(self):
+        with self.gate:
+            self.cancelled.set()
+            if self.done.is_set():
+                self.plan.reply.clear()
+
+    def run(self,broker,request,grant,authority):
+        try:
+            self.result = broker.execute(request,grant)
+        finally:
+            authority.close()
+            with self.gate:
+                if self.cancelled.is_set():
+                    self.plan.reply.clear()
+                self.done.set()
 
 
 class Windows:
@@ -58,6 +87,7 @@ class Windows:
         self.generation = 0
         self.target = None
         self.ui = None
+        self.remote = None
         self.response = None
 
     @property
@@ -91,6 +121,7 @@ class Windows:
         return [self.generation,root,field,self.caption(root)]
 
     def attach(self,profile):
+        check(self.remote is None,"network_busy")
         self.target = None
         self.pin = None
         self.p = profile
@@ -333,6 +364,7 @@ class Windows:
             else:
                 caption = "Показать локальные IPv4 активных интерфейсов в окне без запроса в интернет."
             answers = []
+            reply = answers if online else None
             def lookup():
                 answers.append(services.public_response() if online else services.local_addresses())
             def verified():
@@ -340,22 +372,25 @@ class Windows:
                     return False
                 raw = answers.pop()
                 if online:
-                    self.response = "Внешний IPv4 · "+services.public_address(raw)
+                    reply.append("Внешний IPv4 · "+services.public_address(raw))
                 else:
                     if not raw or services.local_addresses()!=raw:
                         return False
                     self.response = "Локальные IPv4 · "+", ".join(raw)
                 return True
             return Plan(skill,caption,value,fresh,lookup,verified,
-                        Effect.NETWORK if online else Effect.HOST_UI,Risk.READ_ONLY)
+                        Effect.NETWORK if online else Effect.HOST_UI,Risk.READ_ONLY,reply=reply)
         if skill=="WEATHER":
             city = value or self.options["city"]
             check(self.options["network"] and city,"configure_weather")
+            reply = []
+            def fresh():
+                return self.options["network"] and (value or self.options["city"])==city
             def query():
-                self.response = weather(city)
-            return Plan(skill,"wttr.in · "+city,city,
-                        lambda:self.options["network"] and (value or self.options["city"])==city,query,
-                        lambda:bool(self.response),Effect.NETWORK,Risk.READ_ONLY)
+                reply.append(weather(city))
+            return Plan(skill,"wttr.in · "+city,city,fresh,query,
+                        lambda:fresh() and len(reply)==1 and bool(reply[0]),
+                        Effect.NETWORK,Risk.READ_ONLY,reply=reply)
         if skill in RECORD:
             rec = self.recorder
             if skill=="EXPORT_RECORDING":
@@ -409,10 +444,41 @@ class Windows:
             return self.ui.plan(skill)
         raise ValueError("unavailable")
 
-    def execute(self,plan,op,clock,expires):
+    def finish_remote(self):
+        job = self.remote
+        if not job:
+            return None
+        if time.monotonic()>=job.deadline:
+            job.stop()
+        if not job.done.is_set():
+            return None
+        self.remote = None
+        plan = job.plan
+        if job.cancelled.is_set() or job.result is None or not plan.fresh():
+            plan.reply.clear()
+            with transaction(self.p.db) as db:
+                self._settle(db,job.op,job.binding,"UNKNOWN")
+            return dict(status="UNKNOWN",code="read_discarded",operation=job.op,skill=plan.skill,native=True)
+        try:
+            return self._receipt(plan,job.op,job.binding,job.result,True)
+        finally:
+            plan.reply.clear()
+
+    @staticmethod
+    def _settle(db,op,binding,status):
+        check(db.execute("UPDATE external SET state=? WHERE id=? AND binding=? AND state='ARMED'",
+                         (status,op,binding)).rowcount==1,"lost_operation")
+
+    def execute(self,plan,op,clock,expires,*,wall=None):
         skill = plan.skill
         check(skill in SKILLS and (skill=="STOP_RECORDING" or not self.uncertain()),"review_required")
+        check(not self.remote or skill=="STOP_RECORDING","network_busy")
         binding = digest([plan.caption,plan.state,skill,op])
+        job = None
+        if plan.reply is not None and self.ui is not None:
+            check(skill in ("SHOW_IP","WEATHER") and plan.effect==Effect.NETWORK
+                  and plan.risk==Risk.READ_ONLY and wall is not None,"remote_read")
+            job = RemoteRead(op,plan,binding)
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
                           (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
@@ -425,28 +491,41 @@ class Windows:
             dispatched = False
             def execute(self,req,*,deadline_ns):
                 check(req==request and digest([plan.caption,plan.state,skill,op])==binding and
-                      plan.fresh() and clock()<expires and time.monotonic_ns()<deadline_ns,"changed_target")
+                      plan.fresh() and (wall if job else clock)()<expires and time.monotonic_ns()<deadline_ns
+                      and (not job or not job.cancelled.is_set()),"changed_target")
                 plan.apply()
                 self.dispatched = True
                 return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
 
             def verify(self,req,outcome):
-                ok = req==request and plan.verify()
+                ok = req==request and (not job or not job.cancelled.is_set()) and plan.verify()
                 return ActionVerification(req.fingerprint(),spec.fingerprint(),outcome.fingerprint(),
                         VerificationStatus.VERIFIED if ok else VerificationStatus.UNKNOWN)
         device = Device()
         authority,broker = compose_action_boundary((ExecutorRegistration(spec,device,device),))
+        started = False
         try:
             with transaction(self.p.db) as db:
                 db.execute("INSERT INTO external VALUES(?,?,?,'ARMED',?)",(op,skill,binding,clock()))
             ttl = min(10000,max(1,(expires-clock())*1000))
-            result = broker.execute(request,authority.issue(request,ttl_ms=ttl))
+            grant = authority.issue(request,ttl_ms=ttl)
+            if job:
+                threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
+                self.remote = job
+                started = True
+                return dict(status="WAITING",skill=skill,operation=op,code="network_busy")
+            result = broker.execute(request,grant)
         finally:
-            authority.close()
+            if not started:
+                authority.close()
+        return self._receipt(plan,op,binding,result,device.dispatched)
+
+    def _receipt(self,plan,op,binding,result,dispatched):
+        skill = plan.skill
         status = result.status.value
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER"):
             self.last_open = None
-        if status=="UNKNOWN" and device.dispatched and plan.handoff:
+        if status=="UNKNOWN" and dispatched and plan.handoff:
             status = "SUBMITTED"
         with transaction(self.p.db) as db:
             if skill=="STOP_RECORDING" and status=="SUCCEEDED":
@@ -455,12 +534,15 @@ class Windows:
                 except (ValueError,OSError):
                     db.execute("UPDATE external SET state='UNKNOWN' WHERE id=?",(op,))
                     return dict(status="UNKNOWN",skill=skill,operation=op,code="recording_changed",native=True)
-            db.execute("UPDATE external SET state=? WHERE id=?",(status,op))
+            self._settle(db,op,binding,status)
         if status=="SUCCEEDED":
             if plan.launch and skill=="OPEN_APP" and self.target is None:
                 self.last_open = (plan.launch.code,plan.launch.window)
             elif skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
                 self.last_open = None
         response,self.response = self.response,None
+        if plan.reply is not None:
+            response = plan.reply[0] if len(plan.reply)==1 else None
+            plan.reply.clear()
         return dict(status=status,skill=skill,operation=op,code=result.code,native=True,
                     result=result.document(),value=response if status=="SUCCEEDED" else None)

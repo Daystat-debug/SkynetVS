@@ -49,6 +49,139 @@
       ]
     ]
   },
+  "responsive": {
+    "base": "8752c7230326d54a699b4709777a809a4753c4c9",
+    "previous": {
+      "initial": "SUCCEEDED",
+      "calls": [
+        [
+          true,
+          false
+        ]
+      ]
+    },
+    "current": {
+      "initial": "WAITING",
+      "calls": [
+        [
+          false,
+          true
+        ]
+      ]
+    }
+  },
+  "remote": [
+    {
+      "case": "weather",
+      "state": "SUCCEEDED",
+      "callbacks": 1,
+      "shown": 1,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 1
+    },
+    {
+      "case": "ip",
+      "state": "SUCCEEDED",
+      "callbacks": 1,
+      "shown": 1,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 1
+    },
+    {
+      "case": "cancel",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "late",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "expire",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "disable",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "settings",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "failure",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "voice",
+      "state": "SUCCEEDED",
+      "callbacks": 1,
+      "shown": 1,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "exit",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    },
+    {
+      "case": "corrupt",
+      "state": "UNKNOWN",
+      "callbacks": 1,
+      "shown": 0,
+      "qt": true,
+      "timer": true,
+      "repeat": "consumed",
+      "speech": 0
+    }
+  ],
   "addresses": {
     "transport": "synthetic",
     "scopes": [

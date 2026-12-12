@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "8d7665306806e906d2f535cb0d2533392ad5dcca8b4447050469ea95e3cb92f3"
+PIN = "8308bb4c80f2ec10df333bb4a3bccd9bfa457e650845b7c94ebbc6472634f2ec"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="712e2d61976cb112e2cd6d4c896c6f9b98a123e95aa27f4935ce548cfc93f627","zip identity")
+    check(m["zip"]=="b1f323a208429f9dacfbc6b94c57e4e22f6884fcdb9c772060bc2c212787ba08","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="02bfb2769b1917b44bea149cbc4e3efe69132805" and
-          report["archives"]==["ff10d539ba091d358097b3a839a4a603fbe98299b3c751f3ecc9e5da603fd444",doc["zip"]],
+    check(report["revision"]=="8752c7230326d54a699b4709777a809a4753c4c9" and
+          report["archives"]==["712e2d61976cb112e2cd6d4c896c6f9b98a123e95aa27f4935ce548cfc93f627",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "f59e1e0cc1e53e476b297a912f14aa98fe863c68b9eabb008f5d851dd3b65c61"
+    old = "ca3eabb5905c0ba7db978a185e133ac50e63ec8a73b1be77f13bac49ce357420"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -475,7 +475,20 @@ def addresses():
     for src in ("source","exe"):
         row = read(E/(src+".json"))["addresses"]
         check(row==dict(local="SUCCEEDED",public="network_disabled",cancelled=True,spoken_address=False,
-                        journal=[["START_LEARNING","SUCCEEDED"],["SHOW_IP","SUCCEEDED"]]),"offline IP")
+                        dialogs=[["wttr.in",True,True],["api.ipify.org",True,True]],journal=[["START_LEARNING","SUCCEEDED"],["SHOW_IP","SUCCEEDED"]]),"offline IP")
+    cases = ["weather","ip","cancel","late","expire","disable","settings","failure","voice","exit","corrupt"]
+    comparison = read(E/"experience.json")["responsive"]
+    check(comparison==dict(base="8752c7230326d54a699b4709777a809a4753c4c9",
+                           previous=dict(initial="SUCCEEDED",calls=[[True,False]]),
+                           current=dict(initial="WAITING",calls=[[False,True]])),"response ordering")
+    actual = read(E/"experience.json")["remote"]
+    expected = []
+    for case in cases:
+        good = case in ("weather","ip","voice")
+        expected.append(dict(case=case,state="SUCCEEDED" if good else "UNKNOWN",callbacks=1,
+                             shown=int(good),qt=True,timer=True,repeat="consumed",speech=int(case in ("weather","ip"))))
+    check(actual==expected,"delayed reads")
+    print("Qt offline: 11 background reads, 11 timer notifications, 8 suppressed, 2 consent refusals per build")
     flow = read(E/"experience.json")["addresses"]
     rejected = ["cancel","permission","spoken","destination"]
     bad = ["redirect","html","short","private","loopback","multicast","two","long",

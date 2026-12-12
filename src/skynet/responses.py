@@ -29,6 +29,7 @@ REFUSALS = {
     "output_missing":"Выход недоступен. Обновите список устройств и выберите нужный заново.",
     "output_changed":"Назначение или уровень звука изменились. Проверьте выходы Windows.",
     "unknown_output":"Для переключения нужен единый основной и мультимедийный выход из выбранной пары. Назовите выход явно.",
+    "network_busy":"Дождитесь завершения сетевого запроса. Команда не поставлена в очередь.",
     "configure_weather":"Для погоды выберите город и разрешите сеть.",
     "select_target":"Сначала привяжите окно на странице «Окна и запись».",
     "select_single_edit":"Выберите доступное поле Edit или RichEdit на странице «Окна и запись».",
@@ -64,6 +65,10 @@ REFUSALS = {
 
 
 def message(result,default):
+    if result["status"]=="UNKNOWN" and result.get("skill") in {"WEATHER","SHOW_IP"}:
+        if result.get("code")=="read_discarded":
+            return "Ответ отброшен. Запрос мог дойти до сервиса. Сверьте операцию в диагностике."
+        return "Не удалось проверить ответ. Повтора не было. Сверьте операцию в диагностике."
     if result["status"]=="UNKNOWN" and result.get("skill","").startswith("AUDIO_OUTPUT_"):
         return "Выходы могли измениться частично. Проверьте все три назначения в диагностике. Повтора не было."
     if result["status"]=="SUCCEEDED":

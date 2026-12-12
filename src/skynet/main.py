@@ -456,6 +456,22 @@ def address_probe(window):
         check(request.get("code")=="windows" and "api.ipify.org" in request["preview"]["target"] and
               c.host.pending[3][4].state=="public","public site preview")
         c.invoke("cancel")
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication,QMessageBox
+        dialogs = []
+        for text,site in [("покажи погоду в минске","wttr.in"),("мой внешний ip","api.ipify.org")]:
+            def decline():
+                box = QApplication.activeModalWidget()
+                no = box.button(QMessageBox.No)
+                dialogs.append([site,site in box.text(),no==box.defaultButton()])
+                no.click()
+            q = c.invoke("text",text)
+            check(q.get("code")=="windows" and site in q["preview"]["target"],"online review")
+            QTimer.singleShot(0,decline)
+            window.handle(q)
+            check(c.invoke("approve",q["nonce"])["status"]=="DENIED" and not window.port.remote and
+                  window.stop_request.isHidden(),"no network dispatch")
+        check(dialogs==[["wttr.in",True,True],["api.ipify.org",True,True]],"default refuse")
     finally:
         window.options["network"] = False
     check(c.invoke("approve",request["nonce"])["status"]=="DENIED","late approval")
@@ -468,7 +484,7 @@ def address_probe(window):
           window.port.response is None,"local readback")
     journal = [list(r) for r in c.host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
     check(journal==[["START_LEARNING","SUCCEEDED"],["SHOW_IP","SUCCEEDED"]],"IP journal")
-    return dict(local=answer["status"],public=denied["code"],cancelled=True,spoken_address=False,journal=journal)
+    return dict(local=answer["status"],public=denied["code"],cancelled=True,spoken_address=False,journal=journal,dialogs=dialogs)
 
 
 def decoder_probe(window,lab):

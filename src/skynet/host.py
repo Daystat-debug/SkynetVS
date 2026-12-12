@@ -65,6 +65,7 @@ class Host:
     def close(self):
         with self.lock:
             if not self.closed:
+                self.stop_remote()
                 self.closed = True
                 self.cancel()
                 if hasattr(self,"timer"):
@@ -75,6 +76,24 @@ class Host:
         with self.lock:
             self.epoch += 1
             self.pending = self._review = None
+
+    def stop_remote(self):
+        with self.lock:
+            job = getattr(self.platform,"remote",None)
+            if job:
+                job.stop()
+
+    def collect_remote(self):
+        """Only this owner can commit a finished read. Never run transport during recovery."""
+        with self.lock:
+            if self.closed or not getattr(self.platform,"remote",None):
+                return None
+            try:
+                self.ready()
+                return self.platform.finish_remote()
+            except Exception:
+                self.close()
+                return dict(status="UNKNOWN",code="storage")
 
     def ready(self):
         check(not self.closed,"retired")
@@ -92,6 +111,8 @@ class Host:
             self.ready()
             self.cancel()
             p = self.profile
+            if verb in ("disable","context","restore"):
+                self.stop_remote()
             if verb=="context":
                 check(value in CONTEXTS,"context")
                 self.context = value
@@ -314,6 +335,8 @@ class Host:
             r = refuse("unsupported")
             r["suggestion"] = platform.language.suggestion(event.text)
             return r
+        if getattr(platform,"remote",None) and intent.skill!="STOP_RECORDING":
+            return refuse("network_busy")
         fact = None
         if intent.lookup:
             fact = self.memory.resolve(intent.lookup,self.context,intent.value)
@@ -402,6 +425,8 @@ class Host:
                 issues.append("Результат таймера не подтверждён. Ручное снятие блокировки недоступно.")
             if queue:
                 issues.append("Проверьте напоминания в диагностике.")
+            if getattr(self.platform,"remote",None):
+                issues.append("Сетевой запрос ещё не завершён.")
             if external:
                 issues.append("Сверьте операции Windows в диагностике.")
             title = "Новые действия заблокированы. "+" ".join(issues) if issues else "Спорных операций нет."
@@ -416,7 +441,7 @@ class Host:
 
     def blocked(self,skill):
         return (self.timer_hold() or self.world.pending()
-                or self.platform.uncertain() and skill!="STOP_RECORDING"
+                or (getattr(self.platform,"remote",None) or self.platform.uncertain()) and skill!="STOP_RECORDING"
                 or self.profile.db.execute("SELECT 1 FROM disabled WHERE skill=?",(skill,)).fetchone())
 
     def _perform(self,event,intent,fact,question,*,confirmed,stamp=None,plan=None):
@@ -447,7 +472,7 @@ class Host:
                 return refuse("windows_permit")
             op = digest([self.profile.scope,event.id])[:32]
             try:
-                return self.platform.execute(plan,op,self.ready,event.expires)
+                return self.platform.execute(plan,op,self.ready,event.expires,wall=self.clock)
             except ValueError:
                 return refuse("stale_target")
             except Exception:

@@ -158,6 +158,10 @@ class Desktop(QMainWindow):
         self.capture_badge.setStyleSheet("background:#8c263d;color:white")
         self.capture_badge.hide()
         side.addWidget(self.capture_badge)
+        self.remote_epoch = None
+        self.stop_request = button("Не ждать ответ",self.cancel_remote)
+        self.stop_request.hide()
+        side.addWidget(self.stop_request)
         self.state = label("Готов","active")
         self.state.setFixedWidth(185)
         side.addWidget(self.state)
@@ -716,6 +720,12 @@ class Desktop(QMainWindow):
                 self.write("Скайнет","Отменено.")
                 return
             result = self.client.invoke("approve",result["nonce"])
+        if result["status"]=="WAITING":
+            self.remote_epoch = self.host.epoch
+            self.stop_request.setEnabled(True)
+            self.stop_request.show()
+            self.write("Скайнет",result["message"])
+            return result
         answer = result["message"]
         self.offer(result.get("suggestion"))
         if self.draft:
@@ -734,13 +744,44 @@ class Desktop(QMainWindow):
             self.say(spoken_reply(result,answer))
         return result
 
+    def cancel_remote(self):
+        if self.port.remote and not self.port.remote.cancelled.is_set():
+            self.host.stop_remote()
+            self.stop_request.setEnabled(False)
+            self.write("Скайнет","Ответ не будет показан. Отправленный запрос нельзя отозвать. "
+                       "Дождитесь завершения для сверки в диагностике.")
+
+    def receive_remote(self):
+        if not self.port.remote:
+            return
+        result = self.client.invoke("collect_remote")
+        if not result:
+            if self.port.remote.cancelled.is_set() and self.stop_request.isEnabled():
+                self.stop_request.setEnabled(False)
+                self.write("Скайнет","Ответ больше не принимается. Ожидаю завершения запроса для сверки.")
+            return
+        epoch,self.remote_epoch = self.remote_epoch,None
+        self.stop_request.hide()
+        answer = result["message"]
+        self.write("Скайнет",answer)
+        if (result["status"]=="SUCCEEDED" and not self.exiting and self.options["spoken"]
+                and epoch==self.host.epoch and not self.worker and not self.host.pending
+                and not self.client.voice.window and not self.client.voice.listener
+                and not QApplication.activeModalWidget()):
+            from .responses import spoken_reply
+            self.say(spoken_reply(result,answer))
+
     def cancel(self):
+        self.cancel_remote()
         self.offer()
         self.stop_audio()
         self.client.invoke("cancel")
 
     def poll(self):
+        if not self.host.closed:
+            self.receive_remote()
         if self.host.closed:
+            self.stop_request.hide()
             self.poller.stop()
             self.stop_audio()
             self.state.setText("Требуется перезапуск")
@@ -934,7 +975,8 @@ class Desktop(QMainWindow):
         if self.host.pending and self.host.pending[1]<=self.host.clock():
             self.host.cancel()
         pending = self.host.pending
-        if QApplication.activeModalWidget() or (pending and pending[2] not in QUESTIONS):
+        if (QApplication.activeModalWidget() or (pending and pending[2] not in QUESTIONS)
+                or self.port.remote and not self.port.remote.cancelled.is_set()):
             QTimer.singleShot(500,self.resume_audio)
             return
         self.announce()
@@ -1099,6 +1141,7 @@ class Desktop(QMainWindow):
             QTimer.singleShot(80,self.resume_audio)
 
     def stop_audio(self):
+        self.remote_epoch = None
         self.standby = False
         self.announcements.clear()
         self.yield_to_alert = False
@@ -1193,6 +1236,7 @@ class Desktop(QMainWindow):
             return
         self.exiting = True
         self.poller.stop()
+        self.host.stop_remote()
         self.stop_audio()
         self.pack.shutdown()
         self.speech.secondary.shutdown()

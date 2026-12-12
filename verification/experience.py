@@ -653,7 +653,9 @@ def main():
     output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
     output["narration"] = narration(app,assets,uid)
     sys.path.insert(0,str(Path(__file__).resolve().parent))
-    from addresses import trials as address_trials
+    from addresses import trials as address_trials,remote_trials,compare_ui
+    output["responsive"] = compare_ui(app,assets,directory)
+    output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)
     from personal import trials as personal_trials
     output["personal"] = personal_trials(app,assets,model,uid)
