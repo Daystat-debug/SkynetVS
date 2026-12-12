@@ -1,4 +1,10 @@
 {
+  "a3_context": {
+    "task": "Контекст реплики A3, выбор гипотезы и проверка фоновых отношений",
+    "entry": "skynet_context/decide.py",
+    "boundary": "skynet_context/scope.py",
+    "check": "tools/a3_context/run.py"
+  },
   "a3_final": {
     "task": "Кандидат A3, проверка ролей и независимая приёмка языка",
     "entry": "skynet_nlu/decode.py",
