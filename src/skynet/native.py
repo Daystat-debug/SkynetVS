@@ -4,12 +4,11 @@ import json
 import os
 from pathlib import Path
 import socket
-import subprocess
 import time
 from urllib.parse import quote_plus
 
 from . import win32 as win
-from . import recording
+from . import recording,applications
 from .kernel.action_broker import ExecutorRegistration,compose_action_boundary
 from .kernel.action_contract import (
     ActionEffectClass as Effect, ActionRiskClass as Risk, ActionRequest, ActionSpec,
@@ -45,6 +44,7 @@ class Plan:
     effect: Effect = Effect.HOST_UI
     risk: Risk = Risk.REVERSIBLE
     handoff: bool = False
+    launch: applications.Launch | None = None
 
 
 class Windows:
@@ -67,6 +67,7 @@ class Windows:
 
     @target.setter
     def target(self,value):
+        self.last_open = None
         self._target = value
         self.choose_field(None)
         self.auto_field = True
@@ -92,6 +93,7 @@ class Windows:
 
     def attach(self,profile):
         self.target = None
+        self.pin = None
         self.p = profile
         self.export_item = self.export_destination = self.export_folder = None
         recording.library(profile)
@@ -135,6 +137,22 @@ class Windows:
     def window(self):
         target = self.target
         check(target and win.same(target),"select_target")
+        return target
+
+    def bind_program(self,pin):
+        if pin is not None:
+            check(isinstance(pin,applications.Pin) and
+                  applications.Pin.from_window(pin.name,self.window())==pin,"program_changed")
+        self.pin = pin
+        self.last_open = None
+        self.choose_field(None)
+
+    def closing(self,code):
+        if self.target is not None or not code:
+            return self.window()
+        check(self.last_open and self.last_open[0]==code,"select_target")
+        target = self.last_open[1]
+        check(win.same(target),"window_changed")
         return target
 
     def plan(self,skill,value,op):
@@ -201,12 +219,11 @@ class Windows:
             return Plan(skill,caption,[binding,digest(change)],fresh,
                 lambda:win.insert(target,change),lambda:bound() and win.editor(target)==change[-1],
                 risk=Risk.DESTRUCTIVE)
-        if skill in {"SCREENSHOT","CLOSE_APP","CLOSE_ACTIVE_WINDOW"}:
+        if skill=="SCREENSHOT":
             target = self.window()
             generation,caption = self.generation,self.caption(target)
             def same_window():
                 return self.generation==generation and self.window()==target and self.caption(target)==caption
-        if skill=="SCREENSHOT":
             dest = self.p.path/(op+".png")
             dimensions = []
             def picture():
@@ -217,42 +234,29 @@ class Windows:
                 return not image.isNull() and [image.width(),image.height()]==dimensions
             return Plan(skill,f"{caption} → {dest.name}",target,same_window,picture,saved,Effect.FILESYSTEM)
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
-            target = self.window()
-            if skill=="CLOSE_APP":
-                code = {"browser":"chrome","editor":"notepad"}.get(value,value)
-                check(target[4] in [x.lower() for x in ITEM[code]["image_names"] if x.lower()!="update.exe"],
-                      "wrong_app")
-            check(target[4] not in ("explorer.exe","taskmgr.exe","winlogon.exe","csrss.exe"),"protected")
-            return Plan(skill,caption,target,same_window,
+            code = applications.code_for(value) if skill=="CLOSE_APP" else ""
+            target = self.closing(code)
+            generation,caption = self.generation,self.caption(target)
+            exe = applications.close_allowed(target,code,self.pin)
+            def same_window():
+                return (self.generation==generation and self.closing(code)==target and self.caption(target)==caption
+                        and applications.close_allowed(target,code,self.pin)==exe)
+            return Plan(skill,caption+"\n"+exe,[target,code,exe],same_window,
                 lambda:win.msg(target,16),lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
                 Effect.PROCESS,Risk.DESTRUCTIVE)
-        if skill in ("OPEN_APP","OPEN_TASK_MANAGER"):
-            code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else {"browser":"chrome","editor":"notepad"}.get(value,value)
-            root = Path(os.environ["SystemRoot"])
-            paths = {"calc":root/"System32/calc.exe","notepad":root/"System32/notepad.exe",
-                     "taskmgr":root/"System32/Taskmgr.exe","explorer":root/"explorer.exe",
-                     "chrome":Path(os.environ["ProgramFiles"])/"Google/Chrome/Application/chrome.exe"}
-            if code=="discord":
-                versions = sorted(Path(os.environ["LOCALAPPDATA"]).glob("Discord/app-*/Discord.exe"))
-                check(len(versions)==1,"discord_unavailable")
-                paths["discord"]=versions[0]
-            check(code in paths and paths[code].is_file(),"application_unavailable")
-            exe = paths[code]
-            candidate = {x.lower() for x in ITEM.get(code,{}).get("image_names",[])}|{exe.name.lower()}
-            def matches():
-                return [t for t in win.windows() if t[4] in candidate]
-            old = matches()
-            fingerprint = exe.stat().st_mtime_ns
-            return Plan(skill,str(exe),[str(exe),fingerprint,old],
-                        lambda:exe.stat().st_mtime_ns==fingerprint and matches()==old,
-                        lambda:os.startfile(r"shell:AppsFolder\Microsoft.WindowsNotepad_8wekyb3d8bbwe!App")
-                        if code=="notepad" else subprocess.Popen([str(exe)],cwd=exe.parent),
-                        lambda:win.wait_until(lambda:any(t not in old for t in matches()),8),Effect.PROCESS)
-        if skill in LINKS:
+        explorer = skill=="OPEN_APP" and value=="explorer"
+        if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
+            code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
+            launch = applications.Launch(code,self.pin)
+            generation = self.generation
+            return Plan(skill,launch.caption,[code,launch.caption,launch.version,launch.old],
+                        lambda:generation==self.generation and launch.fresh(self.pin),
+                        launch.start,launch.verified,Effect.PROCESS,launch=launch)
+        if skill in LINKS or explorer:
             online = skill in {"OPEN_URL","SEARCH_YOUTUBE","SEARCH_WEB"}
             check(not online or self.options["network"],"network_disabled")
-            if skill=="OPEN_FOLDER":
-                dest = str(self.p.path if value=="lab" else win.folder(value))
+            if skill=="OPEN_FOLDER" or explorer:
+                dest = str(self.p.path if value=="lab" or explorer else win.folder(value))
                 check(Path(dest).is_dir(),"missing_directory")
                 def observed():
                     from comtypes.client import CreateObject
@@ -265,7 +269,8 @@ class Windows:
                             continue
                     return False
                 check(not observed(),"already_open")
-                return Plan(skill,dest,dest,lambda:Path(dest).is_dir() and not observed(),
+                caption = "Проводник · "+dest if explorer else dest
+                return Plan(skill,caption,dest,lambda:Path(dest).is_dir() and not observed(),
                             lambda:os.startfile(dest),lambda:win.wait_until(observed,4))
             elif skill=="OPEN_SETTINGS":
                 dest = ITEM[value]["uri"]
@@ -380,6 +385,8 @@ class Windows:
         finally:
             authority.close()
         status = result.status.value
+        if skill in ("OPEN_APP","OPEN_TASK_MANAGER"):
+            self.last_open = None
         if status=="UNKNOWN" and device.dispatched and plan.handoff:
             status = "SUBMITTED"
         with transaction(self.p.db) as db:
@@ -390,5 +397,10 @@ class Windows:
                     db.execute("UPDATE external SET state='UNKNOWN' WHERE id=?",(op,))
                     return dict(status="UNKNOWN",skill=skill,operation=op,code="recording_changed",native=True)
             db.execute("UPDATE external SET state=? WHERE id=?",(status,op))
+        if status=="SUCCEEDED":
+            if plan.launch and skill=="OPEN_APP" and self.target is None:
+                self.last_open = (plan.launch.code,plan.launch.window)
+            elif skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
+                self.last_open = None
         return dict(status=status,skill=skill,operation=op,code=result.code,native=True,
                     result=result.document(),value=self.response)

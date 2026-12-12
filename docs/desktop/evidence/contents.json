@@ -1,5 +1,5 @@
 {
-  "archive": "81c9e40cb7d569d30332bc88ec5f523793910039d957190d2b5cba60ccacc9f5",
+  "archive": "4e1607d671c31f845db8348be56c2a4bf308982dc1edc7949c693a1ae63c4870",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -16,6 +16,7 @@
   ],
   "checked": {
     "skynet": "skynet/__init__.py",
+    "skynet.applications": "skynet/applications.py",
     "skynet.assets": "skynet/assets.py",
     "skynet.chat": "skynet/chat.py",
     "skynet.civil": "skynet/civil.py",
@@ -57,7 +58,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "b2115b8ccb0f567f167d44c383fe38237023197ce1decf38f20d5fa406e00e28",
+  "exe": "fc97f7396f2cb756a3d99a6eac306eb8d939bf9f677e8d77e15f53953df2d982",
   "pyz": [
     "PySide6",
     "__future__",
@@ -443,6 +444,7 @@
     "shutil",
     "signal",
     "skynet",
+    "skynet.applications",
     "skynet.assets",
     "skynet.chat",
     "skynet.civil",

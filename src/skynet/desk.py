@@ -183,12 +183,22 @@ class Desktop(QMainWindow):
         home.addLayout(row(self.text,self.talk,button("Отправить",self.submit,"primary")))
         home.addLayout(row(button("Сбросить вопрос",self.cancel),button("Прочитано",self.ack),
                            button("Привязать окно",lambda:self.select(1))))
-        devices.addWidget(label("Выберите конкретное окно перед снимком, закрытием или вводом. Для диктовки выберите поле Edit или RichEdit. «Буквально» перед фразой позволяет напечатать команду."))
+        window_scroll = QScrollArea()
+        window_scroll.setWidgetResizable(True)
+        window_panel = QWidget()
+        window_scroll.setWidget(window_panel)
+        devices.addWidget(window_scroll)
+        devices = QVBoxLayout(window_panel)
+        devices.addWidget(label("Выберите окно перед снимком, закрытием или вводом. Для диктовки выберите поле Edit или RichEdit. «Буквально» перед фразой позволяет напечатать команду."))
         self.targets = QComboBox()
         self.targets.setMinimumContentsLength(25)
         self.targets.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.targets.currentIndexChanged.connect(self.choose_target)
         devices.addLayout(row(self.targets,button("Обновить окна",self.refresh_targets)))
+        self.program_note = label("Дополнительная программа не выбрана. Можно связать одно имя с программой выбранного окна до выхода.")
+        devices.addWidget(self.program_note)
+        devices.addLayout(row(button("Дать имя программе…",self.pin_program),
+                              button("Забыть программу",self.forget_program)))
         self.fields = QComboBox()
         self.fields.currentIndexChanged.connect(self.choose_field)
         devices.addWidget(self.fields)
@@ -349,6 +359,34 @@ class Desktop(QMainWindow):
             self.chat.input.setFocus()
         except Exception as exc:
             self.write("Чат",type(exc).__name__)
+
+    def pin_program(self):
+        from .applications import Pin
+        self.cancel()
+        try:
+            target = self.port.window()
+            name,ok = QInputDialog.getText(self,"Программа на этот сеанс",
+                                          "Одно русское слово от 3 до 24 букв, например «маяк»")
+            if not ok:
+                return
+            pin = Pin.from_window(name.strip().lower().replace("ё","е"),target)
+            if not self.confirm(f"Связать «{pin.name}» с этой программой до выхода?\n"
+                                f"{pin.path}\nSHA-256 · {pin.version[-1]}\n"
+                                "Запуск без аргументов. Доверяйте только знакомой программе. "
+                                "Для каждого действия потребуется отдельное согласие."):
+                return
+            check(self.port.window()==target,"changed")
+            self.client.invoke("program",pin)
+            self.targets.setCurrentIndex(0)
+            self.program_note.setText(f"{pin.path.name} · «Открой программу по имени {pin.name}». "
+                                      f"Для закрытия её нового окна — «Закрой программу по имени {pin.name}».")
+        except Exception:
+            self.program_note.setText("Привязка не изменена. Проверьте имя и окно локальной программы вне Windows.")
+
+    def forget_program(self):
+        self.cancel()
+        self.client.invoke("program",None)
+        self.program_note.setText("Дополнительная программа не выбрана.")
 
     def refresh_targets(self):
         self.targets.clear()

@@ -129,7 +129,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 31904
+    "ruslan": 29856
   },
   "waveforms": {
     "irina": {
@@ -143,7 +143,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15930,
+      "frames": 14906,
       "rate": 22050,
       "peak": 32767
     }
@@ -274,7 +274,7 @@
     [
       "SET_TIMER",
       true,
-      253006
+      271406
     ],
     [
       "CANCEL_TIMER",
@@ -373,7 +373,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 938
+        "elapsed_ms": 937
       },
       {
         "order": [
@@ -385,7 +385,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 812
+        "elapsed_ms": 875
       },
       {
         "order": [
@@ -396,7 +396,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 828
+        "elapsed_ms": 891
       },
       {
         "order": [
@@ -407,7 +407,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 766
+        "elapsed_ms": 813
       },
       {
         "order": [
@@ -418,7 +418,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 875
+        "elapsed_ms": 953
       }
     ],
     "stop": "скайнет замолчи",
@@ -445,7 +445,7 @@
       "LEARNED",
       "пора заваривать чай",
       "ASK",
-      180,
+      179,
       "DENIED"
     ]
   ],

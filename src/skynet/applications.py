@@ -1,0 +1,234 @@
+"""Bind application actions to an owner-selected image and a concrete visible window."""
+import ctypes as c
+from ctypes import wintypes as w
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import subprocess
+
+from . import win32 as win
+from .assets import sha
+from .profile import check
+from .targets import ITEM,program_name
+
+
+PACKAGES = {"notepad":"Microsoft.WindowsNotepad_8wekyb3d8bbwe!App",
+            "calc":"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"}
+PROTECTED = {"taskmgr.exe","winlogon.exe","csrss.exe","explorer.exe","update.exe","skynetvs.exe",
+             "applicationframehost.exe","shellexperiencehost.exe","systemsettings.exe"}
+
+
+def activation_manager():
+    import comtypes as com
+
+    class Activation(com.IUnknown):
+        _iid_ = com.GUID("{2E941141-7F97-4756-BA1D-9DECDE894A3D}")
+        _methods_ = [com.COMMETHOD([],c.HRESULT,"ActivateApplication",
+                      (["in"],w.LPCWSTR,"app"),(["in"],w.LPCWSTR,"args"),
+                      (["in"],w.DWORD,"options"),(["out"],c.POINTER(w.DWORD),"pid"))]
+
+    return com.CoCreateInstance(com.GUID("{45BA127D-10A8-46EA-8AB7-56EA9078943C}"),
+                                interface=Activation,clsctx=com.CLSCTX_LOCAL_SERVER)
+
+
+def package_id(pid):
+    handle = win.k.OpenProcess(0x1000,False,pid)
+    check(handle,"package_identity")
+    try:
+        size = w.UINT(512)
+        text = c.create_unicode_buffer(size.value)
+        check(win.k.GetApplicationUserModelId(win.PTR(handle),c.byref(size),text)==0,"package_identity")
+        return text.value
+    finally:
+        win.k.CloseHandle(win.PTR(handle))
+
+
+def hosted_pid(target):
+    if target[4]!="applicationframehost.exe":
+        return target[1]
+    check(target[3]=="ApplicationFrameWindow","wrong_app")
+    owners = set()
+    @win.callback
+    def child(hwnd,_):
+        buf = c.create_unicode_buffer(256)
+        if win.u.GetClassNameW(win.PTR(hwnd),buf,len(buf)) and buf.value=="Windows.UI.Core.CoreWindow":
+            pid = w.DWORD()
+            if win.u.GetWindowThreadProcessId(win.PTR(hwnd),c.byref(pid)):
+                owners.add(pid.value)
+        return True
+    win.u.EnumChildWindows(win.PTR(target[0]),child,0)
+    check(len(owners)==1 and win.same(target),"wrong_app")
+    return owners.pop()
+
+
+def package_windows(code):
+    images = {n.lower() for n in ITEM[code]["image_names"]}|{"applicationframehost.exe"}
+    return sorted(win.windows(images=images))
+
+
+def image(target):
+    import psutil
+    check(win.same(target) and (target[1]==os.getpid() or win.u.IsWindowVisible(win.PTR(target[0]))),"window_changed")
+    path = Path(psutil.Process(target[1]).exe())
+    check(win.same(target) and path.name.lower()==target[4],"window_changed")
+    return path
+
+
+def fingerprint(path):
+    s = path.stat()
+    check(path.is_file() and s.st_ino and not s.st_file_attributes & 1024 and
+          path.resolve(strict=True)==path,"application_unavailable")
+    return [s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns]
+
+
+def local_gui(path):
+    import re
+    check(path.is_absolute() and re.fullmatch("[A-Za-z]:",path.drive)
+          and win.k.GetDriveTypeW(path.anchor)==3 and path.suffix.lower()==".exe"
+          and path.name.lower() not in PROTECTED and Path(os.environ["SystemRoot"]) not in path.parents
+          and str(path).isprintable(),"restricted_program")
+    for p in path.parents:
+        check(not p.lstat().st_file_attributes & 1024,"restricted_program")
+    stamp = fingerprint(path)
+    with path.open("rb") as f:
+        check(f.read(2)==b"MZ","program_format")
+        f.seek(60)
+        offset = int.from_bytes(f.read(4),"little")
+        check(64<=offset<=stamp[2]-96,"program_format")
+        f.seek(offset)
+        head = f.read(96)
+        check(head[:4]==b"PE\0\0" and not int.from_bytes(head[22:24],"little")&0x2000
+              and head[24:26] in (b"\x0b\x01",b"\x0b\x02") and head[92:94]==b"\x02\x00","program_format")
+    checksum = sha(path)
+    check(fingerprint(path)==stamp,"program_changed")
+    return (*stamp,checksum)
+
+
+@dataclass(frozen=True)
+class Pin:
+    name: str
+    path: Path
+    version: tuple
+
+    @classmethod
+    def from_window(cls,name,target):
+        check(program_name(name) and target[1]!=os.getpid(),"program_name")
+        path = image(target)
+        return cls(name,path,local_gui(path))
+
+
+def code_for(value):
+    return {"browser":"chrome","editor":"notepad"}.get(value,value)
+
+
+def selected(code,pin):
+    check(pin and code=="pin:"+pin.name,"unbound_program")
+    return pin
+
+
+def installed(code):
+    root = Path(os.environ["SystemRoot"])
+    paths = {"taskmgr":root/"System32/Taskmgr.exe",
+             "chrome":Path(os.environ["ProgramFiles"])/"Google/Chrome/Application/chrome.exe"}
+    if code=="discord":
+        versions = list(Path(os.environ["LOCALAPPDATA"]).glob("Discord/app-*/Discord.exe"))
+        check(len(versions)==1,"discord_unavailable")
+        paths[code] = versions[0]
+    check(code in paths and paths[code].is_file(),"application_unavailable")
+    return paths[code]
+
+
+def close_allowed(target,code,pin):
+    path = image(target)
+    if code.startswith("pin:"):
+        bound = selected(code,pin)
+        check(path==bound.path and local_gui(path)==bound.version,"wrong_app")
+    elif code in PACKAGES:
+        pid = hosted_pid(target)
+        check(package_id(pid)==PACKAGES[code],"wrong_app")
+        return f"{path} · {PACKAGES[code]} · PID {pid}"
+    elif code and code!="explorer":
+        check(path==installed(code),"wrong_app")
+    elif code=="explorer":
+        check(target[4]=="explorer.exe","wrong_app")
+    if target[4]=="explorer.exe":
+        check(code=="explorer" and target[3]=="CabinetWClass" and
+              path==Path(os.environ["SystemRoot"])/"explorer.exe","protected")
+    else:
+        check(target[4] not in PROTECTED,"protected")
+    return str(path)
+
+
+class Launch:
+    """Only a window of the returned PID counts. No fallback to a title or process-name match."""
+    def __init__(self,code,pin):
+        self.code = code
+        self.child = self.window = None
+        self.package = PACKAGES.get(code)
+        if self.package:
+            self.path = None
+            self.version = [self.package]
+            self.caption = ITEM[code]["title"]+" · "+self.package
+            self.old = package_windows(code)
+            return
+        if code.startswith("pin:"):
+            self.path = selected(code,pin).path
+            check(local_gui(self.path)==pin.version,"program_changed")
+            self.version = list(pin.version)
+            self.caption = f"«{pin.name}» · {self.path}\nSHA-256 · {pin.version[-1]}"
+        else:
+            self.path = installed(code)
+            self.version = fingerprint(self.path)
+            self.caption = str(self.path)
+        self.old = []
+
+    def fresh(self,pin):
+        if self.package:
+            return self.old==package_windows(self.code)
+        if self.code.startswith("pin:"):
+            bound = selected(self.code,pin)
+            return self.path==bound.path and list(local_gui(self.path))==self.version==list(bound.version)
+        return fingerprint(self.path)==self.version
+
+    def start(self):
+        import psutil
+        if self.package:
+            self.pid = activation_manager().ActivateApplication(self.package,None,0)
+        else:
+            self.child = subprocess.Popen([str(self.path)],cwd=self.path.parent)
+            self.pid = self.child.pid
+        check(self.pid>0,"activation")
+        self.birth = psutil.Process(self.pid).create_time()
+
+    def observe(self):
+        if self.child and self.child.poll() is not None:
+            return False
+        if self.package:
+            import psutil
+            if psutil.Process(self.pid).create_time()!=self.birth or package_id(self.pid)!=self.package:
+                return False
+            matches = []
+            for t in package_windows(self.code):
+                if t not in self.old:
+                    try:
+                        if hosted_pid(t)==self.pid:
+                            matches.append(t)
+                    except (ValueError,OSError):
+                        continue
+        else:
+            matches = win.windows(pid=self.pid)
+        if len(matches)!=1:
+            return False
+        target, = matches
+        if not self.package and (target[2]!=self.birth or image(target)!=self.path):
+            return False
+        self.window = target
+        return True
+
+    def verified(self):
+        import time
+        if not win.wait_until(self.observe,7):
+            return False
+        first = self.window
+        time.sleep(.25)
+        return self.observe() and self.window==first

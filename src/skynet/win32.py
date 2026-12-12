@@ -39,13 +39,20 @@ def title(hwnd):
     return text.value
 
 
-def windows():
+def windows(*,pid=None,images=None):
     result = []
     @callback
     def collect(hwnd,_):
         try:
             if u.IsWindowVisible(PTR(hwnd)):
+                if pid is not None:
+                    owner = w.DWORD()
+                    u.GetWindowThreadProcessId(PTR(hwnd),c.byref(owner))
+                    if owner.value!=pid:
+                        return True
                 item = identity(hwnd)
+                if (pid is not None and item[1]!=pid) or (images is not None and item[4] not in images):
+                    return True
                 if (item[1]!=os.getpid() and item[3] not in ("Progman","Shell_TrayWnd","WorkerW")
                         and (writable(item) if item[3].lower() in EDIT_CLASSES else title(hwnd))):
                     result.append(item)

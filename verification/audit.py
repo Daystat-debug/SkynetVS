@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "02d5562adc7784ec56c4b77b520a1f83ec4168f88e89604609c7a889adac1ec2"
+PIN = "430ef0f943b2394d5bed73fe7d0f49359703a36da3c9cdc5acedcb38f42037f7"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="81c9e40cb7d569d30332bc88ec5f523793910039d957190d2b5cba60ccacc9f5","zip identity")
+    check(m["zip"]=="4e1607d671c31f845db8348be56c2a4bf308982dc1edc7949c693a1ae63c4870","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="9f4d5fe5e1c418708a83f09a6d0a9ad527a87cfc" and
-          report["archives"]==["3eb71b9bf147f2bed5338a9a98da811b814601718530700443291493bccc9416",doc["zip"]],
+    check(report["revision"]=="52239d20e2b2a36b8ea43560b68661bc79e088d6" and
+          report["archives"]==["81c9e40cb7d569d30332bc88ec5f523793910039d957190d2b5cba60ccacc9f5",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "006ad07babf276c1bda5453e3a4777337a68a3fadcc185cbb2211dce4ff747cf"
+    old = "b2115b8ccb0f567f167d44c383fe38237023197ce1decf38f20d5fa406e00e28"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -282,16 +282,40 @@ def targets():
     print("target questions 6, drafts 132 -> 144 / 184, both WAV slots 8 / 14")
 
 
+def applications():
+    data = read(E/"apps.json")
+    check(data["source"]==sha(ROOT/"verification/window_fixture.cpp")
+          and re.fullmatch("[0-9a-f]{64}",data["binary"]),"window fixture")
+    check(data["launch_pid_match"] and data["counts"]==[2,3,2,1,0] and data["activation_client"]
+          and data["negative"]==6 and data["consents"]==[False,True,True],"application scope")
+    codes = [("unbound","unbound_program"),("declined","unbound_program"),("revoked","stale"),
+             ("other directory","wrong_app"),("transcript cancelled","stale"),("launch","verified"),
+             ("no implicit typing","select_target"),("title changed","stale_target"),
+             ("veto","verification_not_accepted"),("unresolved","disabled_or_unresolved"),
+             ("close one","verified"),("consumed window","select_target"),
+             ("selection changed","stale_target"),("explicit window","verified"),
+             ("file changed","stale_target"),("changed before planning","program_changed"),
+             ("checksum changed","stale_target"),("cold profile","unbound_program")]
+    expected = [[name,"SUCCEEDED" if code=="verified" else "UNKNOWN" if name=="veto" else "DENIED",code]
+                for name,code in codes]
+    check(all(value in data["preview"] for value in ("несохранённые","fixture.exe","home","lesson-1")),
+          "close preview")
+    check(data["decisions"]==expected and data["journal"]==[
+        ["OPEN_APP","SUCCEEDED"],["CLOSE_APP","REVIEWED"],["CLOSE_APP","SUCCEEDED"],
+        ["CLOSE_ACTIVE_WINDOW","SUCCEEDED"]],"application guards")
+    print("Win32 application observations",data["counts"],"veto preserved")
+
+
 def owners():
     package = read(E/"package/manifest.json")
     contents = read(E/"contents.json")
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==41,"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==42,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -308,10 +332,11 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("41 compiled files, 53 unique routes, 42 local rejections")
+    print("42 compiled files, 53 unique routes, 42 local rejections")
 
 
 def runtime():
+    applications()
     owners()
     targets()
     destinations()

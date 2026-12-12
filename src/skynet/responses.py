@@ -41,6 +41,13 @@ REFUSALS = {
     "developer_ui_unavailable":"В этой сборке нет режима разработки.",
     "media_session_unavailable":"Нет активного проигрывателя.",
     "unchanged":"Нужное состояние уже установлено.",
+    "package_identity":"Не удалось подтвердить, какому приложению принадлежит окно.",
+    "protected":"Для этого окна закрытие недоступно.",
+    "program_changed":"Программа изменилась. Выберите её окно и проверьте привязку заново.",
+    "restricted_program":"Выберите локальную программу с графическим окном.",
+    "wrong_app":"Это окно другой программы. Проверьте выбор.",
+    "unbound_program":"Такого имени нет. Привяжите программу в разделе «Окна и запись».",
+    "window_changed":"Окно изменилось. Обновите список и выберите окно заново.",
     "application_unavailable":"Не удалось найти программу.",
     "select_completed_recording":"Выберите завершённую запись на странице «Окна и запись».",
     "recording_entry":"Сведения о записи повреждены. Проверьте файл в папке профиля.",
@@ -102,7 +109,8 @@ def preview(result):
         return f"Запомнить привязку в {proposal['context']}?\n{proposal['name']} → {proposal['value']}"
     if result.get("code")=="replace":
         return result["message"]+"\n"+str(proposal.get("seconds",""))+" с"
-    lines = [result["message"],action]
+    closing = action in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW")
+    lines = ["Закрыть одно окно? Проверьте несохранённые данные." if closing else result["message"],action]
     if target:
         lines.append(str(target))
     if proposal.get("context"):

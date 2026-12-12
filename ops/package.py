@@ -153,7 +153,7 @@ def contents(stand,work,pin):
                    for f in doc["sources"] if f.endswith(".py")}
         embedded = {k for k in pyz.toc if k=="skynet" or k.startswith("skynet.")}
         check(embedded==set(modules)-{"skynet.main"} and "main" in archive.toc,"module list")
-        check(not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials"}
+        check(not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials"}
                       for k in [*pyz.toc,*archive.toc]),"test module in EXE")
         for key,path in modules.items():
             code = marshal.loads(archive.extract("main")) if key=="skynet.main" else pyz.extract(key)

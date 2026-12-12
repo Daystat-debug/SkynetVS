@@ -71,7 +71,7 @@ class Console:
             return self.voice.receive(*args,final=True) or dict(status="IGNORED")
         elif verb=="review" and len(args)==1:
             r = self.voice.accept_local(*args) or dict(status="DENIED",code="late_voice")
-        elif verb in ("save","restore","context","revoke","erase","disable","enable","ack","reviewed"):
+        elif verb in ("save","restore","context","revoke","erase","disable","enable","ack","reviewed","program"):
             check(len(args)==int(verb not in ("save","restore")),"arity")
             h.admin(verb,*args)
             return dict(status="UPDATED")

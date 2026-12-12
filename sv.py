@@ -27,6 +27,7 @@ COMMANDS = {
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, копии записей и сбой экспорта на тестовых файлах",
+    "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
     "targets":"Проверить выбор цели, уточнения и распознавание без вызова приложений",
     "test":"Проверить контракты B и повторить регрессию A в новых профилях",
     "evaluate":"Сравнить NLU на трёх открытых разбиениях",
@@ -38,7 +39,7 @@ COMMANDS = {
     "contents":"Сверить встроенные модули активного EXE с кодом проекта без запуска",
     "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
-    "recovery":"Проверить аварийное переключение build13 и build14 на временном стенде",
+    "recovery":"Проверить аварийное переключение build14 и build15b на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -111,7 +112,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech","targets"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech","targets","apps"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -139,6 +140,8 @@ def main():
     elif cmd=="speech":
         need((d/"audio/0.wav").exists(),"Выполните audio.")
         run(py+["-c",BOOT,d/"deps","verification/speech.py",d,uid,a.source.absolute()])
+    elif cmd=="apps":
+        run(py+["-c",BOOT,d/"deps","verification/application_trials.py",d,uid])
     elif cmd=="targets":
         run(py+["-c",BOOT,d/"deps","verification/target_trials.py",d,uid])
     elif cmd=="experience":

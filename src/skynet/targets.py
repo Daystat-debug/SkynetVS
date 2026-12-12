@@ -89,11 +89,24 @@ def resolve(text,skills):
     return found.pop() if len(found)==1 else None
 
 
+def program_name(name):
+    return bool(re.fullmatch("[а-я]{3,24}",name) and name not in NAMES and name not in
+                {"нет","если","потом","отмена","открой","закрой","вместо","или","пример","запусти","нельзя"})
+
+
+def paired_program(text):
+    m = re.fullmatch(r"(?:(?:программу|приложение) )?по имени ([а-я]+)",text)
+    if m and program_name(m[1]):
+        return "pin:"+m[1]
+
+
 def request(s):
     verb,_,body = s.partition(" ")
     if verb not in {"открой","запусти","покажи","включи","закрой","выключи"} or not body:
         return None
     body = body.removeprefix("пожалуйста ").removeprefix("мне ")
+    if verb in {"открой","запусти","закрой"} and (code:=paired_program(body)):
+        return Intent("CLOSE_APP" if verb=="закрой" else "OPEN_APP",code)
     if verb in {"закрой","выключи"}:
         return resolve(body,{"CLOSE_APP"})
     if verb=="включи":
@@ -108,6 +121,8 @@ def answer(skill,text):
     if skill not in DOMAIN:
         return None
     raw = " ".join(text.lower().replace("ё","е").split()).removesuffix(".")
+    if skill in {"OPEN_APP","CLOSE_APP"} and (code:=paired_program(raw)):
+        return Intent(skill,code)
     result = resolve(raw,{skill})
     return result if result and result.value else None
 

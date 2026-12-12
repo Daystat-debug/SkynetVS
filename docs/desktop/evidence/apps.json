@@ -1,0 +1,130 @@
+{
+  "binary": "f3c23e2949f32b55269e1daf28c294f02f0918db1a9623a162c3c26918448de8",
+  "source": "2fab9fec5abd0c6eb47a10f09e9837f67c82144aceed935fb552c5f87bb0222c",
+  "launch_pid_match": true,
+  "counts": [
+    2,
+    3,
+    2,
+    1,
+    0
+  ],
+  "decisions": [
+    [
+      "unbound",
+      "DENIED",
+      "unbound_program"
+    ],
+    [
+      "declined",
+      "DENIED",
+      "unbound_program"
+    ],
+    [
+      "revoked",
+      "DENIED",
+      "stale"
+    ],
+    [
+      "other directory",
+      "DENIED",
+      "wrong_app"
+    ],
+    [
+      "transcript cancelled",
+      "DENIED",
+      "stale"
+    ],
+    [
+      "launch",
+      "SUCCEEDED",
+      "verified"
+    ],
+    [
+      "no implicit typing",
+      "DENIED",
+      "select_target"
+    ],
+    [
+      "title changed",
+      "DENIED",
+      "stale_target"
+    ],
+    [
+      "veto",
+      "UNKNOWN",
+      "verification_not_accepted"
+    ],
+    [
+      "unresolved",
+      "DENIED",
+      "disabled_or_unresolved"
+    ],
+    [
+      "close one",
+      "SUCCEEDED",
+      "verified"
+    ],
+    [
+      "consumed window",
+      "DENIED",
+      "select_target"
+    ],
+    [
+      "selection changed",
+      "DENIED",
+      "stale_target"
+    ],
+    [
+      "explicit window",
+      "SUCCEEDED",
+      "verified"
+    ],
+    [
+      "file changed",
+      "DENIED",
+      "stale_target"
+    ],
+    [
+      "changed before planning",
+      "DENIED",
+      "program_changed"
+    ],
+    [
+      "checksum changed",
+      "DENIED",
+      "stale_target"
+    ],
+    [
+      "cold profile",
+      "DENIED",
+      "unbound_program"
+    ]
+  ],
+  "consents": [
+    false,
+    true,
+    true
+  ],
+  "journal": [
+    [
+      "OPEN_APP",
+      "SUCCEEDED"
+    ],
+    [
+      "CLOSE_APP",
+      "REVIEWED"
+    ],
+    [
+      "CLOSE_APP",
+      "SUCCEEDED"
+    ],
+    [
+      "CLOSE_ACTIVE_WINDOW",
+      "SUCCEEDED"
+    ]
+  ],
+  "negative": 6,
+  "activation_client": true,
+  "preview": "Закрыть одно окно? Проверьте несохранённые данные.\nCLOSE_APP\nfixture.exe\nКонтекст · home\nОснования · lesson-1"
+}

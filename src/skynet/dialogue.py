@@ -41,7 +41,7 @@ def missing(intent,port):
         return None
     if (skill=="OPEN_URL" or skill in search.PROVIDERS) and not port.options.get("network"):
         raise ValueError("network_disabled")
-    if skill=="CLOSE_APP":
+    if skill=="CLOSE_APP" and not port.last_open:
         port.window()
     slot = Argument(skill,port.generation)
     if skill in search.PROVIDERS:

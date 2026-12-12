@@ -129,7 +129,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 34464
+    "ruslan": 30368
   },
   "waveforms": {
     "irina": {
@@ -143,9 +143,9 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 17210,
+      "frames": 15162,
       "rate": 22050,
-      "peak": 32766
+      "peak": 32767
     }
   },
   "spoken_list": {
@@ -274,7 +274,7 @@
     [
       "SET_TIMER",
       true,
-      244526
+      256846
     ],
     [
       "CANCEL_TIMER",
@@ -373,7 +373,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 922
+        "elapsed_ms": 969
       },
       {
         "order": [
@@ -385,7 +385,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 813
+        "elapsed_ms": 844
       },
       {
         "order": [
@@ -396,7 +396,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 796
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -407,7 +407,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 782
+        "elapsed_ms": 781
       },
       {
         "order": [

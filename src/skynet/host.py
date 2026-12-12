@@ -101,6 +101,8 @@ class Host:
                         db.execute("INSERT OR IGNORE INTO disabled VALUES(?)",(value,))
                     else:
                         db.execute("DELETE FROM disabled WHERE skill=?",(value,))
+            elif verb=="program":
+                self.platform.bind_program(value)
             elif verb=="reviewed":
                 self.platform.reviewed(value)
             elif verb in ("erase","revoke"):
