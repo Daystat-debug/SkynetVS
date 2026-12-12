@@ -170,6 +170,8 @@ from skynet.assets import Assets
 from pathlib import Path
 if sys.argv[5]=="overlap":
     from overlap import trial
+elif sys.argv[5]=="receipts":
+    from receipts import trial
 else:
     from addresses import responsiveness as trial
 import skynet.desk

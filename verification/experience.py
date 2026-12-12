@@ -656,6 +656,8 @@ def main():
     from addresses import trials as address_trials,remote_trials,compare_ui
     from overlap import trials as overlap_trials
     output["overlap"] = overlap_trials(app,assets,directory)
+    from receipts import trials as receipt_trials
+    output["receipts"] = receipt_trials(app,assets,directory)
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)

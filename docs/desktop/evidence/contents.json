@@ -1,5 +1,5 @@
 {
-  "archive": "5a1e10a8f40d3456e311c551a1faa932d244f56c9dad2db1eeccde9d187b68a2",
+  "archive": "66801d3790878bdeb7e2ab0e5eb6d98d96ee0d5c3ff2ac89625a6e2b65215195",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -27,6 +27,7 @@
     "skynet.dialogue": "skynet/dialogue.py",
     "skynet.effects": "skynet/effects.py",
     "skynet.host": "skynet/host.py",
+    "skynet.inbox": "skynet/inbox.py",
     "skynet.intents": "skynet/intents.py",
     "skynet.interface": "skynet/interface.py",
     "skynet.kernel": "skynet/kernel/__init__.py",
@@ -59,7 +60,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "f9988ca826c034f8492874ac9e6e8250a780674eb85bafd7cd37b0ed04940898",
+  "exe": "09570126729234f7031696e80d451ab9d330a8fbcd88880e6e357ce0e02e0b22",
   "pyz": [
     "PySide6",
     "__future__",
@@ -457,6 +458,7 @@
     "skynet.dialogue",
     "skynet.effects",
     "skynet.host",
+    "skynet.inbox",
     "skynet.intents",
     "skynet.interface",
     "skynet.kernel",

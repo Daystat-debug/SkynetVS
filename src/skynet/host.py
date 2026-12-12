@@ -6,7 +6,7 @@ import threading
 import time
 
 from .clockwork import Reader, TimerWriter
-from .effects import Workspace
+from .effects import Notice,Workspace
 from .intents import Intent, QUESTIONS
 from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal
@@ -109,6 +109,10 @@ class Host:
         """Owner UI only. Never called by language, speech or memory."""
         with self.lock:
             self.ready()
+            if verb=="ack":
+                rows = tuple(r for r in self.world.notices() if r.uid==value)
+                check(len(rows)==1,"not_due")
+                return self.mark_read(rows)
             self.cancel()
             p = self.profile
             if verb in ("disable","context","restore"):
@@ -134,12 +138,34 @@ class Host:
                 self.memory.checkpoint()
             elif verb=="restore":
                 self.memory.restore()
-            elif verb=="ack":
-                with transaction(p.db):
-                    p.bump()
-                self.world.acknowledge(value)
             else:
                 raise ValueError("admin")
+
+    def mark_read(self,rows):
+        """Local receipts can coexist with a language question, never with an approval."""
+        with self.lock:
+            self.ready()
+            check(type(rows) is tuple and 1<=len(rows)<=257 and
+                  all(type(r) is Notice and r.status=="due" for r in rows),"not_due")
+            question = self.pending
+            self._review = None
+            if not question or question[2] not in QUESTIONS:
+                self.cancel()
+                question = None
+            p = self.profile
+            try:
+                with transaction(p.db):
+                    revision = p.version
+                    p.bump()
+                self.world.acknowledge(rows)
+            except (OSError,sqlite3.Error):
+                self.close()
+                raise
+            # Only one verified, unrelated receipt batch may advance the version.
+            # A timer receipt can release an execution hold, so the old reply must fail.
+            if (question and self.pending is question and not any(r.timer for r in rows)
+                    and question[4]==revision and p.version==revision+1):
+                self.pending = (*question[:4],revision+1,question[5])
 
     def review_queue(self):
         """Only for the owner's local diagnostic dialog. Not a pending language turn."""
@@ -253,7 +279,22 @@ class Host:
                 return refuse("import_row")
             return self._submit(self.event(f"@{deadline} {body}"),None,False,reminder=True)
 
-    def _submit(self,event,pending,owner,*,reminder=False):
+    def draft_removal(self,row):
+        """An explicit local selection fixes one identity. It grants no execution."""
+        with self.lock:
+            if self.closed or self.pending or self.dictating():
+                return refuse("busy")
+            if type(row) is not Notice or row.timer or row not in self.world.notices():
+                return refuse("changed")
+            try:
+                return self._submit(self.event("cancel:"+row.uid),None,False,selection=row)
+            except ValueError as exc:
+                return refuse(str(exc))
+            except (OSError,sqlite3.Error):
+                self.close()
+                return dict(status="UNKNOWN",code="storage")
+
+    def _submit(self,event,pending,owner,*,reminder=False,selection=None):
         if (type(event) is not Event or type(event.session) is not str
             or event.session!=self.session or type(event.epoch) is not int
             or type(event.expires) is not int or type(event.id) is not str
@@ -294,6 +335,8 @@ class Host:
             intent = slot.fill(event.text)
             if not intent or intent.skill!=slot.skill or not intent.value:
                 return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
+        elif selection is not None:
+            intent = Intent("CANCEL_REMINDER","id:"+selection.uid)
         elif reminder:
             intent = Intent("CREATE_REMINDER",event.text)
         elif self.dictating():
@@ -381,6 +424,8 @@ class Host:
                 target = intent.value+" → "+phrase_label(fact.value)
             if intent.skill=="CANCEL_REMINDER":
                 target = select_reminder(before,intent.value)
+                if selection and (target["deadline"],target["body"])!=(selection.deadline,selection.body):
+                    return refuse("changed")
                 payload = (event,Intent(intent.skill,"id:"+target["id"]),fact,"")
             if intent.skill in ("CANCEL_REMINDER","CREATE_REMINDER"):
                 import time

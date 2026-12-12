@@ -19,7 +19,7 @@ from .intents import QUESTIONS
 from .profile import check,token
 from .sound import Speech,input_devices
 from .pack_ui import PackView
-from .workspace import reminders
+from .inbox import Inbox
 
 DEFAULTS = dict(network=False,capture=False,system=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
@@ -51,7 +51,7 @@ QPushButton:hover {background:#34516b}
 QPushButton:disabled {color:#8190a3}
 QPushButton#primary {background:#6fe0c0;color:#102334;font-weight:600}
 QPushButton#primary:hover {background:#97f7dc}
-QPushButton#nav {text-align:left;background:transparent;padding:12px}
+QPushButton#nav {text-align:left;background:transparent;padding:6px 10px}
 QPushButton#nav:checked {background:#183c42;color:#8ce5cd}
 QLineEdit,QSpinBox,QPlainTextEdit,QComboBox,QListWidget {background:#142333;border:1px solid #2c4156;border-radius:6px;padding:8px}
 QListWidget::item {padding:6px}
@@ -135,14 +135,15 @@ class Desktop(QMainWindow):
         layout.setContentsMargins(22,22,22,22)
         layout.setSpacing(22)
         side = QVBoxLayout()
+        side.setSpacing(4)
         layout.addLayout(side)
         side.addWidget(label("SkynetVS","brand"))
         side.addWidget(label("DESKTOP    /    LAB"))
-        side.addSpacing(20)
+        side.addSpacing(6)
         self.stack = QStackedWidget()
         self.buttons = []
         pages = []
-        for i,name in enumerate(("Помощник","Окна и запись","Память","Настройки","Диагностика")):
+        for i,name in enumerate(("Помощник","Окна и запись","Память","Настройки","Диагностика","Напоминания")):
             b = button(name,lambda i=i:self.select(i),"nav")
             b.setCheckable(True)
             b.setMinimumWidth(168)
@@ -174,7 +175,7 @@ class Desktop(QMainWindow):
         side.addWidget(button("Остановить звук",self.stop_audio))
         side.addWidget(button("Завершить",self.exit))
         layout.addWidget(self.stack,1)
-        home,devices,memory,config,health = pages
+        home,devices,memory,config,health,inbox = pages
         self.brief = label("","active")
         home.addWidget(self.brief)
         self.log = QPlainTextEdit(readOnly=True)
@@ -193,8 +194,13 @@ class Desktop(QMainWindow):
         self.text.returnPressed.connect(self.submit)
         self.talk = button("Микрофон",self.listen)
         home.addLayout(row(self.text,self.talk,button("Отправить",self.submit,"primary")))
-        home.addLayout(row(button("Сбросить вопрос",self.dismiss_question),button("Прочитано",self.ack),
+        self.read_all = button("Нет новых",self.ack)
+        self.read_all.pressed.connect(self.freeze_visible)
+        self.visible_at_press = None
+        self.read_all.setEnabled(False)
+        home.addLayout(row(button("Сбросить вопрос",self.dismiss_question),self.read_all,
                            button("Привязать окно",lambda:self.select(1))))
+        self.inbox = Inbox(self,inbox)
         window_scroll = QScrollArea()
         window_scroll.setWidgetResizable(True)
         window_panel = QWidget()
@@ -385,6 +391,8 @@ class Desktop(QMainWindow):
             self.pack.refresh()
         if i==4:
             self.diagnostics()
+        if i==5 and not self.host.closed:
+            self.inbox.refresh(self.host.world.notices())
 
     def open_chat(self):
         try:
@@ -814,7 +822,9 @@ class Desktop(QMainWindow):
             self.state.setText("Требуется перезапуск")
             return
         try:
-            due = self.host.world.alerts()
+            notices = self.host.world.notices()
+            self.inbox.refresh(notices)
+            due = [(r.uid,r.body) for r in notices if r.status=="due"]
             rec = self.port.recorder
             if rec.proc and rec.proc.poll() is not None:
                 try:
@@ -832,10 +842,10 @@ class Desktop(QMainWindow):
             else:
                 self.tray.setToolTip("SkynetVS")
             seconds = self.host.read("TIMER_STATUS")["value"]
-            state = self.host.world.snapshot()[2]
+            count = sum(not r.timer and r.status!="read" for r in notices)
             self.brief.setText(f"Таймер   {seconds} с     ·     "+("Диктовка" if self.host.dictating() else "Команды")
                                +("     ·     ИДЁТ ЗАПИСЬ" if self.port.recorder.proc else "")
-                               +("     ·     Напоминаний " + str(len(reminders(state))) if reminders(state) else ""))
+                               +("     ·     Напоминаний " + str(count) if count else ""))
             for uid,body in due:
                 if uid not in self.shown:
                     self.shown.add(uid)
@@ -872,10 +882,14 @@ class Desktop(QMainWindow):
                 self.say(due[uid])
                 return
 
+    def freeze_visible(self):
+        self.visible_at_press = tuple(r for r in self.inbox.rows or () if r.status=="due" and r.uid in self.shown)
+
     def ack(self):
-        for uid,_ in self.host.world.alerts():
-            if uid in self.shown:
-                self.host.admin("ack",uid)
+        if self.visible_at_press is None:
+            self.freeze_visible()
+        rows,self.visible_at_press = self.visible_at_press,None
+        self.inbox.mark(rows)
 
     def diagnostics(self):
         if self.host.closed:

@@ -233,6 +233,75 @@ def health_probe(app,assets):
     return rows
 
 
+def inbox_probe(app,assets):
+    """Qt buttons, real local grants and a cold reopen, with a synthetic clock."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    now = [1767250800]
+    name = "desk-mail-"+token()
+    def open_host(new=False):
+        return Host(name,new,clock=lambda:now[0],platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+    h = open_host(True)
+    c = Console(h)
+    view = Desktop(c,True)
+    dialogs = []
+    try:
+        view.poller.stop()
+        view.show()
+        for when in ("три секунды","пять секунд","семь секунд"):
+            q = c.invoke("text","напомни через "+when+" чай")
+            check(c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","inbox setup")
+        view.send("поставь таймер на пять",typed=True)
+        question = h.pending
+        now[0] += 6
+        view.poll()
+        view.buttons[5].click()
+        app.processEvents()
+        box = view.inbox
+        check(box.items.isVisible() and box.items.count()==3,"mail tab")
+        box.items.setCurrentRow(1)
+        chosen = box.current()
+        box.query.setText("нет совпадений")
+        check(not box.remove.isEnabled() and not box.read.isEnabled(),"hidden selection")
+        box.query.clear()
+        box.items.setCurrentRow(1)
+        box.read.click()
+        states = [r.status for r in box.rows]
+        check(states==["due","read","waiting"] and box.rows[1].uid==chosen.uid and
+              h.pending[:4]==question[:4] and h.pending[5]==question[5],"receipt identity")
+        view.send("минут",typed=True)
+        seconds = h.read("TIMER_STATUS")["value"]
+        check(seconds==300,"reply after receipt")
+        view.buttons[5].click()
+        def choose(accept):
+            dialog = app.activeModalWidget()
+            if isinstance(dialog,QMessageBox) and dialog.parent() is view:
+                good = dialog.defaultButton() is dialog.button(QMessageBox.No) and dialog.text().endswith(
+                    time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(chosen.deadline))+"\nчай")
+                dialogs.append([good,accept])
+                dialog.button(QMessageBox.Yes if good and accept else QMessageBox.No).click()
+        for accept in (False,True):
+            box.items.setCurrentRow(2)
+            check(box.current().uid==chosen.uid and box.remove.isEnabled(),"selected receipt")
+            QTimer.singleShot(0,lambda:choose(accept))
+            box.remove.click()
+            check(len(h.world.notices())==3-int(accept),"owner decision")
+        check(dialogs==[[True,False],[True,True]],"selection confirmation")
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+    h = open_host()
+    try:
+        remaining = [[r.deadline-1767250800,r.status] for r in h.world.notices()]
+        check(remaining==[[3,"due"],[7,"waiting"]] and h.read("TIMER_STATUS")["value"]==300,"reopen")
+        return dict(states=states,seconds=seconds,dialogs=dialogs,remaining=remaining)
+    finally:
+        h.close()
+
+
 def queue_probe(app,assets):
     """Interrupt a synthetic cancellation before dispatch and test the actual review dialog."""
     from PySide6.QtCore import QTimer
@@ -860,6 +929,7 @@ def probe(app,window,assets,lab):
     result["personal"] = personal_probe(window)
     result["addresses"] = address_probe(window)
     result["migration"] = migration_probe(window,lab)
+    result["inbox"] = inbox_probe(app,assets)
     result["queue_review"] = queue_probe(app,assets)
     result["health"] = health_probe(app,assets)
     return result

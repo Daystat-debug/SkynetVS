@@ -1,5 +1,6 @@
 """Single-use grants, durable reservations, independent readback, no retry."""
 from contextlib import closing
+from dataclasses import dataclass
 import json
 from time import monotonic, monotonic_ns
 
@@ -12,6 +13,15 @@ from .kernel.coordinator import digest
 from .kernel.journal import encode
 from .profile import connect, transaction, check
 from .workspace import SKILLS, empty, reminders, transition
+
+
+@dataclass(frozen=True)
+class Notice:
+    uid: str
+    deadline: int
+    body: str
+    status: str
+    timer: bool = False
 
 
 def registry(skills):
@@ -151,20 +161,41 @@ class Workspace:
         return dict(status=status,skill=skill,operation=op,revision=expected[0] if status=="SUCCEEDED"
                     else None,code=result.code)
 
-    def alerts(self):
-        # Durable inbox: no claim of human delivery. Only the local UI can acknowledge.
-        t = self.reader.read()
-        entries = reminders(self.snapshot()[2])
-        due = []
-        if t.state=="active" and t.deadline<=self.clock():
-            due.append((t.operation,"Таймер истёк"))
-        for reminder in sorted(entries,key=lambda r:r["deadline"]):
-            if reminder["deadline"]<=self.clock():
-                due.append((reminder["id"],reminder["body"]))
-        with closing(connect(self.reader.path)) as db:
-            return [(k,v) for k,v in due if not db.execute("SELECT 1 FROM delivered WHERE id=?",(k,)).fetchone()]
+    def _notices(self,db):
+        """One snapshot of both queues and their receipts. A receipt is not a deletion."""
+        now = self.clock()
+        scope = (self.p.scope,)
+        rev,raw = db.execute("SELECT revision,state FROM world WHERE scope=?",scope).fetchone()
+        entries = reminders(json.loads(raw) if rev else empty())
+        state,deadline,op = db.execute(
+            "SELECT state,deadline,operation FROM timer WHERE scope=?",scope).fetchone()
+        def received(uid):
+            return db.execute("SELECT 1 FROM delivered WHERE id=?",(uid,)).fetchone() is not None
+        rows = []
+        if state=="active" and deadline<=now and not received(op):
+            rows.append(Notice(op,deadline,"Таймер истёк","due",True))
+        for r in sorted(entries,key=lambda r:r["deadline"]):
+            status = "read" if received(r["id"]) else "due" if r["deadline"]<=now else "waiting"
+            rows.append(Notice(r["id"],r["deadline"],r["body"],status))
+        return tuple(rows)
 
-    def acknowledge(self,uid):
-        check(uid in dict(self.alerts()),"not_due")
+    def notices(self):
         with closing(connect(self.reader.path)) as db:
-            db.execute("INSERT INTO delivered VALUES(?)",(uid,))
+            db.execute("BEGIN")
+            return self._notices(db)
+
+    def alerts(self):
+        return [(r.uid,r.body) for r in self.notices() if r.status=="due"]
+
+    def acknowledge(self,rows):
+        # The visible subset is frozen before taking the write lock. Never include a new arrival.
+        with closing(connect(self.reader.path)) as db, transaction(db):
+            due = {r for r in self._notices(db) if r.status=="due"}
+            check(rows and len(set(rows))==len(rows) and due.issuperset(rows),"not_due")
+            saved = db.executemany("INSERT INTO delivered VALUES(?)",[(r.uid,) for r in rows])
+            check(saved.rowcount==len(rows),"receipts_incomplete")
+            self.step("receipts_staged")
+        self.step("receipts_committed")
+        with closing(connect(self.reader.path)) as db:
+            if not all(db.execute("SELECT 1 FROM delivered WHERE id=?",(r.uid,)).fetchone() for r in rows):
+                raise OSError("receipt verification failed")
