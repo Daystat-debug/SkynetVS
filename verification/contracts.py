@@ -135,8 +135,16 @@ def application(assets,model,name,wait):
         rows.append([text,r["status"]])
         return r
     try:
-        for text in ("привет","состояние системы","мой ip","найди запись экрана"):
+        for text in ("привет","состояние системы","найди запись экрана"):
             check(send(text)["status"]=="ANSWER","local reply")
+        q = c.invoke("text","мой ip")
+        check(q.get("code")=="windows" and q["preview"]["skill"]=="SHOW_IP" and
+              h.pending[3][4].state=="local" and not p.options["network"],"local IP approval")
+        local = c.invoke("approve",q["nonce"])
+        check(local["status"]=="SUCCEEDED" and local["message"].startswith("Локальные IPv4 · ") and
+              not p.response,"local IP readback")
+        rows.append(["мой ip",local["status"]])
+        del local
         check(send("напомни через 1 минуту проверка")["status"]=="SUCCEEDED","reminder")
         check(send("список напоминаний")["value"][0]["body"]=="проверка","reminder body")
         proposal = c.invoke("teach","duration","чай","3")

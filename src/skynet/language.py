@@ -29,7 +29,6 @@ FORMS = {
     "MUSIC_NEXT":"следующая песня|включи следующий трек",
     "MUSIC_PREV":"предыдущая песня|включи предыдущий трек",
     "MUSIC_RESTART":"с начала|начни сначала|включи трек сначала",
-    "SHOW_IP":"мой ip|покажи ip|покажи мой ip",
     "SYSTEM_STATUS":"состояние системы|статус системы|проверь сервисы",
     "EMPTY_RECYCLE_BIN":"очисти корзину|очисти мусор",
     "LOCK_SCREEN":"заблокируй экран|заблокируй компьютер",
@@ -133,13 +132,22 @@ def forecast(s):
     return Intent("WEATHER",city)
 
 
+def address_request(s):
+    # The scope must come from this utterance. Do not send an unspecific request online.
+    m = re.fullmatch(r"(?:(?:покажи|скажи|назови|определи|какой(?: у меня)?) )?(?:мой )?"
+                     r"(?:(внешний|публичный|наружный|локальный|внутренний) )?"
+                     r"(?:ip|ай ?пи)(?:[ -]адрес)?\??",s)
+    if m:
+        return Intent("SHOW_IP","public" if m[1] in ("внешний","публичный","наружный") else "local")
+
+
 def parse(text,now=None):
     if not text.isprintable() or not 1<=len(text)<=256:
         return Intent("DENY")
     s = re.sub(r"^скайнет[, ]+","",normalize(text))
     s = re.sub(r"^пожалуйста[, ]+","",s)
     s = re.sub(r"[, ]+пожалуйста$","",s)
-    if intent:=operation(s) or forecast(s):
+    if intent:=operation(s) or forecast(s) or address_request(s):
         return intent
     if capture:=capture_request(s):
         return capture

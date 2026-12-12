@@ -3,7 +3,6 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
-import socket
 import time
 from urllib.parse import quote_plus
 
@@ -29,8 +28,8 @@ UI = {"START_LEARNING","OPEN_DEVELOPER_TASK","EXIT_SKYNETVS","RESTART_SKYNETVS",
 DICTATION = {"DICTATION_MODE_ON","DICTATION_MODE_OFF"}
 SKILLS = frozenset(DICTATION|AUDIO|OUTPUT|MUSIC|WRITING|LINKS|RECORD|UI|{
     "OPEN_APP","CLOSE_APP","CLOSE_ACTIVE_WINDOW","SCREENSHOT","WEATHER","LOCK_SCREEN",
-    "EMPTY_RECYCLE_BIN","OPEN_TASK_MANAGER"})
-READS = frozenset({"SYSTEM_STATUS","SHOW_IP","ACTIVE_WINDOW_INFO","RECORDING_MENTION"})
+    "EMPTY_RECYCLE_BIN","OPEN_TASK_MANAGER","SHOW_IP"})
+READS = frozenset({"SYSTEM_STATUS","ACTIVE_WINDOW_INFO","RECORDING_MENTION"})
 
 
 @dataclass
@@ -125,13 +124,10 @@ class Windows:
             proc = self.recorder.proc
             parts.append("Запись "+("остановлена" if not proc else "идёт" if proc.poll() is None else "прервана"))
             return ". ".join(parts)+"."
-        if skill=="SHOW_IP":
-            import psutil
-            return ", ".join(sorted({a.address for values in psutil.net_if_addrs().values()
-                                    for a in values if a.family==socket.AF_INET and not a.address.startswith("127.")}))
         if skill=="ACTIVE_WINDOW_INFO":
             target = self.window()
             return self.caption(target)
+        check(skill=="RECORDING_MENTION","unknown_read")
         return "Упоминание записи. Захват не запущен."
 
     def window(self):
@@ -290,6 +286,34 @@ class Windows:
             return Plan(skill,dest,dest,fresh,
                         lambda:os.startfile(dest),
                         lambda:False,Effect.NETWORK if online else Effect.HOST_UI,handoff=True)
+        if skill=="SHOW_IP":
+            from . import services
+            check(value in ("public","local") and services.IP_SITE=="api.ipify.org","ip_scope")
+            online = value=="public"
+            def fresh():
+                return not online or (self.options.get("network") is True and services.IP_SITE=="api.ipify.org")
+            check(fresh(),"network_disabled")
+            if online:
+                caption = (f"Один запрос HTTPS к {services.IP_SITE} для получения внешнего IPv4. "
+                           "Сервис увидит ваш адрес. Результат останется в окне.")
+            else:
+                caption = "Показать локальные IPv4 активных интерфейсов в окне без запроса в интернет."
+            answers = []
+            def lookup():
+                answers.append(services.public_response() if online else services.local_addresses())
+            def verified():
+                if len(answers)!=1 or not fresh():
+                    return False
+                raw = answers.pop()
+                if online:
+                    self.response = "Внешний IPv4 · "+services.public_address(raw)
+                else:
+                    if not raw or services.local_addresses()!=raw:
+                        return False
+                    self.response = "Локальные IPv4 · "+", ".join(raw)
+                return True
+            return Plan(skill,caption,value,fresh,lookup,verified,
+                        Effect.NETWORK if online else Effect.HOST_UI,Risk.READ_ONLY)
         if skill=="WEATHER":
             city = value or self.options["city"]
             check(self.options["network"] and city,"configure_weather")
@@ -403,5 +427,6 @@ class Windows:
                 self.last_open = (plan.launch.code,plan.launch.window)
             elif skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
                 self.last_open = None
+        response,self.response = self.response,None
         return dict(status=status,skill=skill,operation=op,code=result.code,native=True,
-                    result=result.document(),value=self.response)
+                    result=result.document(),value=response if status=="SUCCEEDED" else None)

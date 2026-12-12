@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "913160fdc8adbebf6ee35c3f1e82d87d416a2efe70d62dfd15b3897dd71eae5f"
+PIN = "76effbbcfcae063f5cb332b8f39e89f755ea57700748c0b9cd6e7e3a0ebc07b1"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="bb6412cac168ae21603d69531ec7de614ba070ef434a1b0a807ccea7e4ac321f","zip identity")
+    check(m["zip"]=="bae220d7d744aa1a61c9da5906aaceeda4395cd97cb1606796c354e76c18f464","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="665a3c2fdf9b6e230bdf8e38a473bf4c681f0e28" and
-          report["archives"]==["8302fc85f134d9df74f9e5b18885e62c9b64334971202b2bf737dd6f7e60139b",doc["zip"]],
+    check(report["revision"]=="2e5275782f4a5dc890173e0524593975460779a2" and
+          report["archives"]==["bb6412cac168ae21603d69531ec7de614ba070ef434a1b0a807ccea7e4ac321f",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "6af318e669673d96b7e6ef8d3b5c75e2530b55bd080e5398b7f8b66bd3ebe89f"
+    old = "6c5dad497468a0940beba65428d28525ce5229970c9e970529f1bbc6d868de47"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -110,7 +110,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,451,348) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,458,341) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -235,6 +235,15 @@ def destinations():
 
 def targets():
     d = read(E/"targets.json")
+    trials = d["address_audio"]
+    reference = ["local","local","public","public"]+["deny"]*4
+    check([v for v,*_ in trials]==["irina"]*8+["pavel"]*8 and [r[2] for r in trials]==reference*2
+          and [r[1] for r in trials[:8]]==[r[1] for r in trials[8:]] and len(set(r[1] for r in trials))==8
+          and all(re.fullmatch("[a-f0-9]{64}",r[3]) and r[4] for r in trials),"IP WAV inputs")
+    direct = [r for r in trials if r[2]!="deny"]
+    check(sum(r[2]==r[-1] for r in direct)==1 and all(r[-1] in (r[2],"deny") for r in trials),
+          "IP WAV result")
+    print("IPv4 scope after synthetic speech 1 / 8, negatives denied 8 / 8")
     check(len(set(d["refused"]))==15 and d["revoked"] and d["external"]==0,"site policy")
     expected = [("OPEN_URL","github"),("OPEN_FOLDER","downloads"),("OPEN_SETTINGS","display"),
                 ("OPEN_APP","chrome"),("CLOSE_APP","calc"),("SET_VOLUME","32")]
@@ -315,24 +324,24 @@ def owners():
           and contents["checked"]==modules and len(modules)==42,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
     expected = dict(local=["CANCEL_REMINDER","CREATE_REMINDER"],timers=["CANCEL_TIMER","SET_TIMER"],
-                    observe=["ACTIVE_WINDOW_INFO","RECORDING_MENTION","SHOW_IP","SYSTEM_STATUS"],
+                    observe=["ACTIVE_WINDOW_INFO","RECORDING_MENTION","SYSTEM_STATUS"],
                     read=["GREET","LIST_REMINDERS","TIMER_STATUS"])
     expected["windows"] = sorted(skills-set().union(*expected.values()))
     for name in ("source","exe"):
         d = read(E/(name+".json"))["owners"]
         check(d==dict(groups=expected,rejected=expected["windows"],revision=0)
-              and len(expected["windows"])==42,"workspace separation")
+              and len(expected["windows"])==43,"workspace separation")
     for run in ("clock","contracts"):
         row = read(E/(run+".json.gz"))["ownership"]
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("42 compiled files, 53 unique routes, 42 local rejections")
+    print("42 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -433,7 +442,25 @@ def personal():
     print("Owner corrections: 13 plans, 33 forbidden labels, 15 denials. Qt page change in source and EXE")
 
 
+def addresses():
+    for src in ("source","exe"):
+        row = read(E/(src+".json"))["addresses"]
+        check(row==dict(local="SUCCEEDED",public="network_disabled",cancelled=True,spoken_address=False,
+                        journal=[["START_LEARNING","SUCCEEDED"],["SHOW_IP","SUCCEEDED"]]),"offline IP")
+    flow = read(E/"experience.json")["addresses"]
+    rejected = ["cancel","permission","spoken","destination"]
+    bad = ["redirect","html","short","private","loopback","multicast","two","long",
+           "empty","ipv6","invalid","timeout"]
+    expected = [[name,"DENIED",0] for name in rejected]
+    expected.extend([name,"UNKNOWN",i] for i,name in enumerate(bad,1))
+    expected.append(["ok","SUCCEEDED",13])
+    check(flow["transport"]=="synthetic" and flow["rows"]==expected and flow["changed"]=="UNKNOWN" and
+          flow["persisted"] is False and [scope for _,scope in flow["scopes"]]==
+          ["local"]*4+["public"]*3+["deny"]*8,"IP scope and single submission")
+
+
 def runtime():
+    addresses()
     personal()
     turns()
     outputs()
@@ -556,6 +583,11 @@ def runtime():
 def live():
     def get(file):
         return read(E/"live"/(file+".json"))
+    sources = {name:sha(ROOT/"src/skynet"/(name+".py"))
+               for name in ("language","host","native","services","interface","responses")}
+    check(get("public-ip")==dict(site="api.ipify.org",scope="public",method="GET",verified=True,
+          requests=1,http=[200],outcome="SUCCEEDED",code="verified",spoken_address=False,
+          in_database=False,sources=sources),"one live public IPv4 check")
     voice = get("voice-live")
     check(voice["decoder_completed"] and voice["played"] and voice["samples"]==51200
           and 0<voice["seconds"]<=5,"voice")

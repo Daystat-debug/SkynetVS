@@ -1,0 +1,22 @@
+{
+  "code": "verified",
+  "http": [
+    200
+  ],
+  "in_database": false,
+  "method": "GET",
+  "outcome": "SUCCEEDED",
+  "requests": 1,
+  "scope": "public",
+  "site": "api.ipify.org",
+  "sources": {
+    "host": "d64a3b31d584d9a3a4448f3afd2fe92eeb240da480195356af70b1ed0c54112e",
+    "interface": "fdcf30314bbaa33d11b099b34b84b9ec979a8253f5b91e77dce9175dd8eda7b2",
+    "language": "5d5e143f43367d504610ff469924840a6bd99bd659c682b304d520958b90c4ce",
+    "native": "fa996ae5ddeb7b62d06a34b09fa7bb6bf54829202bf25f4c6c8163a353e7d06d",
+    "responses": "f10fc78c07c7f6c453b4cd8754c05601d2dbcff13a4a0d0b44aa0158adace778",
+    "services": "9dfebd01e261d4069ed8a7523cd859aee6392dd8328cf2c83ada5f24f665b1e4"
+  },
+  "spoken_address": false,
+  "verified": true
+}

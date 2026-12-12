@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Область IP и согласие на сетевой запрос | [Использование](../desktop/run.md), [аудит](../desktop/README.md) | [Обработчик](../../src/skynet/native.py), [транспорт](../../src/skynet/services.py), [автономная проверка](../../verification/addresses.py), [разовый результат](../desktop/evidence/live/public-ip.json) |
 | Статус, ограничения и полномочия | [Передача](README.md), [правила](../../AGENTS.md) | HEAD, git status, поручение владельца |
 | Критерии и последовательность | [План](transition.md) | [Контракты](../../verification/contracts.py) |
 | Архитектура, решения, ограничения и очистка | [Аудит B](../desktop/README.md) | [Host](../../src/skynet/host.py), [порт Windows](../../src/skynet/native.py) |

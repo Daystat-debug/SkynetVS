@@ -182,6 +182,36 @@ def personal_probe(window):
                 journal=rows,duplicate=duplicate,after_erase=after)
 
 
+def address_probe(window):
+    """No requests online. Read the local Windows interfaces twice, never export the values."""
+    from skynet.responses import spoken_reply
+    c = window.client
+    check(not window.options["network"],"offline")
+    denied = c.invoke("text","мой внешний ip")
+    check(denied.get("code")=="network_disabled","external IP denied")
+    try:
+        window.options["network"] = True
+        key = c.invoke("listen")["id"]
+        offer = c.invoke("final",key,"какой у меня внешний ай пи")
+        request = c.invoke("review",offer["review"])
+        check(request.get("code")=="windows" and "api.ipify.org" in request["preview"]["target"] and
+              c.host.pending[3][4].state=="public","public site preview")
+        c.invoke("cancel")
+    finally:
+        window.options["network"] = False
+    check(c.invoke("approve",request["nonce"])["status"]=="DENIED","late approval")
+    q = c.invoke("text","мой айпи")
+    check(q.get("code")=="windows" and q["preview"]["skill"]=="SHOW_IP" and
+          c.host.pending[3][4].state=="local","unqualified scope")
+    answer = c.invoke("approve",q["nonce"])
+    check(answer["status"]=="SUCCEEDED" and answer["message"].startswith("Локальные IPv4 · ") and
+          spoken_reply(answer,answer["message"])=="Результат показан в окне помощника." and
+          window.port.response is None,"local readback")
+    journal = [list(r) for r in c.host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+    check(journal==[["START_LEARNING","SUCCEEDED"],["SHOW_IP","SUCCEEDED"]],"IP journal")
+    return dict(local=answer["status"],public=denied["code"],cancelled=True,spoken_address=False,journal=journal)
+
+
 def decoder_probe(window,lab):
     """Use a second small decoder to test transport and loss without loading the large model."""
     from skynet.voice import Disagreement,pcm
@@ -486,6 +516,7 @@ def probe(app,window,assets,lab):
         result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
     result["personal"] = personal_probe(window)
+    result["addresses"] = address_probe(window)
     return result
 
 

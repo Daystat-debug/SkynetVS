@@ -49,6 +49,160 @@
       ]
     ]
   },
+  "addresses": {
+    "transport": "synthetic",
+    "scopes": [
+      [
+        "ай пи",
+        "local"
+      ],
+      [
+        "покажи мой айпи",
+        "local"
+      ],
+      [
+        "назови внутренний ip-адрес",
+        "local"
+      ],
+      [
+        "какой у меня локальный айпи?",
+        "local"
+      ],
+      [
+        "скажи мой внешний ай пи",
+        "public"
+      ],
+      [
+        "определи публичный ip адрес",
+        "public"
+      ],
+      [
+        "какой у меня наружный ip?",
+        "public"
+      ],
+      [
+        "не показывай внешний ip",
+        "deny"
+      ],
+      [
+        "мой ip или внешний",
+        "deny"
+      ],
+      [
+        "мой внешний и локальный ip",
+        "deny"
+      ],
+      [
+        "он сказал покажи внешний ip",
+        "deny"
+      ],
+      [
+        "если нужен внешний ip",
+        "deny"
+      ],
+      [
+        "мой внешний ip на сайте",
+        "deny"
+      ],
+      [
+        "покажи внешний ip потом открой блокнот",
+        "deny"
+      ],
+      [
+        "расскажи о внешнем ip",
+        "deny"
+      ]
+    ],
+    "rows": [
+      [
+        "cancel",
+        "DENIED",
+        0
+      ],
+      [
+        "permission",
+        "DENIED",
+        0
+      ],
+      [
+        "spoken",
+        "DENIED",
+        0
+      ],
+      [
+        "destination",
+        "DENIED",
+        0
+      ],
+      [
+        "redirect",
+        "UNKNOWN",
+        1
+      ],
+      [
+        "html",
+        "UNKNOWN",
+        2
+      ],
+      [
+        "short",
+        "UNKNOWN",
+        3
+      ],
+      [
+        "private",
+        "UNKNOWN",
+        4
+      ],
+      [
+        "loopback",
+        "UNKNOWN",
+        5
+      ],
+      [
+        "multicast",
+        "UNKNOWN",
+        6
+      ],
+      [
+        "two",
+        "UNKNOWN",
+        7
+      ],
+      [
+        "long",
+        "UNKNOWN",
+        8
+      ],
+      [
+        "empty",
+        "UNKNOWN",
+        9
+      ],
+      [
+        "ipv6",
+        "UNKNOWN",
+        10
+      ],
+      [
+        "invalid",
+        "UNKNOWN",
+        11
+      ],
+      [
+        "timeout",
+        "UNKNOWN",
+        12
+      ],
+      [
+        "ok",
+        "SUCCEEDED",
+        13
+      ]
+    ],
+    "changed": "UNKNOWN",
+    "persisted": false
+  },
   "personal": {
     "source": "synthetic devices",
     "lesson": [
@@ -2699,6 +2853,62 @@
       [
         "SHOW_IP",
         1,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        2,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        3,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        4,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        5,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        6,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        7,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "SHOW_IP",
+        8,
         "DENY",
         "DENY",
         "DENY",

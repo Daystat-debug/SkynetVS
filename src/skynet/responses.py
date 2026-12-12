@@ -78,6 +78,8 @@ def message(result,default):
 
 def spoken_reply(result,display):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if result.get("skill")=="SHOW_IP" and result.get("status")=="SUCCEEDED":
+        return "Результат показан в окне помощника."
     if result.get("status")=="ANSWER" and result.get("skill")=="LIST_REMINDERS":
         items = result["value"]
         if items:

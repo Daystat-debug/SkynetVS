@@ -75,6 +75,25 @@ def pairs(view):
     return rows
 
 
+def address_audio(view):
+    """Report every parse, even a wrong scope. Do not send it to the executor."""
+    cases = [("Мой ай пи","local"),("Покажи локальный ай пи","local"),
+             ("Мой внешний ай пи","public"),("Скажи публичный ай пи адрес","public"),
+             ("Не показывай внешний ай пи","deny"),("Мой внешний или локальный ай пи","deny"),
+             ("Он сказал покажи внешний ай пи","deny"),("Не говори мой ай пи","deny")]
+    rows = []
+    for voice in ("irina","pavel"):
+        for phrase,scope in cases:
+            def route(text):
+                intent = parse(text)
+                return intent.value if intent.skill=="SHOW_IP" else ("deny" if intent.skill=="DENY" else intent.skill)
+            check(route(phrase)==scope,"address text reference")
+            wav = view.speech.render(phrase,voice,100)
+            transcript = view.speech.transcribe(pcm(wav))
+            rows.append([voice,phrase,scope,hashlib.sha256(wav).hexdigest(),transcript,route(transcript)])
+    return rows
+
+
 def questions(c,now):
     h = c.host
     port = h.platform
@@ -189,6 +208,7 @@ def main():
                 view.copy_draft()
                 check(view.text.text()=="открой калькулятор" and not h.pending,"manual transfer")
             report["audio"] = pairs(view)
+            report["address_audio"] = address_audio(view)
             report["external"] = h.profile.db.execute("SELECT COUNT(*) FROM external").fetchone()[0]
             check(not report["external"],"unexpected Windows operation")
         finally:

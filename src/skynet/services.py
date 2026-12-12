@@ -52,6 +52,48 @@ def media_ok(before,op):
     return after["status"]==("Playing" if op=="MUSIC_PLAY" else "Paused")
 
 
+IP_SITE = "api.ipify.org"
+
+
+def public_response():
+    """Exactly one HTTPS GET to the fixed service. No redirect, cookies or retry."""
+    from http.client import HTTPSConnection
+    with closing(HTTPSConnection(IP_SITE,timeout=4)) as conn:
+        conn.request("GET","/",headers={"Accept":"text/plain","Connection":"close"})
+        with conn.getresponse() as reply:
+            kind = reply.getheader("Content-Type","").partition(";")[0].strip().lower()
+            check(reply.status==200 and kind=="text/plain","ip_http")
+            data = reply.read(65)
+            check(0<len(data)<=64 and reply.length in (None,0),"ip_length")
+            return data
+
+
+def public_address(data):
+    from ipaddress import IPv4Address
+    check(type(data) is bytes and 0<len(data)<=64,"ip_response")
+    raw = data.decode("ascii").strip(" \t\r\n")
+    ip = IPv4Address(raw)
+    check(str(ip)==raw and ip.is_global and not ip.is_multicast and not ip.is_reserved,"ip_public")
+    return str(ip)
+
+
+def local_addresses():
+    import psutil
+    from socket import AF_INET
+    from ipaddress import IPv4Address
+    interfaces = psutil.net_if_stats()
+    found = set()
+    for name,addresses in psutil.net_if_addrs().items():
+        if name not in interfaces or not interfaces[name].isup:
+            continue
+        for address in addresses:
+            if address.family==AF_INET:
+                ip = IPv4Address(address.address)
+                if not (ip.is_loopback or ip.is_unspecified or ip.is_multicast or ip.is_reserved):
+                    found.add(ip)
+    return tuple(map(str,sorted(found)))
+
+
 def weather(city):
     check(city and len(city)<65,"city")
     req = urllib.request.Request("https://wttr.in/"+quote_plus(city)+"?format=j1&lang=ru",
