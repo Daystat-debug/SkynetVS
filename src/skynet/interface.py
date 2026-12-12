@@ -21,6 +21,8 @@ def describe(r):
     if status=="ASK" and r["code"]=="windows":
         return "Разрешить действие Windows?"
     if status=="ASK":
+        if r["code"]=="ask_search":
+            return f"Что найти в {r['preview']['provider']}? Скажите «запрос» и текст для поиска."
         return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",
                 "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
                 "action":"Подтвердить операцию?"}[r["code"]]

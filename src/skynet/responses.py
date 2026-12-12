@@ -20,13 +20,14 @@ VERIFIED = {
 }
 REFUSALS = {
     "unsupported":"Не удалось однозначно разобрать команду.",
+    "search_reply":"Поиск отменён. Для ответа начните со слова «запрос».",
     "network_disabled":"Сеть отключена в настройках этого сеанса.",
     "recording_disabled_or_busy":"Проверьте разрешение на запись и наличие активной записи.",
     "configure_weather":"Для погоды выберите город и разрешите сеть.",
     "select_target":"Сначала привяжите окно на странице «Окна и запись».",
     "select_single_edit":"Выберите доступное поле Edit или RichEdit на странице «Окна и запись».",
     "single_line":"Поле не поддерживает переносы строк.",
-    "stale_target":"Окно, поле или выделение изменилось. Проверьте цель.",
+    "stale_target":"Цель или разрешение изменились. Проверьте настройки и повторно выберите цель.",
     "selection":"Проверьте границы выделения в поле ввода.",
     "ambiguous_reminder":"Подходит несколько напоминаний. Назовите точный текст или укажите последнее.",
     "no_reminder":"Подходящего напоминания нет.","duplicate_reminder":"На это время уже есть такое напоминание.",
@@ -79,6 +80,11 @@ def preview(result):
     if action in ("CREATE_REMINDER","CANCEL_REMINDER") and isinstance(target,dict):
         verb = "Сохранить" if action=="CREATE_REMINDER" else "Отменить"
         return f"{verb} напоминание?\n{target['local']}\n{target['body']}"
+    if action in ("SEARCH_WEB","SEARCH_YOUTUBE"):
+        from urllib.parse import parse_qsl,urlsplit
+        site = urlsplit(target)
+        [(key,value)] = parse_qsl(site.query,strict_parsing=True)
+        return f"Передать запрос браузеру?\n{site.hostname}\n«{value}»\n{target}"
     if result.get("code")=="learn":
         if proposal["kind"]=="phrase":
             from .knowledge import phrase_label

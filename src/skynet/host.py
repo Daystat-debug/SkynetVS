@@ -7,7 +7,7 @@ import time
 
 from .clockwork import Reader, TimerWriter
 from .effects import Workspace
-from .intents import interpret, Intent
+from .intents import interpret, Intent, QUESTIONS
 from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, phrase_key,phrase_label
@@ -210,16 +210,22 @@ class Host:
         if event.reply:
             if (not pending or pending[0]!=event.reply or now>=pending[1]
                     or pending[4]+1!=p.version or pending[5]!=self.stamp()
-                    or pending[2] not in ("ask_unit","ask_duration","replace")
+                    or pending[2] not in QUESTIONS|{"replace"}
                     or (pending[2]=="replace" and not owner)):
                 return refuse("expired_or_untrusted")
-            reply = event.text
-            if self.platform and pending[2]=="ask_duration":
-                from .temporal import timer_reply
-                reply = timer_reply(reply)
-            return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
+            if pending[2]!="ask_search":
+                reply = event.text
+                if self.platform and pending[2]=="ask_duration":
+                    from .temporal import timer_reply
+                    reply = timer_reply(reply)
+                return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
         platform = self.platform
-        if self.dictating():
+        if event.reply:
+            from .search import answer
+            intent = answer(pending[3],event.text)
+            if not intent or not platform or self.dictating():
+                return refuse("search_reply")
+        elif self.dictating():
             if platform:
                 from .language import parse
                 literal = re.fullmatch(r"буквально +(.+)",event.text,re.I)
@@ -266,6 +272,11 @@ class Host:
         if external:
             if self.blocked(intent.skill):
                 return refuse("disabled_or_unresolved")
+            from .search import PROVIDERS
+            if intent.skill in PROVIDERS and not intent.value:
+                if not platform.options.get("network"):
+                    return refuse("network_disabled")
+                return self.ask("ask_search",intent.skill,dict(provider=PROVIDERS[intent.skill]),event.expires)
             try:
                 plan = platform.plan(intent.skill,fact.value if fact else intent.value,op)
             except ValueError as exc:

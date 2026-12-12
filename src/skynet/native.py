@@ -161,7 +161,7 @@ class Windows:
                 target = sp if old.name==hp else hp
             new = ctrl._resolve_exact_device(target)
             check(old and old.id!=new.id,"unchanged")
-            return Plan(skill,target,[old.id,new.id],lambda:ctrl.current()==old,
+            return Plan(skill,target,[old.id,new.id],lambda:(hp,sp)==(self.options["headphones"],self.options["speakers"]) and ctrl.current()==old,
                 lambda:ctrl._set_target(requested_name=target,target=new,before=old),
                 lambda:ctrl.current().id==new.id)
         if skill in MUSIC:
@@ -269,11 +269,14 @@ class Windows:
             elif skill=="OPEN_URL":
                 dest = ITEM[value]["url"]
             else:
+                from .search import query as valid_query
+                check(valid_query(value),"empty_query")
                 base = ("https://www.youtube.com/results?search_query=" if skill=="SEARCH_YOUTUBE"
                         else "https://www.google.com/search?q=")
                 dest = base+quote_plus(value)
             check(not online or dest.startswith("https://"),"scheme")
-            return Plan(skill,dest,dest,lambda:True,lambda:os.startfile(dest),
+            return Plan(skill,dest,dest,lambda:not online or self.options.get("network") is True,
+                        lambda:os.startfile(dest),
                         lambda:False,Effect.NETWORK if online else Effect.HOST_UI,handoff=True)
         if skill=="WEATHER":
             city = value or self.options["city"]
@@ -323,11 +326,12 @@ class Windows:
             old = win.recycle_state()
             check(old[1]>0,"empty")
             return Plan(skill,f"Удалить безвозвратно {old[1]} объектов из корзины",old,
-                        lambda:win.recycle_state()==old,lambda:win.shell.SHEmptyRecycleBinW(None,None,0),
+                        lambda:self.options.get("system") is True and win.recycle_state()==old,
+                        lambda:win.shell.SHEmptyRecycleBinW(None,None,0),
                         lambda:win.recycle_state()==[0,0],Effect.FILESYSTEM,Risk.DESTRUCTIVE)
         if skill=="LOCK_SCREEN":
             check(self.options["system"],"system_disabled")
-            return Plan(skill,"Заблокировать сеанс Windows",skill,lambda:True,
+            return Plan(skill,"Заблокировать сеанс Windows",skill,lambda:self.options.get("system") is True,
                         lambda:check(win.u.LockWorkStation(),"lock"),lambda:False,handoff=True)
         if skill in UI and self.ui:
             return self.ui.plan(skill)

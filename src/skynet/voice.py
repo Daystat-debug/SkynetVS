@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from io import BytesIO
 import wave
 
+from .intents import QUESTIONS
 from .profile import token,check
 from .intents import interpret
 
@@ -93,7 +94,7 @@ class Voice:
     def speaking(self,ack=False):
         with self.host.lock:
             pending = self.host.pending
-            if self.host.platform and ((pending and pending[2] in ("ask_unit","ask_duration"))
+            if self.host.platform and ((pending and pending[2] in QUESTIONS)
                                        or (ack and self.awaiting)):
                 self.window = self.preview = None
             else:
@@ -115,7 +116,7 @@ class Voice:
             follow,self.awaiting = self.awaiting,None
             active = bool(wake and follow and follow[0]==self.host.epoch and follow[1]>now)
             p = self.host.pending
-            answer = bool(self.host.platform and p and p[2] in ("ask_unit","ask_duration") and p[1]>now)
+            answer = bool(self.host.platform and p and p[2] in QUESTIONS and p[1]>now)
             if answer or active:
                 self.window = self.preview = None
             else:
@@ -194,7 +195,7 @@ class Voice:
                     return dict(status="WAKE")
                 if prefix:
                     text = prefix
-                if p and p[2] in ("ask_unit","ask_duration"):
+                if p and p[2] in QUESTIONS:
                     reply = p[0]
                 elif not self.host.dictating() and parse(text,self.host.ready()).skill=="DENY":
                     evidence = self.host.personal(text)

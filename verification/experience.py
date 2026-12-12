@@ -444,6 +444,89 @@ def expressions(c):
     return checks
 
 
+def destinations(c,now,window):
+    """No allow path to a device. Replace every effect under test with a tripwire."""
+    from unittest.mock import patch
+    h = c.host
+    port = h.platform
+    calls = []
+    revoked = []
+    invalid = []
+    check(not port.options["network"] and not port.options["system"],"start isolated")
+    check(c.invoke("text","найди в интернете")["code"]=="network_disabled","disabled query")
+    port.options.update(network=True,system=True)
+    try:
+        # Use fixed synthetic bin metadata. Neither read nor clear the owner's bin.
+        with patch("skynet.win32.recycle_state",return_value=[123,2]):
+            for command,grant in (("открой github","network"),("ищи в Google Маяк","network"),
+                                  ("найди маяк на ютубе","network"),("заблокируй экран","system"),
+                                  ("очисти корзину","system")):
+                q = c.invoke("text",command)
+                check(q.get("code")=="windows","expected preview")
+                plan = h.pending[3][4]
+                plan.apply = lambda:calls.append("unexpected")
+                check(plan.fresh(),"initial permission")
+                port.options[grant] = False
+                check(not plan.fresh(),"permission remained valid")
+                r = c.invoke("approve",q["nonce"])
+                check(r.get("code")=="stale_target" and not calls,"revoked effect")
+                port.options[grant] = True
+                check(c.invoke("approve",q["nonce"])["status"]=="DENIED","old approval")
+                revoked.append([plan.skill,r["code"]])
+
+        from skynet.output import OutputDevice
+        with patch("skynet.output.AudioOutputControl") as fake:
+            fake.return_value.current.return_value = OutputDevice("a","desk A")
+            fake.return_value._resolve_exact_device.return_value = OutputDevice("b","desk B")
+            port.options.update(headphones="desk B",speakers="desk A")
+            q = c.invoke("text","переключи на наушники")
+            check(q.get("code")=="windows" and h.pending[3][4].fresh(),"initial output")
+            port.options["headphones"] = "desk C"
+            r = c.invoke("approve",q["nonce"])
+            check(r.get("code")=="stale_target" and not fake.return_value._set_target.called,"output change")
+            revoked.append(["AUDIO_OUTPUT_HEADPHONES",r["code"]])
+            port.options.update(headphones="",speakers="")
+
+        for text in ("найди в интернете тест на ютубе","найди документ не в интернете",
+                     "не ищи на youtube","найди мой телефон","найди в гугле "+"х"*161):
+            check(c.invoke("text",text)["status"]=="DENIED" and not h.pending,"destination ambiguity")
+            invalid.append(text)
+        for text in ("да","нет","открой блокнот","запрос","запрос "+"я"*161):
+            q = c.invoke("text","найди на ютубе")
+            r = c.invoke("text",text,q["nonce"])
+            check(r["code"]=="search_reply" and not h.pending,"free input")
+            invalid.append(text)
+        q = c.invoke("text","поищи в интернете")
+        now[0] += 15
+        check(c.invoke("text","запрос ветер",q["nonce"])["status"]=="DENIED","expired")
+        q = c.invoke("text","ищи в интернете")
+        new = c.invoke("text","найди на youtube")
+        check(c.invoke("text","запрос ветер",q["nonce"])["status"]=="DENIED","superseded")
+        check(c.invoke("text","запрос ветер",new["nonce"])["status"]=="DENIED","consumed")
+        q = c.invoke("text","ищи в интернете")
+        port.options["network"] = False
+        check(c.invoke("text","запрос ветер",q["nonce"])["code"]=="network_disabled","revoked answer")
+        port.options["network"] = True
+        q = c.invoke("text","найди на ютубе")
+        check(c.invoke("approve",q["nonce"])["status"]=="DENIED","question is not authority")
+        # A real Qt text path with mandatory refusal in place of its modal decision.
+        prompts = []
+        with patch.object(window,"confirm",side_effect=lambda text:prompts.append(text) or False):
+            window.send("найди в гугле",typed=True)
+            check(h.pending and h.pending[2]=="ask_search" and not prompts,"qt follow-up")
+            window.send("запрос маяк C# & Go",typed=True)
+        check(len(prompts)==1 and "«маяк C# & Go»" in prompts[0] and
+              "%D0%BC%D0%B0%D1%8F%D0%BA+C%23+%26+Go" in prompts[0] and not h.pending,"qt consent")
+        check(not h.profile.db.execute("SELECT 1 FROM external WHERE skill IN "
+              "('OPEN_URL','SEARCH_WEB','SEARCH_YOUTUBE','LOCK_SCREEN','EMPTY_RECYCLE_BIN')").fetchone(),
+              "must not arm")
+        return dict(revoked=revoked,invalid=invalid,called=calls,prompt=prompts[0],
+                    refused=["expiry","replacement","reuse","disabled","approval"])
+    finally:
+        port.options.update(network=False,system=False)
+        c.invoke("cancel")
+
+
 def scope_trials(c):
     # Traverse the same voice review and Windows plan as Desktop. Never approve a start.
     p = c.host.platform
@@ -581,6 +664,7 @@ def main():
             output["standby"] = standby(c,window)
             output["expressions"] = expressions(c)
             output["recording"] = recording(c,directory/"generated-media")
+            output["destinations"] = destinations(c,now,window)
         finally:
             window.exit()
             app.processEvents()

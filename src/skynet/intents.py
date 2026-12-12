@@ -12,6 +12,9 @@ class Intent:
     lookup: str = ""
 
 
+QUESTIONS = {"ask_unit","ask_duration","ask_search"}
+
+
 LITERAL = {
     "привет":"GREET","статус таймера":"TIMER_STATUS","список напоминаний":"LIST_REMINDERS",
     "отмени напоминание":"CANCEL_REMINDER","громче":"VOLUME_UP","тише":"VOLUME_DOWN",

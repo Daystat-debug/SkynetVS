@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "7032eeac6fb85e5d6a2a61981d5691a6c171e96ca33aeabfcf66d16a99ae0239"
+PIN = "fce0cd37a02af9eb053c0ef942304882af74c376be2ef0a72a9ec87ae7c04843"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="24251b61db8cec0dfe17c602da2a78e34f2e478118cda0ebce30590819697fb4","zip identity")
+    check(m["zip"]=="b3ee82847a5dafd0d48522eecc9ec40987cee08191a25251030d00e4e1289778","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="87910ddf181eedf3eed1a433df65b86f74429c18" and
-          report["archives"]==["d4243a99f892e4707703e0ce8e0dde81207e99dde8a16c3095621f07d29d7a7d",doc["zip"]],
+    check(report["revision"]=="d4d7ce615c7d7482eac3e26a4a0b6a3cc473304d" and
+          report["archives"]==["24251b61db8cec0dfe17c602da2a78e34f2e478118cda0ebce30590819697fb4",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "09e2875674e128f526d010b00f8bf4ac574338f79434a627eadf009ae28a8ce5"
+    old = "c6ff4e61b1841f3d92275b06bdc3f69ddb829abd024371aed983d7342ac667d2"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -182,7 +182,23 @@ def speech():
     print("Vosk package verified, small decoder fallback, no large-model inference")
 
 
+def destinations():
+    expected = [["Google","SEARCH_WEB","https://www.google.com/search?q=C%2B%2B+%26+Qt"],
+                ["YouTube","SEARCH_YOUTUBE","https://www.youtube.com/results?search_query=C%2B%2B+%26+Qt"]]
+    for name in ("source","exe"):
+        check(read(E/(name+".json"))["search"]==expected,"two-turn search")
+    row = read(E/"experience.json")["destinations"]
+    kinds = ["OPEN_URL","SEARCH_WEB","SEARCH_YOUTUBE","LOCK_SCREEN","EMPTY_RECYCLE_BIN","AUDIO_OUTPUT_HEADPHONES"]
+    check(row["revoked"]==[[skill,"stale_target"] for skill in kinds] and not row["called"],"revocation")
+    check(row["refused"]==["expiry","replacement","reuse","disabled","approval"] and
+          len(set(row["invalid"]))==10 and "«маяк C# & Go»" in row["prompt"] and
+          row["prompt"].endswith("https://www.google.com/search?q=%D0%BC%D0%B0%D1%8F%D0%BA+C%23+%26+Go"),
+          "search dialogue")
+    print("search drafts 2, revoked plans 6, no browser or system calls")
+
+
 def runtime():
+    destinations()
     speech()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     times = read(E/"text-ns.json")

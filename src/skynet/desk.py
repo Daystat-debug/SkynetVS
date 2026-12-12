@@ -15,6 +15,7 @@ from . import win32
 from .chat import Chat
 from .native import Plan
 from .knowledge import PHRASE_READS,APPS,phrase_label
+from .intents import QUESTIONS
 from .profile import check,token
 from .sound import Speech,input_devices
 from .pack_ui import PackView
@@ -543,11 +544,11 @@ class Desktop(QMainWindow):
         self.offer()
         self.write("Вы",text)
         pending = self.host.pending
-        reply = pending[0] if pending and pending[2] in ("ask_unit","ask_duration") else ""
+        reply = pending[0] if pending and pending[2] in QUESTIONS else ""
         self.handle(self.client.invoke("text",text,reply))
 
     def handle(self,result):
-        while result.get("status")=="ASK" and result["code"] not in ("ask_unit","ask_duration"):
+        while result.get("status")=="ASK" and result["code"] not in QUESTIONS:
             from .responses import preview
             if not self.confirm(preview(result)):
                 self.cancel()
@@ -563,7 +564,7 @@ class Desktop(QMainWindow):
         self.write("Скайнет",answer)
         if self.draft:
             self.hint.setText(self.hint.text()+"   ·   "+f"{self.port.language.last[0][1]:.0%}")
-        question = result.get("code") in ("ask_unit","ask_duration")
+        question = result.get("code") in QUESTIONS
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
             from .responses import spoken_reply
@@ -701,7 +702,7 @@ class Desktop(QMainWindow):
         if self.host.pending and self.host.pending[1]<=self.host.clock():
             self.host.cancel()
         pending = self.host.pending
-        if QApplication.activeModalWidget() or (pending and pending[2] not in ("ask_unit","ask_duration")):
+        if QApplication.activeModalWidget() or (pending and pending[2] not in QUESTIONS):
             QTimer.singleShot(500,self.resume_audio)
             return
         self.announce()

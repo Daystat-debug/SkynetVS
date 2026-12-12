@@ -148,6 +148,38 @@ def decoder_probe(window,lab):
         peer.close()
 
 
+def search_probe(window):
+    """Two owner-reviewed transcripts with an explicit provider. Never approve a URL."""
+    from skynet.responses import preview
+    c = window.client
+    def review(text):
+        w = c.invoke("standby")
+        offer = c.invoke("final",w["id"],text)
+        check("review" in offer,"voice question")
+        return c.invoke("review",offer["review"])
+
+    check(not window.options["network"],"offline by default")
+    window.options["network"] = True
+    try:
+        rows = []
+        for where,site in [("в интернете","https://www.google.com/search?q="),
+                           ("на ютубе","https://www.youtube.com/results?search_query=")]:
+            first = review("Скайнет найди "+where)
+            check(first["code"]=="ask_search" and not c.host.dictating(),"missing query")
+            key = c.voice.speaking()
+            c.voice.finished(key)
+            second = review("запрос C++ & Qt")
+            dest = second["preview"]["target"]
+            check(second["code"]=="windows" and dest==site+"C%2B%2B+%26+Qt"
+                  and second["nonce"]!=first["nonce"] and "«C++ & Qt»" in preview(second),"search destination")
+            rows.append([first["preview"]["provider"],second["preview"]["skill"],dest])
+            c.invoke("cancel")
+        return rows
+    finally:
+        window.options["network"] = False
+        c.invoke("cancel")
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -289,6 +321,7 @@ def probe(app,window,assets,lab):
         result["standby"] = standby_probe(window,lab)
     result["lessons"] = lesson_probe(app,window)
     result["decoder"] = decoder_probe(window,lab)
+    result["search"] = search_probe(window)
     if assets.pack.present():
         result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")

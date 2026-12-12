@@ -17,7 +17,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 29344
+    "ruslan": 32928
   },
   "waveforms": {
     "irina": {
@@ -31,7 +31,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 14650,
+      "frames": 16442,
       "rate": 22050,
       "peak": 32767
     }
@@ -162,7 +162,7 @@
     [
       "SET_TIMER",
       true,
-      274126
+      258606
     ],
     [
       "CANCEL_TIMER",
@@ -261,7 +261,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 953
+        "elapsed_ms": 922
       },
       {
         "order": [
@@ -273,7 +273,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 828
+        "elapsed_ms": 797
       },
       {
         "order": [
@@ -284,7 +284,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 812
+        "elapsed_ms": 781
       },
       {
         "order": [
@@ -295,7 +295,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 766
+        "elapsed_ms": 750
       },
       {
         "order": [
@@ -348,5 +348,17 @@
     "fallback": "поставь таймер на пять минут",
     "exit": "failed"
   },
+  "search": [
+    [
+      "Google",
+      "SEARCH_WEB",
+      "https://www.google.com/search?q=C%2B%2B+%26+Qt"
+    ],
+    [
+      "YouTube",
+      "SEARCH_YOUTUBE",
+      "https://www.youtube.com/results?search_query=C%2B%2B+%26+Qt"
+    ]
+  ],
   "pack": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970"
 }

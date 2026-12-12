@@ -161,10 +161,9 @@ def parse(text,now=None):
     original = re.sub(r"^скайнет[, ]+","",original,flags=re.I)
     original = re.sub(r"^пожалуйста[, ]+","",original,flags=re.I)
     original = re.sub(r"[, ]+пожалуйста$","",original,flags=re.I)
-    if m:=re.fullmatch(r"(?:найди|поищи|ищи) (.{1,160}) на (?:ютубе|youtube)",original,re.I):
-        return Intent("SEARCH_YOUTUBE",m[1])
-    if m:=re.fullmatch(r"(?:найди|поищи|ищи) (на ютубе|на youtube|в интернете) (.{1,160})",original,re.I):
-        return Intent("SEARCH_WEB" if m[1].lower()=="в интернете" else "SEARCH_YOUTUBE",m[2])
+    from .search import request
+    if search:=request(original):
+        return search
 
     if m:=re.fullmatch("(открой|запусти|покажи|закрой) (.+)",s):
         found = set()
