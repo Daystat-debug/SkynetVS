@@ -55,6 +55,35 @@ def package():
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
+def continuity():
+    result = read(E/"continuity.json")
+    expected = [(21,"3325829f7c5c77fd817a176ebd6059dc6f28e164","93365f1efa861d3d025794f7a5ccd988a3193c8dad1ac4906995d33531c920f0",
+                 "fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df",
+                 "e2b465556c326ce07b4f4184c7a289ac65ed1546b4c37cea6ad22927874dbbce"),
+                (22,"068073d5a756055008a261281492309004dd8092","958c0a9118ae80c2258fedfea7fba1ed666a4add4dfde43c7e236f970bc3a255",
+                 "90177680bbd7835f5f42211b135a9ee1417e892b259775454d75122903226ed9",
+                 "ad1f710b8cc8947163239d1fb9f63cbe23c92bed7172b80501c37abb69f4d2f5")]
+    check(result["releases"]==[dict(version=v,revision=r,pin=p,zip=z,exe=e) for v,r,p,z,e in expected],
+          "continuity inputs")
+    check(result["format"]==[2,3] and result["reader"]=="newer_schema" and result["databases"]==5
+          and result["unchanged_before_write"] is True and result["acknowledged"]==1 and
+          result["speed"]==108 and result["disabled"]=="MUTE" and
+          result["stable"]==["chat-089.json","format.db","import-089.json","settings.json"],"profile fixture")
+    rows = result["rows"]
+    check(len(rows)==4,"continuity phases")
+    for i,(sender,receiver) in enumerate([(21,22),(22,21)]*2):
+        late = i<3
+        check(rows[i]==dict(sender=sender,receiver=receiver,cut=85 if late else 84,
+              transition=dict(pre=["SUCCEEDED"]*(2+i)+["ARMED"],
+                              post=["SUCCEEDED"]*(2+i)+["SUCCEEDED" if late else "UNKNOWN"],
+                              exit=1,world_same=True,owner_locked=True),
+              observed=dict(skills=["GREET"]*3 if i==0 else ["GREET",None,None],items=min(i+3,5),
+                  revision=min(i+3,5),chat=[int(receiver==22),i+1],denied=i+1,
+                  bodies=["звонок",*["чай","кофе","обед"][:i+1],"проверить почту 📝"],
+                  blocked=None if late else "disabled_or_unresolved",alerts=0,unknown=not late,external=0)),"profile continuity "+str(i))
+    print("one aged profile, four EXE starts, 3 reconciled, 1 unresolved, 10 replay denials")
+
+
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
@@ -324,7 +353,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==43 and "skynet.transfer" in modules,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -765,6 +794,7 @@ if __name__=="__main__":
     check(read(INDEX)==inventory(),"evidence inventory")
     package()
     recovery()
+    continuity()
     language()
     runtime()
     live()

@@ -12,7 +12,7 @@ topics = {
     "knowledge": ("knowledge memory host voice desk main","runtime experience personal shell","привязк памят урок знани обучен отзыв фраз"),
     "language": ("intents language search targets dialogue classifier assets kernel/language","contracts evaluate experience target_trials alternatives","понимани язы команд nlu модел"),
     "audio": ("voice sound winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence turns speech alternatives repair","реч микрофон аудио голос vosk распознаван"),
-    "desktop": ("main desk chat","audit recovery","интерфейс сборк обновлен установк откат восстановл слот чат"),
+    "desktop": ("main desk chat","audit recovery continuity","профил интерфейс сборк обновлен установк откат восстановл слот чат"),
 }
 query = " ".join(sys.argv[1:]).lower()
 for key,(src,tests,hints) in topics.items():

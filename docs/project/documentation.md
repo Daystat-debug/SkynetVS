@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Сохранность одного профиля после отката | [Процедура](../desktop/run.md), [аудит](../desktop/README.md) | [Две версии](../../verification/continuity.py), [состояние слотов](../../ops/slots.py), [сверка журнала](../../src/skynet/effects.py), [наблюдения](../desktop/evidence/continuity.json) |
 | Перенос копии Desktop 0.8.9 | [Порядок](../desktop/run.md), [границы](../desktop/README.md) | [Подготовка и проверка](../../src/skynet/transfer.py), [архив диалогов](../../src/skynet/chat.py), [координатор](../../src/skynet/host.py), [испытание](../../verification/migration.py), [первичные данные](../desktop/evidence/migration.json) |
 | Ручное исправление в голосовом вводе | [Порядок](../desktop/run.md), [границы](../desktop/README.md) | [Декодирование](../../src/skynet/sound.py), [голосовое окно](../../src/skynet/voice.py), [Qt](../../src/skynet/desk.py), [сравнение](../../verification/repair.py), [результаты](../desktop/evidence/repair.json) |
 | Варианты распознавания речи | [Ограничения](../desktop/README.md), [повтор](../desktop/run.md) | [Лабораторное сравнение](../../verification/alternatives.py), [первичные ряды](../desktop/evidence/alternatives.json) |
