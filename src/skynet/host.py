@@ -47,7 +47,7 @@ class Host:
         self.session = token()
         self.epoch = 0
         self.context = "home"
-        self.pending = None
+        self.pending = self._review = self._recovered = None
         self.profile = p = Profile(name,create,desktop=True)
         try:
             platform.attach(p)
@@ -56,6 +56,8 @@ class Host:
             self.timer = Coordinator(Journal(p.path/"timer.db",p.scope),self.session,
                 TimerWriter(p,clock),Reader(p),clock,lambda _:None)
             self.recovery = [self.timer.reconcile(),self.world.reconcile()]
+            if self.recovery[1]=="UNKNOWN":
+                self._recovered = tuple(self.world.pending())
         except BaseException:
             self.close()
             raise
@@ -72,7 +74,7 @@ class Host:
     def cancel(self):
         with self.lock:
             self.epoch += 1
-            self.pending = None
+            self.pending = self._review = None
 
     def ready(self):
         check(not self.closed,"retired")
@@ -117,6 +119,33 @@ class Host:
                 self.world.acknowledge(value)
             else:
                 raise ValueError("admin")
+
+    def review_queue(self):
+        """Only for the owner's local diagnostic dialog. Not a pending language turn."""
+        with self.lock:
+            self._review = None
+            check(not self.closed and not self.pending and not self.dictating(),"busy")
+            basis,entries = self.world._review_basis()
+            check((basis[0],basis[1],basis[4],"UNKNOWN")==self._recovered,"restart_required")
+            now = self.ready()
+            key = token()
+            self._review = (key,self.profile.version,basis,now,time.monotonic())
+            return dict(key=key,operation=basis[0],skill=basis[1],revision=basis[2],entries=entries)
+
+    def close_queue_review(self,key):
+        with self.lock:
+            ticket = self._review
+            self.cancel()
+            if not ticket or self.closed or type(key) is not str or key!=ticket[0]:
+                return False
+            _,version,basis,issued,start = ticket
+            now = self.ready()
+            if (not issued<=now<issued+60 or time.monotonic()-start>=60
+                    or version!=self.profile.version or self._recovered!=(basis[0],basis[1],basis[4],"UNKNOWN")):
+                return False
+            self.world._finish_review(basis,version,issued,start)
+            self._recovered = None
+            return True
 
     def draft(self,kind,name,value):
         with self.lock:

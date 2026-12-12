@@ -344,6 +344,8 @@ class Desktop(QMainWindow):
         config.addLayout(row(self.preview_button,
                              button("Сохранить",self.save,"primary")))
         health.addWidget(label("Тестовая сборка B · автообновление отключено. Поставку и возврат проверяйте через sv.py verify и restore."))
+        self.queue_note = label("")
+        health.addWidget(self.queue_note)
         self.info = QPlainTextEdit(readOnly=True)
         health.addWidget(self.info)
         health.addLayout(row(button("Обновить",self.diagnostics),button("Сверить спорную операцию",self.review)))
@@ -351,6 +353,9 @@ class Desktop(QMainWindow):
         self.refresh_facts()
         self.write("Скайнет","Попробуйте «Поставь таймер на пять минут» или «Состояние системы». "
                    "Микрофон включается по кнопке. Действия Windows потребуют вашего решения.")
+        if self.host.world.pending():
+            self.write("Скайнет","Спорная операция с напоминанием блокирует действия. "
+                       "Откройте «Диагностика» и нажмите «Сверить спорную операцию».")
         self.poller = QTimer(self)
         self.poller.timeout.connect(self.poll)
         self.poller.start(600)
@@ -797,6 +802,10 @@ class Desktop(QMainWindow):
                 self.host.admin("ack",uid)
 
     def diagnostics(self):
+        if self.host.closed:
+            self.info.clear()
+            self.queue_note.setText("Профиль закрыт после сбоя. Перезапустите помощника для сверки журнала.")
+            return
         data = self.client.invoke("inspect")
         data.pop("workspace")
         data["Vosk"] = self.speech.status()
@@ -804,12 +813,65 @@ class Desktop(QMainWindow):
             data["Выходы Windows"] = output.snapshot().describe()
         except Exception:
             data["Выходы Windows"] = "Проверьте подключения"
+        data["Очередь напоминаний"] = [list(r) for r in self.host.profile.db.execute(
+            "SELECT skill,status,id FROM certainty ORDER BY rowid DESC LIMIT 10")]
         data["uncertain"] = [list(r) for r in self.port.uncertain()]
         data["actions"] = [list(r) for r in self.host.profile.db.execute(
             "SELECT skill,state,at FROM external ORDER BY rowid DESC LIMIT 25")]
         self.info.setPlainText(json.dumps(data,ensure_ascii=False,indent=2))
 
+    def review_reminder(self):
+        from PySide6.QtWidgets import QDialog,QDialogButtonBox
+        if self.worker or self.standby or self.host.pending or self.host.dictating():
+            return "Завершите ввод и остановите дежурство перед сверкой."
+        try:
+            proposal = self.host.review_queue()
+            dialog = QDialog(self)
+            dialog.setWindowTitle("Сверка напоминаний")
+            dialog.resize(640,420)
+            layout = QVBoxLayout(dialog)
+            operation = "Добавление" if proposal["skill"]=="CREATE_REMINDER" else "Отмена"
+            layout.addWidget(label(f"{operation} напоминания · {proposal['operation']}\n"
+                                   f"Версия очереди {proposal['revision']} совпадает с проверенным состоянием.\n"
+                                   "Проверьте текущий список. Заявка останется в журнале без отметки об успехе. "
+                                   "Программа не повторит её. Решение действительно одну минуту."))
+            contents = QPlainTextEdit(readOnly=True)
+            lines = [time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(at))+"  ·  "+body
+                     for at,body in sorted(proposal["entries"])]
+            contents.setPlainText("\n".join(lines) or "Напоминаний нет.")
+            layout.addWidget(contents)
+            consent = QCheckBox("Список проверен. Разрешаю закрыть спор без повторного исполнения.")
+            layout.addWidget(consent)
+            buttons = QDialogButtonBox(QDialogButtonBox.Cancel|QDialogButtonBox.Ok)
+            accept = buttons.button(QDialogButtonBox.Ok)
+            accept.setText("Закрыть спор")
+            accept.setEnabled(False)
+            accept.setAutoDefault(False)
+            cancel = buttons.button(QDialogButtonBox.Cancel)
+            cancel.setText("Оставить блокировку")
+            cancel.setDefault(True)
+            consent.toggled.connect(accept.setEnabled)
+            buttons.accepted.connect(dialog.accept)
+            buttons.rejected.connect(dialog.reject)
+            layout.addWidget(buttons)
+            if dialog.exec()!=QDialog.Accepted or not consent.isChecked():
+                self.host.cancel()
+                return "Сверка отменена. Блокировка сохранена."
+            if self.host.close_queue_review(proposal["key"]):
+                return "Спор по напоминанию закрыт. Очередь не менялась. Заявка не повторялась."
+            return "Срок истёк или состояние изменилось. Повторите сверку."
+        except Exception:
+            self.host.cancel()
+            return "Закрытие спора не подтверждено. Перезапустите помощника и проверьте журнал."
+
     def review(self):
+        if self.host.closed:
+            self.diagnostics()
+            return
+        if self.host.world.pending():
+            self.queue_note.setText(self.review_reminder())
+            self.diagnostics()
+            return
         for uid,skill in self.port.uncertain():
             if self.confirm(f"{skill}\nПроверьте результат вручную. Снять блокировку без признания успеха и без повтора?"):
                 self.host.admin("reviewed",uid)

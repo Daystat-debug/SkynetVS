@@ -44,8 +44,9 @@ COMMANDS = {
     "contents":"Сверить встроенные модули активного EXE с кодом проекта без запуска",
     "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
+    "disputes":"Проверить ручную сверку напоминаний после сбоя, включая профиль двух прежних EXE",
     "continuity":"Сверить сохранность одного синтетического профиля при смене версий EXE и откате",
-    "recovery":"Проверить аварийное переключение build21 и build22 на временном стенде",
+    "recovery":"Проверить аварийное переключение build22 и build23b на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -120,11 +121,11 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","build","diagnose","test","clock","shell","experience","cadence","alternatives","repair","speech","targets","apps","latency"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","alternatives","repair","speech","targets","apps","latency"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
-    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","contents"):
+    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents"):
         required.append("nacl")
     if cmd in ("doctor","build","contents"):
         required.append("PyInstaller")
@@ -178,8 +179,8 @@ def main():
             print(d/("desk-"+uid+".json"))
     elif cmd=="slots":
         run(py+["ops/package.py",cmd,d])
-    elif cmd=="continuity":
-        run(py+["-c",BOOT,d/"deps","verification/continuity.py",d,uid])
+    elif cmd in ("continuity","disputes"):
+        run(py+["-c",BOOT,d/"deps","verification/continuity.py",d,uid]+(["--review"] if cmd=="disputes" else []))
     elif cmd=="recovery":
         run(py+["verification/recovery.py",d,uid])
     elif cmd in ("build","verify","restore","probe","launch","cycle","rollback","contents"):

@@ -182,6 +182,85 @@ def personal_probe(window):
                 journal=rows,duplicate=duplicate,after_erase=after)
 
 
+def queue_probe(app,assets):
+    """Interrupt a synthetic cancellation before dispatch and test the actual review dialog."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication,QCheckBox,QDialogButtonBox,QPlainTextEdit
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    name = "desk-queue-"+token()
+    def open_host(new=False):
+        return Host(name,new,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+    h = open_host(True)
+    try:
+        c = Console(h)
+        q = c.invoke("text","напомни через час проверить почту")
+        check(c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","fixture")
+        before = h.world.snapshot()
+        def fault(point):
+            if point=="armed":
+                raise OSError("test interruption")
+        h.world.step = fault
+        q = c.invoke("text","отмени напоминание","","cancel-mail")
+        view = Desktop(c,True)
+        try:
+            check(c.invoke("approve",q["nonce"])["status"]=="UNKNOWN" and h.closed,"interruption")
+            view.select(4)
+            view.review()
+            check("Перезапустите" in view.queue_note.text() and not view.info.toPlainText(),"closed profile")
+        finally:
+            view.exit()
+    finally:
+        h.close()
+    h = open_host()
+    cases = []
+    try:
+        check(h.recovery[1]=="UNKNOWN" and h.blocked("CREATE_REMINDER"),"hold")
+        view = Desktop(Console(h),True)
+        try:
+            view.show()
+            app.processEvents()
+            view.select(4)
+            check("UNKNOWN" in view.info.toPlainText(),"diagnosis")
+            for approve in (False,True):
+                def decide():
+                    dialog = QApplication.activeModalWidget()
+                    box = dialog.findChild(QDialogButtonBox)
+                    yes = box.button(QDialogButtonBox.Ok)
+                    no = box.button(QDialogButtonBox.Cancel)
+                    body = dialog.findChild(QPlainTextEdit).toPlainText()
+                    cases.append([yes.isEnabled(),no.isDefault(),"проверить почту" in body,approve])
+                    if approve:
+                        dialog.findChild(QCheckBox).click()
+                        yes.click()
+                    else:
+                        no.click()
+                QTimer.singleShot(0,decide)
+                view.review()
+                check(bool(h.world.pending())!=approve and h.world.snapshot()==before,"owner decision")
+            check("REVIEWED_UNCHANGED" in view.info.toPlainText() and
+                  "Спор по напоминанию закрыт" in view.queue_note.text(),"receipt")
+        finally:
+            view.exit()
+            app.processEvents()
+    finally:
+        h.close()
+    h = open_host()
+    try:
+        c = Console(h)
+        replay = c.invoke("text","отмени напоминание","","cancel-mail")
+        check(replay["code"]=="consumed" and not h.pending and h.world.snapshot()==before,"duplicate")
+        q = c.invoke("text","напомни через час чай")
+        check(q["code"]=="action" and c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","fresh action")
+        items = [r["body"] for r in h.read("LIST_REMINDERS")["value"]]
+        check(items==["проверить почту","чай"] and not h.profile.db.execute(
+              "SELECT 1 FROM external").fetchone(),"queue after reopening")
+        return dict(dialog=cases,restart_notice=True,operation="CANCEL_REMINDER",transition=["UNKNOWN","REVIEWED_UNCHANGED"],
+                    replay=replay["code"],items=items,external=0)
+    finally:
+        h.close()
+
+
 def migration_probe(window,lab):
     """Use only a fresh synthetic 0.8.9 copy. Never examine a real profile."""
     import tempfile
@@ -648,6 +727,7 @@ def probe(app,window,assets,lab):
     result["personal"] = personal_probe(window)
     result["addresses"] = address_probe(window)
     result["migration"] = migration_probe(window,lab)
+    result["queue_review"] = queue_probe(app,assets)
     return result
 
 

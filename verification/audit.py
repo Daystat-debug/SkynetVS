@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "958c0a9118ae80c2258fedfea7fba1ed666a4add4dfde43c7e236f970bc3a255"
+PIN = "b163213d8a200bb89ca88a826d359cb3754cde71352e2a4221098b9c0ff0675c"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="90177680bbd7835f5f42211b135a9ee1417e892b259775454d75122903226ed9","zip identity")
+    check(m["zip"]=="ff10d539ba091d358097b3a839a4a603fbe98299b3c751f3ecc9e5da603fd444","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="3325829f7c5c77fd817a176ebd6059dc6f28e164" and
-          report["archives"]==["fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df",doc["zip"]],
+    check(report["revision"]=="068073d5a756055008a261281492309004dd8092" and
+          report["archives"]==["90177680bbd7835f5f42211b135a9ee1417e892b259775454d75122903226ed9",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "e2b465556c326ce07b4f4184c7a289ac65ed1546b4c37cea6ad22927874dbbce"
+    old = "ad1f710b8cc8947163239d1fb9f63cbe23c92bed7172b80501c37abb69f4d2f5"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -353,7 +353,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==43 and "skynet.transfer" in modules,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -571,6 +571,26 @@ def repair():
     print("Endpoint review 20 / 32 and 2 editable. Controls 0 / 32. Qt draft only")
 
 
+def disputes():
+    m = read(E/"disputes.json")
+    history = ["UNKNOWN","REVIEWED_UNCHANGED"]
+    check(m["legacy"]==dict(count=6,external=0,history=history,replay="consumed",retained="MUTE",
+                           revision=[5,6],separate="ASK"),"previous releases")
+    check(m["crashes"]==[["review_staged",87,True,history],["review_committed",88,False,history]],
+          "queue review crash")
+    check(m["refusals"]==["wrong","spent","cancel","approve","context","time","text","voice","revision",
+                            "session","superseded","invalidated","second","already_applied","world_version",
+                            "world_content","wrong_scope","wrong_owner","missing_event","missing_receipt",
+                            "changed_receipt","another_unknown","different_skill","different_ticket"],
+          "queue review guards")
+    for mode in ("source","exe"):
+        check(read(E/(mode+".json"))["queue_review"]==dict(
+              dialog=[[False,True,True,False],[False,True,True,True]],operation="CANCEL_REMINDER",
+              transition=history,restart_notice=True,replay="consumed",items=["проверить почту","чай"],external=0),
+              "owner review in "+mode)
+    print("queue review: 24 refusals, 2 process exits, prior profile, Qt in source and EXE")
+
+
 def migration():
     m = read(E/"migration.json")
     check(m["revision"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and m["writer"]==
@@ -596,6 +616,7 @@ def migration():
 
 
 def runtime():
+    disputes()
     migration()
     repair()
     alternatives()

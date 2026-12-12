@@ -199,7 +199,7 @@ def observe(executable,name,root,index):
                 world_same=True,owner_locked=True)
 
 
-def exercise(stand,lab):
+def exercise(stand,lab,*,review=False):
     import package
     from slots import exclusive,state
     from skynet import transfer
@@ -303,6 +303,10 @@ def exercise(stand,lab):
     check(transfer.preview(assets,"fixture")==plan,"modified source")
     for filename in ("format.db","world.db","control.db","timer.db","chat.sqlite3"):
         check(db_rows(root/filename,"PRAGMA integrity_check")==[("ok",)],"integrity")
+    if review:
+        sys.path.insert(0,str(ROOT/"verification"))
+        import dispute_cases
+        return dispute_cases.exercise(name,assets)
     return dict(releases=[dict(version=k,revision=rev,pin=pin,zip=signed[k]["zip"],
                                exe=signed[k]["files"]["SkynetVS.exe"]) for k,(rev,pin) in RELEASES.items()],
                 format=[2,3],reader="newer_schema",unchanged_before_write=True,databases=5,rows=rows,
@@ -317,9 +321,10 @@ if __name__=="__main__":
     check(shutil.disk_usage(stand).free>=4*1024**3,"need 4 GiB on D:")
     before = state(stand)
     with tempfile.TemporaryDirectory(prefix="continuity-",dir=stand) as folder:
-        result = exercise(stand,Path(folder))
+        review = sys.argv[3:]==["--review"]
+        result = exercise(stand,Path(folder),review=review)
     check(not Path(folder).exists() and before==state(stand),"disposable stand")
-    out = stand/("continuity-"+sys.argv[2]+".json")
+    out = stand/(("disputes-" if review else "continuity-")+sys.argv[2]+".json")
     with out.open("xb") as f:
         f.write(freeze(result))
     print(out)

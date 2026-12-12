@@ -1,0 +1,63 @@
+{
+  "crashes": [
+    [
+      "review_staged",
+      87,
+      true,
+      [
+        "UNKNOWN",
+        "REVIEWED_UNCHANGED"
+      ]
+    ],
+    [
+      "review_committed",
+      88,
+      false,
+      [
+        "UNKNOWN",
+        "REVIEWED_UNCHANGED"
+      ]
+    ]
+  ],
+  "legacy": {
+    "count": 6,
+    "external": 0,
+    "history": [
+      "UNKNOWN",
+      "REVIEWED_UNCHANGED"
+    ],
+    "replay": "consumed",
+    "retained": "MUTE",
+    "revision": [
+      5,
+      6
+    ],
+    "separate": "ASK"
+  },
+  "refusals": [
+    "wrong",
+    "spent",
+    "cancel",
+    "approve",
+    "context",
+    "time",
+    "text",
+    "voice",
+    "revision",
+    "session",
+    "superseded",
+    "invalidated",
+    "second",
+    "already_applied",
+    "world_version",
+    "world_content",
+    "wrong_scope",
+    "wrong_owner",
+    "missing_event",
+    "missing_receipt",
+    "changed_receipt",
+    "another_unknown",
+    "different_skill",
+    "different_ticket"
+  ]
+}
