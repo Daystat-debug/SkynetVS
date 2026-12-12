@@ -4,9 +4,9 @@
 
 ## Где остановились
 
-Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md), [A1](../maintenance/architecture_a2/a1-acceptance.md) и [A2](../maintenance/architecture_a3/a2-acceptance.md) приняты независимо со статусом PASS WITH LIMITATIONS. **[A3 — кандидат на независимую приёмку](../maintenance/architecture_a3/README.md).** Изолированный текстовый разбор времени и целей приложений. На открытом материале выбран простой вариант. Перенос и готовность к поставке не подтверждены. Действующий Desktop, профили, production и сервер обновлений вне работ. Core 0.56 не открыт.
+Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md), [A1](../maintenance/architecture_a2/a1-acceptance.md) и [A2](../maintenance/architecture_a3/a2-acceptance.md) приняты независимо со статусом PASS WITH LIMITATIONS. **[Независимая диагностика A3 — FAIL](../maintenance/architecture_a3_diagnostic/README.md).** Из 218 прямых задач правила решили 7, классификатор и BIO по 5. Ни один путь не задал вопроса. Формальная закрытая приёмка не состоялась из-за нехватки независимых семейств. Действующий Desktop, профили, production и сервер обновлений вне работ. Core 0.56 не открыт.
 
-В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. Следующий результат — [закрытое измерение рецензента](../maintenance/architecture_a3/review.md) на замороженном кандидате и независимый вердикт. Остановиться до приёмки и поручения владельца. [План](transition.md)
+В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. Ожидается согласование [переработки понимания в рамках A3](../architecture/target/language-revision.md). Первый предложенный результат — измерить достижимость правильного действия среди кандидатов до ранжирования. Закрытые данные вне Git. A4 не начинать. [План](transition.md)
 
 | Какой вопрос | Где ответ |
 |---|---|
