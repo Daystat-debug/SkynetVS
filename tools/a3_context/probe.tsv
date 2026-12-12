@@ -1,0 +1,56 @@
+short	notes	Открой мне блокнот сейчас	request OPEN_APP notepad
+short	sheet	Калькулятор запусти пожалуйста	request OPEN_APP calc
+short	code	Закройте мне редактор кода	request CLOSE_APP editor
+short	picture	Пейнт выключи пожалуйста	request CLOSE_APP paint
+short	bake	Запусти таймер на 37 минут	request SET_TIMER 2220
+short	walk	Заведи таймер на девять минут	request SET_TIMER 540
+short	bath	Отмени таймер пожалуйста	request CANCEL_TIMER
+short	break	Останови таймер прямо сейчас	request CANCEL_TIMER
+short	web	Откройте эдж вместо хрома	request OPEN_APP edge chrome
+short	edit	Закрой не пейнт а дискорд пожалуйста	request CLOSE_APP discord paint
+context	notes	Мне надо записать пару идей, открой мне блокнот сейчас	request OPEN_APP notepad
+context	sheet	Калькулятор запусти пожалуйста, хочу сверить расходы	request OPEN_APP calc
+context	code	Я уже закончил с проектом, закройте мне редактор кода	request CLOSE_APP editor
+context	picture	Пейнт выключи пожалуйста, рисунок уже сохранён	request CLOSE_APP paint
+context	bake	Для пирога запусти таймер на 37 минут	request SET_TIMER 2220
+context	walk	Заведи таймер на девять минут, чтобы я успел собраться	request SET_TIMER 540
+context	bath	Ванна набралась, отмени таймер пожалуйста	request CANCEL_TIMER
+context	break	Я уже вернулся с перерыва, останови таймер прямо сейчас	request CANCEL_TIMER
+context	web	Для проверки сайта откройте эдж вместо хрома	request OPEN_APP edge chrome
+context	edit	Закрой не пейнт а дискорд пожалуйста, созвон закончился	request CLOSE_APP discord paint
+context	contrast	У меня уже открыт блокнот, запусти калькулятор	request OPEN_APP calc
+context	contrast	У меня уже открыт калькулятор, запусти блокнот	request OPEN_APP notepad
+context	deadline	До встречи осталось 15 минут, поставь таймер на 8 минут	request SET_TIMER 480
+context	deadline	До встречи осталось 8 минут, поставь таймер на 15 минут	request SET_TIMER 900
+context	reason	Открой проводник, мне нужно найти договор	request OPEN_APP explorer
+context	reason	Закрой проводник, он мне больше не нужен	request CLOSE_APP explorer
+context	cause	Поставь на пять минут таймер для чая	request SET_TIMER 300
+context	cause	Тесто уже поднялось, убери таймер	request CANCEL_TIMER
+context	pause	Слушай, я устал, поставь таймер на полчаса	request SET_TIMER 1800
+context	pause	Хочу проверить почту, запусти гугл хром	request OPEN_APP chrome
+clarify	travel	Для поиска билетов открой браузер	request OPEN_APP - - app	лучше эдж	edge
+clarify	food	Суп уже кипит, поставь таймер	request SET_TIMER - - duration	на одиннадцать минут	660
+clarify	film	Заведи таймер на семь для разминки	request SET_TIMER 7 - unit	минут, пожалуйста	420
+clarify	name	Закрой приложение, я закончил работу	request CLOSE_APP - - app	дискорд	discord
+clarify	unit	Мне надо отдохнуть, поставь на десять	request SET_TIMER 10 - unit	на десять минут	600
+clarify	choice	Запусти для меня браузер	request OPEN_APP - - app	давай хром	chrome
+blocked	contrast	У меня открыт блокнот, калькулятор открывать не надо	deny OPEN_APP calc
+blocked	sheet	Я хотел спросить, открой калькулятор это команда?	question
+blocked	code	Если проект соберётся, закрой редактор кода	condition
+blocked	picture	Рисунок не сохранён, пейнт пока не закрывай	deny CLOSE_APP paint
+blocked	bake	Для пирога запусти таймер на 37 минут завтра	unsupported
+blocked	walk	Тренер сказал заведи таймер на девять минут	quote
+blocked	bath	Ванна набралась, отмени таймер и выключи звук	compound
+blocked	break	Когда вернусь с перерыва, останови таймер	condition
+blocked	web	Для проверки сайта открой эдж или хром	unsupported
+blocked	edit	Закрой дискорд, нет, оставь	unsupported
+blocked	reason	Открой проводник, чтобы запустить блокнот	compound
+blocked	deadline	До встречи осталось 15 минут, поставь таймер на 8 или 9 минут	unsupported
+blocked	pause	Хочу проверить почту, но хром не запускай	deny OPEN_APP chrome
+blocked	travel	Для поиска билетов запусти браузер	request OPEN_APP - - app	давай блокнот
+blocked	food	Поставь для супа таймер	request SET_TIMER - - duration	нет, не нужно
+blocked	film	Для разминки поставь на четыре	request SET_TIMER 4 - unit	закрой дискорд
+blocked	choice	Открой браузер для работы	request OPEN_APP - - app	любой
+blocked	notes	Мой пример для записи, открой блокнот	quote
+blocked	cause	Поставь на пять минут таймер для чая, но только после обеда	condition
+blocked	unit	Через десять минут запусти таймер на пять минут	unsupported
