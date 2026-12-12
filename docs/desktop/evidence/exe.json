@@ -150,7 +150,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 32416
+    "ruslan": 30368
   },
   "waveforms": {
     "irina": {
@@ -164,7 +164,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 16186,
+      "frames": 15162,
       "rate": 22050,
       "peak": 32767
     }
@@ -295,7 +295,7 @@
     [
       "SET_TIMER",
       true,
-      280046
+      245486
     ],
     [
       "CANCEL_TIMER",
@@ -394,7 +394,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 984
+        "elapsed_ms": 937
       },
       {
         "order": [
@@ -406,7 +406,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 859
+        "elapsed_ms": 813
       },
       {
         "order": [
@@ -417,7 +417,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 828
+        "elapsed_ms": 781
       },
       {
         "order": [
@@ -428,7 +428,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 782
+        "elapsed_ms": 734
       },
       {
         "order": [
@@ -439,7 +439,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 843
+        "elapsed_ms": 844
       }
     ],
     "stop": "скайнет замолчи",
@@ -507,6 +507,20 @@
       "Какой раздел настроек открыть?",
       "OPEN_SETTINGS",
       "ms-settings:sound"
+    ]
+  ],
+  "turns": [
+    [
+      false,
+      5,
+      "",
+      false
+    ],
+    [
+      true,
+      9,
+      "поставь таймер на пять минут",
+      true
     ]
   ],
   "pack": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970"

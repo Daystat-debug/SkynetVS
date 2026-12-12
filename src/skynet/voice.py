@@ -122,6 +122,8 @@ class Voice:
             self.binding = self.host.platform.generation
             self.require_address = wake and not (active or answer or self.host.dictating())
             expires = min(now+12,follow[1]) if active else now+12
+            if answer:
+                expires = min(expires,p[1])
             self.window = Window(token(),self.host.epoch,expires,self.device)
             return self.window
 

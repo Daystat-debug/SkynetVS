@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "8407d569afbba7f5f9fa1b4c5ee4618a9371bacdc09064b338fc4592fa4d5e8c"
+PIN = "64bfee92b122e3ef59980f7c96732e5cb6a873e486de00eab48610c9d2c9e031"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="6cb48eb71271b98708dfb67316108e9677dfdc4baa6bb557d4958e9d468be3dc","zip identity")
+    check(m["zip"]=="8302fc85f134d9df74f9e5b18885e62c9b64334971202b2bf737dd6f7e60139b","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="1304e7a0b3367ed4ae81651fa3a7fe0ae05775b9" and
-          report["archives"]==["4e1607d671c31f845db8348be56c2a4bf308982dc1edc7949c693a1ae63c4870",doc["zip"]],
+    check(report["revision"]=="6b500d07e12e9a009b21c4750c0f02daea1a4930" and
+          report["archives"]==["6cb48eb71271b98708dfb67316108e9677dfdc4baa6bb557d4958e9d468be3dc",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "fc97f7396f2cb756a3d99a6eac306eb8d939bf9f677e8d77e15f53953df2d982"
+    old = "aca6e8e31f8e268d2ac3ff8d628ce56550dc13770ac14984a60b6275fff053e6"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -375,7 +375,41 @@ def outputs():
     print("Windows output previews cancelled in source and EXE. Synthetic switches 19, levels 11")
 
 
+def turns():
+    cmd = "поставь таймер на пять минут"
+    for src in ("source","exe"):
+        check(read(E/(src+".json"))["turns"]==[[False,5,"",False],[True,9,cmd,True]],"late PCM")
+    flow = read(E/"experience.json")["turns"]
+    check(flow["expired"]=="IGNORED" and flow["events_before_question"]==0,"expired turn")
+    check(flow["callback"]==[["normal",cmd,[cmd],True],["cutoff","",[],True],
+          ["cancel","cancelled",[],True],["overflow","input_overrun",[],True],
+          ["changed","changed",[cmd],True]],"capture closure")
+    check(flow["limits"]==[[name,s,s*1000] for name,s in zip(("silence","click","old sound","low",
+          "noise","disabled","exact","late"),(2,2,2,2,9,2,9,2))],"extension limits")
+    rows = flow["rows"]
+    check(len(rows)==len({r["sha"] for r in rows})==16 and
+          all(re.fullmatch("[0-9a-f]{64}",r["sha"]) for r in rows),"timing PCM")
+    phrases = [("громкость сорок два процента",3800),("поставь таймер на два часа тридцать минут",2900),
+               ("напомни через минуту проверить чай",2900),("не открывай блокнот",3700)]
+    check([(r["voice"],r["phrase"],r["delay_ms"]) for r in rows]==
+          [(v,p,d) for v in ("irina","pavel") for p,t in phrases for d in (0,t)],"shift pairs")
+    for r in rows:
+        eligible = not r["phrase"].startswith("не ")
+        target = [5,r["phrase"],eligible]
+        if not r["delay_ms"]:
+            check(r["old"]==r["fixed"]==r["extend"]==target,"early voice")
+        else:
+            check(r["old"][0]==5 and (eligible or not r["old"][2]) and
+                  r["fixed"]==[5,"",False] and r["extend"]==[9,*target[1:]],"late voice")
+    late = [r for r in rows if r["delay_ms"] and not r["phrase"].startswith("не ")]
+    check(all(r["old"][1]!=r["phrase"] for r in late) and
+          [r["old"][1] for r in late if r["old"][2]]==["громкость сорок","поставь таймер на два часа",
+          "напомни через минуту проверить","громкость сорок","напомни через минуту проверить"],"old prefixes")
+    print("Late synthetic commands: 5 truncated offers, 0 strict offers, 6 extended exact offers")
+
+
 def runtime():
+    turns()
     outputs()
     applications()
     owners()
@@ -383,6 +417,12 @@ def runtime():
     destinations()
     speech()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
+    local = read(E/"latency.json")
+    rows = local["ns"]
+    check(local["phrase"]=="привет" and local["columns"]==["replay","text","reviewed_transcript"] and
+          len(rows)==120 and all(len(r)==3 and all(type(t) is int and t>0 for t in r) for r in rows),
+          "greeting timing")
+    print("greeting p95 ms",*[sorted(group)[113]/1e6 for group in zip(*rows)])
     times = read(E/"text-ns.json")
     check(len(times)==120 and min(times)>0,"latency")
     test = read(E/"contracts.json.gz")

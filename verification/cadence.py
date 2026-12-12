@@ -19,6 +19,18 @@ EXPECTED = {1:"поставь таймер на одну минуту",3:None,5:
             7:"открой блокнот",8:None,9:"напомни через минуту проверить чай"}
 
 
+def bounded(speech,chunks):
+    """Previous small-model microphone path, including the forced final at timeout."""
+    import vosk
+    rec = vosk.KaldiRecognizer(speech.model,16000)
+    for block in chunks:
+        if rec.AcceptWaveform(block):
+            text = json.loads(rec.Result())["text"].strip()
+            if text:
+                return text
+    return json.loads(rec.FinalResult())["text"].strip()
+
+
 def attempt(c,speech,data,continuous):
     c.invoke("cancel")
     offset = 0
@@ -38,7 +50,7 @@ def attempt(c,speech,data,continuous):
             text = ep.text if ep else ""
         else:
             ticket = c.invoke("standby")["id"]
-            text = speech.utterance(chunks(5*32000))
+            text = bounded(speech,chunks(5*32000))
             offer = c.invoke("final",ticket,text)
         result = offer["text"] if "review" in offer else None
         events.append([offset//2,text,offer.get("status","review" if result else "IGNORED"),result])

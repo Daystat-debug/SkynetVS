@@ -23,7 +23,7 @@ from .workspace import reminders
 
 DEFAULTS = dict(network=False,capture=False,system=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
-                model="small",wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False)
+                model="small",finish_phrase=False,wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False)
 
 
 def settings(path):
@@ -33,7 +33,7 @@ def settings(path):
         for key,value in saved.items():
             if key in d and type(value)==type(d[key]):
                 d[key] = value
-    for name in ("network","capture","system","record_mic","loopback","interrupt","include_calls"):
+    for name in ("network","capture","system","record_mic","loopback","interrupt","include_calls","finish_phrase"):
         d[name] = False
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
@@ -322,6 +322,7 @@ class Desktop(QMainWindow):
         form.addRow("Дополнительные сайты",self.sites)
         form.addRow(label("Только для этого сеанса. До 16 точных доменных имён через пробел, без пути и протокола. Разрешение сети и подтверждение открытия нужны отдельно."))
         for key,text in (("spoken","Озвучивать ответы"),("wake","Ожидать «Скайнет» в начале голосовой команды"),
+                         ("finish_phrase","При звуке продлевать одиночный ввод и ответ до 9 с на сеанс"),
                          ("interrupt","В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
                          ("include_calls","Переключать также выход связи до конца сеанса"),
                          ("tray","Сворачивать в трей при закрытии"),("network","Разрешить веб и погоду на сеанс"),
@@ -506,7 +507,7 @@ class Desktop(QMainWindow):
         tmp = path.with_suffix("."+token()+".tmp")
         try:
             with tmp.open("x",encoding="utf-8") as f:
-                json.dump(dict(updated,include_calls=False),f)
+                json.dump(dict(updated,include_calls=False,finish_phrase=False),f)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp,path)
@@ -546,6 +547,7 @@ class Desktop(QMainWindow):
             return
         self.cancel()
         opts = self.options.copy()
+        opts["finish_phrase"] = False
         self.audio("sample",lambda cancel:self.speech.hear(opts,cancel))
 
     def teach_phrase(self):
@@ -923,7 +925,7 @@ class Desktop(QMainWindow):
                     self.stop_audio()
                     self.write("Микрофон","Ошибка устройства или модели.")
                 elif not self.standby:
-                    self.write("Микрофон","Нет подтверждённой команды.")
+                    self.write("Микрофон","Нет подтверждённой команды. Повторите фразу целиком и сделайте паузу в конце.")
             else:
                 self.accept_transcript(r)
 

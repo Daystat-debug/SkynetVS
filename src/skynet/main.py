@@ -67,6 +67,32 @@ def standby_probe(window,lab):
                                      for v in ("irina","pavel")})
 
 
+def turn_probe(window,lab):
+    """Late speech in the finite channel, same frames with each time policy."""
+    from skynet.sound import CaptureLimit
+    from skynet.voice import pcm
+    c = window.client
+    trials = []
+    data = bytes(3700*32)+pcm((lab/"audio/0.wav").read_bytes())+bytes(32000)
+    for extend in (False,True):
+        budget = CaptureLimit(5,extend)
+        def frames():
+            for n in range(0,len(data),1600):
+                block = budget.take(data[n:n+1600],n/32000)
+                if not block:
+                    break
+                yield block
+        key = c.invoke("listen")["id"]
+        text = window.speech.utterance(frames())
+        offer = c.invoke("final",key,text)
+        check(("review" in offer)==extend and not c.host.pending and
+              text==("поставь таймер на пять минут" if extend else ""),"finite channel")
+        trials.append([extend,budget.seconds,text,"review" in offer])
+        window.cancel()
+        check(not window.host.world.reader.read().active(window.host.ready()),"no timer")
+    return trials
+
+
 def lesson_probe(app,window):
     """Two synthesized phrases via the sample worker. Only local timer and greeting outcomes."""
     from skynet.voice import pcm
@@ -413,6 +439,7 @@ def probe(app,window,assets,lab):
     result["decoder"] = decoder_probe(window,lab)
     result["search"] = search_probe(window)
     result["targets"] = target_probe(window)
+    result["turns"] = turn_probe(window,lab)
     if assets.pack.present():
         result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")

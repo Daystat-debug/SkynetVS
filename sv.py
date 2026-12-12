@@ -29,6 +29,7 @@ COMMANDS = {
     "experience":"Проверить речь, очередь, копии записей и сбой экспорта на тестовых файлах",
     "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
     "targets":"Проверить выбор цели, уточнения и распознавание без вызова приложений",
+    "latency":"Измерить локальную задержку текста и готовой расшифровки без микрофона",
     "test":"Проверить контракты B и повторить регрессию A в новых профилях",
     "evaluate":"Сравнить NLU на трёх открытых разбиениях",
     "clock":"Проверить два реальных срока в новом профиле без озвучивания",
@@ -39,7 +40,7 @@ COMMANDS = {
     "contents":"Сверить встроенные модули активного EXE с кодом проекта без запуска",
     "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
-    "recovery":"Проверить аварийное переключение build15b и build16 на временном стенде",
+    "recovery":"Проверить аварийное переключение build16 и build17 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -112,7 +113,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech","targets","apps"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","speech","targets","apps","latency"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -170,6 +171,8 @@ def main():
     elif cmd=="evaluate":
         run(py+["verification/evaluate.py",d,"grouped-"+uid+".json.gz"])
         print(d/("grouped-"+uid+".json.gz"))
+    elif cmd=="latency":
+        run(py+["-c",BOOT,d/"deps","verification/latency.py",d,uid])
     elif cmd=="clock":
         run(py+["-c",BOOT,d/"deps","verification/contracts.py",d,uid,"--clock"])
     elif cmd=="shell":

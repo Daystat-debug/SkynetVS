@@ -127,7 +127,8 @@ def exercise(app,stand,source,work,uid):
             until(app,lambda:secondary.ready() or secondary.state!="loading",130)
         check(secondary.state in ("memory","ready"),"large decoder")
         result["large"] = secondary.state
-        heard = view.speech.utterance((speech[i:i+1600] for i in range(0,len(speech),1600)))
+        padded = speech+bytes(32000)
+        heard = view.speech.utterance((padded[i:i+1600] for i in range(0,len(padded),1600)))
         result["heard"] = [heard.small,heard.large] if isinstance(heard,Disagreement) else [heard]
         check(result["heard"][0]==result["missing"]=="поставь таймер на пять минут","fallback recognition")
         view.widgets["model"].setCurrentIndex(0)

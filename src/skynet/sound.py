@@ -59,39 +59,83 @@ def input_binding(name):
         comtypes.CoUninitialize()
 
 
-def blocks(seconds,cancel,device=None):
+class CaptureLimit:
+    """One bounded turn. Activity can buy time, never an interpretation."""
+    def __init__(self,seconds,extend=False):
+        from collections import deque
+        check(seconds is None or 0<seconds<=9,"duration")
+        self.seconds = seconds or float("inf")
+        self.remaining = int(seconds*32000) if seconds else float("inf")
+        self.activity = deque(maxlen=20) if extend and self.seconds<9 else None
+
+    def take(self,data,elapsed):
+        if not self.remaining or elapsed>=self.seconds:
+            self.remaining = 0
+            return b""
+        if self.activity is not None:
+            # At least two 50 ms blocks above about -46 dBFS in the last second.
+            samples = memoryview(data).cast("h")
+            self.activity.append(sum(x*x for x in samples)>=len(samples)*160**2)
+            if (self.remaining<=len(data) or elapsed>=self.seconds-.1) and sum(self.activity)>=2:
+                self.remaining += int((9-self.seconds)*32000)
+                self.seconds = 9
+                self.activity = None
+        piece = data if self.remaining>=len(data) else data[:self.remaining]
+        self.remaining -= len(piece)
+        return piece
+
+
+def blocks(seconds,cancel,device=None,*,extend=False):
     import sounddevice as sd
-    check(seconds is None or 0<seconds<=9,"duration")
+    limit = CaptureLimit(seconds,extend)
     chunks = queue.Queue(maxsize=20)
+    overflow = threading.Event()
+    finished = threading.Event()
     def feed(data,frames,timing,status):
         if cancel.is_set():
             raise sd.CallbackStop()
-        if chunks.full() or status or frames!=800:
+        if chunks.full() or status or frames!=800 or len(data)!=1600:
             overflow.set()
             raise sd.CallbackAbort()
-        chunks.put_nowait((time.monotonic(),bytes(data)))
-    n = int(seconds*16000)*2 if seconds else float("inf")
-    size = 0
-    overflow = threading.Event()
+        at = time.monotonic()
+        piece = limit.take(bytes(data),at-started)
+        if piece:
+            chunks.put_nowait((at,piece))
+        if not limit.remaining:
+            finished.set()
+            raise sd.CallbackStop()
     check(not cancel.is_set(),"cancelled")
-    with sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
-                           blocksize=800,callback=feed):
-        last = time.monotonic()
-        end = last+seconds if seconds else float("inf")
-        while size<n and time.monotonic()<end:
-            check(not cancel.is_set(),"cancelled")
-            try:
-                at,block = chunks.get(timeout=0.05)
-            except queue.Empty:
-                check(not overflow.is_set() and time.monotonic()-last<1,"input_stalled")
-                continue
-            last = time.monotonic()
-            check(not cancel.is_set() and last-at<0.7,"stale_audio")
+    size = 0
+    source = sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
+                               blocksize=800,callback=feed)
+    started = last = time.monotonic()
+    with source:
+        try:
+            while not finished.is_set() or not chunks.empty():
+                check(not cancel.is_set(),"cancelled")
+                try:
+                    at,block = chunks.get(timeout=0.05)
+                except queue.Empty:
+                    check(not overflow.is_set() and time.monotonic()-last<1,"input_stalled")
+                    if time.monotonic()-started>=limit.seconds:
+                        break
+                    continue
+                last = time.monotonic()
+                check(not cancel.is_set() and last-at<0.7,"stale_audio")
+                check(not overflow.is_set(),"input_overrun")
+                size += len(block)
+                yield block
+        finally:
             check(not overflow.is_set(),"input_overrun")
-            data = block[:n-size] if seconds else block
-            size += len(data)
-            yield data
-    check(size>=3200 and not overflow.is_set(),"no_input")
+    check(size>=3200,"no_input")
+
+
+def close_input(chunks,cancel):
+    # The optional secondary decoder may take seconds. Never wait with the input open.
+    close = getattr(chunks,"close",None)
+    if close:
+        close()
+    check(cancel is None or not cancel.is_set(),"cancelled")
 
 
 def capture(seconds,cancel,device=None):
@@ -141,14 +185,17 @@ class Speech:
         rec = vosk.KaldiRecognizer(self.model,16000)
         buffer = bytearray()
         for block in chunks:
+            check(cancel is None or not cancel.is_set(),"cancelled")
             if self.name=="large" and len(buffer)<=12*32000:
                 buffer.extend(block)
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
                 if text:
+                    close_input(chunks,cancel)
                     return self.secondary.compare(buffer,text,cancel)
                 buffer.clear()
-        return self.secondary.compare(buffer,json.loads(rec.FinalResult())["text"].strip(),cancel)
+        # A time limit is not a speech boundary. A prefix can be a valid but different command.
+        return ""
 
     def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False):
         """Keep Vosk running over silent intervals and unaddressed utterances.
@@ -180,6 +227,7 @@ class Speech:
                 if 0<duration<=9 and len(text)<=256:
                     check(validate() and not cancel.is_set(),"changed")
                     end = time.monotonic()
+                    close_input(chunks,cancel)
                     if recent:
                         text = self.secondary.compare(b"".join(recent),text,cancel,timeout=.70)
                     return Endpoint(text,end,duration)
@@ -202,7 +250,8 @@ class Speech:
         self.load(options["model"])
         check(not cancel.is_set(),"cancelled")
         binding = input_binding(options["device"])
-        with closing(blocks(options["seconds"],cancel,binding[0])) as stream:
+        extend = options.get("finish_phrase") is True
+        with closing(blocks(options["seconds"],cancel,binding[0],extend=extend)) as stream:
             text = self.utterance(stream,cancel)
         check(binding==input_binding(options["device"]) and not cancel.is_set(),"changed")
         return text
