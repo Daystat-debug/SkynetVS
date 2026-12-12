@@ -1,0 +1,17 @@
+{
+  "controls": "a85ad4c592300b3bf9bbfac52728c0de84ad331700af348d99b0f30393e62aa6",
+  "files": {
+    "docs/maintenance/architecture_a3r/extension.md": "2ea21a9250c01b9bb91825d2d26309ebf8ace0a432223e723642e605b93c92be",
+    "docs/maintenance/architecture_a3r/protocol.md": "bd7d21e44afdd50e93f10877a865bc0e3c989285ba1aaf5e3b89f771cd12c137",
+    "skynet_v2/composition/__init__.py": "cd82f49c486796f6e382d8a0d53ea49a957ab7115d6390d0dfc7d40efbd3e168",
+    "skynet_v2/composition/learning.py": "03327b7b8466c22d11c0bfb7bc6c4ea5a50fd639d771739a20f70d589585f4e9",
+    "skynet_v2/composition/observation.py": "e4db942e7eb0f253b47a6f3702110014fa6b2c51c4b586ab13fa6d1dfc672fd6",
+    "skynet_v2/composition/policy.py": "24d7f3188d75dd51e4548e4aa131c8a83155703d88de88d8d1ae22c1eb5902a5",
+    "skynet_v2/composition/propose.py": "9f54e4bc497e254d186defb49e195f66187496801cd2936b424866d9bd443700",
+    "tools/architecture_a3r/experiment.py": "ab2c1410f7ab416f445d886fcf32219dc210a44963d1072290bfb270720b2dba",
+    "tools/architecture_a3r/lessons.tsv": "a4410daf6cc97be6c44fd4ce030e4f44e6b5308901830e1010e793fb1de3efc1",
+    "tools/architecture_a3r/probe.tsv": "65ce62bec06986d327a5606e4f983787072c26eb9fee6cbb0553478ee76b2b41"
+  },
+  "pilot": "4271cdf52e0f4c57c0858b71313ba1fcb0ac1757065987cbfec28ecb604f1191",
+  "weights": "7acd86e5dde776b46b03ff551ce86e9f427ca49b6f94d19958c3c276f50d0218"
+}

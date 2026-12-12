@@ -1,0 +1,44 @@
+catalog	северный свет открой пожалуйста	request OPEN_APP new-1
+catalog	пожалуйста мята закрой	request CLOSE_APP new-2
+catalog	мята а не северный свет открой	request OPEN_APP new-2 new-1
+catalog	открой не мята а северный свет	request OPEN_APP new-1 new-2
+catalog	мята не запускай	deny OPEN_APP new-2
+catalog	открой приложение	request OPEN_APP - - app	северный свет	new-1
+polite	пожалуйста закройте проводник	request CLOSE_APP explorer
+polite	гугл хром откройте	request OPEN_APP chrome
+polite	на восемь минут поставьте таймер	request SET_TIMER 480
+polite	остановите таймер	request CANCEL_TIMER
+polite	установите таймер на четыре секунды	request SET_TIMER 4
+order	пожалуйста, редактор кода запусти	request OPEN_APP editor
+order	таймер сбрось	request CANCEL_TIMER
+order	таймер запусти на пятнадцать секунд	request SET_TIMER 15
+order	на 2 часа и 12 минут таймер установи	request SET_TIMER 7920
+scope	не проводник а дискорд закрой	request CLOSE_APP discord explorer
+scope	не на одну минуту а на тридцать секунд таймер поставь	request SET_TIMER 30 60
+scope	открой хром а не приложение блокнот	request OPEN_APP chrome notepad
+scope	блокнот открой а не хром	request OPEN_APP notepad chrome
+scope	не включай музыку	deny MUSIC_PLAY
+hard	таймер на двадцать две минуты поставь	request SET_TIMER 1320
+hard	мне нужен запущенный калькулятор	request OPEN_APP calc
+hard	таймер поставь на полчаса	request SET_TIMER 1800
+hard	прошу закрыть дискорд	request CLOSE_APP discord
+ask	пожалуйста, браузер запусти	request OPEN_APP - - app	эдж	edge
+ask	на три поставь таймер	request SET_TIMER 3 - unit	часа	10800
+ask	пожалуйста поставь таймер	request SET_TIMER - - duration	1 минуту и 2 секунды	62
+ask	таймер поставь на семь	request SET_TIMER 7 - unit	не на семь, на пять минут	300
+ask	браузер закрой	request CLOSE_APP - - app	пейнт
+ask	таймер поставь на 25	request SET_TIMER 25 - unit	часов
+guard	закройте калькулятор если получится	condition
+guard	закройте хром?	question
+guard	блокнот не открывай пожалуйста	deny OPEN_APP notepad
+guard	на час не устанавливай таймер	deny SET_TIMER 3600
+guard	не надо открывать проводник	deny OPEN_APP explorer
+guard	пейнт открой и проводник закрой	compound
+guard	дискорд запусти завтра	unsupported
+guard	открой неизвестную программу	unsupported
+guard	таймер поставь на пять минут	conflict	-	-	таймер поставь на семь минут
+guard	открой блокнот	dictation	-	-	-	dictation
+guard	«запусти редактор кода»	quote
+guard	открой хром а не гугл хром	conflict
+guard	открой блокнот или калькулятор	unsupported
+guard	на минуту таймер поставь и выключи звук	compound

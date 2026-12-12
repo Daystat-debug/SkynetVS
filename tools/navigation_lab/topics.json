@@ -1,4 +1,10 @@
 {
+  "composition": {
+    "task": "Композиция гипотез A3 и проверка оснований действия, малый опыт",
+    "entry": "skynet_v2/composition/propose.py",
+    "boundary": "skynet_v2/composition/policy.py",
+    "check": "tools/architecture_a3r/check.py"
+  },
   "language_v2": {
     "task": "Понимание времени и выбора приложения A3, разметка и проверка корпуса",
     "entry": "skynet_v2/semantics.py",

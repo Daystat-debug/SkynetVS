@@ -1,0 +1,22 @@
+order	проводник открой	request OPEN_APP explorer
+order	проводник не открывай	deny OPEN_APP explorer
+order	калькулятор закрой	request CLOSE_APP calc
+order	калькулятор не закрывай	deny CLOSE_APP calc
+time	на семь секунд поставь таймер	request SET_TIMER 7
+time	на семь секунд не ставь таймер	deny SET_TIMER 7
+join	таймер на 1 час и 5 минут поставь	request SET_TIMER 3900
+scope	открой не калькулятор а блокнот	request OPEN_APP notepad calc
+scope	блокнот а не калькулятор открой	request OPEN_APP notepad calc
+scope	калькулятор а не блокнот открой	request OPEN_APP calc notepad
+scope	на минуту а не на час поставь таймер	request SET_TIMER 60 3600
+ask	браузер открой	request OPEN_APP - - app	хром	chrome
+ask	таймер поставь на девять	request SET_TIMER 9 - unit	минут	540
+ask	таймер установи	request SET_TIMER - - duration	на пять минут	300
+guard	если откроешь проводник закрой блокнот	condition
+guard	«блокнот открой»	quote
+guard	блокнот открой и закрой калькулятор	compound
+guard	как открыть проводник?	question
+guard	блокнот открой потом	unsupported
+guard	открой калькулятор а не кальк	conflict
+guard	таймер на 25 часов поставь	unsupported
+guard	таймер на две минуты поставь	conflict	-	-	не ставь таймер на две минуты
