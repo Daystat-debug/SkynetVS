@@ -1,2 +1,0 @@
-*.json -text whitespace=cr-at-eol
-publication.txt -text whitespace=cr-at-eol,-blank-at-eol

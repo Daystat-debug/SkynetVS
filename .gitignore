@@ -103,3 +103,12 @@ data/reminders.json.tmp
 /data/learning/correction_evidence_runtime.json
 /data/learning/correction_evidence_runtime.lock
 /data/learning/.correction_evidence_runtime.json.*.tmp
+
+# Local state and builds never belong to the foundation snapshot.
+/data/
+*.db
+*.db-*
+*.zip
+*.exe
+*.key
+*.pem

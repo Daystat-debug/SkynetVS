@@ -1,2 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+src/** text eol=lf
+ops/** text eol=lf
+verification/** text eol=lf
+docs/** text eol=lf
+*.gz binary
+*.sig binary
+*.pub binary

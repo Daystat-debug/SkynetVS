@@ -1,4 +1,0 @@
-*.gz binary
-*.json text eol=lf
-*.md text eol=lf
-*.tsv text eol=lf

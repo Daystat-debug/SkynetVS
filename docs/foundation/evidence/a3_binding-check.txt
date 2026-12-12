@@ -1,0 +1,3 @@
+verified 4ea1594f65a57c56969775dcf653081fdd8a5b2cefc5da446f684fec242c2600
+axis {'nearest': (4, 3, 0), 'order': (1, 5, 0), 'typed': (6, 1, 0), 'program': (8, 0, 0), 'no_selection': (0, 0, 16), 'inverted': (0, 8, 0), 'no_join': (8, 0, 0)}
+mixed {'nearest': (2, 5, 1), 'order': (2, 6, 0), 'typed': (3, 5, 0), 'program': (4, 3, 2), 'no_selection': (2, 3, 6), 'inverted': (2, 5, 2), 'no_join': (0, 2, 13)}

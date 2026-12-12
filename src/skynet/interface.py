@@ -1,0 +1,67 @@
+"""Local owner facade. Control verbs never come from the language parser."""
+from dataclasses import asdict
+import time
+
+from .profile import check
+from .voice import Voice
+
+
+def describe(r):
+    status = r["status"]
+    if status=="SUCCEEDED":
+        if r.get("action")=="SET_TIMER":
+            return "Таймер установлен до "+time.strftime("%d.%m %H:%M:%S",time.localtime(r["deadline"]))
+        if r.get("action")=="CANCEL_TIMER":
+            return "Таймер отменён."
+        return "Изменено в лабораторном профиле · "+r["skill"]+" · версия "+str(r["revision"])
+    if status=="ASK":
+        return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",
+                "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
+                "action":"Подтвердить операцию?"}[r["code"]]
+    if status=="ANSWER":
+        return str(r["value"])
+    if status=="LEARNED":
+        return "Привязка сохранена."
+    if status=="REPLAY":
+        return "Событие уже принято."
+    if status=="UNKNOWN":
+        return "Результат не подтверждён. Повтор не выполнялся."
+    return "Отклонено · "+r["code"]
+
+
+class Console:
+    def __init__(self,host):
+        self.host = host
+        self.voice = Voice(host)
+
+    def invoke(self,verb,*args):
+        h = self.host
+        if verb=="text" and 1<=len(args)<=3:
+            r = h.submit(h.event(*args))
+        elif verb=="approve" and len(args)==1:
+            r = h.confirm(*args)
+        elif verb=="teach" and len(args)==3:
+            r = h.draft(*args)
+        elif verb=="inspect" and not args:
+            h.ready()
+            return dict(status="STATE",context=h.context,epoch=h.epoch,scope=h.profile.scope,
+                        format=h.profile.inspect(),knowledge=h.memory.records(),
+                        workspace=h.world.snapshot(),timer=asdict(h.world.reader.read()),
+                        disabled=[row[0] for row in h.profile.db.execute("SELECT skill FROM disabled")],
+                        alerts=h.world.alerts())
+        elif verb=="cancel" and not args:
+            self.voice.reset()
+            return dict(status="CANCELLED")
+        elif verb=="listen" and not args:
+            return asdict(self.voice.open())
+        elif verb=="final" and len(args)==2:
+            return self.voice.receive(*args,final=True) or dict(status="IGNORED")
+        elif verb=="review" and len(args)==1:
+            r = self.voice.accept_local(*args) or dict(status="DENIED",code="late_voice")
+        elif verb in ("save","restore","context","revoke","erase","disable","enable","ack"):
+            check(len(args)==int(verb not in ("save","restore")),"arity")
+            h.admin(verb,*args)
+            return dict(status="UPDATED")
+        else:
+            raise ValueError("unsupported_control")
+        return dict(r,message=describe(r))

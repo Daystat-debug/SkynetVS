@@ -1,1 +1,0 @@
-Verified exact ZIP, delta, model, EXE, voice commands, local media and slots.

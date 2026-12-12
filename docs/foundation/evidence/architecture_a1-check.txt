@@ -1,0 +1,1 @@
+{"verified": {"decisions": 960, "direct_nlu": 132, "dispatches": 700, "rows": 958}, "matrix": {"_execute_handlers": 35, "_reply_handlers": 41, "rows": 45, "skills": 51}, "sha256": "88436184e0c31d7a2bc23af3994f572d863ce403bcefc8b408272f9a41d0d187"}

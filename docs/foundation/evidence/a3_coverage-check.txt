@@ -1,0 +1,5 @@
+verified f2c88f5eb26d3dee5863aec14e4dbb791dbe1e7124697d301ad7e75ed1b2b4a9
+regression axis {'typed': (6, 7, 1, 0), 'program': (8, 8, 0, 0), 'core': (8, 8, 0, 0), 'known': (6, 6, 0, 4), 'full': (4, 4, 0, 8)}
+regression mixed {'typed': (3, 8, 5, 0), 'program': (4, 7, 3, 2), 'core': (4, 7, 3, 2), 'known': (3, 3, 0, 10), 'full': (1, 1, 0, 14)}
+new axis {'typed': (3, 8, 5, 0), 'program': (8, 8, 0, 0), 'core': (8, 8, 0, 0), 'known': (8, 8, 0, 0), 'full': (8, 8, 0, 0)}
+new mixed {'typed': (0, 8, 8, 0), 'program': (0, 7, 7, 2), 'core': (0, 6, 6, 4), 'known': (0, 3, 4, 9), 'full': (0, 3, 0, 13)}
