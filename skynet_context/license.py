@@ -64,8 +64,9 @@ def licensed(tokens,links):
         if link.role=="setting":
             if not situation(words):
                 return False
-            if any(PASSIVE.fullmatch(w) or w.startswith(("письм","правил","плакат","афиш","строк","бегущ"))
-                   for w in words):
+            # A positively verified nominal event can coincide with a
+            # passive adjective ending. An unknown predicate cannot pass.
+            if any(PASSIVE.fullmatch(w) and w not in EVENTS for w in words):
                 return False
         if link.role=="activity" and any(w.startswith(("чита","повтор","набира","расска","переда"))
                                          for w in words):

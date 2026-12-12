@@ -20,8 +20,10 @@ def boundary_evidence(tokens,start,end,kind):
             end==len(tokens) or tokens[end].word in SEPARATORS):
         return True
     if not start and end<len(tokens):
-        if tokens[end].kind in ("now","courtesy","timer") and end+1<len(tokens) and tokens[end+1].word in FORMS:
-            return True
+        if tokens[end].kind in ("now","courtesy","timer","prompt"):
+            # Boundary can precede a complete command with a fronted role.
+            # The entire remainder must still be discharged by the core proof.
+            return any(a.word in FORMS and not FORMS[a.word][1] for a in tokens[end+1:])
         if kind=="horizon" and tokens[end].kind=="prep":
             return True
         return (tokens[end].word in FORMS and not FORMS[tokens[end].word][1]
@@ -55,6 +57,8 @@ def modifications(seq):
             yield Link(i,i+1,"current")
         if i+2<len(seq) and [t.word for t in seq[i:i+3]]==["три","четверти","часа"]:
             yield Link(i,i+3,"quarters")
+        if a.word=="же" and i and seq[i-1].word in ("сразу","сейчас","теперь"):
+            yield Link(i,i+1,"emphasis")
         if (a.kind=="prep" and i+1<len(seq) and seq[i+1].kind=="timer"
                 and sum(t.kind=="timer" for t in seq)==1):
             yield Link(i,i+1,"destination")
@@ -95,7 +99,7 @@ def splits(tokens):
                 spans.append(Link(left,right,kind))
         left = right+1
     for i,t in enumerate(tokens):
-        if i and t.kind in ("now","courtesy","timer"):
+        if i and t.kind in ("now","courtesy","timer","prompt"):
             k = relation(tokens[:i])
             if k in {"intent","state","horizon","fact","setting"} and boundary_evidence(tokens,0,i,k):
                 spans.append(Link(0,i,k))
@@ -164,7 +168,7 @@ def project(x,links):
             raise ValueError("overlap")
         a,b = s.start,s.end
         chunk = tokens[a:b]
-        if s.role in ("current","day","fraction","inversion","measure","category","topic","quarters","destination"):
+        if s.role in ("current","day","fraction","inversion","measure","category","topic","quarters","destination","emphasis"):
             if s not in modifications(tokens):
                 raise ValueError("unproven_measure")
             if s.role=="quarters":

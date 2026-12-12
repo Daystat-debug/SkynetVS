@@ -79,10 +79,11 @@ def noun_group(seq,temporal=False):
 
 
 def location(seq):
-    return (len(seq)>=2 and seq[0].word in ("в","на") and content(seq[1])
-            and seq[1].word.endswith(("е","ах","ях","ии","у")) and (
-                argument(seq[2:]) or len(seq)>3 and seq[2].word=="я" and seq[-1].word in ("один","одна")
-                and argument(seq[3:-1])))
+    # Collect a place and its descriptive tail. Safety independently requires
+    # positive evidence of an environmental state in license.situation.
+    return (2<=len(seq)<=6 and seq[0].word in ("в","на") and content(seq[1])
+            and seq[1].word.endswith(("е","ах","ях","ии","у"))
+            and all(content(t) or t.word in {"я","один","одна"} for t in seq[2:]))
 
 
 def argument(words):
@@ -180,6 +181,11 @@ def relation(seq):
     if len(rest)==1 and rest[0].kind=="app" and w[idx] in {
             "открыт","закрыт","включен","запущен","завис","работает"}:
         return "state"
-    if argument(rest):
+    # The complement of a completed transitive fact can have an ambiguous
+    # ending (a noun in the object position). Require an explicit actor and
+    # a single non-control token. Never extend across a second proposition.
+    if argument(rest) or (w[0] in ("я","мы") and len(rest)==1 and seq[-1]==rest[0]
+                          and content(rest[0]) and not MOTIVE.fullmatch(rest[0].word)
+                          and not rest[0].word.endswith(("й","йте"))):
         return "fact"
     return ""
