@@ -45,7 +45,7 @@ def build(stand,work):
     src = folder/"src"
     shutil.copytree(ROOT/"src/skynet",src/"skynet",ignore=shutil.ignore_patterns("__pycache__"))
     sources = inventory(src)
-    check(all(k.endswith((".py",".json")) for k in sources),"unexpected source")
+    check(all(k.endswith((".py",".json",".cpp")) for k in sources),"unexpected source")
     dep = stand/"deps"
     args = [sys.executable,"-I","-B","-X","utf8","-c",
             "import sys;sys.path.insert(0,sys.argv.pop(1));import PyInstaller.__main__ as p;p.run()",

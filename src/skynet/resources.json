@@ -3,6 +3,10 @@
     "path": "cognitive",
     "sha256": "40b1e4adb09c2eae4aaf6f4e656052df6aa1884a0a9d83a4dedc2d0960a58541"
   },
+  "inspector": {
+    "path": "media_check.exe",
+    "sha256": "001007d9ec304dfc30c0277ff91170d1d6968a6a785c31a2774dbdbf7afc66c9"
+  },
   "large": {
     "path": "model_large",
     "sha256": "3ccce8877feb16b0c08d231181cbb5b8621f681a6108028cd870dd18c7fced31"

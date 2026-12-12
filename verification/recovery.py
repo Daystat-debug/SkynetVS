@@ -13,9 +13,9 @@ from slots import exclusive,state,local
 from vault import freeze,sha
 from skynet.profile import check
 
-OLD = "8af2295814c3a20875292d93b4c9db748835f492b1ec8d03ae761a3a2b475d40"
-NEW = "c68ab45bccb2ff54ab022522e1e73165a9de7faa0689ed8edd0c7a92f6d54593"
-REV = "68d8a2bdbff65c574a42aa4e52e73c471b6e52f6"
+OLD = "c68ab45bccb2ff54ab022522e1e73165a9de7faa0689ed8edd0c7a92f6d54593"
+NEW = "aee0457d78ebad08dc3c8d8123240f3bdbd4b8a322ba3bcd87c476ed4f3a606f"
+REV = "c6be228d1fbb586cc65518c05cfd5f3464f58436"
 PY = [sys.executable,"-I","-B","-X","utf8"]
 
 # Kill only this disposable installer, with no exception unwinding or cleanup.
@@ -35,16 +35,38 @@ def cut(src,dst):
         os._exit(82)
     return replace(src,dst)
 os.replace = cut
-package.install(lab,lab/"build8",sys.argv[4])
+package.install(lab,lab/"build9",sys.argv[4])
 """
 
 
+def false_container(lab,work):
+    """Fail the normal EXE diagnostic before it can report a result. No live capture."""
+    from skynet.profile import token
+    scratch = lab/"invalid-media"
+    fixture = scratch/"generated-media/tone.m4a"
+    fixture.parent.mkdir(parents=True)
+    fake = b"".join((12).to_bytes(4,"big")+t+b"test" for t in (b"ftyp",b"moov",b"mdat"))
+    with fixture.open("xb") as f:
+        f.write(fake)
+    profile = "desk-probe-"+token()[:12]
+    with exclusive(lab):
+        signed = package.verify(work,NEW)
+        check(signed["sources"]==package.sources("current"),"wrong sources")
+        path = package.checked_slot(lab,state(lab)[0],signed)
+        p = subprocess.run([path/"SkynetVS.exe","--profile",profile,"--probe",scratch],timeout=120)
+    [fault] = list(scratch.glob("fault-*.txt"))
+    message = fault.read_text("utf8").splitlines()[-1]
+    result = (scratch/(profile+".json")).exists()
+    check(p.returncode==1 and not result and message=="ValueError: recording_decode","media failure")
+    return dict(code=p.returncode,error=message,result=result,sha256=sha(fixture))
+
+
 def exercise(stand,lab):
-    for name in ("build7","build8"):
+    for name in ("build8","build9"):
         (lab/name).mkdir()
         for filename in ("manifest.json","manifest.sig","test.pub","SkynetVS.zip"):
             shutil.copyfile(local(stand/name/filename),lab/name/filename)
-    old,new = lab/"build7",lab/"build8"
+    old,new = lab/"build8",lab/"build9"
     log = []
     def record(event,result):
         log.append(dict(event=event,result=result,pair=list(state(lab))))
@@ -63,14 +85,14 @@ def exercise(stand,lab):
         check(result.returncode==expected,"installer crash boundary")
         record(phase,expected)
 
-    run("restore","build7","--pin",OLD)
+    run("restore","build8","--pin",OLD)
     first,previous = state(lab)
     check(first and not previous,"empty lab")
     record("initial",sha(lab/first/"SkynetVS.exe"))
     marker = lab/"active"
     marker.write_text(first,encoding="ascii")
     with exclusive(lab):
-        run("restore","build8","--pin",NEW,deny="deployment busy")
+        run("restore","build9","--pin",NEW,deny="deployment busy")
         record("concurrent","deployment busy")
     fault("before",81)
     check(state(lab)==(first,None) and marker.read_text("ascii")==first,"legacy pointer changed")
@@ -78,12 +100,12 @@ def exercise(stand,lab):
     fault("after",82)
     second,previous = state(lab)
     check(previous==first and second!=first,"lost previous")
-    package.checked_slot(lab,second,package.verify(new,NEW))
+    rejected = false_container(lab,new)
     record("installed",sha(lab/second/"SkynetVS.exe"))
-    cmd = ["rollback","build7","--pin",OLD,"--from-slot",second]
+    cmd = ["rollback","build8","--pin",OLD,"--from-slot",second]
     run(*cmd[:-1],first,deny="stale rollback")
     record("stale","stale rollback")
-    run("rollback","build7","--pin",NEW,"--from-slot",second,deny="untrusted test key")
+    run("rollback","build8","--pin",NEW,"--from-slot",second,deny="untrusted test key")
     record("wrong_key","untrusted test key")
     extra = lab/first/"__pycache__"
     extra.mkdir()
@@ -105,7 +127,7 @@ def exercise(stand,lab):
     resource = lab/second/"_internal/skynet/resources.json"
     original = sha(resource)
     resource.write_bytes(b"{}")
-    run("cycle","build8","--pin",NEW,deny="slot changed")
+    run("cycle","build9","--pin",NEW,deny="slot changed")
     check(not list(lab.glob("desk-cycle-*")),"launched changed slot")
     record("damaged_active","slot changed")
     run(*cmd)
@@ -113,17 +135,17 @@ def exercise(stand,lab):
     record("rollback",sha(lab/first/"SkynetVS.exe"))
     run(*cmd,deny="stale rollback")
     record("replay","stale rollback")
-    run("rollback","build8","--pin",NEW,"--from-slot",first,deny="slot changed")
+    run("rollback","build9","--pin",NEW,"--from-slot",first,deny="slot changed")
     record("damaged_previous","slot changed")
-    run("cycle","build7","--pin",OLD,"--revision","current",deny="source mismatch")
+    run("cycle","build8","--pin",OLD,"--revision","current",deny="source mismatch")
     record("different_sources","source mismatch")
-    run("cycle","build7","--pin",OLD,"--revision",REV)
+    run("cycle","build8","--pin",OLD,"--revision",REV)
     [result] = [p for p in lab.glob("desk-cycle-*.json") if p.stem.count("-")==2]
     cycle = json.loads(result.read_bytes())
     check(cycle["process_exit"]==0 and state(lab)==(first,second),"old executable")
     record("recovered",sha(lab/first/"SkynetVS.exe"))
     return dict(revision=REV,archives=[sha(v/"SkynetVS.zip") for v in (old,new)],
-                events=log,cycle=cycle,damage=[original,sha(resource)])
+                events=log,cycle=cycle,false_container=rejected,damage=[original,sha(resource)])
 
 
 if __name__=="__main__":

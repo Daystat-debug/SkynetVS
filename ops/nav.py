@@ -21,6 +21,8 @@ for key,(src,tests,hints) in topics.items():
         print(*(f"verification/{n}.py" for n in tests.split()))
         if key in ("audio","desktop"):
             print("sv.py ops/package.py ops/slots.py ops/prepare.py")
+        if key=="actions":
+            print("src/skynet/media_check.cpp ops/media.py verification/media_fixture.cpp")
         if key=="language":
             print("ops/fit.py ops/vault.py docs/desktop/models.md")
 if query:

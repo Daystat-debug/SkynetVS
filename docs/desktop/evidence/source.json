@@ -17,7 +17,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 31904
+    "ruslan": 30880
   },
   "waveforms": {
     "irina": {
@@ -31,7 +31,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15930,
+      "frames": 15418,
       "rate": 22050,
       "peak": 32767
     }
@@ -44,6 +44,66 @@
       "frames": 190960,
       "rate": 16000,
       "peak": 14750
+    }
+  },
+  "containers": {
+    "tone.m4a": {
+      "ms": 2005,
+      "seek": false,
+      "tracks": [
+        {
+          "codec": "AAC",
+          "samples": 94,
+          "first_ms": 0,
+          "last_ms": 1983,
+          "width": 0,
+          "height": 0,
+          "rate": 48000,
+          "channels": 2
+        }
+      ]
+    },
+    "video.mp4": {
+      "ms": 2000,
+      "seek": false,
+      "tracks": [
+        {
+          "codec": "H264",
+          "samples": 20,
+          "first_ms": 0,
+          "last_ms": 1900,
+          "width": 320,
+          "height": 192,
+          "rate": 0,
+          "channels": 0
+        }
+      ]
+    },
+    "both.mp4": {
+      "ms": 6207,
+      "seek": true,
+      "tracks": [
+        {
+          "codec": "AAC",
+          "samples": 204,
+          "first_ms": 0,
+          "last_ms": 6186,
+          "width": 0,
+          "height": 0,
+          "rate": 48000,
+          "channels": 2
+        },
+        {
+          "codec": "H264",
+          "samples": 43,
+          "first_ms": 0,
+          "last_ms": 6100,
+          "width": 320,
+          "height": 192,
+          "rate": 0,
+          "channels": 0
+        }
+      ]
     }
   },
   "wav": [
@@ -102,7 +162,7 @@
     [
       "SET_TIMER",
       true,
-      274126
+      279086
     ],
     [
       "CANCEL_TIMER",
@@ -201,7 +261,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 938
+        "elapsed_ms": 922
       },
       {
         "order": [
@@ -213,7 +273,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 812
+        "elapsed_ms": 907
       },
       {
         "order": [
@@ -235,7 +295,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 844
+        "elapsed_ms": 750
       },
       {
         "order": [

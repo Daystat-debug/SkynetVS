@@ -1,7 +1,7 @@
 {
   "archives": [
-    "2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2",
-    "41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704"
+    "41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704",
+    "d4243a99f892e4707703e0ce8e0dde81207e99dde8a16c3095621f07d29d7a7d"
   ],
   "cycle": {
     "history": [
@@ -40,22 +40,22 @@
     ]
   },
   "damage": [
-    "915a213447910df65071dde124c78d95ba208da140637161821f5ebdf81c1ec4",
+    "3a0eac8ab4af125f6e785430e96dfdb19e2c7d232abe38a1a04dd674242c737f",
     "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
   ],
   "events": [
     {
       "event": "initial",
       "pair": [
-        "slot-dfa06ad22908",
+        "slot-5baeb3436f3e",
         null
       ],
-      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
+      "result": "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
     },
     {
       "event": "concurrent",
       "pair": [
-        "slot-dfa06ad22908",
+        "slot-5baeb3436f3e",
         null
       ],
       "result": "deployment busy"
@@ -63,7 +63,7 @@
     {
       "event": "before",
       "pair": [
-        "slot-dfa06ad22908",
+        "slot-5baeb3436f3e",
         null
       ],
       "result": 81
@@ -71,40 +71,40 @@
     {
       "event": "after",
       "pair": [
-        "slot-7a10b4d01fac",
-        "slot-dfa06ad22908"
+        "slot-9d79e834699d",
+        "slot-5baeb3436f3e"
       ],
       "result": 82
     },
     {
       "event": "installed",
       "pair": [
-        "slot-7a10b4d01fac",
-        "slot-dfa06ad22908"
+        "slot-9d79e834699d",
+        "slot-5baeb3436f3e"
       ],
-      "result": "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
+      "result": "09e2875674e128f526d010b00f8bf4ac574338f79434a627eadf009ae28a8ce5"
     },
     {
       "event": "stale",
       "pair": [
-        "slot-7a10b4d01fac",
-        "slot-dfa06ad22908"
+        "slot-9d79e834699d",
+        "slot-5baeb3436f3e"
       ],
       "result": "stale rollback"
     },
     {
       "event": "wrong_key",
       "pair": [
-        "slot-7a10b4d01fac",
-        "slot-dfa06ad22908"
+        "slot-9d79e834699d",
+        "slot-5baeb3436f3e"
       ],
       "result": "untrusted test key"
     },
     {
       "event": "extra_file",
       "pair": [
-        "slot-7a10b4d01fac",
-        "slot-dfa06ad22908"
+        "slot-9d79e834699d",
+        "slot-5baeb3436f3e"
       ],
       "result": "slot changed"
     },
@@ -116,51 +116,57 @@
     {
       "event": "damaged_active",
       "pair": [
-        "slot-7a10b4d01fac",
-        "slot-dfa06ad22908"
+        "slot-9d79e834699d",
+        "slot-5baeb3436f3e"
       ],
       "result": "slot changed"
     },
     {
       "event": "rollback",
       "pair": [
-        "slot-dfa06ad22908",
-        "slot-7a10b4d01fac"
+        "slot-5baeb3436f3e",
+        "slot-9d79e834699d"
       ],
-      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
+      "result": "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
     },
     {
       "event": "replay",
       "pair": [
-        "slot-dfa06ad22908",
-        "slot-7a10b4d01fac"
+        "slot-5baeb3436f3e",
+        "slot-9d79e834699d"
       ],
       "result": "stale rollback"
     },
     {
       "event": "damaged_previous",
       "pair": [
-        "slot-dfa06ad22908",
-        "slot-7a10b4d01fac"
+        "slot-5baeb3436f3e",
+        "slot-9d79e834699d"
       ],
       "result": "slot changed"
     },
     {
       "event": "different_sources",
       "pair": [
-        "slot-dfa06ad22908",
-        "slot-7a10b4d01fac"
+        "slot-5baeb3436f3e",
+        "slot-9d79e834699d"
       ],
       "result": "source mismatch"
     },
     {
       "event": "recovered",
       "pair": [
-        "slot-dfa06ad22908",
-        "slot-7a10b4d01fac"
+        "slot-5baeb3436f3e",
+        "slot-9d79e834699d"
       ],
-      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
+      "result": "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
     }
   ],
-  "revision": "68d8a2bdbff65c574a42aa4e52e73c471b6e52f6"
+  "false_container": {
+    "code": 1,
+    "error": "ValueError: recording_decode",
+    "result": false,
+    "sha256": "65fb4e8bc2f8f5f1b281fd7ce482810066c58d5ee9ef699112e3a6bf1a869c42"
+  },
+  "revision": "c6be228d1fbb586cc65518c05cfd5f3464f58436"
 }

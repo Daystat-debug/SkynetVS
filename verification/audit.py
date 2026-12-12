@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "c68ab45bccb2ff54ab022522e1e73165a9de7faa0689ed8edd0c7a92f6d54593"
+PIN = "aee0457d78ebad08dc3c8d8123240f3bdbd4b8a322ba3bcd87c476ed4f3a606f"
 
 
 def check(ok,reason):
@@ -44,25 +44,30 @@ def package():
     key = VerifyKey((d/"test.pub").read_bytes())
     raw = key.verify((d/"manifest.json").read_bytes(),(d/"manifest.sig").read_bytes())
     m = json.loads(raw)
-    check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==751,"package")
+    check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==752,"package")
+    check(m["files"]["assets/media_check.exe"]==
+          read(ROOT/"src/skynet/resources.json")["inspector"]["sha256"],"inspector pin")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704","zip identity")
+    check(m["zip"]=="d4243a99f892e4707703e0ce8e0dde81207e99dde8a16c3095621f07d29d7a7d","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="68d8a2bdbff65c574a42aa4e52e73c471b6e52f6" and
-          report["archives"]==["2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2",doc["zip"]],
+    check(report["revision"]=="c6be228d1fbb586cc65518c05cfd5f3464f58436" and
+          report["archives"]==["41c125345b507a13e0fbb8df00b4372cf4fbef1ad9949c0c1ad549685f5ea704",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
+    fake = b"".join((12).to_bytes(4,"big")+t+b"test" for t in (b"ftyp",b"moov",b"mdat"))
+    check(report["false_container"]==dict(code=1,error="ValueError: recording_decode",result=False,
+                                          sha256=sha256(fake).hexdigest()),"negative EXE probe")
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
+    old = "b89ee24374d2b03ec637dc76040e3ec6fab0caff682b172bc4a8148bbb84d470"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -103,7 +108,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,380,419) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,447,352) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -121,6 +126,38 @@ def language():
 
 def pcm_stats(row,rate):
     return row["rate"]==rate and 0<row["peak"]<=32768 and 0<row["frames"]<=rate*180
+
+
+def media_report(data):
+    cases = {"tone.m4a":(["AAC"],2005),"video.mp4":(["H264"],2000),"both.mp4":(["AAC","H264"],6207)}
+    check(data.keys()==cases.keys(),"fixtures")
+    for name,(expected,ms) in cases.items():
+        report = data[name]
+        check(report["seek"]==(ms>4000) and report["ms"]==ms
+              and sorted(s["codec"] for s in report["tracks"])==expected,"media scope")
+        for t in report["tracks"]:
+            check(t["samples"]>0 and t["first_ms"]==0 and ms-1000<=t["last_ms"]<=ms,"media span")
+            if t["codec"]=="AAC":
+                check(t["channels"]==2 and t["rate"]==48000,"decoded PCM")
+            else:
+                check(t["width"]==320 and t["height"]==192,"decoded frames")
+
+
+def capture_checks(data):
+    check(data["invalid"]==["recording_decode","recording_streams","recording_streams","recording_mode"]
+          and data["changed"] and data["enabled_mentions"]==105 and
+          data["streams"]==read(E/"exe.json")["containers"]["tone.m4a"]
+          and re.fullmatch("[0-9a-f]{64}",data["export_sha"]),"export contract")
+    scopes = data["scopes"]
+    commands = [(1,0,0),(1,1,0),(1,0,1),(1,1,1),(0,1,0),(0,0,1),(0,1,1)]
+    check(len(scopes["negative"])==10 and all(r[1]=="DENIED" for r in scopes["negative"]),"unsafe request")
+    rows = scopes["rows"]
+    check(len(rows)==28 and len(set(r[0] for r in rows))==7,"source combinations")
+    for i,(text,mic,loop,status,plan) in enumerate(rows):
+        expect = list(map(bool,commands[i%7]))
+        ok = (not expect[1] or mic) and (not expect[2] or loop)
+        check(text==rows[i%7][0] and (mic,loop)==(i//14==1,i//7%2==1) and
+              (status,plan)==(("ASK",expect) if ok else ("DENIED",None)),"scope escalation")
 
 
 def runtime():
@@ -146,6 +183,7 @@ def runtime():
             sample = d["waveforms"][voice]
             check(pcm_stats(sample,22050 if voice=="ruslan" else 16000) and
                   d["synthesis"][voice]>=sample["frames"]*2+44,"speech signal")
+        media_report(d["containers"])
         queue = d["spoken_list"]
         check(queue["lines"]==256 and queue["chars"]==5387 and pcm_stats(queue["wave"],16000) and
               queue["summary"]=="Всего напоминаний — 256. Первое в списке на 1 января в 09:15:00. проверить почту",
@@ -199,6 +237,7 @@ def runtime():
     check(flow["interaction"]==dict(context=True,draft="громче",expired=True,external=0,reset=True),"draft")
     check(sum(r[1]=="DENIED" for r in flow["temporal"])==11 and not flow["recording"]["capture"]
           and not flow["recording"]["outside"] and not flow["recording"]["overwrite"],"experience")
+    capture_checks(flow["recording"])
     mentions = flow["recording"]["mentions"]
     check(flow["recording"]["revoked"] and len(mentions)==105 and mentions.count("DENIED")==103
           and mentions.count("ANSWER")==2,"capture controls")

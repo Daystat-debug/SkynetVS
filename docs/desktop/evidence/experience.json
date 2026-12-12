@@ -2668,7 +2668,167 @@
       ],
       [
         "START_SCREEN_RECORDING",
+        24,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        25,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        26,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        27,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        28,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        29,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        30,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        31,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        32,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        33,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        34,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        35,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        36,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        37,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        38,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        39,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        40,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        41,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        42,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
         43,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        44,
         "DENY",
         "DENY",
         "DENY",
@@ -2692,6 +2852,14 @@
       ],
       [
         "START_SCREEN_RECORDING",
+        47,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
         48,
         "DENY",
         "DENY",
@@ -2708,7 +2876,31 @@
       ],
       [
         "START_SCREEN_RECORDING",
+        50,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
         51,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        58,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_SCREEN_RECORDING",
+        62,
         "DENY",
         "DENY",
         "DENY",
@@ -2732,7 +2924,23 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        2,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         3,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        4,
         "DENY",
         "DENY",
         "DENY",
@@ -2764,7 +2972,23 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        8,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         9,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        10,
         "DENY",
         "DENY",
         "DENY",
@@ -2796,7 +3020,23 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        14,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         15,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        16,
         "DENY",
         "DENY",
         "DENY",
@@ -2828,7 +3068,23 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        20,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         21,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        22,
         "DENY",
         "DENY",
         "DENY",
@@ -2844,7 +3100,159 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        24,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        25,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        26,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        27,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        28,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        29,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        30,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        31,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        32,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        33,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        34,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        35,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        36,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        37,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        38,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        39,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        40,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        41,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         42,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        43,
         "DENY",
         "DENY",
         "DENY",
@@ -2860,7 +3268,31 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        45,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        46,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         47,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        48,
         "DENY",
         "DENY",
         "DENY",
@@ -2876,6 +3308,22 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        50,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        51,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         62,
         "DENY",
         "DENY",
@@ -2884,7 +3332,31 @@
       ],
       [
         "START_AUDIO_RECORDING",
+        63,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
         64,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        65,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "START_AUDIO_RECORDING",
+        66,
         "DENY",
         "DENY",
         "DENY",
@@ -2925,6 +3397,14 @@
       [
         "STOP_RECORDING",
         4,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
+        5,
         "DENY",
         "DENY",
         "DENY",
@@ -2980,6 +3460,14 @@
       ],
       [
         "STOP_RECORDING",
+        12,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
         13,
         "DENY",
         "DENY",
@@ -3021,6 +3509,14 @@
       [
         "STOP_RECORDING",
         18,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
+        19,
         "DENY",
         "DENY",
         "DENY",
@@ -3076,6 +3572,14 @@
       ],
       [
         "STOP_RECORDING",
+        26,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
         27,
         "DENY",
         "DENY",
@@ -3117,6 +3621,14 @@
       [
         "STOP_RECORDING",
         32,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
+        33,
         "DENY",
         "DENY",
         "DENY",
@@ -3172,7 +3684,31 @@
       ],
       [
         "STOP_RECORDING",
+        40,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
         41,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
+        46,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "STOP_RECORDING",
+        47,
         "DENY",
         "DENY",
         "DENY",
@@ -3543,7 +4079,329 @@
       "DENIED",
       "DENIED"
     ],
-    "export_sha": "65fb4e8bc2f8f5f1b281fd7ce482810066c58d5ee9ef699112e3a6bf1a869c42",
+    "enabled_mentions": 105,
+    "scopes": {
+      "rows": [
+        [
+          "запиши экран без звука",
+          false,
+          false,
+          "ASK",
+          [
+            true,
+            false,
+            false
+          ]
+        ],
+        [
+          "запиши видео с экрана с микрофоном",
+          false,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "начни записывать рабочий стол с системным звуком",
+          false,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "сними на видео экран с микрофоном и системным звуком",
+          false,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши голос",
+          false,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши системный звук",
+          false,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "включи аудиозапись с микрофоном и системным звуком",
+          false,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши экран без звука",
+          false,
+          true,
+          "ASK",
+          [
+            true,
+            false,
+            false
+          ]
+        ],
+        [
+          "запиши видео с экрана с микрофоном",
+          false,
+          true,
+          "DENIED",
+          null
+        ],
+        [
+          "начни записывать рабочий стол с системным звуком",
+          false,
+          true,
+          "ASK",
+          [
+            true,
+            false,
+            true
+          ]
+        ],
+        [
+          "сними на видео экран с микрофоном и системным звуком",
+          false,
+          true,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши голос",
+          false,
+          true,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши системный звук",
+          false,
+          true,
+          "ASK",
+          [
+            false,
+            false,
+            true
+          ]
+        ],
+        [
+          "включи аудиозапись с микрофоном и системным звуком",
+          false,
+          true,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши экран без звука",
+          true,
+          false,
+          "ASK",
+          [
+            true,
+            false,
+            false
+          ]
+        ],
+        [
+          "запиши видео с экрана с микрофоном",
+          true,
+          false,
+          "ASK",
+          [
+            true,
+            true,
+            false
+          ]
+        ],
+        [
+          "начни записывать рабочий стол с системным звуком",
+          true,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "сними на видео экран с микрофоном и системным звуком",
+          true,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши голос",
+          true,
+          false,
+          "ASK",
+          [
+            false,
+            true,
+            false
+          ]
+        ],
+        [
+          "запиши системный звук",
+          true,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "включи аудиозапись с микрофоном и системным звуком",
+          true,
+          false,
+          "DENIED",
+          null
+        ],
+        [
+          "запиши экран без звука",
+          true,
+          true,
+          "ASK",
+          [
+            true,
+            false,
+            false
+          ]
+        ],
+        [
+          "запиши видео с экрана с микрофоном",
+          true,
+          true,
+          "ASK",
+          [
+            true,
+            true,
+            false
+          ]
+        ],
+        [
+          "начни записывать рабочий стол с системным звуком",
+          true,
+          true,
+          "ASK",
+          [
+            true,
+            false,
+            true
+          ]
+        ],
+        [
+          "сними на видео экран с микрофоном и системным звуком",
+          true,
+          true,
+          "ASK",
+          [
+            true,
+            true,
+            true
+          ]
+        ],
+        [
+          "запиши голос",
+          true,
+          true,
+          "ASK",
+          [
+            false,
+            true,
+            false
+          ]
+        ],
+        [
+          "запиши системный звук",
+          true,
+          true,
+          "ASK",
+          [
+            false,
+            false,
+            true
+          ]
+        ],
+        [
+          "включи аудиозапись с микрофоном и системным звуком",
+          true,
+          true,
+          "ASK",
+          [
+            false,
+            true,
+            true
+          ]
+        ]
+      ],
+      "negative": [
+        [
+          "не запиши экран",
+          "DENIED"
+        ],
+        [
+          "покажи как записать экран",
+          "DENIED"
+        ],
+        [
+          "запиши экран без микрофона",
+          "DENIED"
+        ],
+        [
+          "запиши звук без звука",
+          "DENIED"
+        ],
+        [
+          "запиши голос с системным звуком",
+          "DENIED"
+        ],
+        [
+          "запиши экран и открой блокнот",
+          "DENIED"
+        ],
+        [
+          "запиши только окно",
+          "DENIED"
+        ],
+        [
+          "запиши экран через час",
+          "DENIED"
+        ],
+        [
+          "сними на видео звук",
+          "DENIED"
+        ],
+        [
+          "пообещай записать экран",
+          "DENIED"
+        ]
+      ]
+    },
+    "invalid": [
+      "recording_decode",
+      "recording_streams",
+      "recording_streams",
+      "recording_mode"
+    ],
+    "changed": true,
+    "streams": {
+      "ms": 2005,
+      "seek": false,
+      "tracks": [
+        {
+          "codec": "AAC",
+          "samples": 94,
+          "first_ms": 0,
+          "last_ms": 1983,
+          "width": 0,
+          "height": 0,
+          "rate": 48000,
+          "channels": 2
+        }
+      ]
+    },
+    "export_sha": "92b194e81345d8f2a22a3a6ce08274a84d2cde6d651cffd216366eb389dcd110",
     "outside": false,
     "overwrite": false
   }

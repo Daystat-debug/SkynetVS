@@ -178,6 +178,11 @@ def probe(app,window,assets,lab):
           "spoken list")
     result["spoken_list"] = dict(lines=len(display.splitlines()),chars=len(display),summary=summary,
                                  wave=waveform(speech.render(summary,"irina")))
+    from skynet.recording import inspect_media
+    synthetic = lab/"generated-media"
+    result["containers"] = {name:inspect_media(assets,synthetic/name,screen,audio)
+                            for name,screen,audio in [("tone.m4a",False,True),("video.mp4",True,False),
+                                                      ("both.mp4",True,True)]}
     result["wav"] = []
     for i in range(10):
         w = window.client.invoke("listen")

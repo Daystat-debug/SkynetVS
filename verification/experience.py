@@ -444,7 +444,47 @@ def expressions(c):
     return checks
 
 
-def recording(c):
+def scope_trials(c):
+    # Traverse the same voice review and Windows plan as Desktop. Never approve a start.
+    p = c.host.platform
+    commands = [
+        ("запиши экран без звука",[True,False,False]),
+        ("запиши видео с экрана с микрофоном",[True,True,False]),
+        ("начни записывать рабочий стол с системным звуком",[True,False,True]),
+        ("сними на видео экран с микрофоном и системным звуком",[True,True,True]),
+        ("запиши голос",[False,True,False]),
+        ("запиши системный звук",[False,False,True]),
+        ("включи аудиозапись с микрофоном и системным звуком",[False,True,True])]
+    rows = []
+    for mic,loop in ((False,False),(False,True),(True,False),(True,True)):
+        p.options.update(capture=True,record_mic=mic,loopback=loop)
+        for text,expected in commands:
+            ticket = c.invoke("standby")
+            transcript = c.invoke("final",ticket["id"],"скайнет "+text)
+            check("review" in transcript and not c.host.pending,"voice review")
+            proposal = c.invoke("review",transcript["review"])
+            actual = None
+            if (expected[1] and not mic) or (expected[2] and not loop):
+                check(proposal["status"]=="DENIED" and not c.host.pending,"source not granted")
+            else:
+                check(proposal["code"]=="windows","need consent")
+                plan = c.host.pending[3][4]
+                actual = plan.state[:3]
+                check(actual==expected and plan.caption.count("— да")==sum(expected),"expanded scope")
+                c.invoke("cancel")
+                check(c.invoke("approve",proposal["nonce"])["status"]=="DENIED","late approval")
+            rows.append([text,mic,loop,proposal["status"],actual])
+    negative = []
+    for text in ("не запиши экран","покажи как записать экран","запиши экран без микрофона",
+                 "запиши звук без звука","запиши голос с системным звуком","запиши экран и открой блокнот",
+                 "запиши только окно","запиши экран через час","сними на видео звук","пообещай записать экран"):
+        response = c.invoke("text",text)
+        check(response["status"]=="DENIED" and not c.host.pending and not response.get("suggestion"),"scope")
+        negative.append([text,response["status"]])
+    return dict(rows=rows,negative=negative)
+
+
+def recording(c,fixtures):
     p = c.host.platform
     for s in ("начни захват экрана","включи запись системного звука","запусти запись голоса"):
         check(c.invoke("text",s)["status"]=="DENIED","capture by default")
@@ -470,7 +510,13 @@ def recording(c):
         check(r["status"] in ("DENIED","ANSWER") and not c.host.pending,"mention")
         mention.append(r["status"])
     check(len(mention)==105 and not p.recorder.proc,"recorder not used")
-    # Container-shaped fixture only. Neither media nor a successful live recording.
+    scopes = scope_trials(c)
+    for phrase in phrases:
+        reply = c.invoke("text",phrase)
+        check(reply["status"] in ("DENIED","ANSWER") and not c.host.pending,"mention while enabled")
+    p.options.update(capture=False,record_mic=False,loopback=False)
+    check(not p.recorder.proc,"no recording")
+    # Same legacy fixture as build8. Three box labels cannot prove a playable track.
     r = p.recorder
     r.path = c.host.profile.path/("a"*32+".m4a")
     raw = b"".join((12).to_bytes(4,"big")+t+b"test" for t in (b"ftyp",b"moov",b"mdat"))
@@ -478,6 +524,23 @@ def recording(c):
         f.write(raw)
     check(not r.complete(),"never finalized")
     r.finalized = True
+    r.expected = (False,True)
+    check(not r.complete(),"empty container")
+    from skynet.recording import inspect_media
+    invalid = []
+    for path,video,audio in [(r.path,False,True),(fixtures/"both.mp4",True,False),
+                             (fixtures/"video.mp4",True,True),(fixtures/"tone.m4a",True,False)]:
+        try:
+            inspect_media(p.assets,path,video,audio)
+        except ValueError as exc:
+            invalid.append(str(exc))
+    check(invalid==["recording_decode","recording_streams","recording_streams","recording_mode"],"stream mismatch")
+    raw = (fixtures/"tone.m4a").read_bytes()
+    r.path = c.host.profile.path/("b"*32+".m4a")
+    with r.path.open("xb") as f:
+        f.write(raw)
+    check(r.complete(),"synthetic audio")
+    verified = r.receipt[1]
     p.export_destination = c.host.profile.path/"other.m4a"
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","folder escape")
     p.export_destination = LAB/("exports-"+c.host.profile.path.name)/"test.m4a"
@@ -485,7 +548,12 @@ def recording(c):
     check(q.get("code")=="windows" and c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","export")
     check(p.export_destination.read_bytes()==raw,"copy")
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","overwrite")
-    return dict(capture=False,revoked=rejected,mentions=mention,export_sha=hashlib.sha256(raw).hexdigest(),outside=False,overwrite=False)
+    with r.path.open("ab") as f:
+        f.write(b"changed")
+    check(not r.complete(),"receipt invalidation")
+    return dict(capture=False,revoked=rejected,mentions=mention,enabled_mentions=len(phrases),
+                scopes=scopes,invalid=invalid,changed=True,streams=verified,
+                export_sha=hashlib.sha256(raw).hexdigest(),outside=False,overwrite=False)
 
 
 def main():
@@ -512,7 +580,7 @@ def main():
             output["interaction"] = interaction(c,now,window)
             output["standby"] = standby(c,window)
             output["expressions"] = expressions(c)
-            output["recording"] = recording(c)
+            output["recording"] = recording(c,directory/"generated-media")
         finally:
             window.exit()
             app.processEvents()

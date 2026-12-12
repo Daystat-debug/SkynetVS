@@ -34,6 +34,8 @@ def prepare(dst):
         else:
             dest.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(source,dest)
+    from media import inspector
+    inspector(dst)
     for name,meta in index.items():
         if name!="large":
             print(name,verified(dst,meta).name)

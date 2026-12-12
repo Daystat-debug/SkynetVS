@@ -305,16 +305,13 @@ class Windows:
             check(opts["capture"] and rec.proc is None,"recording_disabled_or_busy")
             mic,loop = opts["record_mic"],opts["loopback"]
             grants = (opts["capture"],mic,loop,opts["quality"],opts["bitrate"])
-            if value=="mic":
-                check(mic,"microphone_not_allowed")
-                loop = False
-            if value=="loopback":
-                check(loop,"loopback_not_allowed")
-                mic = False
+            mic,loop = recording.inputs(screen,value,mic,loop)
             sources = [screen,mic,loop,opts["quality"],opts["bitrate"]]
             check(any(sources[:3]),"choose_audio_source")
             dest = self.p.path/(op+(".mp4" if screen else ".m4a"))
-            caption = f"Весь экран {screen} · микрофон {sources[1]} · системный звук {sources[2]} · {dest.name}"
+            enabled = ["да" if flag else "нет" for flag in sources[:3]]
+            caption = (f"Весь экран — {enabled[0]}\nМикрофон — {enabled[1]}\n"
+                       f"Системный звук — {enabled[2]}\n{dest.name}")
             def allowed():
                 return (rec.proc is None and not dest.exists() and
                         grants==(opts["capture"],opts["record_mic"],opts["loopback"],opts["quality"],opts["bitrate"]))

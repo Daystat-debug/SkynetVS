@@ -70,6 +70,7 @@ class Recorder:
         self.assets = assets
         self.proc = self.path = self.started = None
         self.finalized = False
+        self.expected = self.receipt = None
 
     def start(self,path,screen,mic,loop,quality,rate):
         check(self.proc is None and (screen or mic or loop) and not path.exists(),"recording")
@@ -77,6 +78,8 @@ class Recorder:
         check(shutil.disk_usage(path.parent).free>=128*1024**2,"recording_space")
         self.finalized = False
         self.path = path
+        self.expected = (bool(screen),bool(mic or loop))
+        self.receipt = None
         self.proc = p = subprocess.Popen([self.assets.get("recorder"),path,str(int(screen)),str(int(mic)),
                         str(int(loop)),str(quality),str(rate)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -109,20 +112,16 @@ class Recorder:
             self.proc = self.started = None
 
     def complete(self):
-        if not self.finalized or self.proc or not self.path or not self.path.is_file():
+        from .recording import identity,inspect_media
+        if not self.finalized or self.proc or not self.path or not self.expected:
             return False
-        with self.path.open("rb") as f:
-            size = self.path.stat().st_size
-            boxes = set()
-            while f.tell()+8<=size:
-                length = int.from_bytes(f.read(4),"big")
-                box = f.read(4)
-                header = 8
-                if length==1:
-                    length = int.from_bytes(f.read(8),"big")
-                    header += 8
-                if length<header or f.tell()+length-header>size:
-                    return False
-                boxes.add(box)
-                f.seek(length-header,1)
-            return f.tell()==size and {b"ftyp",b"moov",b"mdat"}<=boxes
+        try:
+            before = identity(self.path)
+            if self.receipt and before!=self.receipt[0]:
+                return False
+            report = inspect_media(self.assets,self.path,*self.expected)
+            check(identity(self.path)==before,"file replaced")
+            self.receipt = before,report
+            return True
+        except (ValueError,OSError,subprocess.SubprocessError,KeyError,TypeError):
+            return False
