@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QFra
     QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,QFileDialog,
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
-from . import win32,recording
+from . import win32,recording,output
 from .chat import Chat
 from .native import Plan
 from .knowledge import PHRASE_READS,APPS,phrase_label
@@ -23,7 +23,7 @@ from .workspace import reminders
 
 DEFAULTS = dict(network=False,capture=False,system=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
-                model="small",wake=False,spoken=False,headphones="",speakers="",tray=False,interrupt=False)
+                model="small",wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False)
 
 
 def settings(path):
@@ -33,10 +33,10 @@ def settings(path):
         for key,value in saved.items():
             if key in d and type(value)==type(d[key]):
                 d[key] = value
-    for name in ("network","capture","system","record_mic","loopback","interrupt"):
+    for name in ("network","capture","system","record_mic","loopback","interrupt","include_calls"):
         d[name] = False
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
-          and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
+          and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
     return d
 
 
@@ -298,22 +298,32 @@ class Desktop(QMainWindow):
         self.enumerate_inputs()
         form.addRow("Микрофон",self.microphones)
         form.addRow(button("Перечислить входы",self.enumerate_inputs))
-        for key,text,lo,hi in (("gain","Громкость речи, %",0,100),("speed","Темп, %",70,150),("seconds","Одиночный ввод и ответ, с",2,9)):
+        for key,text,lo,hi in (("gain","Громкость речи, %",0,100),("volume_step","Шаг громкости Windows, п. п.",1,100),
+                                ("speed","Темп, %",70,150),("seconds","Одиночный ввод и ответ, с",2,9)):
             spin = QSpinBox()
             spin.setRange(lo,hi)
             spin.setValue(self.options[key])
             self.widgets[key] = spin
             form.addRow(text,spin)
-        for key,text in (("headphones","Имя наушников"),("speakers","Имя колонок"),("city","Город для погоды")):
-            field = QLineEdit(self.options[key])
-            self.widgets[key] = field
-            form.addRow(text,field)
+        for key,text in zip(output.OPTIONS,("Наушники","Колонки")):
+            box = QComboBox()
+            box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            box.setMinimumContentsLength(24)
+            self.widgets[key] = box
+            form.addRow(text,box)
+        self.outputs_note = label("")
+        form.addRow(self.outputs_note)
+        form.addRow(button("Обновить выходы",self.enumerate_outputs))
+        self.enumerate_outputs()
+        self.widgets["city"] = QLineEdit(self.options["city"])
+        form.addRow("Город для погоды",self.widgets["city"])
         self.sites = QLineEdit()
         self.sites.setPlaceholderText("Например, example.com docs.example.com")
         form.addRow("Дополнительные сайты",self.sites)
         form.addRow(label("Только для этого сеанса. До 16 точных доменных имён через пробел, без пути и протокола. Разрешение сети и подтверждение открытия нужны отдельно."))
         for key,text in (("spoken","Озвучивать ответы"),("wake","Ожидать «Скайнет» в начале голосовой команды"),
                          ("interrupt","В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
+                         ("include_calls","Переключать также выход связи до конца сеанса"),
                          ("tray","Сворачивать в трей при закрытии"),("network","Разрешить веб и погоду на сеанс"),
                          ("system","Разрешить блокировку и очистку корзины на сеанс")):
             b = QCheckBox(text)
@@ -428,6 +438,27 @@ class Desktop(QMainWindow):
             index = self.microphones.count()-1
         self.microphones.setCurrentIndex(index)
 
+    def enumerate_outputs(self):
+        try:
+            view = output.snapshot()
+            self.outputs_note.setText("\n".join(f"{role} · {value}" for role,value in view.describe().items()))
+        except Exception:
+            view = None
+            self.outputs_note.setText("Не удалось прочитать все назначения Windows. Проверьте подключения.")
+        for key in output.OPTIONS:
+            box = self.widgets[key]
+            selected = box.currentData() if box.count() else self.options[key]
+            box.clear()
+            box.addItem("Не выбрано","")
+            if view:
+                for device in view.active:
+                    box.addItem(device.label(),device.id)
+            index = box.findData(selected)
+            if index<0:
+                box.addItem("Недоступен · выберите выход заново",selected)
+                index = box.count()-1
+            box.setCurrentIndex(index)
+
     def preview_voice(self):
         if self.worker or self.standby or self.host.pending:
             self.saved.setText("Завершите текущий запрос и выключите микрофон перед проверкой.")
@@ -458,6 +489,9 @@ class Desktop(QMainWindow):
             else:
                 v = w.text().strip()
             updated[key] = v
+        if updated["headphones"] and updated["headphones"]==updated["speakers"]:
+            self.saved.setText("Выберите разные выходы для наушников и колонок. Настройки не изменены.")
+            return
         from .targets import sites
         try:
             allowed = sites(self.sites.text())
@@ -472,7 +506,7 @@ class Desktop(QMainWindow):
         tmp = path.with_suffix("."+token()+".tmp")
         try:
             with tmp.open("x",encoding="utf-8") as f:
-                json.dump(updated,f)
+                json.dump(dict(updated,include_calls=False),f)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp,path)
@@ -614,6 +648,10 @@ class Desktop(QMainWindow):
         if result.get("status")=="LEARNED":
             self.refresh_facts()
         self.write("Скайнет",answer)
+        if result.get("skill","").startswith("AUDIO_OUTPUT_"):
+            self.enumerate_outputs()
+            if result["status"]=="UNKNOWN":
+                return result
         question = result.get("code") in QUESTIONS
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
@@ -696,6 +734,10 @@ class Desktop(QMainWindow):
         data = self.client.invoke("inspect")
         data.pop("workspace")
         data["Vosk"] = self.speech.status()
+        try:
+            data["Выходы Windows"] = output.snapshot().describe()
+        except Exception:
+            data["Выходы Windows"] = "Проверьте подключения"
         data["uncertain"] = [list(r) for r in self.port.uncertain()]
         data["actions"] = [list(r) for r in self.host.profile.db.execute(
             "SELECT skill,state,at FROM external ORDER BY rowid DESC LIMIT 25")]

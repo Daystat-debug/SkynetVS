@@ -474,16 +474,16 @@ def destinations(c,now,window):
                 check(c.invoke("approve",q["nonce"])["status"]=="DENIED","old approval")
                 revoked.append([plan.skill,r["code"]])
 
-        from skynet.output import OutputDevice
-        with patch("skynet.output.AudioOutputControl") as fake:
-            fake.return_value.current.return_value = OutputDevice("a","desk A")
-            fake.return_value._resolve_exact_device.return_value = OutputDevice("b","desk B")
+        from skynet.output import OutputDevice,Outputs
+        devices = Outputs((OutputDevice("desk A","A"),OutputDevice("desk B","B")),("desk A",)*3)
+        with patch("skynet.output.snapshot",return_value=devices),patch("skynet.output.level",
+                   return_value=(.1,True)),patch("skynet.output._write") as fake:
             port.options.update(headphones="desk B",speakers="desk A")
             q = c.invoke("text","переключи на наушники")
             check(q.get("code")=="windows" and h.pending[3][4].fresh(),"initial output")
             port.options["headphones"] = "desk C"
             r = c.invoke("approve",q["nonce"])
-            check(r.get("code")=="stale_target" and not fake.return_value._set_target.called,"output change")
+            check(r.get("code")=="stale_target" and not fake.called,"output change")
             revoked.append(["AUDIO_OUTPUT_HEADPHONES",r["code"]])
             port.options.update(headphones="",speakers="")
 
@@ -653,6 +653,8 @@ def main():
     output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
     output["narration"] = narration(app,assets,uid)
     sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from output_trials import trials as output_trials
+    output["outputs"] = output_trials(assets,uid)
     from recording_trials import trials
     output["exports"] = trials(assets,directory/"generated-media",uid)
     output["lessons"] = lessons(app,assets,model,uid)

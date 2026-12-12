@@ -236,13 +236,45 @@ def owners_probe(host):
     return dict(groups=groups,rejected=denied,revision=before[0])
 
 
+def output_probe(window):
+    """Read Windows defaults, prepare an owner preview and cancel. No playback or approval."""
+    from skynet import output,win32
+    view = output.snapshot()
+    keys = [d.id for d in view.active]
+    check(win32.volume()[1][0]==view.defaults[1],"multimedia")
+    roles = [view.defaults.index(key) for key in view.defaults]
+    rows = []
+    for field in output.OPTIONS:
+        widget = window.widgets[field]
+        check([widget.itemData(i) for i in range(1,widget.count())]==keys,"outputs in Qt")
+    other = next((key for key in keys if key!=view.defaults[1]),None)
+    if other:
+        try:
+            window.options.update(headphones=other,speakers=view.defaults[1])
+            for calls in (False,True):
+                window.options["include_calls"] = calls
+                q = window.client.invoke("text","переключи на наушники")
+                check(q.get("code")=="windows","output preview")
+                state = window.host.pending[3][4].state
+                expected = (other,other,other if calls else view.defaults[2])
+                check(state["before"]==view.defaults and state["after"]==expected and
+                      all(role in q["preview"]["target"] for role in output.ROLES),"output scope")
+                window.cancel()
+                check(not window.host.pending,"cancel")
+                rows.append([calls,expected[2]==view.defaults[2],"cancelled"])
+        finally:
+            window.options.update(headphones="",speakers="",include_calls=False)
+    check(output.snapshot().defaults==view.defaults and
+          not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"outputs changed")
+    return dict(active=len(keys),roles=roles,unchanged=True,previews=rows)
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
     from skynet.sound import input_devices
     import winrt.windows.media.control
     from skynet import win32
-    from skynet.output import AudioOutputControl
     result = {}
     window.show()
     app.processEvents()
@@ -264,6 +296,7 @@ def probe(app,window,assets,lab):
     result["classes"] = len(window.port.language.model.labels)
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])
+    result["outputs"] = output_probe(window)
     result["refusals"] = []
     for text in ("открой ютуб","начни запись экрана","заблокируй экран","не включай музыку"):
         r = window.client.invoke("text",text)

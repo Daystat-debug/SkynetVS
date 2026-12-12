@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "430ef0f943b2394d5bed73fe7d0f49359703a36da3c9cdc5acedcb38f42037f7"
+PIN = "8407d569afbba7f5f9fa1b4c5ee4618a9371bacdc09064b338fc4592fa4d5e8c"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="4e1607d671c31f845db8348be56c2a4bf308982dc1edc7949c693a1ae63c4870","zip identity")
+    check(m["zip"]=="6cb48eb71271b98708dfb67316108e9677dfdc4baa6bb557d4958e9d468be3dc","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="52239d20e2b2a36b8ea43560b68661bc79e088d6" and
-          report["archives"]==["81c9e40cb7d569d30332bc88ec5f523793910039d957190d2b5cba60ccacc9f5",doc["zip"]],
+    check(report["revision"]=="1304e7a0b3367ed4ae81651fa3a7fe0ae05775b9" and
+          report["archives"]==["4e1607d671c31f845db8348be56c2a4bf308982dc1edc7949c693a1ae63c4870",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "b2115b8ccb0f567f167d44c383fe38237023197ce1decf38f20d5fa406e00e28"
+    old = "fc97f7396f2cb756a3d99a6eac306eb8d939bf9f677e8d77e15f53953df2d982"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -335,7 +335,48 @@ def owners():
     print("42 compiled files, 53 unique routes, 42 local rejections")
 
 
+def outputs():
+    # Bound to this recorded machine. Replay on another PC may have different assignments.
+    for source in ("source","exe"):
+        row = read(E/(source+".json"))["outputs"]
+        check(row==dict(active=6,roles=[0,0,2],unchanged=True,
+                        previews=[[False,True,"cancelled"],[True,False,"cancelled"]]),"Windows defaults")
+    report = read(E/"experience.json")["outputs"]
+    check(report["source"]=="synthetic roles" and report["distinct"]==4 and
+          report["saved"]==["B","A",False],"endpoint identity and permission")
+    rows = report["rows"]
+    check([r[0] for r in rows]==["separate","coupled","speakers","calls","calls only","split","foreign",
+          "unchanged","permission","missing","legacy","volume","changed","unplug","cancel","error",
+          "outside","lost","drift"],"role cases")
+    check([i for i,r in enumerate(rows) if r[2]]==[3,4,8] and
+          [r[1] for r in rows]==["AAC","AAC","BBC","AAC","BBC","ABC","DDC","BBC"]+["AAC"]*11,
+          "role inputs")
+    both = [[0,"B"],[1,"B"]]
+    check([r[4] for r in rows]==[both,both[:1],[[0,"A"],[1,"A"]],both+[[2,"B"]],[[2,"B"]]]+
+          [[]]*10+[both,both[:1],both[:1],both],"role writes")
+    check([r[5] for r in rows]==["BBC","BBC","AAC","BBB","BBB","ABC","DDC","BBC","AAC","AAC","AAC",
+          "AAC","AAD","AAC","AAC","BAC","BAD","BAC","BBD"],"role observations")
+    check([r[6] for r in rows]==["SUCCEEDED"]*5+["DENIED"]*10+["UNKNOWN"]*4 and
+          [r[7] for r in rows]==["verified"]*5+["unknown_output"]*2+["unchanged","stale_target"]+
+          ["output_missing"]*2+["stale_target"]*3+["stale"]+["executor_exception"]*3+
+          ["verification_not_accepted"],"role results")
+    audio = report["audio"]
+    check(audio["writes"]==[["scalar",.35],["scalar",.42],["mute",1],["mute",0],
+                            ["scalar",.37],["scalar",1.],["scalar",.9]],"volume writes")
+    levels = audio["rows"]
+    check([r[2] for r in levels]==[["B" if i==6 else "A",n,i==2] for i,n in
+          enumerate((35,42,42,42,37,37,37,41,100,100,90))] and
+          [r[3] for r in levels]==["SUCCEEDED"]*5+["DENIED"]*3+["SUCCEEDED","DENIED","SUCCEEDED"] and
+          [r[4] for r in levels]==["verified"]*5+["stale_target"]*3+["verified","unchanged","verified"],
+          "volume observations")
+    check([r[1] for r in report["journal"]]==["SUCCEEDED"]*5+["REVIEWED"]*4+["SUCCEEDED"]*7 and
+          [r[0] for r in report["journal"][9:]]==["VOLUME_DOWN","VOLUME_UP","MUTE","UNMUTE",
+          "SET_VOLUME","SET_VOLUME","VOLUME_DOWN"],"audio journal")
+    print("Windows output previews cancelled in source and EXE. Synthetic switches 19, levels 11")
+
+
 def runtime():
+    outputs()
     applications()
     owners()
     targets()

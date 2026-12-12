@@ -159,32 +159,33 @@ class Windows:
         self.response = None
         if skill in AUDIO:
             _,old = win.volume()
+            step = self.options.get("volume_step",10)
+            check(type(step) is int and 1<=step<=100,"volume_step")
             new = old.copy()
             if skill in ("MUTE","UNMUTE"):
                 new[2] = skill=="MUTE"
             elif skill=="SET_VOLUME":
                 new[1] = int(value)/100
             else:
-                new[1] = min(1,max(0,old[1]+(0.05 if skill=="VOLUME_UP" else -0.05)))
-            check(0<=new[1]<=1 and new!=old,"unchanged")
-            caption = f"Уровень {round(new[1]*100)}% · без звука {new[2]}"
-            return Plan(skill,caption,[old,new],lambda:win.volume()[1]==old,
+                delta = step if skill=="VOLUME_UP" else -step
+                new[1] = min(100,max(0,round(old[1]*100)+delta))/100
+            check(0<=new[1]<=1 and (new[2]!=old[2] or abs(new[1]-old[1])>=.002),"unchanged")
+            from .output import snapshot
+            view = snapshot()
+            check(view.defaults[1]==old[0],"output_changed")
+            name = view.device(old[0]).label()
+            caption = (f"Мультимедиа · {name}\nГромкость {round(old[1]*100)}% → {round(new[1]*100)}% · "
+                       +("звук отключён" if new[2] else "звук включён"))
+            def fresh_level():
+                return self.options.get("volume_step",10)==step and win.volume()[1]==old
+            return Plan(skill,caption,[old,new],fresh_level,
                         lambda:win.set_audio(old,new),lambda:win.wait_until(lambda:win.audio_matches(new)))
         if skill in OUTPUT:
-            from .output import AudioOutputControl
-            hp,sp = self.options["headphones"],self.options["speakers"]
-            check(hp and sp and hp!=sp,"configure_outputs")
-            ctrl = AudioOutputControl(headphones_name=hp,speakers_name=sp)
-            old = ctrl.current()
-            target = hp if skill=="AUDIO_OUTPUT_HEADPHONES" else sp
-            if skill=="AUDIO_OUTPUT_TOGGLE":
-                check(old and old.name in (hp,sp),"unknown_output")
-                target = sp if old.name==hp else hp
-            new = ctrl._resolve_exact_device(target)
-            check(old and old.id!=new.id,"unchanged")
-            return Plan(skill,target,[old.id,new.id],lambda:(hp,sp)==(self.options["headphones"],self.options["speakers"]) and ctrl.current()==old,
-                lambda:ctrl._set_target(requested_name=target,target=new,before=old),
-                lambda:ctrl.current().id==new.id)
+            from dataclasses import asdict
+            from .output import Switch
+            change = Switch.plan(skill,self.options)
+            return Plan(skill,change.caption,asdict(change),lambda:change.fresh(self.options),
+                        lambda:change.apply(self.options),lambda:change.verified(self.options))
         if skill in MUSIC:
             old = media()
             check(skill not in ("MUSIC_PLAY","MUSIC_PAUSE") or

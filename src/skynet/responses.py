@@ -25,6 +25,10 @@ REFUSALS = {
     "search_reply":"Поиск отменён. Для ответа начните со слова «запрос».",
     "network_disabled":"Сеть отключена в настройках этого сеанса.",
     "recording_disabled_or_busy":"Проверьте разрешение на запись и наличие активной записи.",
+    "configure_outputs":"Выберите два разных выхода в настройках и сохраните выбор.",
+    "output_missing":"Выход недоступен. Обновите список устройств и выберите нужный заново.",
+    "output_changed":"Назначение или уровень звука изменились. Проверьте выходы Windows.",
+    "unknown_output":"Для переключения нужен единый основной и мультимедийный выход из выбранной пары. Назовите выход явно.",
     "configure_weather":"Для погоды выберите город и разрешите сеть.",
     "select_target":"Сначала привяжите окно на странице «Окна и запись».",
     "select_single_edit":"Выберите доступное поле Edit или RichEdit на странице «Окна и запись».",
@@ -60,6 +64,8 @@ REFUSALS = {
 
 
 def message(result,default):
+    if result["status"]=="UNKNOWN" and result.get("skill","").startswith("AUDIO_OUTPUT_"):
+        return "Выходы могли измениться частично. Проверьте все три назначения в диагностике. Повтора не было."
     if result["status"]=="SUCCEEDED":
         return VERIFIED.get(result.get("skill"),default)
     if result["status"]=="DENIED":

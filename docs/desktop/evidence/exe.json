@@ -116,6 +116,27 @@
   "classes": 51,
   "devices": true,
   "audio_output": true,
+  "outputs": {
+    "active": 6,
+    "roles": [
+      0,
+      0,
+      2
+    ],
+    "unchanged": true,
+    "previews": [
+      [
+        false,
+        true,
+        "cancelled"
+      ],
+      [
+        true,
+        false,
+        "cancelled"
+      ]
+    ]
+  },
   "refusals": [
     "network_disabled",
     "recording_disabled_or_busy",
@@ -129,7 +150,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 29856
+    "ruslan": 32416
   },
   "waveforms": {
     "irina": {
@@ -143,7 +164,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 14906,
+      "frames": 16186,
       "rate": 22050,
       "peak": 32767
     }
@@ -274,7 +295,7 @@
     [
       "SET_TIMER",
       true,
-      271406
+      280046
     ],
     [
       "CANCEL_TIMER",
@@ -373,7 +394,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 937
+        "elapsed_ms": 984
       },
       {
         "order": [
@@ -385,7 +406,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 875
+        "elapsed_ms": 859
       },
       {
         "order": [
@@ -396,7 +417,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 891
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -407,7 +428,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 813
+        "elapsed_ms": 782
       },
       {
         "order": [
@@ -418,7 +439,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 953
+        "elapsed_ms": 843
       }
     ],
     "stop": "скайнет замолчи",
@@ -445,7 +466,7 @@
       "LEARNED",
       "пора заваривать чай",
       "ASK",
-      179,
+      180,
       "DENIED"
     ]
   ],
