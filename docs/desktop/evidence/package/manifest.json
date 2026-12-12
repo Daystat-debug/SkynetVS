@@ -1,7 +1,7 @@
 {
   "channel": "local-test",
   "files": {
-    "SkynetVS.exe": "e2b465556c326ce07b4f4184c7a289ac65ed1546b4c37cea6ad22927874dbbce",
+    "SkynetVS.exe": "ad1f710b8cc8947163239d1fb9f63cbe23c92bed7172b80501c37abb69f4d2f5",
     "_internal/PySide6/MSVCP140.dll": "2a2aef1d8ccb312edb33554e3db0ac8c158957dc3e31faf5de02b3eab340afcc",
     "_internal/PySide6/MSVCP140_1.dll": "b5730e2601752205a35b5ea8b387942aafec3485f8b602749fc50a9a8fc13a41",
     "_internal/PySide6/MSVCP140_2.dll": "5a3acd58b316ea45fccd2e4d707a919f009d66eb5588e3dbacf8c3fbab8f4649",
@@ -205,7 +205,7 @@
     "_internal/attrs-25.4.0.dist-info/REQUESTED": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "_internal/attrs-25.4.0.dist-info/WHEEL": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
     "_internal/attrs-25.4.0.dist-info/licenses/LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
-    "_internal/base_library.zip": "53ec19bda9f7f44ecb47d20a23b6ed267be05b327c4055e1c3ef38e1d1557335",
+    "_internal/base_library.zip": "9b57ee18002e8efa8ffcc09e1d199a129c6da93aea2c8d71251fa7dc96cb5fd6",
     "_internal/certifi/cacert.pem": "4f3975ff30abbf35443b486064ae8bcb41dff707ffdf576c76d292fb458aa0a9",
     "_internal/certifi/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "_internal/charset_normalizer/md.cp312-win_amd64.pyd": "76a535e0953b48a2348b877236a5799cf1d01cb21422c7f17942f35367cb5c8f",
@@ -760,7 +760,7 @@
     "skynet/__init__.py": "db87cd668cf92827cf4bab90cc6d4770d05d8cd034624efef60883f41f154835",
     "skynet/applications.py": "4700c977aba23db37ab69c2920b65b9d05a79b4f22c2a327e6f34b3515fc9b20",
     "skynet/assets.py": "764c158c194fb5b044bdb98e899acb6616a7b593781be3ef35104f0e9b4b5b71",
-    "skynet/chat.py": "3fe746912f33cd26cb084e04af6ed2e15211857ff89ba14f39cc70f10df765ac",
+    "skynet/chat.py": "45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
     "skynet/civil.py": "a43be7398c9ae7697982ccec2f82a29fdf8929280e167a961aa6b32b6c623ae0",
     "skynet/classifier.py": "e412b9efc0686c9b750f61c7047a4aef262ebaeef01191ea87e0ad09a85d8646",
     "skynet/clockwork.py": "f282819d3d769c28c78bb930df9849f6953cdeed4d89b9d9d1f028ed32a21e83",
@@ -782,7 +782,7 @@
     "skynet/kernel/timer.py": "9c48ed4251700044b744dab1972371284798a7db5892bce5bd55bcfa663b153c",
     "skynet/knowledge.py": "8ce46175157e92abbe6a5bf8f1025952e7c419f4fcc6c260b1ce67c0e9d8821a",
     "skynet/language.py": "5d5e143f43367d504610ff469924840a6bd99bd659c682b304d520958b90c4ce",
-    "skynet/main.py": "dab9e06a0da1f14d23cfe8ca2c729a2b1dae0340bbecd3b93d35b0bd8100e3be",
+    "skynet/main.py": "fee222592692cce8860c3cbcb4a09955412b90aa1abe51b7173a874103e41d6d",
     "skynet/media_check.cpp": "23616d079c9e57d507847c091d503db6a8c219e8592382a70997dd56081f425e",
     "skynet/memory.py": "ffa0ef425be692731908d6e51298d68355da6b7c1c2ee716a5cee3442fe3aaf5",
     "skynet/native.py": "fa996ae5ddeb7b62d06a34b09fa7bb6bf54829202bf25f4c6c8163a353e7d06d",
@@ -797,7 +797,7 @@
     "skynet/sound.py": "4e4db5f7f0125199d5f8aaf17ee1da4eee641cd31b5c5940eeea2a41d777fb6d",
     "skynet/targets.py": "ffcfd74815010fb790462fb0f04f6a7726be661daa40e8bf1f5c549f9ee3bd5c",
     "skynet/temporal.py": "0c3c9fd689830c1579f93070a2fd1a5c2ba4198e19e129ae51132c05be9bba79",
-    "skynet/transfer.py": "89470524f390ce2d6b75c31304671051d978c24af8046928299352fc405adc0f",
+    "skynet/transfer.py": "698a3025b51bb5f05056cc3973c1d4514dcf15e1da918a5484626af2343be79d",
     "skynet/voice.py": "8589a5848d25040693b2361c00a4068e756a0fe6c733306b1a50cb32ef8a0b66",
     "skynet/vosk_pack.py": "887c4d313f56d2e89aed775f6e4be6ec4d8c4dca7ea0c8da1890e997e53001a5",
     "skynet/vosk_ru.json": "f371626d95cc41e6dd1459f14a320fc63733702357ec2ba6e0ea27dd2fe16c84",
@@ -805,5 +805,5 @@
     "skynet/winvoice.py": "d43826fcb8f4ba310d7c1015e189faf0338639f712b7f9970a4e20d1fdf3121e",
     "skynet/workspace.py": "faa13e69bf59cff44e83b3a2ffc3a9ffcd8b4bdaaec1df2393bab2996808ca56"
   },
-  "zip": "fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df"
+  "zip": "90177680bbd7835f5f42211b135a9ee1417e892b259775454d75122903226ed9"
 }

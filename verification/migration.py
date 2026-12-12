@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,89 @@ from skynet.profile import check,home,LAB,token
 
 REV = "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba"
 WRITER = "9b12c0355c116524b796ae74d22d9a5f3cd53ff12b73ff653926d8c73e371f39"
+
+
+CHAT = "2e77e2a3ffa10aa3c18b6c8852422437ac4b58aba9fcdb0dbfe5514de273cab2"
+
+
+def conversation(work,folder,assets):
+    raw = subprocess.check_output(["git","show",REV+":modules/desktop_chat.py"],cwd=ROOT)
+    check(hashlib.sha256(raw).hexdigest()==CHAT,"chat writer")
+    file = work/"chat_writer.py"
+    file.write_bytes(raw)
+    spec = importlib.util.spec_from_file_location("old_chat",file)
+    writer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(writer)
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    chat = writer.Chat(None,folder,assets.get("chat"))
+    try:
+        for text in ("В модуле hotword как получить очищенный текст для проверки префикса?","из первого текста"):
+            chat.input.setPlainText(text)
+            chat.submit()
+            until = time.monotonic()+34
+            while chat.active and time.monotonic()<until:
+                app.processEvents()
+                time.sleep(.025)
+            check(not chat.active,"old chat timed out")
+        chat.new_dialog()
+        chat.remember("открой блокнот 📝",None,"cancelled","Запрос отменён.",dict(state="cancelled"))
+        chat.remember("строка\nдва",None,"technical_error","Техническая ошибка. SECRET_TRACE",
+                      dict(stderr="SECRET_TRACE",error="SECRET_TRACE"))
+        chat.new_dialog()
+        rows = chat.db.execute("SELECT id,question,reply,state,answer,diagnostic FROM turns ORDER BY id").fetchall()
+        check([r[3] for r in rows]==["missing","proved","cancelled","technical_error"],"old rows")
+    finally:
+        chat.close()
+        chat.db.close()
+    expected = json.loads(rows[1][5])["proof"]["certificate"]["public"]
+    return rows,expected
+
+
+def chat_tests(assets,folder,plan,rows,expected):
+    import sqlite3
+    from contextlib import closing
+    dialogs = plan.archive
+    turns = [r for _,_,d in dialogs for r in d]
+    check([len(d[2]) for d in dialogs]==[2,2,0] and [r[:5] for r in turns[:3]]==[r[:5] for r in rows[:3]]
+          and turns[3][:4]==rows[3][:4] and json.loads(turns[1][5])==expected and "SECRET_TRACE" not in repr(plan),
+          "chat readback")
+    failures = []
+    source = folder/t.HISTORY
+    initial = source.read_bytes()
+    for name in ("-wal","-shm","-journal"):
+        extra = Path(str(source)+name)
+        extra.touch(exist_ok=False)
+        failures.append(refused(lambda:t.preview(assets,"fixture"),name))
+        extra.unlink()
+    source.write_bytes(initial[:105])
+    failures.append(refused(lambda:t.preview(assets,"fixture"),"truncated"))
+    source.write_bytes(initial)
+    for reason,sql in [
+            ("extra","CREATE TABLE more (id INTEGER PRIMARY KEY)"),
+            ("view","CREATE VIEW addresses AS SELECT * FROM dialogs"),
+            ("trigger","CREATE TRIGGER extra AFTER INSERT ON turns BEGIN DELETE FROM dialogs; END"),
+            ("link","UPDATE turns SET dialog=999 WHERE id=2"),
+            ("version","UPDATE turns SET version='0.99' WHERE id=1"),
+            ("mismatch","UPDATE turns SET question='другой' WHERE id=2"),
+            ("state","UPDATE turns SET state='success' WHERE id=4"),
+            ("proof","UPDATE turns SET diagnostic='{}' WHERE id=2"),
+            ("empty","DELETE FROM dialogs")]:
+        with closing(sqlite3.connect(source)) as db:
+            db.execute(sql)
+            db.commit()
+        failures.append(refused(lambda:t.preview(assets,"fixture"),reason))
+        source.write_bytes(initial)
+    def change(point):
+        if point=="archive":
+            with closing(sqlite3.connect(source)) as db:
+                db.execute("UPDATE turns SET question='изменено' WHERE id=3")
+                db.commit()
+    failures.append(refused(lambda:t.install(assets,plan,step=change),"changed"))
+    check(not home(plan.name).exists(),"early publish")
+    source.write_bytes(initial)
+    return dict(writer=CHAT,dialogs=[len(d[2]) for d in dialogs],states=[r[3] for r in turns],
+                public_same=True,trace_copied=False,denied=failures)
 
 
 def historical(work):
@@ -63,7 +147,8 @@ def readback(assets,plan,now):
         t.verify(h,plan,expected)
         check(not (h.profile.path/".env").exists() and not (h.profile.path/"unknown.bin").exists(),"allowlist")
         receipt = json.loads((h.profile.path/"import-089.json").read_bytes())
-        check(receipt==dict(source=plan.fingerprint,count=2,omitted=4),"receipt")
+        check(receipt==dict(source=plan.fingerprint,count=2,omitted=4,dialogs=3,turns=4,
+                            archive=hashlib.sha256((h.profile.path/t.ARCHIVE).read_bytes()).hexdigest()),"receipt")
         records = Console(h).invoke("text","список напоминаний")["value"]
         observed = [[r["deadline"]-now,r["body"]] for r in records]
         check(observed==[[600,"открой блокнот"],[1801,"Проверить 📝"]],"deadline and data")
@@ -149,7 +234,24 @@ def exercise(stand,work):
     repo = historical(work)
     folder = fixture(work,repo,now)
     assets = Assets(stand/"assets",stand=work)
+    rows,expected = conversation(work,folder,assets)
     plan = t.preview(assets,"fixture")
+    chat = chat_tests(assets,folder,plan,rows,expected)
+    import skynet.chat as viewer
+    damaged = work/"damaged"
+    damaged.mkdir()
+    t.write(damaged/"import-089.json",dict(archive="0"*64))
+    t.write(damaged/t.ARCHIVE,plan.archive)
+    from PySide6.QtWidgets import QApplication,QLabel
+    app = QApplication.instance() or QApplication([])
+    view = viewer.Chat(None,damaged,assets.get("chat"))
+    try:
+        check(view.send.isEnabled() and not view.archive and
+              any("недоступен" in w.text() for w in view.findChildren(QLabel)),"damaged chat")
+        chat["corrupt_isolated"] = True
+    finally:
+        view.close()
+        view.db.close()
     reasons = [why for why,_,_ in plan.excluded]
     check(reasons==["срок прошёл","за пределами 30 дней","больше 120 знаков","повтор"],"skipped")
     target = home(plan.name)
@@ -174,7 +276,7 @@ def exercise(stand,work):
             "import runpy,sys;sys.path.insert(0,sys.argv.pop(1));sys.argv.pop(0);runpy.run_path(sys.argv[0],run_name='__main__')",
             str(stand/"deps"),str(Path(__file__).resolve()),str(stand),str(work),mode]
     observations = []
-    for mode in ("row","before","after"):
+    for mode in ("archive","row","before","after"):
         process = subprocess.run(child(mode),timeout=45)
         check(process.returncode==85 and target.exists()==(mode=="after"),"interruption")
         observations.append([mode,process.returncode,target.exists()])
@@ -195,7 +297,7 @@ def exercise(stand,work):
         t.verify(h,twin,dict(DEFAULTS,**dict(twin.settings)))
     finally:
         h.close()
-    return dict(writer=WRITER,revision=REV,concurrent=codes,input_count=6,items=observed,excluded=reasons,limit=256,
+    return dict(chat=chat,writer=WRITER,revision=REV,concurrent=codes,input_count=6,items=observed,excluded=reasons,limit=256,
                 acknowledged=1,redelivered=0,cuts=observations,denied=failures,external=0,
                 settings=["edge",140,83,"large","Микрофон стенда",1,192000],permissions=False,source_same=True)
 

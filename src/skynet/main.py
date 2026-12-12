@@ -202,7 +202,15 @@ def migration_probe(window,lab):
             dict(id=token(),text="открой блокнот",created_at_epoch=now-20,due_at_epoch=now+3600.25),
             dict(id=token(),text="позвонить",created_at_epoch=now-19,due_at_epoch=now+600),
             dict(id=token(),text="вчера",created_at_epoch=now-30,due_at_epoch=now-1)]))
+        import sqlite3
+        from contextlib import closing
+        from skynet.chat import Chat
+        source = folder/transfer.HISTORY
+        source.parent.mkdir()
+        with closing(sqlite3.connect(source)) as copy:
+            window.chat.db.backup(copy)
         plan = transfer.preview(assets,"fixture")
+        check(len(plan.archive)==1 and [r[3] for r in plan.archive[0][2]]==["missing","proved"],"chat input")
         before = window.host.stamp()
         for accept in (False,True):
             def decide():
@@ -212,7 +220,7 @@ def migration_probe(window,lab):
                 reject = box.button(QDialogButtonBox.Cancel)
                 note = dlg.findChild(QPlainTextEdit).toPlainText()
                 cases.append([ok.isEnabled(),reject.isDefault(),all(t in note for t in
-                              ("открой блокнот","позвонить","срок прошёл","вчера",plan.name)),accept])
+                              ("открой блокнот","позвонить","срок прошёл","вчера","Архив чата  ·  диалогов 1, сообщений 2",plan.name)),accept])
                 if accept:
                     dlg.findChild(QCheckBox).click()
                     ok.click()
@@ -234,10 +242,29 @@ def migration_probe(window,lab):
             check([(r["body"],r["deadline"]-now) for r in rows]==
                   [("позвонить",600),("открой блокнот",3601)],"queue")
             check(h.draft_import_reminder(now+600,"запрет")["status"]=="DENIED","published profile")
+            for attempt in range(2):
+                chat = Chat(window,h.profile.path,window.chat.runtime)
+                try:
+                    check(chat.dialogs.count()==2 and not chat.archived() and chat.send.isEnabled(),"fresh chat")
+                    chat.dialogs.setCurrentIndex(0)
+                    chat.input.setPlainText("открой блокнот")
+                    chat.submit()
+                    proof = chat.pages[3].toPlainText()
+                    check(chat.archived() and not chat.send.isEnabled() and not chat.input.isEnabled() and
+                          chat.active is None and chat.pending is None and chat.messages.count()==2 and
+                          "из первого текста" in chat.messages.currentItem().text() and
+                          proof==plan.archive[0][2][1][-1] and "claims" in proof and
+                          not chat.db.execute("SELECT 1 FROM turns").fetchone(),"archive")
+                    chat.dialogs.setCurrentIndex(1)
+                    check(chat.send.isEnabled() and not chat.input.toPlainText() and not chat.messages.count()
+                          and not chat.pending and "claims" not in chat.pages[3].toPlainText(),"separate")
+                finally:
+                    chat.close()
+                    chat.db.close()
         finally:
             h.close()
         check(transfer.preview(assets,"fixture")==plan,"source changed")
-    return dict(dialog=cases,created=2,excluded=1,seconds=[600,3601],voice="pavel",external=0,
+    return dict(dialog=cases,archive=["missing","proved",2,0],created=2,excluded=1,seconds=[600,3601],voice="pavel",external=0,
                 active_unchanged=True,source_unchanged=True)
 
 

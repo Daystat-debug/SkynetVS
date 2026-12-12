@@ -1,4 +1,5 @@
 """Qt chat for the isolated Lab Desktop. No imports from the assistant's command path."""
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -14,6 +15,26 @@ VERSION = "0.53"
 IMPLEMENTATION = "ce802a464bc41929b9256efd7c18ab61a9383c1c"
 SNAPSHOT = "30516bb093f3775066a381fbace5c5a6544d65f7"
 TIMEOUT_MS = 30000
+ARCHIVE = "chat-089.json"
+
+
+def old_dialogs(profile):
+    """Read only the projection made at import. A damaged archive must not block live chat."""
+    def read(path,limit):
+        st = path.lstat()
+        if st.st_file_attributes & 1024 or st.st_nlink!=1 or not path.is_file() or st.st_size>limit:
+            raise ValueError("archive file")
+        return path.read_bytes()
+    receipt = profile / "import-089.json"
+    if not receipt.exists():
+        return {}
+    digest = json.loads(read(receipt,4096)).get("archive")
+    if not digest:
+        return {}
+    data = read(profile/ARCHIVE,32*2**20)
+    if hashlib.sha256(data).hexdigest()!=digest:
+        raise ValueError("archive checksum")
+    return {-ident:(created,rows) for ident,created,rows in json.loads(data)}
 
 
 def describe(record):
@@ -53,6 +74,12 @@ class Chat(QDialog):
         super().__init__(parent)
         self.runtime = runtime
         self.pending = self.active = None
+        damaged = False
+        try:
+            self.archive = old_dialogs(profile)
+        except (OSError,ValueError,TypeError,AttributeError,RecursionError):
+            self.archive = {}
+            damaged = True
         self.db = sqlite3.connect(profile / "chat.sqlite3")
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS dialogs (id INTEGER PRIMARY KEY, created TEXT NOT NULL);
@@ -77,6 +104,8 @@ class Chat(QDialog):
         new.clicked.connect(self.new_dialog)
         top.addWidget(new)
         layout.addLayout(top)
+        if damaged:
+            layout.addWidget(QLabel("Архив 0.8.9 недоступен. Проверьте копию и контрольную сумму."))
         profile_label = QLabel("Исследовательский профиль · SkynetVS 30516bb · арифметика и строки",
                                objectName="minor")
         profile_label.setToolTip("C06, C15, C23, C24. Урок open-text — исследовательское определение.")
@@ -120,9 +149,11 @@ class Chat(QDialog):
         self.shortcut = QShortcut(QKeySequence("Ctrl+Return"), self)
         self.shortcut.activated.connect(self.submit)
         self.dialogs.currentIndexChanged.connect(self.select_dialog)
+        for ident, (created, _) in self.archive.items():
+            self.dialogs.addItem(f"Архив 0.8.9 · {-ident} · {created}", ident)
         for ident, created in self.db.execute("SELECT id, created FROM dialogs ORDER BY id"):
             self.dialogs.addItem(f"Диалог {ident} · {created}", ident)
-        if self.dialogs.count():
+        if self.dialogs.count()>len(self.archive):
             self.dialogs.setCurrentIndex(self.dialogs.count()-1)
         else:
             self.new_dialog()
@@ -141,7 +172,15 @@ class Chat(QDialog):
         self.cancel_request()
         self.messages.clear()
         self.input.clear()
-        self.status.setText("Готов к вопросу")
+        self.busy(False)
+        if self.archived():
+            for key, question, reply, state, answer, public in self.archive[self.dialogs.currentData()][1]:
+                body = "Вы\n"+question+("" if reply is None else "\nУточнение\n"+reply)
+                item = QListWidgetItem(body+"\n\nАрхив Core 0.53 · "+state+"\n"+answer)
+                item.setData(Qt.UserRole,(key,public))
+                self.messages.addItem(item)
+            self.messages.setCurrentRow(self.messages.count()-1)
+            return
         for row in self.db.execute("SELECT id,question,reply,answer FROM turns WHERE dialog=? ORDER BY id",
                                    (self.dialogs.currentData(),)):
             self.add_message(*row)
@@ -155,7 +194,10 @@ class Chat(QDialog):
 
     def show_details(self, item, previous=None):
         values = [None] * 4
-        if item:
+        if item and self.archived():
+            key, public = item.data(Qt.UserRole)
+            values = [f"Архив 0.8.9 · сообщение {key}. Ответ не проверялся повторно.",None,None,public]
+        elif item:
             raw, = self.db.execute("SELECT diagnostic FROM turns WHERE id=?", (item.data(Qt.UserRole),)).fetchone()
             record = json.loads(raw)
             proof = record.get("proof", {})
@@ -168,6 +210,8 @@ class Chat(QDialog):
                               "—" if value is None else json.dumps(value, ensure_ascii=False, indent=2))
 
     def remember(self, question, reply, state, answer, record):
+        if self.archived():
+            raise ValueError("read-only archive")
         try:
             with self.db:
                 row = self.db.execute("INSERT INTO turns(dialog,version,implementation,snapshot,question,"
@@ -178,16 +222,21 @@ class Chat(QDialog):
         except sqlite3.Error as error:
             QMessageBox.warning(self, "История", f"{answer}\n\nНе удалось сохранить ответ: {error}")
 
+    def archived(self):
+        return self.dialogs.currentData() in self.archive
+
     def busy(self, active):
-        self.send.setEnabled(not active)
+        self.input.setEnabled(not self.archived())
+        self.send.setEnabled(not active and not self.archived())
         self.cancel.setEnabled(active or self.pending is not None)
         self.dialogs.setEnabled(not active)
-        self.status.setText("Core обрабатывает вопрос…" if active else
+        self.status.setText("Архив только для чтения. Ответы не проверялись повторно." if self.archived() else
+                            "Core обрабатывает вопрос…" if active else
                             "Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
 
     def submit(self):
         text = self.input.toPlainText()
-        if self.active or not text.strip():
+        if self.active or self.archived() or not text.strip():
             return
         if len(text) > 8000 or "\0" in text:
             self.status.setText("Допустимо до 8000 символов без нулевого символа.")

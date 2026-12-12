@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "93365f1efa861d3d025794f7a5ccd988a3193c8dad1ac4906995d33531c920f0"
+PIN = "958c0a9118ae80c2258fedfea7fba1ed666a4add4dfde43c7e236f970bc3a255"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df","zip identity")
+    check(m["zip"]=="90177680bbd7835f5f42211b135a9ee1417e892b259775454d75122903226ed9","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="0ebf254e8f2e22ad9e4327fd1159d4963c92683f" and
-          report["archives"]==["59fe4edafd1fd850c3e241b73108ddc0c4f8c73dd8c756a6c8220f2d7ae4e7b2",doc["zip"]],
+    check(report["revision"]=="3325829f7c5c77fd817a176ebd6059dc6f28e164" and
+          report["archives"]==["fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "72d85fd80ab7ebd83425e58dc8494e22262055772b26789a3ad2dd36ffe35baa"
+    old = "e2b465556c326ce07b4f4184c7a289ac65ed1546b4c37cea6ad22927874dbbce"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -551,14 +551,19 @@ def migration():
           m["acknowledged"]==1 and m["external"]==m["redelivered"]==0 and m["source_same"] is True,
           "migration data")
     check(m["settings"]==["edge",140,83,"large","Микрофон стенда",1,192000] and m["permissions"] is False and m["concurrent"]==[0,17]
-          and m["cuts"]==[["row",85,False],["before",85,False],["after",85,True]],"interrupted copy")
+          and m["cuts"]==[["archive",85,False],["row",85,False],["before",85,False],["after",85,True]],"interrupted copy")
     check(m["denied"]==["path"]*5+["corrupt","oversize","duplicate","boolean","fields","hardlink","repeat_id",
           "infinite","type","control","changed","elapsed","changed_during","published"],"copy refusals")
+    check(m["chat"]==dict(writer="2e77e2a3ffa10aa3c18b6c8852422437ac4b58aba9fcdb0dbfe5514de273cab2",
+          dialogs=[2,2,0],public_same=True,trace_copied=False,corrupt_isolated=True,
+          states=["missing","proved","cancelled","technical_error"],
+          denied=["-wal","-shm","-journal","truncated","extra","view","trigger","link","version","mismatch",
+                  "state","proof","empty","changed"]),"chat migration")
     for mode in ("source","exe"):
-        check(read(E/(mode+".json"))["migration"]==dict(
+        check(read(E/(mode+".json"))["migration"]==dict(archive=["missing","proved",2,0],
             dialog=[[False,True,True,False],[False,True,True,True]],created=2,excluded=1,seconds=[600,3601],
             voice="pavel",external=0,active_unchanged=True,source_unchanged=True),"migration dialog")
-    print("0.8.9 migration 2 / 6, four explicit exclusions, three process exits, 19 refusals")
+    print("0.8.9 migration 2 / 6, four explicit exclusions, four process exits, 19 refusals, 3 archived chats, 14 chat refusals")
 
 
 def runtime():

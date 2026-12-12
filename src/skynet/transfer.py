@@ -9,13 +9,76 @@ import re
 import time
 from datetime import datetime
 
+from .chat import ARCHIVE
 from .host import Host
 from .language import Understanding
 from .native import Windows
 from .profile import LAB,check,home,token
 from .vosk_pack import local,plain
 
-FILES = {"desktop-input.json":2048,"desktop-voice.json":2048,"recording.json":32768,
+HISTORY = "cognitive-lab-chat/history.sqlite3"
+TABLES = {
+    "dialogs":"CREATE TABLE dialogs (id INTEGER PRIMARY KEY, created TEXT NOT NULL)",
+    "turns":"""CREATE TABLE turns (id INTEGER PRIMARY KEY, dialog INTEGER NOT NULL,
+                version TEXT, implementation TEXT, snapshot TEXT, question TEXT, reply TEXT,
+                state TEXT, answer TEXT, diagnostic TEXT)"""
+}
+
+
+def history(raw):
+    """Project an offline copy onto display data. Never attach a supplied DB to the profile."""
+    from .chat import VERSION,IMPLEMENTATION,SNAPSHOT
+    from contextlib import closing
+    import sqlite3
+    check(raw[:16]==b"SQLite format 3\x00" and raw[18:20]==b"\x01\x01","history")
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(raw)
+        db.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE,True)
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA temp_store=MEMORY")
+        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,2**21)
+        end = time.monotonic()+3
+        db.set_progress_handler(lambda: int(time.monotonic()>end),1000)
+        schema = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema LIMIT 3").fetchall()
+        check(len(schema)==2 and all(kind=="table" and name==table and name in TABLES and
+              sql.split()==TABLES[name].split() for kind,name,table,sql in schema),"chat_schema")
+        check(db.execute("PRAGMA integrity_check(1)").fetchall()==[("ok",)],"history")
+        dialogs = {}
+        for ident,created in db.execute("SELECT id,created FROM dialogs ORDER BY id"):
+            check(0<ident<=2147483647 and len(dialogs)<500 and type(created) is str and
+                  re.fullmatch(r"[0-9]{2}\.[0-9]{2} [0-9]{2}:[0-9]{2}",created),"chat_dialog")
+            dialogs[ident] = (created,[])
+        check(dialogs,"chat_empty")
+        for i,row in enumerate(db.execute("SELECT * FROM turns ORDER BY id")):
+            key,dialog,v,impl,snap,q,r,state,answer,diagnostic = row
+            check(i<5000 and key>0 and type(dialog) is int and dialog in dialogs and
+                  (v,impl,snap)==(VERSION,IMPLEMENTATION,SNAPSHOT),"chat_source")
+            check(all(type(s) is str and len(s)<=limit and "\x00" not in s for s,limit in
+                      [(q,8000),(r if r is not None else "",8000),(answer,200000),(diagnostic,2**21)]),"chat_text")
+            check(state in ("technical_error","timeout","cancelled","missing","unknown_concept","ambiguous",
+                            "unsupported","unparsed","proved","unproved","inexpressible","transfer_loss"),"chat_state")
+            # Failed worker replies can contain local paths, stdout, stderr or a traceback.
+            public = None
+            if state=="technical_error":
+                answer = "Техническая ошибка. Подробности оставлены в исходнике."
+            elif state=="proved":
+                record = json.loads(diagnostic,object_pairs_hook=unique)
+                reading = record["reading"]
+                public = record["proof"]["certificate"]["public"]
+                check(record["mode"]=="independent" and reading["question"]==q and reading["reply"]==r
+                      and record["proof"]["state"]=="proved" and type(public) is dict,"chat_proof")
+                public = json.dumps(public,ensure_ascii=False,allow_nan=False)
+                check(len(public)<2**21,"chat_public")
+            dialogs[dialog][1].append((key,q,r,state,answer,public))
+        return tuple((ident,created,tuple(rows)) for ident,(created,rows) in dialogs.items())
+
+
+def offline(path):
+    check(not any(os.path.lexists(str(path)+suffix) for suffix in ("-wal","-shm","-journal")),"chat_busy")
+
+
+FILES = {HISTORY:16*2**20,"desktop-input.json":2048,"desktop-voice.json":2048,"recording.json":32768,
          "data/reminders.json":2**20}
 VOICES = {"irina":"irina","pavel":"pavel","ruslan":"ruslan","ru-RU-SvetlanaNeural":"edge"}
 
@@ -27,6 +90,7 @@ class Preview:
     settings: tuple
     items: tuple
     excluded: tuple
+    archive: tuple
 
     @property
     def name(self):
@@ -62,8 +126,16 @@ def contents(folder):
         with path.open("rb") as f:
             raw = f.read(limit+1)
         check(len(raw)<=limit,"size")
-        obj = json.loads(raw.decode("utf-8-sig"),object_pairs_hook=unique)
-        check(type(obj) is dict,"object")
+        if key==HISTORY:
+            offline(path)
+            try:
+                obj = history(raw)
+                check(len(json.dumps(obj,ensure_ascii=False).encode())<=32*2**20,"chat_size")
+            except Exception as exc:
+                raise ValueError("history") from exc
+        else:
+            obj = json.loads(raw.decode("utf-8-sig"),object_pairs_hook=unique)
+            check(type(obj) is dict,"object")
         data[key] = obj
         hashes[key] = sha256(raw).hexdigest()
     check(data,"empty")
@@ -124,7 +196,7 @@ def preview(assets,name):
     root = copy_path(assets,name)
     files,fingerprint = contents(root)
     items,excluded = reminders(files.get("data/reminders.json",dict(version=1,reminders=[])),int(time.time()))
-    return Preview(root,fingerprint,preferences(files),items,excluded)
+    return Preview(root,fingerprint,preferences(files),items,excluded,files.get(HISTORY,()))
 
 
 def write(path,obj):
@@ -140,6 +212,11 @@ def verify(h,plan,expected):
     check([(v["deadline"],v["body"]) for v in actual]==sorted(plan.items,key=lambda r:r[0]),"readback")
     check(settings(h.profile.path/"settings.json")==expected and not h.world.pending() and
           not h.profile.db.execute("SELECT 1 FROM external").fetchone(),"profile")
+    archive = h.profile.path/ARCHIVE
+    if plan.archive:
+        check(archive.read_text("utf-8")==json.dumps(plan.archive,ensure_ascii=False),"archive")
+    else:
+        check(not archive.exists(),"unexpected_archive")
     operations = {v["id"] for v in actual}
     records = h.profile.db.execute("SELECT id,skill,status FROM certainty").fetchall()
     check({(r[0],r[1],r[2]) for r in records}=={(op,"CREATE_REMINDER","SUCCEEDED") for op in operations}
@@ -158,7 +235,7 @@ def inventory(root):
 def install(assets,plan,*,step=lambda point:None):
     """Only invoked after approval of the entire displayed list."""
     from .desk import DEFAULTS
-    check(plan.items or plan.settings,"no_selection")
+    check(plan.items or plan.settings or plan.archive,"no_selection")
     target = home(plan.name)
     check(not os.path.lexists(target) and preview(assets,plan.source.name)==plan,"changed")
     expected = dict(DEFAULTS,**dict(plan.settings))
@@ -167,6 +244,9 @@ def install(assets,plan,*,step=lambda point:None):
     h = Host(name,True,platform=Windows(assets,Understanding(),{}))
     try:
         write(stage/"settings.json",dict(plan.settings))
+        if plan.archive:
+            write(stage/ARCHIVE,plan.archive)
+            step("archive")
         for due,body in plan.items:
             q = h.draft_import_reminder(due,body)
             check(q.get("code")=="action" and q["preview"]["skill"]=="CREATE_REMINDER" and
@@ -174,7 +254,11 @@ def install(assets,plan,*,step=lambda point:None):
             check(h.confirm(q["nonce"])["status"]=="SUCCEEDED","create")
             step("row")
         verify(h,plan,expected)
-        write(stage/"import-089.json",dict(source=plan.fingerprint,count=len(plan.items),omitted=len(plan.excluded)))
+        receipt = dict(source=plan.fingerprint,count=len(plan.items),omitted=len(plan.excluded))
+        if plan.archive:
+            receipt.update(dialogs=len(plan.archive),turns=sum(len(d[2]) for d in plan.archive),
+                           archive=sha256((stage/ARCHIVE).read_bytes()).hexdigest())
+        write(stage/"import-089.json",receipt)
     finally:
         h.close()
     h = Host(name,platform=Windows(assets,Understanding(),{}))
@@ -196,6 +280,11 @@ def describe(plan):
     lines = [f"Копия Desktop 0.8.9  ·  {plan.source}",f"Новый профиль  ·  {plan.name}",
              "Текущий профиль останется открытым. Настройки безопасности сбросятся.",
              "Папка старых записей, разрешения, учётные данные и модели не копируются.",""]
+    if plan.archive:
+        lines.extend([f"Архив чата  ·  диалогов {len(plan.archive)}, сообщений {sum(len(d[2]) for d in plan.archive)}",
+                      "Копируются вопросы, уточнения, ответы и публичные доказательства для чтения.",
+                      "Служебная диагностика и детали технических ошибок останутся в исходнике.",
+                      "Авторство и правильность архивных ответов не проверяются.",""])
     labels = {"device":"Микрофон","model":"Модель Vosk","voice":"Голос","speed":"Темп, %",
               "gain":"Громкость речи, %","quality":"Видео","bitrate":"Битрейт звука, бит/с"}
     for key,value in plan.settings:
@@ -224,7 +313,9 @@ def failure(exc):
         return "Профиль "+str(exc)+" уже существует. Замена запрещена."
     if isinstance(exc,FileNotFoundError):
         return "Проверьте наличие копии в папке imports."
-    return {"empty":"Нет настроек или напоминаний Desktop 0.8.9.",
+    return {"empty":"Нет настроек, чата или напоминаний Desktop 0.8.9.",
+            "history":"Не удалось проверить историю чата 0.8.9. Сверьте формат и размер.",
+            "chat_busy":"Используйте копию истории после полного закрытия старого приложения.",
             "source":"Укажите только имя папки из латинских букв, цифр, дефиса или подчёркивания.",
             "changed":"После просмотра изменились данные или сроки. Сверьте профиль и повторите просмотр.",
             "published":"Не удалось подтвердить новый профиль. Перед использованием проверьте его."}.get(
@@ -243,8 +334,8 @@ def review(assets,name,parent=None):
     text = QPlainTextEdit(readOnly=True)
     text.setPlainText(describe(plan))
     layout.addWidget(text)
-    consent = QCheckBox("Подтверждаю настройки и все напоминания в списке переноса")
-    consent.setEnabled(bool(plan.settings or plan.items))
+    consent = QCheckBox("Подтверждаю перенос перечисленных данных в новый профиль")
+    consent.setEnabled(bool(plan.settings or plan.items or plan.archive))
     layout.addWidget(consent)
     buttons = QDialogButtonBox(QDialogButtonBox.Cancel|QDialogButtonBox.Ok)
     accept = buttons.button(QDialogButtonBox.Ok)

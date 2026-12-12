@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 topics = {
-    "migration": ("transfer host profile workspace effects desk main","migration audit","импорт перенести перенос миграц копи профиль"),
+    "migration": ("transfer chat host profile workspace effects desk main","migration audit","импорт перенести перенос миграц копи профиль"),
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
     "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts experience addresses address_live output_trials application_trials recording_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис"),
     "timer": ("clockwork civil temporal kernel/coordinator kernel/journal kernel/timer","runtime experience","таймер срок напомин"),
