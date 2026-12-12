@@ -6,21 +6,23 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 topics = {
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
-    "actions": ("workspace effects kernel/action_broker","runtime scenarios","навык окн громк напомин диктов музык"),
+    "actions": ("native services win32 output workspace effects kernel/action_broker","contracts runtime","навык окн громк напомин диктов музык"),
     "timer": ("clockwork kernel/coordinator kernel/journal kernel/timer","runtime","таймер срок"),
     "knowledge": ("knowledge memory","runtime","привязк памят урок знани обучен отзыв"),
-    "language": ("intents kernel/language","runtime","понимани язы команд nlu"),
-    "audio": ("voice interface","release runtime","реч микрофон аудио голос"),
-    "desktop": ("main window","release","интерфейс сборк обновлен установк откат"),
+    "language": ("intents language classifier assets kernel/language","contracts evaluate","понимани язы команд nlu модел"),
+    "audio": ("voice sound winvoice interface","contracts runtime","реч микрофон аудио голос"),
+    "desktop": ("main desk chat","audit","интерфейс сборк обновлен установк откат чат"),
 }
 query = " ".join(sys.argv[1:]).lower()
 for key,(src,tests,hints) in topics.items():
     if not query or key in query or any(s in query for s in hints.split()):
-        print(key,"docs/foundation/architecture.md")
+        print(key,"docs/desktop/README.md")
         print(*(f"src/skynet/{n}.py" for n in src.split()))
         print(*(f"verification/{n}.py" for n in tests.split()))
         if key in ("audio","desktop"):
-            print("ops/client.py ops/package.py ops/speech.py")
+            print("sv.py ops/package.py ops/prepare.py")
+        if key=="language":
+            print("ops/fit.py ops/vault.py docs/desktop/models.md")
 if query:
     for folder in ("src","ops","verification"):
         for path in sorted((ROOT/folder).rglob("*.py")):

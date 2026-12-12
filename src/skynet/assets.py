@@ -1,0 +1,41 @@
+"""Verified inputs shared by source and frozen builds."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream,"sha256").hexdigest()
+
+
+def tree(path):
+    if path.is_file():
+        return sha(path)
+    files = {}
+    for p in path.rglob("*"):
+        if p.is_symlink() or p.is_junction():
+            raise ValueError("linked model")
+        if p.is_file():
+            files[p.relative_to(path).as_posix()] = sha(p)
+    if not files:
+        raise ValueError("empty model")
+    return hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
+
+
+def verified(root,meta):
+    path = root/meta["path"]
+    if (path.resolve()!=path or not path.is_relative_to(root) or ".." in path.parts
+            or tree(path)!=meta["sha256"]):
+        raise ValueError("resource integrity: "+meta["path"])
+    return path
+
+
+class Assets:
+    def __init__(self,root):
+        self.root = root.resolve(strict=True)
+        self.index = json.loads(Path(__file__).with_name("resources.json").read_bytes())
+
+    def get(self,name):
+        return verified(self.root,self.index[name])

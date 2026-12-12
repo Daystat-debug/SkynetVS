@@ -1,0 +1,112 @@
+"""Exercise the actual Qt shell offscreen, without opening apps, devices or the network."""
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(root/"src"),str(root/"ops")]
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+from PySide6.QtWidgets import QApplication
+from skynet.assets import Assets
+from skynet.desk import Desktop,settings
+from skynet.host import Host
+from skynet.interface import Console
+from skynet.language import Understanding
+from skynet.native import Windows
+from skynet.profile import check,LAB,home
+from package import verify
+
+
+def check_ui(stand,name):
+    app = QApplication([])
+    trace = {}
+    for first in (True,False):
+        port = Windows(Assets(stand/"assets"),Understanding(),{})
+        h = Host(name,first,platform=port)
+        try:
+            port.options.update(settings(home(name)/"settings.json"))
+            view = Desktop(Console(h),True)
+            view.show()
+            app.processEvents()
+            try:
+                if first:
+                    view.select(3)
+                    view.widgets["speed"].setValue(96)
+                    for key in ("capture","network","system","record_mic","loopback"):
+                        view.widgets[key].setChecked(True)
+                    view.save()
+                    check(port.options["capture"],"toggle")
+                    view.send("привет")
+                    check("Здравствуйте" in view.log.toPlainText(),"offline")
+                    r = view.client.invoke("text","начни обучение")
+                    result = view.client.invoke("approve",r["nonce"])
+                    check(result["status"]=="SUCCEEDED" and view.stack.currentIndex()==2,"memory")
+                    trace["memory_page"] = view.stack.currentIndex()
+                    view.select(4)
+                    check("START_LEARNING" in view.info.toPlainText(),"journal")
+                    for text in ("замолчи","перестань слушать"):
+                        q = view.client.invoke("text",text)
+                        r = view.client.invoke("approve",q["nonce"])
+                        check(r["status"]=="SUCCEEDED","quiet")
+                        trace[r["skill"]] = "idle"
+                    for text in ("перезапусти себя","заверши работу скайнет"):
+                        q = view.client.invoke("text",text)
+                        check(q["status"]=="ASK","exit consent")
+                        view.cancel()
+                        check(view.client.invoke("approve",q["nonce"])["status"]=="DENIED","late")
+                    check(not view.exiting and not view.restart,"unrequested exit")
+                    trace["lifecycle_cancelled"] = True
+                else:
+                    check(port.options["speed"]==96 and not any(port.options[k] for k in
+                          ("network","capture","system","record_mic","loopback")),"settings reset")
+                    trace["restored_speed"] = port.options["speed"]
+                    trace["privileges_reset"] = True
+                    check(not port.uncertain(),"journal recovery")
+                    check(view.client.invoke("text","открой режим разработки")["status"]=="DENIED","developer")
+            finally:
+                view.exit()
+                app.processEvents()
+                check(not view.isVisible(),"exit")
+        finally:
+            h.close()
+    return trace
+
+
+def check_package(stand):
+    from nacl.exceptions import BadSignatureError
+    import hashlib
+    src = root/"docs/desktop/evidence/package"
+    pin = "b5d4b32d4a8b7a19aee0f277521138a7704210a89de52cbb6dd25c386682e7f6"
+    with tempfile.TemporaryDirectory(dir=stand) as d:
+        target = Path(d)
+        for file in ("manifest.json","manifest.sig","test.pub"):
+            (target/file).write_bytes((src/file).read_bytes())
+        (target/"SkynetVS.zip").write_bytes(b"truncated")
+        denied = []
+        for label in ("key","archive","signature"):
+            if label=="signature":
+                (target/"manifest.json").write_bytes(b"{}")
+            try:
+                verify(target,"0"*64 if label=="key" else pin)
+            except BadSignatureError:
+                check(label=="signature","signature order")
+            except ValueError as exc:
+                check(str(exc)=={"key":"untrusted test key","archive":"archive modified"}[label],"guard")
+            else:
+                raise ValueError("unexpected acceptance")
+            denied.append(label)
+        return denied
+
+
+if __name__=="__main__":
+    stand = Path(sys.argv[1]).resolve()
+    check(stand.is_relative_to(LAB),"stand")
+    uid = sys.argv[2]
+    output = check_ui(stand,"desk-ui-"+uid)
+    output["tamper_rejected"] = check_package(stand)
+    path = stand/("ui-"+uid+".json")
+    with path.open("x",encoding="utf-8",newline="\n") as f:
+        json.dump(output,f,sort_keys=True,indent=2)
+    print(path)

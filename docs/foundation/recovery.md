@@ -1,8 +1,10 @@
 # Где находится прежняя система
 
+> Архив A. Команды и ссылки на исходники относятся к [базе afe9673](https://github.com/Daystat-debug/SkynetVS/tree/afe967367b6e799a4896987cc9f89e4f0628f2e8). Для текущего Desktop см. [отчёт B](../desktop/README.md).
+
 Снимок `54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61`, дерево `08feb4bff9a398e366bf55bd949f6891f1803560`, остаётся прямым предком ветки. [Полный состав](https://github.com/Daystat-debug/SkynetVS/tree/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61) · [прошлое состояние](https://github.com/Daystat-debug/SkynetVS/tree/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61/docs/project/README.md) · [решения A0](https://github.com/Daystat-debug/SkynetVS/tree/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61/docs/architecture/target/decisions.md) · [возврат выпуска](https://github.com/Daystat-debug/SkynetVS/tree/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61/docs/maintenance/architecture_v2_01/restore.md) · [Core 0.55](https://github.com/Daystat-debug/SkynetVS/tree/bbd952d9ad15e7c6a5d47d9151f13591260549bc/docs/maintenance/core_55) · [исследования языка](https://github.com/Daystat-debug/SkynetVS/tree/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61/docs/maintenance/a3_transfer).
 
-[Ведомость объектов](evidence/history.json.gz) хранит путь, blob и теги с тем же содержимым. [Проверка](../../ops/history.py) пересчитывает Git ID из байтов, сверяет дерево, перенос семи модулей, открытые фразы и выборку трассы A1. Из 2406 файлов у 2066 есть совпадение по байтам в тегах. Для остальных 340 нужен именно родитель, в том числе для поздней архитектурной линии. Используйте полный клон с историей.
+[Ведомость объектов](evidence/history.json.gz) хранит путь, blob и теги с тем же содержимым. [Проверка](https://github.com/Daystat-debug/SkynetVS/blob/afe967367b6e799a4896987cc9f89e4f0628f2e8/ops/history.py) пересчитывает Git ID из байтов, сверяет дерево, перенос семи модулей, открытые фразы и выборку трассы A1. Из 2406 файлов у 2066 есть совпадение по байтам в тегах. Для остальных 340 нужен именно родитель, в том числе для поздней архитектурной линии. Используйте полный клон с историей.
 
 | return/2026-12-12/… | Коммит |
 |---|---|

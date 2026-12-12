@@ -1,10 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
+sv.py text eol=lf
 src/** text eol=lf
 ops/** text eol=lf
 verification/** text eol=lf
 docs/** text eol=lf
+docs/desktop/evidence/live/b16-live2.json -text whitespace=cr-at-eol
 *.gz binary
 *.sig binary
 *.pub binary

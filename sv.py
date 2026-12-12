@@ -1,0 +1,166 @@
+"""SkynetVS operator console. Use Python or the Windows py launcher."""
+import argparse
+import importlib.util
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import uuid
+
+ROOT = Path(__file__).resolve().parent
+LAB = Path("D:/SkynetVS-Lab")
+DEFAULT = LAB/"B16-afe96736"
+PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
+COMMANDS = {
+    "doctor":"Проверить окружение и наличие ресурсов",
+    "inventory":"Добавить реестр и отсутствующие копии в локальное хранилище",
+    "models":"Показать локальные модели и проверить хеши",
+    "train":"Обучить новый кандидат NLU без замены действующих весов",
+    "prepare":"Подготовить изолированные ресурсы из 0.8.9 и хранилища",
+    "large":"Добавить проверенную большую Vosk на стенд, без смены активной модели",
+    "start":"Открыть Desktop в отдельном профиле на D:",
+    "diagnose":"Пройти проверку интерфейса, голоса WAV, чата и таймера",
+    "audio":"Создать десять синтетических WAV без микрофона и колонок",
+    "test":"Проверить контракты B и повторить регрессию A в новых профилях",
+    "evaluate":"Сравнить NLU на трёх открытых разбиениях",
+    "clock":"Проверить два реальных срока в новом профиле без озвучивания",
+    "shell":"Проверить окно без NLU и отказы проверки пакета",
+    "history":"Сверить точки возврата и объекты Git",
+    "build":"Собрать и подписать автономный тестовый ZIP новым тестовым ключом",
+    "verify":"Сверить подпись, ZIP и все файлы по внешнему отпечатку",
+    "restore":"Установить проверенный ZIP в новый лабораторный слот",
+    "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
+    "launch":"Запустить проверенный EXE из активного слота",
+    "publish":"Проверить требования публикации. Внешняя отправка заблокирована",
+    "evidence":"Пересчитать опубликованную ведомость и результаты",
+}
+
+
+def run(argv):
+    result = subprocess.run([str(x) for x in argv],cwd=ROOT)
+    if result.returncode:
+        raise SystemExit(f"Операция завершилась с кодом {result.returncode}.")
+
+
+def need(ok,message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="sv",description="SkynetVS · управление стендом")
+    parser.add_argument("--stand",type=Path,default=DEFAULT,help="Корень на D:/SkynetVS-Lab")
+    parser.add_argument("--python",type=Path,default=PYTHON,help="CPython 3.12 x64 со стендовыми зависимостями")
+    sub = parser.add_subparsers(dest="cmd",required=True)
+    for name,description in COMMANDS.items():
+        p = sub.add_parser(name,help=description,description=description)
+        if name in ("start","launch"):
+            p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
+            p.add_argument("--no-classifier",action="store_true")
+        if name in ("build","restore","probe","verify","launch"):
+            p.add_argument("folder",help="Имя каталога сборки внутри стенда")
+        if name in ("verify","restore","probe","launch"):
+            p.add_argument("--pin",required=True,help="SHA-256 внешнего тестового публичного ключа")
+        if name=="publish":
+            p.add_argument("--channel",choices=["Lab","Preview"],required=True)
+            p.add_argument("--version",required=True)
+            p.add_argument("--sha256",required=True)
+    a = parser.parse_args()
+    cmd = a.cmd
+    if cmd=="publish":
+        need(len(a.sha256)==64 and all(c in "0123456789abcdef" for c in a.sha256),"Требуется SHA-256.")
+        raise SystemExit(f"{a.channel} {a.version} {a.sha256}. Нужны независимая приёмка этого пакета и отдельное "
+                         "согласие владельца на версию, канал и SHA-256. Внешних операций нет.")
+    need(os.name=="nt" and LAB.is_dir() and LAB.resolve()==LAB,"Требуется Windows и доступный D:/SkynetVS-Lab.")
+    d = a.stand.absolute()
+    need(d.resolve()==d and LAB in d.parents and ".." not in d.parts,"Недопустимый каталог стенда.")
+    if hasattr(a,"folder"):
+        import re
+        need(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}",a.folder),"Некорректное имя сборки.")
+        work = d/a.folder
+        need(work.resolve()==work,"Переадресованный каталог.")
+    need(a.python.is_file(),"Не найден Python 3.12. Укажите --python перед командой.")
+    for name in ("tmp","local","cache"):
+        folder = d/name
+        need(folder.resolve()==folder,"Ссылка в пути стенда.")
+        folder.mkdir(parents=True,exist_ok=True)
+    for key in ("TEMP","TMP","TMPDIR","LOCALAPPDATA","APPDATA","USERPROFILE","HOME",
+                "PIP_CACHE_DIR","XDG_CACHE_HOME","PYINSTALLER_CONFIG_DIR"):
+        os.environ[key] = str(d/("tmp" if key in ("TEMP","TMP","TMPDIR") else
+                                   "cache" if "CACHE" in key or "CONFIG_DIR" in key else "local"))
+    os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(d/"isolated")
+    py = [a.python,"-I","-B","-X","utf8"]
+    uid = uuid.uuid4().hex[:12]
+    required = []
+    runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell"):
+        required.extend(runtime+["edge_tts"])
+    if cmd in ("train","doctor","evaluate"):
+        required.extend(["sklearn","joblib"])
+    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell"):
+        required.append("nacl")
+    if cmd in ("doctor","build"):
+        required.append("PyInstaller")
+    run(py+["-c",CHECK,str(d/"deps"),*required])
+    if cmd=="doctor":
+        print("Python",a.python,"Стенд",d,"Свободно ГиБ",shutil.disk_usage(d).free//1024**3)
+        for f in ("assets","audio","deps","active"):
+            print(f,(d/f).exists())
+        return
+    if cmd in ("inventory","train","models"):
+        run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
+    elif cmd in ("prepare","large"):
+        run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
+    elif cmd=="audio":
+        run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/"audio"])
+    elif cmd in ("start","diagnose"):
+        need((d/"assets").is_dir(),"Выполните prepare.")
+        args = ["--assets",d/"assets"]
+        if cmd=="diagnose":
+            need((d/"audio/0.wav").exists(),"Выполните audio.")
+            args.extend(["--probe",d,"--profile","desk-"+uid])
+        else:
+            args.extend(["--profile",a.profile])
+            if a.no_classifier:
+                args.append("--no-classifier")
+        run(py+["-c",BOOT,d/"deps","src/skynet/main.py",*args])
+        if cmd=="diagnose":
+            print(d/("desk-"+uid+".json"))
+    elif cmd in ("build","verify","restore","probe","launch"):
+        run(py+["ops/package.py",cmd,d,work]+([] if cmd=="build" else [a.pin])+
+            (["--profile",a.profile]+(["--no-classifier"] if a.no_classifier else []) if cmd=="launch" else []))
+    elif cmd=="evaluate":
+        run(py+["verification/evaluate.py",d,"grouped-"+uid+".json.gz"])
+        print(d/("grouped-"+uid+".json.gz"))
+    elif cmd=="clock":
+        run(py+["-c",BOOT,d/"deps","verification/contracts.py",d,uid,"--clock"])
+    elif cmd=="shell":
+        run(py+["-c",BOOT,d/"deps","verification/shell.py",d,uid])
+    elif cmd=="history":
+        run(py+["-S","ops/history.py"])
+    elif cmd=="test":
+        run(py+["-c",BOOT,d/"deps","verification/contracts.py",d,uid])
+        run(py+["-S","verification/runtime.py",d/("legacy-"+uid)])
+    elif cmd=="evidence":
+        run(py+["verification/audit.py"])
+
+
+CHECK = """
+import sys,importlib.util
+if sys.version_info[:2]!=(3,12) or sys.maxsize<2**32: raise SystemExit('Нужен CPython 3.12 x64')
+sys.path.insert(0,sys.argv[1])
+for name in sys.argv[2:]:
+    try: ok=importlib.util.find_spec(name)
+    except ImportError: ok=False
+    if not ok: raise SystemExit('Отсутствует '+name+'. См. ops/requirements.txt')
+"""
+BOOT = """
+import runpy,sys
+sys.path.insert(0,sys.argv.pop(1))
+sys.argv.pop(0)
+runpy.run_path(sys.argv[0],run_name='__main__')
+"""
+
+if __name__=="__main__":
+    main()

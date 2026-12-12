@@ -1,0 +1,322 @@
+{
+  "APP": [
+    {
+      "code": "notepad",
+      "title": "блокнот",
+      "aliases": [
+        "блокнот",
+        "notepad",
+        "нотпад"
+      ],
+      "image_names": [
+        "notepad.exe"
+      ]
+    },
+    {
+      "code": "calc",
+      "title": "калькулятор",
+      "aliases": [
+        "калькулятор",
+        "calculator",
+        "calc",
+        "кальк"
+      ],
+      "image_names": [
+        "CalculatorApp.exe",
+        "calc.exe"
+      ]
+    },
+    {
+      "code": "chrome",
+      "title": "браузер",
+      "aliases": [
+        "хром",
+        "chrome",
+        "гугл хром",
+        "google chrome",
+        "браузер",
+        "гугл браузер",
+        "google браузер",
+        "интернет браузер"
+      ],
+      "image_names": [
+        "chrome.exe"
+      ]
+    },
+    {
+      "code": "discord",
+      "title": "дискорд",
+      "aliases": [
+        "дискорд",
+        "discord",
+        "дискомфорт",
+        "де скоро",
+        "диск орды",
+        "дискорда"
+      ],
+      "image_names": [
+        "Discord.exe",
+        "Update.exe"
+      ]
+    },
+    {
+      "code": "explorer",
+      "title": "проводник",
+      "aliases": [
+        "проводник",
+        "проводник windows",
+        "проводник виндовс",
+        "explorer",
+        "file explorer",
+        "файловый менеджер"
+      ],
+      "image_names": [
+        "explorer.exe"
+      ]
+    }
+  ],
+  "SITE": [
+    {
+      "code": "youtube",
+      "title": "ютуб",
+      "aliases": [
+        "ютуб",
+        "youtube",
+        "you tube"
+      ],
+      "url": "https://www.youtube.com"
+    },
+    {
+      "code": "google",
+      "title": "гугл",
+      "aliases": [
+        "гугл",
+        "google"
+      ],
+      "url": "https://www.google.com"
+    },
+    {
+      "code": "github",
+      "title": "гитхаб",
+      "aliases": [
+        "гитхаб",
+        "github",
+        "git hub",
+        "гит хаб",
+        "гед хаб",
+        "гид хаб",
+        "гиды хаб",
+        "github.com",
+        "github точка com",
+        "github точка ком",
+        "гитхаб точка com",
+        "гитхаб точка ком"
+      ],
+      "url": "https://github.com"
+    },
+    {
+      "code": "gmail",
+      "title": "gmail",
+      "aliases": [
+        "gmail",
+        "джимейл",
+        "почта gmail",
+        "gmail почта",
+        "почту gmail",
+        "почту джимейл",
+        "джимейл почта"
+      ],
+      "url": "https://mail.google.com"
+    },
+    {
+      "code": "chatgpt",
+      "title": "chatgpt",
+      "aliases": [
+        "chatgpt",
+        "чат gpt",
+        "чат джипити",
+        "чат жпт",
+        "чат гпт",
+        "чат джип ти",
+        "чат джип идти",
+        "чат же пяти",
+        "чоджи пяти",
+        "чат гпу",
+        "чат гбдд"
+      ],
+      "url": "https://chatgpt.com"
+    },
+    {
+      "code": "habr",
+      "title": "хабр",
+      "aliases": [
+        "хабр",
+        "habr",
+        "хабр ру",
+        "habr.ru"
+      ],
+      "url": "https://habr.com"
+    },
+    {
+      "code": "yandex",
+      "title": "яндекс",
+      "aliases": [
+        "яндекс",
+        "yandex",
+        "яндекс ру",
+        "yandex.ru"
+      ],
+      "url": "https://yandex.ru"
+    },
+    {
+      "code": "vk",
+      "title": "вк",
+      "aliases": [
+        "вк",
+        "vk",
+        "вконтакте",
+        "vk.com",
+        "вк точка ком"
+      ],
+      "url": "https://vk.com"
+    },
+    {
+      "code": "openai",
+      "title": "openai",
+      "aliases": [
+        "openai",
+        "open ai",
+        "openai.com",
+        "опен аи",
+        "openai точка com",
+        "openai точка ком",
+        "опен аи точка com",
+        "опен аи точка ком"
+      ],
+      "url": "https://openai.com"
+    }
+  ],
+  "FOLDER": [
+    {
+      "code": "downloads",
+      "title": "загрузки",
+      "aliases": [
+        "загрузки",
+        "загрузок",
+        "папка загрузки",
+        "папка загрузок",
+        "папку загрузки",
+        "папку загрузок",
+        "downloads",
+        "download"
+      ],
+      "path_kind": "downloads"
+    },
+    {
+      "code": "desktop",
+      "title": "рабочий стол",
+      "aliases": [
+        "рабочий стол",
+        "desktop",
+        "стол"
+      ],
+      "path_kind": "desktop"
+    },
+    {
+      "code": "documents",
+      "title": "документы",
+      "aliases": [
+        "документы",
+        "мои документы",
+        "папка документы",
+        "папку документы",
+        "папка документов",
+        "папку документов",
+        "documents",
+        "docs"
+      ],
+      "path_kind": "documents"
+    },
+    {
+      "code": "pictures",
+      "title": "картинки",
+      "aliases": [
+        "картинки",
+        "изображения",
+        "фото",
+        "папка картинки",
+        "pictures",
+        "images"
+      ],
+      "path_kind": "pictures"
+    }
+  ],
+  "SETTINGS": [
+    {
+      "code": "system",
+      "title": "настройки",
+      "aliases": [
+        "настройки",
+        "параметры",
+        "система"
+      ],
+      "uri": "ms-settings:"
+    },
+    {
+      "code": "sound",
+      "title": "настройки звука",
+      "aliases": [
+        "настройки звука",
+        "параметры звука",
+        "звук",
+        "аудио"
+      ],
+      "uri": "ms-settings:sound"
+    },
+    {
+      "code": "network",
+      "title": "настройки сети",
+      "aliases": [
+        "настройки сети",
+        "параметры сети",
+        "настройки интернета",
+        "параметры интернета",
+        "настройки интернет",
+        "параметры интернет",
+        "настройки wi-fi",
+        "настройки wifi",
+        "настройки вайфай",
+        "настройки вайфая",
+        "сеть",
+        "интернет",
+        "wi-fi",
+        "wifi",
+        "вайфай",
+        "вайфая"
+      ],
+      "uri": "ms-settings:network"
+    },
+    {
+      "code": "bluetooth",
+      "title": "настройки bluetooth",
+      "aliases": [
+        "настройки bluetooth",
+        "настройки блютуз",
+        "bluetooth",
+        "блютуз"
+      ],
+      "uri": "ms-settings:bluetooth"
+    },
+    {
+      "code": "display",
+      "title": "настройки экрана",
+      "aliases": [
+        "настройки экрана",
+        "параметры экрана",
+        "экран",
+        "дисплей"
+      ],
+      "uri": "ms-settings:display"
+    }
+  ]
+}

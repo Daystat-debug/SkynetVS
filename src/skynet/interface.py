@@ -13,7 +13,13 @@ def describe(r):
             return "Таймер установлен до "+time.strftime("%d.%m %H:%M:%S",time.localtime(r["deadline"]))
         if r.get("action")=="CANCEL_TIMER":
             return "Таймер отменён."
+        if r.get("native"):
+            return r.get("value") or "Результат проверен · "+r["skill"]
         return "Изменено в лабораторном профиле · "+r["skill"]+" · версия "+str(r["revision"])
+    if status=="SUBMITTED":
+        return "Запрос передан Windows. Конечный результат не подтверждён."
+    if status=="ASK" and r["code"]=="windows":
+        return "Разрешить действие Windows?"
     if status=="ASK":
         return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",
                 "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
@@ -58,7 +64,7 @@ class Console:
             return self.voice.receive(*args,final=True) or dict(status="IGNORED")
         elif verb=="review" and len(args)==1:
             r = self.voice.accept_local(*args) or dict(status="DENIED",code="late_voice")
-        elif verb in ("save","restore","context","revoke","erase","disable","enable","ack"):
+        elif verb in ("save","restore","context","revoke","erase","disable","enable","ack","reviewed"):
             check(len(args)==int(verb not in ("save","restore")),"arity")
             h.admin(verb,*args)
             return dict(status="UPDATED")

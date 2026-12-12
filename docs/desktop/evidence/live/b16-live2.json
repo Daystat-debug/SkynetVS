@@ -1,0 +1,53 @@
+[
+  {
+    "command": "включи диктовку",
+    "skill": "DICTATION_MODE_ON",
+    "status": "SUCCEEDED",
+    "readback": ""
+  },
+  {
+    "command": "Проверка",
+    "skill": "APPEND_DRAFT",
+    "status": "SUCCEEDED",
+    "readback": "Проверка"
+  },
+  {
+    "command": "нажми таб",
+    "skill": "PRESS_TAB",
+    "status": "SUCCEEDED",
+    "readback": "Проверка\t"
+  },
+  {
+    "command": "сотри последний символ",
+    "skill": "PRESS_BACKSPACE",
+    "status": "SUCCEEDED",
+    "readback": "Проверка"
+  },
+  {
+    "command": "нажми энтер",
+    "skill": "PRESS_ENTER",
+    "status": "SUCCEEDED",
+    "readback": "Проверка\r\n"
+  },
+  {
+    "command": "выключи диктовку",
+    "skill": "DICTATION_MODE_OFF",
+    "status": "SUCCEEDED",
+    "readback": "Проверка\r\n"
+  },
+  {
+    "command": "сделай скриншот",
+    "skill": "SCREENSHOT",
+    "status": "SUCCEEDED",
+    "readback": "Проверка\r\n",
+    "dimensions": [
+      420,
+      120
+    ]
+  },
+  {
+    "command": "закрой окно",
+    "status": "SUCCEEDED",
+    "exists": false
+  }
+]

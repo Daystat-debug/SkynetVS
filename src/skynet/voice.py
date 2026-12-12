@@ -40,7 +40,11 @@ class Voice:
 
     def speaking(self):
         with self.host.lock:
-            self.reset()
+            pending = self.host.pending
+            if self.host.platform and pending and pending[2] in ("ask_unit","ask_duration"):
+                self.window = self.preview = None
+            else:
+                self.reset()
             self.output = token()
             return self.output
 
@@ -52,7 +56,10 @@ class Voice:
     def open(self):
         with self.host.lock:
             check(not self.output,"echo")
-            self.reset()
+            if self.host.platform and self.host.pending and self.host.pending[2] in ("ask_unit","ask_duration"):
+                self.preview = None
+            else:
+                self.reset()
             self.window = Window(token(),self.host.epoch,self.host.ready()+12,self.device)
             return self.window
 
@@ -65,9 +72,19 @@ class Voice:
             if (self.host.epoch!=w.epoch or self.host.ready()>=w.expires or w.device!=self.device
                     or type(text) is not str or len(text)>256 or not text.isprintable()
                     or len(variants)>5 or any(v!=text for v in variants)
-                    or interpret(text).skill=="DENY" or self.host.world.snapshot()[2]["dictation"]):
+                    or not text.strip()):
                 return None
-            self.preview = (token(),w,self.host.event(text,uid=w.id))
+            reply = ""
+            if self.host.platform:
+                from .language import parse
+                p = self.host.pending
+                if p and p[2] in ("ask_unit","ask_duration"):
+                    reply = p[0]
+                elif not self.host.world.snapshot()[2]["dictation"] and parse(text).skill=="DENY":
+                    return None
+            elif interpret(text).skill=="DENY" or self.host.world.snapshot()[2]["dictation"]:
+                return None
+            self.preview = (token(),w,self.host.event(text,reply,uid=w.id))
             return dict(text=text,review=self.preview[0])
 
     def accept_local(self,uid):

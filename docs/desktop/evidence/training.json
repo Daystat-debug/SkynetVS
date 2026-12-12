@@ -1,0 +1,17 @@
+{
+  "corpus": "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413",
+  "examples": 799,
+  "export_max_abs_error": 4.440892098500626e-16,
+  "fit_top1": 790,
+  "group": "own",
+  "path": "own/char-svm/3bfc91003d91f35203c03c9cf86daaf43ab858111f9a4e1779c549fcc978f98e/classifier.json.gz",
+  "recipe": "c31cc456904796a50767111f1cbc4d33910bebc7fbaf9f57a921ea278bfa9584",
+  "role": "NLU",
+  "sha256": "3bfc91003d91f35203c03c9cf86daaf43ab858111f9a4e1779c549fcc978f98e",
+  "sklearn": "1.8.0",
+  "source": "fit from scratch",
+  "status": "candidate",
+  "trainer": "9f42f418cb4e649ac2a8309e13c6b96e49217aab4db4d18e555288450b9c159b",
+  "training": "ops/fit.py",
+  "version": "3bfc91003d91f352"
+}

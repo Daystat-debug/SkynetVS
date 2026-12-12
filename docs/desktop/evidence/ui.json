@@ -1,0 +1,13 @@
+{
+  "STOP_LISTEN": "idle",
+  "STOP_TALKING": "idle",
+  "lifecycle_cancelled": true,
+  "memory_page": 2,
+  "privileges_reset": true,
+  "restored_speed": 96,
+  "tamper_rejected": [
+    "key",
+    "archive",
+    "signature"
+  ]
+}

@@ -1,0 +1,286 @@
+"""One Windows effect per approved request. Durable intent precedes all external writes."""
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import time
+from urllib.parse import quote_plus
+
+from . import win32 as win
+from .kernel.action_broker import ExecutorRegistration,compose_action_boundary
+from .kernel.action_contract import (
+    ActionEffectClass as Effect, ActionRiskClass as Risk, ActionRequest, ActionSpec,
+    ActionVerification, ExecutorOutcome, ExecutorStatus, ParameterRule, VerificationStatus,
+    parameters_from_dict)
+from .kernel.coordinator import digest
+from .language import ITEM
+from .profile import check,transaction
+from .services import Recorder,media,media_ok,weather
+
+AUDIO = {"VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE"}
+OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS"}
+MUSIC = {"MUSIC_PLAY","MUSIC_PAUSE","MUSIC_PREV","MUSIC_NEXT","MUSIC_RESTART"}
+WRITING = {"PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE","APPEND_DRAFT"}
+LINKS = {"OPEN_SETTINGS","OPEN_FOLDER","OPEN_URL","SEARCH_WEB","SEARCH_YOUTUBE"}
+RECORD = {"START_SCREEN_RECORDING","START_AUDIO_RECORDING","STOP_RECORDING"}
+UI = {"START_LEARNING","OPEN_DEVELOPER_TASK","EXIT_SKYNETVS","RESTART_SKYNETVS","STOP_LISTEN","STOP_TALKING"}
+SKILLS = AUDIO|OUTPUT|MUSIC|WRITING|LINKS|RECORD|UI|{
+    "OPEN_APP","CLOSE_APP","CLOSE_ACTIVE_WINDOW","SCREENSHOT","WEATHER","LOCK_SCREEN",
+    "EMPTY_RECYCLE_BIN","OPEN_TASK_MANAGER"}
+READS = {"SYSTEM_STATUS","SHOW_IP","ACTIVE_WINDOW_INFO","RECORDING_MENTION"}
+
+
+@dataclass
+class Plan:
+    skill: str
+    caption: str
+    state: object
+    fresh: object
+    apply: object
+    verify: object
+    effect: Effect = Effect.HOST_UI
+    risk: Risk = Risk.REVERSIBLE
+    handoff: bool = False
+
+
+class Windows:
+    skills = SKILLS
+    reads = READS
+
+    def __init__(self,assets,language,options):
+        self.assets,self.language,self.options = assets,language,options
+        self.recorder = Recorder(assets)
+        self.target = None
+        self.ui = None
+        self.response = None
+
+    def attach(self,profile):
+        self.p = profile
+        profile.db.execute("CREATE TABLE IF NOT EXISTS external (id TEXT PRIMARY KEY, skill TEXT,"
+                           "binding TEXT, state TEXT, at INTEGER)")
+        profile.db.execute("UPDATE external SET state='UNKNOWN' WHERE state='ARMED'")
+
+    def uncertain(self):
+        return list(self.p.db.execute("SELECT id,skill FROM external WHERE state='UNKNOWN'"))
+
+    def reviewed(self,uid):
+        with transaction(self.p.db) as db:
+            check(db.execute("UPDATE external SET state='REVIEWED' WHERE id=? AND state='UNKNOWN'",
+                             (uid,)).rowcount==1,"unknown_operation")
+            self.p.bump()
+
+    def read(self,skill):
+        if skill=="SYSTEM_STATUS":
+            import psutil
+            return f"ОЗУ {psutil.virtual_memory().percent}% · NLU {'включена' if self.language.model else 'отключена'}"
+        if skill=="SHOW_IP":
+            import psutil
+            return ", ".join(sorted({a.address for values in psutil.net_if_addrs().values()
+                                    for a in values if a.family==socket.AF_INET and not a.address.startswith("127.")}))
+        if skill=="ACTIVE_WINDOW_INFO":
+            target = self.window()
+            return target[4]+" · "+win.title(target[0])
+        return "Упоминание записи. Захват не запущен."
+
+    def window(self):
+        target = self.target
+        check(target and win.same(target),"select_target")
+        return target
+
+    def plan(self,skill,value,op):
+        self.response = None
+        if skill in AUDIO:
+            _,old = win.volume()
+            new = old.copy()
+            if skill in ("MUTE","UNMUTE"):
+                new[2] = skill=="MUTE"
+            elif skill=="SET_VOLUME":
+                new[1] = int(value)/100
+            else:
+                new[1] = min(1,max(0,old[1]+(0.05 if skill=="VOLUME_UP" else -0.05)))
+            check(0<=new[1]<=1 and new!=old,"unchanged")
+            caption = f"Уровень {round(new[1]*100)}% · без звука {new[2]}"
+            return Plan(skill,caption,[old,new],lambda:win.volume()[1]==old,
+                        lambda:win.set_audio(old,new),lambda:win.wait_until(lambda:win.audio_matches(new)))
+        if skill in OUTPUT:
+            from .output import AudioOutputControl
+            hp,sp = self.options["headphones"],self.options["speakers"]
+            check(hp and sp and hp!=sp,"configure_outputs")
+            ctrl = AudioOutputControl(headphones_name=hp,speakers_name=sp)
+            old = ctrl.current()
+            target = hp if skill=="AUDIO_OUTPUT_HEADPHONES" else sp
+            if skill=="AUDIO_OUTPUT_TOGGLE":
+                check(old and old.name in (hp,sp),"unknown_output")
+                target = sp if old.name==hp else hp
+            new = ctrl._resolve_exact_device(target)
+            check(old and old.id!=new.id,"unchanged")
+            return Plan(skill,target,[old.id,new.id],lambda:ctrl.current()==old,
+                lambda:ctrl._set_target(requested_name=target,target=new,before=old),
+                lambda:ctrl.current().id==new.id)
+        if skill in MUSIC:
+            old = media()
+            check(skill not in ("MUSIC_PLAY","MUSIC_PAUSE") or
+                  old["status"]==("Playing" if skill=="MUSIC_PAUSE" else "Paused"),"unchanged")
+            return Plan(skill,old["source"]+" · "+old["title"],old,lambda:True,
+                        lambda:media(skill,old),lambda:win.wait_until(lambda:media_ok(old,skill),3))
+        if skill in WRITING:
+            targets = win.editors(self.window())
+            check(len(targets)==1,"select_single_edit")
+            target, = targets
+            change = win.patch(target,skill,value)
+            def fresh():
+                return win.same(target) and win.patch(target,skill,value)==change
+            return Plan(skill,target[4]+" · "+(value or skill),[target,digest(change)],fresh,
+                lambda:win.insert(target,change),lambda:win.editor(target)[0]==change[-1],risk=Risk.DESTRUCTIVE)
+        if skill=="SCREENSHOT":
+            target = self.window()
+            dest = self.p.path/(op+".png")
+            dimensions = []
+            def picture():
+                dimensions.extend(win.capture(target,dest))
+            def saved():
+                from PySide6.QtGui import QImage
+                image = QImage(str(dest))
+                return not image.isNull() and [image.width(),image.height()]==dimensions
+            return Plan(skill,f"{target[4]} · {win.title(target[0])} → {dest.name}",target,
+                lambda:win.same(target),picture,saved,Effect.FILESYSTEM)
+        if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
+            target = self.window()
+            if skill=="CLOSE_APP":
+                code = {"browser":"chrome","editor":"notepad"}.get(value,value)
+                check(target[4] in [x.lower() for x in ITEM[code]["image_names"] if x.lower()!="update.exe"],
+                      "wrong_app")
+            check(target[4] not in ("explorer.exe","taskmgr.exe","winlogon.exe","csrss.exe"),"protected")
+            return Plan(skill,target[4]+" · "+win.title(target[0]),target,lambda:win.same(target),
+                lambda:win.msg(target,16),lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
+                Effect.PROCESS,Risk.DESTRUCTIVE)
+        if skill in ("OPEN_APP","OPEN_TASK_MANAGER"):
+            code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else {"browser":"chrome","editor":"notepad"}.get(value,value)
+            root = Path(os.environ["SystemRoot"])
+            paths = {"calc":root/"System32/calc.exe","notepad":root/"System32/notepad.exe",
+                     "taskmgr":root/"System32/Taskmgr.exe","explorer":root/"explorer.exe",
+                     "chrome":Path(os.environ["ProgramFiles"])/"Google/Chrome/Application/chrome.exe"}
+            if code=="discord":
+                versions = sorted(Path(os.environ["LOCALAPPDATA"]).glob("Discord/app-*/Discord.exe"))
+                check(len(versions)==1,"discord_unavailable")
+                paths["discord"]=versions[0]
+            check(code in paths and paths[code].is_file(),"application_unavailable")
+            exe = paths[code]
+            candidate = {x.lower() for x in ITEM.get(code,{}).get("image_names",[])}|{exe.name.lower()}
+            def matches():
+                return [t for t in win.windows() if t[4] in candidate]
+            old = matches()
+            fingerprint = exe.stat().st_mtime_ns
+            return Plan(skill,str(exe),[str(exe),fingerprint,old],
+                        lambda:exe.stat().st_mtime_ns==fingerprint and matches()==old,
+                        lambda:os.startfile(r"shell:AppsFolder\Microsoft.WindowsNotepad_8wekyb3d8bbwe!App")
+                        if code=="notepad" else subprocess.Popen([str(exe)],cwd=exe.parent),
+                        lambda:win.wait_until(lambda:any(t not in old for t in matches()),8),Effect.PROCESS)
+        if skill in LINKS:
+            online = skill in {"OPEN_URL","SEARCH_YOUTUBE","SEARCH_WEB"}
+            check(not online or self.options["network"],"network_disabled")
+            if skill=="OPEN_FOLDER":
+                dest = str(self.p.path if value=="lab" else win.folder(value))
+                check(Path(dest).is_dir(),"missing_directory")
+                def observed():
+                    from comtypes.client import CreateObject
+                    windows = CreateObject("Shell.Application",dynamic=True).Windows()
+                    for i in range(windows.Count):
+                        try:
+                            if Path(windows.Item(i).Document.Folder.Self.Path)==Path(dest):
+                                return True
+                        except Exception:
+                            continue
+                    return False
+                check(not observed(),"already_open")
+                return Plan(skill,dest,dest,lambda:Path(dest).is_dir() and not observed(),
+                            lambda:os.startfile(dest),lambda:win.wait_until(observed,4))
+            elif skill=="OPEN_SETTINGS":
+                dest = ITEM[value]["uri"]
+            elif skill=="OPEN_URL":
+                dest = ITEM[value]["url"]
+            else:
+                base = ("https://www.youtube.com/results?search_query=" if skill=="SEARCH_YOUTUBE"
+                        else "https://www.google.com/search?q=")
+                dest = base+quote_plus(value)
+            check(not online or dest.startswith("https://"),"scheme")
+            return Plan(skill,dest,dest,lambda:True,lambda:os.startfile(dest),
+                        lambda:False,Effect.NETWORK if online else Effect.HOST_UI,handoff=True)
+        if skill=="WEATHER":
+            city = self.options["city"]
+            check(self.options["network"] and city,"configure_weather")
+            def query():
+                self.response = weather(city)
+            return Plan(skill,"wttr.in · "+city,city,lambda:True,query,
+                        lambda:bool(self.response),Effect.NETWORK,Risk.READ_ONLY)
+        if skill in RECORD:
+            rec = self.recorder
+            if skill=="STOP_RECORDING":
+                check(rec.proc is not None,"not_recording")
+                pid = rec.proc.pid
+                return Plan(skill,rec.path.name,pid,lambda:rec.proc is not None and rec.proc.pid==pid,
+                            rec.stop,rec.complete,Effect.FILESYSTEM)
+            screen = skill=="START_SCREEN_RECORDING"
+            opts = self.options
+            check(opts["capture"] and rec.proc is None,"recording_disabled_or_busy")
+            sources = [screen,opts["record_mic"],opts["loopback"],opts["quality"],opts["bitrate"]]
+            check(any(sources[:3]),"choose_audio_source")
+            dest = self.p.path/(op+(".mp4" if screen else ".m4a"))
+            caption = f"Весь экран {screen} · микрофон {sources[1]} · системный звук {sources[2]} · {dest.name}"
+            return Plan(skill,caption,sources,lambda:rec.proc is None and not dest.exists(),
+                lambda:rec.start(dest,*sources),lambda:rec.proc and rec.proc.poll() is None and dest.exists(),
+                Effect.FILESYSTEM)
+        if skill=="EMPTY_RECYCLE_BIN":
+            check(self.options["system"],"system_disabled")
+            old = win.recycle_state()
+            check(old[1]>0,"empty")
+            return Plan(skill,f"Удалить безвозвратно {old[1]} объектов из корзины",old,
+                        lambda:win.recycle_state()==old,lambda:win.shell.SHEmptyRecycleBinW(None,None,0),
+                        lambda:win.recycle_state()==[0,0],Effect.FILESYSTEM,Risk.DESTRUCTIVE)
+        if skill=="LOCK_SCREEN":
+            check(self.options["system"],"system_disabled")
+            return Plan(skill,"Заблокировать сеанс Windows",skill,lambda:True,
+                        lambda:check(win.u.LockWorkStation(),"lock"),lambda:False,handoff=True)
+        if skill in UI and self.ui:
+            return self.ui.plan(skill)
+        raise ValueError("unavailable")
+
+    def execute(self,plan,op,clock,expires):
+        skill = plan.skill
+        check(skill in SKILLS and (skill=="STOP_RECORDING" or not self.uncertain()),"review_required")
+        binding = digest([plan.caption,plan.state,skill,op])
+        spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
+                          (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
+        request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
+        check(plan.fresh() and clock()<expires,"stale_target")
+        class Device:
+            dispatched = False
+            def execute(self,req,*,deadline_ns):
+                check(req==request and digest([plan.caption,plan.state,skill,op])==binding and
+                      plan.fresh() and clock()<expires and time.monotonic_ns()<deadline_ns,"changed_target")
+                plan.apply()
+                self.dispatched = True
+                return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
+
+            def verify(self,req,outcome):
+                ok = req==request and plan.verify()
+                return ActionVerification(req.fingerprint(),spec.fingerprint(),outcome.fingerprint(),
+                        VerificationStatus.VERIFIED if ok else VerificationStatus.UNKNOWN)
+        device = Device()
+        authority,broker = compose_action_boundary((ExecutorRegistration(spec,device,device),))
+        try:
+            with transaction(self.p.db) as db:
+                db.execute("INSERT INTO external VALUES(?,?,?,'ARMED',?)",(op,skill,binding,clock()))
+            ttl = min(10000,max(1,(expires-clock())*1000))
+            result = broker.execute(request,authority.issue(request,ttl_ms=ttl))
+        finally:
+            authority.close()
+        status = result.status.value
+        if status=="UNKNOWN" and device.dispatched and plan.handoff:
+            status = "SUBMITTED"
+        with transaction(self.p.db) as db:
+            db.execute("UPDATE external SET state=? WHERE id=?",(status,op))
+        return dict(status=status,skill=skill,operation=op,code=result.code,native=True,
+                    result=result.document(),value=self.response)

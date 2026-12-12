@@ -1,0 +1,1 @@
+[["MUSIC_PLAY", "SUCCEEDED", "verified", "Paused", "Playing", false], ["MUSIC_NEXT", "SUCCEEDED", "verified", "Playing", "Playing", true], ["MUSIC_PREV", "SUCCEEDED", "verified", "Playing", "Playing", true], ["MUSIC_PAUSE", "SUCCEEDED", "verified", "Playing", "Paused", false]]

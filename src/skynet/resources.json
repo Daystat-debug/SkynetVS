@@ -1,0 +1,26 @@
+{
+  "chat": {
+    "path": "cognitive",
+    "sha256": "40b1e4adb09c2eae4aaf6f4e656052df6aa1884a0a9d83a4dedc2d0960a58541"
+  },
+  "large": {
+    "path": "model_large",
+    "sha256": "3ccce8877feb16b0c08d231181cbb5b8621f681a6108028cd870dd18c7fced31"
+  },
+  "nlu": {
+    "path": "own/char-svm/3bfc91003d91f35203c03c9cf86daaf43ab858111f9a4e1779c549fcc978f98e/classifier.json.gz",
+    "sha256": "3bfc91003d91f35203c03c9cf86daaf43ab858111f9a4e1779c549fcc978f98e"
+  },
+  "piper": {
+    "path": "vendor/piper-089",
+    "sha256": "83e69cf91144f7e67266de54c5a164622c51cd1575fc10cba58dca7fa1378021"
+  },
+  "recorder": {
+    "path": "recorder.exe",
+    "sha256": "fb46ae3bd7906f9e44237d59aa312f175ed80338b49ff1dd3876e0e98dc4a909"
+  },
+  "small": {
+    "path": "model_small",
+    "sha256": "30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1"
+  }
+}

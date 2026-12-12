@@ -1,5 +1,7 @@
 # Единый контур · условия до реализации
 
+> Архив A. Команды и ссылки на исходники относятся к [базе afe9673](https://github.com/Daystat-debug/SkynetVS/tree/afe967367b6e799a4896987cc9f89e4f0628f2e8). Для текущего Desktop см. [отчёт B](../desktop/README.md).
+
 Владелец принял [исследование 54f45a7](https://github.com/Daystat-debug/SkynetVS/tree/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61/docs/maintenance/a3_transfer) как PASS WITH LIMITATIONS. A3 формально не принят. Три независимые диагностические серии исключены. Владелец разрешил вести A4–A7 независимо от A3 и заменить структуру дерева. [Изначальные критерии A0–A7](https://github.com/Daystat-debug/SkynetVS/blob/54f45a71ffb9470630d0f7fb3cbbd5ddaae84e61/docs/project/transition.md) сохраняются, как и независимая поэтапная приёмка. Отложенное условие не означает PASS.
 
 ## Граф работ

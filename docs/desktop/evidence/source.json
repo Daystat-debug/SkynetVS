@@ -1,0 +1,89 @@
+{
+  "settings": 97,
+  "timer": 1,
+  "classes": 51,
+  "devices": true,
+  "audio_output": true,
+  "refusals": [
+    "network_disabled",
+    "recording_disabled_or_busy",
+    "system_disabled",
+    "unsupported"
+  ],
+  "chat": [
+    "missing",
+    "proved"
+  ],
+  "synthesis": {
+    "irina": 54606,
+    "ruslan": 30880
+  },
+  "wav": [
+    [
+      0,
+      "поставь таймер на пять минут",
+      true
+    ],
+    [
+      1,
+      "не ставь таймер на пять минут",
+      false
+    ],
+    [
+      2,
+      "открой блокнот",
+      true
+    ],
+    [
+      3,
+      "он сказал открой блокнот",
+      false
+    ],
+    [
+      4,
+      "отмени таймер",
+      true
+    ],
+    [
+      5,
+      "таймер установлен",
+      false
+    ],
+    [
+      6,
+      "привет",
+      true
+    ],
+    [
+      7,
+      "выключи звук",
+      true
+    ],
+    [
+      8,
+      "не выключай звук",
+      false
+    ],
+    [
+      9,
+      "это премьер закрой окно",
+      false
+    ]
+  ],
+  "roundtrip": [
+    [
+      "SET_TIMER",
+      true,
+      260686
+    ],
+    [
+      "CANCEL_TIMER",
+      false,
+      67086
+    ]
+  ],
+  "clarify": [
+    "ASK",
+    "SUCCEEDED"
+  ]
+}
