@@ -7,16 +7,16 @@ import time
 
 from .clockwork import Reader, TimerWriter
 from .effects import Workspace
-from .intents import interpret, Intent, QUESTIONS
+from .intents import Intent, QUESTIONS
 from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, phrase_key,phrase_label
 from .memory import Memory
 from .profile import Profile, token, transaction, check
-from .workspace import SKILLS, CONSENT, reminders, select_reminder
+from .workspace import reminders, select_reminder
 
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
-READS = {"GREET","TIMER_STATUS","LIST_REMINDERS","ACTIVE_WINDOW_INFO","STOP_TALKING","STOP_LISTEN"}
+READS = {"GREET","TIMER_STATUS","LIST_REMINDERS"}
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,12 @@ def refuse(reason):
 
 
 class Host:
-    def __init__(self,name,create=False,*,clock=lambda:int(time.time()),step=lambda point:None,platform=None):
+    workspace = Workspace
+
+    def __init__(self,name,create=False,*,platform,clock=lambda:int(time.time()),step=lambda point:None):
+        check(platform is not None,"missing_platform")
+        groups = [READS,TIMERS,self.workspace.skills,platform.skills,platform.reads]
+        check(sum(map(len,groups))==len(set().union(*groups)),"duplicate_owner")
         self.platform = platform
         self.lock = threading.RLock()
         self.closed = False
@@ -43,12 +48,11 @@ class Host:
         self.epoch = 0
         self.context = "home"
         self.pending = None
-        self.profile = p = Profile(name,create,desktop=platform is not None)
+        self.profile = p = Profile(name,create,desktop=True)
         try:
-            if platform:
-                platform.attach(p)
+            platform.attach(p)
             self.memory = Memory(p)
-            self.world = Workspace(p,clock,step)
+            self.world = self.workspace(p,clock,step)
             self.timer = Coordinator(Journal(p.path/"timer.db",p.scope),self.session,
                 TimerWriter(p,clock),Reader(p),clock,lambda _:None)
             self.recovery = [self.timer.reconcile(),self.world.reconcile()]
@@ -90,14 +94,14 @@ class Host:
                 check(value in CONTEXTS,"context")
                 self.context = value
             elif verb in ("disable","enable"):
-                check(value in SKILLS|TIMERS or self.platform and value in self.platform.skills,"skill")
+                check(value in self.world.skills|TIMERS or value in self.platform.skills,"skill")
                 with transaction(p.db) as db:
                     p.bump()
                     if verb=="disable":
                         db.execute("INSERT OR IGNORE INTO disabled VALUES(?)",(value,))
                     else:
                         db.execute("DELETE FROM disabled WHERE skill=?",(value,))
-            elif verb=="reviewed" and self.platform:
+            elif verb=="reviewed":
                 self.platform.reviewed(value)
             elif verb in ("erase","revoke"):
                 self.memory.remove(value,verb=="erase")
@@ -119,7 +123,7 @@ class Host:
             if kind=="phrase":
                 from .language import parse
                 name = phrase_key(name)
-                check(self.platform and not self.dictating() and parse(name,self.ready()).skill=="DENY",
+                check(not self.dictating() and parse(name,self.ready()).skill=="DENY",
                       "reserved_phrase")
                 check(self.memory.resolve("phrase",self.context,name).state=="missing","already_bound")
             lesson = Lesson(kind,self.context,name.lower().replace("ё","е"),value)
@@ -131,9 +135,7 @@ class Host:
         return self.memory.resolve("phrase",self.context,phrase_key(text))
 
     def dictating(self):
-        if self.platform:
-            return self.platform.dictation is not None
-        return self.world.snapshot()[2]["dictation"]
+        return self.platform.dictation is not None
 
     def stamp(self):
         return digest([self.world.snapshot(),asdict(self.world.reader.read())])
@@ -215,33 +217,28 @@ class Host:
                 return refuse("expired_or_untrusted")
             if pending[2] in {"ask_duration","ask_unit","replace"}:
                 reply = event.text
-                if self.platform and pending[2]=="ask_duration":
+                if pending[2]=="ask_duration":
                     from .temporal import timer_reply
                     reply = timer_reply(reply)
                 return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
         platform = self.platform
         if event.reply:
             slot = pending[3]
-            if not platform or self.dictating() or platform.generation!=slot.generation:
+            if self.dictating() or platform.generation!=slot.generation:
                 return refuse("stale_target")
             intent = slot.fill(event.text)
             if not intent or intent.skill!=slot.skill or not intent.value:
                 return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
         elif self.dictating():
-            if platform:
-                from .language import parse
-                literal = re.fullmatch(r"буквально +(.+)",event.text,re.I)
-                command = Intent("APPEND_DRAFT",literal[1]) if literal else parse(event.text)
-                intent = (command if literal or command.skill in {"DICTATION_MODE_OFF","PRESS_ENTER","PRESS_TAB",
-                          "PRESS_BACKSPACE","STOP_TALKING","STOP_LISTEN","STOP_RECORDING"}
-                          else Intent("APPEND_DRAFT",event.text))
-            elif event.text.lower().strip()=="выключи диктовку":
-                intent = Intent("DICTATION_MODE_OFF")
-            else:
-                intent = Intent("APPEND_DRAFT",event.text)
+            from .language import parse
+            literal = re.fullmatch(r"буквально +(.+)",event.text,re.I)
+            command = Intent("APPEND_DRAFT",literal[1]) if literal else parse(event.text)
+            intent = (command if literal or command.skill in {"DICTATION_MODE_OFF","PRESS_ENTER","PRESS_TAB",
+                      "PRESS_BACKSPACE","STOP_TALKING","STOP_LISTEN","STOP_RECORDING"}
+                      else Intent("APPEND_DRAFT",event.text))
         else:
-            intent = platform.language.read(event.text,now) if platform else interpret(event.text)
-        if platform and intent.skill=="DENY":
+            intent = platform.language.read(event.text,now)
+        if intent.skill=="DENY":
             evidence = self.personal(event.text)
             if evidence.state=="unique":
                 name = phrase_key(event.text)
@@ -252,18 +249,17 @@ class Host:
                 intent = Intent("SET_TIMER",name,"phrase")
             elif evidence.state!="missing":
                 return refuse(evidence.state)
-        external = platform and intent.skill in platform.skills
-        if platform and intent.skill in platform.reads:
+        external = intent.skill in platform.skills
+        if intent.skill in platform.reads:
             try:
                 return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill))
             except Exception:
                 return refuse("no_observation")
         if not external and intent.skill in READS:
             return self.read(intent.skill)
-        if not external and intent.skill not in TIMERS|SKILLS:
+        if not external and intent.skill not in TIMERS|self.world.skills:
             r = refuse("unsupported")
-            if platform:
-                r["suggestion"] = platform.language.suggestion(event.text)
+            r["suggestion"] = platform.language.suggestion(event.text)
             return r
         fact = None
         if intent.lookup:
@@ -286,7 +282,7 @@ class Host:
             preview = dict(skill=intent.skill,target=plan.caption,context=self.context,
                            evidence=fact.ids if fact else ())
             return self.ask("windows",(*payload,plan),preview,event.expires)
-        if fact or intent.skill in CONSENT:
+        if fact or intent.skill in self.world.consent:
             snapshot = self.world.snapshot()
             stamp = digest([snapshot,asdict(self.world.reader.read())])
             before = snapshot[2]
@@ -295,15 +291,10 @@ class Host:
                 if self.blocked(intent.skill):
                     return refuse("disabled_or_unresolved")
                 target = intent.value+" → "+phrase_label(fact.value)
-            if intent.skill=="CLOSE_ACTIVE_WINDOW":
-                target = before["windows"][-1] if before["windows"] else None
             if intent.skill=="CANCEL_REMINDER":
-                if platform:
-                    target = select_reminder(before,intent.value)
-                    payload = (event,Intent(intent.skill,"id:"+target["id"]),fact,"")
-                else:
-                    target = before["reminder"]
-            if platform and intent.skill in ("CANCEL_REMINDER","CREATE_REMINDER"):
+                target = select_reminder(before,intent.value)
+                payload = (event,Intent(intent.skill,"id:"+target["id"]),fact,"")
+            if intent.skill in ("CANCEL_REMINDER","CREATE_REMINDER"):
                 import time
                 if intent.skill=="CREATE_REMINDER":
                     when,body = intent.value.split(" ",1)
@@ -318,16 +309,14 @@ class Host:
         now = self.ready()
         state = self.world.snapshot()[2]
         t = self.world.reader.read()
-        if self.platform and skill=="LIST_REMINDERS":
+        if skill=="LIST_REMINDERS":
             return dict(status="ANSWER",skill=skill,value=sorted(reminders(state),key=lambda r:r["deadline"]))
         return dict(status="ANSWER",skill=skill,value={
-            "GREET":"Здравствуйте!", "TIMER_STATUS":max(0,t.deadline-now) if t.active(now) else 0,
-            "LIST_REMINDERS":state["reminder"],"ACTIVE_WINDOW_INFO":(state["windows"] or [None])[-1],
-            "STOP_TALKING":"Текстовый режим","STOP_LISTEN":"Микрофон отключён"}[skill])
+            "GREET":"Здравствуйте!", "TIMER_STATUS":max(0,t.deadline-now) if t.active(now) else 0}[skill])
 
     def blocked(self,skill):
         return (self.timer.faulted or self.world.pending() or self.timer.journal.unresolved()
-                or self.platform and self.platform.uncertain() and skill!="STOP_RECORDING"
+                or self.platform.uncertain() and skill!="STOP_RECORDING"
                 or self.profile.db.execute("SELECT 1 FROM disabled WHERE skill=?",(skill,)).fetchone())
 
     def _perform(self,event,intent,fact,question,*,confirmed,stamp=None,plan=None):
@@ -335,7 +324,7 @@ class Host:
         skill,value = intent.skill,intent.value
         if self.blocked(skill):
             return refuse("disabled_or_unresolved")
-        if not now<event.expires or (skill in CONSENT or intent.lookup) and not confirmed:
+        if not now<event.expires or (skill in self.world.consent or intent.lookup) and not confirmed:
             return refuse("permit")
         if intent.lookup:
             if not self.memory.verify(fact,intent.lookup,self.context,value):
@@ -347,7 +336,7 @@ class Host:
         timer = self.world.reader.read()
         if stamp and stamp!=digest([before,asdict(timer)]):
             return refuse("changed")
-        if self.platform and skill in self.platform.skills:
+        if skill in self.platform.skills:
             if not confirmed or plan is None or plan.skill!=skill:
                 return refuse("windows_permit")
             op = digest([self.profile.scope,event.id])[:32]
@@ -369,6 +358,6 @@ class Host:
                 return dict(status="UNKNOWN",code="stale_result")
             return answer
         op = digest([self.profile.scope,event.id])[:32]
-        if self.platform and skill not in ("CREATE_REMINDER","CANCEL_REMINDER"):
+        if skill not in self.world.skills:
             return refuse("no_native_effect")
         return self.world.execute(skill,value,op,before,min(event.expires,now+5))

@@ -78,7 +78,6 @@ class Console:
         else:
             raise ValueError("unsupported_control")
         response = describe(r)
-        if h.platform:
-            from .responses import message
-            response = message(r,response)
+        from .responses import message
+        response = message(r,response)
         return dict(r,message=response)

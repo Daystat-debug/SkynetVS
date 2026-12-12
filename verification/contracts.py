@@ -93,6 +93,36 @@ def guards(assets,model,name):
     return out
 
 
+def ownership(assets,name):
+    from skynet.profile import home
+    port = Windows(assets,Understanding(),DEFAULTS.copy())
+    port.skills = port.skills|{"CREATE_REMINDER"}
+    rejected = []
+    for platform,expected in [(None,"missing_platform"),(port,"duplicate_owner")]:
+        try:
+            Host(name,True,platform=platform)
+        except ValueError as exc:
+            check(str(exc)==expected and not home(name).exists(),"owner rejection before profile")
+            rejected.append(str(exc))
+        else:
+            raise AssertionError("invalid owner")
+    port = Windows(assets,Understanding(),DEFAULTS.copy())
+    h = Host(name,True,platform=port)
+    try:
+        # Simulate unavailable handlers without invoking them or accessing a device.
+        port.skills = frozenset()
+        missing = []
+        for text in ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно"):
+            r = h.submit(h.event(text))
+            check(r["status"]=="DENIED" and not h.pending,"unregistered Windows handler")
+            missing.append([text,r["code"]])
+        check(not h.world.snapshot()[0] and not h.profile.db.execute("SELECT 1 FROM external").fetchone(),
+              "simulated fallback")
+        return dict(startup=rejected,missing=missing)
+    finally:
+        h.close()
+
+
 def application(assets,model,name,wait):
     p = Windows(assets,Understanding(model),DEFAULTS.copy())
     h = Host(name,True,platform=p)
@@ -143,6 +173,7 @@ def main():
     assets = Assets(directory/"assets")
     model = Classifier(assets.get("nlu").read_bytes())
     data = dict(matrix=explore(model),guards=guards(assets,model,"b-test-"+uid),
+                ownership=ownership(assets,"b-owners-"+uid),
                 application=application(assets,model,"b-app-"+uid,"--clock" in sys.argv),
                 offline=application(assets,None,"b-offline-"+uid,False))
     raw = json.dumps(data,ensure_ascii=False,sort_keys=True).encode()

@@ -1,6 +1,118 @@
 {
   "settings": 97,
   "timer": 1,
+  "owners": {
+    "groups": {
+      "windows": [
+        "APPEND_DRAFT",
+        "AUDIO_OUTPUT_HEADPHONES",
+        "AUDIO_OUTPUT_SPEAKERS",
+        "AUDIO_OUTPUT_TOGGLE",
+        "CLOSE_ACTIVE_WINDOW",
+        "CLOSE_APP",
+        "DICTATION_MODE_OFF",
+        "DICTATION_MODE_ON",
+        "EMPTY_RECYCLE_BIN",
+        "EXIT_SKYNETVS",
+        "EXPORT_RECORDING",
+        "LOCK_SCREEN",
+        "MUSIC_NEXT",
+        "MUSIC_PAUSE",
+        "MUSIC_PLAY",
+        "MUSIC_PREV",
+        "MUSIC_RESTART",
+        "MUTE",
+        "OPEN_APP",
+        "OPEN_DEVELOPER_TASK",
+        "OPEN_FOLDER",
+        "OPEN_SETTINGS",
+        "OPEN_TASK_MANAGER",
+        "OPEN_URL",
+        "PRESS_BACKSPACE",
+        "PRESS_ENTER",
+        "PRESS_TAB",
+        "RESTART_SKYNETVS",
+        "SCREENSHOT",
+        "SEARCH_WEB",
+        "SEARCH_YOUTUBE",
+        "SET_VOLUME",
+        "START_AUDIO_RECORDING",
+        "START_LEARNING",
+        "START_SCREEN_RECORDING",
+        "STOP_LISTEN",
+        "STOP_RECORDING",
+        "STOP_TALKING",
+        "UNMUTE",
+        "VOLUME_DOWN",
+        "VOLUME_UP",
+        "WEATHER"
+      ],
+      "observe": [
+        "ACTIVE_WINDOW_INFO",
+        "RECORDING_MENTION",
+        "SHOW_IP",
+        "SYSTEM_STATUS"
+      ],
+      "local": [
+        "CANCEL_REMINDER",
+        "CREATE_REMINDER"
+      ],
+      "timers": [
+        "CANCEL_TIMER",
+        "SET_TIMER"
+      ],
+      "read": [
+        "GREET",
+        "LIST_REMINDERS",
+        "TIMER_STATUS"
+      ]
+    },
+    "rejected": [
+      "APPEND_DRAFT",
+      "AUDIO_OUTPUT_HEADPHONES",
+      "AUDIO_OUTPUT_SPEAKERS",
+      "AUDIO_OUTPUT_TOGGLE",
+      "CLOSE_ACTIVE_WINDOW",
+      "CLOSE_APP",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_ON",
+      "EMPTY_RECYCLE_BIN",
+      "EXIT_SKYNETVS",
+      "EXPORT_RECORDING",
+      "LOCK_SCREEN",
+      "MUSIC_NEXT",
+      "MUSIC_PAUSE",
+      "MUSIC_PLAY",
+      "MUSIC_PREV",
+      "MUSIC_RESTART",
+      "MUTE",
+      "OPEN_APP",
+      "OPEN_DEVELOPER_TASK",
+      "OPEN_FOLDER",
+      "OPEN_SETTINGS",
+      "OPEN_TASK_MANAGER",
+      "OPEN_URL",
+      "PRESS_BACKSPACE",
+      "PRESS_ENTER",
+      "PRESS_TAB",
+      "RESTART_SKYNETVS",
+      "SCREENSHOT",
+      "SEARCH_WEB",
+      "SEARCH_YOUTUBE",
+      "SET_VOLUME",
+      "START_AUDIO_RECORDING",
+      "START_LEARNING",
+      "START_SCREEN_RECORDING",
+      "STOP_LISTEN",
+      "STOP_RECORDING",
+      "STOP_TALKING",
+      "UNMUTE",
+      "VOLUME_DOWN",
+      "VOLUME_UP",
+      "WEATHER"
+    ],
+    "revision": 0
+  },
   "classes": 51,
   "devices": true,
   "audio_output": true,
@@ -17,7 +129,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 33440
+    "ruslan": 32928
   },
   "waveforms": {
     "irina": {
@@ -31,7 +143,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 16698,
+      "frames": 16442,
       "rate": 22050,
       "peak": 32767
     }
@@ -162,7 +274,7 @@
     [
       "SET_TIMER",
       true,
-      254926
+      275406
     ],
     [
       "CANCEL_TIMER",
@@ -261,7 +373,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 906
+        "elapsed_ms": 968
       },
       {
         "order": [
@@ -273,7 +385,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 813
+        "elapsed_ms": 891
       },
       {
         "order": [
@@ -284,7 +396,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 781
+        "elapsed_ms": 843
       },
       {
         "order": [
@@ -295,7 +407,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 766
+        "elapsed_ms": 797
       },
       {
         "order": [

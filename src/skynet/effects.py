@@ -14,19 +14,22 @@ from .profile import connect, transaction, check
 from .workspace import SKILLS, empty, reminders, transition
 
 
-def registry():
+def registry(skills):
     return {name:ActionSpec(name,1,"lab.workspace","local-1",ActionRiskClass.REVERSIBLE,
             ActionEffectClass.MEMORY,(ParameterRule("before","string",max_bytes=64),
             ParameterRule("expires","integer",minimum=1),ParameterRule("next","string",max_bytes=64)))
-            for name in SKILLS}
+            for name in skills}
 
 
 class Workspace:
+    skills = consent = SKILLS
+    transition = staticmethod(transition)
+
     def __init__(self,profile,clock,step):
         self.p = profile
         self.reader = Reader(profile)
         self.clock,self.step = clock,step
-        self.specs = registry()
+        self.specs = registry(self.skills)
 
     def snapshot(self):
         rev,op,state = self.reader.query("SELECT revision,op,state FROM world WHERE scope=?",(self.p.scope,))
@@ -49,7 +52,8 @@ class Workspace:
     def execute(self,skill,value,op,before,expires):
         now = self.clock()
         check(now<expires and not self.pending(),"expired_or_unresolved")
-        after = transition(before[2],skill,value,now,op)
+        check(skill in self.skills,"outside_workspace")
+        after = self.transition(before[2],skill,value,now,op)
         if "reminders" in after:
             self.p.enable_queue()
         expected = (before[0]+1,op,after)

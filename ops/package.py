@@ -138,6 +138,37 @@ def verify(work,pin,unpack=None):
     return doc
 
 
+def contents(stand,work,pin):
+    """Compare code objects only after verifying the package, trusted source tree and active slot."""
+    import marshal
+    from PyInstaller.archive.readers import CArchiveReader
+    with exclusive(stand):
+        doc = verify(work,pin)
+        check(doc["sources"]==sources("current"),"source mismatch")
+        slot = checked_slot(stand,state(stand)[0],doc)
+        exe = slot/"SkynetVS.exe"
+        archive = CArchiveReader(str(exe))
+        pyz = archive.open_embedded_archive("PYZ.pyz")
+        modules = {f[:-3].replace("/",".").removesuffix(".__init__"):f
+                   for f in doc["sources"] if f.endswith(".py")}
+        embedded = {k for k in pyz.toc if k=="skynet" or k.startswith("skynet.")}
+        check(embedded==set(modules)-{"skynet.main"} and "main" in archive.toc,"module list")
+        check(not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials"}
+                      for k in [*pyz.toc,*archive.toc]),"test module in EXE")
+        for key,path in modules.items():
+            code = marshal.loads(archive.extract("main")) if key=="skynet.main" else pyz.extract(key)
+            raw = (ROOT/"src"/path).read_bytes()
+            check(hashlib.sha256(raw).hexdigest()==doc["sources"][path],"changed source")
+            check(code==compile(raw,code.co_filename,"exec",dont_inherit=True,optimize=0),"code mismatch "+key)
+        digest = sha(exe)
+        check(digest==doc["files"]["SkynetVS.exe"],"changed binary")
+        out = stand/("contents-"+token()[:12]+".json")
+        with out.open("xb") as f:
+            f.write(freeze(dict(exe=digest,archive=doc["zip"],checked=modules,
+                                boot=sorted(archive.toc),pyz=sorted(pyz.toc))))
+        print(out)
+
+
 def install(stand,work,pin):
     with exclusive(stand):
         before = state(stand)
@@ -220,6 +251,8 @@ if __name__=="__main__":
             build(stand,work)
         elif cmd=="verify":
             verify(work,sys.argv[4])
+        elif cmd=="contents":
+            contents(stand,work,sys.argv[4])
         elif cmd=="restore":
             print(install(stand,work,sys.argv[4]))
         elif cmd=="rollback":

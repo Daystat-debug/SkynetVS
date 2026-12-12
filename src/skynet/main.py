@@ -212,6 +212,30 @@ def target_probe(window):
         c.invoke("cancel")
 
 
+def owners_probe(host):
+    """Prove disjoint ownership and reject Windows operations at the local persistence boundary."""
+    from skynet.host import TIMERS,READS
+    world = host.world
+    groups = dict(windows=sorted(host.platform.skills),observe=sorted(host.platform.reads),
+                  local=sorted(world.specs),timers=sorted(TIMERS),read=sorted(READS))
+    names = [name for values in groups.values() for name in values]
+    check(len(names)==len(set(names))==53 and groups["local"]==["CANCEL_REMINDER","CREATE_REMINDER"],
+          "operation ownership")
+    before = world.snapshot()
+    denied = []
+    for skill in groups["windows"]:
+        try:
+            world.execute(skill,"",token(),before,host.ready()+5)
+        except ValueError as exc:
+            check(str(exc)=="outside_workspace","local route not sealed")
+            denied.append(skill)
+        else:
+            raise ValueError("unexpected local effect")
+    check(before==world.snapshot() and not world.pending() and
+          not host.profile.db.execute("SELECT 1 FROM certainty").fetchone(),"local side effect")
+    return dict(groups=groups,rejected=denied,revision=before[0])
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -236,6 +260,7 @@ def probe(app,window,assets,lab):
     result["timer"] = timer.generation
     window.send("отмени таймер")
     check(not window.host.world.reader.read().active(window.host.ready()),"stop")
+    result["owners"] = owners_probe(window.host)
     result["classes"] = len(window.port.language.model.labels)
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])

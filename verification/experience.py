@@ -17,7 +17,7 @@ from skynet.host import Host
 from skynet.interface import Console
 from skynet.language import Understanding,parse
 from skynet.native import Windows
-from skynet.profile import check,LAB
+from skynet.profile import check,LAB,Profile
 from skynet.voice import interruption
 
 
@@ -41,7 +41,7 @@ def delivery(name,port):
         check(h.profile.inspect()["version"]==3,"queue format")
         h.close()
         try:
-            old = Host(name)
+            old = Profile(name,desktop=False)
         except ValueError as exc:
             check(str(exc)=="newer_schema","expected version refusal")
         else:

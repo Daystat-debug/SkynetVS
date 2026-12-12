@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "e72eecc667b7a9c763bd79d82c3ff45a8dc8951f8ebcf05a82c9465f0ee3477c"
+PIN = "7c76e18243685938c3ab390deb73dc09579e17fb523ed7962fb5524d429d369a"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="fe869a797f36ef317e1e2c759fde453802785b7a48b425292c31e14fd5e2a36e","zip identity")
+    check(m["zip"]=="3eb71b9bf147f2bed5338a9a98da811b814601718530700443291493bccc9416","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="1281f01941585aea1996062223ad116248139c07" and
-          report["archives"]==["b3ee82847a5dafd0d48522eecc9ec40987cee08191a25251030d00e4e1289778",doc["zip"]],
+    check(report["revision"]=="97cf901c66e628762da27264d52c979ada067c47" and
+          report["archives"]==["fe869a797f36ef317e1e2c759fde453802785b7a48b425292c31e14fd5e2a36e",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "a21d8c30ad496eab72a6e1f58f09dc18638706d9beab7f853519792bbe9356bb"
+    old = "6a2862ff9b204510bee0e4b9dcb41bd066b408b739c1df9d462dac184198918e"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -246,7 +246,37 @@ def targets():
     print("target questions 6, drafts 132 -> 144 / 184, both WAV slots 8 / 14")
 
 
+def owners():
+    package = read(E/"package/manifest.json")
+    contents = read(E/"contents.json")
+    modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
+               for name in package["sources"] if name.endswith(".py")}
+    check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
+          and contents["checked"]==modules and len(modules)==41,"bound EXE modules")
+    check({"main","PYZ.pyz"}<=set(contents["boot"]) and
+          {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials"}
+                      for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
+    skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
+    skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
+    expected = dict(local=["CANCEL_REMINDER","CREATE_REMINDER"],timers=["CANCEL_TIMER","SET_TIMER"],
+                    observe=["ACTIVE_WINDOW_INFO","RECORDING_MENTION","SHOW_IP","SYSTEM_STATUS"],
+                    read=["GREET","LIST_REMINDERS","TIMER_STATUS"])
+    expected["windows"] = sorted(skills-set().union(*expected.values()))
+    for name in ("source","exe"):
+        d = read(E/(name+".json"))["owners"]
+        check(d==dict(groups=expected,rejected=expected["windows"],revision=0)
+              and len(expected["windows"])==42,"workspace separation")
+    for run in ("clock","contracts"):
+        row = read(E/(run+".json.gz"))["ownership"]
+        check(row["startup"]==["missing_platform","duplicate_owner"] and
+              row["missing"]==[[t,"unsupported"] for t in
+                 ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
+    print("41 compiled files, 53 unique routes, 42 local rejections")
+
+
 def runtime():
+    owners()
     targets()
     destinations()
     speech()

@@ -12,7 +12,9 @@ from time import perf_counter_ns
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE),str(HERE.parents[0]/"src")]
 from scenarios import CASES,NAMES
-from skynet.host import Host,SKILLS,token,interpret
+from simulator import ReplayHost as Host,SKILLS
+from skynet.intents import interpret
+from skynet.profile import token
 from skynet.profile import check,LAB,transaction
 from skynet.interface import Console,describe
 from skynet.voice import pcm
