@@ -1,10 +1,13 @@
 """Capture language, inspection and file boundaries. No authority to launch a recorder."""
+import ctypes
+import os
 import json
 import subprocess
 import re
 import shutil
 from .assets import sha
-from .profile import check,LAB
+from .profile import check,LAB,token
+from .kernel.coordinator import digest
 from .intents import Intent
 
 
@@ -135,26 +138,106 @@ def inspect_media(assets,path,screen,audio):
     return data
 
 
-def export_paths(profile,source,dest):
-    root = LAB/("exports-"+profile.name)
-    check(root.resolve()==root and profile.resolve()==profile and profile.parent==LAB,"export_root")
-    check(source and source.parent==profile and source.resolve()==source and source.is_file()
-          and source.stat().st_nlink==1 and re.fullmatch("[0-9a-f]{32}[.](mp4|m4a)",source.name),"recording_path")
-    check(dest and dest.parent==root and dest.resolve()==dest and not dest.exists() and
-          re.fullmatch(r"[\w -]{1,90}",dest.stem) and not dest.is_reserved()
+def library(profile):
+    profile.db.execute("CREATE TABLE IF NOT EXISTS recordings (name TEXT PRIMARY KEY,"
+                       " stamp TEXT, audio INTEGER, checksum TEXT, seal TEXT)")
+
+
+def entry(profile,name,stamp,audio,checksum):
+    check(re.fullmatch("[0-9a-f]{32}[.](mp4|m4a)",name) and audio in (0,1)
+          and (audio or name.endswith(".mp4")) and re.fullmatch("[0-9a-f]{64}",checksum),"recording_entry")
+    return digest([profile.scope,name,stamp,audio,checksum])
+
+
+def remember(profile,rec):
+    check(rec.finalized and rec.proc is None and rec.receipt and rec.path.parent==profile.path,
+          "unfinished_recording")
+    stamp,report,checksum = rec.receipt
+    check(identity(rec.path)==stamp and report["ms"]>0,"recording_changed")
+    values = rec.path.name,json.dumps(stamp),int(rec.expected[1]),checksum
+    profile.db.execute("INSERT INTO recordings VALUES(?,?,?,?,?)",(*values,entry(profile,*values)))
+
+
+def recordings(profile):
+    return [r[0] for r in profile.db.execute("SELECT name FROM recordings ORDER BY rowid DESC")
+            if type(r[0]) is str and re.fullmatch("[0-9a-f]{32}[.](mp4|m4a)",r[0])]
+
+
+def lookup(profile,name,assets=None):
+    row = profile.db.execute("SELECT * FROM recordings WHERE name=?",(name,)).fetchone()
+    check(row and row[4]==entry(profile,*row[:4]),"recording_entry")
+    source = profile.path/name
+    stamp = identity(source)
+    check(row[1]==json.dumps(stamp),"recording_changed")
+    if assets:
+        inspect_media(assets,source,name.endswith(".mp4"),bool(row[2]))
+        check(sha(source)==row[3] and identity(source)==stamp,"recording_changed")
+    return source,stamp,row[3]
+
+
+def directory(path):
+    # Reject UNC, devices and mapped network drives before touching their contents.
+    check(path.is_absolute() and re.fullmatch("[a-zA-Z]:",path.drive) and ".." not in path.parts
+          and ctypes.windll.kernel32.GetDriveTypeW(path.anchor) in (2,3,6),"local_folder")
+    for parent in (*reversed(path.parents),path):
+        check(parent.is_dir() and not parent.lstat().st_file_attributes & 1024,"local_folder")
+    info = path.stat()
+    check(path.resolve(strict=True)==path and info.st_ino,"local_folder")
+    return [info.st_dev,info.st_ino]
+
+
+def export_paths(profile,name,dest,chosen,assets=None):
+    source,stamp,checksum = lookup(profile,name,assets)
+    root = LAB/("exports-"+profile.path.name)
+    check(dest and dest.is_absolute() and re.fullmatch(r"[\w -][\w .()-]{0,119}",dest.stem)
+          and not dest.stem.endswith((" ",".")) and not dest.is_reserved()
           and dest.suffix.lower()==source.suffix,"export_destination")
-    check(shutil.disk_usage(LAB).free>source.stat().st_size+128*1024**2,"export_space")
-    return [str(source),str(dest),*identity(source)]
+    if chosen is None:
+        check(dest.parent==root,"export_destination")
+        # Only the standard, profile-specific folder may be created by the action.
+        parent = directory(LAB)
+        if os.path.lexists(root):
+            parent += directory(root)
+    else:
+        check(dest.parent==chosen and (LAB not in [chosen,*chosen.parents] or
+              chosen==root or root in chosen.parents),"export_destination")
+        parent = directory(chosen)
+    check(not os.path.lexists(dest),"export_destination")
+    check(shutil.disk_usage(dest.anchor).free>stamp[1]+128*1024**2,"export_space")
+    return [str(source),str(dest),stamp,checksum,parent]
 
 
-def export(profile,source,dest,before):
-    check(export_paths(profile,source,dest)==before,"export_changed")
-    dest.parent.mkdir(exist_ok=True)
-    check(export_paths(profile,source,dest)==before,"export_changed")
-    with source.open("rb") as src,dest.open("xb") as out:
-        shutil.copyfileobj(src,out,1024*1024)
+def export(profile,name,dest,chosen,before):
+    check(os.name=="nt" and export_paths(profile,name,dest,chosen)==before,"export_changed")
+    source = profile.path/name
+    check(sha(source)==before[3],"recording_changed")
+    if chosen is None and len(before[4])==2:
+        dest.parent.mkdir()
+        created = before[:4]+[before[4]+directory(dest.parent)]
+    else:
+        created = before
+    target = directory(dest.parent)
+    check(export_paths(profile,name,dest,chosen)==created,"export_changed")
+    temp = dest.with_name("."+token()+".partial")
+    owned = None
+    try:
+        with source.open("rb") as src,temp.open("xb") as out:
+            owned = temp.stat().st_ino
+            shutil.copyfileobj(src,out,1024*1024)
+            out.flush()
+            os.fsync(out.fileno())
+        check(sha(temp)==before[3] and sha(source)==before[3] and temp.stat().st_nlink==1
+              and temp.stat().st_ino==owned and directory(dest.parent)==target
+              and identity(source)==before[2] and not os.path.lexists(dest),"export_changed")
+        # On Windows rename within a directory fails if a competing writer won.
+        temp.rename(dest)
+        owned = None
+    finally:
+        if owned and directory(dest.parent)==target and temp.exists() and temp.stat().st_ino==owned:
+            temp.unlink()
 
 
 def identical(source,dest,before):
     return (dest.resolve()==dest and dest.stat().st_nlink==1 and
-            identity(source)==before[2:] and dest.stat().st_size==before[3] and sha(source)==sha(dest))
+            identity(source)==before[2] and dest.stat().st_size==before[2][1]
+            and sha(source)==sha(dest)==before[3])

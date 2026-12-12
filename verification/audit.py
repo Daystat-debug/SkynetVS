@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "7c76e18243685938c3ab390deb73dc09579e17fb523ed7962fb5524d429d369a"
+PIN = "02d5562adc7784ec56c4b77b520a1f83ec4168f88e89604609c7a889adac1ec2"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="3eb71b9bf147f2bed5338a9a98da811b814601718530700443291493bccc9416","zip identity")
+    check(m["zip"]=="81c9e40cb7d569d30332bc88ec5f523793910039d957190d2b5cba60ccacc9f5","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="97cf901c66e628762da27264d52c979ada067c47" and
-          report["archives"]==["fe869a797f36ef317e1e2c759fde453802785b7a48b425292c31e14fd5e2a36e",doc["zip"]],
+    check(report["revision"]=="9f4d5fe5e1c418708a83f09a6d0a9ad527a87cfc" and
+          report["archives"]==["3eb71b9bf147f2bed5338a9a98da811b814601718530700443291493bccc9416",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "6a2862ff9b204510bee0e4b9dcb41bd066b408b739c1df9d462dac184198918e"
+    old = "006ad07babf276c1bda5453e3a4777337a68a3fadcc185cbb2211dce4ff747cf"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -143,6 +143,42 @@ def media_report(data):
                 check(t["channels"]==2 and t["rate"]==48000,"decoded PCM")
             else:
                 check(t["width"]==320 and t["height"]==192,"decoded frames")
+
+
+def export_checks(report):
+    check(report["producer"]=="fixture copy on EOF" and report["consents"]==1,"export fixture")
+    check(report["crashes"]==[
+        ["copy",81,"UNKNOWN",128,False,"disabled_or_unresolved"],
+        ["observe",82,"UNKNOWN",0,True,"disabled_or_unresolved"]],"crash outcomes")
+    expected = [
+        ("finish m4a","verified"),("finish mp4","verified"),("no selection","select_completed_recording"),
+        ("cancel","stale"),("changed selection","stale_target"),("withdraw folder","stale_target"),
+        ("changed directory","stale_target"),("race","stale_target"),("existing","export_destination"),
+        ("wrong suffix","export_destination"),("reserved","export_destination"),
+        ("traversal","export_destination"),("outside","export_destination"),("write fault","executor_exception"),
+        ("unresolved","disabled_or_unresolved"),("explicit retry","verified"),
+        ("consumed selection","select_completed_recording"),("silent","verified"),("same metadata","executor_exception"),
+        ("changed bytes","recording_changed"),("damaged receipt","recording_entry"),
+        ("bad streams","verification_not_accepted")]
+    answers = []
+    for case,code in expected:
+        state = ("SUCCEEDED" if code=="verified" else "UNKNOWN"
+                 if code in ("executor_exception","verification_not_accepted") else "DENIED")
+        replay = "DENIED" if state!="DENIED" or code in ("stale","stale_target") else None
+        answers.append([case,state,code,replay])
+    check(report["events"]==answers,"export decisions")
+    stop = ["STOP_RECORDING","SUCCEEDED"]
+    ok = ["EXPORT_RECORDING","SUCCEEDED"]
+    seen = ["EXPORT_RECORDING","REVIEWED"]
+    check(report["operations"]==[stop,stop,seen,seen,seen,ok,ok,ok,seen,["STOP_RECORDING","UNKNOWN"]],
+          "recording journal")
+    copies = report["copies"]
+    check([x[0] for x in copies]==["tone.m4a","both.mp4","video.mp4"],"export set")
+    containers = read(E/"exe.json")["containers"]
+    for name,size,checksum,ms in copies:
+        check(size>32 and re.fullmatch("[a-f0-9]{64}",checksum) and ms==containers[name]["ms"],"copy")
+    check(copies[0][2]==read(E/"experience.json")["recording"]["export_sha"],"independent copy")
+    print("3 decoded copies after reopen, 2 process exits,",len(answers),"recording decisions")
 
 
 def capture_checks(data):
@@ -357,6 +393,7 @@ def runtime():
     check(sum(r[1]=="DENIED" for r in flow["temporal"])==11 and not flow["recording"]["capture"]
           and not flow["recording"]["outside"] and not flow["recording"]["overwrite"],"experience")
     capture_checks(flow["recording"])
+    export_checks(flow["exports"])
     mentions = flow["recording"]["mentions"]
     check(flow["recording"]["revoked"] and len(mentions)==105 and mentions.count("DENIED")==103
           and mentions.count("ANSWER")==2,"capture controls")

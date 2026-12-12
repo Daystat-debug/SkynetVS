@@ -55,7 +55,7 @@ class Windows:
         self.assets,self.language,self.options = assets,language,options
         self.sites = frozenset()
         self.recorder = Recorder(assets)
-        self.export_destination = None
+        self.export_item = self.export_destination = self.export_folder = None
         self.generation = 0
         self.target = None
         self.ui = None
@@ -93,6 +93,8 @@ class Windows:
     def attach(self,profile):
         self.target = None
         self.p = profile
+        self.export_item = self.export_destination = self.export_folder = None
+        recording.library(profile)
         profile.db.execute("CREATE TABLE IF NOT EXISTS external (id TEXT PRIMARY KEY, skill TEXT,"
                            "binding TEXT, state TEXT, at INTEGER)")
         profile.db.execute("UPDATE external SET state='UNKNOWN' WHERE state='ARMED'")
@@ -293,13 +295,15 @@ class Windows:
         if skill in RECORD:
             rec = self.recorder
             if skill=="EXPORT_RECORDING":
-                source,dest = rec.path,self.export_destination
-                check(dest and rec.complete(),"select_completed_recording")
-                before = recording.export_paths(self.p.path,source,dest)
-                return Plan(skill,str(dest),before,
-                    lambda:rec.proc is None and rec.path==source and self.export_destination==dest
-                    and recording.export_paths(self.p.path,source,dest)==before,
-                    lambda:recording.export(self.p.path,source,dest,before),
+                name,dest,folder = self.export_item,self.export_destination,self.export_folder
+                check(rec.proc is None and name and dest,"select_completed_recording")
+                before = recording.export_paths(self.p,name,dest,folder,self.assets)
+                source = self.p.path/name
+                def fresh_export():
+                    return (rec.proc is None and self.export_item==name and self.export_destination==dest
+                            and self.export_folder==folder and recording.export_paths(self.p,name,dest,folder)==before)
+                return Plan(skill,f"{source}\n→ {dest}",before,fresh_export,
+                    lambda:recording.export(self.p,name,dest,folder,before),
                     lambda:recording.identical(source,dest,before),Effect.FILESYSTEM)
             if skill=="STOP_RECORDING":
                 check(rec.proc is not None,"not_recording")
@@ -379,6 +383,12 @@ class Windows:
         if status=="UNKNOWN" and device.dispatched and plan.handoff:
             status = "SUBMITTED"
         with transaction(self.p.db) as db:
+            if skill=="STOP_RECORDING" and status=="SUCCEEDED":
+                try:
+                    recording.remember(self.p,self.recorder)
+                except (ValueError,OSError):
+                    db.execute("UPDATE external SET state='UNKNOWN' WHERE id=?",(op,))
+                    return dict(status="UNKNOWN",skill=skill,operation=op,code="recording_changed",native=True)
             db.execute("UPDATE external SET state=? WHERE id=?",(status,op))
         return dict(status=status,skill=skill,operation=op,code=result.code,native=True,
                     result=result.document(),value=self.response)

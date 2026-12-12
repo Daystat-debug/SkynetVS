@@ -49,6 +49,224 @@
       ]
     ]
   },
+  "exports": {
+    "producer": "fixture copy on EOF",
+    "crashes": [
+      [
+        "copy",
+        81,
+        "UNKNOWN",
+        128,
+        false,
+        "disabled_or_unresolved"
+      ],
+      [
+        "observe",
+        82,
+        "UNKNOWN",
+        0,
+        true,
+        "disabled_or_unresolved"
+      ]
+    ],
+    "events": [
+      [
+        "finish m4a",
+        "SUCCEEDED",
+        "verified",
+        "DENIED"
+      ],
+      [
+        "finish mp4",
+        "SUCCEEDED",
+        "verified",
+        "DENIED"
+      ],
+      [
+        "no selection",
+        "DENIED",
+        "select_completed_recording",
+        null
+      ],
+      [
+        "cancel",
+        "DENIED",
+        "stale",
+        "DENIED"
+      ],
+      [
+        "changed selection",
+        "DENIED",
+        "stale_target",
+        "DENIED"
+      ],
+      [
+        "withdraw folder",
+        "DENIED",
+        "stale_target",
+        "DENIED"
+      ],
+      [
+        "changed directory",
+        "DENIED",
+        "stale_target",
+        "DENIED"
+      ],
+      [
+        "race",
+        "DENIED",
+        "stale_target",
+        "DENIED"
+      ],
+      [
+        "existing",
+        "DENIED",
+        "export_destination",
+        null
+      ],
+      [
+        "wrong suffix",
+        "DENIED",
+        "export_destination",
+        null
+      ],
+      [
+        "reserved",
+        "DENIED",
+        "export_destination",
+        null
+      ],
+      [
+        "traversal",
+        "DENIED",
+        "export_destination",
+        null
+      ],
+      [
+        "outside",
+        "DENIED",
+        "export_destination",
+        null
+      ],
+      [
+        "write fault",
+        "UNKNOWN",
+        "executor_exception",
+        "DENIED"
+      ],
+      [
+        "unresolved",
+        "DENIED",
+        "disabled_or_unresolved",
+        null
+      ],
+      [
+        "explicit retry",
+        "SUCCEEDED",
+        "verified",
+        "DENIED"
+      ],
+      [
+        "consumed selection",
+        "DENIED",
+        "select_completed_recording",
+        null
+      ],
+      [
+        "silent",
+        "SUCCEEDED",
+        "verified",
+        "DENIED"
+      ],
+      [
+        "same metadata",
+        "UNKNOWN",
+        "executor_exception",
+        "DENIED"
+      ],
+      [
+        "changed bytes",
+        "DENIED",
+        "recording_changed",
+        null
+      ],
+      [
+        "damaged receipt",
+        "DENIED",
+        "recording_entry",
+        null
+      ],
+      [
+        "bad streams",
+        "UNKNOWN",
+        "verification_not_accepted",
+        "DENIED"
+      ]
+    ],
+    "copies": [
+      [
+        "tone.m4a",
+        33171,
+        "92b194e81345d8f2a22a3a6ce08274a84d2cde6d651cffd216366eb389dcd110",
+        2005
+      ],
+      [
+        "both.mp4",
+        121383,
+        "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        6207
+      ],
+      [
+        "video.mp4",
+        7052,
+        "ca4e7d71bd10284cc280f4185d058277421a09d7a9c5ea297be4751ec308629c",
+        2000
+      ]
+    ],
+    "operations": [
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ],
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "REVIEWED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "REVIEWED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "REVIEWED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "SUCCEEDED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "SUCCEEDED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "SUCCEEDED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "REVIEWED"
+      ],
+      [
+        "STOP_RECORDING",
+        "UNKNOWN"
+      ]
+    ],
+    "consents": 1
+  },
   "lessons": {
     "refused": [
       [

@@ -624,6 +624,9 @@ def recording(c,fixtures):
         f.write(raw)
     check(r.complete(),"synthetic audio")
     verified = r.receipt[1]
+    from skynet.recording import remember
+    remember(c.host.profile,r)
+    p.export_item = r.path.name
     p.export_destination = c.host.profile.path/"other.m4a"
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","folder escape")
     p.export_destination = LAB/("exports-"+c.host.profile.path.name)/"test.m4a"
@@ -649,6 +652,9 @@ def main():
     p = Windows(assets,Understanding(model),DEFAULTS.copy())
     output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
     output["narration"] = narration(app,assets,uid)
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from recording_trials import trials
+    output["exports"] = trials(assets,directory/"generated-media",uid)
     output["lessons"] = lessons(app,assets,model,uid)
     output["indirect"] = indirect(model)
     now = [int(datetime(2026,1,1,8).timestamp())]

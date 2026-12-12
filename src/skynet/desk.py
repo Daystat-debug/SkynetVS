@@ -8,10 +8,10 @@ import time
 from PySide6.QtCore import Qt,QTimer,Signal,QObject
 from PySide6.QtGui import QIcon,QPixmap,QPainter,QColor
 from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QFrame,QHBoxLayout,QLabel,
-    QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,
+    QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,QFileDialog,
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
-from . import win32
+from . import win32,recording
 from .chat import Chat
 from .native import Plan
 from .knowledge import PHRASE_READS,APPS,phrase_label
@@ -219,7 +219,8 @@ class Desktop(QMainWindow):
                               button("Запись звука",lambda:self.send("начни запись звука")),
                               button("Остановить запись",self.stop_recording)))
         devices.addLayout(row(button("Папка профиля",lambda:self.send("открой папку стенда")),
-                              button("Запись · Сохранить как…",self.export_recording)))
+                              button("Копия на стенде…",self.export_recording),
+                              button("Сохранить как…",lambda:self.export_recording(True))))
         devices.addStretch()
         self.context = QComboBox()
         self.context.addItem("Дома","home")
@@ -860,23 +861,51 @@ class Desktop(QMainWindow):
             self.ticket = None
             self.client.voice.reset()
 
-    def export_recording(self):
-        rec = self.port.recorder
-        if not rec.complete():
-            self.write("Запись","Нет завершённой записи этого сеанса.")
+    def export_recording(self,choose=False):
+        self.cancel()
+        profile = self.host.profile
+        items = recording.recordings(profile)
+        if self.port.recorder.proc or not items:
+            self.write("Запись","Сначала завершите запись. Файлы без подтверждения остаются в папке профиля.")
             self.select(0)
             return
-        self.cancel()
-        profile = self.host.profile.path
-        root = profile.parent/("exports-"+profile.name)
-        name,ok = QInputDialog.getText(self,"Сохранить копию","Имя без расширения в "+str(root),
-                                       text=rec.path.stem)
-        if ok and name.strip():
-            self.port.export_destination = root/(name.strip()+rec.path.suffix)
+        choices = {}
+        for item in items:
             try:
-                self.send("сохрани копию записи")
-            finally:
-                self.port.export_destination = None
+                info = (profile.path/item).stat()
+                stamp = time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(info.st_mtime))
+                choices[f"{stamp}  ·  {info.st_size/1048576:.2f} МиБ  ·  {item}"] = item
+            except (OSError,ValueError,OverflowError):
+                continue
+        if not choices:
+            self.write("Запись","Проверьте наличие файлов в папке профиля.")
+            self.select(0)
+            return
+        selected,ok = QInputDialog.getItem(self,"Завершённые записи","Сначала новые",list(choices),0,False)
+        if not ok or selected not in choices:
+            return
+        item = choices[selected]
+        root = profile.path.parent/("exports-"+profile.path.name)
+        suffix = Path(item).suffix
+        if choose:
+            name,_ = QFileDialog.getSaveFileName(self,"Выберите локальную папку вне стенда и новое имя",str(profile.path/item),
+                                                 f"{suffix[1:].upper()} (*{suffix})",
+                                                 options=QFileDialog.DontConfirmOverwrite|QFileDialog.DontResolveSymlinks)
+            if not name:
+                return
+            dest = Path(name)
+            folder = dest.parent
+        else:
+            name,ok = QInputDialog.getText(self,"Копия на стенде","Имя без расширения в "+str(root),
+                                           text=Path(item).stem)
+            if not ok or not name.strip():
+                return
+            dest,folder = root/(name.strip()+suffix),None
+        self.port.export_item,self.port.export_destination,self.port.export_folder = item,dest,folder
+        try:
+            self.send("сохрани копию записи")
+        finally:
+            self.port.export_item = self.port.export_destination = self.port.export_folder = None
 
     def stop_recording(self):
         if self.port.recorder.proc:
@@ -924,6 +953,7 @@ class Desktop(QMainWindow):
             try:
                 self.port.recorder.stop()
                 check(self.port.recorder.complete(),"incomplete")
+                recording.remember(self.host.profile,self.port.recorder)
             except Exception:
                 QMessageBox.warning(self,"Запись","Не удалось подтвердить сохранение. Проверьте папку профиля.")
         self.tray.hide()

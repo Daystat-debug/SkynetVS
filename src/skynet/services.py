@@ -112,7 +112,7 @@ class Recorder:
             self.proc = self.started = None
 
     def complete(self):
-        from .recording import identity,inspect_media
+        from .recording import identity,inspect_media,sha
         if not self.finalized or self.proc or not self.path or not self.expected:
             return False
         try:
@@ -120,8 +120,9 @@ class Recorder:
             if self.receipt and before!=self.receipt[0]:
                 return False
             report = inspect_media(self.assets,self.path,*self.expected)
-            check(identity(self.path)==before,"file replaced")
-            self.receipt = before,report
+            checksum = sha(self.path)
+            check(identity(self.path)==before and (not self.receipt or self.receipt[2]==checksum),"file replaced")
+            self.receipt = before,report,checksum
             return True
         except (ValueError,OSError,subprocess.SubprocessError,KeyError,TypeError):
             return False
