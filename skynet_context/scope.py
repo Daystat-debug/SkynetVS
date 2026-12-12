@@ -38,12 +38,24 @@ def referent(seq):
     return not pre or relation(pre)=="purpose"
 
 
+SMALL_UNIT = {"минутку":"минуту","секундочку":"секунду","часок":"час",
+              "минутки":"минуты","секундочки":"секунды","минуток":"минут","секундочек":"секунд"}
+
+
 def modifications(seq):
     """Derived atomic quantities and licensed attributes with their original extent."""
     for i,a in enumerate(seq):
         if a.word in ("текущий","активный","этот","мой","последний","запущенный") and (
                 i+1<len(seq) and seq[i+1].kind=="timer"):
             yield Link(i,i+1,"current")
+        if a.word in SMALL_UNIT:
+            yield Link(i,i+1,"measure")
+        if (a.kind=="app" and len(a.values)>1 and i+1<len(seq) and seq[i+1].kind=="app"
+                and len(seq[i+1].values)==1 and seq[i+1].values[0] in a.values):
+            yield Link(i,i+1,"category")
+        if (a.kind=="contrast" and i and seq[i-1].word in SEPARATORS and
+                relation(seq[:i-1]) in ("state","fact","setting")):
+            yield Link(i,i+1,"topic")
         if a.word=="сутки":
             yield Link(i,i+1,"day")
         if a.kind=="number" and i+3<len(seq) and seq[i+1].word=="с" and (
@@ -134,10 +146,12 @@ def project(x,links):
             raise ValueError("overlap")
         a,b = s.start,s.end
         chunk = tokens[a:b]
-        if s.role in ("current","day","fraction","inversion"):
+        if s.role in ("current","day","fraction","inversion","measure","category","topic"):
             if s not in modifications(tokens):
                 raise ValueError("unproven_measure")
-            if s.role=="day":
+            if s.role=="measure":
+                insertion[a] = [SMALL_UNIT[chunk[0].word]]
+            elif s.role=="day":
                 insertion[a] = ["24","часа"]
             elif s.role=="fraction":
                 delta = (2*magnitude(chunk[:1])+1)*chunk[-1].values[0]//2
@@ -172,7 +186,7 @@ def project(x,links):
                 raise ValueError("other_app")
         elif s.role not in ("discourse","address","location"):
             raise ValueError("role")
-        if any(t.word in FORMS or t.kind in ("timer","contrast","prompt","noun","object_of")
+        if s.role!="topic" and any(t.word in FORMS or t.kind in ("timer","contrast","prompt","noun","object_of")
                or t.word=="прошу" for t in chunk):
             raise ValueError("action")
         used.update(range(a,b))
@@ -195,7 +209,7 @@ def project(x,links):
         if any(tokens[i].word in ("не","а") for i in live) or sum(tokens[i].kind=="app" for i in live)!=1:
             raise ValueError("contrast_position")
     for i,j in zip(live,live[1:]):
-        if j>i+1 and tokens[i].kind in ("number","unit","fixed","neg","contrast","prep"):
+        if j>i+1 and i not in insertion and tokens[i].kind in ("number","unit","fixed","neg","contrast","prep"):
             raise ValueError("broken_argument")
     # Keep the original text at each surviving position, including punctuation.
     words,order = [],[]

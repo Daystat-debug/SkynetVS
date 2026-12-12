@@ -26,13 +26,13 @@ SCOPE = frozenset("""
 возможно сомневаюсь ошибке например дословно значит что значит произнеси
 """.split())
 # Reported or hypothetical speech is never a background fact in this grammar.
-SPEECH = re.compile(r"(?:.*(?:сказ|говор(?:ил|ю|ит|и|я|ят|им|ишь)|произнос|просил|пиш|напиш|печат|цитир|спрос|чита|упом|"
+SPEECH = re.compile(r"(?:.*(?:сказ|говор(?:ил|ю|ит|и|я|ят|им|ишь)|произнос|просил|пиш|напиш|печат|цитир|спрос|(?<!с)чита|упом|"
                     r"переда|напомн|слыш|покаж|объясн|команд|повтор|попрос|инструкц|отмен|запре|"
                     r"писал|пишу|произнес|предлож|формулир|посовет|указал|обещал|дикт|передум|"
                     r"совет|пример|слово|фраз|шутк|цитат|отказ|отлож|запуск|открыт[ьи]|закрыт[ьи]).*)")
 SOFT = {"слушай","послушай","слушайте","эй","привет","ладно","так","ну","теперь",
         "быстро","скорее","поскорее","срочно","плиз","побыстрее",
-        "окей","хорошо","да","пожалуйста","мне","сейчас","уже","просто","еще"}
+        "окей","хорошо","да","пожалуйста","мне","сейчас","уже","просто","все","еще"}
 ADDRESS = {"помощник","скай","скайнет","skynet","друг"}
 # Derivations of completion/state, as distinct from reports of what someone said.
 STATE = re.compile(r"(?:закончил|законч(?:ил|ен)|заверш(?:ил|ен)|сохранил|сохранен|"
@@ -51,7 +51,7 @@ GOAL = {"хочу","хотим","надо","нужно","пора","собира
 STOP_WORDS = {"я","мы","мне","себе","у","меня","нас","уже","все","совсем","давно","наконец",
               "сейчас","еще","тут","только","что","как","раз","теперь","просто","снова","опять"}
 GENITIVE = re.compile(r"[а-я]{2,}(?:а|я|и|ы|ей|ов|ев|ок|ек|ии|ия|их|ых|ого|его|ью|ет|ат|ут|ин|иц|ел)")
-VERBAL = re.compile(r".*(?:ли|лась|лось|лись|лся|ла|ло|ит|ет|ют|йте|[ауяыий]й|ть|ти|л)$")
+VERBAL = re.compile(r".*(?:ли|лась|лось|лись|лся|ла|ло|ит|[аеуояи]ет|ют|йте|[ауяыий]й|ть|ти|л)$")
 
 
 def content(a):
@@ -78,12 +78,15 @@ def noun_group(seq,temporal=False):
 
 def location(seq):
     return (len(seq)>=2 and seq[0].word in ("в","на") and content(seq[1])
-            and seq[1].word.endswith(("е","ах","ях","ии","у")) and argument(seq[2:]))
+            and seq[1].word.endswith(("е","ах","ях","ии","у")) and (
+                argument(seq[2:]) or len(seq)>3 and seq[2].word=="я" and seq[-1].word in ("один","одна")
+                and argument(seq[3:-1])))
 
 
 def argument(words):
     return len(words)<=6 and all((content(a) or a.word in {"в","к","с","по","на","из","мне","у","я"})
-                                and (not VERBAL.fullmatch(a.word) or a.word.endswith("ость")) for a in words)
+                                and (not VERBAL.fullmatch(a.word) or a.word.endswith("ость")
+                                     or len(a.word)<=3 and a.word.endswith("й")) for a in words)
 
 
 def relation(seq):
@@ -105,6 +108,11 @@ def relation(seq):
                           or t.word in FORMS or SPEECH.fullmatch(t.word) for t in seq):
         return ""
     if (location(seq) or w[0] in ("я","мы") and location(seq[1:])):
+        return "setting"
+    if w[:2] in (["у","меня"],["у","нас"]) and len(w)>2 and argument(seq[2:]):
+        return "setting"
+    if w[0] in ("я","мы") and w[-1] in ("дома","здесь","рядом","тут","занят","занята","свободен") and all(
+            t in {"уже","сейчас","теперь","еще"} for t in w[1:-1]):
         return "setting"
     if w[0]=="осталось" and "до" in w:
         from skynet_nlu.policy import seconds
@@ -130,7 +138,7 @@ def relation(seq):
         body = seq[1:]
         if body and body[0].word in ("я","мы","мне"):
             body = body[1:]
-        if body and body[0].word in ("успел","успела","смог","смогла","мог","могла"):
+        if body and body[0].word in ("успел","успела","смог","смогла","мог","могла","успеть","смочь"):
             body = body[1:]
         if body and MOTIVE.fullmatch(body[0].word) and argument(body[1:]):
             return "intent"
