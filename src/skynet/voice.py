@@ -117,12 +117,26 @@ class Voice:
         self.require_address = False
         self.listener = None
 
+    def _detach(self):
+        self.window = self.preview = self.output = self.listener = self.sample = self.edit = None
+        self.awaiting = None
+
     def reset(self,device=None):
         with self.host.lock:
-            self.window = self.preview = self.output = self.listener = self.sample = self.edit = None
+            self._detach()
             self.device = device or self.device
-            self.awaiting = None
             self.host.cancel()
+
+    def enter_text(self):
+        """Revoke every audio ticket. Only Host can consume the original question."""
+        with self.host.lock:
+            self._detach()
+            pending = self.host.pending
+            if pending and pending[2] in QUESTIONS:
+                # Bind even a late answer so it cannot become a fresh command.
+                return pending[0]
+            self.host.cancel()
+            return ""
 
     def begin_sample(self):
         """The lesson microphone has no route to receive(), accept_local() or submit()."""

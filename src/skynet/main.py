@@ -670,6 +670,44 @@ def interrupt_probe(app,window):
     return rows
 
 
+def overlap_probe(app,window):
+    """Use only the lab timer. Gate the first output before a real audio backend."""
+    from threading import Event
+    started,released = Event(),Event()
+    log = []
+    speech,enabled = window.speech,window.options["spoken"]
+    original = speech.speak
+    def output(text,options,cancel):
+        log.append(text)
+        if len(log)==1:
+            started.set()
+            released.wait(4)
+            return not cancel.is_set()
+        return True
+    speech.speak = output
+    try:
+        window.options["spoken"] = True
+        window.text.setText("поставь таймер на пять")
+        window.submit()
+        check(started.wait(2) and log==["В каких единицах?"],"question playback")
+        window.text.setText("минут")
+        window.submit()
+        active = window.host.world.reader.read().active(window.host.ready())
+        check(active and len(log)==1 and window.stop_event.is_set(),"timer before audio release")
+        released.set()
+        end = time.monotonic()+5
+        while window.worker and time.monotonic()<end:
+            app.processEvents()
+            time.sleep(.01)
+        check(not window.worker and not window.client.voice.output and len(log)==2 and
+              log[1].startswith("Таймер установлен до "),"timer after release")
+        return [log[0],active,len(log),log[1].split(" до ")[0]]
+    finally:
+        released.set()
+        speech.speak = original
+        window.options["spoken"] = enabled
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -686,8 +724,7 @@ def probe(app,window,assets,lab):
     window.save()
     result["settings"] = json.loads((window.host.profile.path/"settings.json").read_bytes())["speed"]
     window.select(0)
-    window.send("поставь таймер на пять")
-    window.send("минут")
+    result["overlap"] = overlap_probe(app,window)
     timer = window.host.world.reader.read()
     check(timer.active(window.host.ready()),"timer")
     result["timer"] = timer.generation

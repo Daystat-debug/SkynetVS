@@ -654,6 +654,8 @@ def main():
     output["narration"] = narration(app,assets,uid)
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from addresses import trials as address_trials,remote_trials,compare_ui
+    from overlap import trials as overlap_trials
+    output["overlap"] = overlap_trials(app,assets,directory)
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)

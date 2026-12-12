@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Ввод во время вопроса и очередь уведомлений | [Порядок](../desktop/run.md), [аудит](../desktop/README.md) | [Окно](../../src/skynet/desk.py), [голос](../../src/skynet/voice.py), [проверка ответа](../../src/skynet/host.py), [сравнение](../../verification/overlap.py), [события](../desktop/evidence/experience.json), [EXE](../desktop/evidence/exe.json) |
 | Прерывание реплики и дежурство | [Управление](../desktop/run.md), [аудит](../desktop/README.md) | [Ввод и вывод](../../src/skynet/sound.py), [окно](../../src/skynet/desk.py), [синтез и захват на стенде](../../verification/interruptions.py), [первичные события](../desktop/evidence/interruptions.json), [EXE](../desktop/evidence/exe.json) |
 | Сетевое ожидание и отмена | [Инструкция](../desktop/run.md), [аудит](../desktop/README.md) | [Координатор](../../src/skynet/host.py), [порт](../../src/skynet/native.py), [окно](../../src/skynet/desk.py), [сравнение Qt](../../verification/addresses.py), [первичные результаты](../desktop/evidence/experience.json) |
 | Состояние системы и блокировка таймера | [Действия владельца](../desktop/run.md), [аудит](../desktop/README.md) | [Журналы](../../src/skynet/host.py), [службы Windows](../../src/skynet/native.py), [Qt](../../src/skynet/desk.py), [ответ](../../src/skynet/responses.py), [прерывания](../desktop/evidence/disputes.json), [EXE](../desktop/evidence/exe.json) |

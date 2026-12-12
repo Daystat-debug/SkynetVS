@@ -49,6 +49,192 @@
       ]
     ]
   },
+  "overlap": {
+    "base": "0f88ca8a55c6b8ebdf976f2a37e98e6e28ae240b",
+    "previous": {
+      "case": "answer",
+      "seconds": 0,
+      "stopped": true,
+      "spoken": [
+        "В каких единицах?"
+      ],
+      "inbox": [
+        "чай",
+        "кофе"
+      ],
+      "shown": 2
+    },
+    "current": [
+      {
+        "case": "answer",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?",
+          "Таймер установлен до 01.01 10:05:04",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "listen",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "capture",
+          "Таймер установлен до 01.01 10:05:04",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "new",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?",
+          "Осталось секунд — 300.",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "reset",
+        "seconds": 0,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "expire",
+        "seconds": 0,
+        "stopped": false,
+        "spoken": [
+          "В каких единицах?",
+          "чай",
+          "кофе",
+          "Вопрос устарел или условия изменились. Повторите команду целиком."
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "late",
+        "seconds": 0,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?",
+          "Вопрос устарел или условия изменились. Повторите команду целиком.",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "stop",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "ack",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?"
+        ],
+        "inbox": [],
+        "shown": 2
+      },
+      {
+        "case": "context",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "mute",
+        "seconds": 300,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      },
+      {
+        "case": "delay",
+        "seconds": 285,
+        "stopped": true,
+        "spoken": [
+          "В каких единицах?",
+          "чай",
+          "кофе"
+        ],
+        "inbox": [
+          "чай",
+          "кофе"
+        ],
+        "shown": 2
+      }
+    ],
+    "authority": [
+      "late_voice",
+      "replace",
+      "stale",
+      1,
+      300
+    ]
+  },
   "responsive": {
     "base": "8752c7230326d54a699b4709777a809a4753c4c9",
     "previous": {

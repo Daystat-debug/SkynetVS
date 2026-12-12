@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "6f50bf1ca4e13ab77fabd5950abd1cf6b671b605e3f1feb4cfd5bfd63a3cd218"
+PIN = "4d83fc0df0211023ce64060fe9bfe1236a08637fdb32650af474af839bce153c"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="78493740e61a052c07150a1dee99448082882d20b5cfc732e7c511b52d87d699","zip identity")
+    check(m["zip"]=="5a1e10a8f40d3456e311c551a1faa932d244f56c9dad2db1eeccde9d187b68a2","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="912bbc68fd03a769b296cf29f37a123a53298858" and
-          report["archives"]==["b1f323a208429f9dacfbc6b94c57e4e22f6884fcdb9c772060bc2c212787ba08",doc["zip"]],
+    check(report["revision"]=="0f88ca8a55c6b8ebdf976f2a37e98e6e28ae240b" and
+          report["archives"]==["78493740e61a052c07150a1dee99448082882d20b5cfc732e7c511b52d87d699",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "cf0c1809a0d46cf80bbf3eaed5ac5bcf89da5322bd8be167a97da1a1b093ca28"
+    old = "eb1ca9879874be73256999c1ab8dd0ef313c85514c5700c30765126a127bf5fa"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -225,6 +225,28 @@ def capture_checks(data):
         ok = (not expect[1] or mic) and (not expect[2] or loop)
         check(text==rows[i%7][0] and (mic,loop)==(i//14==1,i//7%2==1) and
               (status,plan)==(("ASK",expect) if ok else ("DENIED",None)),"scope escalation")
+
+
+def overlap():
+    report = read(E/"experience.json")["overlap"]
+    check(report["authority"]==["late_voice","replace","stale",1,300],"retained authority")
+    alerts = ["чай","кофе"]
+    prompt = "В каких единицах?"
+    stale = "Вопрос устарел или условия изменились. Повторите команду целиком."
+    success = "Таймер установлен до 01.01 10:05:04"
+    check(report["base"]=="0f88ca8a55c6b8ebdf976f2a37e98e6e28ae240b" and report["previous"]==
+          dict(case="answer",seconds=0,stopped=True,spoken=[prompt],inbox=alerts,shown=2),"old overlap")
+    expected = [
+        ("answer",300,[prompt,success]+alerts),("listen",300,["capture",success]+alerts),
+        ("new",300,[prompt,"Осталось секунд — 300."]+alerts),("reset",0,[prompt]+alerts),
+        ("expire",0,[prompt]+alerts+[stale]),("late",0,[prompt,stale]+alerts),
+        ("stop",300,[prompt]),("ack",300,[prompt]),("context",300,[prompt]+alerts),
+        ("mute",300,[prompt]),("delay",285,[prompt]+alerts)]
+    check(report["current"]==[dict(case=k,seconds=n,stopped=k!="expire",spoken=words,
+          inbox=[] if k=="ack" else alerts,shown=2) for k,n,words in expected],"handoff")
+    for origin in ("source","exe"):
+        check(read(E/(origin+".json"))["overlap"]==[prompt,True,2,"Таймер установлен"],"Qt handoff")
+    print("build26 vs 11 Qt overlaps, two reminders, timer checked in source and EXE")
 
 
 def interruptions():
@@ -377,7 +399,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==43 and "skynet.transfer" in modules,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -691,6 +713,7 @@ def runtime():
     destinations()
     speech()
     interruptions()
+    overlap()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     local = read(E/"latency.json")
     rows = local["ns"]

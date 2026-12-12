@@ -99,6 +99,7 @@ class Desktop(QMainWindow):
         self.chat = None
         self.shown = set()
         self.announcements = []
+        self.deferred_reply = None
         self.yield_to_alert = False
         self.exiting = self.restart = self.standby = False
         self.smoke = smoke
@@ -192,7 +193,7 @@ class Desktop(QMainWindow):
         self.text.returnPressed.connect(self.submit)
         self.talk = button("Микрофон",self.listen)
         home.addLayout(row(self.text,self.talk,button("Отправить",self.submit,"primary")))
-        home.addLayout(row(button("Сбросить вопрос",self.cancel),button("Прочитано",self.ack),
+        home.addLayout(row(button("Сбросить вопрос",self.dismiss_question),button("Прочитано",self.ack),
                            button("Привязать окно",lambda:self.select(1))))
         window_scroll = QScrollArea()
         window_scroll.setWidgetResizable(True)
@@ -705,11 +706,10 @@ class Desktop(QMainWindow):
             self.select(0)
             return
         self.select(0)
-        self.stop_audio()
+        self.quiet()
+        reply = self.client.voice.enter_text()
         self.offer()
         self.write("Вы",text)
-        pending = self.host.pending
-        reply = pending[0] if pending and pending[2] in QUESTIONS else ""
         result = self.client.invoke("text",text,reply)
         self.handle(result)
         if typed and not reply and result.get("code")=="unsupported":
@@ -744,8 +744,28 @@ class Desktop(QMainWindow):
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
             from .responses import spoken_reply
-            self.say(spoken_reply(result,answer))
+            phrase = spoken_reply(result,answer)
+            if self.worker and self.ticket is None:
+                # Only text for playback, never a command, review or approval.
+                self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15)
+            else:
+                self.say(phrase)
         return result
+
+    def reply_binding(self):
+        h = self.host
+        return (h.context,h.epoch,h.pending[0] if h.pending else None,self.port.generation)
+
+    def finish_handoff(self):
+        item,self.deferred_reply = self.deferred_reply,None
+        if not item or self.host.closed or not self.options["spoken"] or QApplication.activeModalWidget():
+            return
+        text,binding,until = item
+        now = self.host.clock()
+        pending = self.host.pending
+        if (binding==self.reply_binding() and now<until and
+                (not pending or pending[2] in QUESTIONS and now<pending[1])):
+            self.say(text)
 
     def cancel_remote(self):
         if self.port.remote and not self.port.remote.cancelled.is_set():
@@ -774,11 +794,15 @@ class Desktop(QMainWindow):
             from .responses import spoken_reply
             self.say(spoken_reply(result,answer))
 
-    def cancel(self):
+    def dismiss_question(self):
         self.cancel_remote()
         self.offer()
-        self.stop_audio()
+        self.quiet()
         self.client.invoke("cancel")
+
+    def cancel(self):
+        self.announcements.clear()
+        self.dismiss_question()
 
     def poll(self):
         if not self.host.closed:
@@ -825,7 +849,11 @@ class Desktop(QMainWindow):
             self.state.setText("Ошибка чтения")
 
     def announce(self):
-        if not self.announcements or self.exiting or self.host.pending or QApplication.activeModalWidget():
+        if not self.announcements or self.exiting or QApplication.activeModalWidget():
+            return
+        pending = self.host.pending
+        # An expired question still binds late input, but no longer silences alerts.
+        if pending and (pending[2] not in QUESTIONS or self.host.clock()<pending[1]):
             return
         if not self.options["spoken"]:
             self.announcements.clear()
@@ -1086,6 +1114,7 @@ class Desktop(QMainWindow):
             if self.options["model"]=="small" and self.speech.name=="large":
                 self.speech.secondary.close()
                 self.speech.name = "small"
+            self.finish_handoff()
             return
         self.ticket = None
         if self.yield_to_alert:
@@ -1159,9 +1188,15 @@ class Desktop(QMainWindow):
             QTimer.singleShot(80,self.resume_audio)
 
     def stop_audio(self):
+        self.announcements.clear()
+        self.quiet()
+        if self.worker:
+            self.client.voice.reset()
+
+    def quiet(self):
+        self.deferred_reply = None
         self.remote_epoch = None
         self.standby = False
-        self.announcements.clear()
         self.yield_to_alert = False
         self.client.voice.awaiting = None
         self.monitor.setText("Дежурный режим")
@@ -1170,7 +1205,6 @@ class Desktop(QMainWindow):
             self.state.setText("Останавливаю звук…")
             self.stop_event.set()
             self.ticket = None
-            self.client.voice.reset()
 
     def export_recording(self,choose=False):
         self.cancel()

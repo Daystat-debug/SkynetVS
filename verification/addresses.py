@@ -151,8 +151,8 @@ def responsiveness(app,assets):
         h.close()
 
 
-def compare_ui(app,assets,directory):
-    """Use a separate process and only the pinned Git sources of build24."""
+def pinned_ui(directory,revision,scenario):
+    """Use a separate process and only the pinned Git sources of the earlier Desktop."""
     import io
     import json
     from pathlib import Path
@@ -160,7 +160,6 @@ def compare_ui(app,assets,directory):
     import sys
     import tempfile
     import zipfile
-    revision = "8752c7230326d54a699b4709777a809a4753c4c9"
     root = Path(__file__).resolve().parents[1]
     raw = subprocess.check_output(["git","archive","--format=zip",revision,"src"],cwd=root)
     child = """
@@ -169,14 +168,24 @@ sys.path[:0] = sys.argv[1:4]
 from PySide6.QtWidgets import QApplication
 from skynet.assets import Assets
 from pathlib import Path
-from addresses import responsiveness
-print(json.dumps(responsiveness(QApplication([]),Assets(Path(sys.argv[4])))))
+if sys.argv[5]=="overlap":
+    from overlap import trial
+else:
+    from addresses import responsiveness as trial
+import skynet.desk
+assert Path(skynet.desk.__file__).is_relative_to(Path(sys.argv[1]))
+print(json.dumps(trial(QApplication([]),Assets(Path(sys.argv[4])))))
 """
     with tempfile.TemporaryDirectory(dir=directory) as work:
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             archive.extractall(work)
-        before = json.loads(subprocess.check_output([sys.executable,"-I","-B","-X","utf8","-c",child,
-            Path(work)/"src",root/"verification",directory/"deps",directory/"assets"],timeout=30))
+        return json.loads(subprocess.check_output([sys.executable,"-I","-B","-X","utf8","-c",child,
+            Path(work)/"src",root/"verification",directory/"deps",directory/"assets",scenario],timeout=30))
+
+
+def compare_ui(app,assets,directory):
+    revision = "8752c7230326d54a699b4709777a809a4753c4c9"
+    before = pinned_ui(directory,revision,"responsive")
     after = responsiveness(app,assets)
     check(before==dict(initial="SUCCEEDED",calls=[[True,False]]) and
           after==dict(initial="WAITING",calls=[[False,True]]),"UI comparison")
