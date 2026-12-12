@@ -82,7 +82,8 @@ class Voice:
                 self.window = self.preview = None
             else:
                 self.reset()
-            self.require_address = wake and not (active or answer)
+            self.binding = self.host.platform.generation if self.host.platform else None
+            self.require_address = wake and not (active or answer or self.host.platform and self.host.dictating())
             expires = min(now+12,follow[1]) if active else now+12
             self.window = Window(token(),self.host.epoch,expires,self.device)
             return self.window
@@ -102,6 +103,8 @@ class Voice:
             if self.host.platform:
                 from .language import parse
                 p = self.host.pending
+                if self.binding!=self.host.platform.generation:
+                    return None
                 prefix = address(text)
                 if self.require_address and prefix is None:
                     return None
@@ -114,7 +117,7 @@ class Voice:
                     text = prefix
                 if p and p[2] in ("ask_unit","ask_duration"):
                     reply = p[0]
-                elif not self.host.world.snapshot()[2]["dictation"] and parse(text,self.host.ready()).skill=="DENY":
+                elif not self.host.dictating() and parse(text,self.host.ready()).skill=="DENY":
                     suggestion = self.host.platform.language.draft(text)
                     if suggestion:
                         return dict(status="DRAFT",suggestion=suggestion,text=text)
@@ -131,5 +134,7 @@ class Voice:
                 return None
             _,w,event = pending
             if self.output or self.host.ready()>=w.expires or self.host.epoch!=w.epoch:
+                return None
+            if self.host.platform and self.binding!=self.host.platform.generation:
                 return None
             return self.host.submit(event)

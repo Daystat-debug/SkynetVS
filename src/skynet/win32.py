@@ -44,9 +44,10 @@ def windows():
     @callback
     def collect(hwnd,_):
         try:
-            if u.IsWindowVisible(PTR(hwnd)) and title(hwnd):
+            if u.IsWindowVisible(PTR(hwnd)):
                 item = identity(hwnd)
-                if item[1]!=os.getpid() and item[3] not in ("Progman","Shell_TrayWnd","WorkerW"):
+                if (item[1]!=os.getpid() and item[3] not in ("Progman","Shell_TrayWnd","WorkerW")
+                        and (writable(item) if item[3].lower() in EDIT_CLASSES else title(hwnd))):
                     result.append(item)
         except Exception:
             pass
@@ -66,49 +67,95 @@ def msg(target,number,a=0,b=None):
     return result.value
 
 
+EDIT_CLASSES = {"edit","richedit20w","richedit50w","richeditd2dpt"}
+
+
+def writable(target):
+    hwnd = PTR(target[0])
+    return (target[3].lower() in EDIT_CLASSES and same(target) and u.IsWindowUnicode(hwnd)
+            and u.IsWindowEnabled(hwnd) and not u.GetWindowLongW(hwnd,-16)&(0x20|0x800)
+            and not msg(target,0xD2))  # ES_PASSWORD, ES_READONLY, EM_GETPASSWORDCHAR
+
+
 def editor(target):
-    check(target[3].lower()=="edit" and not u.GetWindowLongW(PTR(target[0]),-16)&(0x20|0x800),
-          "select_writable_standard_edit")
+    check(writable(target),"select_single_edit")
     n = msg(target,14)
     check(n<=65534,"text_limit")
-    buf = c.create_unicode_buffer(n+1)
-    check(msg(target,13,n+1,buf)==n,"unreadable")
+    # RichEdit selection offsets count one CR per paragraph. WM_GETTEXT can expand it.
+    rich = target[3].lower()!="edit"
+    size = 2*n+2 if rich else n+1
+    buf = c.create_unicode_buffer(size)
+    count = msg(target,13,size,buf)
+    raw = buf.value
+    text = raw.replace("\r\n","\r") if rich else raw
+    check(units(raw)==count and n in (count,units(text)) and msg(target,14)==n,"unreadable")
     sel = msg(target,0xB0)
-    check(0<=sel<=0xffffffff and sel!=0xffffffff,"selection")
-    return buf.value,sel&65535,sel>>16
+    check(sel<0xffffffff and sel&65535<=sel>>16<=units(text),"selection")
+    return text,sel&65535,sel>>16
 
 
 def editors(target):
+    check(same(target),"window_changed")
+    if target[3].lower() in EDIT_CLASSES:
+        return [target] if writable(target) else []
     result = []
     @callback
     def child(hwnd,_):
         try:
             sub = identity(hwnd)
-            if sub[1]==target[1] and sub[3].lower()=="edit" and u.IsWindowVisible(PTR(hwnd)):
+            if (sub[1]==target[1] and u.IsWindowVisible(PTR(hwnd)) and writable(sub)):
                 result.append(sub)
         except Exception:
             pass
         return True
-    if target[3].lower()=="edit":
-        return [target]
     u.EnumChildWindows(PTR(target[0]),child,0)
     return result
 
 
+def field_name(target):
+    rect = w.RECT()
+    check(same(target) and u.GetWindowRect(PTR(target[0]),c.byref(rect)),"window_changed")
+    return f"{target[3]} · #{target[0]:X} · x {rect.left}, y {rect.top}"
+
+
+def units(text):
+    return len(text.encode("utf-16-le"))//2
+
+
 def patch(target,skill,value):
-    before,start,end = editor(target)
-    replacement = {"PRESS_ENTER":"\r\n","PRESS_TAB":"\t","PRESS_BACKSPACE":""}.get(skill,value)
+    from PySide6.QtCore import QTextBoundaryFinder
+    initial = editor(target)
+    before,start,end = initial
+    cursor = QTextBoundaryFinder(QTextBoundaryFinder.Grapheme,before)
+    for position in (end,start):
+        cursor.setPosition(position)
+        check(not before or cursor.isAtBoundary(),"selection")
+    newline = "\r\n" if target[3].lower()=="edit" else "\r"
+    replacement = {"PRESS_ENTER":newline,"PRESS_TAB":"\t","PRESS_BACKSPACE":""}.get(skill,value)
+    if skill=="PRESS_ENTER":
+        check(u.GetWindowLongW(PTR(target[0]),-16)&4,"single_line")
     if skill=="PRESS_BACKSPACE" and start==end:
-        start -= 2 if before[:start].endswith("\r\n") else 1
-    check(0<=start<=end<=len(before) and len(before.encode("utf-16-le"))==len(before)*2,"selection")
-    expected = before[:start]+replacement+before[end:]
-    check(expected!=before and len(expected)<=65534,"unchanged")
-    return before,start,end,replacement,expected
+        start = cursor.toPreviousBoundary()
+        check(start>=0,"unchanged")
+    data = before.encode("utf-16-le")
+    left = data[:2*start].decode("utf-16-le")
+    right = data[2*end:].decode("utf-16-le")
+    if skill=="APPEND_DRAFT":
+        check(value and value.isprintable() and value.strip(),"empty")
+        if (start==end and left and not left[-1].isspace() and left[-1] not in "([«“"
+                and value[0] not in ".,;:!?)]»…”" and not value[0].isspace()):
+            replacement = " "+value
+    expected = left+replacement+right
+    check(expected!=before and units(expected)<=65534,"unchanged")
+    return initial,start,end,replacement,(expected,start+units(replacement),start+units(replacement))
 
 
 def insert(target,plan):
-    _,start,end,replacement,_ = plan
-    msg(target,0xB1,start,PTR(end))
+    initial,start,end,replacement,_ = plan
+    check(editor(target)==initial,"selection")
+    if (start,end)!=initial[1:]:
+        msg(target,0xB1,start,PTR(end))
+        check(editor(target)==(initial[0],start,end),"selection")
     msg(target,0xC2,1,c.create_unicode_buffer(replacement))
 
 

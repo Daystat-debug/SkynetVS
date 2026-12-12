@@ -178,12 +178,15 @@ class Desktop(QMainWindow):
         home.addLayout(row(self.text,self.talk,button("Отправить",self.submit,"primary")))
         home.addLayout(row(button("Сбросить вопрос",self.cancel),button("Прочитано",self.ack),
                            button("Привязать окно",lambda:self.select(1))))
-        devices.addWidget(label("Выберите конкретное окно перед снимком, закрытием или вводом. Для диктовки нужен один стандартный Edit."))
+        devices.addWidget(label("Выберите конкретное окно перед снимком, закрытием или вводом. Для диктовки выберите поле Edit или RichEdit. «Буквально» перед фразой позволяет напечатать команду."))
         self.targets = QComboBox()
         self.targets.setMinimumContentsLength(25)
         self.targets.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.targets.currentIndexChanged.connect(self.choose_target)
         devices.addLayout(row(self.targets,button("Обновить окна",self.refresh_targets)))
+        self.fields = QComboBox()
+        self.fields.currentIndexChanged.connect(self.choose_field)
+        devices.addWidget(self.fields)
         devices.addLayout(row(button("Снимок окна",lambda:self.send("сделай скриншот")),
                               button("Включить диктовку",lambda:self.send("включи диктовку")),
                               button("Выключить диктовку",lambda:self.send("выключи диктовку"))))
@@ -296,11 +299,26 @@ class Desktop(QMainWindow):
         self.targets.clear()
         self.targets.addItem("Не выбрано",None)
         for t in win32.windows():
-            self.targets.addItem(t[4]+" · "+win32.title(t[0])[:60],t)
+            self.targets.addItem(self.port.caption(t)[:100],t)
 
     def choose_target(self):
         self.cancel()
         self.port.target = self.targets.currentData()
+        self.fields.clear()
+        self.fields.addItem("Выберите поле для ввода",None)
+        if self.port.target:
+            try:
+                for field in win32.editors(self.port.target):
+                    self.fields.addItem(win32.field_name(field),field)
+                if self.fields.count()==2:
+                    self.fields.setCurrentIndex(1)
+            except Exception:
+                self.fields.clear()
+                self.write("Скайнет","Окно изменилось. Обновите список.")
+
+    def choose_field(self):
+        self.cancel()
+        self.port.choose_field(self.fields.currentData())
 
     def enumerate_inputs(self):
         self.microphones.clear()
@@ -386,9 +404,13 @@ class Desktop(QMainWindow):
         text = self.text.text().strip()
         self.text.clear()
         if text:
-            self.send(text)
+            self.send(text,typed=True)
 
-    def send(self,text):
+    def send(self,text,typed=False):
+        if not typed and self.host.dictating() and text not in ("выключи диктовку","останови запись"):
+            self.write("Скайнет","Сначала завершите диктовку.")
+            self.select(0)
+            return
         self.select(0)
         self.stop_audio()
         self.offer()
@@ -449,7 +471,7 @@ class Desktop(QMainWindow):
                 self.tray.setToolTip("SkynetVS")
             seconds = self.host.read("TIMER_STATUS")["value"]
             state = self.host.world.snapshot()[2]
-            self.brief.setText(f"Таймер   {seconds} с     ·     "+("Диктовка" if state["dictation"] else "Команды")
+            self.brief.setText(f"Таймер   {seconds} с     ·     "+("Диктовка" if self.host.dictating() else "Команды")
                                +("     ·     ИДЁТ ЗАПИСЬ" if self.port.recorder.proc else "")
                                +("     ·     Напоминаний " + str(len(reminders(state))) if reminders(state) else ""))
             for uid,body in due:
@@ -510,7 +532,7 @@ class Desktop(QMainWindow):
         if self.standby:
             self.stop_audio()
         elif not self.worker and self.confirm("Слушать микрофон до отключения? Начните со слова «Скайнет». "
-                    "Можно дождаться ответа и сказать команду отдельно."
+                    "Можно дождаться ответа и сказать команду отдельно. Во время диктовки обращение не требуется."
                     +(" Во время озвучивания микрофон слушает только просьбу замолчать."
                       if self.options["interrupt"] else "")):
             self.standby = True

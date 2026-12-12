@@ -69,7 +69,7 @@ def probe(app,window,assets,lab):
     check(result["chat"]==["missing","proved"],"chat")
     speech = window.speech
     speech.load("small")
-    result["synthesis"] = {voice:len(speech.render("Проверка.",voice)) for voice in ("irina","ruslan")}
+    result["synthesis"] = {voice:len(speech.render("Проверка.",voice)) for voice in ("irina","pavel","ruslan")}
     result["wav"] = []
     for i in range(10):
         w = window.client.invoke("listen")

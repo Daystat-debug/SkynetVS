@@ -16,7 +16,8 @@
   ],
   "synthesis": {
     "irina": 54606,
-    "ruslan": 31904
+    "pavel": 48846,
+    "ruslan": 33440
   },
   "wav": [
     [
@@ -74,7 +75,7 @@
     [
       "SET_TIMER",
       true,
-      263886
+      259726
     ],
     [
       "CANCEL_TIMER",

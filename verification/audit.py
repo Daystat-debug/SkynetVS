@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "ebd3e2fa4d0f6f23af58fe748984e13f45aae282b0ffe88f72cd30289ba51c95"
+PIN = "eafb01874f83f2658c011d19f8106a1590feeee3241f9e9e81f80ecf535487c6"
 
 
 def check(ok,reason):
@@ -47,7 +47,7 @@ def package():
     check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==751,"package")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="5cdd82b9c5450519cc445e9bdcca2dbf1bda446821cca4591d91da308c961b20","zip identity")
+    check(m["zip"]=="ab4e8cd55a259dfa4b40951c0684db5cbbd6ae79fe41f4e21edc42eafed633ed","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -73,7 +73,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,294,505) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,295,504) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -107,6 +107,7 @@ def runtime():
         check(d["clarify"]==["ASK","SUCCEEDED"] and
               [(k,b) for k,b,n in d["roundtrip"] if n>44]==[("SET_TIMER",True),("CANCEL_TIMER",False)],"voice")
         check(d["devices"] and d["audio_output"] and min(d["synthesis"].values())>44,"devices")
+        check(set(d["synthesis"])=={"irina","pavel","ruslan"},"local synthesis")
         states = [row[2] for row in d["dialogue"]]
         check(states==["WAKE","review","review","IGNORED","IGNORED","review",
                        "IGNORED","review","IGNORED","review","DRAFT","review"],"dialogue")
@@ -117,6 +118,9 @@ def runtime():
     check(flow["interaction"]==dict(context=True,draft="громче",expired=True,external=0,reset=True),"draft")
     check(sum(r[1]=="DENIED" for r in flow["temporal"])==11 and not flow["recording"]["capture"]
           and not flow["recording"]["outside"] and not flow["recording"]["overwrite"],"experience")
+    mentions = flow["recording"]["mentions"]
+    check(flow["recording"]["revoked"] and len(mentions)==105 and mentions.count("DENIED")==103
+          and mentions.count("ANSWER")==2,"capture controls")
     cycle = read(E/"cycle.json")
     check(cycle["process_exit"]==0 and cycle["history"]==[
         ["RESTART_SKYNETVS","SUBMITTED"],["EXIT_SKYNETVS","SUBMITTED"]],"lifecycle")
@@ -155,6 +159,36 @@ def live():
     media = screen["media"]
     check(media["audio_streams"]==0 and media["decoded"]==2 and media["codec"]=="H264"
           and media["nonuniform"] and 2<media["span_s"]<5 and min(media["width"],media["height"])>0,"video")
+    audio = get("loopback")
+    check(audio["helper"]==screen["helper"] and not audio["screen"] and not audio["mic"]
+          and audio["loopback"] and audio["indicator"] and audio["temporary_audio_removed"]
+          and audio["window_closed"] and 1000<audio["elapsed_ms"]<=4000 and audio["bytes"]>0,
+          "loopback conditions")
+    check(audio["events"]==[[skill,"SUCCEEDED","verified"]
+          for skill in ("START_AUDIO_RECORDING","STOP_RECORDING")],"audio trace")
+    stream = audio["media"]
+    check((stream["codec"],stream["channels"],stream["tracks"],stream["hz"])==("AAC",2,1,48000)
+          and 1<stream["pcm_frames"]/stream["hz"]<=4,"audio decode")
+    editor = get("editor")
+    check(editor["closed"] and editor["reset"] and editor["window_info"]==["ANSWER"]*2,"editor lifetime")
+    rows = editor["rows"]
+    check(len(rows)==33 and all(r[4]=="SUCCEEDED" and 0<=r[6]<=r[7] for r in rows) and
+          editor["journal"]==[[r[3],r[4]] for r in rows],"writes")
+    check([k for k,code in editor["denials"]]==["no field","password","readonly","disabled"]+
+          ["cancel","selection","target ABA","field changed","explicit deselection"]*2,"field guards")
+    check([(v,t) for v,t,s,n in editor["wav"] if s==t and n>32000]==
+          [("irina","доброе утро"),("pavel","сегодня хорошая погода")],"dictated waveforms")
+    for i,(name,nl) in enumerate((("Edit","\r\n"),("RICHEDIT50W","\r"))):
+        group = rows[16*i:16*i+16]
+        check(all(r[0].lower()==name.lower() for r in group),"field")
+        base = "Добрый день,"
+        expected = ["","Добрый","Добрый день",base,base+nl,base+nl+"\t",base+nl+"\t🙂",
+                    base+nl+"\t",base+nl,base,base+" открой блокнот","выключи диктовку",
+                    editor["wav"][i][2],"выключи диктовку"]
+        check([r[5] for r in group]==expected+expected[-1:]*2 and
+              all(r[6]==r[7]==len(r[5].encode("utf-16-le"))//2 for r in group[:14]) and
+              group[10][3]=="APPEND_DRAFT" and group[12][2]=="final" and
+              group[14][3]=="DICTATION_MODE_OFF","text and offsets")
     print("live records checked, no device tests repeated")
 
 

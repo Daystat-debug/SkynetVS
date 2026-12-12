@@ -1,0 +1,546 @@
+{
+  "rows": [
+    [
+      "Edit",
+      "включи диктовку",
+      "text",
+      "DICTATION_MODE_ON",
+      "SUCCEEDED",
+      "",
+      0,
+      0
+    ],
+    [
+      "Edit",
+      "Добрый",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый",
+      6,
+      6
+    ],
+    [
+      "Edit",
+      "день",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день",
+      11,
+      11
+    ],
+    [
+      "Edit",
+      ",",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день,",
+      12,
+      12
+    ],
+    [
+      "Edit",
+      "новая строка",
+      "text",
+      "PRESS_ENTER",
+      "SUCCEEDED",
+      "Добрый день,\r\n",
+      14,
+      14
+    ],
+    [
+      "Edit",
+      "нажми таб",
+      "text",
+      "PRESS_TAB",
+      "SUCCEEDED",
+      "Добрый день,\r\n\t",
+      15,
+      15
+    ],
+    [
+      "Edit",
+      "🙂",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день,\r\n\t🙂",
+      17,
+      17
+    ],
+    [
+      "Edit",
+      "сотри последний символ",
+      "text",
+      "PRESS_BACKSPACE",
+      "SUCCEEDED",
+      "Добрый день,\r\n\t",
+      15,
+      15
+    ],
+    [
+      "Edit",
+      "удали символ",
+      "text",
+      "PRESS_BACKSPACE",
+      "SUCCEEDED",
+      "Добрый день,\r\n",
+      14,
+      14
+    ],
+    [
+      "Edit",
+      "удали символ",
+      "text",
+      "PRESS_BACKSPACE",
+      "SUCCEEDED",
+      "Добрый день,",
+      12,
+      12
+    ],
+    [
+      "Edit",
+      "открой блокнот",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день, открой блокнот",
+      27,
+      27
+    ],
+    [
+      "Edit",
+      "буквально выключи диктовку",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "выключи диктовку",
+      16,
+      16
+    ],
+    [
+      "Edit",
+      "доброе утро",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "доброе утро",
+      11,
+      11
+    ],
+    [
+      "Edit",
+      "буквально выключи диктовку",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "выключи диктовку",
+      16,
+      16
+    ],
+    [
+      "Edit",
+      "выйди из режима диктовки",
+      "final",
+      "DICTATION_MODE_OFF",
+      "SUCCEEDED",
+      "выключи диктовку",
+      0,
+      1
+    ],
+    [
+      "Edit",
+      "включи диктовку",
+      "text",
+      "DICTATION_MODE_ON",
+      "SUCCEEDED",
+      "выключи диктовку",
+      0,
+      1
+    ],
+    [
+      "RICHEDIT50W",
+      "включи диктовку",
+      "text",
+      "DICTATION_MODE_ON",
+      "SUCCEEDED",
+      "",
+      0,
+      0
+    ],
+    [
+      "RICHEDIT50W",
+      "Добрый",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый",
+      6,
+      6
+    ],
+    [
+      "RICHEDIT50W",
+      "день",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день",
+      11,
+      11
+    ],
+    [
+      "RICHEDIT50W",
+      ",",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день,",
+      12,
+      12
+    ],
+    [
+      "RICHEDIT50W",
+      "новая строка",
+      "text",
+      "PRESS_ENTER",
+      "SUCCEEDED",
+      "Добрый день,\r",
+      13,
+      13
+    ],
+    [
+      "RICHEDIT50W",
+      "нажми таб",
+      "text",
+      "PRESS_TAB",
+      "SUCCEEDED",
+      "Добрый день,\r\t",
+      14,
+      14
+    ],
+    [
+      "RICHEDIT50W",
+      "🙂",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день,\r\t🙂",
+      16,
+      16
+    ],
+    [
+      "RICHEDIT50W",
+      "сотри последний символ",
+      "text",
+      "PRESS_BACKSPACE",
+      "SUCCEEDED",
+      "Добрый день,\r\t",
+      14,
+      14
+    ],
+    [
+      "RICHEDIT50W",
+      "удали символ",
+      "text",
+      "PRESS_BACKSPACE",
+      "SUCCEEDED",
+      "Добрый день,\r",
+      13,
+      13
+    ],
+    [
+      "RICHEDIT50W",
+      "удали символ",
+      "text",
+      "PRESS_BACKSPACE",
+      "SUCCEEDED",
+      "Добрый день,",
+      12,
+      12
+    ],
+    [
+      "RICHEDIT50W",
+      "открой блокнот",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "Добрый день, открой блокнот",
+      27,
+      27
+    ],
+    [
+      "RICHEDIT50W",
+      "буквально выключи диктовку",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "выключи диктовку",
+      16,
+      16
+    ],
+    [
+      "RICHEDIT50W",
+      "сегодня хорошая погода",
+      "final",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "сегодня хорошая погода",
+      22,
+      22
+    ],
+    [
+      "RICHEDIT50W",
+      "буквально выключи диктовку",
+      "text",
+      "APPEND_DRAFT",
+      "SUCCEEDED",
+      "выключи диктовку",
+      16,
+      16
+    ],
+    [
+      "RICHEDIT50W",
+      "выйди из режима диктовки",
+      "final",
+      "DICTATION_MODE_OFF",
+      "SUCCEEDED",
+      "выключи диктовку",
+      0,
+      1
+    ],
+    [
+      "RICHEDIT50W",
+      "включи диктовку",
+      "text",
+      "DICTATION_MODE_ON",
+      "SUCCEEDED",
+      "выключи диктовку",
+      0,
+      1
+    ],
+    [
+      "RICHEDIT50W",
+      "включи диктовку",
+      "text",
+      "DICTATION_MODE_ON",
+      "SUCCEEDED",
+      "выключи диктовку",
+      0,
+      1
+    ]
+  ],
+  "denials": [
+    [
+      "no field",
+      "select_target"
+    ],
+    [
+      "password",
+      "select_single_edit"
+    ],
+    [
+      "readonly",
+      "select_single_edit"
+    ],
+    [
+      "disabled",
+      "select_single_edit"
+    ],
+    [
+      "cancel",
+      "stale"
+    ],
+    [
+      "selection",
+      "stale_target"
+    ],
+    [
+      "target ABA",
+      "stale_target"
+    ],
+    [
+      "field changed",
+      "late_voice"
+    ],
+    [
+      "explicit deselection",
+      "select_single_edit"
+    ],
+    [
+      "cancel",
+      "stale"
+    ],
+    [
+      "selection",
+      "stale_target"
+    ],
+    [
+      "target ABA",
+      "stale_target"
+    ],
+    [
+      "field changed",
+      "late_voice"
+    ],
+    [
+      "explicit deselection",
+      "select_single_edit"
+    ]
+  ],
+  "wav": [
+    [
+      "irina",
+      "доброе утро",
+      "доброе утро",
+      91840
+    ],
+    [
+      "pavel",
+      "сегодня хорошая погода",
+      "сегодня хорошая погода",
+      110624
+    ]
+  ],
+  "window_info": [
+    "ANSWER",
+    "ANSWER"
+  ],
+  "journal": [
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_ENTER",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_TAB",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_BACKSPACE",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_BACKSPACE",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_BACKSPACE",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_OFF",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_ENTER",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_TAB",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_BACKSPACE",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_BACKSPACE",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_BACKSPACE",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_OFF",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ]
+  ],
+  "reset": true,
+  "closed": true
+}

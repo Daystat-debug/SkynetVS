@@ -27,7 +27,8 @@ WRITING = {"PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE","APPEND_DRAFT"}
 LINKS = {"OPEN_SETTINGS","OPEN_FOLDER","OPEN_URL","SEARCH_WEB","SEARCH_YOUTUBE"}
 RECORD = {"START_SCREEN_RECORDING","START_AUDIO_RECORDING","STOP_RECORDING","EXPORT_RECORDING"}
 UI = {"START_LEARNING","OPEN_DEVELOPER_TASK","EXIT_SKYNETVS","RESTART_SKYNETVS","STOP_LISTEN","STOP_TALKING"}
-SKILLS = AUDIO|OUTPUT|MUSIC|WRITING|LINKS|RECORD|UI|{
+DICTATION = {"DICTATION_MODE_ON","DICTATION_MODE_OFF"}
+SKILLS = DICTATION|AUDIO|OUTPUT|MUSIC|WRITING|LINKS|RECORD|UI|{
     "OPEN_APP","CLOSE_APP","CLOSE_ACTIVE_WINDOW","SCREENSHOT","WEATHER","LOCK_SCREEN",
     "EMPTY_RECYCLE_BIN","OPEN_TASK_MANAGER"}
 READS = {"SYSTEM_STATUS","SHOW_IP","ACTIVE_WINDOW_INFO","RECORDING_MENTION"}
@@ -54,11 +55,42 @@ class Windows:
         self.assets,self.language,self.options = assets,language,options
         self.recorder = Recorder(assets)
         self.export_destination = None
+        self.generation = 0
         self.target = None
         self.ui = None
         self.response = None
 
+    @property
+    def target(self):
+        return self._target
+
+    @target.setter
+    def target(self,value):
+        self._target = value
+        self.choose_field(None)
+        self.auto_field = True
+
+    def choose_field(self,field):
+        self.generation += 1
+        self.field = field
+        self.auto_field = False
+        self.dictation = None
+
+    def caption(self,target):
+        title = "" if target[3].lower() in win.EDIT_CLASSES else win.title(target[0])
+        return f"{target[4]} · #{target[0]:X} · {title}"
+
+    def binding(self):
+        root = self.window()
+        fields = win.editors(root)
+        field = self.field
+        if self.auto_field and len(fields)==1:
+            field = fields[0]
+        check(field in fields,"select_single_edit")
+        return [self.generation,root,field,self.caption(root)]
+
     def attach(self,profile):
+        self.target = None
         self.p = profile
         profile.db.execute("CREATE TABLE IF NOT EXISTS external (id TEXT PRIMARY KEY, skill TEXT,"
                            "binding TEXT, state TEXT, at INTEGER)")
@@ -83,7 +115,7 @@ class Windows:
                                     for a in values if a.family==socket.AF_INET and not a.address.startswith("127.")}))
         if skill=="ACTIVE_WINDOW_INFO":
             target = self.window()
-            return target[4]+" · "+win.title(target[0])
+            return self.caption(target)
         return "Упоминание записи. Захват не запущен."
 
     def window(self):
@@ -127,17 +159,40 @@ class Windows:
                   old["status"]==("Playing" if skill=="MUSIC_PAUSE" else "Paused"),"unchanged")
             return Plan(skill,old["source"]+" · "+old["title"],old,lambda:True,
                         lambda:media(skill,old),lambda:win.wait_until(lambda:media_ok(old,skill),3))
-        if skill in WRITING:
-            targets = win.editors(self.window())
-            check(len(targets)==1,"select_single_edit")
-            target, = targets
+        if skill=="DICTATION_MODE_OFF":
+            old = self.dictation
+            check(old is not None,"unchanged")
+            return Plan(skill,"Завершить диктовку",old,lambda:self.dictation==old,
+                        lambda:setattr(self,"dictation",None),lambda:self.dictation is None,Effect.MEMORY)
+        if skill in WRITING or skill=="DICTATION_MODE_ON":
+            binding = self.binding()
+            _,root,target,label = binding
+            caption = label+"\n"+win.field_name(target)
+            old = self.dictation
+            check(old is None or old==binding,"stale_target")
+            def bound():
+                return self.binding()==binding and self.dictation==old
+            if skill=="DICTATION_MODE_ON":
+                check(old is None,"unchanged")
+                win.editor(target)
+                return Plan(skill,caption+"\nВ диктовке обращение не требуется. Каждая вставка требует согласия.",
+                    binding,bound,lambda:setattr(self,"dictation",binding),
+                    lambda:self.dictation==self.binding(),Effect.MEMORY)
+            check(skill!="APPEND_DRAFT" or old is not None,"dictation_required")
             change = win.patch(target,skill,value)
             def fresh():
-                return win.same(target) and win.patch(target,skill,value)==change
-            return Plan(skill,target[4]+" · "+(value or skill),[target,digest(change)],fresh,
-                lambda:win.insert(target,change),lambda:win.editor(target)[0]==change[-1],risk=Risk.DESTRUCTIVE)
-        if skill=="SCREENSHOT":
+                return bound() and win.patch(target,skill,value)==change
+            _,start,end,replacement,_ = change
+            caption += f"\nДиапазон UTF-16 [{start}, {end}) → {replacement!r}"
+            return Plan(skill,caption,[binding,digest(change)],fresh,
+                lambda:win.insert(target,change),lambda:bound() and win.editor(target)==change[-1],
+                risk=Risk.DESTRUCTIVE)
+        if skill in {"SCREENSHOT","CLOSE_APP","CLOSE_ACTIVE_WINDOW"}:
             target = self.window()
+            generation,caption = self.generation,self.caption(target)
+            def same_window():
+                return self.generation==generation and self.window()==target and self.caption(target)==caption
+        if skill=="SCREENSHOT":
             dest = self.p.path/(op+".png")
             dimensions = []
             def picture():
@@ -146,8 +201,7 @@ class Windows:
                 from PySide6.QtGui import QImage
                 image = QImage(str(dest))
                 return not image.isNull() and [image.width(),image.height()]==dimensions
-            return Plan(skill,f"{target[4]} · {win.title(target[0])} → {dest.name}",target,
-                lambda:win.same(target),picture,saved,Effect.FILESYSTEM)
+            return Plan(skill,f"{caption} → {dest.name}",target,same_window,picture,saved,Effect.FILESYSTEM)
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             target = self.window()
             if skill=="CLOSE_APP":
@@ -155,7 +209,7 @@ class Windows:
                 check(target[4] in [x.lower() for x in ITEM[code]["image_names"] if x.lower()!="update.exe"],
                       "wrong_app")
             check(target[4] not in ("explorer.exe","taskmgr.exe","winlogon.exe","csrss.exe"),"protected")
-            return Plan(skill,target[4]+" · "+win.title(target[0]),target,lambda:win.same(target),
+            return Plan(skill,caption,target,same_window,
                 lambda:win.msg(target,16),lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
                 Effect.PROCESS,Risk.DESTRUCTIVE)
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER"):
@@ -238,6 +292,7 @@ class Windows:
             opts = self.options
             check(opts["capture"] and rec.proc is None,"recording_disabled_or_busy")
             mic,loop = opts["record_mic"],opts["loopback"]
+            grants = (opts["capture"],mic,loop,opts["quality"],opts["bitrate"])
             if value=="mic":
                 check(mic,"microphone_not_allowed")
                 loop = False
@@ -248,7 +303,10 @@ class Windows:
             check(any(sources[:3]),"choose_audio_source")
             dest = self.p.path/(op+(".mp4" if screen else ".m4a"))
             caption = f"Весь экран {screen} · микрофон {sources[1]} · системный звук {sources[2]} · {dest.name}"
-            return Plan(skill,caption,sources,lambda:rec.proc is None and not dest.exists(),
+            def allowed():
+                return (rec.proc is None and not dest.exists() and
+                        grants==(opts["capture"],opts["record_mic"],opts["loopback"],opts["quality"],opts["bitrate"]))
+            return Plan(skill,caption,sources,allowed,
                 lambda:rec.start(dest,*sources),lambda:rec.proc and rec.proc.poll() is None and dest.exists(),
                 Effect.FILESYSTEM)
         if skill=="EMPTY_RECYCLE_BIN":
@@ -273,7 +331,11 @@ class Windows:
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
                           (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
-        check(plan.fresh() and clock()<expires,"stale_target")
+        try:
+            fresh = plan.fresh()
+        except Exception:
+            fresh = False
+        check(fresh and clock()<expires,"stale_target")
         class Device:
             dispatched = False
             def execute(self,req,*,deadline_ns):

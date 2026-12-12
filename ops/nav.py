@@ -6,7 +6,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 topics = {
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
-    "actions": ("native services recording win32 output workspace effects kernel/action_broker","contracts experience runtime","навык окн громк напомин диктов музык запис"),
+    "actions": ("native services recording win32 output workspace effects kernel/action_broker","contracts experience runtime editor_live loopback_live screen_live","навык окн громк напомин диктов музык запис"),
     "timer": ("clockwork civil temporal kernel/coordinator kernel/journal kernel/timer","runtime experience","таймер срок напомин"),
     "knowledge": ("knowledge memory","runtime","привязк памят урок знани обучен отзыв"),
     "language": ("intents language classifier assets kernel/language","contracts evaluate","понимани язы команд nlu модел"),

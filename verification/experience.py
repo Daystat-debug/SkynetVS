@@ -149,7 +149,21 @@ def recording(c):
         check(q.get("code")=="windows" and c.host.pending[3][4].state[:3]==expected,"source scope")
         c.invoke("cancel")
         check(c.invoke("approve",q["nonce"])["status"]=="DENIED","cancel capture")
-    check(not p.recorder.proc,"recorder not used")
+    q = c.invoke("text","включи запись системного звука")
+    check(q.get("code")=="windows","loopback plan")
+    p.options["capture"] = False
+    # Inspect the freshness predicate without ever redeeming a recorder permit.
+    rejected = not c.host.pending[3][4].fresh()
+    c.invoke("cancel")
+    check(rejected and not p.recorder.proc,"revoked capture")
+    groups = json.loads(Path(__file__).with_name("intents.json").read_bytes())["intents"]
+    phrases, = [g["examples"] for g in groups if g["intent"]=="RECORDING_MENTION"]
+    mention = []
+    for phrase in phrases:
+        r = c.invoke("text",phrase)
+        check(r["status"] in ("DENIED","ANSWER") and not c.host.pending,"mention")
+        mention.append(r["status"])
+    check(len(mention)==105 and not p.recorder.proc,"recorder not used")
     # Container-shaped fixture only. Neither media nor a successful live recording.
     r = p.recorder
     r.path = c.host.profile.path/("a"*32+".m4a")
@@ -165,7 +179,7 @@ def recording(c):
     check(q.get("code")=="windows" and c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","export")
     check(p.export_destination.read_bytes()==raw,"copy")
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","overwrite")
-    return dict(capture=False,export_sha=hashlib.sha256(raw).hexdigest(),outside=False,overwrite=False)
+    return dict(capture=False,revoked=rejected,mentions=mention,export_sha=hashlib.sha256(raw).hexdigest(),outside=False,overwrite=False)
 
 
 def main():

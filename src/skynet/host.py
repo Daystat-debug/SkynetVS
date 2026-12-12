@@ -120,6 +120,11 @@ class Host:
             check(lesson.valid(),"invalid_lesson")
             return self.ask("learn",lesson,asdict(lesson))
 
+    def dictating(self):
+        if self.platform:
+            return self.platform.dictation is not None
+        return self.world.snapshot()[2]["dictation"]
+
     def stamp(self):
         return digest([self.world.snapshot(),asdict(self.world.reader.read())])
 
@@ -204,11 +209,12 @@ class Host:
                 reply = timer_reply(reply)
             return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
         platform = self.platform
-        if self.world.snapshot()[2]["dictation"]:
+        if self.dictating():
             if platform:
                 from .language import parse
-                command = parse(event.text)
-                intent = (command if command.skill in {"DICTATION_MODE_OFF","PRESS_ENTER","PRESS_TAB",
+                literal = re.fullmatch(r"буквально +(.+)",event.text,re.I)
+                command = Intent("APPEND_DRAFT",literal[1]) if literal else parse(event.text)
+                intent = (command if literal or command.skill in {"DICTATION_MODE_OFF","PRESS_ENTER","PRESS_TAB",
                           "PRESS_BACKSPACE","STOP_TALKING","STOP_LISTEN","STOP_RECORDING"}
                           else Intent("APPEND_DRAFT",event.text))
             elif event.text.lower().strip()=="выключи диктовку":
@@ -327,6 +333,6 @@ class Host:
                 return dict(status="UNKNOWN",code="stale_result")
             return answer
         op = digest([self.profile.scope,event.id])[:32]
-        if self.platform and skill not in ("CREATE_REMINDER","CANCEL_REMINDER","DICTATION_MODE_ON","DICTATION_MODE_OFF"):
+        if self.platform and skill not in ("CREATE_REMINDER","CANCEL_REMINDER"):
             return refuse("no_native_effect")
         return self.world.execute(skill,value,op,before,min(event.expires,now+5))
