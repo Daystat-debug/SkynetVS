@@ -51,6 +51,35 @@ def package():
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
+def recovery():
+    report = read(E/"recovery.json")
+    doc = read(E/"package/manifest.json")
+    check(report["revision"]=="d6f8a94360a9b86a13fdcd1e8d1ee6b753d79b1e" and
+          report["archives"]==["ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8",doc["zip"]],
+          "recovery inputs")
+    check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
+          "damaged resource")
+    rows = report["events"]
+    a,b = (rows[i]["pair"][0] for i in (0,3))
+    check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
+    old = "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+    x,y,z = [a,None],[b,a],[a,b]
+    expected = [
+        ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
+        ("installed",doc["files"]["SkynetVS.exe"],y),("stale","stale rollback",y),
+        ("wrong_key","untrusted test key",y),("extra_file","slot changed",y),
+        ("invalid","invalid active marker",None),("damaged_active","slot changed",y),
+        ("rollback",old,z),("replay","stale rollback",z),("damaged_previous","slot changed",z),
+        ("different_sources","source mismatch",z),("recovered",old,z)]
+    check(rows==[dict(event=e,result=r,pair=p) for e,r,p in expected],"recovery transitions")
+    c = report["cycle"]
+    history = [[k,"SUBMITTED"] for k in ("RESTART_SKYNETVS","EXIT_SKYNETVS")]
+    check(c["process_exit"]==0 and c["history"]==history and
+          c["rows"]==[dict(previous=history[:i],skill=k,speed=103,status=s,visible=False)
+                      for i,(k,s) in enumerate(history)],"recovered process")
+    print("recovery",len(rows),"observations, 2 process interruptions, previous EXE restarted")
+
+
 def language():
     train = read(E/"training.json")
     for key,name in (("trainer","ops/fit.py"),("corpus","verification/intents.json"),
@@ -245,6 +274,7 @@ if __name__=="__main__":
             f.write("\n")
     check(read(INDEX)==inventory(),"evidence inventory")
     package()
+    recovery()
     language()
     runtime()
     live()

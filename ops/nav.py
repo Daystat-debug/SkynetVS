@@ -11,7 +11,7 @@ topics = {
     "knowledge": ("knowledge memory host voice desk","runtime experience shell","привязк памят урок знани обучен отзыв фраз"),
     "language": ("intents language classifier assets kernel/language","contracts evaluate experience","понимани язы команд nlu модел"),
     "audio": ("voice sound winvoice interface responses","contracts experience runtime cadence","реч микрофон аудио голос"),
-    "desktop": ("main desk chat","audit","интерфейс сборк обновлен установк откат чат"),
+    "desktop": ("main desk chat","audit recovery","интерфейс сборк обновлен установк откат восстановл слот чат"),
 }
 query = " ".join(sys.argv[1:]).lower()
 for key,(src,tests,hints) in topics.items():
@@ -20,7 +20,7 @@ for key,(src,tests,hints) in topics.items():
         print(*(f"src/skynet/{n}.py" for n in src.split()))
         print(*(f"verification/{n}.py" for n in tests.split()))
         if key in ("audio","desktop"):
-            print("sv.py ops/package.py ops/prepare.py")
+            print("sv.py ops/package.py ops/slots.py ops/prepare.py")
         if key=="language":
             print("ops/fit.py ops/vault.py docs/desktop/models.md")
 if query:

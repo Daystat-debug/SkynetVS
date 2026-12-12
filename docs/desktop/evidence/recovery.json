@@ -1,0 +1,164 @@
+{
+  "archives": [
+    "ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8",
+    "2d6590d95f3324e7c28e90a3b0c785b01b6d5431d1b8414e87563c82eba4fcb2"
+  ],
+  "cycle": {
+    "history": [
+      [
+        "RESTART_SKYNETVS",
+        "SUBMITTED"
+      ],
+      [
+        "EXIT_SKYNETVS",
+        "SUBMITTED"
+      ]
+    ],
+    "process_exit": 0,
+    "rows": [
+      {
+        "previous": [],
+        "skill": "RESTART_SKYNETVS",
+        "speed": 103,
+        "status": "SUBMITTED",
+        "visible": false
+      },
+      {
+        "previous": [
+          [
+            "RESTART_SKYNETVS",
+            "SUBMITTED"
+          ]
+        ],
+        "skill": "EXIT_SKYNETVS",
+        "speed": 103,
+        "status": "SUBMITTED",
+        "visible": false
+      }
+    ]
+  },
+  "damage": [
+    "915a213447910df65071dde124c78d95ba208da140637161821f5ebdf81c1ec4",
+    "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  ],
+  "events": [
+    {
+      "event": "initial",
+      "pair": [
+        "slot-305a2337e910",
+        null
+      ],
+      "result": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+    },
+    {
+      "event": "concurrent",
+      "pair": [
+        "slot-305a2337e910",
+        null
+      ],
+      "result": "deployment busy"
+    },
+    {
+      "event": "before",
+      "pair": [
+        "slot-305a2337e910",
+        null
+      ],
+      "result": 81
+    },
+    {
+      "event": "after",
+      "pair": [
+        "slot-cc8a8e777a3c",
+        "slot-305a2337e910"
+      ],
+      "result": 82
+    },
+    {
+      "event": "installed",
+      "pair": [
+        "slot-cc8a8e777a3c",
+        "slot-305a2337e910"
+      ],
+      "result": "7000947cc045d2d6e92f5dacf26a1e6450cf2c5eb72f900eca3972d429a8695f"
+    },
+    {
+      "event": "stale",
+      "pair": [
+        "slot-cc8a8e777a3c",
+        "slot-305a2337e910"
+      ],
+      "result": "stale rollback"
+    },
+    {
+      "event": "wrong_key",
+      "pair": [
+        "slot-cc8a8e777a3c",
+        "slot-305a2337e910"
+      ],
+      "result": "untrusted test key"
+    },
+    {
+      "event": "extra_file",
+      "pair": [
+        "slot-cc8a8e777a3c",
+        "slot-305a2337e910"
+      ],
+      "result": "slot changed"
+    },
+    {
+      "event": "invalid",
+      "pair": null,
+      "result": "invalid active marker"
+    },
+    {
+      "event": "damaged_active",
+      "pair": [
+        "slot-cc8a8e777a3c",
+        "slot-305a2337e910"
+      ],
+      "result": "slot changed"
+    },
+    {
+      "event": "rollback",
+      "pair": [
+        "slot-305a2337e910",
+        "slot-cc8a8e777a3c"
+      ],
+      "result": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+    },
+    {
+      "event": "replay",
+      "pair": [
+        "slot-305a2337e910",
+        "slot-cc8a8e777a3c"
+      ],
+      "result": "stale rollback"
+    },
+    {
+      "event": "damaged_previous",
+      "pair": [
+        "slot-305a2337e910",
+        "slot-cc8a8e777a3c"
+      ],
+      "result": "slot changed"
+    },
+    {
+      "event": "different_sources",
+      "pair": [
+        "slot-305a2337e910",
+        "slot-cc8a8e777a3c"
+      ],
+      "result": "source mismatch"
+    },
+    {
+      "event": "recovered",
+      "pair": [
+        "slot-305a2337e910",
+        "slot-cc8a8e777a3c"
+      ],
+      "result": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d"
+    }
+  ],
+  "revision": "d6f8a94360a9b86a13fdcd1e8d1ee6b753d79b1e"
+}

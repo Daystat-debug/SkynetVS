@@ -10,7 +10,7 @@
 | Диктовка и захват | [Границы Windows](../desktop/parity.md) | [Поля](../../src/skynet/win32.py), [согласие](../../src/skynet/native.py), [скрытые поля](../../verification/editor_live.py), [декодер](../../verification/audiocheck.cpp) |
 | Личные фразы и отзыв | [Правила и ограничения](../desktop/README.md) | [Типы уроков](../../src/skynet/knowledge.py), [проверка оснований](../../src/skynet/memory.py), [учебный канал](../../src/skynet/voice.py), [испытание](../../verification/experience.py) |
 | Модели и обучение | [Реестр](../desktop/models.md) | [Хранилище](../../ops/vault.py), [контракт](../../src/skynet/resources.json), [оценка](../../verification/evaluate.py) |
-| Запуск и проверка | [Стенд](../desktop/run.md) | [Команды](../../sv.py), [сборка](../../ops/package.py), [пересчёт](../../verification/audit.py) |
+| Запуск и проверка | [Стенд](../desktop/run.md) | [Команды](../../sv.py), [сборка](../../ops/package.py), [слоты](../../ops/slots.py), [откат](../../verification/recovery.py), [пересчёт](../../verification/audit.py) |
 | История A и возврат | [Возврат](../foundation/recovery.md), [полная база](https://github.com/Daystat-debug/SkynetVS/tree/afe967367b6e799a4896987cc9f89e4f0628f2e8) | [Git-проверка](../../ops/history.py) |
 
 В том же checkpoint меняйте затронутые контракты, проверку, отчёт, состояние и следующий результат. Первичные измерения прошлых версий остаются в своём коммите. Для новой поставки обновите привязку проверяющего к фактическому составу. Файл verification/audit.py --seal создаёт новую ведомость только при отсутствии существующей. Доверие к ней начинается с независимо сверенного Git-коммита.

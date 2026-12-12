@@ -32,6 +32,9 @@ COMMANDS = {
     "history":"Сверить точки возврата и объекты Git",
     "build":"Собрать и подписать автономный тестовый ZIP новым тестовым ключом",
     "verify":"Сверить подпись, ZIP и все файлы по внешнему отпечатку",
+    "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
+    "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
+    "recovery":"Проверить аварийное переключение build6 и build7 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -62,9 +65,13 @@ def main():
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
-        if name in ("build","restore","probe","verify","launch","cycle"):
+        if name in ("build","restore","probe","verify","launch","cycle","rollback"):
             p.add_argument("folder",help="Имя каталога сборки внутри стенда")
-        if name in ("verify","restore","probe","launch","cycle"):
+        if name=="rollback":
+            p.add_argument("--from-slot",required=True,help="Текущий активный слот по выводу slots")
+        if name in ("probe","launch","cycle"):
+            p.add_argument("--revision",default="current",help="Полный Git SHA исходников для сверки старого EXE")
+        if name in ("verify","restore","probe","launch","cycle","rollback"):
             p.add_argument("--pin",required=True,help="SHA-256 внешнего тестового публичного ключа")
         if name=="publish":
             p.add_argument("--channel",choices=["Lab","Preview"],required=True)
@@ -102,7 +109,7 @@ def main():
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
-    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle"):
+    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery"):
         required.append("nacl")
     if cmd in ("doctor","build"):
         required.append("PyInstaller")
@@ -136,8 +143,13 @@ def main():
         run(py+["-c",BOOT,d/"deps","src/skynet/main.py",*args])
         if cmd=="diagnose":
             print(d/("desk-"+uid+".json"))
-    elif cmd in ("build","verify","restore","probe","launch","cycle"):
+    elif cmd=="slots":
+        run(py+["ops/package.py",cmd,d])
+    elif cmd=="recovery":
+        run(py+["verification/recovery.py",d,uid])
+    elif cmd in ("build","verify","restore","probe","launch","cycle","rollback"):
         run(py+["ops/package.py",cmd,d,work]+([] if cmd=="build" else [a.pin])+
+            ([a.from_slot] if cmd=="rollback" else [a.revision] if hasattr(a,"revision") else [])+
             (["--profile",a.profile]+(["--no-classifier"] if a.no_classifier else []) if cmd=="launch" else []))
     elif cmd=="evaluate":
         run(py+["verification/evaluate.py",d,"grouped-"+uid+".json.gz"])

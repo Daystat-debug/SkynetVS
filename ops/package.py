@@ -1,6 +1,8 @@
 """Offline test delivery with pinned identity. No connection to the Lab updater."""
 from pathlib import Path
 import hashlib
+import io
+import re
 import json
 import os
 import shutil
@@ -13,15 +15,25 @@ from nacl.signing import SigningKey,VerifyKey
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import ROOT,LAB,freeze,sha,verified
 from skynet.profile import check,token
+from slots import exclusive,local,state,switch
 
 
-def inventory(root):
+def inventory(root,*,deployment=False):
     result = {}
-    for p in sorted(root.rglob("*")):
-        check(p.resolve()==p and not p.is_junction(),"linked input")
-        if p.is_file() and "__pycache__" not in p.parts:
-            result[p.relative_to(root).as_posix()]=sha(p)
-    return result
+    def fail(error):
+        raise error
+    for parent,dirs,files in root.walk(on_error=fail):
+        for name in dirs+files:
+            p = parent/name
+            check(not p.is_symlink() and not p.is_junction() and p.resolve()==p,"linked input")
+            if deployment:
+                local(p)
+        for name in files:
+            p = parent/name
+            check(p.is_file(),"missing input")
+            if deployment or "__pycache__" not in p.parts:
+                result[p.relative_to(root).as_posix()]=sha(p)
+    return dict(sorted(result.items()))
 
 
 def build(stand,work):
@@ -79,63 +91,88 @@ def build(stand,work):
 
 
 def verify(work,pin,unpack=None):
-    check(sha(work/"test.pub")==pin,"untrusted test key")
-    data = (work/"manifest.json").read_bytes()
-    VerifyKey((work/"test.pub").read_bytes()).verify(data,(work/"manifest.sig").read_bytes())
+    key = local(work/"test.pub").read_bytes()
+    check(hashlib.sha256(key).hexdigest()==pin,"untrusted test key")
+    data = local(work/"manifest.json").read_bytes()
+    VerifyKey(key).verify(data,local(work/"manifest.sig").read_bytes())
     doc = json.loads(data)
     check(doc["channel"]=="local-test" and doc["schema"]==1,"wrong format")
-    archive = work/"SkynetVS.zip"
-    check(sha(archive)==doc["zip"],"archive modified")
-    if unpack:
-        check(unpack.resolve()==unpack and unpack.is_relative_to(LAB),"destination")
-        unpack.mkdir()
-    with zipfile.ZipFile(archive) as z:
-        check(sorted(z.namelist())==sorted(doc["files"]),"members")
-        for path,expected in doc["files"].items():
-            data = z.read(path)
-            check(hashlib.sha256(data).hexdigest()==expected,"member modified")
+    archive = local(work/"SkynetVS.zip")
+    with archive.open("rb") as stream:
+        check(hashlib.file_digest(stream,"sha256").hexdigest()==doc["zip"],"archive modified")
+        stream.seek(0)
+        with zipfile.ZipFile(stream) as z:
+            names = z.namelist()
+            check(sorted(names)==sorted(doc["files"]) and "SkynetVS.exe" in names
+                  and len(set(k.casefold() for k in names))==len(names),"members")
+            for path in names:
+                check(all(part not in ("",".","..") and part.rstrip(". ")==part
+                          and not Path(part).is_reserved() and not re.search(r'[\\:<>"|?*\x00-\x1f]',part)
+                          for part in path.split("/")),"member path")
             if unpack:
-                target = unpack/path
-                check(target.resolve()==target and target.is_relative_to(unpack) and ":" not in path,"member path")
-                target.parent.mkdir(parents=True,exist_ok=True)
-                with target.open("xb") as f:
-                    f.write(data)
+                check(shutil.disk_usage(unpack.parent).free>sum(i.file_size for i in z.infolist())+64*1024**2,
+                      "insufficient space")
+                local(unpack).mkdir()
+            for path,expected in doc["files"].items():
+                data = z.read(path)
+                check(hashlib.sha256(data).hexdigest()==expected,"member modified")
+                if unpack:
+                    target = local(unpack/path)
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    with target.open("xb") as f:
+                        f.write(data)
     if unpack:
-        check(inventory(unpack)==doc["files"],"deployment drift")
+        check(inventory(unpack,deployment=True)==doc["files"],"deployment drift")
     print("verified",len(doc["files"]),doc["zip"])
     return doc
 
 
 def install(stand,work,pin):
-    directory = stand/("slot-"+token()[:12])
-    verify(work,pin,directory)
-    pending = stand/("switch-"+token())
-    with pending.open("x") as f:
-        f.write(directory.name)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(pending,stand/"active")
-    return directory
+    with exclusive(stand):
+        before = state(stand)
+        directory = stand/("slot-"+token()[:12])
+        verify(work,pin,directory)
+        return switch(stand,before,directory.name)
 
 
-if __name__=="__main__":
-    cmd = sys.argv[1]
-    stand,work = map(Path,sys.argv[2:4])
-    if cmd=="build":
-        build(stand,work)
-    elif cmd=="verify":
-        verify(work,sys.argv[4])
-    elif cmd=="restore":
-        print(install(stand,work,sys.argv[4]))
-    elif cmd in ("probe","launch","cycle"):
-        doc = verify(work,sys.argv[4])
-        check(doc["sources"]==inventory(ROOT/"src"),"source mismatch")
-        slot = (stand/"active").read_text()
-        path = stand/slot
-        check(path.parent==stand and path.resolve()==path and inventory(path)==doc["files"],"slot changed")
+def checked_slot(stand,name,doc):
+    check(name is not None,"no slot")
+    path = local(stand/name)
+    check(path.is_dir() and inventory(path,deployment=True)==doc["files"],"slot changed")
+    return path
+
+
+def rollback(stand,work,pin,expected):
+    with exclusive(stand):
+        before = state(stand)
+        check(before[0]==expected and before[1] is not None,"stale rollback")
+        previous = checked_slot(stand,before[1],verify(work,pin))
+        return switch(stand,before,previous.name)
+
+
+def sources(revision):
+    if revision=="current":
+        return inventory(ROOT/"src")
+    check(re.fullmatch("[0-9a-f]{40}",revision),"full source commit required")
+    blob = subprocess.check_output(["git","archive","--format=zip",revision,"src"],cwd=ROOT)
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        return {p[4:]:hashlib.sha256(z.read(p)).hexdigest() for p in z.namelist()
+                if p.startswith("src/") and not p.endswith("/")}
+
+
+def operate(cmd,stand,work,pin,revision="current",args=()):
+    check(cmd in ("launch","cycle","probe"),"command")
+    with exclusive(stand):
+        doc = verify(work,pin)
+        check(doc["sources"]==sources(revision),"source mismatch")
+        path = checked_slot(stand,state(stand)[0],doc)
         if cmd=="launch":
-            subprocess.run([path/"SkynetVS.exe",*sys.argv[5:]],check=True)
-            sys.exit(0)
+            if revision!="current":
+                from skynet.profile import home
+                check(len(args)>=2 and args[0]=="--profile" and not home(args[1]).exists(),
+                      "use a fresh profile for an older revision")
+            subprocess.run([path/"SkynetVS.exe",*args],check=True)
+            return
         if cmd=="cycle":
             name = "desk-cycle-"+token()[:24]
             subprocess.run([path/"SkynetVS.exe","--profile",name,"--probe",stand,"--cycle","first"],
@@ -153,9 +190,30 @@ if __name__=="__main__":
             with out.open("xb") as f:
                 f.write(freeze(dict(process_exit=0,rows=rows,history=history)))
             print(out)
-            sys.exit(0)
+            return
         name = "desk-probe-"+token()[:10]
         subprocess.run([path/"SkynetVS.exe","--profile",name,"--probe",stand],timeout=120,check=True)
         print(stand/(name+".json"))
+
+
+if __name__=="__main__":
+    cmd = sys.argv[1]
+    stand = Path(sys.argv[2])
+    if cmd=="slots":
+        with exclusive(stand):
+            active,previous = state(stand)
+            print("active",active,"previous",previous)
     else:
-        raise ValueError("command")
+        work = Path(sys.argv[3])
+        if cmd=="build":
+            build(stand,work)
+        elif cmd=="verify":
+            verify(work,sys.argv[4])
+        elif cmd=="restore":
+            print(install(stand,work,sys.argv[4]))
+        elif cmd=="rollback":
+            print(rollback(stand,work,sys.argv[4],sys.argv[5]))
+        elif cmd in ("probe","launch","cycle"):
+            operate(cmd,stand,work,sys.argv[4],sys.argv[5],sys.argv[6:])
+        else:
+            raise ValueError("command")
