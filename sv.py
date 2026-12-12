@@ -20,6 +20,8 @@ COMMANDS = {
     "prepare":"Подготовить изолированные ресурсы из 0.8.9 и хранилища",
     "large":"Добавить проверенную большую Vosk на стенд, без смены активной модели",
     "speech":"Проверить импорт Vosk и предварительное прослушивание без устройств",
+    "migrate":"Показать копию 0.8.9 для переноса в новый профиль с подтверждением в Qt",
+    "migration":"Проверить перенос синтетического профиля 0.8.9 и сбои на D:",
     "start":"Открыть Desktop в отдельном профиле на D:",
     "diagnose":"Пройти проверку интерфейса, голоса WAV, чата и таймера",
     "media":"Собрать проверку дорожек и создать синтетические MP4 и M4A без устройств",
@@ -42,7 +44,7 @@ COMMANDS = {
     "contents":"Сверить встроенные модули активного EXE с кодом проекта без запуска",
     "slots":"Показать указатели активного и предыдущего слотов без проверки содержимого",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
-    "recovery":"Проверить аварийное переключение build19 и build20 на временном стенде",
+    "recovery":"Проверить аварийное переключение build20 и build21 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -75,6 +77,8 @@ def main():
             p.add_argument("--no-classifier",action="store_true")
         if name in ("build","restore","probe","verify","launch","cycle","rollback","contents"):
             p.add_argument("folder",help="Имя каталога сборки внутри стенда")
+        if name=="migrate":
+            p.add_argument("copy",help="Имя папки с копией внутри imports стенда")
         if name=="speech":
             p.add_argument("--source",type=Path,default=ROOT/"models/model_large",help="Папка Vosk ru-0.42")
         if name=="rollback":
@@ -115,7 +119,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence","alternatives","repair","speech","targets","apps","latency"):
+    if cmd in ("doctor","start","migrate","migration","build","diagnose","test","clock","shell","experience","cadence","alternatives","repair","speech","targets","apps","latency"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -152,6 +156,12 @@ def main():
         run(py+["-c",BOOT,d/"deps","verification/target_trials.py",d,uid])
     elif cmd=="experience":
         run(py+["-c",BOOT,d/"deps","verification/experience.py",d,uid])
+    elif cmd=="migration":
+        need((d/"assets").is_dir(),"Выполните prepare.")
+        run(py+["-c",BOOT,d/"deps","verification/migration.py",d,uid])
+    elif cmd=="migrate":
+        need((d/"assets").is_dir(),"Выполните prepare.")
+        run(py+["-c",BOOT,d/"deps","src/skynet/main.py","--assets",d/"assets","--import-copy",a.copy])
     elif cmd in ("start","diagnose"):
         need((d/"assets").is_dir(),"Выполните prepare.")
         args = ["--assets",d/"assets"]

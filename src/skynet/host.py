@@ -190,7 +190,20 @@ class Host:
                 self.close()
                 return dict(status="UNKNOWN",code="storage")
 
-    def _submit(self,event,pending,owner):
+    def draft_import_reminder(self,deadline,body):
+        """Decode a typed row in an unpublished profile. Text is data, never a command."""
+        with self.lock:
+            if (self.closed or self.pending or self.dictating() or
+                    not re.fullmatch("foundation-import-[a-f0-9]{32}",self.profile.path.name)):
+                return refuse("import_scope")
+            now = self.ready()
+            if (type(deadline) is not int or not now<deadline<=now+30*86400
+                    or type(body) is not str or not body.isprintable() or not 1<=len(body)<=120
+                    or body!=" ".join(body.split())):
+                return refuse("import_row")
+            return self._submit(self.event(f"@{deadline} {body}"),None,False,reminder=True)
+
+    def _submit(self,event,pending,owner,*,reminder=False):
         if (type(event) is not Event or type(event.session) is not str
             or event.session!=self.session or type(event.epoch) is not int
             or type(event.expires) is not int or type(event.id) is not str
@@ -231,6 +244,8 @@ class Host:
             intent = slot.fill(event.text)
             if not intent or intent.skill!=slot.skill or not intent.value:
                 return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
+        elif reminder:
+            intent = Intent("CREATE_REMINDER",event.text)
         elif self.dictating():
             from .language import parse
             literal = re.fullmatch(r"буквально +(.+)",event.text,re.I)

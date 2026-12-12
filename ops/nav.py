@@ -5,6 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 topics = {
+    "migration": ("transfer host profile workspace effects desk main","migration audit","импорт перенести перенос миграц копи профиль"),
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
     "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts experience addresses address_live output_trials application_trials recording_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис"),
     "timer": ("clockwork civil temporal kernel/coordinator kernel/journal kernel/timer","runtime experience","таймер срок напомин"),
@@ -19,7 +20,7 @@ for key,(src,tests,hints) in topics.items():
         print(key,"docs/desktop/README.md")
         print(*(f"src/skynet/{n}.py" for n in src.split()))
         print(*(f"verification/{n}.py" for n in tests.split()))
-        if key in ("audio","desktop"):
+        if key in ("audio","desktop","migration"):
             print("sv.py ops/package.py ops/slots.py ops/prepare.py")
         if key=="actions":
             print("src/skynet/media_check.cpp ops/media.py verification/media_fixture.cpp")

@@ -1,5 +1,5 @@
 {
-  "archive": "59fe4edafd1fd850c3e241b73108ddc0c4f8c73dd8c756a6c8220f2d7ae4e7b2",
+  "archive": "fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -52,13 +52,14 @@
     "skynet.sound": "skynet/sound.py",
     "skynet.targets": "skynet/targets.py",
     "skynet.temporal": "skynet/temporal.py",
+    "skynet.transfer": "skynet/transfer.py",
     "skynet.voice": "skynet/voice.py",
     "skynet.vosk_pack": "skynet/vosk_pack.py",
     "skynet.win32": "skynet/win32.py",
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "72d85fd80ab7ebd83425e58dc8494e22262055772b26789a3ad2dd36ffe35baa",
+  "exe": "e2b465556c326ce07b4f4184c7a289ac65ed1546b4c37cea6ad22927874dbbce",
   "pyz": [
     "PySide6",
     "__future__",
@@ -480,6 +481,7 @@
     "skynet.sound",
     "skynet.targets",
     "skynet.temporal",
+    "skynet.transfer",
     "skynet.voice",
     "skynet.vosk_pack",
     "skynet.win32",

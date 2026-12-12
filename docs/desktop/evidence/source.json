@@ -296,7 +296,7 @@
     [
       "SET_TIMER",
       true,
-      244206
+      266446
     ],
     [
       "CANCEL_TIMER",
@@ -395,7 +395,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 1047
+        "elapsed_ms": 938
       },
       {
         "order": [
@@ -407,7 +407,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 921
+        "elapsed_ms": 843
       },
       {
         "order": [
@@ -418,7 +418,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 891
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -429,7 +429,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 828
+        "elapsed_ms": 766
       },
       {
         "order": [
@@ -440,7 +440,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 922
+        "elapsed_ms": 875
       }
     ],
     "stop": "скайнет замолчи",
@@ -586,5 +586,31 @@
         "SUCCEEDED"
       ]
     ]
+  },
+  "migration": {
+    "dialog": [
+      [
+        false,
+        true,
+        true,
+        false
+      ],
+      [
+        false,
+        true,
+        true,
+        true
+      ]
+    ],
+    "created": 2,
+    "excluded": 1,
+    "seconds": [
+      600,
+      3601
+    ],
+    "voice": "pavel",
+    "external": 0,
+    "active_unchanged": true,
+    "source_unchanged": true
   }
 }

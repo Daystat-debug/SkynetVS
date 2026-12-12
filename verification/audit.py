@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "e082da40017f2155727fb626f0f1a2efc34b6927c48f5ad85e2259357482381d"
+PIN = "93365f1efa861d3d025794f7a5ccd988a3193c8dad1ac4906995d33531c920f0"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="59fe4edafd1fd850c3e241b73108ddc0c4f8c73dd8c756a6c8220f2d7ae4e7b2","zip identity")
+    check(m["zip"]=="fb9e31c3b79c17a5cb279b46a2c7da25594dbad78431eb4a2ddb0437b0f3e5df","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="c98d309e2a9ce8e1fe44bf37367c403518c0a5e5" and
-          report["archives"]==["bae220d7d744aa1a61c9da5906aaceeda4395cd97cb1606796c354e76c18f464",doc["zip"]],
+    check(report["revision"]=="0ebf254e8f2e22ad9e4327fd1159d4963c92683f" and
+          report["archives"]==["59fe4edafd1fd850c3e241b73108ddc0c4f8c73dd8c756a6c8220f2d7ae4e7b2",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "bd61fcf9fd2f897a40cfdf2d39813781309ccd98e253922099caf6f0ad18779a"
+    old = "72d85fd80ab7ebd83425e58dc8494e22262055772b26789a3ad2dd36ffe35baa"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -321,10 +321,10 @@ def owners():
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==42,"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==43 and "skynet.transfer" in modules,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -341,7 +341,7 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("42 compiled files, 53 unique routes, 43 local rejections")
+    print("43 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -542,7 +542,27 @@ def repair():
     print("Endpoint review 20 / 32 and 2 editable. Controls 0 / 32. Qt draft only")
 
 
+def migration():
+    m = read(E/"migration.json")
+    check(m["revision"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and m["writer"]==
+          "9b12c0355c116524b796ae74d22d9a5f3cd53ff12b73ff653926d8c73e371f39","historical writer")
+    check(m["input_count"]==6 and m["excluded"]==["срок прошёл","за пределами 30 дней","больше 120 знаков","повтор"]
+          and m["items"]==[[600,"открой блокнот"],[1801,"Проверить 📝"]] and m["limit"]==256 and
+          m["acknowledged"]==1 and m["external"]==m["redelivered"]==0 and m["source_same"] is True,
+          "migration data")
+    check(m["settings"]==["edge",140,83,"large","Микрофон стенда",1,192000] and m["permissions"] is False and m["concurrent"]==[0,17]
+          and m["cuts"]==[["row",85,False],["before",85,False],["after",85,True]],"interrupted copy")
+    check(m["denied"]==["path"]*5+["corrupt","oversize","duplicate","boolean","fields","hardlink","repeat_id",
+          "infinite","type","control","changed","elapsed","changed_during","published"],"copy refusals")
+    for mode in ("source","exe"):
+        check(read(E/(mode+".json"))["migration"]==dict(
+            dialog=[[False,True,True,False],[False,True,True,True]],created=2,excluded=1,seconds=[600,3601],
+            voice="pavel",external=0,active_unchanged=True,source_unchanged=True),"migration dialog")
+    print("0.8.9 migration 2 / 6, four explicit exclusions, three process exits, 19 refusals")
+
+
 def runtime():
+    migration()
     repair()
     alternatives()
     addresses()
@@ -668,8 +688,10 @@ def runtime():
 def live():
     def get(file):
         return read(E/"live"/(file+".json"))
-    sources = {name:sha(ROOT/"src/skynet"/(name+".py"))
-               for name in ("language","host","native","services","interface","responses")}
+    # Only build19 made this one approved request. Keep all six original source hashes.
+    check(sha(E/"live/public-ip.json")=="1014352b4cf876a0fee5e0d7ffb2f5b7a2d30aba5ecb3cc680d3ea7eae7bf9d6",
+          "historical IP observation")
+    sources = get("public-ip")["sources"]
     check(get("public-ip")==dict(site="api.ipify.org",scope="public",method="GET",verified=True,
           requests=1,http=[200],outcome="SUCCEEDED",code="verified",spoken_address=False,
           in_database=False,sources=sources),"one live public IPv4 check")

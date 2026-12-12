@@ -182,6 +182,65 @@ def personal_probe(window):
                 journal=rows,duplicate=duplicate,after_erase=after)
 
 
+def migration_probe(window,lab):
+    """Use only a fresh synthetic 0.8.9 copy. Never examine a real profile."""
+    import tempfile
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication,QCheckBox,QDialogButtonBox,QPlainTextEdit
+    from skynet import transfer
+    from skynet.desk import settings
+    from skynet.native import Windows
+    cases = []
+    with tempfile.TemporaryDirectory(dir=lab,prefix="copy-") as scratch:
+        assets = Assets(window.port.assets.root,stand=Path(scratch))
+        folder = Path(scratch)/"imports"/"fixture"
+        (folder/"data").mkdir(parents=True)
+        now = int(time.time())
+        transfer.write(folder/"desktop-voice.json",dict(voice="pavel",speed=109,volume=17))
+        transfer.write(folder/"recording.json",dict(video=1,audio=96000,microphone=True,system=True,folder="ignored"))
+        transfer.write(folder/"data/reminders.json",dict(version=1,reminders=[
+            dict(id=token(),text="открой блокнот",created_at_epoch=now-20,due_at_epoch=now+3600.25),
+            dict(id=token(),text="позвонить",created_at_epoch=now-19,due_at_epoch=now+600),
+            dict(id=token(),text="вчера",created_at_epoch=now-30,due_at_epoch=now-1)]))
+        plan = transfer.preview(assets,"fixture")
+        before = window.host.stamp()
+        for accept in (False,True):
+            def decide():
+                dlg = QApplication.activeModalWidget()
+                box = dlg.findChild(QDialogButtonBox)
+                ok = box.button(QDialogButtonBox.Ok)
+                reject = box.button(QDialogButtonBox.Cancel)
+                note = dlg.findChild(QPlainTextEdit).toPlainText()
+                cases.append([ok.isEnabled(),reject.isDefault(),all(t in note for t in
+                              ("открой блокнот","позвонить","срок прошёл","вчера",plan.name)),accept])
+                if accept:
+                    dlg.findChild(QCheckBox).click()
+                    ok.click()
+                else:
+                    reject.click()
+            QTimer.singleShot(0,decide)
+            name = transfer.review(assets,"fixture",window)
+            check(name==(plan.name if accept else None) and home(plan.name).exists()==accept,"approval")
+        check(cases==[[False,True,True,False],[False,True,True,True]] and before==window.host.stamp(),
+              "migration dialog")
+        h = Host(name,platform=Windows(assets,Understanding(),{}))
+        try:
+            options = settings(h.profile.path/"settings.json")
+            check(options["voice"]=="pavel" and options["speed"]==109 and options["gain"]==17
+                  and options["bitrate"]==96000 and options["quality"]==1 and not any(options[k] for k in
+                  ("spoken","network","system","capture","record_mic","loopback")),"settings")
+            transfer.verify(h,plan,options)
+            rows = Console(h).invoke("text","список напоминаний")["value"]
+            check([(r["body"],r["deadline"]-now) for r in rows]==
+                  [("позвонить",600),("открой блокнот",3601)],"queue")
+            check(h.draft_import_reminder(now+600,"запрет")["status"]=="DENIED","published profile")
+        finally:
+            h.close()
+        check(transfer.preview(assets,"fixture")==plan,"source changed")
+    return dict(dialog=cases,created=2,excluded=1,seconds=[600,3601],voice="pavel",external=0,
+                active_unchanged=True,source_unchanged=True)
+
+
 def correction_probe(window):
     """Check the real correction dialog, including cancellation and a fresh, denied submission."""
     from PySide6.QtCore import QTimer
@@ -561,6 +620,7 @@ def probe(app,window,assets,lab):
     result["correction"] = correction_probe(window)
     result["personal"] = personal_probe(window)
     result["addresses"] = address_probe(window)
+    result["migration"] = migration_probe(window,lab)
     return result
 
 
@@ -605,6 +665,7 @@ def main():
     parser = argparse.ArgumentParser(description="SkynetVS Desktop · отдельный профиль на D:")
     parser.add_argument("--profile",default="desk-b")
     parser.add_argument("--assets",type=Path)
+    parser.add_argument("--import-copy",help="Имя копии внутри imports стенда")
     parser.add_argument("--probe",type=Path,help="Fresh D: stand containing test audio/")
     parser.add_argument("--no-classifier",action="store_true")
     parser.add_argument("--cycle",choices=["first","successor"])
@@ -614,6 +675,8 @@ def main():
     check(folder.name.startswith("foundation-desk-"),"use a desk- profile")
     lab = (args.probe or LAB/"desktop-b-runtime").resolve()
     check(lab.is_relative_to(LAB) and LAB.resolve()==LAB,"stand")
+    if args.import_copy is not None:
+        check(not args.probe and not args.cycle,"mode")
     if args.cycle:
         import re
         check(args.probe and getattr(sys,"frozen",False) and re.fullmatch("desk-cycle-[a-f0-9]{24}",args.profile),
@@ -644,6 +707,14 @@ def main():
     elif not args.probe and base.name.startswith("slot-") and LAB in base.parent.parents:
         stand = base.parent
     assets = Assets(args.assets or base/"assets",stand=stand)
+    if args.import_copy is not None:
+        from skynet.transfer import review,failure
+        try:
+            created = review(assets,args.import_copy)
+        except Exception as exc:
+            raise SystemExit(failure(exc)) from None
+        print("Перенос отменён." if not created else "Готово. Запуск через sv.py start --profile "+created)
+        return
     model = None
     if not args.no_classifier:
         model = Classifier(assets.get("nlu").read_bytes())

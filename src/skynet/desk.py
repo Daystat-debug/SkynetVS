@@ -337,6 +337,7 @@ class Desktop(QMainWindow):
             b.setChecked(self.options[key])
             self.widgets[key] = b
             form.addRow(b)
+        form.addRow(button("Перенести копию Desktop 0.8.9 в новый профиль",self.import_copy))
         self.saved = label("")
         config.addWidget(self.saved)
         self.preview_button = button("Проверить голос",self.preview_voice)
@@ -485,6 +486,23 @@ class Desktop(QMainWindow):
         self.saved.setText("Проверяю выбранный голос…")
         output = self.speech.online if opts["voice"]=="edge" else self.speech.speak
         self.audio("preview",lambda cancel:output(text,opts,cancel))
+
+    def import_copy(self):
+        from .transfer import review,failure
+        if self.worker or self.standby or self.host.pending or self.host.dictating() or self.port.recorder.proc:
+            self.saved.setText("Завершите запись, диктовку, прослушивание и текущий вопрос перед переносом.")
+            return
+        name,ok = QInputDialog.getText(self,"Копия Desktop 0.8.9",
+            "Имя папки с копией внутри "+str(self.port.assets.pack.root.parent/"imports"))
+        if not ok:
+            return
+        try:
+            result = review(self.port.assets,name,self)
+        except Exception as exc:
+            self.saved.setText(failure(exc))
+            return
+        self.saved.setText("Перенос отменён." if result is None else
+                           "Создан профиль "+result+". Для запуска используйте sv.py start --profile "+result)
 
     def save(self):
         updated = self.options.copy()

@@ -1,0 +1,263 @@
+"""Owner-initiated Desktop 0.8.9 copy. Never merge into a running or existing profile."""
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+import re
+import time
+from datetime import datetime
+
+from .host import Host
+from .language import Understanding
+from .native import Windows
+from .profile import LAB,check,home,token
+from .vosk_pack import local,plain
+
+FILES = {"desktop-input.json":2048,"desktop-voice.json":2048,"recording.json":32768,
+         "data/reminders.json":2**20}
+VOICES = {"irina":"irina","pavel":"pavel","ruslan":"ruslan","ru-RU-SvetlanaNeural":"edge"}
+
+
+@dataclass(frozen=True)
+class Preview:
+    source: Path
+    fingerprint: str
+    settings: tuple
+    items: tuple
+    excluded: tuple
+
+    @property
+    def name(self):
+        return "desk-089-"+self.fingerprint[:24]
+
+
+def unique(pairs):
+    check(len(dict(pairs))==len(pairs),"duplicate_key")
+    return dict(pairs)
+
+
+def copy_path(assets,name):
+    check(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}",name) and not Path(name).is_reserved(),"source")
+    root = assets.pack.root.parent/"imports"/name
+    check(LAB in root.parents,"lab")
+    local(root)
+    return root
+
+
+def contents(folder):
+    local(folder)
+    data = {}
+    hashes = {}
+    for key,limit in FILES.items():
+        path = folder/key
+        try:
+            if path.parent!=folder:
+                plain(path.parent)
+            plain(path)
+        except FileNotFoundError:
+            continue
+        check(path.is_file() and path.stat().st_nlink==1 and path.resolve(strict=True)==path,"source_link")
+        with path.open("rb") as f:
+            raw = f.read(limit+1)
+        check(len(raw)<=limit,"size")
+        obj = json.loads(raw.decode("utf-8-sig"),object_pairs_hook=unique)
+        check(type(obj) is dict,"object")
+        data[key] = obj
+        hashes[key] = sha256(raw).hexdigest()
+    check(data,"empty")
+    return data,sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
+
+
+def preferences(files):
+    changes = {}
+    if "desktop-input.json" in files:
+        d = files["desktop-input.json"]
+        check(set(d)=={"microphone","large"} and type(d["microphone"]) is str and
+              len(d["microphone"])<=512 and d["microphone"].isprintable() and type(d["large"]) is bool,"input")
+        changes.update(device=d["microphone"],model="large" if d["large"] else "small")
+    if "desktop-voice.json" in files:
+        d = files["desktop-voice.json"]
+        check(set(d)=={"voice","speed","volume"} and type(d["voice"]) is str and d["voice"] in VOICES
+              and type(d["speed"]) is int and 70<=d["speed"]<=140
+              and type(d["volume"]) is int and 0<=d["volume"]<=100,"voice")
+        changes.update(voice=VOICES[d["voice"]],speed=d["speed"],gain=d["volume"])
+    if "recording.json" in files:
+        d = files["recording.json"]
+        check(set(d)=={"folder","video","audio","microphone","system"} and type(d["folder"]) is str
+              and type(d["video"]) is int and d["video"] in (0,1)
+              and type(d["audio"]) is int and d["audio"] in (96000,128000,192000)
+              and type(d["microphone"]) is bool and type(d["system"]) is bool,"recording")
+        changes.update(quality=d["video"],bitrate=d["audio"])
+    return tuple(changes.items())
+
+
+def reminders(repo,now):
+    check(set(repo)=={"version","reminders"} and type(repo["version"]) is int and repo["version"]==1
+          and type(repo["reminders"]) is list,"version")
+    ids = set()
+    rows = []
+    for row in repo["reminders"]:
+        check(type(row) is dict and set(row)=={"id","text","created_at_epoch","due_at_epoch"},"fields")
+        uid,body = row["id"],row["text"]
+        check(type(uid) is str and uid.strip() and uid==uid.strip() and uid not in ids,"duplicate")
+        ids.add(uid)
+        check(type(body) is str and body.isprintable() and 1<=len(body)<=500
+              and body==" ".join(body.split()),"body")
+        created,due = row["created_at_epoch"],row["due_at_epoch"]
+        check(all(type(t) in (int,float) and 0<t<253402300800 for t in (created,due)),"time")
+        rows.append((created,math.ceil(due),body))
+    eligible,excluded = [],[]
+    for _,due,body in sorted(rows,key=lambda r:r[0]):
+        reason = ("срок прошёл" if due<=now else "за пределами 30 дней" if due>now+30*86400 else
+                  "больше 120 знаков" if len(body)>120 else "повтор" if (due,body) in eligible else
+                  "лимит очереди" if len(eligible)>=256 else "")
+        if reason:
+            excluded.append((reason,due,body))
+        else:
+            eligible.append((due,body))
+    return tuple(eligible),tuple(excluded)
+
+
+def preview(assets,name):
+    root = copy_path(assets,name)
+    files,fingerprint = contents(root)
+    items,excluded = reminders(files.get("data/reminders.json",dict(version=1,reminders=[])),int(time.time()))
+    return Preview(root,fingerprint,preferences(files),items,excluded)
+
+
+def write(path,obj):
+    with path.open("x",encoding="utf-8",newline="\n") as f:
+        json.dump(obj,f,ensure_ascii=False,sort_keys=True)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def verify(h,plan,expected):
+    from .desk import settings
+    actual = h.read("LIST_REMINDERS")["value"]
+    check([(v["deadline"],v["body"]) for v in actual]==sorted(plan.items,key=lambda r:r[0]),"readback")
+    check(settings(h.profile.path/"settings.json")==expected and not h.world.pending() and
+          not h.profile.db.execute("SELECT 1 FROM external").fetchone(),"profile")
+    operations = {v["id"] for v in actual}
+    records = h.profile.db.execute("SELECT id,skill,status FROM certainty").fetchall()
+    check({(r[0],r[1],r[2]) for r in records}=={(op,"CREATE_REMINDER","SUCCEEDED") for op in operations}
+          and len(operations)==len(plan.items),"receipts")
+
+
+def inventory(root):
+    local(root)
+    result = {}
+    for p in root.iterdir():
+        check(plain(p).is_file() and p.stat().st_nlink==1,"stage_link")
+        result[p.name] = sha256(p.read_bytes()).hexdigest()
+    return result
+
+
+def install(assets,plan,*,step=lambda point:None):
+    """Only invoked after approval of the entire displayed list."""
+    from .desk import DEFAULTS
+    check(plan.items or plan.settings,"no_selection")
+    target = home(plan.name)
+    check(not os.path.lexists(target) and preview(assets,plan.source.name)==plan,"changed")
+    expected = dict(DEFAULTS,**dict(plan.settings))
+    name = "import-"+token()
+    stage = home(name)
+    h = Host(name,True,platform=Windows(assets,Understanding(),{}))
+    try:
+        write(stage/"settings.json",dict(plan.settings))
+        for due,body in plan.items:
+            q = h.draft_import_reminder(due,body)
+            check(q.get("code")=="action" and q["preview"]["skill"]=="CREATE_REMINDER" and
+                  q["preview"]["target"]["body"]==body and q["preview"]["target"]["deadline"]==due,"consent")
+            check(h.confirm(q["nonce"])["status"]=="SUCCEEDED","create")
+            step("row")
+        verify(h,plan,expected)
+        write(stage/"import-089.json",dict(source=plan.fingerprint,count=len(plan.items),omitted=len(plan.excluded)))
+    finally:
+        h.close()
+    h = Host(name,platform=Windows(assets,Understanding(),{}))
+    try:
+        verify(h,plan,expected)
+    finally:
+        h.close()
+    proof = inventory(stage)
+    step("before")
+    check(preview(assets,plan.source.name)==plan and proof==inventory(stage),"changed")
+    # Windows refuses to replace an existing directory. Both names are direct children of LAB.
+    os.rename(stage,target)
+    step("after")
+    check(inventory(target)==proof,"published")
+    return plan.name
+
+
+def describe(plan):
+    lines = [f"Копия Desktop 0.8.9  ·  {plan.source}",f"Новый профиль  ·  {plan.name}",
+             "Текущий профиль останется открытым. Настройки безопасности сбросятся.",
+             "Папка старых записей, разрешения, учётные данные и модели не копируются.",""]
+    labels = {"device":"Микрофон","model":"Модель Vosk","voice":"Голос","speed":"Темп, %",
+              "gain":"Громкость речи, %","quality":"Видео","bitrate":"Битрейт звука, бит/с"}
+    for key,value in plan.settings:
+        if key=="quality":
+            value = ("720p · 15 FPS","1080p · 30 FPS")[value]
+        elif key=="device" and not value:
+            value = "Системный вход"
+        lines.append(labels[key]+"  ·  "+str(value))
+    if dict(plan.settings).get("model")=="large":
+        lines.append("Для большой модели нужен установленный пакет и доступная память.")
+    lines.append(f"\nК переносу напоминаний  ·  {len(plan.items)}")
+    for due,body in plan.items:
+        lines.append(time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(due))+"  ·  "+body)
+    lines.append(f"\nОстанутся только в исходнике  ·  {len(plan.excluded)}")
+    for why,due,body in plan.excluded:
+        try:
+            when = datetime.fromtimestamp(due).strftime("%d.%m.%Y %H:%M:%S")
+        except (ValueError,OSError,OverflowError):
+            when = f"Unix {due}"
+        lines.append(f"{why}  ·  {when}  ·  {body}")
+    return "\n".join(lines)
+
+
+def failure(exc):
+    if isinstance(exc,FileExistsError) and re.fullmatch("desk-089-[a-f0-9]{24}",str(exc)):
+        return "Профиль "+str(exc)+" уже существует. Замена запрещена."
+    if isinstance(exc,FileNotFoundError):
+        return "Проверьте наличие копии в папке imports."
+    return {"empty":"Нет настроек или напоминаний Desktop 0.8.9.",
+            "source":"Укажите только имя папки из латинских букв, цифр, дефиса или подчёркивания.",
+            "changed":"После просмотра изменились данные или сроки. Сверьте профиль и повторите просмотр.",
+            "published":"Не удалось подтвердить новый профиль. Перед использованием проверьте его."}.get(
+                str(exc),"Перенос не подтверждён. Проверьте формат копии и состояние папки назначения.")
+
+
+def review(assets,name,parent=None):
+    from PySide6.QtWidgets import QDialog,QDialogButtonBox,QPlainTextEdit,QVBoxLayout,QCheckBox
+    plan = preview(assets,name)
+    if os.path.lexists(home(plan.name)):
+        raise FileExistsError(plan.name)
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("Перенос из Desktop 0.8.9")
+    dialog.resize(700,520)
+    layout = QVBoxLayout(dialog)
+    text = QPlainTextEdit(readOnly=True)
+    text.setPlainText(describe(plan))
+    layout.addWidget(text)
+    consent = QCheckBox("Подтверждаю настройки и все напоминания в списке переноса")
+    consent.setEnabled(bool(plan.settings or plan.items))
+    layout.addWidget(consent)
+    buttons = QDialogButtonBox(QDialogButtonBox.Cancel|QDialogButtonBox.Ok)
+    accept = buttons.button(QDialogButtonBox.Ok)
+    accept.setText("Создать профиль")
+    accept.setEnabled(False)
+    cancel = buttons.button(QDialogButtonBox.Cancel)
+    cancel.setText("Отмена")
+    cancel.setDefault(True)
+    accept.setAutoDefault(False)
+    consent.toggled.connect(accept.setEnabled)
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+    if dialog.exec()!=QDialog.Accepted or not consent.isChecked():
+        return None
+    return install(assets,plan)
