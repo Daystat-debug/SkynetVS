@@ -59,7 +59,12 @@ def propose(x,method="rules",model=None,raw=None):
                 score -= 100
             if not links:
                 score += 1
-            if rank==0 and f.act in ("request","deny"):
+            # A missing role cannot also carry an exclusion. The flat parse of
+            # class + member is ill-typed, not an independent competing intent.
+            impossible = bool(f.hole and c.avoid)
+            if impossible:
+                score -= 120
+            if rank==0 and not impossible and f.act in ("request","deny"):
                 interpretations.add(f)
             candidate = Reading(links,index,c,score,veto)
             if f not in readings or readings[f].score<score:

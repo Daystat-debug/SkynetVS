@@ -36,7 +36,7 @@ SOFT = {"слушай","послушай","слушайте","эй","приве�
 ADDRESS = {"помощник","скай","скайнет","skynet","друг"}
 # Derivations of completion/state, as distinct from reports of what someone said.
 STATE = re.compile(r"(?:закончил|законч(?:ил|ен)|заверш(?:ил|ен)|сохранил|сохранен|"
-                   r"дописал|доделал|дочитал|проверил|посчитал|посмотрел|разобрал|"
+                   r"дописал|доделал|дочитал|проверил|посчитал|посмотрел|разобрал|поставил|"
                    r"вернул|передумал|устал|отдохнул|поел|ушел|пришел|готов|"
                    r"начал|начат|закипел|кипит|остыл|набралас|поднял|испе[кч]|"
                    r"завис|работаю|работает|готовлю|собираюсь|собрал|"
@@ -86,6 +86,7 @@ def location(seq):
 def argument(words):
     return len(words)<=6 and all((content(a) or a.word in {"в","к","с","по","на","из","мне","у","я"})
                                 and (not VERBAL.fullmatch(a.word) or a.word.endswith("ость")
+                                     or a.word.endswith(("йл","ал","ол")) and not PAST.fullmatch(a.word)
                                      or len(a.word)<=3 and a.word.endswith("й")) for a in words)
 
 

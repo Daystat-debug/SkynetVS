@@ -55,7 +55,8 @@ def modifications(seq):
             yield Link(i,i+1,"category")
         if (a.kind=="contrast" and i and seq[i-1].word in SEPARATORS and
                 relation(seq[:i-1]) in ("state","fact","setting")):
-            yield Link(i,i+1,"topic")
+            end = i+2 if i+1<len(seq) and seq[i+1].word in ("ты","вы") else i+1
+            yield Link(i,end,"topic")
         if a.word=="сутки":
             yield Link(i,i+1,"day")
         if a.kind=="number" and i+3<len(seq) and seq[i+1].word=="с" and (
