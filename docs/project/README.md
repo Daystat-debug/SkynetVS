@@ -4,9 +4,11 @@
 
 ## Где остановились
 
+**A3 подготовлен к окончательной независимой приёмке.** [Отчёт и ограничения](../maintenance/a3_final/README.md) · [Процедура рецензента](../maintenance/a3_final/review.md). На второй открытой серии 190/200 прямых, 30/30 уточнений, 246/246 блокировок. Порог достигнут без запаса. Независимый перенос не установлен. Следующий результат — вердикт по точному SHA и свежим независимым семьям.
+
 Ветка `codex/architecture-v2`. [A0](../maintenance/architecture_v2_01/acceptance.md), [A1](../maintenance/architecture_a2/a1-acceptance.md), [A2](../maintenance/architecture_a3/a2-acceptance.md) и [малый опыт внутри A3](../maintenance/a3_final/acceptance-506b841.md) приняты со статусом PASS WITH LIMITATIONS. A3 продолжается. [Диагностический FAIL](../maintenance/architecture_a3_diagnostic/README.md) сохраняется. Действующий Desktop, профили, production и сервер обновлений вне работ. Core 0.56 и A4 не открыты.
 
-В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. Следующая проверка — [готовность A3](../maintenance/a3_final/protocol.md). Закрытый диагностический материал вне Git, обучения и настройки. [План](transition.md)
+В новом чате сверить `git status -sb`, `git rev-parse HEAD`, ветку и задачу владельца. Основная копия на ПК владельца — `C:\Project\SkynetVS`. Испытания только на D:. [Протокол A3](../maintenance/a3_final/protocol.md) сохраняется. Закрытый диагностический материал вне Git, обучения и настройки. [План](transition.md)
 
 | Какой вопрос | Где ответ |
 |---|---|

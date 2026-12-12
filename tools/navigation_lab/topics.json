@@ -1,4 +1,10 @@
 {
+  "a3_final": {
+    "task": "Кандидат A3, проверка ролей и независимая приёмка языка",
+    "entry": "skynet_nlu/decode.py",
+    "boundary": "skynet_nlu/policy.py",
+    "check": "tools/a3_final/check_final.py"
+  },
   "composition": {
     "task": "Композиция гипотез A3 и проверка оснований действия, малый опыт",
     "entry": "skynet_v2/composition/propose.py",
