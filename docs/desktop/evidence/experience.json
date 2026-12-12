@@ -1,0 +1,137 @@
+{
+  "delivery": [
+    [
+      "чай",
+      "кофе"
+    ],
+    [
+      "кофе"
+    ],
+    []
+  ],
+  "temporal": [
+    [
+      "напомни завтра в девять утра купить хлеб",
+      "ASK",
+      "action"
+    ],
+    [
+      "напомни через двадцать пять минут позвонить",
+      "ASK",
+      "action"
+    ],
+    [
+      "напомни через час купить хлеб",
+      "ASK",
+      "action"
+    ],
+    [
+      "список напоминаний",
+      "ANSWER",
+      null
+    ],
+    [
+      "отмени напоминание",
+      "DENIED",
+      "ambiguous_reminder"
+    ],
+    [
+      "отмени напоминание про купить хлеб",
+      "DENIED",
+      "ambiguous_reminder"
+    ],
+    [
+      "отмени все напоминания",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "напомни сегодня в семь отправить текст",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "напомни через час через пять минут включи музыку",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "напомни через 31 день кофе",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "таймер на 1 минуту 2 минуты",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "таймер на 25 часов",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "громкость сто десять",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "не надо записывать звук",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "он сказал включи захват экрана",
+      "DENIED",
+      "unsupported"
+    ],
+    [
+      "отмени напоминание про позвонить",
+      "ASK",
+      "action"
+    ],
+    [
+      "отмени последнее напоминание",
+      "ASK",
+      "action"
+    ],
+    [
+      "напомни через две секунды выпить воды",
+      "ASK",
+      "action"
+    ],
+    [
+      "таймер на час двадцать три минуты и две секунды",
+      "SUCCEEDED",
+      "verified"
+    ],
+    [
+      "отмени таймер",
+      "SUCCEEDED",
+      "verified"
+    ],
+    [
+      "поставь таймер",
+      "ASK",
+      "ask_duration"
+    ],
+    [
+      "отмени таймер",
+      "SUCCEEDED",
+      "verified"
+    ]
+  ],
+  "interaction": {
+    "expired": true,
+    "reset": true,
+    "context": true,
+    "draft": "громче",
+    "external": 0
+  },
+  "recording": {
+    "capture": false,
+    "export_sha": "65fb4e8bc2f8f5f1b281fd7ce482810066c58d5ee9ef699112e3a6bf1a869c42",
+    "outside": false,
+    "overwrite": false
+  }
+}

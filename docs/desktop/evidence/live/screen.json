@@ -1,0 +1,31 @@
+{
+  "helper": "fb46ae3bd7906f9e44237d59aa312f175ed80338b49ff1dd3876e0e98dc4a909",
+  "mic": false,
+  "loopback": false,
+  "events": [
+    [
+      "START_SCREEN_RECORDING",
+      "SUCCEEDED",
+      "verified"
+    ],
+    [
+      "STOP_RECORDING",
+      "SUCCEEDED",
+      "verified"
+    ]
+  ],
+  "indicator": true,
+  "bytes": 1086657,
+  "media": {
+    "nonuniform": true,
+    "width": 1280,
+    "decoded": 2,
+    "decoder": "Windows.Media.Editing",
+    "height": 534,
+    "codec": "H264",
+    "audio_streams": 0,
+    "span_s": 3.0665999999999998
+  },
+  "temporary_video_removed": true,
+  "window_closed": true
+}

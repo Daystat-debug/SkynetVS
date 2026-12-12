@@ -127,7 +127,7 @@ if __name__=="__main__":
         verify(work,sys.argv[4])
     elif cmd=="restore":
         print(install(stand,work,sys.argv[4]))
-    elif cmd in ("probe","launch"):
+    elif cmd in ("probe","launch","cycle"):
         doc = verify(work,sys.argv[4])
         check(doc["sources"]==inventory(ROOT/"src"),"source mismatch")
         slot = (stand/"active").read_text()
@@ -135,6 +135,24 @@ if __name__=="__main__":
         check(path.parent==stand and path.resolve()==path and inventory(path)==doc["files"],"slot changed")
         if cmd=="launch":
             subprocess.run([path/"SkynetVS.exe",*sys.argv[5:]],check=True)
+            sys.exit(0)
+        if cmd=="cycle":
+            name = "desk-cycle-"+token()[:24]
+            subprocess.run([path/"SkynetVS.exe","--profile",name,"--probe",stand,"--cycle","first"],
+                           timeout=100,check=True)
+            rows = [json.loads((stand/(name+"-"+phase+".json")).read_bytes())
+                    for phase in ("first","successor")]
+            check([r["skill"] for r in rows]==["RESTART_SKYNETVS","EXIT_SKYNETVS"]
+                  and all(not r["visible"] and r["speed"]==103 for r in rows),"lifecycle")
+            from contextlib import closing
+            from skynet.profile import connect,home
+            with closing(connect(home(name)/"control.db")) as db:
+                history = [list(r) for r in db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+            check(history==[[r["skill"],"SUBMITTED"] for r in rows],"cycle replay")
+            out = stand/(name+".json")
+            with out.open("xb") as f:
+                f.write(freeze(dict(process_exit=0,rows=rows,history=history)))
+            print(out)
             sys.exit(0)
         name = "desk-probe-"+token()[:10]
         subprocess.run([path/"SkynetVS.exe","--profile",name,"--probe",stand],timeout=120,check=True)

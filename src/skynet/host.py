@@ -13,7 +13,7 @@ from .kernel.journal import Journal
 from .knowledge import Lesson, CONTEXTS
 from .memory import Memory
 from .profile import Profile, token, transaction, check
-from .workspace import SKILLS, CONSENT
+from .workspace import SKILLS, CONSENT, reminders, select_reminder
 
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
 READS = {"GREET","TIMER_STATUS","LIST_REMINDERS","ACTIVE_WINDOW_INFO","STOP_TALKING","STOP_LISTEN"}
@@ -43,7 +43,7 @@ class Host:
         self.epoch = 0
         self.context = "home"
         self.pending = None
-        self.profile = p = Profile(name,create)
+        self.profile = p = Profile(name,create,desktop=platform is not None)
         try:
             if platform:
                 platform.attach(p)
@@ -198,7 +198,11 @@ class Host:
                     or pending[2] not in ("ask_unit","ask_duration","replace")
                     or (pending[2]=="replace" and not owner)):
                 return refuse("expired_or_untrusted")
-            return self._perform(event,Intent("SET_TIMER",event.text),None,pending[3],confirmed=True)
+            reply = event.text
+            if self.platform and pending[2]=="ask_duration":
+                from .temporal import timer_reply
+                reply = timer_reply(reply)
+            return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
         platform = self.platform
         if self.world.snapshot()[2]["dictation"]:
             if platform:
@@ -212,7 +216,7 @@ class Host:
             else:
                 intent = Intent("APPEND_DRAFT",event.text)
         else:
-            intent = platform.language.read(event.text) if platform else interpret(event.text)
+            intent = platform.language.read(event.text,now) if platform else interpret(event.text)
         external = platform and intent.skill in platform.skills
         if platform and intent.skill in platform.reads:
             try:
@@ -252,7 +256,17 @@ class Host:
             if intent.skill=="CLOSE_ACTIVE_WINDOW":
                 target = before["windows"][-1] if before["windows"] else None
             if intent.skill=="CANCEL_REMINDER":
-                target = before["reminder"]
+                if platform:
+                    target = select_reminder(before,intent.value)
+                    payload = (event,Intent(intent.skill,"id:"+target["id"]),fact,"")
+                else:
+                    target = before["reminder"]
+            if platform and intent.skill in ("CANCEL_REMINDER","CREATE_REMINDER"):
+                import time
+                if intent.skill=="CREATE_REMINDER":
+                    when,body = intent.value.split(" ",1)
+                    target = dict(deadline=int(when[1:]),body=body)
+                target = dict(target,local=time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(target["deadline"])))
             preview = dict(skill=intent.skill,target=target,context=self.context,
                            evidence=fact.ids if fact else ())
             return self.ask("action",payload,preview,event.expires,stamp)
@@ -262,6 +276,8 @@ class Host:
         now = self.ready()
         state = self.world.snapshot()[2]
         t = self.world.reader.read()
+        if self.platform and skill=="LIST_REMINDERS":
+            return dict(status="ANSWER",skill=skill,value=sorted(reminders(state),key=lambda r:r["deadline"]))
         return dict(status="ANSWER",skill=skill,value={
             "GREET":"Здравствуйте!", "TIMER_STATUS":max(0,t.deadline-now) if t.active(now) else 0,
             "LIST_REMINDERS":state["reminder"],"ACTIVE_WINDOW_INFO":(state["windows"] or [None])[-1],

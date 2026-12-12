@@ -1,5 +1,6 @@
 """Non-invasive product checks. Never open devices for capture or execute external actions."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import gzip
 import json
 from pathlib import Path
@@ -27,7 +28,7 @@ def explore(model):
         for i,text in enumerate(group["examples"]):
             goal = group["intent"]
             rank = model.rank(text)
-            actual = parse(text).skill
+            actual = parse(text,int(datetime(2026,1,1,8).timestamp())).skill
             check(actual in ("DENY",goal),"misroute")
             rows.append([goal,i,rank[0][0],round(rank[0][1],7),actual])
     check(len(rows)==799 and len({r[0] for r in rows if r[4]==r[0]})==51,"matrix")
@@ -107,7 +108,7 @@ def application(assets,model,name,wait):
         for text in ("привет","состояние системы","мой ip","найди запись экрана"):
             check(send(text)["status"]=="ANSWER","local reply")
         check(send("напомни через 1 минуту проверка")["status"]=="SUCCEEDED","reminder")
-        check(send("список напоминаний")["value"]["body"]=="проверка","reminder body")
+        check(send("список напоминаний")["value"][0]["body"]=="проверка","reminder body")
         proposal = c.invoke("teach","duration","чай","3")
         uid = c.invoke("approve",proposal["nonce"])["id"]
         h.close()

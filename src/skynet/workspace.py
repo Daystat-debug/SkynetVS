@@ -16,6 +16,35 @@ def empty():
                 reminder=None,dictation=False,draft="")
 
 
+def reminders(state):
+    """Single-entry snapshots from earlier checkpoints remain readable without rewriting them."""
+    if "reminders" in state:
+        return state["reminders"]
+    return [state["reminder"]] if state["reminder"] else []
+
+
+def select_reminder(state,selector):
+    entries = reminders(state)
+    if selector=="latest":
+        entries = entries[-1:]
+    elif selector.startswith("body:"):
+        entries = [r for r in entries if r["body"]==selector[5:]]
+    elif selector.startswith("id:"):
+        entries = [r for r in entries if r["id"]==selector[3:]]
+    elif selector:
+        raise ValueError("invalid_selector")
+    if len(entries)!=1:
+        raise ValueError("ambiguous_reminder" if entries else "no_reminder")
+    return entries[0]
+
+
+def set_reminders(state,items):
+    state.pop("reminders",None)
+    state["reminder"] = items[0] if len(items)==1 else None
+    if len(items)>1:
+        state["reminders"] = items
+
+
 def transition(before,skill,value,now,op):
     if skill not in SKILLS:
         raise ValueError("outside_workspace")
@@ -44,14 +73,19 @@ def transition(before,skill,value,now,op):
     elif skill=="MUSIC_RESTART":
         after["restarts"] += 1
     elif skill=="CREATE_REMINDER":
-        if before["reminder"]:
-            raise ValueError("existing_reminder")
-        minutes,body = value.split(" ",1)
-        if not 1<=int(minutes)<=9999 or not body:
+        items = reminders(after)
+        when,body = value.split(" ",1)
+        deadline = int(when[1:]) if when.startswith("@") else now+int(when)*60
+        if not now<deadline<=now+30*86400 or not 1<=len(body)<=120:
             raise ValueError("duration")
-        after["reminder"] = dict(id=op,deadline=now+int(minutes)*60,body=body)
+        if len(items)>=256:
+            raise ValueError("reminder_limit")
+        if any(r["deadline"]==deadline and r["body"]==body for r in items):
+            raise ValueError("duplicate_reminder")
+        set_reminders(after,[*items,dict(id=op,deadline=deadline,body=body)])
     elif skill=="CANCEL_REMINDER":
-        after["reminder"] = None
+        target = select_reminder(before,value)
+        set_reminders(after,[r for r in reminders(after) if r["id"]!=target["id"]])
     elif skill in ("DICTATION_MODE_ON","DICTATION_MODE_OFF"):
         after["dictation"] = skill=="DICTATION_MODE_ON"
     elif skill=="APPEND_DRAFT":

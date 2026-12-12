@@ -25,6 +25,9 @@ def describe(r):
                 "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
                 "action":"Подтвердить операцию?"}[r["code"]]
     if status=="ANSWER":
+        if r.get("skill")=="LIST_REMINDERS" and isinstance(r["value"],list):
+            return "\n".join(time.strftime("%d.%m %H:%M:%S",time.localtime(item["deadline"]))+" · "+item["body"]
+                             for item in r["value"]) or "Напоминаний нет."
         return str(r["value"])
     if status=="LEARNED":
         return "Привязка сохранена."
@@ -58,8 +61,8 @@ class Console:
         elif verb=="cancel" and not args:
             self.voice.reset()
             return dict(status="CANCELLED")
-        elif verb=="listen" and not args:
-            return asdict(self.voice.open())
+        elif verb in ("listen","standby") and not args:
+            return asdict(self.voice.open(wake=verb=="standby"))
         elif verb=="final" and len(args)==2:
             return self.voice.receive(*args,final=True) or dict(status="IGNORED")
         elif verb=="review" and len(args)==1:
@@ -70,4 +73,8 @@ class Console:
             return dict(status="UPDATED")
         else:
             raise ValueError("unsupported_control")
-        return dict(r,message=describe(r))
+        response = describe(r)
+        if h.platform:
+            from .responses import message
+            response = message(r,response)
+        return dict(r,message=response)

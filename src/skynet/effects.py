@@ -11,7 +11,7 @@ from .kernel.action_contract import (
 from .kernel.coordinator import digest
 from .kernel.journal import encode
 from .profile import connect, transaction, check
-from .workspace import SKILLS, empty, transition
+from .workspace import SKILLS, empty, reminders, transition
 
 
 def registry():
@@ -50,6 +50,8 @@ class Workspace:
         now = self.clock()
         check(now<expires and not self.pending(),"expired_or_unresolved")
         after = transition(before[2],skill,value,now,op)
+        if "reminders" in after:
+            self.p.enable_queue()
         expected = (before[0]+1,op,after)
         spec,host = self.specs[skill],self
         params = dict(before=digest(before),expires=expires,next=digest(expected))
@@ -94,12 +96,13 @@ class Workspace:
     def alerts(self):
         # Durable inbox: no claim of human delivery. Only the local UI can acknowledge.
         t = self.reader.read()
-        reminder = self.snapshot()[2]["reminder"]
+        entries = reminders(self.snapshot()[2])
         due = []
         if t.state=="active" and t.deadline<=self.clock():
             due.append((t.operation,"Таймер истёк"))
-        if reminder and reminder["deadline"]<=self.clock():
-            due.append((reminder["id"],reminder["body"]))
+        for reminder in sorted(entries,key=lambda r:r["deadline"]):
+            if reminder["deadline"]<=self.clock():
+                due.append((reminder["id"],reminder["body"]))
         with closing(connect(self.reader.path)) as db:
             return [(k,v) for k,v in due if not db.execute("SELECT 1 FROM delivered WHERE id=?",(k,)).fetchone()]
 

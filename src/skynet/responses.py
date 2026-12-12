@@ -1,0 +1,72 @@
+"""Owner-facing text for checked outcomes only. Keep technical codes in the journal."""
+
+VERIFIED = {
+    "OPEN_APP":"Окно приложения открыто.","OPEN_FOLDER":"Папка открыта.",
+    "OPEN_TASK_MANAGER":"Диспетчер задач открыт.","CLOSE_APP":"Выбранное окно закрыто.",
+    "CLOSE_ACTIVE_WINDOW":"Выбранное окно закрыто.","SCREENSHOT":"Снимок окна сохранён в профиле.",
+    "SET_VOLUME":"Громкость установлена.","VOLUME_UP":"Сделала громче.","VOLUME_DOWN":"Сделала тише.",
+    "MUTE":"Звук выключен.","UNMUTE":"Звук включён.","AUDIO_OUTPUT_TOGGLE":"Аудиовыход изменён.",
+    "AUDIO_OUTPUT_HEADPHONES":"Звук переключён на наушники.","AUDIO_OUTPUT_SPEAKERS":"Звук переключён на колонки.",
+    "MUSIC_PLAY":"Воспроизведение началось.","MUSIC_PAUSE":"Воспроизведение приостановлено.",
+    "MUSIC_NEXT":"Трек сменился.","MUSIC_PREV":"Трек сменился.","MUSIC_RESTART":"Трек играет сначала.",
+    "APPEND_DRAFT":"Текст вставлен.","PRESS_ENTER":"Добавлена новая строка.",
+    "PRESS_BACKSPACE":"Текст удалён.","PRESS_TAB":"Добавлена табуляция.",
+    "START_LEARNING":"Открыла память.","STOP_LISTEN":"Микрофон помощника отключён.",
+    "STOP_TALKING":"Озвучивание остановлено.","EMPTY_RECYCLE_BIN":"Корзина пуста.",
+    "CREATE_REMINDER":"Напоминание сохранено.","CANCEL_REMINDER":"Напоминание отменено.",
+    "DICTATION_MODE_ON":"Диктовка включена.","DICTATION_MODE_OFF":"Диктовка выключена.",
+    "START_SCREEN_RECORDING":"Идёт запись экрана.","START_AUDIO_RECORDING":"Идёт запись звука.",
+    "STOP_RECORDING":"Запись завершена. Файл в папке профиля.","EXPORT_RECORDING":"Копия сохранена.",
+}
+REFUSALS = {
+    "unsupported":"Не удалось однозначно разобрать команду.",
+    "network_disabled":"Сеть отключена в настройках этого сеанса.",
+    "recording_disabled_or_busy":"Проверьте разрешение на запись и наличие активной записи.",
+    "configure_weather":"Для погоды выберите город и разрешите сеть.",
+    "select_target":"Сначала привяжите окно на странице «Окна и запись».",
+    "select_single_edit":"У выбранного окна должно быть одно доступное поле ввода.",
+    "ambiguous_reminder":"Подходит несколько напоминаний. Назовите точный текст или укажите последнее.",
+    "no_reminder":"Подходящего напоминания нет.","duplicate_reminder":"На это время уже есть такое напоминание.",
+    "duration":"Проверьте срок. Он должен оставаться в будущем при подтверждении.",
+    "system_disabled":"Системные действия отключены.",
+    "late_voice":"Время проверки расшифровки истекло.",
+    "changed":"Состояние изменилось или истёк срок подтверждения.",
+    "disabled_or_unresolved":"Действие заблокировано. Проверьте диагностику.",
+    "developer_ui_unavailable":"В этой сборке нет режима разработки.",
+    "media_session_unavailable":"Нет активного проигрывателя.",
+    "unchanged":"Нужное состояние уже установлено.",
+    "application_unavailable":"Не удалось найти программу.",
+    "not_recording":"Активной записи нет.",
+}
+
+
+def message(result,default):
+    if result["status"]=="SUCCEEDED":
+        return VERIFIED.get(result.get("skill"),default)
+    if result["status"]=="DENIED":
+        return REFUSALS.get(result["code"],"Действие отклонено. Код "+result["code"])
+    if result["status"]=="ANSWER" and result.get("skill")=="TIMER_STATUS":
+        seconds = result["value"]
+        return f"Осталось секунд — {seconds}." if seconds else "Активного таймера нет."
+    return default
+
+
+def preview(result):
+    proposal = result.get("preview",{})
+    action = proposal.get("skill","")
+    target = proposal.get("target")
+    if action in ("CREATE_REMINDER","CANCEL_REMINDER") and isinstance(target,dict):
+        verb = "Сохранить" if action=="CREATE_REMINDER" else "Отменить"
+        return f"{verb} напоминание?\n{target['local']}\n{target['body']}"
+    if result.get("code")=="learn":
+        return f"Запомнить привязку в {proposal['context']}?\n{proposal['name']} → {proposal['value']}"
+    if result.get("code")=="replace":
+        return result["message"]+"\n"+str(proposal.get("seconds",""))+" с"
+    lines = [result["message"],action]
+    if target:
+        lines.append(str(target))
+    if proposal.get("context"):
+        lines.append("Контекст · "+proposal["context"])
+    if proposal.get("evidence"):
+        lines.append("Основания · "+", ".join(proposal["evidence"]))
+    return "\n".join(lines)

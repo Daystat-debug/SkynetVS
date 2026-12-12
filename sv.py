@@ -22,6 +22,8 @@ COMMANDS = {
     "start":"Открыть Desktop в отдельном профиле на D:",
     "diagnose":"Пройти проверку интерфейса, голоса WAV, чата и таймера",
     "audio":"Создать десять синтетических WAV без микрофона и колонок",
+    "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
+    "experience":"Проверить речевой протокол, подсказки и очередь без внешних эффектов",
     "test":"Проверить контракты B и повторить регрессию A в новых профилях",
     "evaluate":"Сравнить NLU на трёх открытых разбиениях",
     "clock":"Проверить два реальных срока в новом профиле без озвучивания",
@@ -31,6 +33,7 @@ COMMANDS = {
     "verify":"Сверить подпись, ZIP и все файлы по внешнему отпечатку",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
+    "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
     "launch":"Запустить проверенный EXE из активного слота",
     "publish":"Проверить требования публикации. Внешняя отправка заблокирована",
     "evidence":"Пересчитать опубликованную ведомость и результаты",
@@ -58,9 +61,9 @@ def main():
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
-        if name in ("build","restore","probe","verify","launch"):
+        if name in ("build","restore","probe","verify","launch","cycle"):
             p.add_argument("folder",help="Имя каталога сборки внутри стенда")
-        if name in ("verify","restore","probe","launch"):
+        if name in ("verify","restore","probe","launch","cycle"):
             p.add_argument("--pin",required=True,help="SHA-256 внешнего тестового публичного ключа")
         if name=="publish":
             p.add_argument("--channel",choices=["Lab","Preview"],required=True)
@@ -94,11 +97,11 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
-    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell"):
+    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle"):
         required.append("nacl")
     if cmd in ("doctor","build"):
         required.append("PyInstaller")
@@ -112,8 +115,10 @@ def main():
         run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
     elif cmd in ("prepare","large"):
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
-    elif cmd=="audio":
-        run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/"audio"])
+    elif cmd in ("audio","dialogue"):
+        run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/cmd]+(["-Dialogue"] if cmd=="dialogue" else []))
+    elif cmd=="experience":
+        run(py+["-c",BOOT,d/"deps","verification/experience.py",d,uid])
     elif cmd in ("start","diagnose"):
         need((d/"assets").is_dir(),"Выполните prepare.")
         args = ["--assets",d/"assets"]
@@ -127,7 +132,7 @@ def main():
         run(py+["-c",BOOT,d/"deps","src/skynet/main.py",*args])
         if cmd=="diagnose":
             print(d/("desk-"+uid+".json"))
-    elif cmd in ("build","verify","restore","probe","launch"):
+    elif cmd in ("build","verify","restore","probe","launch","cycle"):
         run(py+["ops/package.py",cmd,d,work]+([] if cmd=="build" else [a.pin])+
             (["--profile",a.profile]+(["--no-classifier"] if a.no_classifier else []) if cmd=="launch" else []))
     elif cmd=="evaluate":

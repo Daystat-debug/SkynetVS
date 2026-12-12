@@ -1,0 +1,34 @@
+{
+  "history": [
+    [
+      "RESTART_SKYNETVS",
+      "SUBMITTED"
+    ],
+    [
+      "EXIT_SKYNETVS",
+      "SUBMITTED"
+    ]
+  ],
+  "process_exit": 0,
+  "rows": [
+    {
+      "previous": [],
+      "skill": "RESTART_SKYNETVS",
+      "speed": 103,
+      "status": "SUBMITTED",
+      "visible": false
+    },
+    {
+      "previous": [
+        [
+          "RESTART_SKYNETVS",
+          "SUBMITTED"
+        ]
+      ],
+      "skill": "EXIT_SKYNETVS",
+      "speed": 103,
+      "status": "SUBMITTED",
+      "visible": false
+    }
+  ]
+}

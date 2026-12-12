@@ -6,11 +6,11 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 topics = {
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
-    "actions": ("native services win32 output workspace effects kernel/action_broker","contracts runtime","навык окн громк напомин диктов музык"),
-    "timer": ("clockwork kernel/coordinator kernel/journal kernel/timer","runtime","таймер срок"),
+    "actions": ("native services recording win32 output workspace effects kernel/action_broker","contracts experience runtime","навык окн громк напомин диктов музык запис"),
+    "timer": ("clockwork civil temporal kernel/coordinator kernel/journal kernel/timer","runtime experience","таймер срок напомин"),
     "knowledge": ("knowledge memory","runtime","привязк памят урок знани обучен отзыв"),
     "language": ("intents language classifier assets kernel/language","contracts evaluate","понимани язы команд nlu модел"),
-    "audio": ("voice sound winvoice interface","contracts runtime","реч микрофон аудио голос"),
+    "audio": ("voice sound winvoice interface responses","contracts experience runtime","реч микрофон аудио голос"),
     "desktop": ("main desk chat","audit","интерфейс сборк обновлен установк откат чат"),
 }
 query = " ".join(sys.argv[1:]).lower()

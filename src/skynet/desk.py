@@ -8,7 +8,7 @@ import time
 from PySide6.QtCore import Qt,QTimer,Signal,QObject
 from PySide6.QtGui import QIcon,QPixmap,QPainter,QColor
 from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QFrame,QHBoxLayout,QLabel,
-    QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,
+    QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
 from . import win32
@@ -16,10 +16,11 @@ from .chat import Chat
 from .native import Plan
 from .profile import check,token
 from .sound import Speech,input_devices
+from .workspace import reminders
 
 DEFAULTS = dict(network=False,capture=False,system=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
-                model="small",wake=False,spoken=False,headphones="",speakers="",tray=False)
+                model="small",wake=False,spoken=False,headphones="",speakers="",tray=False,interrupt=False)
 
 
 def settings(path):
@@ -29,7 +30,7 @@ def settings(path):
         for key,value in saved.items():
             if key in d and type(value)==type(d[key]):
                 d[key] = value
-    for name in ("network","capture","system","record_mic","loopback"):
+    for name in ("network","capture","system","record_mic","loopback","interrupt"):
         d[name] = False
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
           and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
@@ -114,6 +115,9 @@ class Desktop(QMainWindow):
         self.tray = QSystemTrayIcon(self.windowIcon(),self)
         menu = QMenu(self)
         menu.addAction("Открыть",self.reveal)
+        menu.addAction("Выключить микрофон и озвучивание",self.stop_audio)
+        self.stop_capture = menu.addAction("Остановить запись",self.stop_recording)
+        self.stop_capture.setEnabled(False)
         menu.addAction("Завершить",self.exit)
         self.tray.setContextMenu(menu)
         self.tray.activated.connect(lambda reason:self.reveal())
@@ -145,6 +149,10 @@ class Desktop(QMainWindow):
             self.stack.addWidget(page)
         side.addWidget(button("Чат Core  ↗",self.open_chat))
         side.addStretch()
+        self.capture_badge = button("●  Остановить запись",self.stop_recording)
+        self.capture_badge.setStyleSheet("background:#8c263d;color:white")
+        self.capture_badge.hide()
+        side.addWidget(self.capture_badge)
         self.state = label("Готов","active")
         self.state.setFixedWidth(185)
         side.addWidget(self.state)
@@ -160,7 +168,10 @@ class Desktop(QMainWindow):
         self.log.setMaximumBlockCount(400)
         home.addWidget(self.log,1)
         self.hint = label("")
-        home.addWidget(self.hint)
+        self.draft = None
+        self.use_draft = button("Перенести в поле ввода",self.copy_draft)
+        self.use_draft.hide()
+        home.addLayout(row(self.hint,self.use_draft))
         self.text = QLineEdit(placeholderText="Введите команду…")
         self.text.returnPressed.connect(self.submit)
         self.talk = button("Микрофон",self.listen)
@@ -199,7 +210,8 @@ class Desktop(QMainWindow):
         devices.addLayout(row(button("Запись экрана",lambda:self.send("начни запись экрана")),
                               button("Запись звука",lambda:self.send("начни запись звука")),
                               button("Остановить запись",self.stop_recording)))
-        devices.addWidget(button("Открыть каталог профиля",lambda:self.send("открой папку стенда")))
+        devices.addLayout(row(button("Папка профиля",lambda:self.send("открой папку стенда")),
+                              button("Запись · Сохранить как…",self.export_recording)))
         devices.addStretch()
         self.context = QComboBox()
         self.context.addItems(["home","work"])
@@ -238,6 +250,7 @@ class Desktop(QMainWindow):
             self.widgets[key] = field
             form.addRow(text,field)
         for key,text in (("spoken","Озвучивать ответы"),("wake","Ожидать «Скайнет» в начале голосовой команды"),
+                         ("interrupt","В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
                          ("tray","Сворачивать в трей при закрытии"),("network","Разрешить веб и погоду на сеанс"),
                          ("system","Разрешить блокировку и очистку корзины на сеанс")):
             b = QCheckBox(text)
@@ -357,6 +370,18 @@ class Desktop(QMainWindow):
         dialog.setDefaultButton(QMessageBox.No)
         return dialog.exec()==QMessageBox.Yes
 
+    def offer(self,phrase=None):
+        self.draft = phrase
+        self.use_draft.setVisible(bool(phrase))
+        self.hint.setText("Черновик NLU · "+phrase if phrase else "")
+
+    def copy_draft(self):
+        if self.draft and not self.text.text():
+            phrase = self.draft
+            self.cancel()
+            self.text.setText(phrase)
+            self.text.setFocus()
+
     def submit(self):
         text = self.text.text().strip()
         self.text.clear()
@@ -366,6 +391,7 @@ class Desktop(QMainWindow):
     def send(self,text):
         self.select(0)
         self.stop_audio()
+        self.offer()
         self.write("Вы",text)
         pending = self.host.pending
         reply = pending[0] if pending and pending[2] in ("ask_unit","ask_duration") else ""
@@ -373,27 +399,28 @@ class Desktop(QMainWindow):
 
     def handle(self,result):
         while result.get("status")=="ASK" and result["code"] not in ("ask_unit","ask_duration"):
-            preview = result.get("preview",{})
-            detail = json.dumps(preview,ensure_ascii=False,indent=2)
-            if not self.confirm(result["message"]+"\n"+detail):
+            from .responses import preview
+            if not self.confirm(preview(result)):
                 self.cancel()
                 self.write("Скайнет","Отменено.")
                 return
             result = self.client.invoke("approve",result["nonce"])
         answer = result["message"]
-        if result.get("suggestion"):
-            answer += "  Возможно, вы имели в виду «"+result["suggestion"]+"»? Введите команду явно."
+        self.offer(result.get("suggestion"))
+        if self.draft:
+            answer += "  Проверьте предложенный черновик."
         if result.get("status")=="LEARNED":
             self.refresh_facts()
         self.write("Скайнет",answer)
-        top = self.port.language.last
-        self.hint.setText("Предложение NLU    "+top[0][0]+f"   {top[0][1]:.0%}" if top else "")
+        if self.draft:
+            self.hint.setText(self.hint.text()+"   ·   "+f"{self.port.language.last[0][1]:.0%}")
         question = result.get("code") in ("ask_unit","ask_duration")
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
             self.say(answer)
 
     def cancel(self):
+        self.offer()
         self.stop_audio()
         self.client.invoke("cancel")
 
@@ -403,13 +430,29 @@ class Desktop(QMainWindow):
             self.state.setText("Требуется перезапуск")
             return
         try:
-            reminders = self.host.world.alerts()
+            due = self.host.world.alerts()
+            rec = self.port.recorder
+            if rec.proc and rec.proc.poll() is not None:
+                try:
+                    rec.stop()
+                except Exception:
+                    pass
+                self.write("Запись","Процесс завершился самостоятельно. Проверьте файл в папке профиля.")
+            active = bool(rec.proc)
+            self.stop_capture.setEnabled(active)
+            self.capture_badge.setVisible(active)
+            if active and rec.started:
+                elapsed = int(time.monotonic()-rec.started)
+                self.capture_badge.setText(f"●  Стоп   {elapsed//60:02}:{elapsed%60:02}")
+                self.tray.setToolTip("SkynetVS · запись "+self.capture_badge.text())
+            else:
+                self.tray.setToolTip("SkynetVS")
             seconds = self.host.read("TIMER_STATUS")["value"]
             state = self.host.world.snapshot()[2]
             self.brief.setText(f"Таймер   {seconds} с     ·     "+("Диктовка" if state["dictation"] else "Команды")
                                +("     ·     ИДЁТ ЗАПИСЬ" if self.port.recorder.proc else "")
-                               +("     ·     Напоминание задано" if state["reminder"] else ""))
-            for uid,body in reminders:
+                               +("     ·     Напоминаний " + str(len(reminders(state))) if reminders(state) else ""))
+            for uid,body in due:
                 if uid not in self.shown:
                     self.shown.add(uid)
                     self.write("Уведомление",body)
@@ -439,12 +482,17 @@ class Desktop(QMainWindow):
                 self.host.admin("reviewed",uid)
         self.diagnostics()
 
-    def audio(self,kind,fn):
+    def audio(self,kind,fn,*,wake=False,ack=False):
         if self.worker:
             return
         self.stop_event = threading.Event()
         cancel = self.stop_event
-        self.ticket = self.client.voice.open().id if kind=="listen" else self.client.voice.speaking()
+        if kind=="prepare":
+            self.ticket = token()
+        elif kind=="listen":
+            self.ticket = self.client.voice.open(wake=wake).id
+        else:
+            self.ticket = self.client.voice.speaking(ack=ack)
         ticket = self.ticket
         def run():
             try:
@@ -452,15 +500,19 @@ class Desktop(QMainWindow):
             except Exception:
                 result = None
             self.bridge.done.emit(kind,ticket,result)
-        self.state.setText("Микрофон включён" if kind=="listen" else "Озвучивание")
+        self.state.setText({"listen":"Микрофон включён","prepare":"Загрузка модели",
+                            "speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
+                            else "Озвучивание"}[kind])
         self.worker = threading.Thread(target=run,daemon=True)
         self.worker.start()
 
     def toggle_standby(self):
         if self.standby:
             self.stop_audio()
-        elif not self.worker and self.confirm("Слушать микрофон повторными интервалами до отключения? "
-                                            "Каждую команду начинайте со слова Скайнет."):
+        elif not self.worker and self.confirm("Слушать микрофон до отключения? Начните со слова «Скайнет». "
+                    "Можно дождаться ответа и сказать команду отдельно."
+                    +(" Во время озвучивания микрофон слушает только просьбу замолчать."
+                      if self.options["interrupt"] else "")):
             self.standby = True
             self.monitor.setText("Отключить микрофон")
             self.resume_audio()
@@ -481,16 +533,22 @@ class Desktop(QMainWindow):
             self.stop_audio()
             return
         opts = self.options.copy()
-        if self.standby:
-            pending = self.host.pending
-            opts["wake"] = not (pending and pending[2] in ("ask_unit","ask_duration"))
-        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel))
+        if self.speech.name!=opts["model"]:
+            def load(cancel):
+                self.speech.load(opts["model"])
+                return not cancel.is_set()
+            self.audio("prepare",load)
+            return
+        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel),wake=self.standby or opts["wake"])
 
-    def say(self,text):
+    def say(self,text,ack=False):
+        if self.worker:
+            return
         opts = self.options.copy()
+        opts["interrupt"] = self.standby and opts["interrupt"] and not ack
         if opts["voice"]=="edge" and opts["network"]:
             opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
-        self.audio("speak",lambda cancel:self.speech.play(text,opts,cancel))
+        self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack)
 
     def completed(self,kind,ticket,result):
         self.worker = None
@@ -498,13 +556,31 @@ class Desktop(QMainWindow):
         if self.exiting or ticket!=self.ticket:
             return
         self.ticket = None
+        if kind=="prepare":
+            if not result:
+                self.stop_audio()
+                self.write("Микрофон","Не удалось загрузить модель.")
+            elif self.standby:
+                self.resume_audio()
+            elif not QApplication.activeModalWidget():
+                self.listen()
+            return
         if kind=="speak":
             self.client.voice.finished(ticket)
             if result is None:
                 self.write("Аудио","Голос недоступен.")
         else:
             r = self.client.invoke("final",ticket,result or "")
-            if "review" not in r:
+            if r.get("status")=="WAKE":
+                self.write("Скайнет","Слушаю.")
+                if self.options["spoken"]:
+                    self.say("Слушаю.",ack=True)
+                if not self.standby:
+                    self.state.setText("Нажмите микрофон для команды")
+            elif r.get("status")=="DRAFT":
+                self.write("Голос",r["text"])
+                self.offer(r["suggestion"])
+            elif "review" not in r:
                 if result is None:
                     self.stop_audio()
                     self.write("Микрофон","Ошибка устройства или модели.")
@@ -521,14 +597,34 @@ class Desktop(QMainWindow):
 
     def stop_audio(self):
         self.standby = False
+        self.client.voice.awaiting = None
         self.monitor.setText("Дежурный режим")
         if self.worker:
             self.stop_event.set()
             self.ticket = None
             self.client.voice.reset()
 
+    def export_recording(self):
+        rec = self.port.recorder
+        if not rec.complete():
+            self.write("Запись","Нет завершённой записи этого сеанса.")
+            self.select(0)
+            return
+        self.cancel()
+        profile = self.host.profile.path
+        root = profile.parent/("exports-"+profile.name)
+        name,ok = QInputDialog.getText(self,"Сохранить копию","Имя без расширения в "+str(root),
+                                       text=rec.path.stem)
+        if ok and name.strip():
+            self.port.export_destination = root/(name.strip()+rec.path.suffix)
+            try:
+                self.send("сохрани копию записи")
+            finally:
+                self.port.export_destination = None
+
     def stop_recording(self):
         if self.port.recorder.proc:
+            self.reveal()
             self.send("останови запись")
 
     def plan(self,skill):
@@ -567,6 +663,10 @@ class Desktop(QMainWindow):
             self.chat.close()
             self.chat.db.close()
         if self.port.recorder.proc:
-            self.port.recorder.stop()
+            try:
+                self.port.recorder.stop()
+                check(self.port.recorder.complete(),"incomplete")
+            except Exception:
+                QMessageBox.warning(self,"Запись","Не удалось подтвердить сохранение. Проверьте папку профиля.")
         self.tray.hide()
         event.accept()

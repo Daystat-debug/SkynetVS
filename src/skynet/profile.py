@@ -49,7 +49,8 @@ def home(name):
 
 
 class Profile:
-    def __init__(self,name,create=False):
+    def __init__(self,name,create=False,*,desktop=False):
+        self.desktop = desktop
         self.path = home(name)
         check(LAB.resolve(strict=True)==LAB,"lab_root")
         if create:
@@ -106,6 +107,8 @@ class Profile:
     def upgrade(self):
         check((self.path/"ready").read_bytes()==b"SV-LAB-1","incomplete")
         f = self.inspect()
+        if self.desktop and f["version"]==3 and f.get("dialect")=="queue-1":
+            return
         check(1<=f["version"]<=SCHEMA,"newer_schema")
         if f["version"]==SCHEMA:
             return
@@ -121,6 +124,18 @@ class Profile:
                 after.execute("UPDATE format SET version=2,mark=?",(mark,))
             check(after.execute("PRAGMA integrity_check").fetchone()[0]=="ok","migration")
         os.replace(stage,self.path/"format.db")
+
+    def enable_queue(self):
+        # Commit before the first multi-item write. An old binary must fail closed even after a crash.
+        check(self.desktop,"queue_requires_desktop")
+        with closing(connect(self.path/"format.db")) as db, transaction(db):
+            row = db.execute("SELECT * FROM format").fetchone()
+            check(row["scope"]==self.scope,"scope")
+            if row["version"]==3:
+                check(row["dialect"]=="queue-1","dialect")
+                return
+            check(row["version"]==2,"format")
+            db.execute("UPDATE format SET version=3,dialect='queue-1',mark=?",(self.version,))
 
     def rollback_format(self):
         f = self.inspect()

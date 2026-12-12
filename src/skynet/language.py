@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 
 from .intents import Intent,interpret
-from .kernel.language import NUMBERS
+from .temporal import temporal,quantity
+from .recording import request as capture_request
 
 ENTITIES = json.loads(Path(__file__).with_name("entities.json").read_bytes())
 ITEM = {e["code"]:e for section in ENTITIES.values() for e in section}
@@ -12,7 +13,7 @@ FORMS = {
     "GREET":"здравствуй|добрый день|ты тут|алло",
     "TIMER_STATUS":"сколько осталось на таймере|сколько осталось до конца таймера|проверь таймер",
     "LIST_REMINDERS":"какие у меня напоминания|покажи мои напоминания",
-    "CANCEL_REMINDER":"отмени последнее напоминание|удали последнее напоминание",
+    "CANCEL_REMINDER":"отмени напоминание",
     "STOP_LISTEN":"хватит|стоп|перестань слушать",
     "STOP_TALKING":"остановись|прекрати говорить",
     "OPEN_SETTINGS":"открой параметры|открой настройки",
@@ -46,9 +47,7 @@ FORMS = {
     "OPEN_DEVELOPER_TASK":"открой режим разработки|запусти режим разработки",
     "EXIT_SKYNETVS":"заверши свою работу|заверши работу скайнет|закрой скайнет",
     "RESTART_SKYNETVS":"перезапусти себя|перезапусти скайнет",
-    "START_SCREEN_RECORDING":"запусти запись экрана|запусти видеозапись экрана|начни запись экрана",
-    "START_AUDIO_RECORDING":"запусти запись звука|запусти аудиозапись|начни запись звука",
-    "STOP_RECORDING":"останови запись|останови запись экрана|останови запись звука",
+    "EXPORT_RECORDING":"сохрани копию записи",
     "RECORDING_MENTION":"найди запись экрана|найди аудиозапись",
 }
 DIRECT = {text:k for k,forms in FORMS.items() for text in forms.split("|")}
@@ -56,24 +55,36 @@ SUGGEST = {"GREET":"привет","TIMER_STATUS":"статус таймера","
            "MUSIC_PLAY":"включи музыку","MUSIC_NEXT":"следующий трек","MUSIC_PREV":"предыдущий трек",
            "VOLUME_UP":"громче","VOLUME_DOWN":"тише","SYSTEM_STATUS":"статус системы",
            "SET_TIMER":"поставь таймер","MUTE":"выключи звук","UNMUTE":"включи звук",
-           "MUSIC_PAUSE":"пауза","ACTIVE_WINDOW_INFO":"активное окно"}
+           "MUSIC_PAUSE":"пауза","ACTIVE_WINDOW_INFO":"активное окно","STOP_TALKING":"замолчи",
+           "STOP_LISTEN":"перестань слушать","WEATHER":"погода","MUSIC_RESTART":"трек сначала",
+           "AUDIO_OUTPUT_TOGGLE":"переключи звук","AUDIO_OUTPUT_HEADPHONES":"звук в наушники",
+           "AUDIO_OUTPUT_SPEAKERS":"звук на колонки","START_LEARNING":"режим обучения",
+           "DICTATION_MODE_ON":"включи диктовку","DICTATION_MODE_OFF":"выключи диктовку"}
 
 
 def normalize(text):
     return " ".join(text.lower().replace("ё","е").split()).removesuffix(".")
 
 
-def parse(text):
+def parse(text,now=None):
     if not text.isprintable() or not 1<=len(text)<=256:
         return Intent("DENY")
     s = re.sub(r"^скайнет[, ]+","",normalize(text))
     s = re.sub(r"^пожалуйста[, ]+","",s)
     s = re.sub(r"[, ]+пожалуйста$","",s)
+    if capture:=capture_request(s):
+        return capture
     if s in DIRECT:
         skill = DIRECT[s]
         return Intent(skill,{"OPEN_SETTINGS":"system","OPEN_FOLDER":"lab"}.get(skill,""))
     if m:=re.fullmatch(r"(?:поставь |установи |сделай )?(?:звук|громкость) (?:на )?(100|[1-9]?[0-9])(?:%| процент(?:а|ов)?)?",s):
         return Intent("SET_VOLUME",m[1])
+    if m:=re.fullmatch(r"(?:(?:поставь|установи|сделай) )?(?:звук|громкость) (?:на )?([а-я ]+?)(?: процент(?:а|ов)?)?",s):
+        n = quantity(m[1])
+        if n is not None and 0<=n<=100:
+            return Intent("SET_VOLUME",str(n))
+    if meaning:=temporal(s,now):
+        return meaning
     original = " ".join(text.split()).removesuffix(".")
     original = re.sub(r"^скайнет[, ]+","",original,flags=re.I)
     original = re.sub(r"^пожалуйста[, ]+","",original,flags=re.I)
@@ -82,17 +93,7 @@ def parse(text):
         return Intent("SEARCH_YOUTUBE",m[1])
     if m:=re.fullmatch(r"(?:найди|поищи|ищи) (на ютубе|на youtube|в интернете) (.{1,160})",original,re.I):
         return Intent("SEARCH_WEB" if m[1].lower()=="в интернете" else "SEARCH_YOUTUBE",m[2])
-    if m:=re.fullmatch(r"напомни (?:мне )?(?:через (\w+) (минут[уы]?|час[а-я]*) (.+)|(.+) через (?:(\w+) )?(минут[уы]?|час[а-я]*))",s):
-        n = m[1] or m[5] or "1"
-        amount = int(n) if re.fullmatch("[0-9]{1,4}",n) else NUMBERS.get(n,0)
-        unit = m[2] or m[6]
-        body = m[3] or m[4]
-        if unit in ("час","часа","часов"):
-            amount *= 60
-        elif unit.startswith("час"):
-            return Intent("DENY")
-        if 1<=amount<=9999 and 1<=len(body)<=120:
-            return Intent("CREATE_REMINDER",f"{amount} {body}")
+
     if m:=re.fullmatch("(открой|запусти|покажи|закрой) (.+)",s):
         found = set()
         for domain,skill,prefix in [("APP","OPEN_APP","приложение "),("FOLDER","OPEN_FOLDER","папку "),
@@ -117,13 +118,23 @@ class Understanding:
         self.model = model
         self.last = []
 
-    def read(self,text):
+    def read(self,text,now=None):
         self.last = self.model.rank(text)[:3] if self.model else []
-        return parse(text)
+        return parse(text,now)
+
+    def draft(self,text):
+        self.last = self.model.rank(text)[:3] if self.model else []
+        return self.suggestion(text)
 
     def suggestion(self,text):
-        if not self.last or re.search(r"\b(не|нет|если|сказал|вместо|или|потом|нельзя|без)\b",normalize(text)):
+        s = normalize(text)
+        if (not self.last or not re.fullmatch("[а-яa-z ]{2,64}",s) or
+                re.search(r"\b(не|нет|если|сказал\w*|говорил\w*|вместо|или|потом|нельзя|без|пример|цитата|и|но|чтобы|отмена|когда)\b",s)):
+            return None
+        if not 1<=len(s.split())<=6:
             return None
         label,p = self.last[0]
         if p>=0.48 and p-self.last[1][1]>=0.20:
-            return SUGGEST.get(label)
+            candidate = SUGGEST.get(label)
+            if candidate and parse(candidate).skill==label:
+                return candidate

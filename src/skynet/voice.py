@@ -1,4 +1,5 @@
-"""Half duplex. A recognizer can offer text but cannot issue an event or confirm."""
+"""Only an owner review can submit a voice event. No command authority during playback."""
+import re
 from dataclasses import dataclass
 from io import BytesIO
 import wave
@@ -13,6 +14,18 @@ class Window:
     epoch: int
     expires: int
     device: str
+
+
+def address(text):
+    """Return None for a missing prefix, empty text for a standalone address."""
+    m = re.fullmatch(r"(?:скай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?",text.strip(),re.I)
+    return (m[1] or "").strip() if m else None
+
+
+def interruption(text):
+    command = address(text)
+    return command is not None and command.lower() in {"замолчи","перестань говорить","прекрати говорить",
+                                                        "хватит говорить"}
 
 
 def pcm(data):
@@ -31,17 +44,21 @@ class Voice:
         self.window = self.preview = None
         self.output = None
         self.device = "lab"
+        self.awaiting = None
+        self.require_address = False
 
     def reset(self,device=None):
         with self.host.lock:
             self.window = self.preview = self.output = None
             self.device = device or self.device
+            self.awaiting = None
             self.host.cancel()
 
-    def speaking(self):
+    def speaking(self,ack=False):
         with self.host.lock:
             pending = self.host.pending
-            if self.host.platform and pending and pending[2] in ("ask_unit","ask_duration"):
+            if self.host.platform and ((pending and pending[2] in ("ask_unit","ask_duration"))
+                                       or (ack and self.awaiting)):
                 self.window = self.preview = None
             else:
                 self.reset()
@@ -53,14 +70,21 @@ class Voice:
             if self.output==uid:
                 self.output = None
 
-    def open(self):
+    def open(self,wake=False):
         with self.host.lock:
             check(not self.output,"echo")
-            if self.host.platform and self.host.pending and self.host.pending[2] in ("ask_unit","ask_duration"):
-                self.preview = None
+            now = self.host.ready()
+            follow,self.awaiting = self.awaiting,None
+            active = bool(wake and follow and follow[0]==self.host.epoch and follow[1]>now)
+            p = self.host.pending
+            answer = bool(self.host.platform and p and p[2] in ("ask_unit","ask_duration") and p[1]>now)
+            if answer or active:
+                self.window = self.preview = None
             else:
                 self.reset()
-            self.window = Window(token(),self.host.epoch,self.host.ready()+12,self.device)
+            self.require_address = wake and not (active or answer)
+            expires = min(now+12,follow[1]) if active else now+12
+            self.window = Window(token(),self.host.epoch,expires,self.device)
             return self.window
 
     def receive(self,uid,text,*,final,variants=()):
@@ -78,9 +102,22 @@ class Voice:
             if self.host.platform:
                 from .language import parse
                 p = self.host.pending
+                prefix = address(text)
+                if self.require_address and prefix is None:
+                    return None
+                if prefix=="":
+                    if p:
+                        return None
+                    self.awaiting = (w.epoch,self.host.ready()+15)
+                    return dict(status="WAKE")
+                if prefix:
+                    text = prefix
                 if p and p[2] in ("ask_unit","ask_duration"):
                     reply = p[0]
-                elif not self.host.world.snapshot()[2]["dictation"] and parse(text).skill=="DENY":
+                elif not self.host.world.snapshot()[2]["dictation"] and parse(text,self.host.ready()).skill=="DENY":
+                    suggestion = self.host.platform.language.draft(text)
+                    if suggestion:
+                        return dict(status="DRAFT",suggestion=suggestion,text=text)
                     return None
             elif interpret(text).skill=="DENY" or self.host.world.snapshot()[2]["dictation"]:
                 return None

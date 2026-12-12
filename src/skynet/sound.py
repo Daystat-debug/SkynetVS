@@ -3,7 +3,7 @@ import io
 import json
 from pathlib import Path
 import queue
-import re
+from contextlib import closing
 import subprocess
 import tempfile
 import threading
@@ -12,7 +12,7 @@ import wave
 from xml.sax.saxutils import escape
 
 from .profile import check
-from .voice import pcm
+from .voice import interruption
 from .winvoice import command
 
 
@@ -31,29 +31,37 @@ def resolve(name):
     return ids[0]
 
 
-def capture(seconds,cancel,device=None):
+def blocks(seconds,cancel,device=None):
     import sounddevice as sd
     check(0<seconds<=9,"duration")
     chunks = queue.Queue(maxsize=100)
     def feed(data,frames,timing,status):
         if chunks.full():
+            overflow.set()
             raise sd.CallbackAbort()
         chunks.put_nowait(None if status else bytes(data))
     n = int(seconds*16000)*2
-    acc = bytearray()
+    size = 0
+    overflow = threading.Event()
     with sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
                            blocksize=800,callback=feed):
         end = time.monotonic()+seconds
-        while len(acc)<n and time.monotonic()<end:
+        while size<n and time.monotonic()<end:
             check(not cancel.is_set(),"cancelled")
             try:
                 block = chunks.get(timeout=0.05)
             except queue.Empty:
                 continue
             check(block is not None,"input_overrun")
-            acc.extend(block)
-    check(len(acc)>=3200,"no_input")
-    return bytes(acc[:n])
+            check(not overflow.is_set(),"input_overrun")
+            data = block[:n-size]
+            size += len(data)
+            yield data
+    check(size>=3200 and not overflow.is_set(),"no_input")
+
+
+def capture(seconds,cancel,device=None):
+    return b"".join(blocks(seconds,cancel,device))
 
 
 class Speech:
@@ -72,7 +80,7 @@ class Speech:
             self.model = vosk.Model(str(path))
             self.name = name
 
-    def transcribe(self,frames,wake=False):
+    def transcribe(self,frames):
         import vosk
         rec = vosk.KaldiRecognizer(self.model,16000)
         pieces = []
@@ -80,19 +88,56 @@ class Speech:
             if rec.AcceptWaveform(frames[start:start+3200]):
                 pieces.append(json.loads(rec.Result())["text"])
         pieces.append(json.loads(rec.FinalResult())["text"])
-        text = " ".join(v for v in pieces if v).strip()
-        if wake:
-            m = re.fullmatch(r"(?:скай ?нет|скай ?нэт) (.+)",text)
-            return m[1] if m else ""
-        return text
+        return " ".join(v for v in pieces if v).strip()
+
+    def utterance(self,chunks,stop_only=False):
+        """End on a Vosk endpoint. No partial hypothesis can request an action."""
+        import vosk
+        rec = vosk.KaldiRecognizer(self.model,16000)
+        for block in chunks:
+            if rec.AcceptWaveform(block):
+                text = json.loads(rec.Result())["text"].strip()
+                if text and (not stop_only or interruption(text)):
+                    return text
+        return json.loads(rec.FinalResult())["text"].strip()
 
     def hear(self,options,cancel):
         self.load(options["model"])
         check(not cancel.is_set(),"cancelled")
         device = resolve(options["device"])
-        frames = capture(options["seconds"],cancel,device)
+        with closing(blocks(options["seconds"],cancel,device)) as stream:
+            text = self.utterance(stream)
         check(device==resolve(options["device"]) and not cancel.is_set(),"changed")
-        return self.transcribe(frames,options["wake"])
+        return text
+
+    def speak(self,text,options,cancel):
+        if not options.get("interrupt"):
+            return self.play(text,options,cancel)
+        # This reader holds neither Host nor the voice proposal channel.
+        # It can only cancel this playback. The microphone closes before normal listening resumes.
+        finished = threading.Event()
+        errors = []
+        def monitor():
+            try:
+                device = resolve(options["device"])
+                while not finished.is_set() and not cancel.is_set():
+                    with closing(blocks(5,finished,device)) as stream:
+                        signal = self.utterance(stream,stop_only=True)
+                    if interruption(signal) and not finished.is_set():
+                        cancel.set()
+            except Exception:
+                if not finished.is_set():
+                    errors.append("monitor")
+        check(self.name==options["model"],"model_not_loaded")
+        reader = threading.Thread(target=monitor,daemon=True)
+        reader.start()
+        try:
+            ok = self.play(text,options,cancel)
+        finally:
+            finished.set()
+            reader.join()
+        check(not errors,"monitor_unavailable")
+        return ok
 
     def render(self,text,voice,speed=100):
         check(1<=len(text)<=400 and 70<=speed<=150,"speech_size")

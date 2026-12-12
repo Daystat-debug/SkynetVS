@@ -105,8 +105,64 @@ def probe(app,window,assets,lab):
             window.client.voice.finished(speaking)
     check(result["clarify"]==["ASK","SUCCEEDED"],"spoken clarification")
     window.send("отмени таймер")
+    if (lab/"dialogue").is_dir():
+        from skynet.voice import interruption
+        result["dialogue"] = []
+        for i in range(12):
+            data = pcm((lab/"dialogue"/f"{i}.wav").read_bytes())+bytes(32000)
+            raw = speech.utterance(data[j:j+1600] for j in range(0,len(data),1600))
+            uid = window.client.invoke("standby")["id"]
+            proposal = window.client.invoke("final",uid,raw)
+            state = "review" if "review" in proposal else proposal["status"]
+            result["dialogue"].append([i,raw,state,interruption(raw)])
+            window.cancel()
+        check([r[2] for r in result["dialogue"][:10]]==
+              ["WAKE","review","review","IGNORED","IGNORED","review","IGNORED","review","IGNORED","review"],
+              "activation")
+        check([i for i,t,s,stop in result["dialogue"] if stop]==[2,10],"interrupt gate")
+        def receive(index):
+            key = window.client.invoke("standby")["id"]
+            return window.client.invoke("final",key,result["dialogue"][index][1])
+        check(receive(0)["status"]=="WAKE","single address")
+        ticket = window.client.voice.speaking(ack=True)
+        check(len(speech.render("Слушаю.","irina"))>44,"ack")
+        window.client.voice.finished(ticket)
+        proposal = receive(8)
+        check(parse(proposal["text"]).skill=="SET_TIMER","timer text")
+        r = window.client.invoke("review",proposal["review"])
+        seconds = window.host.read("TIMER_STATUS")["value"]
+        check(r.get("action")=="SET_TIMER" and r["status"]=="SUCCEEDED" and 59<=seconds<=60,"followup")
+        result["followup_seconds"] = seconds
+        check(receive(8).get("status")=="IGNORED","wake consumed")
+        window.send("отмени таймер")
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
     return result
+
+
+def cycle(app,view,phase):
+    """Offscreen, freshly minted profiles only. Observe Qt shutdown and the actual successor."""
+    from PySide6.QtCore import QTimer
+    host = view.host
+    previous = [list(row) for row in host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+    expected = [] if phase=="first" else [["RESTART_SKYNETVS","SUBMITTED"]]
+    check(previous==expected,"unexpected history")
+    if phase=="first":
+        view.widgets["speed"].setValue(103)
+        view.save()
+    check(view.options["speed"]==103,"successor lost profile")
+    phrase = "перезапусти себя" if phase=="first" else "заверши свою работу"
+    skill = "RESTART_SKYNETVS" if phase=="first" else "EXIT_SKYNETVS"
+    w = view.client.invoke("standby")
+    voice = view.client.invoke("final",w["id"],"Скайнет "+phrase)
+    proposal = view.client.invoke("review",voice["review"])
+    check(proposal["preview"]["skill"]==skill and proposal["code"]=="windows","wrong lifecycle request")
+    outcome = view.client.invoke("approve",proposal["nonce"])
+    check(outcome["status"]=="SUBMITTED","lifecycle dispatch")
+    QTimer.singleShot(8000,app.quit)
+    app.exec()
+    check(view.exiting and not view.isVisible() and view.restart==(phase=="first"),"Qt shutdown")
+    return dict(skill=skill,status=outcome["status"],visible=view.isVisible(),
+                speed=view.options["speed"],previous=previous)
 
 
 def main():
@@ -115,13 +171,19 @@ def main():
     parser.add_argument("--assets",type=Path)
     parser.add_argument("--probe",type=Path,help="Fresh D: stand containing test audio/")
     parser.add_argument("--no-classifier",action="store_true")
+    parser.add_argument("--cycle",choices=["first","successor"])
     args = parser.parse_args()
     base = Path(sys.executable).parent if getattr(sys,"frozen",False) else LAB/"B16-afe96736"
     folder = home(args.profile)
     check(folder.name.startswith("foundation-desk-"),"use a desk- profile")
     lab = (args.probe or LAB/"desktop-b-runtime").resolve()
     check(lab.is_relative_to(LAB) and LAB.resolve()==LAB,"stand")
-    if args.probe:
+    if args.cycle:
+        import re
+        check(args.probe and getattr(sys,"frozen",False) and re.fullmatch("desk-cycle-[a-f0-9]{24}",args.profile),
+              "offscreen cycle only")
+        check(folder.exists()==(args.cycle=="successor"),"cycle profile")
+    elif args.probe:
         check(not folder.exists(),"new profile required")
     scratch = lab/"local"
     scratch.mkdir(parents=True,exist_ok=True)
@@ -131,6 +193,10 @@ def main():
     os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(folder)
     if args.probe:
         os.environ["QT_QPA_PLATFORM"]="offscreen"
+    if not getattr(sys,"frozen",False) and args.assets:
+        deps = args.assets.resolve().parent/"deps"
+        check(LAB in deps.parents and deps.resolve()==deps,"dependencies")
+        sys.path.insert(0,str(deps))
     from PySide6.QtWidgets import QApplication
     from skynet.desk import Desktop,settings
     from skynet.native import Windows
@@ -145,7 +211,11 @@ def main():
     try:
         platform.options.update(settings(folder/"settings.json"))
         window = Desktop(Console(h),bool(args.probe))
-        if args.probe:
+        if args.cycle:
+            window.show()
+            app.processEvents()
+            observation = cycle(app,window,args.cycle)
+        elif args.probe:
             try:
                 result = probe(app,window,assets,lab)
                 with (lab/(args.profile+".json")).open("x",encoding="utf-8") as f:
@@ -153,15 +223,24 @@ def main():
             finally:
                 window.exit()
             return
-        window.show()
-        app.exec()
+        else:
+            window.show()
+            app.exec()
     finally:
         h.close()
+    if args.cycle:
+        with (lab/(args.profile+"-"+args.cycle+".json")).open("x",encoding="utf-8") as f:
+            json.dump(observation,f)
     if window.restart:
         cmd = [sys.executable]
         if not getattr(sys,"frozen",False):
             cmd.extend(["-I","-B",str(Path(__file__).resolve())])
-        subprocess.Popen(cmd+sys.argv[1:],env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1"))
+        args_next = sys.argv[1:]
+        if args.cycle:
+            args_next[args_next.index("--cycle")+1] = "successor"
+        child = subprocess.Popen(cmd+args_next,env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1"))
+        if args.cycle:
+            check(child.wait(timeout=45)==0,"successor exit")
 
 
 if __name__=="__main__":

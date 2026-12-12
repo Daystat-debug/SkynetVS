@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "b5d4b32d4a8b7a19aee0f277521138a7704210a89de52cbb6dd25c386682e7f6"
+PIN = "ebd3e2fa4d0f6f23af58fe748984e13f45aae282b0ffe88f72cd30289ba51c95"
 
 
 def check(ok,reason):
@@ -47,7 +47,7 @@ def package():
     check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==751,"package")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="1c3fc0ce42eebd4a5adf4d0787eefc4c3231c0a0d660f314b89004a2b3ee5776","zip identity")
+    check(m["zip"]=="5cdd82b9c5450519cc445e9bdcca2dbf1bda446821cca4591d91da308c961b20","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -73,7 +73,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,204,595) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,294,505) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -107,6 +107,21 @@ def runtime():
         check(d["clarify"]==["ASK","SUCCEEDED"] and
               [(k,b) for k,b,n in d["roundtrip"] if n>44]==[("SET_TIMER",True),("CANCEL_TIMER",False)],"voice")
         check(d["devices"] and d["audio_output"] and min(d["synthesis"].values())>44,"devices")
+        states = [row[2] for row in d["dialogue"]]
+        check(states==["WAKE","review","review","IGNORED","IGNORED","review",
+                       "IGNORED","review","IGNORED","review","DRAFT","review"],"dialogue")
+        check([i for i,t,s,stop in d["dialogue"] if stop]==[2,10] and 59<=d["followup_seconds"]<=60,
+              "stop or wake")
+    flow = read(E/"experience.json")
+    check(flow["delivery"]==[["чай","кофе"],["кофе"],[]],"queue after restart")
+    check(flow["interaction"]==dict(context=True,draft="громче",expired=True,external=0,reset=True),"draft")
+    check(sum(r[1]=="DENIED" for r in flow["temporal"])==11 and not flow["recording"]["capture"]
+          and not flow["recording"]["outside"] and not flow["recording"]["overwrite"],"experience")
+    cycle = read(E/"cycle.json")
+    check(cycle["process_exit"]==0 and cycle["history"]==[
+        ["RESTART_SKYNETVS","SUBMITTED"],["EXIT_SKYNETVS","SUBMITTED"]],"lifecycle")
+    check([r["previous"] for r in cycle["rows"]]==[[],cycle["history"][:1]]
+          and all(r["speed"]==103 and not r["visible"] for r in cycle["rows"]),"successor")
     ui = read(E/"ui.json")
     check(ui["privileges_reset"] and ui["restored_speed"]==96 and ui["lifecycle_cancelled"]
           and ui["tamper_rejected"]==["key","archive","signature"],"Qt")
@@ -131,6 +146,15 @@ def live():
     check([r["status"] for r in get("desk-bapp2--allow-folder-sound-taskmgr")]==
           ["SUCCEEDED","SUBMITTED","UNKNOWN"],"system")
     check([r[2] for r in get("web")]==["SUBMITTED"]*3+["SUCCEEDED"],"web")
+    screen = get("screen")
+    check(screen["helper"]==read(ROOT/"src/skynet/resources.json")["recorder"]["sha256"]
+          and not screen["mic"] and not screen["loopback"] and screen["indicator"]
+          and screen["temporary_video_removed"] and screen["window_closed"],"video conditions")
+    check(screen["events"]==[[skill,"SUCCEEDED","verified"]
+          for skill in ("START_SCREEN_RECORDING","STOP_RECORDING")],"video trace")
+    media = screen["media"]
+    check(media["audio_streams"]==0 and media["decoded"]==2 and media["codec"]=="H264"
+          and media["nonuniform"] and 2<media["span_s"]<5 and min(media["width"],media["height"])>0,"video")
     print("live records checked, no device tests repeated")
 
 

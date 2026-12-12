@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import shutil
 import subprocess
 import threading
 import time
@@ -67,11 +68,14 @@ def weather(city):
 class Recorder:
     def __init__(self,assets):
         self.assets = assets
-        self.proc = self.path = None
+        self.proc = self.path = self.started = None
+        self.finalized = False
 
     def start(self,path,screen,mic,loop,quality,rate):
         check(self.proc is None and (screen or mic or loop) and not path.exists(),"recording")
         check(quality in (0,1) and rate in (96000,128000,192000),"format")
+        check(shutil.disk_usage(path.parent).free>=128*1024**2,"recording_space")
+        self.finalized = False
         self.path = path
         self.proc = p = subprocess.Popen([self.assets.get("recorder"),path,str(int(screen)),str(int(mic)),
                         str(int(loop)),str(quality),str(rate)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
@@ -81,6 +85,7 @@ class Recorder:
         reader.start()
         try:
             check(response.get(timeout=7).strip()==b"READY" and p.poll() is None,"not_ready")
+            self.started = time.monotonic()
         except Exception:
             self.stop()
             raise
@@ -98,12 +103,13 @@ class Recorder:
                 p.wait()
                 raise
             check(code==0,"finalization")
+            self.finalized = self.started is not None
         finally:
             p.stdout.close()
-            self.proc = None
+            self.proc = self.started = None
 
     def complete(self):
-        if self.proc or not self.path or not self.path.is_file():
+        if not self.finalized or self.proc or not self.path or not self.path.is_file():
             return False
         with self.path.open("rb") as f:
             size = self.path.stat().st_size

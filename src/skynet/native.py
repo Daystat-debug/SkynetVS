@@ -9,6 +9,7 @@ import time
 from urllib.parse import quote_plus
 
 from . import win32 as win
+from . import recording
 from .kernel.action_broker import ExecutorRegistration,compose_action_boundary
 from .kernel.action_contract import (
     ActionEffectClass as Effect, ActionRiskClass as Risk, ActionRequest, ActionSpec,
@@ -24,7 +25,7 @@ OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS
 MUSIC = {"MUSIC_PLAY","MUSIC_PAUSE","MUSIC_PREV","MUSIC_NEXT","MUSIC_RESTART"}
 WRITING = {"PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE","APPEND_DRAFT"}
 LINKS = {"OPEN_SETTINGS","OPEN_FOLDER","OPEN_URL","SEARCH_WEB","SEARCH_YOUTUBE"}
-RECORD = {"START_SCREEN_RECORDING","START_AUDIO_RECORDING","STOP_RECORDING"}
+RECORD = {"START_SCREEN_RECORDING","START_AUDIO_RECORDING","STOP_RECORDING","EXPORT_RECORDING"}
 UI = {"START_LEARNING","OPEN_DEVELOPER_TASK","EXIT_SKYNETVS","RESTART_SKYNETVS","STOP_LISTEN","STOP_TALKING"}
 SKILLS = AUDIO|OUTPUT|MUSIC|WRITING|LINKS|RECORD|UI|{
     "OPEN_APP","CLOSE_APP","CLOSE_ACTIVE_WINDOW","SCREENSHOT","WEATHER","LOCK_SCREEN",
@@ -52,6 +53,7 @@ class Windows:
     def __init__(self,assets,language,options):
         self.assets,self.language,self.options = assets,language,options
         self.recorder = Recorder(assets)
+        self.export_destination = None
         self.target = None
         self.ui = None
         self.response = None
@@ -217,15 +219,32 @@ class Windows:
                         lambda:bool(self.response),Effect.NETWORK,Risk.READ_ONLY)
         if skill in RECORD:
             rec = self.recorder
+            if skill=="EXPORT_RECORDING":
+                source,dest = rec.path,self.export_destination
+                check(dest and rec.complete(),"select_completed_recording")
+                before = recording.export_paths(self.p.path,source,dest)
+                return Plan(skill,str(dest),before,
+                    lambda:rec.proc is None and rec.path==source and self.export_destination==dest
+                    and recording.export_paths(self.p.path,source,dest)==before,
+                    lambda:recording.export(self.p.path,source,dest,before),
+                    lambda:recording.identical(source,dest,before),Effect.FILESYSTEM)
             if skill=="STOP_RECORDING":
                 check(rec.proc is not None,"not_recording")
+                check(not value or value==("screen" if rec.path.suffix==".mp4" else "audio"),"wrong_recording")
                 pid = rec.proc.pid
                 return Plan(skill,rec.path.name,pid,lambda:rec.proc is not None and rec.proc.pid==pid,
                             rec.stop,rec.complete,Effect.FILESYSTEM)
             screen = skill=="START_SCREEN_RECORDING"
             opts = self.options
             check(opts["capture"] and rec.proc is None,"recording_disabled_or_busy")
-            sources = [screen,opts["record_mic"],opts["loopback"],opts["quality"],opts["bitrate"]]
+            mic,loop = opts["record_mic"],opts["loopback"]
+            if value=="mic":
+                check(mic,"microphone_not_allowed")
+                loop = False
+            if value=="loopback":
+                check(loop,"loopback_not_allowed")
+                mic = False
+            sources = [screen,mic,loop,opts["quality"],opts["bitrate"]]
             check(any(sources[:3]),"choose_audio_source")
             dest = self.p.path/(op+(".mp4" if screen else ".m4a"))
             caption = f"Весь экран {screen} · микрофон {sources[1]} · системный звук {sources[2]} · {dest.name}"
