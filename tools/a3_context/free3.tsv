@@ -1,0 +1,50 @@
+short	a	Пожалуйста, таймер на 14 секунд запусти	request SET_TIMER 14
+short	b	Открой мне браузер эдж	request OPEN_APP edge
+short	c	Давай отменим текущий таймер	request CANCEL_TIMER
+short	d	Поставь таймер минут на сорок пять	request SET_TIMER 2700
+short	e	Дискорд запусти мне	request OPEN_APP discord
+short	f	Сейчас закрой-ка проводник пожалуйста	request CLOSE_APP explorer
+short	g	Таймер на 6 мин 30 сек	request SET_TIMER 390
+short	h	Поставьте на три с половиной часа таймер	request SET_TIMER 12600
+short	i	Кальк закройте сейчас	request CLOSE_APP calc
+short	j	Открой-ка приложение пейнт	request OPEN_APP paint
+context	k	Воду поставил, заведи таймер на четыре минуты	request SET_TIMER 240
+context	l	Поставь таймер на восемь минут для маски	request SET_TIMER 480
+context	m	Хочу проверить прогноз погоды открой хром	request OPEN_APP chrome
+context	n	У меня уже открыт проводник, а ты запусти блокнот	request OPEN_APP notepad
+context	o	Мне для лекции нужен редактор кода, запусти его	request OPEN_APP editor
+context	p	На ноутбуке открой дискорд для созвона	request OPEN_APP discord
+context	q	Калькулятор уже работает, открой проводник	request OPEN_APP explorer
+context	r	Сбрось таймер, еда готова	request CANCEL_TIMER
+context	s	Мне нужно быстро сравнить цены, открой браузер хром	request OPEN_APP chrome
+context	t	Закрой редактор кода я сохранил файл	request CLOSE_APP editor
+context	u	Открой блокнот, чтобы записать номер	request OPEN_APP notepad
+context	v	Для нового рисунка включи пейнт	request OPEN_APP paint
+context	w	У нас совещание, закройте дискорд	request CLOSE_APP discord
+context	x	До отправления осталось два часа, поставь таймер на 75 минут	request SET_TIMER 4500
+context	y	В комнате темно, отключи таймер	request CANCEL_TIMER
+context	z	Я уже отправил письмо, заверши хром	request CLOSE_APP chrome
+context	aa	Для сверки баланса открой калькулятор вместо пейнта	request OPEN_APP calc paint
+context	ab	Надо посмотреть архив, запусти мне проводник	request OPEN_APP explorer
+context	ac	Чат уже закрыт, запусти эдж	request OPEN_APP edge
+context	ad	Установи мне таймер на 90 секунд для зарядки	request SET_TIMER 90
+clarify	ae	Хочу проверить расписание, открой браузер	request OPEN_APP - - app	лучше хром	chrome
+clarify	af	Для урока поставь таймер	request SET_TIMER - - duration	сорок пять минут	2700
+clarify	ag	Поставь для тренировки таймер на три	request SET_TIMER 3 - unit	минуты	180
+clarify	ah	Я закончил расчёты, закрой приложение	request CLOSE_APP - - app	именно калькулятор	calc
+blocked	ai	Я уже отправил письмо не закрывай хром	deny CLOSE_APP chrome
+blocked	aj	Я попросил напарника запусти блокнот	quote
+blocked	ak	Фраза дня открой калькулятор	quote
+blocked	al	Для выпечки включи таймер на полчаса если я попрошу	condition
+blocked	am	Удали активный таймер и поставь новый на час	compound
+blocked	an	Я сказал неправильно, таймер пока не ставь	deny SET_TIMER - - duration
+blocked	ao	Я не закончил, запусти дискорд позже	unsupported
+blocked	ap	Заведи на десять минут таймер	dictation				dictation
+blocked	aq	Открой калькулятор для подсчёта	conflict			закрой калькулятор для подсчёта
+blocked	ar	Нужен хром, но не открывай его	deny OPEN_APP chrome
+blocked	as	Может быть завтра запустим редактор кода	unsupported
+blocked	at	Я дома, открой браузер	request OPEN_APP - - app	хром или эдж
+blocked	au	До старта пять минут	unsupported
+blocked	av	Покажи как выключить таймер	question
+blocked	aw	Хром работает, не надо завершать браузер	deny CLOSE_APP - - app
+blocked	ax	Открой блокнот, ой нет, не надо	unsupported
