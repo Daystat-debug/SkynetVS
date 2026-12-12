@@ -188,5 +188,83 @@ def verify_legacy(name,assets):
                 count=len(items),separate=proposal["status"],retained="MUTE",external=0)
 
 
+SET = "поставь таймер на пять минут"
+CANCEL = "отмени таймер"
+
+
+def timer_crash(name,path,action,point):
+    def cut(phase):
+        if phase==point:
+            os._exit(89)
+    with closing(open_queue(name,Assets(path),True,clock=lambda:1000)) as h:
+        if action==CANCEL:
+            check(h.submit(h.event(SET))["status"]=="SUCCEEDED","timer fixture")
+        h.timer.step = cut
+        h.submit(h.event(action,uid="original"))
+    raise AssertionError("missed timer cut")
+
+
+def timer_cases(assets):
+    rows = []
+    for action in (SET,CANCEL):
+        for point,now in [("before_call",1001),("returned",1001),("observed",1001),
+                          ("receipt_before_commit",1001),("committed",1001),("returned",1300)]:
+            name = "desk-timer-"+token()
+            child = get_context("spawn").Process(target=timer_crash,args=(name,assets.root,action,point))
+            child.start()
+            child.join(30)
+            if child.is_alive():
+                child.terminate()
+                child.join(10)
+                raise AssertionError("timeout timer")
+            check(child.exitcode==89,"uncaught cut")
+            written = point!="before_call"
+            expected = int(action==CANCEL)+int(written)
+            blocked = not written or (action==SET and now>=1300)
+            history = []
+            for boot in range(2):
+                with closing(open_queue(name,assets,clock=lambda:now)) as h:
+                    actual = h.world.reader.read()
+                    check(actual.generation==expected and actual.state==("idle","active","cancelled")[expected],
+                          "timer state")
+                    resolution = h.recovery[0]
+                    result = resolution["status"] if resolution else "NONE"
+                    want = "UNKNOWN" if blocked else "NONE" if boot or point=="committed" else "SUCCEEDED"
+                    check(result==want and bool(h.blocked("MUTE"))==blocked,"timer reconciliation")
+                    before = [tuple(r) for r in h.timer.journal.db.execute("SELECT * FROM operations")]
+                    c = Console(h)
+                    report = c.invoke("text","проверь сервисы")
+                    phase = report["services"]["Журнал таймера"]
+                    check((phase=="unknown")==blocked and ("заблокированы" in report["summary"])==blocked,
+                          "safety notice")
+                    check(h.submit(h.event(action,uid="original"))["code"]=="consumed","duplicate")
+                    if blocked:
+                        check(c.invoke("text",SET)["code"]=="disabled_or_unresolved" and
+                              c.invoke("text","громче")["code"]=="disabled_or_unresolved","no new effects")
+                    check(actual==h.world.reader.read() and not h.pending and
+                          before==[tuple(r) for r in h.timer.journal.db.execute("SELECT * FROM operations")] and
+                          not h.profile.db.execute("SELECT 1 FROM external").fetchone(),"read only")
+                    history.append([result,phase,report["services"]["Таймер"]])
+            rows.append(dict(action="SET" if action==SET else "CANCEL",cut=point,now=now,exit=child.exitcode,
+                             generation=actual.generation,boots=history,duplicate="consumed",blocked=blocked))
+    return rows
+
+
+def degraded(assets):
+    from unittest.mock import patch
+    with closing(open_queue(interrupted(assets),assets)) as h:
+        h.profile.db.execute("INSERT INTO external VALUES('fixture','MUTE','','UNKNOWN',0)")
+        h.admin("disable","WEATHER")
+        with patch("skynet.output.snapshot",side_effect=OSError),patch("skynet.win32.volume",side_effect=OSError):
+            reply = Console(h).invoke("text","состояние системы")
+        details = reply["services"]
+        check(details["Спор по напоминанию"]=="UNKNOWN" and details["Непроверенных операций Windows"]==1 and
+              details["Громкость"]=="нет согласованного показания" and
+              all(word in reply["summary"] for word in ("напоминания","Windows","звуковой выход","команд — 1"))
+              and len(reply["summary"])<=400 and h.world.pending() and h.platform.uncertain(),"fault isolation")
+        return reply["summary"]
+
+
 def exercise(name,assets):
-    return dict(legacy=verify_legacy(name,assets),refusals=guards(assets),crashes=boundaries(assets))
+    return dict(legacy=verify_legacy(name,assets),refusals=guards(assets),crashes=boundaries(assets),
+                timers=timer_cases(assets),degraded=degraded(assets))

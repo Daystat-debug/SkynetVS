@@ -151,7 +151,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 31904
+    "ruslan": 30368
   },
   "waveforms": {
     "irina": {
@@ -165,7 +165,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15930,
+      "frames": 15162,
       "rate": 22050,
       "peak": 32767
     }
@@ -296,7 +296,7 @@
     [
       "SET_TIMER",
       true,
-      255566
+      204206
     ],
     [
       "CANCEL_TIMER",
@@ -395,7 +395,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 969
+        "elapsed_ms": 890
       },
       {
         "order": [
@@ -407,7 +407,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 875
+        "elapsed_ms": 797
       },
       {
         "order": [
@@ -418,7 +418,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 843
+        "elapsed_ms": 797
       },
       {
         "order": [
@@ -429,7 +429,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 829
+        "elapsed_ms": 781
       },
       {
         "order": [
@@ -440,7 +440,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 906
+        "elapsed_ms": 891
       }
     ],
     "stop": "скайнет замолчи",
@@ -646,5 +646,33 @@
       "чай"
     ],
     "external": 0
-  }
+  },
+  "health": [
+    {
+      "phase": "restart",
+      "spoken": "Новые действия заблокированы. Сбой таймера. Перезапустите помощника для сверки. Погода недоступна без сети. Подробности в диагностике.",
+      "wave": {
+        "frames": 232960,
+        "rate": 16000,
+        "peak": 19441
+      },
+      "blocked": "disabled_or_unresolved",
+      "volume": "прочитана",
+      "outputs": "проверено назначений — 3",
+      "generation": 0
+    },
+    {
+      "phase": "unknown",
+      "spoken": "Новые действия заблокированы. Результат таймера не подтверждён. Ручное снятие блокировки недоступно. Погода недоступна без сети. Подробности в диагностике.",
+      "wave": {
+        "frames": 257200,
+        "rate": 16000,
+        "peak": 19441
+      },
+      "blocked": "disabled_or_unresolved",
+      "volume": "прочитана",
+      "outputs": "проверено назначений — 3",
+      "generation": 0
+    }
+  ]
 }

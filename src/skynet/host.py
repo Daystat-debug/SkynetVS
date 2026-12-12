@@ -303,6 +303,8 @@ class Host:
         external = intent.skill in platform.skills
         if intent.skill in platform.reads:
             try:
+                if intent.skill=="SYSTEM_STATUS":
+                    return dict(status="ANSWER",skill=intent.skill,**self.health())
                 return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill))
             except Exception:
                 return refuse("no_observation")
@@ -377,8 +379,43 @@ class Host:
         return dict(status="ANSWER",skill=skill,value={
             "GREET":"Здравствуйте!", "TIMER_STATUS":max(0,t.deadline-now) if t.active(now) else 0}[skill])
 
+    def timer_hold(self):
+        if self.timer.faulted:
+            return "restart"
+        row = self.timer.journal.unresolved()
+        return row["phase"] if row else ""
+
+    def health(self):
+        """Read the policy inputs under the host lock. No recovery, replay or new permit."""
+        with self.lock:
+            now = self.ready()
+            hold = self.timer_hold()
+            queue = self.world.pending()
+            external = len(self.platform.uncertain())
+            disabled = self.profile.db.execute("SELECT COUNT(*) FROM disabled").fetchone()[0]
+            timer = self.world.reader.read()
+            count = len(reminders(self.world.snapshot()[2]))
+            issues = []
+            if hold in ("restart","armed"):
+                issues.append("Сбой таймера. Перезапустите помощника для сверки.")
+            elif hold:
+                issues.append("Результат таймера не подтверждён. Ручное снятие блокировки недоступно.")
+            if queue:
+                issues.append("Проверьте напоминания в диагностике.")
+            if external:
+                issues.append("Сверьте операции Windows в диагностике.")
+            title = "Новые действия заблокированы. "+" ".join(issues) if issues else "Спорных операций нет."
+            if disabled:
+                title += f" Отключено команд — {disabled}."
+            state = ("активен" if timer.active(now) else "срок истёк" if timer.state=="active"
+                     else "отменён" if timer.state=="cancelled" else "нет активного")
+            details = {"Таймер":state,"Журнал таймера":hold or "нет открытых операций",
+                       "Напоминания":f"прочитано {count}", "Спор по напоминанию":queue["status"] if queue else "нет",
+                       "Непроверенных операций Windows":external}
+            return self.platform.health(title,details)
+
     def blocked(self,skill):
-        return (self.timer.faulted or self.world.pending() or self.timer.journal.unresolved()
+        return (self.timer_hold() or self.world.pending()
                 or self.platform.uncertain() and skill!="STOP_RECORDING"
                 or self.profile.db.execute("SELECT 1 FROM disabled WHERE skill=?",(skill,)).fetchone())
 

@@ -182,6 +182,57 @@ def personal_probe(window):
                 journal=rows,duplicate=duplicate,after_erase=after)
 
 
+def health_probe(app,assets):
+    """Stop before a timer write. Only a disposable profile and in-memory synthesis."""
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.responses import spoken_reply
+    from skynet.sound import waveform
+    name = "desk-timer-"+token()
+    def fault(point):
+        if point=="before_call":
+            raise OSError("test interruption")
+    rows = []
+    for create in (True,False):
+        h = Host(name,create,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+        try:
+            c = Console(h)
+            view = Desktop(c,True)
+            try:
+                if create:
+                    h.timer.step = fault
+                    check(c.invoke("text","поставь таймер на пять минут")["status"]=="UNKNOWN","interrupt")
+                before = tuple(h.timer.journal.unresolved())
+                view.select(4)
+                view.review()
+                uid = c.invoke("listen")["id"]
+                offer = c.invoke("final",uid,"состояние системы")
+                answer = c.invoke("review",offer["review"])
+                text = spoken_reply(answer,answer["message"])
+                services = answer["services"]
+                phase = services["Журнал таймера"]
+                check(phase==("restart" if create else "unknown") and
+                      ("Перезапустите" if create else "недоступно") in text and
+                      text==view.health_note.text() and len(text)<=400 and
+                      json.loads(view.info.toPlainText())["Службы"]["Журнал таймера"]==phase and
+                      h.profile.scope not in text and before[0] not in text and
+                      services["Громкость"].startswith("прочитана") and
+                      services["Вывод звука"].endswith("— 3"),"service report")
+                audio = waveform(view.speech.render(text,"irina"))
+                blocked = c.invoke("text","поставь таймер на пять минут")
+                check(blocked["code"]=="disabled_or_unresolved" and tuple(h.timer.journal.unresolved())==before
+                      and not h.world.reader.read().generation and not h.platform.uncertain() and
+                      not h.profile.db.execute("SELECT 1 FROM external").fetchone(),"guard")
+                rows.append(dict(phase=phase,spoken=text,wave=audio,blocked=blocked["code"],
+                                 volume=services["Громкость"],outputs=services["Вывод звука"],generation=0))
+            finally:
+                view.exit()
+                app.processEvents()
+        finally:
+            h.close()
+    return rows
+
+
 def queue_probe(app,assets):
     """Interrupt a synthetic cancellation before dispatch and test the actual review dialog."""
     from PySide6.QtCore import QTimer
@@ -728,6 +779,7 @@ def probe(app,window,assets,lab):
     result["addresses"] = address_probe(window)
     result["migration"] = migration_probe(window,lab)
     result["queue_review"] = queue_probe(app,assets)
+    result["health"] = health_probe(app,assets)
     return result
 
 

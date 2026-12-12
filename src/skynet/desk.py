@@ -344,6 +344,8 @@ class Desktop(QMainWindow):
         config.addLayout(row(self.preview_button,
                              button("Сохранить",self.save,"primary")))
         health.addWidget(label("Тестовая сборка B · автообновление отключено. Поставку и возврат проверяйте через sv.py verify и restore."))
+        self.health_note = label("")
+        health.addWidget(self.health_note)
         self.queue_note = label("")
         health.addWidget(self.queue_note)
         self.info = QPlainTextEdit(readOnly=True)
@@ -353,6 +355,8 @@ class Desktop(QMainWindow):
         self.refresh_facts()
         self.write("Скайнет","Попробуйте «Поставь таймер на пять минут» или «Состояние системы». "
                    "Микрофон включается по кнопке. Действия Windows потребуют вашего решения.")
+        if self.host.timer_hold():
+            self.write("Скайнет",self.host.health()["summary"])
         if self.host.world.pending():
             self.write("Скайнет","Спорная операция с напоминанием блокирует действия. "
                        "Откройте «Диагностика» и нажмите «Сверить спорную операцию».")
@@ -804,11 +808,19 @@ class Desktop(QMainWindow):
     def diagnostics(self):
         if self.host.closed:
             self.info.clear()
+            self.health_note.clear()
             self.queue_note.setText("Профиль закрыт после сбоя. Перезапустите помощника для сверки журнала.")
             return
-        data = self.client.invoke("inspect")
+        try:
+            report = self.host.health()
+            data = self.client.invoke("inspect")
+        except Exception:
+            self.health_note.setText("Не удалось проверить журналы. Перезапустите помощника для сверки.")
+            self.info.clear()
+            return
+        self.health_note.setText(report["summary"])
         data.pop("workspace")
-        data["Vosk"] = self.speech.status()
+        data = {"Службы":report["services"],**data}
         try:
             data["Выходы Windows"] = output.snapshot().describe()
         except Exception:

@@ -109,21 +109,55 @@ class Windows:
                              (uid,)).rowcount==1,"unknown_operation")
             self.p.bump()
 
-    def read(self,skill):
-        if skill=="SYSTEM_STATUS":
-            import psutil
+    def health(self,title,details):
+        """Local observations only. Do not speak device names or treat configuration as proof."""
+        import psutil
+        from . import output
+        check(self.p.db.execute("SELECT scope FROM meta").fetchone()[0]==self.p.scope,"profile")
+        details["Профиль"] = "доступен"
+        details["NLU"] = "загружена" if self.language.model else "отключена"
+        try:
+            details["Распознавание Vosk"] = self.ui.speech.status() if self.ui else "нет сеанса"
+        except (AttributeError,KeyError):
+            details["Распознавание Vosk"] = "состояние неизвестно"
+        details["Синтез речи"] = ("выбран "+self.options.get("voice","голос по умолчанию")+
+                                  ", воспроизведение не проверялось")
+        network = self.options.get("network",False)
+        details["Голосовые ответы"] = "включены" if self.options.get("spoken") else "отключены"
+        details["Сеть"] = "разрешена" if network else "запрещена"
+        details["Погода"] = "нет запроса к сервису" if network else "сеть отключена"
+        proc = self.recorder.proc
+        details["Запись"] = "остановлена" if not proc else "идёт" if proc.poll() is None else "прервана"
+        try:
+            view = output.snapshot()
+            details["Вывод звука"] = f"проверено назначений — {len(view.defaults)}"
+        except Exception:
+            view = None
+            details["Вывод звука"] = "не удалось прочитать назначения"
+        try:
+            key,level,mute = win.volume()[1]
+            check(0<=level<=1 and (view is None or view.defaults[1]==key),"endpoint")
+            level_read = True
+            details["Громкость"] = "прочитана, звук отключён" if mute else "прочитана"
+        except Exception:
+            level_read = False
+            details["Громкость"] = "нет согласованного показания"
+        try:
             memory = psutil.virtual_memory()
-            parts = [f"ОЗУ занято {memory.percent}%, свободно {memory.available//1024**2} МиБ",
-                     f"Свободно на диске профиля {psutil.disk_usage(str(self.p.path)).free//1024**3} ГиБ",
-                     "NLU "+("загружена" if self.language.model else "отключена")]
-            check(self.p.db.execute("SELECT scope FROM meta").fetchone()[0]==self.p.scope,"profile")
-            parts.append(f"Профиль доступен. Непроверенных операций Windows — {len(self.uncertain())}")
-            if self.ui:
-                parts.append("Vosk · "+self.ui.speech.status())
-                parts.append("Сеть "+("разрешена" if self.options["network"] else "запрещена"))
-            proc = self.recorder.proc
-            parts.append("Запись "+("остановлена" if not proc else "идёт" if proc.poll() is None else "прервана"))
-            return ". ".join(parts)+"."
+            details["ОЗУ"] = f"занято {memory.percent}%, свободно {memory.available//1024**2} МиБ"
+            details["Диск профиля"] = f"свободно {psutil.disk_usage(str(self.p.path)).free//1024**3} ГиБ"
+        except OSError:
+            details["Ресурсы"] = "нет полных данных"
+        summary = title
+        if view is None or not level_read:
+            summary += " Проверьте звуковой выход."
+        if not network:
+            summary += " Погода недоступна без сети."
+        summary += " Подробности в диагностике."
+        return dict(value=title+"\n"+"\n".join(f"{key} {value}." for key,value in details.items()),
+                    summary=summary,services=details)
+
+    def read(self,skill):
         if skill=="ACTIVE_WINDOW_INFO":
             target = self.window()
             return self.caption(target)

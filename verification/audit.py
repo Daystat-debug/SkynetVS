@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "b163213d8a200bb89ca88a826d359cb3754cde71352e2a4221098b9c0ff0675c"
+PIN = "8d7665306806e906d2f535cb0d2533392ad5dcca8b4447050469ea95e3cb92f3"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="ff10d539ba091d358097b3a839a4a603fbe98299b3c751f3ecc9e5da603fd444","zip identity")
+    check(m["zip"]=="712e2d61976cb112e2cd6d4c896c6f9b98a123e95aa27f4935ce548cfc93f627","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="068073d5a756055008a261281492309004dd8092" and
-          report["archives"]==["90177680bbd7835f5f42211b135a9ee1417e892b259775454d75122903226ed9",doc["zip"]],
+    check(report["revision"]=="02bfb2769b1917b44bea149cbc4e3efe69132805" and
+          report["archives"]==["ff10d539ba091d358097b3a839a4a603fbe98299b3c751f3ecc9e5da603fd444",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "ad1f710b8cc8947163239d1fb9f63cbe23c92bed7172b80501c37abb69f4d2f5"
+    old = "f59e1e0cc1e53e476b297a912f14aa98fe863c68b9eabb008f5d851dd3b65c61"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -573,6 +573,30 @@ def repair():
 
 def disputes():
     m = read(E/"disputes.json")
+    trials = [(point,1001) for point in ("before_call","returned","observed","receipt_before_commit","committed")]
+    trials.append(("returned",1300))
+    check(len(m["timers"])==12,"timer interruption count")
+    for row,(action,point,now) in zip(m["timers"],[(k,p,n) for k in ("SET","CANCEL") for p,n in trials]):
+        generation = int(action=="CANCEL")+int(point!="before_call")
+        observed = ["нет активного","срок истёк" if now>=1300 else "активен","отменён"][generation]
+        held = point=="before_call" or (action=="SET" and now==1300)
+        status = "NONE" if point=="committed" else "SUCCEEDED"
+        boots = [["UNKNOWN","unknown",observed]]*2 if held else [
+            [status,"нет открытых операций",observed],["NONE","нет открытых операций",observed]]
+        check(row==dict(action=action,cut=point,now=now,exit=89,generation=generation,
+                        boots=boots,duplicate="consumed",blocked=held),"timer evidence")
+    check(all(s in m["degraded"] for s in ("напоминания","Windows","звуковой выход","команд — 1")) and
+          len(m["degraded"])<=400,"partial observations")
+    for mode in ("source","exe"):
+        reports = read(E/(mode+".json"))["health"]
+        check([r["phase"] for r in reports]==["restart","unknown"],"two phases")
+        for r,notice in zip(reports,("Перезапустите","Ручное снятие блокировки недоступно")):
+            check(r["generation"]==0 and r["blocked"]=="disabled_or_unresolved" and
+                  notice in r["spoken"] and r["spoken"].startswith("Новые действия заблокированы.") and
+                  len(r["spoken"])<=400 and r["volume"].startswith("прочитана") and
+                  r["outputs"]=="проверено назначений — 3" and r["wave"]["frames"]>0 and
+                  r["wave"]["rate"]==16000 and 0<r["wave"]["peak"]<=32768,"spoken health")
+    print("timer: 12 process exits, 24 restarts, 3 persistent holds, Qt and PCM in source and EXE")
     history = ["UNKNOWN","REVIEWED_UNCHANGED"]
     check(m["legacy"]==dict(count=6,external=0,history=history,replay="consumed",retained="MUTE",
                            revision=[5,6],separate="ASK"),"previous releases")
