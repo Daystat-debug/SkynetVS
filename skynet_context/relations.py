@@ -71,7 +71,8 @@ def noun_group(seq,temporal=False):
     if len(seq)>1 and seq[0].word.endswith(("ия","ки")) and content(seq[-1]) and seq[-1].word.endswith("е"):
         return noun_group(seq[:-1])
     return (1<=len(seq)<=4 and all(content(a) and (not VERBAL.fullmatch(a.word)
-            or a.word.endswith("ий") or temporal and a.word.endswith("ла") and len(seq)>1) for a in seq)
+            or a.word.endswith("ий") or len(seq)>1 and a.word.endswith(("ла","ости"))
+            and (temporal or seq[0].word.endswith(("ия","ки","та","ра","ни")))) for a in seq)
             and (GENITIVE.fullmatch(seq[-1].word) is not None or seq[-1].word.endswith("ий") or len(seq)>1
                  and seq[0].word.endswith(("ия","ки","та")) and
                  re.fullmatch("[а-я]{2,}[бвгджзклмнпрстфхцчшщ]",seq[-1].word) is not None))
@@ -89,6 +90,7 @@ def argument(words):
     # imperative-like token is still refused.
     return len(words)<=6 and all((content(a) or a.word in {"в","к","с","по","на","из","мне","у","я"})
                                 and (not VERBAL.fullmatch(a.word) or a.word.endswith(("ость","ости","остей"))
+                                     or a.word in {"память","сеть","печать","часть","путь"}
                                      or a.word.endswith(("йл","йла","йлу","йлы","ал","ол"))
                                      or i+1<len(words) and a.word.endswith(("ый","ий","ой"))
                                      or len(a.word)<=3 and a.word.endswith("й")) for i,a in enumerate(words))

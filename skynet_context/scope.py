@@ -20,6 +20,8 @@ def boundary_evidence(tokens,start,end,kind):
             end==len(tokens) or tokens[end].word in SEPARATORS):
         return True
     if not start and end<len(tokens):
+        if tokens[end].kind in ("now","courtesy","timer") and end+1<len(tokens) and tokens[end+1].word in FORMS:
+            return True
         if kind=="horizon" and tokens[end].kind=="prep":
             return True
         return (tokens[end].word in FORMS and not FORMS[tokens[end].word][1]
@@ -93,6 +95,10 @@ def splits(tokens):
                 spans.append(Link(left,right,kind))
         left = right+1
     for i,t in enumerate(tokens):
+        if i and t.kind in ("now","courtesy","timer"):
+            k = relation(tokens[:i])
+            if k in {"intent","state","horizon","fact","setting"} and boundary_evidence(tokens,0,i,k):
+                spans.append(Link(0,i,k))
         if i and t.kind=="prep" and relation(tokens[:i])=="horizon":
             spans.append(Link(0,i,"horizon"))
         if i and t.kind=="app" and relation(tokens[:i])=="state" and boundary_evidence(tokens,0,i,"state"):
