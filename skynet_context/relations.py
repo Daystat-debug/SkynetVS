@@ -28,10 +28,11 @@ SCOPE = frozenset("""
 # Reported or hypothetical speech is never a background fact in this grammar.
 SPEECH = re.compile(r"(?:.*(?:сказ|говор(?:ил|ю|ит|и|я|ят|им|ишь)|произнос|просил|пиш|напиш|печат|цитир|спрос|чита|упом|"
                     r"переда|напомн|слыш|покаж|объясн|команд|повтор|попрос|инструкц|отмен|запре|"
+                    r"писал|пишу|произнес|предлож|формулир|посовет|указал|обещал|дикт|передум|"
                     r"совет|пример|слово|фраз|шутк|цитат|отказ|отлож|запуск|открыт[ьи]|закрыт[ьи]).*)")
 SOFT = {"слушай","послушай","слушайте","эй","привет","ладно","так","ну","теперь",
         "быстро","скорее","поскорее","срочно","плиз","побыстрее",
-        "окей","хорошо","да","пожалуйста","мне","сейчас","уже","просто"}
+        "окей","хорошо","да","пожалуйста","мне","сейчас","уже","просто","еще"}
 ADDRESS = {"помощник","скай","скайнет","skynet","друг"}
 # Derivations of completion/state, as distinct from reports of what someone said.
 STATE = re.compile(r"(?:закончил|законч(?:ил|ен)|заверш(?:ил|ен)|сохранил|сохранен|"
@@ -42,9 +43,11 @@ STATE = re.compile(r"(?:закончил|законч(?:ил|ен)|заверш(
                    r"загрузил|загружен|открыл|открыт|закрыт|включен|запущен|"
                    r"отправил|прош[её]л|истек|выш[е]?л|сделал|нашел|освободил|"
                    r"собран|звонит|пора|опаздываю|спешу)(?:а|о|и|ы|ся|ась|ось|ись|ь)?")
-MOTIVE = re.compile(r"(?:пере|про|за|до|со|с|вы|по|рас|на|под|от|у|в|при|из|пере|раз|об)?"
+# Generic perfective morphology is accepted only with first-person evidence.
+PAST = re.compile(r"(?:пере|про|за|до|со|с|вы|по|рас|на|под|от|у|в|при|из|раз|об)[а-я]{3,}(?:ил|ал|ел)(?:а|и)?")
+MOTIVE = re.compile(r"(?:пере|про|за|до|со|с|вы|по|рас|на|под|от|у|в|при|из|раз|об)?"
                     r"[а-я]{2,}(?:ть|ться|ти|тись|чь|чься)")
-GOAL = {"хочу","хотим","надо","нужно","собираюсь","планирую","буду","решил","решила"}
+GOAL = {"хочу","хотим","надо","нужно","пора","собираюсь","планирую","буду","решил","решила"}
 STOP_WORDS = {"я","мы","мне","себе","у","меня","нас","уже","все","совсем","давно","наконец",
               "сейчас","еще","тут","только","что","как","раз","теперь","просто","снова","опять"}
 GENITIVE = re.compile(r"[а-я]{2,}(?:а|я|и|ы|ей|ов|ев|ок|ек|ии|ия|их|ых|ого|его|ью|ет|ат|ут|ин|иц|ел)")
@@ -61,6 +64,11 @@ def noun_group(seq,temporal=False):
     # A bounded, non-clausal complement with a case-marked final word.
     if len(seq)==1 and seq[0].word in {"меня","нас","себя"}:
         return True
+    if len(seq)>=3 and seq[-2].word=="с" and content(seq[-1]) and seq[-1].word.endswith(
+            ("ом","ем","ой","ей","ами","ями","ью")):
+        return noun_group(seq[:-2])
+    if len(seq)>1 and seq[0].word.endswith(("ия","ки")) and content(seq[-1]) and seq[-1].word.endswith("е"):
+        return noun_group(seq[:-1])
     return (1<=len(seq)<=4 and all(content(a) and (not VERBAL.fullmatch(a.word)
                 or temporal and a.word.endswith("ла") and len(seq)>1) for a in seq)
             and (GENITIVE.fullmatch(seq[-1].word) is not None or len(seq)>1
@@ -68,9 +76,14 @@ def noun_group(seq,temporal=False):
                  re.fullmatch("[а-я]{2,}[бвгджзклмнпрстфхцчшщ]",seq[-1].word) is not None))
 
 
+def location(seq):
+    return (len(seq)>=2 and seq[0].word in ("в","на") and content(seq[1])
+            and seq[1].word.endswith(("е","ах","ях","ии","у")) and argument(seq[2:]))
+
+
 def argument(words):
     return len(words)<=6 and all((content(a) or a.word in {"в","к","с","по","на","из","мне","у","я"})
-                                and not VERBAL.fullmatch(a.word) for a in words)
+                                and (not VERBAL.fullmatch(a.word) or a.word.endswith("ость")) for a in words)
 
 
 def relation(seq):
@@ -91,6 +104,17 @@ def relation(seq):
     if len(seq)>12 or any(t.kind in ("neg","join","contrast","prompt","noun","object_of","timer")
                           or t.word in FORMS or SPEECH.fullmatch(t.word) for t in seq):
         return ""
+    if (location(seq) or w[0] in ("я","мы") and location(seq[1:])):
+        return "setting"
+    if w[0]=="осталось" and "до" in w:
+        from skynet_nlu.policy import seconds
+        i = w.index("до")
+        if noun_group(seq[i+1:],temporal=True):
+            try:
+                seconds(seq[1:i])
+                return "horizon"
+            except ValueError:
+                return ""
     if w[0]=="до" and "осталось" in w:
         from skynet_nlu.policy import seconds
         i = w.index("осталось")
@@ -115,9 +139,12 @@ def relation(seq):
         start += 1
     if start<len(w) and w[start] in GOAL:
         body = seq[start+1:]
+        while body and content(body[0]) and body[0].word.endswith(("о","ее")):
+            body = body[1:]
         if body and MOTIVE.fullmatch(body[0].word) and argument(body[1:]):
             return "intent"
-    facts = [i for i,t in enumerate(seq) if STATE.fullmatch(t.word)]
+    facts = [i for i,t in enumerate(seq) if STATE.fullmatch(t.word)
+             or w[0] in ("я","мы") and PAST.fullmatch(t.word)]
     if len(facts)!=1:
         return ""
     idx = facts[0]

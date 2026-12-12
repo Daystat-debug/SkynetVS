@@ -93,7 +93,8 @@ class Turn:
         try:
             tokens = lex(reply.text,reply.catalog)
             if tokens[0].word in {"лучше","давай","пусть","именно"} and len(tokens)>1:
-                reply = replace(reply,text=reply.text[tokens[1].start:])
+                i = 2 if tokens[0].word=="пусть" and tokens[1].word=="будет" and len(tokens)>2 else 1
+                reply = replace(reply,text=reply.text[tokens[i].start:])
         except ValueError:
             return Decision("invalid_answer")
         return Pending(y,best.proof,self.key,self.now).answer(reply,key,now)
