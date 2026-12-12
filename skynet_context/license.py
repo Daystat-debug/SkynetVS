@@ -35,6 +35,8 @@ OBJECTS = {"столе":{"документы","бумаги","счета","фо�
 
 
 def situation(words):
+    if words[0]=="сейчас" and len(words)>1:
+        words = words[1:]
     if words[:2] in (["у","меня"],["у","нас"]):
         return words[-1] in EVENTS and all(w in ("сейчас","уже","сегодня") for w in words[2:-1])
     if words[0] in ("я","мы"):

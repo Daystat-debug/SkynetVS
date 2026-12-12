@@ -77,7 +77,11 @@ def propose(x,method="rules",model=None,raw=None):
             if rank==0 and not impossible and f.act in ("request","deny"):
                 interpretations.add(f)
             candidate = Reading(links,index,c,score,veto)
-            if f not in readings or readings[f].score<score:
+            # Same meaning, different evidence. Prefer an explicit, typed
+            # argument relation over a raw reading that left it unbound.
+            explicit = (f in readings and not readings[f].links and not rank
+                        and not veto and any(s.role=="destination" for s in links))
+            if explicit or f not in readings or readings[f].score<score:
                 readings[f] = candidate
     if not readings or len(readings)>8:
         return refuse("budget")

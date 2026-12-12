@@ -53,6 +53,9 @@ def modifications(seq):
             yield Link(i,i+1,"current")
         if i+2<len(seq) and [t.word for t in seq[i:i+3]]==["три","четверти","часа"]:
             yield Link(i,i+3,"quarters")
+        if (a.kind=="prep" and i+1<len(seq) and seq[i+1].kind=="timer"
+                and sum(t.kind=="timer" for t in seq)==1):
+            yield Link(i,i+1,"destination")
         if a.word in SMALL_UNIT:
             yield Link(i,i+1,"measure")
         if (a.kind=="app" and len(a.values)>1 and i+1<len(seq) and seq[i+1].kind=="app"
@@ -96,7 +99,7 @@ def splits(tokens):
             spans.append(Link(0,i,"state"))
         if t.word in FORMS and i:
             k = relation(tokens[:i])
-            if k in {"intent","state","horizon","fact"} and boundary_evidence(tokens,0,i,k):
+            if k in {"intent","state","horizon","fact","setting"} and boundary_evidence(tokens,0,i,k):
                 spans.append(Link(0,i,k))
         if i and i+1<len(tokens) and i>=len(tokens)-12:
             k = relation(tokens[i:])
@@ -155,7 +158,7 @@ def project(x,links):
             raise ValueError("overlap")
         a,b = s.start,s.end
         chunk = tokens[a:b]
-        if s.role in ("current","day","fraction","inversion","measure","category","topic","quarters"):
+        if s.role in ("current","day","fraction","inversion","measure","category","topic","quarters","destination"):
             if s not in modifications(tokens):
                 raise ValueError("unproven_measure")
             if s.role=="quarters":
@@ -225,7 +228,7 @@ def project(x,links):
         if any(tokens[i].word in ("не","а") for i in live) or sum(tokens[i].kind=="app" for i in live)!=1:
             raise ValueError("contrast_position")
     for i,j in zip(live,live[1:]):
-        if j>i+1 and i not in insertion and tokens[i].kind in ("number","unit","fixed","neg","contrast","prep"):
+        if j>i+1 and not any(s.start==i+1 and s.role=="destination" for s in links) and i not in insertion and tokens[i].kind in ("number","unit","fixed","neg","contrast","prep"):
             raise ValueError("broken_argument")
     # Keep the original text at each surviving position, including punctuation.
     words,order = [],[]
@@ -258,6 +261,8 @@ def certify(x,links,proof):
             return Decision("context_veto")
         if links and f.skill not in (OPEN,CLOSE,SET,STOP):
             return Decision("outside_scope")
+        if any(s.role=="destination" for s in links) and (f.skill!=SET or not proof.goal or f.hole):
+            return Decision("missing_quantity")
         if any(s.role=="current" for s in links) and f.skill!=STOP:
             return Decision("not_cancellation")
         if any(s.role=="antecedent" for s in links) and f.skill!=OPEN:
