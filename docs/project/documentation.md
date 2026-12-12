@@ -6,7 +6,7 @@
 | Критерии и последовательность | [План](transition.md) | [Контракты](../../verification/contracts.py) |
 | Архитектура, решения, ограничения и очистка | [Аудит B](../desktop/README.md) | [Host](../../src/skynet/host.py), [порт Windows](../../src/skynet/native.py) |
 | Сопоставление с 0.8.9 | [Паритет](../desktop/parity.md) | [Корпус](../../verification/intents.json), [живые наблюдения](../desktop/evidence/live) |
-| Напоминания, голосовой цикл и запись | [Инварианты и результаты](../desktop/README.md) | [Время](../../src/skynet/temporal.py), [окно ввода](../../src/skynet/voice.py), [проверки](../../verification/experience.py) |
+| Напоминания, голосовой цикл и запись | [Инварианты и результаты](../desktop/README.md) | [Время](../../src/skynet/temporal.py), [окно ввода](../../src/skynet/voice.py), [проверки](../../verification/experience.py), [границы фразы](../../verification/cadence.py) |
 | Диктовка и захват | [Границы Windows](../desktop/parity.md) | [Поля](../../src/skynet/win32.py), [согласие](../../src/skynet/native.py), [скрытые поля](../../verification/editor_live.py), [декодер](../../verification/audiocheck.cpp) |
 | Модели и обучение | [Реестр](../desktop/models.md) | [Хранилище](../../ops/vault.py), [контракт](../../src/skynet/resources.json), [оценка](../../verification/evaluate.py) |
 | Запуск и проверка | [Стенд](../desktop/run.md) | [Команды](../../sv.py), [сборка](../../ops/package.py), [пересчёт](../../verification/audit.py) |

@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "eafb01874f83f2658c011d19f8106a1590feeee3241f9e9e81f80ecf535487c6"
+PIN = "1737935e6396c1728fde6e7c298da502761a38eda73febb649d6f28e4164180b"
 
 
 def check(ok,reason):
@@ -47,7 +47,7 @@ def package():
     check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==751,"package")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="ab4e8cd55a259dfa4b40951c0684db5cbbd6ae79fe41f4e21edc42eafed633ed","zip identity")
+    check(m["zip"]=="ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -113,7 +113,35 @@ def runtime():
                        "IGNORED","review","IGNORED","review","DRAFT","review"],"dialogue")
         check([i for i,t,s,stop in d["dialogue"] if stop]==[2,10] and 59<=d["followup_seconds"]<=60,
               "stop or wake")
+        ambient = d["standby"]
+        trials = ambient["trials"]
+        check([t["order"] for t in trials]==[[6,8,1],[4,6,0],[6,3],[6,4],[8,9]] and
+              [t["state"] for t in trials]==["review","WAKE","IGNORED","IGNORED","review"]
+              and all(t["samples"]>13*16000 and t["elapsed_ms"]>0 for t in trials),"long idle")
+        check([t["text"] for t in trials]==[d["dialogue"][i][1] if i is not None else ""
+              for i in [1,0,3,None,9]] and all(0<t["span_ms"]<=9000 for t in trials if t["text"]),
+              "continuous endpoints")
+        check(ambient["stop"]=="скайнет замолчи" and set(ambient["phrase"])=={"irina","pavel"}
+              and min(ambient["phrase"].values())>1600,"stop and phrase")
+    paired = read(E/"cadence.json")
+    expected = {1:"поставь таймер на одну минуту",3:None,5:"громкость сорок два процента",
+                7:"открой блокнот",8:None,9:"напомни через минуту проверить чай"}
+    check([(r["i"],r["phase_ms"],r["expected"]) for r in paired]==
+          [(i,ms,t) for i,t in expected.items() for ms in range(0,5400,900)]
+          and len({r["pcm"] for r in paired})==36,"paired design")
+    for mode,hits in (("bounded",13),("continuous",24)):
+        check(all((r[mode][-1][2]=="review")==bool(r[mode][-1][3]) and
+                  all(e[2]!="review" and not e[3] for e in r[mode][:-1]) for r in paired),"first review")
+        check(sum(r[mode][-1][3]==r["expected"] for r in paired if r["expected"])==hits
+              and not any(r[mode][-1][3] for r in paired if not r["expected"]),"paired outcome")
+    check([(r["i"],r["phase_ms"],r["bounded"][-1][3]) for r in paired if r["bounded"][-1][3]
+           and r["expected"]!=r["bounded"][-1][3]]==[(5,2700,"громкость сорок два")],"truncation")
     flow = read(E/"experience.json")
+    check(flow["standby"]==dict(blocked=["cancel","new context","device","target","echo","stale","long",
+          "unaddressed","overlap"],choices=[["Отмена",False,"Отмена"],["Исправить",True,"Отмена"],
+          ["Принять",True,"Отмена"]],external=0),"standby guards")
+    check(flow["alerts"][:2]==["listening","released"] and [t for t,n in flow["alerts"][2:] if n>44]
+          ==["чай","кофе"],"release before speech")
     check(flow["delivery"]==[["чай","кофе"],["кофе"],[]],"queue after restart")
     check(flow["interaction"]==dict(context=True,draft="громче",expired=True,external=0,reset=True),"draft")
     check(sum(r[1]=="DENIED" for r in flow["temporal"])==11 and not flow["recording"]["capture"]

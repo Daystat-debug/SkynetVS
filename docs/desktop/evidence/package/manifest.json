@@ -1,7 +1,7 @@
 {
   "channel": "local-test",
   "files": {
-    "SkynetVS.exe": "9ea5954a124c2b78c20cc518dd9775f5f6b749a0dd0361fb627da3ca33a0ff4c",
+    "SkynetVS.exe": "b0cc086da37b0afd05367f1996a23bf0f09af4c827994904d185b2de7ed1f55d",
     "_internal/PySide6/MSVCP140.dll": "2a2aef1d8ccb312edb33554e3db0ac8c158957dc3e31faf5de02b3eab340afcc",
     "_internal/PySide6/MSVCP140_1.dll": "b5730e2601752205a35b5ea8b387942aafec3485f8b602749fc50a9a8fc13a41",
     "_internal/PySide6/MSVCP140_2.dll": "5a3acd58b316ea45fccd2e4d707a919f009d66eb5588e3dbacf8c3fbab8f4649",
@@ -205,7 +205,7 @@
     "_internal/attrs-25.4.0.dist-info/REQUESTED": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "_internal/attrs-25.4.0.dist-info/WHEEL": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
     "_internal/attrs-25.4.0.dist-info/licenses/LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
-    "_internal/base_library.zip": "7891d531edcf537464133d309cc76b2e6c28a17dd0e009f0b4cad4e60292321e",
+    "_internal/base_library.zip": "11ed55277ff16da8f25a01656cf65d8f4b096211f48a3189676ee9378971f7d1",
     "_internal/certifi/cacert.pem": "4f3975ff30abbf35443b486064ae8bcb41dff707ffdf576c76d292fb458aa0a9",
     "_internal/certifi/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "_internal/charset_normalizer/md.cp312-win_amd64.pyd": "76a535e0953b48a2348b877236a5799cf1d01cb21422c7f17942f35367cb5c8f",
@@ -761,7 +761,7 @@
     "skynet/civil.py": "a43be7398c9ae7697982ccec2f82a29fdf8929280e167a961aa6b32b6c623ae0",
     "skynet/classifier.py": "e412b9efc0686c9b750f61c7047a4aef262ebaeef01191ea87e0ad09a85d8646",
     "skynet/clockwork.py": "f282819d3d769c28c78bb930df9849f6953cdeed4d89b9d9d1f028ed32a21e83",
-    "skynet/desk.py": "a154ca53107981d7f75ead2dcf779e985da49a969babbdb1ad909aa677618aa6",
+    "skynet/desk.py": "becb4044c843d23df92def4459faca08aee2fccf8985d1fa30c6fb311f3a9b8b",
     "skynet/effects.py": "6c88183871025323ccdefdbe12e9d7e63fbb522f534f89d2c72f9161a7d4a929",
     "skynet/entities.json": "43121f81114d3766878fa35a3f60836aa8e6402339d9b7ffdc0e9d8c232edf2b",
     "skynet/host.py": "111868d469ce620d005059a3858ff7e23066c0f0cd517db51d0f20ca86f432b3",
@@ -777,7 +777,7 @@
     "skynet/kernel/timer.py": "9c48ed4251700044b744dab1972371284798a7db5892bce5bd55bcfa663b153c",
     "skynet/knowledge.py": "b582f2969c1faacf3d1f250bcbfca67b7272caf57d400feec6982b233c319d18",
     "skynet/language.py": "5f77754a7df190eddc4bf8bfd2cca4cf446a8d5bdc6619e95a210bb6123f671c",
-    "skynet/main.py": "dd3f55517bab12764785b19a3a6f805fdecb266b0b8dc60c864bb70505c7c3b3",
+    "skynet/main.py": "db11bc955dfe5cc3d866e9fcf7a8277b7ba201d137287fd89109793c823ff9ea",
     "skynet/memory.py": "9cc24cf835fef175d97089dc379f38f25db57d323c0e0697f0507956e0d20803",
     "skynet/native.py": "a102a766406ffe485943c6abe7c36b71b12855dbcee86fcd40356bec226d44ab",
     "skynet/output.py": "55c22bf894ca653abfa1dea8072b3c836e004010f90c4ea8040e8cda6c0e902c",
@@ -786,12 +786,12 @@
     "skynet/resources.json": "915a213447910df65071dde124c78d95ba208da140637161821f5ebdf81c1ec4",
     "skynet/responses.py": "f185d58ca96a19846ab768f70883f096e8e79cf57463b82d3a200a8fa53d44e8",
     "skynet/services.py": "1c52cac389b4ebdd3b6ef814eaccbbb55e590b969440e6b19aaf9acd508e16d5",
-    "skynet/sound.py": "b220c2e6fa3b5b2064ad1836e3f436a5e5a6c04f95e859236ebc5bd4e4e66b34",
+    "skynet/sound.py": "b68079b9816b7ccc3df7606cf09203e9e39697c60b3c1320238f305669020a77",
     "skynet/temporal.py": "0c3c9fd689830c1579f93070a2fd1a5c2ba4198e19e129ae51132c05be9bba79",
-    "skynet/voice.py": "d443e4ad295784eef7cade6415eb9f2b44ad7bedb84a56b526ffcbed5c574fa4",
+    "skynet/voice.py": "3f4008ea7fa07b5554c8184f6a3b354dcf2c635110d893b31f3452022c7433fb",
     "skynet/win32.py": "7689fd10fdc86c7184dff864271733720a930658a692e3aaa192d2d0a46491ae",
-    "skynet/winvoice.py": "fe491be8c386012ec7daa4707af49ad37cd46948816b3b697de31b25da96dfff",
+    "skynet/winvoice.py": "d43826fcb8f4ba310d7c1015e189faf0338639f712b7f9970a4e20d1fdf3121e",
     "skynet/workspace.py": "361a926d016c36fe3b39d40e77742d69384a1a2e0a782a385bf23ace3d1acbaf"
   },
-  "zip": "ab4e8cd55a259dfa4b40951c0684db5cbbd6ae79fe41f4e21edc42eafed633ed"
+  "zip": "ab719cffc21e7565176385d041dbb43ceedcdec0d19c829e34fded0140b4acb8"
 }

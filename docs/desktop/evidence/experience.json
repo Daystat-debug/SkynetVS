@@ -9,6 +9,18 @@
     ],
     []
   ],
+  "alerts": [
+    "listening",
+    "released",
+    [
+      "чай",
+      42126
+    ],
+    [
+      "кофе",
+      47246
+    ]
+  ],
   "temporal": [
     [
       "напомни завтра в девять утра купить хлеб",
@@ -126,6 +138,37 @@
     "reset": true,
     "context": true,
     "draft": "громче",
+    "external": 0
+  },
+  "standby": {
+    "blocked": [
+      "cancel",
+      "new context",
+      "device",
+      "target",
+      "echo",
+      "stale",
+      "long",
+      "unaddressed",
+      "overlap"
+    ],
+    "choices": [
+      [
+        "Отмена",
+        false,
+        "Отмена"
+      ],
+      [
+        "Исправить",
+        true,
+        "Отмена"
+      ],
+      [
+        "Принять",
+        true,
+        "Отмена"
+      ]
+    ],
     "external": 0
   },
   "recording": {

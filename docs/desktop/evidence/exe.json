@@ -17,7 +17,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 33440
+    "ruslan": 33952
   },
   "wav": [
     [
@@ -75,7 +75,7 @@
     [
       "SET_TIMER",
       true,
-      259726
+      264526
     ],
     [
       "CANCEL_TIMER",
@@ -161,5 +161,71 @@
       false
     ]
   ],
-  "followup_seconds": 60
+  "followup_seconds": 60,
+  "standby": {
+    "trials": [
+      {
+        "order": [
+          6,
+          8,
+          1
+        ],
+        "samples": 387200,
+        "state": "review",
+        "text": "скайнет поставь таймер на одну минуту",
+        "span_ms": 2730,
+        "elapsed_ms": 953
+      },
+      {
+        "order": [
+          4,
+          6,
+          0
+        ],
+        "samples": 340800,
+        "state": "WAKE",
+        "text": "скайнет",
+        "span_ms": 810,
+        "elapsed_ms": 844
+      },
+      {
+        "order": [
+          6,
+          3
+        ],
+        "samples": 325600,
+        "state": "IGNORED",
+        "text": "скайнет не запускай таймер",
+        "span_ms": 2010,
+        "elapsed_ms": 922
+      },
+      {
+        "order": [
+          6,
+          4
+        ],
+        "samples": 314240,
+        "state": "IGNORED",
+        "text": "",
+        "span_ms": 0,
+        "elapsed_ms": 953
+      },
+      {
+        "order": [
+          8,
+          9
+        ],
+        "samples": 332800,
+        "state": "review",
+        "text": "скайнет напомни через минуту проверить чай",
+        "span_ms": 3150,
+        "elapsed_ms": 1047
+      }
+    ],
+    "stop": "скайнет замолчи",
+    "phrase": {
+      "irina": 36480,
+      "pavel": 32608
+    }
+  }
 }

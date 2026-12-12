@@ -23,6 +23,7 @@ COMMANDS = {
     "diagnose":"Пройти проверку интерфейса, голоса WAV, чата и таймера",
     "audio":"Создать десять синтетических WAV без микрофона и колонок",
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
+    "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речевой протокол, подсказки и очередь без внешних эффектов",
     "test":"Проверить контракты B и повторить регрессию A в новых профилях",
     "evaluate":"Сравнить NLU на трёх открытых разбиениях",
@@ -97,7 +98,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience"):
+    if cmd in ("doctor","start","build","diagnose","test","clock","shell","experience","cadence"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -117,6 +118,9 @@ def main():
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
     elif cmd in ("audio","dialogue"):
         run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/cmd]+(["-Dialogue"] if cmd=="dialogue" else []))
+    elif cmd=="cadence":
+        need((d/"dialogue/0.wav").exists(),"Выполните dialogue.")
+        run(py+["-c",BOOT,d/"deps","verification/cadence.py",d,uid])
     elif cmd=="experience":
         run(py+["-c",BOOT,d/"deps","verification/experience.py",d,uid])
     elif cmd in ("start","diagnose"):

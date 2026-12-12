@@ -18,6 +18,51 @@ from skynet.host import Host
 from skynet.interface import Console
 
 
+def standby_probe(window,lab):
+    """Feed continuous PCM to the release decoder, never open a device or approve a proposal."""
+    import threading
+    from skynet.voice import pcm
+    from skynet.winvoice import edge_text,ssml
+    c = window.client
+    trials = []
+    for order,want in (((6,8,1),"review"),((4,6,0),"WAKE"),((6,3),"IGNORED"),
+                       ((6,4),"IGNORED"),((8,9),"review")):
+        ticket = c.voice.arm()
+        frames = bytes(13*32000)
+        for i in order:
+            frames += pcm((lab/"dialogue"/f"{i}.wav").read_bytes())+bytes(32000)
+        consumed = []
+        def stream():
+            for n in range(0,len(frames),1600):
+                data = frames[n:n+1600]
+                consumed.append(len(data)//2)
+                yield data
+        start = time.monotonic()
+        result = window.speech.addressed(stream(),threading.Event())
+        observed = c.voice.endpoint(ticket,result) or {}
+        state = "review" if "review" in observed else observed.get("status","IGNORED")
+        check(state==want and not c.voice.endpoint(ticket,result),"standby routing")
+        check(not window.host.pending and not window.host.world.reader.read().active(window.host.ready()),
+              "observation only")
+        trials.append(dict(order=list(order),samples=sum(consumed),state=state,
+                           text=result.text if result else "",span_ms=round(result.duration*1000) if result else 0,
+                           elapsed_ms=round((time.monotonic()-start)*1000)))
+        c.invoke("cancel")
+    check(all(t["samples"]>13*16000 for t in trials),"long idle")
+    check(not trials[3]["text"] and "таймер" in trials[0]["text"] and
+          "напомни" in trials[4]["text"],"recognition")
+    # During playback even a recognized command is ineligible. Only a stop may return.
+    frames = b"".join(pcm((lab/"dialogue"/f"{i}.wav").read_bytes())+bytes(32000) for i in (7,3,2))
+    stop = window.speech.addressed((frames[i:i+1600] for i in range(0,len(frames),1600)),
+                                   threading.Event(),stop_only=True)
+    check(stop and stop.text=="скайнет замолчи","stop only")
+    phrase = "Скайнет на связи."
+    check(ssml(phrase).count("<phoneme")==1 and "&lt;" in ssml("<на связи>") and
+          edge_text(phrase)=="Скайнет на свя́зи." and edge_text("на связисте")=="на связисте","pronunciation")
+    return dict(trials=trials,stop=stop.text,phrase={v:len(pcm(window.speech.render(phrase,v)))//2
+                                     for v in ("irina","pavel")})
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -135,6 +180,7 @@ def probe(app,window,assets,lab):
         result["followup_seconds"] = seconds
         check(receive(8).get("status")=="IGNORED","wake consumed")
         window.send("отмени таймер")
+        result["standby"] = standby_probe(window,lab)
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
     return result
 

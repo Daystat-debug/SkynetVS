@@ -138,6 +138,103 @@ def interaction(c,now,window):
     return dict(expired=True,reset=True,context=True,draft=window.text.text(),external=0)
 
 
+def standby(c,window):
+    from PySide6.QtCore import QTimer
+    from skynet.voice import Endpoint
+    rows = []
+    voice = c.voice
+    for reason in ("cancel","new context","device","target","echo","stale","long","unaddressed","overlap"):
+        ticket = voice.arm()
+        transcript = "Скайнет открой блокнот"
+        end = time.monotonic()
+        length = 2
+        if reason=="cancel":
+            c.invoke("cancel")
+        elif reason=="new context":
+            c.host.admin("context","home")
+        elif reason=="device":
+            voice.reset("other")
+        elif reason=="target":
+            window.port.target = None
+        elif reason=="echo":
+            voice.speaking()
+        elif reason=="stale":
+            end -= 2
+        elif reason=="long":
+            length = 10
+        elif reason=="unaddressed":
+            transcript = "открой блокнот"
+        else:
+            voice.arm()
+        check(not voice.endpoint(ticket,Endpoint(transcript,end,length)) and not c.host.pending,reason)
+        rows.append(reason)
+        c.invoke("cancel")
+    buttons = []
+    for initial,choice in (("моя строка","Отмена"),("","Исправить"),("","Принять")):
+        window.text.setText(initial)
+        ticket = voice.arm()
+        proposal = voice.endpoint(ticket,Endpoint("Скайнет привет",time.monotonic(),1.2))
+        check(proposal and "review" in proposal and not c.host.pending,"preview")
+        def respond():
+            dialog = QApplication.activeModalWidget()
+            enabled = {button.text():button for button in dialog.buttons() if button.isEnabled()}
+            buttons.append([choice,"Исправить" in enabled,dialog.defaultButton().text()])
+            if choice in enabled:
+                enabled[choice].click()
+            else:
+                dialog.reject()
+        QTimer.singleShot(0,respond)
+        window.accept_transcript(proposal)
+        check(window.text.text()==("привет" if choice=="Исправить" else initial),"draft transfer")
+        check(c.invoke("review",proposal["review"])["status"]=="DENIED" and not c.host.pending,"reuse")
+    check(buttons==[["Отмена",False,"Отмена"],["Исправить",True,"Отмена"],["Принять",True,"Отмена"]]
+          and "Здравствуйте" in window.log.toPlainText(),"owner choices")
+    check(not c.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected side effect")
+    return dict(blocked=rows,choices=buttons,external=0)
+
+
+def alert_during_wait(app,assets,uid):
+    """Inject a waiting reader and a WAV sink. No recording or playback."""
+    from threading import Event
+    now = [int(datetime(2026,1,1,10).timestamp())]
+    p = Windows(assets,Understanding(),dict(DEFAULTS,spoken=True))
+    h = Host("desk-notice-"+uid,True,platform=p,clock=lambda:now[0])
+    c = Console(h)
+    view = Desktop(c,True)
+    events = []
+    ended = Event()
+    def reader(cancel):
+        events.append("listening")
+        if cancel.wait(4):
+            events.append("released")
+            ended.set()
+    def sink(text,options,cancel):
+        check(ended.is_set() and not c.voice.listener,"capture not released")
+        events.append([text,len(view.speech.render(text,options["voice"]))])
+        return True
+    view.speech.speak = sink
+    try:
+        for text in ("чай","кофе"):
+            check(act(c,"напомни через три секунды "+text)["status"]=="SUCCEEDED","alarm")
+        view.audio("address",reader)
+        now[0] += 4
+        view.poll()
+        limit = time.monotonic()+10
+        while (view.worker or view.announcements) and time.monotonic()<limit:
+            app.processEvents()
+            view.poll()
+            time.sleep(.025)
+        check(events[:2]==["listening","released"] and [t for t,n in events[2:] if n>44]==["чай","кофе"]
+              and not view.worker and not c.voice.output,"delivery after capture")
+        view.ack()
+        check(not h.world.alerts(),"acknowledged")
+        return events
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
 def recording(c):
     p = c.host.platform
     for s in ("начни захват экрана","включи запись системного звука","запусти запись голоса"):
@@ -190,7 +287,7 @@ def main():
     assets = Assets(directory/"assets")
     model = Classifier(assets.get("nlu").read_bytes())
     p = Windows(assets,Understanding(model),DEFAULTS.copy())
-    output = dict(delivery=delivery("desk-due-"+uid,p))
+    output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
     now = [int(datetime(2026,1,1,8).timestamp())]
     h = Host("desk-ex-"+uid,True,clock=lambda:now[0],platform=p)
     try:
@@ -201,6 +298,7 @@ def main():
         try:
             output["temporal"] = temporal(c,now)
             output["interaction"] = interaction(c,now,window)
+            output["standby"] = standby(c,window)
             output["recording"] = recording(c)
         finally:
             window.exit()

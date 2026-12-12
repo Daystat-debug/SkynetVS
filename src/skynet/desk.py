@@ -95,6 +95,8 @@ class Desktop(QMainWindow):
         self.worker = self.ticket = self.stop_event = None
         self.chat = None
         self.shown = set()
+        self.announcements = []
+        self.yield_to_alert = False
         self.exiting = self.restart = self.standby = False
         self.smoke = smoke
         self.setWindowTitle("SkynetVS  ·  Desktop Lab")
@@ -242,7 +244,7 @@ class Desktop(QMainWindow):
         self.enumerate_inputs()
         form.addRow("Микрофон",self.microphones)
         form.addRow(button("Перечислить входы",self.enumerate_inputs))
-        for key,text,lo,hi in (("gain","Громкость речи, %",0,100),("speed","Темп, %",70,150),("seconds","Окно ввода, с",2,9)):
+        for key,text,lo,hi in (("gain","Громкость речи, %",0,100),("speed","Темп, %",70,150),("seconds","Одиночный ввод и ответ, с",2,9)):
             spin = QSpinBox()
             spin.setRange(lo,hi)
             spin.setValue(self.options[key])
@@ -449,6 +451,7 @@ class Desktop(QMainWindow):
     def poll(self):
         if self.host.closed:
             self.poller.stop()
+            self.stop_audio()
             self.state.setText("Требуется перезапуск")
             return
         try:
@@ -480,10 +483,31 @@ class Desktop(QMainWindow):
                     self.write("Уведомление",body)
                     if self.tray.isVisible():
                         self.tray.showMessage("SkynetVS",body)
-                    if self.options["spoken"] and not self.worker and not self.host.pending:
-                        self.say(body)
+                    if self.options["spoken"]:
+                        self.announcements.append(uid)
+            self.announce()
         except Exception:
             self.state.setText("Ошибка чтения")
+
+    def announce(self):
+        if not self.announcements or self.exiting or self.host.pending or QApplication.activeModalWidget():
+            return
+        if not self.options["spoken"]:
+            self.announcements.clear()
+            return
+        if self.worker:
+            if self.client.voice.listener and not self.yield_to_alert:
+                # The previous capture must actually finish before any playback.
+                self.yield_to_alert = True
+                self.stop_event.set()
+                self.client.voice.reset()
+            return
+        due = dict(self.host.world.alerts())
+        while self.announcements:
+            uid = self.announcements.pop(0)
+            if uid in due:
+                self.say(due[uid])
+                return
 
     def ack(self):
         for uid,_ in self.host.world.alerts():
@@ -511,6 +535,8 @@ class Desktop(QMainWindow):
         cancel = self.stop_event
         if kind=="prepare":
             self.ticket = token()
+        elif kind=="address":
+            self.ticket = self.client.voice.arm()
         elif kind=="listen":
             self.ticket = self.client.voice.open(wake=wake).id
         else:
@@ -522,7 +548,7 @@ class Desktop(QMainWindow):
             except Exception:
                 result = None
             self.bridge.done.emit(kind,ticket,result)
-        self.state.setText({"listen":"Микрофон включён","prepare":"Загрузка модели",
+        self.state.setText({"address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
                             "speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
                             else "Озвучивание"}[kind])
         self.worker = threading.Thread(target=run,daemon=True)
@@ -531,7 +557,7 @@ class Desktop(QMainWindow):
     def toggle_standby(self):
         if self.standby:
             self.stop_audio()
-        elif not self.worker and self.confirm("Слушать микрофон до отключения? Начните со слова «Скайнет». "
+        elif not self.worker and self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
                     "Можно дождаться ответа и сказать команду отдельно. Во время диктовки обращение не требуется."
                     +(" Во время озвучивания микрофон слушает только просьбу замолчать."
                       if self.options["interrupt"] else "")):
@@ -548,7 +574,9 @@ class Desktop(QMainWindow):
         if QApplication.activeModalWidget() or (pending and pending[2] not in ("ask_unit","ask_duration")):
             QTimer.singleShot(500,self.resume_audio)
             return
-        self.listen()
+        self.announce()
+        if not self.worker:
+            self.listen()
 
     def listen(self):
         if self.worker:
@@ -561,7 +589,11 @@ class Desktop(QMainWindow):
                 return not cancel.is_set()
             self.audio("prepare",load)
             return
-        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel),wake=self.standby or opts["wake"])
+        if (self.standby and not self.host.dictating() and not self.client.voice.awaiting
+                and not self.host.pending):
+            self.audio("address",lambda cancel:self.speech.wait_address(opts,cancel))
+        else:
+            self.audio("listen",lambda cancel:self.speech.hear(opts,cancel),wake=self.standby or opts["wake"])
 
     def say(self,text,ack=False):
         if self.worker:
@@ -572,12 +604,41 @@ class Desktop(QMainWindow):
             opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
         self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack)
 
+    def accept_transcript(self,proposal):
+        dialog = QMessageBox(self)
+        dialog.setTextFormat(Qt.PlainText)
+        dialog.setWindowTitle("Проверка распознавания")
+        dialog.setText("Принять распознанный текст?\n"+proposal["text"])
+        accept = dialog.addButton("Принять",QMessageBox.AcceptRole)
+        edit = dialog.addButton("Исправить",QMessageBox.ActionRole)
+        edit.setEnabled(not self.text.text())
+        refuse = dialog.addButton("Отмена",QMessageBox.RejectRole)
+        dialog.setDefaultButton(refuse)
+        dialog.setEscapeButton(refuse)
+        dialog.exec()
+        if dialog.clickedButton()==accept:
+            self.write("Голос",proposal["text"])
+            self.handle(self.client.invoke("review",proposal["review"]))
+            return
+        self.cancel()
+        if dialog.clickedButton()==edit and not self.text.text():
+            self.select(0)
+            self.text.setText(proposal["text"])
+            self.text.setFocus()
+            self.write("Скайнет","Проверьте текст и отправьте заново. Предыдущий запрос отменён.")
+
     def completed(self,kind,ticket,result):
         self.worker = None
         self.state.setText("Готов")
         if self.exiting or ticket!=self.ticket:
             return
         self.ticket = None
+        if self.yield_to_alert:
+            self.yield_to_alert = False
+            self.announce()
+            if self.standby and not self.worker:
+                QTimer.singleShot(80,self.resume_audio)
+            return
         if kind=="prepare":
             if not result:
                 self.stop_audio()
@@ -590,9 +651,13 @@ class Desktop(QMainWindow):
         if kind=="speak":
             self.client.voice.finished(ticket)
             if result is None:
-                self.write("Аудио","Голос недоступен.")
+                self.stop_audio()
+                self.write("Аудио","Ошибка голоса или микрофона. Дежурный режим отключён.")
         else:
-            r = self.client.invoke("final",ticket,result or "")
+            if kind=="address":
+                r = self.client.voice.endpoint(ticket,result) or dict(status="IGNORED")
+            else:
+                r = self.client.invoke("final",ticket,result or "")
             if r.get("status")=="WAKE":
                 self.write("Скайнет","Слушаю.")
                 if self.options["spoken"]:
@@ -608,17 +673,16 @@ class Desktop(QMainWindow):
                     self.write("Микрофон","Ошибка устройства или модели.")
                 elif not self.standby:
                     self.write("Микрофон","Нет подтверждённой команды.")
-            elif self.confirm("Принять распознанный текст?\n"+r["text"]):
-                self.write("Голос",r["text"])
-                self.handle(self.client.invoke("review",r["review"]))
             else:
-                self.cancel()
+                self.accept_transcript(r)
 
         if self.standby:
-            QTimer.singleShot(400,self.resume_audio)
+            QTimer.singleShot(80,self.resume_audio)
 
     def stop_audio(self):
         self.standby = False
+        self.announcements.clear()
+        self.yield_to_alert = False
         self.client.voice.awaiting = None
         self.monitor.setText("Дежурный режим")
         if self.worker:

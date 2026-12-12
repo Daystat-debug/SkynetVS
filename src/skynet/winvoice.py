@@ -1,7 +1,9 @@
 """Run the Windows offline synthesizer in a supervised, disposable Windows PowerShell process."""
 import base64
 import os
+import re
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 SCRIPT = r"""
 $ErrorActionPreference = 'Stop'
@@ -35,3 +37,23 @@ def command():
     shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
     return [str(shell), "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand",
             base64.b64encode(SCRIPT.encode("utf-16le")).decode("ascii")]
+
+
+# Phrase pronunciation from Desktop 0.8.9, modules/desktop_voice.py.
+# Keep the transcript and any displayed text untouched.
+
+CONTACT = re.compile(r"(?<!\w)на\s+связи(?!\w)",re.I)
+
+
+def edge_text(text):
+    return CONTACT.sub("на свя́зи",text)
+
+
+def ssml(text):
+    parts = ['<speak version="1.0" xml:lang="ru-RU" xmlns="http://www.w3.org/2001/10/synthesis">']
+    end = 0
+    for hit in CONTACT.finditer(text):
+        parts.append(escape(text[end:hit.start()]))
+        parts.append('<phoneme alphabet="ipa" ph="nə svʲˈazʲɪ">'+escape(hit[0])+'</phoneme>')
+        end = hit.end()
+    return "".join(parts)+escape(text[end:])+"</speak>"

@@ -10,7 +10,7 @@ topics = {
     "timer": ("clockwork civil temporal kernel/coordinator kernel/journal kernel/timer","runtime experience","таймер срок напомин"),
     "knowledge": ("knowledge memory","runtime","привязк памят урок знани обучен отзыв"),
     "language": ("intents language classifier assets kernel/language","contracts evaluate","понимани язы команд nlu модел"),
-    "audio": ("voice sound winvoice interface responses","contracts experience runtime","реч микрофон аудио голос"),
+    "audio": ("voice sound winvoice interface responses","contracts experience runtime cadence","реч микрофон аудио голос"),
     "desktop": ("main desk chat","audit","интерфейс сборк обновлен установк откат чат"),
 }
 query = " ".join(sys.argv[1:]).lower()

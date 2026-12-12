@@ -1,5 +1,6 @@
 """Only an owner review can submit a voice event. No command authority during playback."""
 import re
+import time
 from dataclasses import dataclass
 from io import BytesIO
 import wave
@@ -14,6 +15,13 @@ class Window:
     epoch: int
     expires: int
     device: str
+
+
+@dataclass(frozen=True)
+class Endpoint:
+    text: str
+    finished: float
+    duration: float
 
 
 def address(text):
@@ -46,10 +54,11 @@ class Voice:
         self.device = "lab"
         self.awaiting = None
         self.require_address = False
+        self.listener = None
 
     def reset(self,device=None):
         with self.host.lock:
-            self.window = self.preview = self.output = None
+            self.window = self.preview = self.output = self.listener = None
             self.device = device or self.device
             self.awaiting = None
             self.host.cancel()
@@ -62,6 +71,7 @@ class Voice:
                 self.window = self.preview = None
             else:
                 self.reset()
+            self.listener = None
             self.output = token()
             return self.output
 
@@ -73,6 +83,7 @@ class Voice:
     def open(self,wake=False):
         with self.host.lock:
             check(not self.output,"echo")
+            self.listener = None
             now = self.host.ready()
             follow,self.awaiting = self.awaiting,None
             active = bool(wake and follow and follow[0]==self.host.epoch and follow[1]>now)
@@ -87,6 +98,32 @@ class Voice:
             expires = min(now+12,follow[1]) if active else now+12
             self.window = Window(token(),self.host.epoch,expires,self.device)
             return self.window
+
+    def arm(self):
+        """Long idle time grants no command window. Consume this ticket at one endpoint."""
+        with self.host.lock:
+            self.host.ready()
+            check(self.host.platform and not self.output and not self.host.pending and not self.awaiting
+                  and not self.host.dictating(),"standby_busy")
+            self.reset()
+            uid = token()
+            self.listener = (uid,self.host.epoch,self.host.platform.generation,self.device,time.monotonic())
+            return uid
+
+    def endpoint(self,uid,result):
+        with self.host.lock:
+            ticket = self.listener
+            if ticket is None or uid!=ticket[0]:
+                return None
+            self.listener = None
+            if (not isinstance(result,Endpoint) or self.output or self.host.pending or self.awaiting
+                    or self.host.epoch!=ticket[1] or self.host.platform.generation!=ticket[2]
+                    or self.device!=ticket[3] or self.host.dictating()
+                    or not 0<result.duration<=9 or result.finished<ticket[4]
+                    or not 0<=time.monotonic()-result.finished<1):
+                return None
+            window = self.open(wake=True)
+            return self.receive(window.id,result.text,final=True)
 
     def receive(self,uid,text,*,final,variants=()):
         with self.host.lock:

@@ -9,11 +9,10 @@ import tempfile
 import threading
 import time
 import wave
-from xml.sax.saxutils import escape
 
 from .profile import check
-from .voice import interruption
-from .winvoice import command
+from .voice import address,interruption,Endpoint
+from .winvoice import command,edge_text,ssml
 
 
 def input_devices():
@@ -25,36 +24,55 @@ def input_devices():
 
 def resolve(name):
     if not name:
-        return None
+        import sounddevice as sd
+        return sd.query_devices(kind="input")["index"]
     ids = [index for index,title in input_devices() if title==name]
     check(len(ids)==1,"missing_or_ambiguous_device")
     return ids[0]
 
 
+def input_binding(name):
+    """Pin PortAudio and the Windows multimedia default, including default-device aliases."""
+    import comtypes
+    from pycaw.pycaw import AudioUtilities
+    comtypes.CoInitialize()
+    try:
+        index = resolve(name)
+        return index,AudioUtilities.GetMicrophone().GetId()
+    finally:
+        comtypes.CoUninitialize()
+
+
 def blocks(seconds,cancel,device=None):
     import sounddevice as sd
-    check(0<seconds<=9,"duration")
-    chunks = queue.Queue(maxsize=100)
+    check(seconds is None or 0<seconds<=9,"duration")
+    chunks = queue.Queue(maxsize=20)
     def feed(data,frames,timing,status):
-        if chunks.full():
+        if cancel.is_set():
+            raise sd.CallbackStop()
+        if chunks.full() or status or frames!=800:
             overflow.set()
             raise sd.CallbackAbort()
-        chunks.put_nowait(None if status else bytes(data))
-    n = int(seconds*16000)*2
+        chunks.put_nowait((time.monotonic(),bytes(data)))
+    n = int(seconds*16000)*2 if seconds else float("inf")
     size = 0
     overflow = threading.Event()
+    check(not cancel.is_set(),"cancelled")
     with sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
                            blocksize=800,callback=feed):
-        end = time.monotonic()+seconds
+        last = time.monotonic()
+        end = last+seconds if seconds else float("inf")
         while size<n and time.monotonic()<end:
             check(not cancel.is_set(),"cancelled")
             try:
-                block = chunks.get(timeout=0.05)
+                at,block = chunks.get(timeout=0.05)
             except queue.Empty:
+                check(not overflow.is_set() and time.monotonic()-last<1,"input_stalled")
                 continue
-            check(block is not None,"input_overrun")
+            last = time.monotonic()
+            check(not cancel.is_set() and last-at<0.7,"stale_audio")
             check(not overflow.is_set(),"input_overrun")
-            data = block[:n-size]
+            data = block[:n-size] if seconds else block
             size += len(data)
             yield data
     check(size>=3200 and not overflow.is_set(),"no_input")
@@ -90,24 +108,63 @@ class Speech:
         pieces.append(json.loads(rec.FinalResult())["text"])
         return " ".join(v for v in pieces if v).strip()
 
-    def utterance(self,chunks,stop_only=False):
+    def utterance(self,chunks):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
         rec = vosk.KaldiRecognizer(self.model,16000)
         for block in chunks:
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
-                if text and (not stop_only or interruption(text)):
+                if text:
                     return text
         return json.loads(rec.FinalResult())["text"].strip()
+
+    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False):
+        """Keep Vosk running over silent intervals and unaddressed utterances.
+        Only an endpoint with word timing can enter the short review channel.
+        """
+        import vosk
+        rec = vosk.KaldiRecognizer(self.model,16000)
+        rec.SetWords(True)
+        last = time.monotonic()
+        for block in chunks:
+            check(not cancel.is_set(),"cancelled")
+            if time.monotonic()-last>=1:
+                check(validate(),"changed")
+                last = time.monotonic()
+            if rec.AcceptWaveform(block):
+                result = json.loads(rec.Result())
+                text = result.get("text","").strip()
+                words = result.get("result")
+                if not words or not text or address(text) is None:
+                    continue
+                if stop_only and not interruption(text):
+                    continue
+                duration = words[-1]["end"]-words[0]["start"]
+                if 0<duration<=9 and len(text)<=256:
+                    check(validate() and not cancel.is_set(),"changed")
+                    return Endpoint(text,time.monotonic(),duration)
+        # No FinalResult on a broken stream, stopped microphone or partial tail.
+        return None
+
+    def wait_address(self,options,cancel):
+        self.load(options["model"])
+        binding = input_binding(options["device"])
+        device = binding[0]
+        def valid():
+            return input_binding(options["device"])==binding
+        with closing(blocks(None,cancel,device)) as stream:
+            endpoint = self.addressed(stream,cancel,valid)
+        check(endpoint is not None and valid() and not cancel.is_set(),"changed")
+        return endpoint
 
     def hear(self,options,cancel):
         self.load(options["model"])
         check(not cancel.is_set(),"cancelled")
-        device = resolve(options["device"])
-        with closing(blocks(options["seconds"],cancel,device)) as stream:
+        binding = input_binding(options["device"])
+        with closing(blocks(options["seconds"],cancel,binding[0])) as stream:
             text = self.utterance(stream)
-        check(device==resolve(options["device"]) and not cancel.is_set(),"changed")
+        check(binding==input_binding(options["device"]) and not cancel.is_set(),"changed")
         return text
 
     def speak(self,text,options,cancel):
@@ -119,12 +176,12 @@ class Speech:
         errors = []
         def monitor():
             try:
-                device = resolve(options["device"])
-                while not finished.is_set() and not cancel.is_set():
-                    with closing(blocks(5,finished,device)) as stream:
-                        signal = self.utterance(stream,stop_only=True)
-                    if interruption(signal) and not finished.is_set():
-                        cancel.set()
+                binding = input_binding(options["device"])
+                with closing(blocks(None,finished,binding[0])) as stream:
+                    signal = self.addressed(stream,finished,lambda:binding==input_binding(options["device"]),
+                                            stop_only=True)
+                if signal and interruption(signal.text) and not finished.is_set():
+                    cancel.set()
             except Exception:
                 if not finished.is_set():
                     errors.append("monitor")
@@ -152,8 +209,7 @@ class Speech:
                 data = path.read_bytes()
         else:
             token = {"irina":"MSTTS_V110_ruRU_IrinaM","pavel":"MSTTS_V110_ruRU_PavelM"}[voice]
-            src = '<speak version="1.0" xml:lang="ru-RU" xmlns="http://www.w3.org/2001/10/synthesis">'
-            payload = dict(token=token,speed=speed,ssml=src+escape(text)+"</speak>")
+            payload = dict(token=token,speed=speed,ssml=ssml(text))
             data = subprocess.run(command(),input=json.dumps(payload).encode(),capture_output=True,
                                   check=True,timeout=14,creationflags=subprocess.CREATE_NO_WINDOW).stdout
         check(len(data)<=16777216 and data.startswith(b"RIFF"),"synthesis")
@@ -168,7 +224,7 @@ class Speech:
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)/"reply.mp3"
             async def generate():
-                tts = edge_tts.Communicate(text,voice="ru-RU-SvetlanaNeural",
+                tts = edge_tts.Communicate(edge_text(text),voice="ru-RU-SvetlanaNeural",
                     rate=f"{options['speed']-100:+d}%",volume=f"{options['gain']-100:+d}%")
                 await asyncio.wait_for(tts.save(str(output)),12)
             asyncio.run(generate())
