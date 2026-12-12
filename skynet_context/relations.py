@@ -45,7 +45,7 @@ STATE = re.compile(r"(?:закончил|законч(?:ил|ен)|заверш(
                    r"отправил|прош[её]л|истек|выш[е]?л|сделал|нашел|освободил|"
                    r"собран|звонит|пора|опаздываю|спешу)(?:а|о|и|ы|ся|ась|ось|ись|ь)?")
 # Generic perfective morphology is accepted only with first-person evidence.
-PAST = re.compile(r"(?:пере|про|за|до|со|с|вы|по|рас|на|под|от|у|в|при|из|раз|об)[а-я]{3,}(?:ил|ал|ел)(?:а|и)?")
+PAST = re.compile(r"(?:пере|про|за|до|со|с|вы|по|рас|на|под|от|у|в|при|из|раз|об)[а-я]{2,}(?:ил|ал|ел)(?:а|и)?")
 MOTIVE = re.compile(r"(?:пере|про|за|до|со|с|вы|по|рас|на|под|от|у|в|при|из|раз|об)?"
                     r"[а-я]{2,}(?:ть|ться|ти|тись|чь|чься)")
 GOAL = {"хочу","хотим","надо","нужно","пора","собираюсь","планирую","буду","решил","решила"}
@@ -87,7 +87,7 @@ def location(seq):
 def argument(words):
     return len(words)<=6 and all((content(a) or a.word in {"в","к","с","по","на","из","мне","у","я"})
                                 and (not VERBAL.fullmatch(a.word) or a.word.endswith(("ость","ости","остей"))
-                                     or a.word.endswith(("йл","ал","ол")) and not PAST.fullmatch(a.word)
+                                     or a.word.endswith(("йл","йла","йлу","йлы","ал","ол")) and not PAST.fullmatch(a.word)
                                      or len(a.word)<=3 and a.word.endswith("й")) for a in words)
 
 

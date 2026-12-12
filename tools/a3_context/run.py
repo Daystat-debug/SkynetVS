@@ -36,7 +36,7 @@ def preflight():
     checks = small()
     attempts = {}
     files = sorted(HERE.glob("free*.tsv"))
-    require(len(files)>=6,"fresh series")
+    require(len(files)>=7,"fresh series")
     for path in files:
         r = series(path)
         require(eligible(r["scores"]["scope"],True),path.name)
