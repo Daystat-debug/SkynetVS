@@ -3,6 +3,7 @@ from dataclasses import replace
 from skynet_nlu.surface import FORMS, lex, boundary, CLOSE, STOP, OPEN, SET
 from skynet_nlu.policy import verify, Decision, magnitude
 from .relations import Link, relation, SOFT, ADDRESS
+from .license import licensed
 
 SEPARATORS = {",","—","–",":","."}
 FORBIDDEN = {"нет","отбой","нельзя","завтра","затем","потом","отложи","либо","или","бы",
@@ -19,6 +20,8 @@ def boundary_evidence(tokens,start,end,kind):
             end==len(tokens) or tokens[end].word in SEPARATORS):
         return True
     if not start and end<len(tokens):
+        if kind=="horizon" and tokens[end].kind=="prep":
+            return True
         return (tokens[end].word in FORMS and not FORMS[tokens[end].word][1]
                 or kind=="state" and tokens[end].kind=="app" and end+1<len(tokens)
                 and tokens[end+1].word in FORMS)
@@ -48,6 +51,8 @@ def modifications(seq):
         if a.word in ("текущий","активный","этот","мой","последний","запущенный") and (
                 i+1<len(seq) and seq[i+1].kind=="timer"):
             yield Link(i,i+1,"current")
+        if i+2<len(seq) and [t.word for t in seq[i:i+3]]==["три","четверти","часа"]:
+            yield Link(i,i+3,"quarters")
         if a.word in SMALL_UNIT:
             yield Link(i,i+1,"measure")
         if (a.kind=="app" and len(a.values)>1 and i+1<len(seq) and seq[i+1].kind=="app"
@@ -85,6 +90,8 @@ def splits(tokens):
                 spans.append(Link(left,right,kind))
         left = right+1
     for i,t in enumerate(tokens):
+        if i and t.kind=="prep" and relation(tokens[:i])=="horizon":
+            spans.append(Link(0,i,"horizon"))
         if i and t.kind=="app" and relation(tokens[:i])=="state" and boundary_evidence(tokens,0,i,"state"):
             spans.append(Link(0,i,"state"))
         if t.word in FORMS and i:
@@ -103,7 +110,8 @@ def splits(tokens):
         if t.word in SOFT|ADDRESS and t.kind=="word":
             spans.append(Link(i,i+1,relation((t,))))
         if t.word=="вместо" and i+1<len(tokens):
-            spans.append(Link(i,i+2,"substitute"))
+            n = 3 if [a.word for a in tokens[i+1:i+3]]==["редактора","кода"] else 2
+            spans.append(Link(i,i+n,"substitute"))
     return sorted(set(spans))
 
 
@@ -147,10 +155,12 @@ def project(x,links):
             raise ValueError("overlap")
         a,b = s.start,s.end
         chunk = tokens[a:b]
-        if s.role in ("current","day","fraction","inversion","measure","category","topic"):
+        if s.role in ("current","day","fraction","inversion","measure","category","topic","quarters"):
             if s not in modifications(tokens):
                 raise ValueError("unproven_measure")
-            if s.role=="measure":
+            if s.role=="quarters":
+                insertion[a] = ["45","минут"]
+            elif s.role=="measure":
                 insertion[a] = [SMALL_UNIT[chunk[0].word]]
             elif s.role=="day":
                 insertion[a] = ["24","часа"]
@@ -171,9 +181,14 @@ def project(x,links):
             insertion[tail[0]] = [chunk[-1].word]
             used.add(tail[0])
         elif s.role=="substitute":
-            if substitute or b-a!=2 or chunk[0].word!="вместо":
+            if substitute or chunk[0].word!="вместо":
                 raise ValueError("contrast")
-            term = OBLIQUE.get(chunk[1].word,chunk[1].word)
+            if [t.word for t in chunk[1:]]==["редактора","кода"]:
+                term = "редактор кода"
+            elif b-a==2:
+                term = OBLIQUE.get(chunk[1].word,chunk[1].word)
+            else:
+                raise ValueError("contrast")
             if not any(term==name for name,uid in x.catalog):
                 raise ValueError("target")
             substitute = (a,b,term)
@@ -239,6 +254,8 @@ def certify(x,links,proof):
     try:
         y,index = project(x,links)
         f = proof.frame
+        if links and not licensed(lex(x.text,x.catalog),links):
+            return Decision("context_veto")
         if links and f.skill not in (OPEN,CLOSE,SET,STOP):
             return Decision("outside_scope")
         if any(s.role=="current" for s in links) and f.skill!=STOP:

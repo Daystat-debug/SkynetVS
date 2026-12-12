@@ -6,7 +6,7 @@ from skynet_nlu.surface import Frame, lex, boundary
 from skynet_nlu.arguments import Proof
 from skynet_nlu.decode import analyze
 from skynet_nlu.policy import Pending, Decision
-from .scope import project, covers, certify
+from .scope import project, covers, certify, modifications
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,17 @@ def refuse(reason):
 def propose(x,method="rules",model=None,raw=None):
     try:
         tokens = lex(x.text,x.catalog)
-        partitions = [()] if boundary(x,tokens) else covers(tokens)
+        guard = boundary(x,tokens)
+        if not guard:
+            # Speech attributed to a source competes at utterance level, before
+            # any subclause can license a request. The independent veto remains.
+            for i,t in enumerate(tokens):
+                if t.word in {":","—",","} and any(u.word.startswith(
+                        ("сказ","произнес","написа","записан","напечатан","попросил","объяснил",
+                         "цитат","фраз","текст","команд","предложени","услышал","прочитал"))
+                        for u in tokens[:i]):
+                    return Plan((Reading((),(),Proof(Frame("quote")),100),),Decision("attribution"))
+        partitions = [()] if guard else covers(tokens)
     except ValueError as exc:
         return refuse(str(exc))
     readings = {}
@@ -100,6 +110,11 @@ class Turn:
             if tokens[0].word in {"лучше","давай","пусть","именно"} and len(tokens)>1:
                 i = 2 if tokens[0].word=="пусть" and tokens[1].word=="будет" and len(tokens)>2 else 1
                 reply = replace(reply,text=reply.text[tokens[i].start:])
+            if self.plan.decision.question=="duration" and not reply.variants:
+                links = tuple(s for s in modifications(lex(reply.text,reply.catalog))
+                              if s.role in ("measure","fraction","day","quarters","inversion"))
+                if links:
+                    reply,_ = project(reply,links)
         except ValueError:
             return Decision("invalid_answer")
         return Pending(y,best.proof,self.key,self.now).answer(reply,key,now)

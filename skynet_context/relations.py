@@ -71,8 +71,8 @@ def noun_group(seq,temporal=False):
     if len(seq)>1 and seq[0].word.endswith(("ия","ки")) and content(seq[-1]) and seq[-1].word.endswith("е"):
         return noun_group(seq[:-1])
     return (1<=len(seq)<=4 and all(content(a) and (not VERBAL.fullmatch(a.word)
-                or temporal and a.word.endswith("ла") and len(seq)>1) for a in seq)
-            and (GENITIVE.fullmatch(seq[-1].word) is not None or len(seq)>1
+            or a.word.endswith("ий") or temporal and a.word.endswith("ла") and len(seq)>1) for a in seq)
+            and (GENITIVE.fullmatch(seq[-1].word) is not None or seq[-1].word.endswith("ий") or len(seq)>1
                  and seq[0].word.endswith(("ия","ки","та")) and
                  re.fullmatch("[а-я]{2,}[бвгджзклмнпрстфхцчшщ]",seq[-1].word) is not None))
 
@@ -106,8 +106,12 @@ def relation(seq):
     if w in (["он","мне","больше","не","нужен"],["мне","он","больше","не","нужен"],
              ["он","уже","не","нужен"],["он","больше","не","нужен"]):
         return "redundant"
+    # 'до' governs a nominal event, not an imperative, in a quantified horizon.
+    event = w[0]=="до" and len(w)>3 and w[2]=="осталось"
     if len(seq)>12 or any(t.kind in ("neg","join","contrast","prompt","noun","object_of","timer")
-                          or t.word in FORMS or SPEECH.fullmatch(t.word) for t in seq):
+                          or t.word in FORMS or SPEECH.fullmatch(t.word) and not (
+                              event and i==1 and t.word in ("запуска","открытия","закрытия"))
+                          for i,t in enumerate(seq)):
         return ""
     if (location(seq) or w[0] in ("я","мы") and location(seq[1:])):
         return "setting"
@@ -128,7 +132,7 @@ def relation(seq):
     if w[0]=="до" and "осталось" in w:
         from skynet_nlu.policy import seconds
         i = w.index("осталось")
-        if noun_group(seq[1:i],temporal=True):
+        if noun_group(seq[1:i],temporal=True) or event and w[1] in ("запуска","открытия","закрытия"):
             try:
                 seconds(seq[i+1:])
                 return "horizon"
