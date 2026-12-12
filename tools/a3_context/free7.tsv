@@ -1,0 +1,50 @@
+short	a	Поставь мне таймер на 83 секунды	request SET_TIMER 83
+short	b	Сбрось пожалуйста текущий таймер	request CANCEL_TIMER
+short	c	На семь с половиной минут заведи таймер	request SET_TIMER 450
+short	d	Установите мне на полчаса таймер	request SET_TIMER 1800
+short	e	Пейнт закрой прямо сейчас	request CLOSE_APP paint
+short	f	Запусти мне хром вместо пейнта	request OPEN_APP chrome paint
+short	g	Открывай браузер эдж пожалуйста	request OPEN_APP edge
+short	h	Давай запустим программу блокнот	request OPEN_APP notepad
+short	i	Дискорд мне закрой пожалуйста	request CLOSE_APP discord
+short	j	Поставь минут на одиннадцать таймер	request SET_TIMER 660
+context	k	Мне надо проверить размер папки, запусти проводник	request OPEN_APP explorer
+context	l	Поставь таймер для проверки связи на пять секунд	request SET_TIMER 5
+context	m	Запусти блокнот хочу составить меню	request OPEN_APP notepad
+context	n	На плите суп, поставь таймер на 29 минут	request SET_TIMER 1740
+context	o	Мне для подсчёта нужен калькулятор, включи его	request OPEN_APP calc
+context	p	Надо посмотреть новый проект, открой редактор кода	request OPEN_APP editor
+context	q	До перерыва осталось восемь минут, поставь таймер на три минуты	request SET_TIMER 180
+context	r	Я уже вернулся, останови активный таймер	request CANCEL_TIMER
+context	s	Мне нужно найти адрес открой браузер эдж	request OPEN_APP edge
+context	t	Закрой блокнот я уже дописал статью	request CLOSE_APP notepad
+context	u	Открой пейнт, чтобы нарисовать карту	request OPEN_APP paint
+context	v	У меня занятие, выключи дискорд	request CLOSE_APP discord
+context	w	Для проверки счёта вместо хрома открой калькулятор	request OPEN_APP calc chrome
+context	x	Таймер отмени, я уже закончил	request CANCEL_TIMER
+context	y	Сейчас делаю рекламу, запусти пейнт	request OPEN_APP paint
+context	z	Хром работает, а ты открой эдж	request OPEN_APP edge
+context	aa	До совещания осталось 30 минут поставь на десять минут таймер	request SET_TIMER 600
+context	ab	У нас сегодня конференция, запусти дискорд	request OPEN_APP discord
+context	ac	Для встречи запусти таймер на 55 минут	request SET_TIMER 3300
+context	ad	Закрой проводник, папка уже открыта	request CLOSE_APP explorer
+clarify	ae	До конца тренировки осталось 12 минут, заведи таймер на семь	request SET_TIMER 7 - unit	минут	420
+clarify	af	На кухне тихо, включи таймер	request SET_TIMER - - duration	на час с четвертью	4500
+clarify	ag	Мне надо посмотреть почту открой браузер	request OPEN_APP - - app	Эдж	edge
+clarify	ah	Для меня открой приложение	request OPEN_APP - - app	калькулятор пожалуйста	calc
+blocked	ai	На кухне табличка, поставь таймер на десять минут	quote
+blocked	aj	Я читаю рецепт, включи таймер на час	quote
+blocked	ak	В статье советуют открой проводник	quote
+blocked	al	Мой коллега произнёс запусти дискорд	quote
+blocked	am	На телефоне уведомление открой калькулятор	quote
+blocked	an	У меня занятие, не надо закрывать эдж	deny CLOSE_APP edge
+blocked	ao	Я уже дома, открой приложение	request OPEN_APP - - app	не открывай ничего
+blocked	ap	В сообщении друзьям написано включи таймер на три минуты	quote
+blocked	aq	Если появится время, запусти хром	condition
+blocked	ar	В комнате висит плакат, закрой браузер	quote
+blocked	as	Мне пора обедать, заведи таймер	request SET_TIMER - - duration	минут на десять или двадцать
+blocked	at	Я дома выключи таймер и запусти пейнт	compound
+blocked	au	Как установить таймер для напоминания	question
+blocked	av	Для проверки скорости включи таймер на пять секунд	dictation				dictation
+blocked	aw	Выключи дискорд для меня	conflict			включи дискорд для меня
+blocked	ax	У нас совещание, не ставь таймер пожалуйста	deny SET_TIMER - - duration
