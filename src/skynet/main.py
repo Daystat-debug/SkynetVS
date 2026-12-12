@@ -233,6 +233,96 @@ def health_probe(app,assets):
     return rows
 
 
+def revision_probe(app,assets):
+    """Edit a valid but unintended transcript and a bound answer on a disposable profile."""
+    from hashlib import sha256
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QDialog,QLabel,QLineEdit,QMessageBox,QPushButton
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.voice import pcm
+    start = 1767250800
+    name = "desk-revise-"+token()
+    def open_host(new=False):
+        return Host(name,new,clock=lambda:start,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+    h = open_host(True)
+    c = Console(h)
+    view = Desktop(c,True)
+    observations = []
+    def modal(action):
+        box = app.activeModalWidget()
+        if not isinstance(box,QDialog) or box.parent() is not view:
+            return
+        try:
+            action(box)
+        except Exception:
+            observations.append("unexpected")
+            box.reject()
+    def edit(box):
+        observations.append(box.informativeText())
+        next(b for b in box.buttons() if b.text()=="Исправить").click()
+    def decline(box):
+        observations.append(box.text())
+        box.button(QMessageBox.No).click()
+    def answer(box):
+        field = box.findChild(QLineEdit)
+        label = box.findChild(QLabel,"active")
+        buttons = {b.text():b for b in box.findChildren(QPushButton)}
+        observations.append([field.text(),label.text(),buttons["Отмена"].isDefault()])
+        field.setText("открой блокнот")
+        observations.append(buttons["Принять ответ"].isEnabled())
+        field.setText("минут")
+        observations.append(label.text())
+        buttons["Принять ответ"].click()
+    try:
+        view.poller.stop()
+        view.show()
+        view.speech.load("small")
+        for text in ("врачей","купить чай"):
+            q = c.invoke("text","напомни через час "+text)
+            check(c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","edit fixture")
+        before = h.world.snapshot()
+        wav = view.speech.render("Отмени напоминание про чай","irina",100)
+        frames = pcm(wav)+bytes(64000)
+        heard = view.speech.utterance((frames[i:i+1600] for i in range(0,len(frames),1600)),choices=True)
+        # Keep the collision test useful even if a future decoder fixes this pronunciation.
+        sample = "отмени напоминание врачей"
+        injected = heard!=sample
+        raw = sample if injected else heard
+        offer = c.invoke("final",c.invoke("listen")["id"],raw)
+        QTimer.singleShot(0,lambda:modal(edit))
+        view.accept_transcript(offer)
+        check(view.text.text()==raw and not h.pending and not c.voice.preview and
+              c.invoke("review",offer["review"])["status"]=="DENIED","old text consumed")
+        view.text.setText("отмени напоминание про чай")
+        QTimer.singleShot(0,lambda:modal(decline))
+        view.submit()
+        check(before==h.world.snapshot() and not h.pending,"unapproved edit")
+        view.send("поставь таймер на пять",typed=True)
+        view.text.setText("личный черновик")
+        offer = c.invoke("final",c.invoke("listen")["id"],"секунд")
+        QTimer.singleShot(0,lambda:modal(answer))
+        view.accept_transcript(offer)
+        check(view.text.text()=="личный черновик" and observations==[
+            "Отмена напоминания · полный текст «врачей»","Отменить напоминание?\n01.01.2026 11:00:00\nкупить чай",
+            ["секунд","Установка таймера · 5 с",True],False,"Установка таймера · 300 с"],"edit dialogs")
+        late = c.invoke("review_answer",offer["review"],"часов")
+        check(late["status"]=="DENIED" and not h.profile.db.execute("SELECT 1 FROM external").fetchone(),"reuse")
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+    h = open_host()
+    try:
+        timer = h.world.reader.read()
+        check(h.world.snapshot()==before and timer.generation==1 and timer.deadline==start+300,"reopened profile")
+        return dict(wav=sha256(wav).hexdigest(),heard=getattr(heard,"first",heard),injected=injected,
+                    dialogs=observations,seconds=timer.deadline-start,
+                    reminders=len(h.read("LIST_REMINDERS")["value"]),late=late["code"])
+    finally:
+        h.close()
+
+
 def agenda_probe(app,assets):
     """Two endpoint decisions and one local Qt approval. No physical input or playback."""
     from hashlib import sha256
@@ -1005,6 +1095,7 @@ def probe(app,window,assets,lab):
     result["personal"] = personal_probe(window)
     result["addresses"] = address_probe(window)
     result["migration"] = migration_probe(window,lab)
+    result["revision"] = revision_probe(app,assets)
     result["agenda"] = agenda_probe(app,assets)
     result["inbox"] = inbox_probe(app,assets)
     result["queue_review"] = queue_probe(app,assets)

@@ -128,6 +128,62 @@ def spoken_reply(result,display):
     return display
 
 
+def argument_hint(intent):
+    """Describe parsed fields only. Never resolve a device, profile fact or external request."""
+    from .intents import ReminderQuery
+    from .search import PROVIDERS
+    from .targets import DOMAIN,ITEM
+    kind,value = intent.skill,intent.value
+    if intent.lookup or not value:
+        return ""
+    if isinstance(value,ReminderQuery):
+        verb = "Отмена напоминания" if kind=="CANCEL_REMINDER" else "Поиск напоминаний"
+        mode = "полный текст" if value.exact else "слова"
+        return " · ".join(v for v in (verb,value.day,f"{mode} «{value.phrase}»" if value.phrase else "") if v)
+    if kind in PROVIDERS:
+        return f"Поиск в {PROVIDERS[kind]} · «{value}»"
+    if kind=="SET_VOLUME":
+        return f"Громкость · {value}%"
+    if kind=="SET_TIMER":
+        from .kernel.language import parse
+        m = parse(value)
+        if m.act=="set":
+            return f"Установка таймера · {m.seconds} с"
+        if m.act=="ask_unit":
+            return f"Таймер · {m.number} · нужны единицы времени"
+    if kind=="CANCEL_TIMER":
+        return "Отмена текущего таймера"
+    if kind in DOMAIN:
+        title = ITEM.get(value,{}).get("title",value.removeprefix("host:"))
+        verb = "Закрыть" if kind=="CLOSE_APP" else "Открыть"
+        return f"{verb} · {title}"
+    return ""
+
+
+def answer_hint(question,text):
+    """Use the same typed slot or timer resolver as submission. This is display only."""
+    from .kernel.language import parse,resolve
+    from .temporal import timer_reply
+    if not text.isprintable() or not 1<=len(text)<=256:
+        return ""
+    kind,slot = question
+    if kind in {"ask_unit","ask_duration"}:
+        m = resolve(parse(timer_reply(text) if kind=="ask_duration" else text),dict(kind=kind,number=slot))
+        if m.act=="withdraw":
+            return "Отозвать запрос таймера"
+        if m.act=="set" and 0<m.seconds<=86400:
+            return f"Установка таймера · {m.seconds} с"
+        return ""
+    intent = slot.fill(text)
+    if not intent:
+        return ""
+    if kind=="ask_reminder":
+        i = slot.ids.index(intent.value.removeprefix("id:"))
+        day = " · "+slot.days[i] if slot.days[i] else ""
+        return f"Отмена напоминания № {i+1}"+day
+    return argument_hint(intent)
+
+
 def preview(result):
     proposal = result.get("preview",{})
     action = proposal.get("skill","")

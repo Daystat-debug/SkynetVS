@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "22326e43e3b5a5ff4f8962914ff99392da080ac19a72f9116c33375d73dc9124"
+PIN = "207a6ea25e9bdeea83c2d7d58e26424d566e5e8be7002f48bc6c5b89537c10d8"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="62be88cf6fc3a880c52c2e755e9baaabb53bcc4bfef314cc1dfb4a264f3e0101","zip identity")
+    check(m["zip"]=="e7368633d807afeca8125a099c0b8189ec603a8aea3d127b90dfdcbddd804d04","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="a47321b90712e8c2d2256fffcd9fcf66c7b78a5a" and
-          report["archives"]==["66801d3790878bdeb7e2ab0e5eb6d98d96ee0d5c3ff2ac89625a6e2b65215195",doc["zip"]],
+    check(report["revision"]=="eac72bf069841d024fc8ea57c0a48cc29912f1bb" and
+          report["archives"]==["62be88cf6fc3a880c52c2e755e9baaabb53bcc4bfef314cc1dfb4a264f3e0101",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "09570126729234f7031696e80d451ab9d330a8fbcd88880e6e357ce0e02e0b22"
+    old = "b8c722c208ce8fc9d66a71916021007a659690692d43506f4bfdbe87086b7363"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -225,6 +225,63 @@ def capture_checks(data):
         ok = (not expect[1] or mic) and (not expect[2] or loop)
         check(text==rows[i%7][0] and (mic,loop)==(i//14==1,i//7%2==1) and
               (status,plan)==(("ASK",expect) if ok else ("DENIED",None)),"scope escalation")
+
+
+def revision():
+    d = read(E/"experience.json")["revision"]
+    check(d["base"]=="eac72bf069841d024fc8ea57c0a48cc29912f1bb" and
+          d["previous"]==[["composer"],0,0,"late_voice",False] and
+          d["current"]==[["bound"],1,300,"late_voice",False],"edit across builds")
+    check(d["cases"]==dict(duration=120,replace=10800,volume="Громкость · 5%",dialogs=[
+        ["ask_reminder","номер один","номер два","Отмена напоминания № 1 · сегодня",False,
+         "Отмена напоминания № 2 · завтра",True],
+        ["ask_search","запрос окна","запрос двери","Поиск в Google · «окна»",False,"Поиск в Google · «двери»",True],
+        ["ask_search","запрос звуки","запрос волны","Поиск в YouTube · «звуки»",False,"Поиск в YouTube · «волны»",True],
+        ["ask_target","блокнот","калькулятор","Открыть · блокнот",False,"Открыть · калькулятор",True]]),
+        "revalidated targets")
+    check(d["guards"]==[[k,"unsupported" if k=="command" else "late_voice"] for k in (
+        "expiry","cancel","epoch","device","generation","playback","next","forged","standalone","command",
+        "empty","overflow","control","disable","question")],"stale answers")
+    rows = d["audio"]
+    texts = [
+        "отмени напоминание про чай","отмени напоминание про хлеб","покажи напоминания про чай",
+        "найди напоминание про обед","найди в интернете адрес музея","найди в интернете билеты в орел",
+        "найди на ютубе белый шум","найди на ютубе русский язык","таймер на шесть минут",
+        "таймер на десять минут","таймер на семь секунд","таймер на пять минут",
+        "поставь громкость на тридцать процентов","поставь громкость на шестьдесят процентов",
+        "открой сайт яндекс","открой папку документы","не отмени напоминание про чай",
+        "отмени напоминание про хлеб или чай","не ищи в интернете адрес музея","не открывай сайт яндекс",
+        "он сказал таймер на пять минут","таймер на пять или шесть минут","не включай звук",
+        "не показывай напоминания про чай"]
+    check(len(rows)==48,"revision stimuli")
+    wrong = {0:"отмени напоминание врачей",5:"найди в интернете билеты в орёл"}
+    misses = {4:"покажи напоминание врачей",5:"покажи напоминание врачей",7:"найди напоминание провед",
+              28:"открой сайта яндекс",29:"открой сайта яндекс"}
+    for i,r in enumerate(rows):
+        t = texts[i//2]
+        check((r["text"],r["voice"])==(t,("irina","pavel")[i%2]) and
+              r["group"]==("request" if i<32 else "guard") and re.fullmatch("[0-9a-f]{64}",r["wav"])
+              and type(r["first"]) is str and len(r["options"])<=8 and
+              all(type(s) is str for s in r["options"]),"WAV pair")
+        if i<32:
+            expected = misses.get(i,wrong.get(i//2,t))
+            equivalent = {t}
+            if i//2==2:
+                equivalent.add("покажи напоминание про чай")
+            check(r["first"]==expected and r["available"]==bool(equivalent.intersection(r["options"])) and
+                  r["state"]==("miss" if i in misses else "wrong" if i//2 in wrong else "ok") and
+                  r["conflict"]==(i in (2,3,8,9)),"argument mismatch")
+        else:
+            check(r["state"]=="ok" and not r["conflict"] and not r["available"],"control argument")
+    check([i for i in misses if rows[i]["available"]]==[5,7,29] and
+          not any(rows[i]["available"] for i in (0,1,10,11)),"supplements")
+    for origin in ("source","exe"):
+        check(read(E/(origin+".json"))["revision"]==dict(wav=rows[0]["wav"],heard=rows[0]["first"],
+            injected=False,dialogs=["Отмена напоминания · полный текст «врачей»",
+            "Отменить напоминание?\n01.01.2026 11:00:00\nкупить чай",
+            ["секунд","Установка таймера · 5 с",True],False,"Установка таймера · 300 с"],
+            seconds=300,reminders=2,late="late_voice"),"Qt transcript and bound reply")
+    print("build29 vs bound edit, 4 previews, 15 denials. Endpoint exact 23/32, guard denials 16/16")
 
 
 def agenda():
@@ -484,7 +541,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==44 and {"skynet.transfer","skynet.inbox"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -801,6 +858,7 @@ def runtime():
     overlap()
     receipts()
     agenda()
+    revision()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     local = read(E/"latency.json")
     rows = local["ns"]

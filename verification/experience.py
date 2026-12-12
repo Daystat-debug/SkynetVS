@@ -660,6 +660,8 @@ def main():
     output["receipts"] = receipt_trials(app,assets,directory)
     from agenda import trials as agenda_trials
     output["agenda"] = agenda_trials(app,assets,directory)
+    from revision_trials import trials as revision_trials
+    output["revision"] = revision_trials(app,assets,directory)
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)

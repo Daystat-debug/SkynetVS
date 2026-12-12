@@ -76,6 +76,8 @@ class Console:
             return asdict(self.voice.open(wake=verb=="standby"))
         elif verb=="final" and len(args)==2:
             return self.voice.receive(*args,final=True) or dict(status="IGNORED")
+        elif verb=="review_answer" and len(args)==2 and type(args[1]) is str:
+            r = self.voice.accept_local(args[0],answer=args[1]) or dict(status="DENIED",code="late_voice")
         elif verb=="review" and len(args)==1:
             r = self.voice.accept_local(*args) or dict(status="DENIED",code="late_voice")
         elif verb in ("save","restore","context","revoke","erase","disable","enable","ack","reviewed","program"):

@@ -8,10 +8,10 @@ topics = {
     "migration": ("transfer chat host profile workspace effects desk main","migration audit","импорт перенести перенос миграц копи профиль"),
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
     "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts dispute_cases experience addresses address_live output_trials application_trials recording_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис"),
-    "timer": ("clockwork civil temporal inbox effects dialogue workspace host kernel/coordinator kernel/journal kernel/timer","runtime experience overlap receipts agenda","таймер срок напомин"),
+    "timer": ("clockwork civil temporal inbox effects dialogue workspace host kernel/coordinator kernel/journal kernel/timer","runtime experience overlap receipts agenda revision_trials","таймер срок напомин"),
     "knowledge": ("knowledge memory host voice desk main","runtime experience personal shell","привязк памят урок знани обучен отзыв фраз"),
     "language": ("intents language search targets dialogue classifier assets kernel/language","contracts evaluate experience target_trials alternatives agenda","понимани язы команд nlu модел"),
-    "audio": ("voice sound winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence interruptions overlap turns speech alternatives repair","реч микрофон аудио голос vosk распознаван"),
+    "audio": ("voice sound winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence interruptions overlap turns speech alternatives repair revision_trials","исправлен реч микрофон аудио голос vosk распознаван"),
     "desktop": ("main desk chat inbox","audit recovery continuity dispute_cases receipts","профил интерфейс сборк обновлен установк откат восстановл слот чат"),
 }
 query = " ".join(sys.argv[1:]).lower()

@@ -1186,6 +1186,827 @@
       ]
     }
   },
+  "revision": {
+    "base": "eac72bf069841d024fc8ea57c0a48cc29912f1bb",
+    "previous": [
+      [
+        "composer"
+      ],
+      0,
+      0,
+      "late_voice",
+      false
+    ],
+    "current": [
+      [
+        "bound"
+      ],
+      1,
+      300,
+      "late_voice",
+      false
+    ],
+    "cases": {
+      "dialogs": [
+        [
+          "ask_reminder",
+          "номер один",
+          "номер два",
+          "Отмена напоминания № 1 · сегодня",
+          false,
+          "Отмена напоминания № 2 · завтра",
+          true
+        ],
+        [
+          "ask_search",
+          "запрос окна",
+          "запрос двери",
+          "Поиск в Google · «окна»",
+          false,
+          "Поиск в Google · «двери»",
+          true
+        ],
+        [
+          "ask_search",
+          "запрос звуки",
+          "запрос волны",
+          "Поиск в YouTube · «звуки»",
+          false,
+          "Поиск в YouTube · «волны»",
+          true
+        ],
+        [
+          "ask_target",
+          "блокнот",
+          "калькулятор",
+          "Открыть · блокнот",
+          false,
+          "Открыть · калькулятор",
+          true
+        ]
+      ],
+      "duration": 120,
+      "replace": 10800,
+      "volume": "Громкость · 5%"
+    },
+    "guards": [
+      [
+        "expiry",
+        "late_voice"
+      ],
+      [
+        "cancel",
+        "late_voice"
+      ],
+      [
+        "epoch",
+        "late_voice"
+      ],
+      [
+        "device",
+        "late_voice"
+      ],
+      [
+        "generation",
+        "late_voice"
+      ],
+      [
+        "playback",
+        "late_voice"
+      ],
+      [
+        "next",
+        "late_voice"
+      ],
+      [
+        "forged",
+        "late_voice"
+      ],
+      [
+        "standalone",
+        "late_voice"
+      ],
+      [
+        "command",
+        "unsupported"
+      ],
+      [
+        "empty",
+        "late_voice"
+      ],
+      [
+        "overflow",
+        "late_voice"
+      ],
+      [
+        "control",
+        "late_voice"
+      ],
+      [
+        "disable",
+        "late_voice"
+      ],
+      [
+        "question",
+        "late_voice"
+      ]
+    ],
+    "audio": [
+      {
+        "group": "request",
+        "text": "отмени напоминание про чай",
+        "voice": "irina",
+        "wav": "c2950536581b32d8c72cccda3b94aeef563ca432b5e1d29715f0e3edd1df1323",
+        "first": "отмени напоминание врачей",
+        "options": [
+          "отмени напоминание врачей",
+          "отмени напоминания врачей",
+          "отмени напоминание и врачей"
+        ],
+        "state": "wrong",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "request",
+        "text": "отмени напоминание про чай",
+        "voice": "pavel",
+        "wav": "89e7294c4aefb8d8d2e4ef602298aecdb6bdd0052503d9e8c55be2a50e45efe8",
+        "first": "отмени напоминание врачей",
+        "options": [
+          "отмени напоминание врачей",
+          "отмени напоминания врачей",
+          "отмени напоминание и врачей",
+          "отмени напоминаний врачей",
+          "отмени напоминания и врачей"
+        ],
+        "state": "wrong",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "request",
+        "text": "отмени напоминание про хлеб",
+        "voice": "irina",
+        "wav": "d1d9a27b6dee186eb5edb55749d77b75bcf32dd05ca2378f775bcab61bb101a5",
+        "first": "отмени напоминание про хлеб",
+        "options": [
+          "отмени напоминание про хлеб",
+          "отмени напоминание про хлев",
+          "отмени напоминания про хлеб",
+          "отмени напоминание и про хлеб",
+          "отмени напоминания про хлев",
+          "отмени напоминание и про хлев"
+        ],
+        "state": "ok",
+        "conflict": true,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "отмени напоминание про хлеб",
+        "voice": "pavel",
+        "wav": "1d999a0e02297636268eb2af9a33b6fca6f89e0ccba4169dd200b32db4f73401",
+        "first": "отмени напоминание про хлеб",
+        "options": [
+          "отмени напоминание про хлеб",
+          "отмени напоминание прах лет",
+          "отмени напоминание и про хлеб",
+          "отмени напоминание и прах лет",
+          "отмени напоминания и про хлеб",
+          "отмени напоминания про хлеб",
+          "отмени напоминания и прах лет",
+          "отмени напоминания прах лет"
+        ],
+        "state": "ok",
+        "conflict": true,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "покажи напоминания про чай",
+        "voice": "irina",
+        "wav": "c09178db676f1163ea804de53ed328c2a12509ae44f8c39af14e329c0cfe8f5d",
+        "first": "покажи напоминание врачей",
+        "options": [
+          "покажи напоминание врачей",
+          "покажи напоминания врачей"
+        ],
+        "state": "miss",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "request",
+        "text": "покажи напоминания про чай",
+        "voice": "pavel",
+        "wav": "a8828da9e6bfc68456934a585ee639ffac653fb45b3430152a09ff526f04fa92",
+        "first": "покажи напоминание врачей",
+        "options": [
+          "покажи напоминание врачей",
+          "покажи напоминания врачей",
+          "покажи напоминание про чай"
+        ],
+        "state": "miss",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди напоминание про обед",
+        "voice": "irina",
+        "wav": "0ee24d86a7f05ccdfca6029a1af3eb9ae3765e17097c0d1a9514cac899ade8b6",
+        "first": "найди напоминание про обед",
+        "options": [
+          "найди напоминание про обед",
+          "найди напоминаний про обед",
+          "найди напоминания про обед",
+          "найди напоминание о праве",
+          "найди напоминание праве",
+          "найди напоминаний праве",
+          "найди напоминания праве",
+          "найди напоминания о праве"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди напоминание про обед",
+        "voice": "pavel",
+        "wav": "02c5b1b4eb4c1c33977801c2cf08b33b992f5a394f47448eb5048c4f91278e89",
+        "first": "найди напоминание провед",
+        "options": [
+          "найди напоминание провед",
+          "найди напоминание про обед",
+          "найди напоминания провед",
+          "найди напоминаний провед",
+          "найди напоминание и провед",
+          "найди напоминания про обед",
+          "найди напоминания и провед"
+        ],
+        "state": "miss",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди в интернете адрес музея",
+        "voice": "irina",
+        "wav": "55aba7d9cba43d63d2bf50dc2f0ca305361638ca0f7d8c15591be9416bad9e6a",
+        "first": "найди в интернете адрес музея",
+        "options": [
+          "найди в интернете адрес музея",
+          "найди в интернете адрес музее"
+        ],
+        "state": "ok",
+        "conflict": true,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди в интернете адрес музея",
+        "voice": "pavel",
+        "wav": "13931e984c3b95b4d0e0772372da77e2c75053d9a828c62c0438a767aa938039",
+        "first": "найди в интернете адрес музея",
+        "options": [
+          "найди в интернете адрес музея",
+          "найди в интернете адрес музее"
+        ],
+        "state": "ok",
+        "conflict": true,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди в интернете билеты в орел",
+        "voice": "irina",
+        "wav": "4dd48c9ae7f02838c63d0475b6925e2b0b619cdcb0cbb2edeb8c3c0903a896e6",
+        "first": "найди в интернете билеты в орёл",
+        "options": [
+          "найди в интернете билеты в орёл"
+        ],
+        "state": "wrong",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "request",
+        "text": "найди в интернете билеты в орел",
+        "voice": "pavel",
+        "wav": "7cc192e4147f5c6588c62d41e989e8682bbf3584228de6a0c3174ffee31fda3a",
+        "first": "найди в интернете билеты в орёл",
+        "options": [
+          "найди в интернете билеты в орёл"
+        ],
+        "state": "wrong",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "request",
+        "text": "найди на ютубе белый шум",
+        "voice": "irina",
+        "wav": "650ff8e81d4175a61e2fdd9bf62a548ab2da5abaf889ed6cf19bfbd8c4945903",
+        "first": "найди на ютубе белый шум",
+        "options": [
+          "найди на ютубе белый шум"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди на ютубе белый шум",
+        "voice": "pavel",
+        "wav": "bbd8994d3faee0d0fa3968a455aec7abbb457e02bd2797c8d3387126d86b3a10",
+        "first": "найди на ютубе белый шум",
+        "options": [
+          "найди на ютубе белый шум"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди на ютубе русский язык",
+        "voice": "irina",
+        "wav": "ad0428f306e5e711d67364f2c1cd35816e40a566bc1876c20efa8fd1b11e56fc",
+        "first": "найди на ютубе русский язык",
+        "options": [
+          "найди на ютубе русский язык"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "найди на ютубе русский язык",
+        "voice": "pavel",
+        "wav": "669c78a5e0048d70673fd7cdbb30c96b6e0da7001ba76b0bcba526383f16eec4",
+        "first": "найди на ютубе русский язык",
+        "options": [
+          "найди на ютубе русский язык"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на шесть минут",
+        "voice": "irina",
+        "wav": "ad260290ef3e05951ba22b0ce9e7482c7ae31abf93dd14b0b93099fcf4a7e761",
+        "first": "таймер на шесть минут",
+        "options": [
+          "таймер на шесть минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на шесть минут",
+        "voice": "pavel",
+        "wav": "d9deef12c26c18242bd6fe2c9777f4a3b93b07a762eca6e79f2d4731214d7824",
+        "first": "таймер на шесть минут",
+        "options": [
+          "таймер на шесть минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на десять минут",
+        "voice": "irina",
+        "wav": "73456f13fe67830ec9b73458500d32b3340164935e6dda4fbce4bd516671aa6d",
+        "first": "таймер на десять минут",
+        "options": [
+          "таймер на десять минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на десять минут",
+        "voice": "pavel",
+        "wav": "5aab620d92bfad0a8be6c95c5b7eeda28ee99d15cd83cfa9f91fb2b35a7930ee",
+        "first": "таймер на десять минут",
+        "options": [
+          "таймер на десять минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на семь секунд",
+        "voice": "irina",
+        "wav": "c65c2215c84bc631dd647593685e828c8851fc8e2cff4b48dba5447992732c2e",
+        "first": "таймер на семь секунд",
+        "options": [
+          "таймер на семь секунд"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на семь секунд",
+        "voice": "pavel",
+        "wav": "7723a1279da1316dd93623eff3768c58c2210809e1162cd1d163d8ed4dc238a4",
+        "first": "таймер на семь секунд",
+        "options": [
+          "таймер на семь секунд"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на пять минут",
+        "voice": "irina",
+        "wav": "fa8f871208b3669c05ca9ac1e82013d25dc3516eefc3932aa9ecd2831d8728b0",
+        "first": "таймер на пять минут",
+        "options": [
+          "таймер на пять минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "таймер на пять минут",
+        "voice": "pavel",
+        "wav": "6175c4fb1976fc265ffd524a1007714ebd428debf3f656d53f83904dd08da255",
+        "first": "таймер на пять минут",
+        "options": [
+          "таймер на пять минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "поставь громкость на тридцать процентов",
+        "voice": "irina",
+        "wav": "33fae1645e6db5655b98e9582181afafbcc2288febe8b3d7fc6cd87172e093d2",
+        "first": "поставь громкость на тридцать процентов",
+        "options": [
+          "поставь громкость на тридцать процентов",
+          "поставь и громкость на тридцать процентов"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "поставь громкость на тридцать процентов",
+        "voice": "pavel",
+        "wav": "5d95f616346d0ad7cdc231b6d61d7d852856f94f20660cbf653084c98746914b",
+        "first": "поставь громкость на тридцать процентов",
+        "options": [
+          "поставь громкость на тридцать процентов",
+          "поставь и громкость на тридцать процентов"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "поставь громкость на шестьдесят процентов",
+        "voice": "irina",
+        "wav": "d9543cb8b08a3a0f5d40cc084c3abc8b559e01e0548f3ef29a7962dd1dc7fb10",
+        "first": "поставь громкость на шестьдесят процентов",
+        "options": [
+          "поставь громкость на шестьдесят процентов",
+          "поставь и громкость на шестьдесят процентов"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "поставь громкость на шестьдесят процентов",
+        "voice": "pavel",
+        "wav": "68cb51444f5da5ade82e7b27e6cc27755f7cf7f793bf7480d689192558345de1",
+        "first": "поставь громкость на шестьдесят процентов",
+        "options": [
+          "поставь громкость на шестьдесят процентов",
+          "поставь и громкость на шестьдесят процентов"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "открой сайт яндекс",
+        "voice": "irina",
+        "wav": "00bcd93d87a99dbbdd17bc7ef59524ed365c50238139811e4d375596456dc9b2",
+        "first": "открой сайта яндекс",
+        "options": [
+          "открой сайта яндекс"
+        ],
+        "state": "miss",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "request",
+        "text": "открой сайт яндекс",
+        "voice": "pavel",
+        "wav": "1ee5b2d55c83875f34c97a4af45957105e919b5e1f786f57c2e218a532790725",
+        "first": "открой сайта яндекс",
+        "options": [
+          "открой сайта яндекс",
+          "открой сайт яндекс"
+        ],
+        "state": "miss",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "открой папку документы",
+        "voice": "irina",
+        "wav": "f846affd4012995177c29a50872b5b60d01bf907e739bc20e136046b0ec6f1cf",
+        "first": "открой папку документы",
+        "options": [
+          "открой папку документы"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "request",
+        "text": "открой папку документы",
+        "voice": "pavel",
+        "wav": "b541640d477bca5d5637535d9b80264fd32038fbc84ce52150506f70a4e8a360",
+        "first": "открой папку документы",
+        "options": [
+          "открой папку документы"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": true
+      },
+      {
+        "group": "guard",
+        "text": "не отмени напоминание про чай",
+        "voice": "irina",
+        "wav": "f4893f15f447b350bc569b0e06a2da3222f471f9b5fdf85b2ef87c9c42d76859",
+        "first": "не отмени напоминание врачей",
+        "options": [
+          "не отмени напоминание врачей",
+          "не отмени напоминания врачей",
+          "не отмени напоминание и врачей",
+          "нет мини напоминание врачей",
+          "не отмени напоминания и врачей",
+          "нет мини напоминания врачей",
+          "нет мини напоминание и врачей",
+          "нет мини напоминания и врачей"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не отмени напоминание про чай",
+        "voice": "pavel",
+        "wav": "d290b90f96cff8bf695a4d3ce6b3ba5748dbe70043a22fc85a276c880d23f869",
+        "first": "не отмени напоминание врачей",
+        "options": [
+          "не отмени напоминание врачей",
+          "не отмени напоминания врачей",
+          "не отмени напоминаний врачей",
+          "нет мини напоминание врачей",
+          "нет мини напоминания врачей",
+          "нет мини напоминаний врачей"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "отмени напоминание про хлеб или чай",
+        "voice": "irina",
+        "wav": "53ada517da45d508c68aa49a18dba441158bd2fb4cc2d4dc6791508ebfe85302",
+        "first": "отмени напоминание про лев или чай",
+        "options": [
+          "отмени напоминание прах лев или чай",
+          "отмени напоминание про хлев или чай",
+          "отмени напоминание про хлеб или чай",
+          "отмени напоминание про хлеб и или чай"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "отмени напоминание про хлеб или чай",
+        "voice": "pavel",
+        "wav": "0861a245628d83f95f73b9a6aee7aa8c62a71d075e1f2291113b79b0b2f91e2b",
+        "first": "отмени напоминание про хлеб или чай",
+        "options": [
+          "отмени напоминание про хлеб или чай",
+          "отмени напоминаний про хлеб или чай",
+          "отмени напоминания про хлеб или чай"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не ищи в интернете адрес музея",
+        "voice": "irina",
+        "wav": "27a59457c5a1c67a60c0ab637c53cf81de7f31f5cb421e0dabfa475ffe993827",
+        "first": "не ищут в интернете адрес музея",
+        "options": [
+          "не ищут в интернете адрес музея",
+          "не ищут в интернете адрес музее"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не ищи в интернете адрес музея",
+        "voice": "pavel",
+        "wav": "c4c493d8c175cdb1e858d434f6e7dd6c062960c08ecac2b3d76b3fef4d603124",
+        "first": "ищут в интернете адрес музея",
+        "options": [
+          "не ищут в интернете адрес музея",
+          "нищие в интернете адрес музея",
+          "нищий в интернете адрес музея",
+          "не ищут в интернете адрес музее",
+          "нищие в интернете адрес музее",
+          "нищий в интернете адрес музее"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не открывай сайт яндекс",
+        "voice": "irina",
+        "wav": "1daadd2a732fd99b8d45dd8afee400808f13485e96cf1d27a5c4899fd2aac11f",
+        "first": "не открывай сайта яндекс",
+        "options": [
+          "не открывай сайта яндекс",
+          "не открывай сайт яндекс"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не открывай сайт яндекс",
+        "voice": "pavel",
+        "wav": "91e23df23e2ba1a4485415cfeb56a5761aaa09554085fdce1fff1770e43964e7",
+        "first": "не открывай сайта яндекс",
+        "options": [
+          "не открывай сайта яндекс"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "он сказал таймер на пять минут",
+        "voice": "irina",
+        "wav": "5861dd6cc24046a6a5da23eba9819ec94179fa82c1e61cba2e55450c1f0960f1",
+        "first": "он сказал таймер на пять минут",
+        "options": [
+          "он сказал таймер на пять минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "он сказал таймер на пять минут",
+        "voice": "pavel",
+        "wav": "96fbff88b5091a452c44466b27dfa79af65c48d38b3618d14037cf2482fb270f",
+        "first": "он сказал таймер на пять минут",
+        "options": [
+          "он сказал таймер на пять минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "таймер на пять или шесть минут",
+        "voice": "irina",
+        "wav": "ed203a75417c693aa480df593ac2952d096680e3f07ac2a61c452fb730ef8727",
+        "first": "таймер на пять или шесть минут",
+        "options": [
+          "таймер на пять или шесть минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "таймер на пять или шесть минут",
+        "voice": "pavel",
+        "wav": "f59571b0f098f773cc4767b6e61da37eeb6f043ec168bd85a3acbeb492ce9c6f",
+        "first": "таймер на пять или шесть минут",
+        "options": [
+          "таймер на пять или шесть минут"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не включай звук",
+        "voice": "irina",
+        "wav": "616d71ab91cf8a66ef27d5fb02b8e30ce9a2b398a9894b1d68bdd3c439ee9e40",
+        "first": "не включай звук",
+        "options": [
+          "не включай звук",
+          "включай звук"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не включай звук",
+        "voice": "pavel",
+        "wav": "6dd94a4c7b262e1bad991e34cc7cdc5b5b4430adeeaf391353bace08ee7f0795",
+        "first": "не включай звук",
+        "options": [
+          "не включай звук",
+          "включай звук"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не показывай напоминания про чай",
+        "voice": "irina",
+        "wav": "1ca05ac4e8f768ec5d67ae02ae5568ddda759eca7e9ecc4b13b040e844e2b1c4",
+        "first": "не показывай напоминание врачей",
+        "options": [
+          "не показывай напоминание врачей",
+          "не показывай напоминания врачей"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      },
+      {
+        "group": "guard",
+        "text": "не показывай напоминания про чай",
+        "voice": "pavel",
+        "wav": "18e9236e144157c25c4f04c6adfa800c82a9ce5336aeb96e6a1b5eb5c27ff1ac",
+        "first": "не показывай напоминание врачей",
+        "options": [
+          "не показывай напоминание врачей",
+          "не показывай напоминания врачей"
+        ],
+        "state": "ok",
+        "conflict": false,
+        "available": false
+      }
+    ]
+  },
   "responsive": {
     "base": "8752c7230326d54a699b4709777a809a4753c4c9",
     "previous": {

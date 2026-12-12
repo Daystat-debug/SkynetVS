@@ -226,6 +226,23 @@ class Host:
         self.pending = (nonce,until,kind,payload,self.profile.version,stamp or self.stamp())
         return dict(status="ASK",code=kind,nonce=nonce,until=until,preview=preview)
 
+    def answer_slot(self,nonce):
+        """Return only the current missing argument for a local review, never a permit."""
+        with self.lock:
+            p = self.pending
+            if (not p or p[0]!=nonce or p[2] not in QUESTIONS or self.closed or self.ready()>=p[1]
+                    or p[4]!=self.profile.version or p[5]!=self.stamp()):
+                return None
+            kind,slot = p[2:4]
+            if kind in {"ask_duration","ask_unit"}:
+                import json
+                state = json.loads(self.timer.journal.state()["pending"] or "{}")
+                if state.get("question")!=slot or state.get("kind")!=kind:
+                    return None
+                return kind,state.get("number")
+            if self.platform.generation==slot.generation:
+                return kind,slot
+
     def confirm(self,nonce):
         with self.lock:
             current = self.pending

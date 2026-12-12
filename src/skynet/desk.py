@@ -7,7 +7,7 @@ import time
 
 from PySide6.QtCore import Qt,QTimer,Signal,QObject
 from PySide6.QtGui import QIcon,QPixmap,QPainter,QColor
-from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QFrame,QHBoxLayout,QLabel,
+from PySide6.QtWidgets import (QApplication,QDialog,QCheckBox,QComboBox,QFormLayout,QFrame,QHBoxLayout,QLabel,
     QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,QFileDialog,
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
@@ -1092,11 +1092,80 @@ class Desktop(QMainWindow):
         self.text.setFocus()
         self.write("Скайнет","Проверьте текст перед отправкой. Команда не выполнялась.")
 
+    def edit_answer(self,uid,text,question):
+        from .responses import answer_hint
+        from .dialogue import PROMPTS
+        kind,slot = question
+        if kind=="ask_target":
+            title = PROMPTS[slot.skill]
+        else:
+            title = {"ask_search":"Начните ответ со слова «запрос»",
+                     "ask_unit":f"В каких единицах задано число {slot}?" if kind=="ask_unit" else "",
+                     "ask_duration":"На какое время установить таймер?",
+                     "ask_reminder":"Какое напоминание отменить?"}[kind]
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Уточнение ответа")
+        dialog.setMinimumWidth(440)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22,20,22,20)
+        layout.setSpacing(12)
+        layout.addWidget(label(title,"brand"))
+        layout.addWidget(label("Распознано · "+text))
+        field = QLineEdit(text)
+        field.setAccessibleName("Ответ на текущий вопрос")
+        layout.addWidget(field)
+        meaning = label("","active")
+        layout.addWidget(meaning)
+        layout.addWidget(label("Правка относится только к этому вопросу. Срок ответа не продлевается."))
+        accept = button("Принять ответ",dialog.accept)
+        cancel = button("Отмена",dialog.reject)
+        accept.setAutoDefault(False)
+        cancel.setDefault(True)
+        layout.addLayout(row(accept,cancel))
+        def update():
+            hint = answer_hint(question,field.text())
+            meaning.setText(hint or "Ответ не подходит. Исправьте текст или отмените запрос.")
+            accept.setEnabled(bool(hint))
+        field.textChanged.connect(update)
+        update()
+        field.selectAll()
+        expired = [False]
+        def expire():
+            if not self.client.voice.inspect_review(uid):
+                expired[0] = True
+                dialog.reject()
+        timer = QTimer(dialog)
+        timer.timeout.connect(expire)
+        timer.start(500)
+        approved = dialog.exec()==QDialog.Accepted
+        timer.stop()
+        reply = field.text()
+        dialog.deleteLater()
+        if not approved or not answer_hint(question,reply):
+            self.cancel()
+            if expired[0]:
+                self.write("Скайнет","Вопрос устарел. Повторите команду целиком.")
+            return
+        self.write("Голос" if text==reply else "Вы",reply)
+        self.handle(self.client.invoke("review_answer",uid,reply))
+
     def accept_transcript(self,proposal):
+        from .language import parse
+        from .responses import argument_hint
+        uid = proposal["review"]
+        current = self.client.voice.inspect_review(uid)
+        if not current:
+            self.write("Скайнет","Проверка устарела. Повторите команду.")
+            return
+        text,question = current
+        if question:
+            return self.edit_answer(uid,text,question)
         dialog = QMessageBox(self)
         dialog.setTextFormat(Qt.PlainText)
         dialog.setWindowTitle("Проверка распознавания")
-        dialog.setText("Принять распознанный текст?\n"+proposal["text"])
+        dialog.setText("Принять распознанный текст?\n"+text)
+        if not self.host.dictating():
+            dialog.setInformativeText(argument_hint(parse(text,self.host.ready())))
         accept = dialog.addButton("Принять",QMessageBox.AcceptRole)
         edit = dialog.addButton("Исправить",QMessageBox.ActionRole)
         edit.setEnabled(not self.text.text())
@@ -1104,16 +1173,21 @@ class Desktop(QMainWindow):
         dialog.setDefaultButton(refuse)
         dialog.setEscapeButton(refuse)
         dialog.exec()
-        if dialog.clickedButton()==accept:
-            self.write("Голос",proposal["text"])
-            self.handle(self.client.invoke("review",proposal["review"]))
+        picked = dialog.clickedButton()
+        dialog.deleteLater()
+        if picked==accept:
+            self.write("Голос",text)
+            self.handle(self.client.invoke("review",uid))
             return
+        valid = self.client.voice.inspect_review(uid)
         self.cancel()
-        if dialog.clickedButton()==edit and not self.text.text():
+        if picked==edit and valid and not self.text.text():
             self.select(0)
-            self.text.setText(proposal["text"])
+            self.text.setText(text)
             self.text.setFocus()
             self.write("Скайнет","Проверьте текст и отправьте заново. Предыдущий запрос отменён.")
+        elif picked==edit:
+            self.write("Скайнет","Время вышло или поле занято. Текст не перенесён.")
 
     def completed(self,kind,ticket,result):
         if self.audio_id is not None and ticket!=self.audio_id:

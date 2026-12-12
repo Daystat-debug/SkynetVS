@@ -1,7 +1,7 @@
 """Only an owner review can submit a voice event. No command authority during playback."""
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import BytesIO
 import wave
 
@@ -303,14 +303,42 @@ class Voice:
                 return None
             return text
 
-    def accept_local(self,uid):
+    def _review(self,uid):
+        item = self.preview
+        if not item or item[0]!=uid or self.output or self.host.closed:
+            return None
+        _,w,event = item
+        if (self.host.epoch!=w.epoch or self.binding!=self.host.platform.generation
+                or self.device!=w.device or self.host.ready()>=w.expires):
+            return None
+        if event.reply:
+            p = self.host.pending
+            if not p or p[0]!=event.reply or p[2] not in QUESTIONS:
+                return None
+        return event
+
+    def inspect_review(self,uid):
+        """Show the actual event. A reply is never copied into the command composer."""
         with self.host.lock:
-            pending,self.preview = self.preview,None
-            if not pending or pending[0]!=uid:
+            event = self._review(uid)
+            if not event:
                 return None
-            _,w,event = pending
-            if self.output or self.host.ready()>=w.expires or self.host.epoch!=w.epoch:
+            if not event.reply:
+                return event.text,None
+            question = self.host.answer_slot(event.reply)
+            if question:
+                return event.text,question
+
+    def accept_local(self,uid,*,answer=None):
+        with self.host.lock:
+            event = self._review(uid)
+            self.preview = None
+            if not event:
                 return None
-            if self.binding!=self.host.platform.generation:
-                return None
+            if answer is not None:
+                # The owner may change only the text of this same bounded reply.
+                if (not event.reply or type(answer) is not str or not answer.isprintable()
+                        or not answer.strip() or len(answer)>256):
+                    return None
+                event = replace(event,text=answer)
             return self.host.submit(event)
