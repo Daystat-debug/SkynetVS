@@ -151,7 +151,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 30368
+    "ruslan": 33440
   },
   "waveforms": {
     "irina": {
@@ -165,7 +165,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15162,
+      "frames": 16698,
       "rate": 22050,
       "peak": 32767
     }
@@ -296,7 +296,7 @@
     [
       "SET_TIMER",
       true,
-      251886
+      258126
     ],
     [
       "CANCEL_TIMER",
@@ -395,7 +395,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 937
+        "elapsed_ms": 1000
       },
       {
         "order": [
@@ -407,7 +407,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 859
+        "elapsed_ms": 875
       },
       {
         "order": [
@@ -418,7 +418,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 860
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -429,7 +429,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 796
+        "elapsed_ms": 813
       },
       {
         "order": [
@@ -440,7 +440,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 860
+        "elapsed_ms": 875
       }
     ],
     "stop": "скайнет замолчи",
@@ -525,6 +525,38 @@
     ]
   ],
   "pack": "44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970",
+  "correction": {
+    "first": "покажи мой внешней ай пи адрес",
+    "other": "покажи мой внешний ай пи адрес",
+    "choices": [
+      [
+        "Отмена",
+        false,
+        false,
+        "Отмена"
+      ],
+      [
+        "Отмена",
+        true,
+        true,
+        "Отмена"
+      ],
+      [
+        "Исходный текст",
+        true,
+        true,
+        "Отмена"
+      ],
+      [
+        "Другой вариант",
+        true,
+        true,
+        "Отмена"
+      ]
+    ],
+    "submitted": "network_disabled",
+    "external": 0
+  },
   "personal": {
     "transcript": "пора учиться",
     "lesson": "LEARNED",

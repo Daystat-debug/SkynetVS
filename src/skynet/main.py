@@ -182,6 +182,49 @@ def personal_probe(window):
                 journal=rows,duplicate=duplicate,after_erase=after)
 
 
+def correction_probe(window):
+    """Check the real correction dialog, including cancellation and a fresh, denied submission."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication
+    from skynet.voice import pcm,Readings
+    c = window.client
+    check(not window.options["network"] and not window.worker,"offline")
+    window.speech.load("small")
+    phrase = "покажи мой внешний ай пи адрес"
+    data = pcm(window.speech.render(phrase,"irina"))+bytes(64000)
+    heard = window.speech.utterance((data[n:n+1600] for n in range(0,len(data),1600)),choices=True)
+    check(isinstance(heard,Readings) and phrase in heard.alternatives,"spoken alternative")
+    window.select(0)
+    choices = []
+    for initial,choice in (("моя строка","Отмена"),("","Отмена"),("","Исходный текст"),("","Другой вариант")):
+        window.text.setText(initial)
+        key = c.invoke("listen")["id"]
+        proposal = c.invoke("final",key,heard)
+        check(proposal["status"]=="CORRECTION" and "review" not in proposal and
+              proposal["suggestion"]==phrase and not c.voice.preview,"edit only")
+        def select():
+            dlg = QApplication.activeModalWidget()
+            enabled = {button.text():button for button in dlg.buttons() if button.isEnabled()}
+            choices.append([choice,"Другой вариант" in enabled,"Исходный текст" in enabled,
+                            dlg.defaultButton().text()])
+            if choice in enabled:
+                enabled[choice].click()
+            else:
+                dlg.reject()
+        QTimer.singleShot(0,select)
+        window.correct_transcript(proposal)
+        expected = {"Отмена":initial,"Другой вариант":phrase,"Исходный текст":heard.first}
+        check(window.text.text()==expected[choice] and not c.host.pending and not c.voice.edit and
+              not c.voice.take_correction(proposal["edit"]),"one copy")
+    check(all(r[1:]==[i!=0,i!=0,"Отмена"] for i,r in enumerate(choices)),"correction choices")
+    # New text still needs the ordinary network policy. Never switch it on.
+    submitted = c.invoke("text",window.text.text())
+    window.text.clear()
+    check(submitted["code"]=="network_disabled" and not c.host.pending and
+          not c.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"network bypass")
+    return dict(first=heard.first,other=phrase,choices=choices,submitted=submitted["code"],external=0)
+
+
 def address_probe(window):
     """No requests online. Read the local Windows interfaces twice, never export the values."""
     from skynet.responses import spoken_reply
@@ -515,6 +558,7 @@ def probe(app,window,assets,lab):
     if assets.pack.present():
         result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
+    result["correction"] = correction_probe(window)
     result["personal"] = personal_probe(window)
     result["addresses"] = address_probe(window)
     return result

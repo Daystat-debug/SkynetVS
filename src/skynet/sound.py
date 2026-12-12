@@ -179,25 +179,53 @@ class Speech:
         pieces.append(json.loads(rec.FinalResult())["text"])
         return " ".join(v for v in pieces if v).strip()
 
-    def utterance(self,chunks,cancel=None):
+    def readings(self,data,text,cancel,deadline):
+        """One completed utterance only. Failure leaves the original text untouched."""
+        import vosk
+        from .voice import Readings
+        from .language import parse
+        body = address(text)
+        if (not data or len(data)>12*32000 or body=="" or len(text)>120 or
+                parse(body or text).skill!="DENY"):
+            return text
+        try:
+            rec = vosk.KaldiRecognizer(self.model,16000)
+            rec.SetMaxAlternatives(8)
+            for i in range(0,len(data),1600):
+                if time.monotonic()>=deadline or cancel and cancel.is_set():
+                    break
+                if rec.AcceptWaveform(bytes(data[i:i+1600])):
+                    if i+1600<len(data):
+                        return text
+                    rows = json.loads(rec.Result())["alternatives"]
+                    items = tuple(dict.fromkeys(r["text"].strip() for r in rows if r.get("text")))
+                    if items and time.monotonic()<deadline and not (cancel and cancel.is_set()):
+                        return Readings(text,items)
+        except (RuntimeError,ValueError,TypeError,KeyError,AttributeError):
+            pass
+        return text
+
+    def utterance(self,chunks,cancel=None,*,choices=False):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
         rec = vosk.KaldiRecognizer(self.model,16000)
         buffer = bytearray()
         for block in chunks:
             check(cancel is None or not cancel.is_set(),"cancelled")
-            if self.name=="large" and len(buffer)<=12*32000:
+            if (self.name=="large" or choices) and len(buffer)<=12*32000:
                 buffer.extend(block)
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
                 if text:
                     close_input(chunks,cancel)
+                    if choices and self.name=="small":
+                        return self.readings(buffer,text,cancel,time.monotonic()+1)
                     return self.secondary.compare(buffer,text,cancel)
                 buffer.clear()
         # A time limit is not a speech boundary. A prefix can be a valid but different command.
         return ""
 
-    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False):
+    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False):
         """Keep Vosk running over silent intervals and unaddressed utterances.
         Only an endpoint with word timing can enter the short review channel.
         """
@@ -212,7 +240,7 @@ class Speech:
             if time.monotonic()-last>=1:
                 check(validate(),"changed")
                 last = time.monotonic()
-            if not stop_only and self.name=="large":
+            if not stop_only and (self.name=="large" or choices):
                 recent.append(block)
             if rec.AcceptWaveform(block):
                 result = json.loads(rec.Result())
@@ -228,7 +256,9 @@ class Speech:
                     check(validate() and not cancel.is_set(),"changed")
                     end = time.monotonic()
                     close_input(chunks,cancel)
-                    if recent:
+                    if recent and self.name=="small":
+                        text = self.readings(b"".join(recent),text,cancel,end+.70)
+                    elif recent:
                         text = self.secondary.compare(b"".join(recent),text,cancel,timeout=.70)
                     return Endpoint(text,end,duration)
                 recent.clear()
@@ -242,17 +272,17 @@ class Speech:
         def valid():
             return input_binding(options["device"])==binding
         with closing(blocks(None,cancel,device)) as stream:
-            endpoint = self.addressed(stream,cancel,valid)
+            endpoint = self.addressed(stream,cancel,valid,choices=True)
         check(endpoint is not None and valid() and not cancel.is_set(),"changed")
         return endpoint
 
-    def hear(self,options,cancel):
+    def hear(self,options,cancel,*,choices=False):
         self.load(options["model"])
         check(not cancel.is_set(),"cancelled")
         binding = input_binding(options["device"])
         extend = options.get("finish_phrase") is True
         with closing(blocks(options["seconds"],cancel,binding[0],extend=extend)) as stream:
-            text = self.utterance(stream,cancel)
+            text = self.utterance(stream,cancel,choices=choices)
         check(binding==input_binding(options["device"]) and not cancel.is_set(),"changed")
         return text
 

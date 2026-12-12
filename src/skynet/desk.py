@@ -864,7 +864,9 @@ class Desktop(QMainWindow):
                 and not self.host.pending):
             self.audio("address",lambda cancel:self.speech.wait_address(opts,cancel))
         else:
-            self.audio("listen",lambda cancel:self.speech.hear(opts,cancel),wake=self.standby or opts["wake"])
+            choices = not self.host.pending and not self.host.dictating()
+            self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=choices),
+                       wake=self.standby or opts["wake"])
 
     def say(self,text,ack=False):
         if self.worker:
@@ -874,6 +876,34 @@ class Desktop(QMainWindow):
         if opts["voice"]=="edge" and opts["network"]:
             opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
         self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack)
+
+    def correct_transcript(self,proposal):
+        dialog = QMessageBox(self)
+        dialog.setTextFormat(Qt.PlainText)
+        dialog.setWindowTitle("Уточните распознанный текст")
+        dialog.setText(f"Исходный текст\n{proposal['text']}\n\nДругой вариант\n{proposal['suggestion']}")
+        dialog.setInformativeText("Что перенести для редактирования? Отправить команду можно будет вручную."
+                                  if not self.text.text() else "Поле ввода занято. Текст сохранён.")
+        raw = dialog.addButton("Исходный текст",QMessageBox.ActionRole)
+        other = dialog.addButton("Другой вариант",QMessageBox.ActionRole)
+        for button in (raw,other):
+            button.setEnabled(not self.text.text())
+        refuse = dialog.addButton("Отмена",QMessageBox.RejectRole)
+        dialog.setDefaultButton(refuse)
+        dialog.setEscapeButton(refuse)
+        dialog.exec()
+        picked = dialog.clickedButton()
+        value = self.client.voice.take_correction(proposal["edit"])
+        if picked not in (raw,other):
+            return
+        if not value or value!=proposal["suggestion"] or self.text.text():
+            self.write("Скайнет","Условия изменились или время вышло. Текст не перенесён.")
+            return
+        self.cancel()
+        self.select(0)
+        self.text.setText(value if picked==other else proposal["text"])
+        self.text.setFocus()
+        self.write("Скайнет","Проверьте текст перед отправкой. Команда не выполнялась.")
 
     def accept_transcript(self,proposal):
         dialog = QMessageBox(self)
@@ -952,6 +982,9 @@ class Desktop(QMainWindow):
                     self.say("Слушаю.",ack=True)
                 if not self.standby:
                     self.state.setText("Нажмите микрофон для команды")
+            elif r.get("status")=="CORRECTION":
+                self.offer()
+                self.correct_transcript(r)
             elif r.get("status")=="DISAGREEMENT":
                 self.write("Малая модель",r["text"])
                 self.write("Большая модель",r["suggestion"])

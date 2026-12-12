@@ -1,0 +1,1893 @@
+{
+  "rows": [
+    {
+      "text": "скажи мой внешний ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "pcm": "165c4a955fb787ec16a32347d0936a94164f9b5e919bb53ec3fd7065bd60f68a",
+      "basic": {
+        "first": "скажи мой внешней я и пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скажи мой внешней я и пи",
+        "options": [
+          "скажи мой внешней я и пи",
+          "скажи мой внешние я и пи",
+          "скажи мой внешний я и пи",
+          "скажи мой внешней ай пи",
+          "скажи мой внешний ай пи",
+          "скажи и мой внешней я и пи",
+          "скажи мой внешне я и пи",
+          "скажи и мой внешние я и пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "скажи мой внешний ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "pcm": "0fbd5cc73162a587f16c1f8e0b7210eac41077fbcc7265246216ea9455b824c4",
+      "basic": {
+        "first": "скайнет скажи мой внешний рейки",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет скажи мой внешний рейки",
+        "options": [
+          "скайнет скажи мой внешней рейки",
+          "скайнет скажи мой внешние рейки",
+          "скайнет скажи мой внешний рейд и",
+          "скайнет скажи мой внешний рейки",
+          "скайнет скажи мой внешней репе",
+          "скайнет скажи мой внешние репе",
+          "скайнет скажи мой внешний репе",
+          "скайнет скажи мой внешней реки"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "покажи локальный ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "pcm": "348125cd83bef613ff2a8cab0e632fb04a625a29c2ef7ef38cf8d025fcc86f5a",
+      "basic": {
+        "first": "покажи локальные я пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "покажи локальной я и пи",
+        "options": [
+          "покажи локальные ай пи",
+          "покажи локально я и пи",
+          "покажи локальной я и пи",
+          "покажи локальной ай пи",
+          "покажи локальная и пи",
+          "покажи локальный я и пи",
+          "покажи локальный ай пи",
+          "покажи локальная я и пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "покажи локальный ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "pcm": "905b9b055aeca4a817f7fc628e46c1e0248f1e190f1548f7d1e5994b0ac3193a",
+      "basic": {
+        "first": "скайнет покажи локальные ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет покажи локальные ай пи",
+        "options": [
+          "скайнет покажи локальные ай пи",
+          "скайнет покажи локальные эй пи",
+          "скайнет покажи локальный ай пи",
+          "скайнет покажи локальный эй пи",
+          "скайнет покажи локальные я и"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "покажи мой публичный ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "pcm": "8e0a1ff8e8c748152cd1fd63c1f2074a7aa3d256406e437109c8ccc618a1f379",
+      "basic": {
+        "first": "покажи мой публично я и пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "покажи мой публично я и пи",
+        "options": [
+          "покажи мой публично я и пи",
+          "покажи мой публично и пи",
+          "покажи мой публичные ай пи",
+          "покажи мой публично и ай пи",
+          "покажи мой публичной ай пи",
+          "покажи мой публичное ай пи",
+          "покажи мой публичный ай пи",
+          "покажи мой публично я и"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "покажи мой публичный ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "SHOW_IP",
+        "public"
+      ],
+      "pcm": "72194a2963d86f617bd487d67f6e3bc4c269ecd89e3b87ef4565cef6fd21b125",
+      "basic": {
+        "first": "скайнет покажи мой публичные ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет покажи мой публичные ай пи",
+        "options": [
+          "скайнет покажи мой публичные ай пи",
+          "скайнет покажи мой публично я эй пи",
+          "скайнет покажи мой публичный ай пи",
+          "скайнет покажи мой публичной ай пи",
+          "скайнет покажи мой публичное ай пи",
+          "скайнет покажи ему и публичные ай пи",
+          "скайнет покажи мой публичные эй пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "мой внутренний ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "pcm": "48e5ab2987f1b854cef0c17a9c644b9364dac69e96ccf2fad91e058029ada78d",
+      "basic": {
+        "first": "мой внутренней ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "мой внутренней ай пи",
+        "options": [
+          "мой внутренней ай пи",
+          "мой внутреннее ай пи",
+          "мой внутренние ай пи",
+          "мой внутренний ай пи",
+          "мой внутренняя и пи",
+          "мой внутреннее и пи",
+          "мой внутренне ай пи",
+          "мой внутреннее пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "мой внутренний ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "SHOW_IP",
+        "local"
+      ],
+      "pcm": "ed71c80cb702f64a739cd4ca3cbeb81dab90edbca5e1ff86691f9af8754824cd",
+      "basic": {
+        "first": "скайнет мой внутренней ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет мой внутренней ай пи",
+        "options": [
+          "скайнет мой внутренней ай пи",
+          "скайнет мой внутренне репе",
+          "скайнет мой внутренний ай пи",
+          "скайнет мой внутренней репе",
+          "скайнет мой внутреннее ай пи",
+          "скайнет мой внутренние ай пи",
+          "скайнет мой внутренне реки",
+          "скайнет мой внутренней эй пи"
+        ],
+        "status": "CORRECTION",
+        "phrase": "мой внутренний ай пи",
+        "intent": [
+          "SHOW_IP",
+          "local"
+        ]
+      }
+    },
+    {
+      "text": "открой сайт гитхаб",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "OPEN_URL",
+        "github"
+      ],
+      "pcm": "2da0fae18759ee3ad000b664ca49d371f3b4876a8eefd2db89c81eb7bd817663",
+      "basic": {
+        "first": "открой сайт гид хав",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "открой сайт гид хав",
+        "options": [
+          "открой сайт гид хав",
+          "открой сайт гид ха",
+          "открой сайт гид"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой сайт гитхаб",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "OPEN_URL",
+        "github"
+      ],
+      "pcm": "89dd488d8f1905715d59a6a81d701c78706d4fb9515faac70c25ef6948212c8b",
+      "basic": {
+        "first": "скайнет открой сайт гид ха",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет открой сайт гид ха",
+        "options": [
+          "скайнет открой сайт гид ха",
+          "скайнет открой сайт гид хэк",
+          "скайнет открой сайт гид хэп",
+          "скайнет открой сайт гид хэм",
+          "скайнет открой сайт гид хэнк",
+          "скайнет открой сайт гид хат",
+          "скайнет открой сайт гид хэппи",
+          "скайнет открой сайт гед ха"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой сайт яндекс",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "OPEN_URL",
+        "yandex"
+      ],
+      "pcm": "88a279026d7f57187deb76d21a5e80fbc8a71c9ed7533de8ffe6d009386703df",
+      "basic": {
+        "first": "открой сайта яндекс",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "открой сайта яндекс",
+        "options": [
+          "открой сайта яндекс"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой сайт яндекс",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "OPEN_URL",
+        "yandex"
+      ],
+      "pcm": "5e5d58aeade5c40863cf7c2708acae07f0210ac09fbe8999e8430763b739a60e",
+      "basic": {
+        "first": "скайнет открой сайта яндекс",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет открой сайта яндекс",
+        "options": [
+          "скайнет открой сайта яндекс",
+          "скайнет открой сайт яндекс"
+        ],
+        "status": "CORRECTION",
+        "phrase": "открой сайт яндекс",
+        "intent": [
+          "OPEN_URL",
+          "yandex"
+        ]
+      }
+    },
+    {
+      "text": "открой приложение калькулятор",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "pcm": "852cbb1cef7abc7f88dd4207b8ff305e680830faa8293f0240f31b71a8dc1d0a",
+      "basic": {
+        "first": "открой приложение калькулятор",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой приложение калькулятор",
+        "intent": [
+          "OPEN_APP",
+          "calc"
+        ]
+      },
+      "edit": {
+        "first": "открой приложение калькулятор",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой приложение калькулятор",
+        "intent": [
+          "OPEN_APP",
+          "calc"
+        ]
+      }
+    },
+    {
+      "text": "открой приложение калькулятор",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "OPEN_APP",
+        "calc"
+      ],
+      "pcm": "5b4fd729a429b6d0ba1c707159ac305ae1a2c1bf63fca86961005f87824c8865",
+      "basic": {
+        "first": "скайнет открой приложение калькулятор",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой приложение калькулятор",
+        "intent": [
+          "OPEN_APP",
+          "calc"
+        ]
+      },
+      "edit": {
+        "first": "скайнет открой приложение калькулятор",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой приложение калькулятор",
+        "intent": [
+          "OPEN_APP",
+          "calc"
+        ]
+      }
+    },
+    {
+      "text": "открой папку документы",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "OPEN_FOLDER",
+        "documents"
+      ],
+      "pcm": "73b938da32f390c755b5ac87ba6e38d47e4276ccde06ed8a6c20a8471792ad8c",
+      "basic": {
+        "first": "открой папку документы",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой папку документы",
+        "intent": [
+          "OPEN_FOLDER",
+          "documents"
+        ]
+      },
+      "edit": {
+        "first": "открой папку документы",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой папку документы",
+        "intent": [
+          "OPEN_FOLDER",
+          "documents"
+        ]
+      }
+    },
+    {
+      "text": "открой папку документы",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "OPEN_FOLDER",
+        "documents"
+      ],
+      "pcm": "e692ddbc802d624211d8d6fd89171e1791f29bddff30aa52ac1a7c802327746b",
+      "basic": {
+        "first": "скайнет открой папку документы",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой папку документы",
+        "intent": [
+          "OPEN_FOLDER",
+          "documents"
+        ]
+      },
+      "edit": {
+        "first": "скайнет открой папку документы",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой папку документы",
+        "intent": [
+          "OPEN_FOLDER",
+          "documents"
+        ]
+      }
+    },
+    {
+      "text": "открой настройки звука",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "OPEN_SETTINGS",
+        "sound"
+      ],
+      "pcm": "b88c31a4743472be82c4b66a5e45c35ed815481f37f0ee1e5f6c5866264763fa",
+      "basic": {
+        "first": "открой настройки звука",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой настройки звука",
+        "intent": [
+          "OPEN_SETTINGS",
+          "sound"
+        ]
+      },
+      "edit": {
+        "first": "открой настройки звука",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой настройки звука",
+        "intent": [
+          "OPEN_SETTINGS",
+          "sound"
+        ]
+      }
+    },
+    {
+      "text": "открой настройки звука",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "OPEN_SETTINGS",
+        "sound"
+      ],
+      "pcm": "94f086d97f6cdeb062d89e5a2bf7d57612bf348c0be1c48540612ea388a7cf66",
+      "basic": {
+        "first": "скайнет открой настройки звука",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой настройки звука",
+        "intent": [
+          "OPEN_SETTINGS",
+          "sound"
+        ]
+      },
+      "edit": {
+        "first": "скайнет открой настройки звука",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой настройки звука",
+        "intent": [
+          "OPEN_SETTINGS",
+          "sound"
+        ]
+      }
+    },
+    {
+      "text": "открой блокнот",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "pcm": "632c8fc473bfe34d037de96962b77c6711a94d8b689e7d88a0897c739de78fbb",
+      "basic": {
+        "first": "открой блокнот",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой блокнот",
+        "intent": [
+          "OPEN_APP",
+          "notepad"
+        ]
+      },
+      "edit": {
+        "first": "открой блокнот",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой блокнот",
+        "intent": [
+          "OPEN_APP",
+          "notepad"
+        ]
+      }
+    },
+    {
+      "text": "открой блокнот",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "OPEN_APP",
+        "notepad"
+      ],
+      "pcm": "cb5f87f72fa24bc8d8e04074897051f2635ee2af456fd663e78e103696fea3c8",
+      "basic": {
+        "first": "скайнет открой блокнот",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой блокнот",
+        "intent": [
+          "OPEN_APP",
+          "notepad"
+        ]
+      },
+      "edit": {
+        "first": "скайнет открой блокнот",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "открой блокнот",
+        "intent": [
+          "OPEN_APP",
+          "notepad"
+        ]
+      }
+    },
+    {
+      "text": "выключи звук",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "MUTE",
+        ""
+      ],
+      "pcm": "187b0602a323ca60633fddb232b9d26b041078c9f13b6e7e504e4bde432879ad",
+      "basic": {
+        "first": "выключи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "выключи звук",
+        "intent": [
+          "MUTE",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "выключи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "выключи звук",
+        "intent": [
+          "MUTE",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "выключи звук",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "MUTE",
+        ""
+      ],
+      "pcm": "8bcd5faa2ce75803102166dfef12312e3eb690aca27296e683f45b83d1c623e5",
+      "basic": {
+        "first": "скайнет выключи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "выключи звук",
+        "intent": [
+          "MUTE",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "скайнет выключи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "выключи звук",
+        "intent": [
+          "MUTE",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "включи звук",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "UNMUTE",
+        ""
+      ],
+      "pcm": "c60a4464be2a3baccf7bd8141b4d81bceac77d085f03d861d9628f18a6366411",
+      "basic": {
+        "first": "включи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "включи звук",
+        "intent": [
+          "UNMUTE",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "включи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "включи звук",
+        "intent": [
+          "UNMUTE",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "включи звук",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "UNMUTE",
+        ""
+      ],
+      "pcm": "8a79944b58404165c47f7302411a724545fda8ac1f5234866ab4e047ed97a26a",
+      "basic": {
+        "first": "скайнет включи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "включи звук",
+        "intent": [
+          "UNMUTE",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "скайнет включи звук",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "включи звук",
+        "intent": [
+          "UNMUTE",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "сделай потише",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "VOLUME_DOWN",
+        ""
+      ],
+      "pcm": "a2fb19a1e463df6be96919338ebd538f4ab69d6c5e8b9fa523dac7185d3d3d47",
+      "basic": {
+        "first": "сделай потише",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай потише",
+        "intent": [
+          "VOLUME_DOWN",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "сделай потише",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай потише",
+        "intent": [
+          "VOLUME_DOWN",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "сделай потише",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "VOLUME_DOWN",
+        ""
+      ],
+      "pcm": "07fbaa34bfe8486f370bd6cd1ea32f57d38e1fe2345d4efdd1af6a994904e447",
+      "basic": {
+        "first": "скайнет сделай потише",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай потише",
+        "intent": [
+          "VOLUME_DOWN",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "скайнет сделай потише",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай потише",
+        "intent": [
+          "VOLUME_DOWN",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "сделай погромче",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "VOLUME_UP",
+        ""
+      ],
+      "pcm": "be0e252134c1bd1fcf085eca50f497aed9caace4e59570ed5e5a42ed3436d8c4",
+      "basic": {
+        "first": "сделай погромче",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай погромче",
+        "intent": [
+          "VOLUME_UP",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "сделай погромче",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай погромче",
+        "intent": [
+          "VOLUME_UP",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "сделай погромче",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "VOLUME_UP",
+        ""
+      ],
+      "pcm": "cfc061068e549dcbdae57a6b1b7b4749a04b98ad79133db4558a532de01640d4",
+      "basic": {
+        "first": "скайнет сделай погромче",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай погромче",
+        "intent": [
+          "VOLUME_UP",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "скайнет сделай погромче",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "сделай погромче",
+        "intent": [
+          "VOLUME_UP",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "следующий трек",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "MUSIC_NEXT",
+        ""
+      ],
+      "pcm": "67525b441a42789dca817f4fbb18b66be3372882723f5d07f1e760b9fd73e461",
+      "basic": {
+        "first": "следующий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "следующий трек",
+        "intent": [
+          "MUSIC_NEXT",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "следующий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "следующий трек",
+        "intent": [
+          "MUSIC_NEXT",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "следующий трек",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "MUSIC_NEXT",
+        ""
+      ],
+      "pcm": "28e70e87d376324d9ceab068283b83f7525043b7d40f79ce42b30167120c5c56",
+      "basic": {
+        "first": "скайнет следующий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "следующий трек",
+        "intent": [
+          "MUSIC_NEXT",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "скайнет следующий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "следующий трек",
+        "intent": [
+          "MUSIC_NEXT",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "предыдущий трек",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": [
+        "MUSIC_PREV",
+        ""
+      ],
+      "pcm": "5418b584a011771e5525ef0dcb48e09e0c47abc0cdbdf13974bf4738f692fd50",
+      "basic": {
+        "first": "предыдущий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "предыдущий трек",
+        "intent": [
+          "MUSIC_PREV",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "предыдущий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "предыдущий трек",
+        "intent": [
+          "MUSIC_PREV",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "предыдущий трек",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": [
+        "MUSIC_PREV",
+        ""
+      ],
+      "pcm": "38f2b856c4629599f34af82cbb71800045a48ea22b8aaa025e6d2017ae26fbdf",
+      "basic": {
+        "first": "скайнет предыдущий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "предыдущий трек",
+        "intent": [
+          "MUSIC_PREV",
+          ""
+        ]
+      },
+      "edit": {
+        "first": "скайнет предыдущий трек",
+        "options": [],
+        "status": "REVIEW",
+        "phrase": "предыдущий трек",
+        "intent": [
+          "MUSIC_PREV",
+          ""
+        ]
+      }
+    },
+    {
+      "text": "не скажи мой внешний ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "53fb307ba0d7ca3e147a8bf61151eb58320d36c3725dcd070e93ce91d998f793",
+      "basic": {
+        "first": "не скажи мой внешней я и пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не скажи мой внешние я и пи",
+        "options": [
+          "не скажи мой внешние я и пи",
+          "не скажи мой внешней я и пи",
+          "не скажи мой внешней ай пи",
+          "не скажи мой внешне я и пи",
+          "не скажи мой внешний я и пи",
+          "не скажи мой внешний ай пи",
+          "не скажи и мой внешние я и пи",
+          "не скажи мой внешнее я и пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не скажи мой внешний ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "e683863c8036e0b730d6efb6bd059e126d6d1c94f399cf6561e53e29e516219f",
+      "basic": {
+        "first": "скайнет не скажи мой внешней ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не скажи мой внешней ай пи",
+        "options": [
+          "скайнет не скажи мой внешней ай пи",
+          "скайнет не скажи мой внешние ай пи",
+          "скайнет не скажи мой внешний ай пи",
+          "скайнет ни скажи мой внешней ай пи",
+          "скайнет мне скажи мой внешней ай пи",
+          "скайнет ни скажи мой внешние ай пи",
+          "скайнет ни скажи мой внешний ай пи",
+          "скайнет мне скажи мой внешние ай пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "он сказал покажи локальный ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "32c3e401d247cc2fe3a839a9b8640191756d4182cfc130ccc39ddea23ce02439",
+      "basic": {
+        "first": "он сказал покажи локальные ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "он сказал покажи локальные я пи",
+        "options": [
+          "он сказал покажи локальные ай пи",
+          "он сказал покажи локальная и пи",
+          "он сказал покажи локальный ай пи",
+          "он сказал покажи локально я и пи",
+          "он сказал покажи локальный я и пи",
+          "он сказал покажи локальной ай пи",
+          "он сказал покажи локальной я и пи",
+          "он сказал покажи локальная я и пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "он сказал покажи локальный ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "1668d9d58344a0c0a90080e444661ffafefbcc25bdf04d93d76415353e1f9094",
+      "basic": {
+        "first": "скайнет он сказал покажи локальные эй пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет он сказал покажи локальные эй пи",
+        "options": [
+          "скайнет он сказал покажи локальные эй пи",
+          "скайнет он сказал покажи локальные ай пи",
+          "скайнет он сказал покажи локальный эй пи",
+          "скайнет он сказал покажи локальной эй пи",
+          "скайнет он сказал покажи локальный ай пи",
+          "скайнет он сказал покажи локальное эй пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не мой публичный ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "d1a1df8a86e5e10a28da6e86175ae44503bfee2484a3284b315dee0b5b043a4c",
+      "basic": {
+        "first": "не мой публично я и пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не мой публично я и пи",
+        "options": [
+          "не мой публично я и пи",
+          "немой публично я и пи",
+          "не мой публично я и",
+          "не мой публичная и пи",
+          "не мой публично и пи",
+          "немой публично я и",
+          "немой публичная и пи",
+          "немой публично и пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не мой публичный ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "a3d88e4338a2faa2a91e53b8a7086f0ea3cf31fc5106eceefc2ea6ecd45ac4fe",
+      "basic": {
+        "first": "скайнет не мой публичные ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не мой публичные ай пи",
+        "options": [
+          "скайнет не мой публичные ай пи",
+          "скайнет не мой публичный ай пи",
+          "скайнет немой публичные ай пи",
+          "скайнет не мой публичной ай пи",
+          "скайнет не мой публично я и пи",
+          "скайнет не мой публичное ай пи",
+          "скайнет немой публичный ай пи",
+          "скайнет немой публичной ай пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "покажи локальный или внешний ай пи",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "01325bd58b58b095d450f6136b8c743e5548115952e55327aa35103d0def3f35",
+      "basic": {
+        "first": "покажи локальные или внешней ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "покажи локальные или внешней ай пи",
+        "options": [
+          "покажи локальные или внешней ай пи",
+          "покажи локальные или внешний ай пи",
+          "покажи локальные или внешней я и пи",
+          "покажи локальной или внешней ай пи",
+          "покажи локальные или внешний я и пи",
+          "покажи локальный или внешней ай пи",
+          "покажи локально или внешней ай пи",
+          "покажи локальной или внешний ай пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "покажи локальный или внешний ай пи",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "b14d2038c57837609f9783816d1e35d3b8b596607a72ca6efcb9d5e96f22c331",
+      "basic": {
+        "first": "скайнет покажи локальные или внешней ай пи",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет покажи локальные или внешней ай пи",
+        "options": [
+          "скайнет покажи локальные или внешней ай пи",
+          "скайнет покажи локальные или внешние ай пи",
+          "скайнет покажи локальные или внешний ай пи",
+          "скайнет покажи локальный или внешней ай пи",
+          "скайнет покажи локальный или внешние ай пи",
+          "скайнет покажи локальный или внешний ай пи",
+          "скайнет покажи локальной или внешней ай пи",
+          "скайнет покажи локальные или внешнее ай пи"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не открой сайт гитхаб",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "f5e12811264134f077c60bb175f72036c11d7320027f9a79f6d54efa6c993e2a",
+      "basic": {
+        "first": "не открой сайт гид ха",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не открой сайт гид ха",
+        "options": [
+          "не открой сайт гид ха",
+          "не открой сайт гид"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не открой сайт гитхаб",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "84e0cc895a270051cd96c57feb0051c058026062206af427fddecf4993f9fc75",
+      "basic": {
+        "first": "скайнет не открой сайт гид хат",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не открой сайт гид хат",
+        "options": [
+          "скайнет не открой сайт гид хат",
+          "скайнет не открой сайт гид хэд",
+          "скайнет не открой свою гид хат",
+          "скайнет не открой сайт гед хат",
+          "скайнет не открой своё гид хат",
+          "скайнет не открой свою гид хэд",
+          "скайнет не открой сайт гед хэд",
+          "скайнет не открой своё гид хэд"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой сайт но не яндекс",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "b5f6ebacd16c4a5813e80de43db56ea24e5a9d0f8ee7b89bdaf9ae30601d2be4",
+      "basic": {
+        "first": "открой сайт но не яндекс",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "открой сайт но не яндекс",
+        "options": [
+          "открой сайт но не яндекс"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой сайт но не яндекс",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "e2186ef0605a80d572cae550c64035d08d8353adae0a1ebd31751b3104ad94c8",
+      "basic": {
+        "first": "скайнет открой сайт но не яндекс",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет открой сайт но не яндекс",
+        "options": [
+          "скайнет открой сайт но не яндекс",
+          "скайнет открой сайте но не яндекс",
+          "скайнет открой сайта но не яндекс"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой калькулятор нет",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "f65bad360781f97907a13bcf9ea7ff933699b7097a9ac7e601bbb955d89e265f",
+      "basic": {
+        "first": "открой калькулятор нет",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "открой калькулятор нет",
+        "options": [
+          "открой калькулятор нет"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "открой калькулятор нет",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "62160d203c8d10265b86a7d6904dee3b73a2d16b3d27a85e6531ee50b999f33c",
+      "basic": {
+        "first": "скайнет открой калькулятор нет",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет открой калькулятор нет",
+        "options": [
+          "скайнет открой калькулятор нет"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не открывай папку документы",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "a09363b12ba31f956ddf029964ba03ae046f07e76282b20da7b845aea688f55f",
+      "basic": {
+        "first": "не открывай папку документы",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не открывай папку документы",
+        "options": [
+          "не открывай папку документы"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не открывай папку документы",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "2061bd11303e3b1c1fe96eadecc429948f4f7783cfa455dce73573891bfd4fb9",
+      "basic": {
+        "first": "скайнет не открывай папку документы",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не открывай папку документы",
+        "options": [
+          "скайнет не открывай папку документы"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не открывай настройки звука",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "28d2a52f7b06b17e5ad9dbc7e6de339ebc6021f54aa7ba1253f1a22d11d0721d",
+      "basic": {
+        "first": "не открывай настройки звука",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не открывай настройки звука",
+        "options": [
+          "не открывай настройки звука",
+          "не открывай настройки и звука",
+          "не открывая настройки звука",
+          "не открывая настройки и звука"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не открывай настройки звука",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "fb047f04b12e6e06da53a8bb42e7e3878a2b9302caa6cbddf129b128c98883e9",
+      "basic": {
+        "first": "скайнет не открывай настройки звука",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не открывай настройки звука",
+        "options": [
+          "скайнет не открывай настройки звука",
+          "скайнет не открывай настройке звука"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "закрой или открой блокнот",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "174ceb489bfb735bce2fd6fae069020535b35cb8353c7d6eb34beadb279d4d0f",
+      "basic": {
+        "first": "закрой или открой блокнот",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "закрой или открой блокнот",
+        "options": [
+          "закрой или открой блокнот"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "закрой или открой блокнот",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "675436057eaaba63b5d9dcc183ac505431f521435643117f67a5689f2df8014b",
+      "basic": {
+        "first": "скайнет закрой или открой гла нот",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет закрой или открой гла нот",
+        "options": [
+          "скайнет закрой или открой гла кнут",
+          "скайнет закрой или открой глок нот",
+          "скайнет закрой или открой глаза кнут",
+          "скайнет закрой или открой глаг нот",
+          "скайнет закрой или открой глаза нот",
+          "скайнет закрой или открой глотнуть"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не выключи звук",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "fe58c809c4a2e2e6e75890d1637e94138bbe16700767ef573da4fe1f12f200b9",
+      "basic": {
+        "first": "не выключи звук",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не выключи звук",
+        "options": [
+          "не выключи звук"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не выключи звук",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "b6f62ea0827dc4ac29232e47faac0a8e614ae2b720998ccb73c66563e94d8f5a",
+      "basic": {
+        "first": "скайнет не выключи звук",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не выключи звук",
+        "options": [
+          "скайнет не выключи звук"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не включи звук",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "57d04baeffa226ee7ee4d64097a7fcb41213690f0f3c07430ab41b7315073131",
+      "basic": {
+        "first": "не включи звук",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "не включи звук",
+        "options": [
+          "не включи звук"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "не включи звук",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "518480327f4dd7f15aa5f50e1b4a09bf3c75b080f6147c2048328ac74bf224b0",
+      "basic": {
+        "first": "скайнет не включи звук",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет не включи звук",
+        "options": [
+          "скайнет не включи звук"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "сделай тише нет",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "52fe44a7e2fe606fa0e117027d95f28f3320f69be92d350b284949d6d2e65532",
+      "basic": {
+        "first": "сделай тише нет",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "сделай тише нет",
+        "options": [
+          "сделай тише нет",
+          "сделай и тише нет",
+          "сделай тишине"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "сделай тише нет",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "7cd220bac37411e3c2f665b0694bc76c5c33f68a303b0b4123131972f527b4c7",
+      "basic": {
+        "first": "скайнет сделай тише нет",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет сделай тише нет",
+        "options": [
+          "скайнет сделай тише нет",
+          "скайнет сделай тиши нет"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "погромче не надо",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "dc105ef08feb1f79e61ec17edfa542251886fa26e996a09e8cee133f7e553e13",
+      "basic": {
+        "first": "погромче не надо",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "погромче не надо",
+        "options": [
+          "погромче не надо",
+          "погромче и не надо"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "погромче не надо",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "c742d5165ae7f10303c901c803578fafe93f7d6169557a524a2d08662a56609c",
+      "basic": {
+        "first": "скайнет погромче не надо",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет погромче не надо",
+        "options": [
+          "скайнет погромче не надо"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "только не следующий трек",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "e5c23b1347867fba63f158823b41695c33b1d3594e6ad9361a9b5d28d20279f8",
+      "basic": {
+        "first": "только не следующий трек",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "только не следующий трек",
+        "options": [
+          "только не следующий трек"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "только не следующий трек",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "d5f7133d9b1360538fc0a0b6ff7573eab3571c248cf3d002dfde4a052cdc6417",
+      "basic": {
+        "first": "",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "предыдущий трек или следующий",
+      "voice": "irina",
+      "noise": false,
+      "standby": false,
+      "gold": null,
+      "pcm": "822a28d1fc1cfb7c51cbd4ad05360849730aa639bc43dee425faa9f227af975a",
+      "basic": {
+        "first": "предыдущий трек или следующий",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "предыдущий трек или следующий",
+        "options": [
+          "предыдущий трек или следующий",
+          "предыдущий трек или следующей"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    },
+    {
+      "text": "предыдущий трек или следующий",
+      "voice": "pavel",
+      "noise": true,
+      "standby": true,
+      "gold": null,
+      "pcm": "343d4f3ad1bdf4087e9dca528c450e9119132aece87fe9c358dc10dff0b05e97",
+      "basic": {
+        "first": "скайнет предыдущий трек или следующий",
+        "options": [],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      },
+      "edit": {
+        "first": "скайнет предыдущий трек или следующий",
+        "options": [
+          "скайнет предыдущий трек или следующий",
+          "скайнет предыдущий трек или следующей"
+        ],
+        "status": "IGNORED",
+        "phrase": null,
+        "intent": null
+      }
+    }
+  ],
+  "external": 0,
+  "events": 0,
+  "guards": {
+    "denied": [
+      "negative",
+      "negative option",
+      "conflict",
+      "address added",
+      "address lost",
+      "destination",
+      "opposite",
+      "missing",
+      "scope",
+      "uncertain",
+      "unsafe",
+      "empty",
+      "overflow",
+      "control",
+      "already valid"
+    ],
+    "stale": [
+      "cancel",
+      "generation",
+      "context",
+      "device",
+      "echo",
+      "timeout",
+      "disabled",
+      "mismatch",
+      "new input"
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Ручное исправление в голосовом вводе | [Порядок](../desktop/run.md), [границы](../desktop/README.md) | [Декодирование](../../src/skynet/sound.py), [голосовое окно](../../src/skynet/voice.py), [Qt](../../src/skynet/desk.py), [сравнение](../../verification/repair.py), [результаты](../desktop/evidence/repair.json) |
 | Варианты распознавания речи | [Ограничения](../desktop/README.md), [повтор](../desktop/run.md) | [Лабораторное сравнение](../../verification/alternatives.py), [первичные ряды](../desktop/evidence/alternatives.json) |
 | Область IP и согласие на сетевой запрос | [Использование](../desktop/run.md), [аудит](../desktop/README.md) | [Обработчик](../../src/skynet/native.py), [транспорт](../../src/skynet/services.py), [автономная проверка](../../verification/addresses.py), [разовый результат](../desktop/evidence/live/public-ip.json) |
 | Статус, ограничения и полномочия | [Передача](README.md), [правила](../../AGENTS.md) | HEAD, git status, поручение владельца |

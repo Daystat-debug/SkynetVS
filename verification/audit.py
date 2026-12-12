@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "76effbbcfcae063f5cb332b8f39e89f755ea57700748c0b9cd6e7e3a0ebc07b1"
+PIN = "e082da40017f2155727fb626f0f1a2efc34b6927c48f5ad85e2259357482381d"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="bae220d7d744aa1a61c9da5906aaceeda4395cd97cb1606796c354e76c18f464","zip identity")
+    check(m["zip"]=="59fe4edafd1fd850c3e241b73108ddc0c4f8c73dd8c756a6c8220f2d7ae4e7b2","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="2e5275782f4a5dc890173e0524593975460779a2" and
-          report["archives"]==["bb6412cac168ae21603d69531ec7de614ba070ef434a1b0a807ccea7e4ac321f",doc["zip"]],
+    check(report["revision"]=="c98d309e2a9ce8e1fe44bf37367c403518c0a5e5" and
+          report["archives"]==["bae220d7d744aa1a61c9da5906aaceeda4395cd97cb1606796c354e76c18f464",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "6c5dad497468a0940beba65428d28525ce5229970c9e970529f1bbc6d868de47"
+    old = "bd61fcf9fd2f897a40cfdf2d39813781309ccd98e253922099caf6f0ad18779a"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -324,7 +324,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==42,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -506,7 +506,44 @@ def alternatives():
     print("Synthetic direct 16, first of eight 17, unique supplement 29 / 32. Controls 0 / 64")
 
 
+def repair():
+    data = read(E/"repair.json")
+    rows = data["rows"]
+    check(len(rows)==64 and data["events"]==data["external"]==0 and
+          len({r["pcm"] for r in rows})==64,"endpoint inputs")
+    copies = []
+    for i,r in enumerate(rows):
+        check((r["text"],r["gold"])==(rows[i-i%2]["text"],rows[i-i%2]["gold"]) and
+              (r["voice"],r["noise"],r["standby"])==(("irina",False,False),("pavel",True,True))[i%2] and
+              bool(r["gold"])==(i<32),"paired endpoint")
+        a,b = r["basic"],r["edit"]
+        check(not a["options"] and a["status"] in ("REVIEW","IGNORED") and len(b["options"])<=8 and
+              b["status"] in ("IGNORED","CORRECTION","REVIEW"),"route")
+        for t in (a,b):
+            check((t["intent"]==r["gold"] and r["gold"] and t["phrase"]) if t["status"]!="IGNORED" else
+                  t["phrase"] is None and t["intent"] is None,"unexpected candidate")
+        check((a["status"]=="REVIEW")==(b["status"]=="REVIEW"),"changed primary")
+        if b["status"]=="CORRECTION":
+            check(b["phrase"] in [v.removeprefix("скайнет ") for v in b["options"]],"invented reading")
+            copies.append(r["gold"])
+    check(sum(r["basic"]["status"]=="REVIEW" for r in rows)==20 and
+          copies==[["SHOW_IP","local"],["OPEN_URL","yandex"]],"accepted and editable")
+    check(data["guards"]==dict(
+        denied=["negative","negative option","conflict","address added","address lost","destination",
+                "opposite","missing","scope","uncertain","unsafe","empty","overflow","control","already valid"],
+        stale=["cancel","generation","context","device","echo","timeout","disabled","mismatch","new input"]),
+        "correction refusals")
+    for run in ("source","exe"):
+        d = read(E/(run+".json"))["correction"]
+        check(d["choices"]==[[name,i!=0,i!=0,"Отмена"] for i,name in enumerate(
+            ("Отмена","Отмена","Исходный текст","Другой вариант"))] and d["first"]!=d["other"] and
+            d["other"]=="покажи мой внешний ай пи адрес" and
+            d["submitted"]=="network_disabled" and d["external"]==0,"Qt correction")
+    print("Endpoint review 20 / 32 and 2 editable. Controls 0 / 32. Qt draft only")
+
+
 def runtime():
+    repair()
     alternatives()
     addresses()
     personal()

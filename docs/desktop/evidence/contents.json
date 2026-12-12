@@ -1,5 +1,5 @@
 {
-  "archive": "bae220d7d744aa1a61c9da5906aaceeda4395cd97cb1606796c354e76c18f464",
+  "archive": "59fe4edafd1fd850c3e241b73108ddc0c4f8c73dd8c756a6c8220f2d7ae4e7b2",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -58,7 +58,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "bd61fcf9fd2f897a40cfdf2d39813781309ccd98e253922099caf6f0ad18779a",
+  "exe": "72d85fd80ab7ebd83425e58dc8494e22262055772b26789a3ad2dd36ffe35baa",
   "pyz": [
     "PySide6",
     "__future__",
@@ -272,6 +272,7 @@
     "dataclasses",
     "datetime",
     "decimal",
+    "difflib",
     "dis",
     "edge_tts",
     "edge_tts.communicate",

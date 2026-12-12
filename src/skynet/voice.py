@@ -24,8 +24,14 @@ class Disagreement:
 
 
 @dataclass(frozen=True)
+class Readings:
+    first: str
+    alternatives: tuple[str,...]
+
+
+@dataclass(frozen=True)
 class Endpoint:
-    text: str | Disagreement
+    text: str | Disagreement | Readings
     finished: float
     duration: float
 
@@ -52,10 +58,58 @@ def pcm(data):
         return samples
 
 
+def correction(first,options,addressed):
+    """One editable reading. Never invent text or rank a winner across meanings."""
+    from difflib import SequenceMatcher
+    from .language import parse,normalize
+    from .targets import ITEM
+
+    if type(options) is not tuple or not 1<=len(options)<=8:
+        return None
+    blocked = r"\b(?:не|нет|ни|нельзя|без|и|или|либо|если|вместо|отмен\w*|пример|цитата|сказа\w*|потом|давай|но|только|хватит|стоп|передумал\w*)\b"
+    def safe(s):
+        return bool(re.fullmatch("[а-я -]{2,96}",s) and not re.search(blocked,s))
+    raw = normalize(first)
+    if not safe(raw) or parse(raw).skill!="DENY":
+        return None
+    found = {}
+    for value in options:
+        if type(value) is not str or len(value)>120 or not value.isprintable():
+            return None
+        prefix = address(value)
+        if addressed!=(prefix is not None) or prefix=="":
+            return None
+        text = normalize(prefix or value)
+        if not safe(text):
+            return None
+        intent = parse(text)
+        if intent.skill!="DENY":
+            found.setdefault(intent,text)
+    if len(found)!=1:
+        return None
+    (intent,text), = found.items()
+    if intent.lookup or not (
+            intent.skill in {"OPEN_APP","OPEN_FOLDER","OPEN_SETTINGS","OPEN_URL"} and intent.value in ITEM
+            or intent.skill in {"SHOW_IP","SYSTEM_STATUS","GREET","VOLUME_UP","VOLUME_DOWN","MUTE",
+                                "UNMUTE","MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT","MUSIC_PREV"}):
+        return None
+    # Keep the first word and require close agreement on the entire phrase.
+    if (raw.split()[0]!=text.split()[0] or len(raw.split())<2
+            or SequenceMatcher(None,raw,text,autojunk=False).ratio()<.85):
+        return None
+    if intent.skill=="SHOW_IP":
+        scope = r"\b(?:внешн|публичн|наружн|локальн|внутренн)"
+        if re.findall(scope,raw)!=re.findall(scope,text):
+            return None
+    elif raw.split()[-1]!=text.split()[-1]:
+        return None
+    return text,intent.skill
+
+
 class Voice:
     def __init__(self,host):
         self.host = host
-        self.window = self.preview = None
+        self.window = self.preview = self.edit = None
         self.output = None
         self.device = "lab"
         self.awaiting = None
@@ -65,7 +119,7 @@ class Voice:
 
     def reset(self,device=None):
         with self.host.lock:
-            self.window = self.preview = self.output = self.listener = self.sample = None
+            self.window = self.preview = self.output = self.listener = self.sample = self.edit = None
             self.device = device or self.device
             self.awaiting = None
             self.host.cancel()
@@ -94,10 +148,10 @@ class Voice:
         with self.host.lock:
             pending = self.host.pending
             if (pending and pending[2] in QUESTIONS) or (ack and self.awaiting):
-                self.window = self.preview = None
+                self.window = self.preview = self.edit = None
             else:
                 self.reset()
-            self.listener = self.sample = None
+            self.listener = self.sample = self.edit = None
             self.output = token()
             return self.output
 
@@ -109,14 +163,14 @@ class Voice:
     def open(self,wake=False):
         with self.host.lock:
             check(not self.output,"echo")
-            self.listener = self.sample = None
+            self.listener = self.sample = self.edit = None
             now = self.host.ready()
             follow,self.awaiting = self.awaiting,None
             active = bool(wake and follow and follow[0]==self.host.epoch and follow[1]>now)
             p = self.host.pending
             answer = bool(p and p[2] in QUESTIONS and p[1]>now)
             if answer or active:
-                self.window = self.preview = None
+                self.window = self.preview = self.edit = None
             else:
                 self.reset()
             self.binding = self.host.platform.generation
@@ -159,6 +213,9 @@ class Voice:
             if not w or w.id!=uid or self.output or final is not True:
                 return None
             self.window = None
+            readings = text if isinstance(text,Readings) else None
+            if readings:
+                text = readings.first
             pair = text if isinstance(text,Disagreement) else None
             if pair:
                 text = pair.small
@@ -187,6 +244,9 @@ class Voice:
             prefix = address(text)
             if self.require_address and prefix is None:
                 return None
+            if readings and (p or self.host.dictating() or prefix=="" or
+                             parse(prefix or text,self.host.ready()).skill!="DENY"):
+                return None
             if prefix=="":
                 if p:
                     return None
@@ -200,12 +260,34 @@ class Voice:
                 evidence = self.host.personal(text)
                 if evidence.state!="unique":
                     if evidence.state=="missing":
+                        if readings:
+                            alternative = correction(text,readings.alternatives,prefix is not None)
+                            if alternative:
+                                phrase,skill = alternative
+                                if self.host.blocked(skill):
+                                    return None
+                                self.edit = (token(),w,phrase,skill)
+                                return dict(status="CORRECTION",text=text,suggestion=phrase,edit=self.edit[0])
                         suggestion = self.host.platform.language.draft(text)
                         if suggestion:
                             return dict(status="DRAFT",suggestion=suggestion,text=text)
                     return None
             self.preview = (token(),w,self.host.event(text,reply,uid=w.id))
             return dict(text=text,review=self.preview[0])
+
+    def take_correction(self,uid):
+        """One local edit. This path cannot submit an event or confirm a pending action."""
+        with self.host.lock:
+            item,self.edit = self.edit,None
+            if not item or item[0]!=uid:
+                return None
+            _,w,text,skill = item
+            if (self.host.closed or self.output or self.host.pending or self.host.dictating()
+                    or self.host.epoch!=w.epoch or self.host.ready()>=w.expires
+                    or self.device!=w.device or self.binding!=self.host.platform.generation
+                    or self.host.blocked(skill)):
+                return None
+            return text
 
     def accept_local(self,uid):
         with self.host.lock:
