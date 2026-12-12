@@ -653,6 +653,8 @@ def main():
     output = dict(delivery=delivery("desk-due-"+uid,p),alerts=alert_during_wait(app,assets,uid))
     output["narration"] = narration(app,assets,uid)
     sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from personal import trials as personal_trials
+    output["personal"] = personal_trials(app,assets,model,uid)
     from turns import trials as turn_trials
     output["turns"] = turn_trials(assets,uid,directory)
     from output_trials import trials as output_trials

@@ -11,6 +11,24 @@ RESERVED = set(APPS)|set("нет не да отмена потом сейчас 
 PHRASE_READS = {"GREET":"Приветствие","TIMER_STATUS":"Остаток времени на таймере"}
 
 
+# Only parameter-free operations. No application, file, arbitrary text or capture authority.
+PHRASE_ACTIONS = {
+    "START_LEARNING":"Открыть раздел памяти",
+    "VOLUME_UP":"Прибавить громкость на один шаг",
+    "VOLUME_DOWN":"Убавить громкость на один шаг",
+    "MUTE":"Выключить звук",
+    "UNMUTE":"Включить звук",
+    "AUDIO_OUTPUT_HEADPHONES":"Перейти на наушники",
+    "AUDIO_OUTPUT_SPEAKERS":"Перейти на колонки",
+    "AUDIO_OUTPUT_TOGGLE":"Переключить выход звука",
+    "MUSIC_PLAY":"Продолжить воспроизведение",
+    "MUSIC_PAUSE":"Поставить музыку на паузу",
+    "MUSIC_NEXT":"Следующий трек",
+    "MUSIC_PREV":"Предыдущий трек",
+    "MUSIC_RESTART":"Начать трек сначала",
+}
+
+
 def phrase_key(text):
     if type(text) is not str or len(text)>160 or not text.isprintable():
         return ""
@@ -26,8 +44,15 @@ def phrase_allowed(name):
                          r"выключ\w*|включ\w*|останов\w*|перезапусти\w*|напомн\w*|минут\w*|секунд\w*|час\w*)\b",name)
 
 
+def action_name(name):
+    # Also reserve mentions of capture and explicit parameters for the built-in routes.
+    return not re.search(r"\b(?:захват\w*|видеозапис\w*|аудиозапис\w*|экран\w*|микрофон\w*|"
+                         r"процент\w*|раза?|только|кроме|запрет\w*|нельзя|когда|чтобы|затем|либо)\b",name)
+
+
 def phrase_label(value):
-    return PHRASE_READS.get(value,f"Таймер на {value} с")
+    return PHRASE_READS.get(value) or PHRASE_ACTIONS.get(value) or (
+        f"Таймер на {value} с" if value.isdecimal() else "Неизвестная привязка")
 
 
 @dataclass(frozen=True)
@@ -39,10 +64,13 @@ class Lesson:
 
     def valid(self):
         if self.kind=="phrase":
-            return (self.context in CONTEXTS and type(self.name) is str and type(self.value) is str
-                    and phrase_allowed(self.name)
-                    and (self.value in PHRASE_READS or bool(re.fullmatch("[1-9][0-9]{0,4}",self.value)
-                                                            and int(self.value)<=86400)))
+            if (self.context not in CONTEXTS or type(self.name) is not str or type(self.value) is not str
+                    or not phrase_allowed(self.name)):
+                return False
+            if self.value in PHRASE_ACTIONS:
+                return action_name(self.name)
+            return self.value in PHRASE_READS or bool(re.fullmatch("[1-9][0-9]{0,4}",self.value)
+                                                     and int(self.value)<=86400)
         return (self.context in CONTEXTS and self.name not in RESERVED
                 and re.fullmatch("[а-я]{2,28}",self.name) is not None
                 and ((self.kind=="alias" and self.value in APPS.values()) or

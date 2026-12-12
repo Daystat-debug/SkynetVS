@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFormLayout,QFra
 from . import win32,recording,output
 from .chat import Chat
 from .native import Plan
-from .knowledge import PHRASE_READS,APPS,phrase_label
+from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
 from .intents import QUESTIONS
 from .profile import check,token
 from .sound import Speech,input_devices
@@ -176,7 +176,11 @@ class Desktop(QMainWindow):
         self.draft = None
         self.use_draft = button("Перенести в поле ввода",self.copy_draft)
         self.use_draft.hide()
-        home.addLayout(row(self.hint,self.use_draft))
+        self.correction = None
+        self.learn_input = button("Обучить на этой фразе",self.transfer_lesson)
+        self.learn_input.hide()
+        home.addWidget(self.hint)
+        home.addLayout(row(self.use_draft,self.learn_input))
         self.text = QLineEdit(placeholderText="Введите команду…")
         self.text.returnPressed.connect(self.submit)
         self.talk = button("Микрофон",self.listen)
@@ -266,6 +270,8 @@ class Desktop(QMainWindow):
         for key,title in PHRASE_READS.items():
             self.meaning.addItem(title,key)
         self.meaning.addItem("Запустить таймер","SET_TIMER")
+        for key,title in PHRASE_ACTIONS.items():
+            self.meaning.addItem(title,key)
         self.duration = QSpinBox()
         self.duration.setRange(1,86400)
         self.duration.setSuffix(" с")
@@ -350,6 +356,8 @@ class Desktop(QMainWindow):
         self.poll()
 
     def select(self,i):
+        if i!=0:
+            self.show_correction()
         if i!=2 and self.client.voice.sample:
             self.stop_audio()
         self.stack.setCurrentIndex(i)
@@ -604,7 +612,42 @@ class Desktop(QMainWindow):
         dialog.setDefaultButton(QMessageBox.No)
         return dialog.exec()==QMessageBox.Yes
 
+    def show_correction(self,text=""):
+        self.correction = None
+        if (text and len(text)<=120 and phrase_allowed(phrase_key(text))
+                and not self.host.dictating() and not self.host.pending):
+            self.correction = (text,self.host.context,self.host.epoch)
+        self.learn_input.setVisible(bool(self.correction))
+
+    def transfer_lesson(self):
+        item = self.correction
+        if not item:
+            return
+        text,context,epoch = item
+        if (context!=self.host.context or epoch!=self.host.epoch or self.host.pending or
+                self.host.dictating() or self.phrase.text() or self.worker and not self.client.voice.output):
+            self.show_correction()
+            self.write("Память","Проверьте контекст и поле в разделе памяти. Ничего не перенесено.")
+            return
+        self.cancel()
+        self.select(2)
+        self.fill_lesson(text)
+        self.phrase.setFocus()
+
+    def fill_lesson(self,text):
+        self.phrase.setText(phrase_key(text))
+        self.reset_meaning()
+        self.lesson_note.setText("Проверьте фразу и выберите смысл. Пока ничего не сохранено.")
+        language = self.port.language
+        suggestion = language.choice(text)
+        if suggestion in PHRASE_ACTIONS and not language.suggestion(text):
+            return
+        index = self.meaning.findData(suggestion)
+        if index>0:
+            self.lesson_note.setText("Возможный смысл по оценке NLU · "+self.meaning.itemText(index))
+
     def offer(self,phrase=None):
+        self.show_correction()
         self.draft = phrase
         self.use_draft.setVisible(bool(phrase))
         self.hint.setText("Предложение · "+phrase if phrase else "")
@@ -633,7 +676,10 @@ class Desktop(QMainWindow):
         self.write("Вы",text)
         pending = self.host.pending
         reply = pending[0] if pending and pending[2] in QUESTIONS else ""
-        self.handle(self.client.invoke("text",text,reply))
+        result = self.client.invoke("text",text,reply)
+        self.handle(result)
+        if typed and not reply and result.get("code")=="unsupported":
+            self.show_correction(text)
 
     def handle(self,result):
         while result.get("status")=="ASK" and result["code"] not in QUESTIONS:
@@ -883,13 +929,7 @@ class Desktop(QMainWindow):
             if not text or self.phrase.text() or self.stack.currentIndex()!=2:
                 self.lesson_note.setText("Фраза не принята. Повторите ввод.")
                 return
-            self.phrase.setText(text)
-            self.lesson_note.setText("Проверьте фразу и выберите смысл. Пока ничего не сохранено.")
-            suggestion = self.port.language.choice(text)
-            if suggestion:
-                index = self.meaning.findData(suggestion)
-                if index>0:
-                    self.lesson_note.setText("Возможный смысл по оценке NLU · "+self.meaning.itemText(index))
+            self.fill_lesson(text)
             return
         if kind=="preview":
             self.client.voice.finished(ticket)
@@ -920,6 +960,7 @@ class Desktop(QMainWindow):
             elif r.get("status")=="DRAFT":
                 self.write("Голос",r["text"])
                 self.offer(r["suggestion"])
+                self.show_correction(r["text"])
             elif "review" not in r:
                 if result is None:
                     self.stop_audio()
@@ -999,7 +1040,9 @@ class Desktop(QMainWindow):
             raise ValueError("developer_ui_unavailable")
         if skill=="START_LEARNING":
             page = 2
-            return Plan(skill,"Память",page,lambda:True,
+            previous = self.stack.currentIndex()
+            check(previous!=page,"unchanged")
+            return Plan(skill,"Память",[previous,page],lambda:self.stack.currentIndex()==previous,
                         lambda:self.select(page),lambda:self.stack.currentIndex()==page)
         if skill in ("STOP_TALKING","STOP_LISTEN"):
             return Plan(skill,"Прекратить аудиоввод и вывод",skill,lambda:True,self.stop_audio,

@@ -1,5 +1,5 @@
 """One sequencer and explicit, single-use local consent. No external plugins."""
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, replace
 import re
 import sqlite3
 import threading
@@ -10,7 +10,7 @@ from .effects import Workspace
 from .intents import Intent, QUESTIONS
 from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal
-from .knowledge import Lesson, CONTEXTS, PHRASE_READS, phrase_key,phrase_label
+from .knowledge import Lesson, CONTEXTS, PHRASE_READS, PHRASE_ACTIONS, phrase_key,phrase_label
 from .memory import Memory
 from .profile import Profile, token, transaction, check
 from .workspace import reminders, select_reminder
@@ -248,7 +248,12 @@ class Host:
                     return refuse("evidence")
                 if evidence.value in PHRASE_READS:
                     return dict(self.read(evidence.value),evidence=evidence.ids)
-                intent = Intent("SET_TIMER",name,"phrase")
+                if evidence.value in PHRASE_ACTIONS:
+                    if evidence.value not in platform.skills:
+                        return refuse("no_native_effect")
+                    intent = Intent(evidence.value,name,"phrase")
+                else:
+                    intent = Intent("SET_TIMER",name,"phrase")
             elif evidence.state!="missing":
                 return refuse(evidence.state)
         external = intent.skill in platform.skills
@@ -276,7 +281,19 @@ class Host:
             try:
                 if question:=missing(intent,platform):
                     return self.ask(*question,expires=event.expires)
-                plan = platform.plan(intent.skill,fact.value if fact else intent.value,op)
+                if intent.lookup=="phrase":
+                    if fact.value!=intent.skill or intent.skill not in PHRASE_ACTIONS:
+                        return refuse("evidence")
+                    # Always plan the current device or session. A lesson supplies no argument.
+                    original = platform.plan(intent.skill,"",op)
+                    context = self.context
+                    def fresh():
+                        return (self.context==context and self.memory.verify(fact,"phrase",context,intent.value)
+                                and original.fresh())
+                    plan = replace(original,fresh=fresh,state=[original.state,context,fact.ids],
+                                   caption=f"«{intent.value}» → {phrase_label(intent.skill)}\n"+original.caption)
+                else:
+                    plan = platform.plan(intent.skill,fact.value if fact else intent.value,op)
             except ValueError as exc:
                 return refuse(str(exc))
             except Exception:
@@ -332,7 +349,13 @@ class Host:
             if not self.memory.verify(fact,intent.lookup,self.context,value):
                 return refuse("evidence")
             value = fact.value
-            if intent.lookup in ("duration","phrase"):
+            if intent.lookup=="phrase" and value in PHRASE_ACTIONS:
+                if value!=skill or skill not in self.platform.skills:
+                    return refuse("evidence")
+                value = ""
+            elif intent.lookup in ("duration","phrase"):
+                if skill!="SET_TIMER" or not value.isdecimal():
+                    return refuse("evidence")
                 value = "поставь таймер на "+value+" секунд"
         before = self.world.snapshot()
         timer = self.world.reader.read()

@@ -140,6 +140,48 @@ def lesson_probe(app,window):
     return rows
 
 
+def personal_probe(window):
+    """WAV, a reviewed lesson, separate permission and a real page change in the lab UI."""
+    from skynet.voice import pcm
+    from skynet.responses import preview
+    c = window.client
+    phrase = "пора учиться"
+    window.select(0)
+    window.text.setText(phrase)
+    window.submit()
+    check(window.correction and window.correction[0]==phrase and not window.host.pending,"correction")
+    window.learn_input.click()
+    check(window.stack.currentIndex()==2 and window.phrase.text()==phrase and
+          not window.meaning.currentData() and not window.host.personal(phrase).ids,"unlabelled phrase")
+    lesson = c.invoke("teach","phrase",phrase,"START_LEARNING")
+    check(lesson["code"]=="learn" and phrase in preview(lesson),"lesson review")
+    learned = c.invoke("approve",lesson["nonce"])
+    check(learned["status"]=="LEARNED","lesson")
+    window.phrase.clear()
+    window.select(0)
+    data = pcm(window.speech.render(phrase,"irina"))+bytes(32000)
+    raw = window.speech.utterance(data[n:n+1600] for n in range(0,len(data),1600))
+    check(raw==phrase,"lesson audio")
+    key = c.invoke("listen")["id"]
+    proposal = c.invoke("final",key,raw)
+    check("review" in proposal and not c.host.pending,"transcript")
+    q = c.invoke("review",proposal["review"])
+    check(q.get("code")=="windows" and q["preview"]["skill"]=="START_LEARNING" and
+          q["preview"]["evidence"]==(learned["id"],) and learned["id"] in preview(q) and
+          phrase in preview(q) and window.stack.currentIndex()==0,"separate consent")
+    result = c.invoke("approve",q["nonce"])
+    page = window.stack.currentIndex()
+    check(result["status"]=="SUCCEEDED" and page==2,"page verification")
+    duplicate = c.invoke("approve",q["nonce"])["status"]
+    c.invoke("erase",learned["id"])
+    window.select(0)
+    after = c.invoke("text",phrase)["status"]
+    rows = [list(r) for r in window.host.profile.db.execute("SELECT skill,state FROM external")]
+    check(duplicate==after=="DENIED" and rows==[["START_LEARNING","SUCCEEDED"]],"one journal entry")
+    return dict(transcript=raw,lesson=learned["status"],permission=q["code"],page=page,
+                journal=rows,duplicate=duplicate,after_erase=after)
+
+
 def decoder_probe(window,lab):
     """Use a second small decoder to test transport and loss without loading the large model."""
     from skynet.voice import Disagreement,pcm
@@ -443,6 +485,7 @@ def probe(app,window,assets,lab):
     if assets.pack.present():
         result["pack"] = assets.get("large").name
     check(not window.host.profile.db.execute("SELECT 1 FROM external").fetchone(),"unexpected effect")
+    result["personal"] = personal_probe(window)
     return result
 
 

@@ -111,7 +111,7 @@ def preview(result):
             from .knowledge import phrase_label
             return (f"Сохранить фразу в профиле · {proposal['context']}?\n"
                     f"«{proposal['name']}» → {phrase_label(proposal['value'])}\n"
-                    "Точное совпадение. Таймер потребует отдельного подтверждения.")
+                    "Точное совпадение. Для таймера и действий потребуется отдельное подтверждение.")
         return f"Запомнить привязку в {proposal['context']}?\n{proposal['name']} → {proposal['value']}"
     if result.get("code")=="replace":
         return result["message"]+"\n"+str(proposal.get("seconds",""))+" с"

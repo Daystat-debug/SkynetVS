@@ -49,6 +49,143 @@
       ]
     ]
   },
+  "personal": {
+    "source": "synthetic devices",
+    "lesson": [
+      [
+        false,
+        true,
+        true
+      ],
+      [
+        true,
+        true,
+        true
+      ]
+    ],
+    "disabled_model": true,
+    "routes": [
+      "START_LEARNING",
+      "VOLUME_UP",
+      "VOLUME_DOWN",
+      "MUTE",
+      "UNMUTE",
+      "AUDIO_OUTPUT_HEADPHONES",
+      "AUDIO_OUTPUT_SPEAKERS",
+      "AUDIO_OUTPUT_TOGGLE",
+      "MUSIC_PLAY",
+      "MUSIC_PAUSE",
+      "MUSIC_NEXT",
+      "MUSIC_PREV",
+      "MUSIC_RESTART"
+    ],
+    "refused": [
+      "ACTIVE_WINDOW_INFO",
+      "APPEND_DRAFT",
+      "CLOSE_ACTIVE_WINDOW",
+      "CLOSE_APP",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_ON",
+      "EMPTY_RECYCLE_BIN",
+      "EXIT_SKYNETVS",
+      "EXPORT_RECORDING",
+      "LOCK_SCREEN",
+      "OPEN_APP",
+      "OPEN_DEVELOPER_TASK",
+      "OPEN_FOLDER",
+      "OPEN_SETTINGS",
+      "OPEN_TASK_MANAGER",
+      "OPEN_URL",
+      "PRESS_BACKSPACE",
+      "PRESS_ENTER",
+      "PRESS_TAB",
+      "RECORDING_MENTION",
+      "RESTART_SKYNETVS",
+      "SCREENSHOT",
+      "SEARCH_WEB",
+      "SEARCH_YOUTUBE",
+      "SET_VOLUME",
+      "SHOW_IP",
+      "START_AUDIO_RECORDING",
+      "START_SCREEN_RECORDING",
+      "STOP_LISTEN",
+      "STOP_RECORDING",
+      "STOP_TALKING",
+      "SYSTEM_STATUS",
+      "WEATHER"
+    ],
+    "denied": [
+      [
+        "context",
+        "stale"
+      ],
+      [
+        "other context",
+        "unsupported"
+      ],
+      [
+        "suffix",
+        "unsupported"
+      ],
+      [
+        "negation",
+        "unsupported"
+      ],
+      [
+        "disabled",
+        "disabled_or_unresolved"
+      ],
+      [
+        "expired",
+        "changed"
+      ],
+      [
+        "new endpoint",
+        "stale_target"
+      ],
+      [
+        "modified pending",
+        "evidence"
+      ],
+      [
+        "modified stored",
+        "evidence"
+      ],
+      [
+        "conflict",
+        "conflict"
+      ],
+      [
+        "spoken yes",
+        "expired_or_untrusted"
+      ],
+      [
+        "spent",
+        "stale"
+      ],
+      [
+        "duplicate",
+        "stale"
+      ],
+      [
+        "erased",
+        "stale"
+      ],
+      [
+        "after restore",
+        "unsupported"
+      ]
+    ],
+    "writes": [
+      32
+    ],
+    "journal": [
+      [
+        "VOLUME_DOWN",
+        "SUCCEEDED"
+      ]
+    ]
+  },
   "turns": {
     "rows": [
       {

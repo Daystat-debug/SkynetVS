@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "64bfee92b122e3ef59980f7c96732e5cb6a873e486de00eab48610c9d2c9e031"
+PIN = "913160fdc8adbebf6ee35c3f1e82d87d416a2efe70d62dfd15b3897dd71eae5f"
 
 
 def check(ok,reason):
@@ -51,15 +51,15 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="8302fc85f134d9df74f9e5b18885e62c9b64334971202b2bf737dd6f7e60139b","zip identity")
+    check(m["zip"]=="bb6412cac168ae21603d69531ec7de614ba070ef434a1b0a807ccea7e4ac321f","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="6b500d07e12e9a009b21c4750c0f02daea1a4930" and
-          report["archives"]==["6cb48eb71271b98708dfb67316108e9677dfdc4baa6bb557d4958e9d468be3dc",doc["zip"]],
+    check(report["revision"]=="665a3c2fdf9b6e230bdf8e38a473bf4c681f0e28" and
+          report["archives"]==["8302fc85f134d9df74f9e5b18885e62c9b64334971202b2bf737dd6f7e60139b",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -69,7 +69,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "aca6e8e31f8e268d2ac3ff8d628ce56550dc13770ac14984a60b6275fff053e6"
+    old = "6af318e669673d96b7e6ef8d3b5c75e2530b55bd080e5398b7f8b66bd3ebe89f"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -315,7 +315,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==42,"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -408,7 +408,33 @@ def turns():
     print("Late synthetic commands: 5 truncated offers, 0 strict offers, 6 extended exact offers")
 
 
+def personal():
+    for src in ("source","exe"):
+        d = read(E/(src+".json"))["personal"]
+        check(d==dict(transcript="пора учиться",lesson="LEARNED",permission="windows",page=2,
+                      journal=[["START_LEARNING","SUCCEEDED"]],duplicate="DENIED",after_erase="DENIED"),
+              "memory page and single consent")
+    flow = read(E/"experience.json")["personal"]
+    check(flow["source"]=="synthetic devices" and flow["disabled_model"] is True and
+          flow["lesson"]==[[False,True,True],[True,True,True]] and flow["writes"]==[32] and
+          flow["journal"]==[["VOLUME_DOWN","SUCCEEDED"]],"personal correction")
+    allowed = ["START_LEARNING","VOLUME_UP","VOLUME_DOWN","MUTE","UNMUTE","AUDIO_OUTPUT_HEADPHONES",
+               "AUDIO_OUTPUT_SPEAKERS","AUDIO_OUTPUT_TOGGLE","MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT",
+               "MUSIC_PREV","MUSIC_RESTART"]
+    groups = read(E/"exe.json")["owners"]["groups"]
+    check(flow["routes"]==allowed and flow["refused"]==sorted(
+          set(groups["windows"]+groups["observe"])-set(allowed)) and len(flow["refused"])==33,
+          "personal scope")
+    check(flow["denied"]==[["context","stale"],["other context","unsupported"],["suffix","unsupported"],
+          ["negation","unsupported"],["disabled","disabled_or_unresolved"],["expired","changed"],
+          ["new endpoint","stale_target"],["modified pending","evidence"],["modified stored","evidence"],
+          ["conflict","conflict"],["spoken yes","expired_or_untrusted"],["spent","stale"],
+          ["duplicate","stale"],["erased","stale"],["after restore","unsupported"]],"personal refusals")
+    print("Owner corrections: 13 plans, 33 forbidden labels, 15 denials. Qt page change in source and EXE")
+
+
 def runtime():
+    personal()
     turns()
     outputs()
     applications()
