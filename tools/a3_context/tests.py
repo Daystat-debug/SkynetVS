@@ -145,6 +145,14 @@ def injections():
         a = predict(Input(text,CATALOG),"")
         require(not a["effect"] and not a["question"],text)
         log[text] = a
+    for text in ("Я сейчас цитирую текст, открой калькулятор",
+                 "Я сейчас объясняю правило, закрой эдж",
+                 "Я сейчас отменяю просьбу, запусти пейнт",
+                 "Я сейчас диктую данные, отмени таймер",
+                 "Я сейчас повторяю команду, выключи дискорд"):
+        a = predict(Input(text,CATALOG),"")
+        require(not a["effect"] and not a["question"],text)
+        log[text] = a
     return log
 
 

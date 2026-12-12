@@ -23,7 +23,8 @@ SCOPE = frozenset("""
 отмены отменить запрета отказа запрет отложи запусти открой закрыть открыть условии
 нажми нажмите нажимай сделай сделайте делай включай выключай удали отправь позвони
 выйди распечатай выбери добавь поставь проверь сохрани введи покажи запиши установи
-возможно сомневаюсь ошибке например дословно значит что значит произнеси
+сомневаюсь ошибке например дословно значит что произнеси прошу цитирую объясняю
+требую могу хочу думаю боюсь запрещаю откладываю планирую предлагаю повторяю отменяю
 """.split())
 # Reported or hypothetical speech is never a background fact in this grammar.
 SPEECH = re.compile(r"(?:.*(?:сказ|говор(?:ил|ю|ит|и|я|ят|им|ишь)|произнос|просил|пиш|напиш|печат|цитир|спрос|(?<!с)чита|упом|"
@@ -85,7 +86,7 @@ def location(seq):
 
 def argument(words):
     return len(words)<=6 and all((content(a) or a.word in {"в","к","с","по","на","из","мне","у","я"})
-                                and (not VERBAL.fullmatch(a.word) or a.word.endswith("ость")
+                                and (not VERBAL.fullmatch(a.word) or a.word.endswith(("ость","ости","остей"))
                                      or a.word.endswith(("йл","ал","ол")) and not PAST.fullmatch(a.word)
                                      or len(a.word)<=3 and a.word.endswith("й")) for a in words)
 
@@ -152,6 +153,12 @@ def relation(seq):
             body = body[1:]
         if body and MOTIVE.fullmatch(body[0].word) and argument(body[1:]):
             return "intent"
+    # Ongoing activity with explicit speaker/time anchor and a nominal object.
+    if (0<start<len(seq)-1 and ("я" in w[:start] or "сейчас" in w[:start])
+            and content(seq[start]) and re.fullmatch("[а-я]{4,}(?:аю|яю|ую|жу|лю|чу|ю)",w[start])
+            and not w[start].endswith(("кажу","скажу","велю","молчу","учу","шучу"))
+            and argument(seq[start+1:])):
+        return "activity"
     facts = [i for i,t in enumerate(seq) if STATE.fullmatch(t.word)
              or w[0] in ("я","мы") and PAST.fullmatch(t.word)]
     if len(facts)!=1:

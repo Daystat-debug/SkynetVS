@@ -179,7 +179,7 @@ def project(x,links):
             substitute = (a,b,term)
         elif not s.role or relation(chunk)!=s.role:
             raise ValueError("unsupported_link")
-        elif s.role in ("fact","intent","state","horizon","redundant","setting"):
+        elif s.role in ("fact","intent","state","horizon","redundant","setting","activity"):
             if not boundary_evidence(tokens,a,b,s.role):
                 raise ValueError("clause")
         elif s.role=="purpose":
@@ -194,7 +194,7 @@ def project(x,links):
     live = [i for i in range(len(tokens)) if i not in used or i in insertion]
     # Background facts cannot interrupt the action clause or act as its head.
     for s in links:
-        if s.role not in ("intent","state","horizon","fact","redundant","setting"):
+        if s.role not in ("intent","state","horizon","fact","redundant","setting","activity"):
             continue
         if any(i<s.start and tokens[i].word not in SEPARATORS for i in live) and any(
                 i>=s.end and tokens[i].word not in SEPARATORS for i in live):
@@ -250,7 +250,7 @@ def certify(x,links,proof):
         if links and proof.head>=0:
             tokens = lex(y.text,y.catalog)
             if tokens[proof.head].kind=="timer" and any(
-                    s.role in {"state","fact","horizon","intent","setting"} for s in links):
+                    s.role in {"state","fact","horizon","intent","setting","activity"} for s in links):
                 return Decision("implicit")
         return verify(y,proof)
     except (ValueError,TypeError,AttributeError,IndexError):
