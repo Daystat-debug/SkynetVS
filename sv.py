@@ -31,6 +31,7 @@ COMMANDS = {
     "media":"Собрать проверку дорожек и создать синтетические MP4 и M4A без устройств",
     "audio":"Создать десять синтетических WAV без микрофона и колонок",
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
+    "dictation":"Сопоставить команды с обращением и правку диктовки без устройств и внешней записи",
     "repair":"Проверить ручное исправление распознавания на синтетической речи без устройств",
     "alternatives":"Сопоставить варианты расшифровки на синтезе без исполнения команд",
     "interruptions":"Проверить отмену синтеза, прерывание ответа и остановку дежурства без устройств",
@@ -55,7 +56,7 @@ COMMANDS = {
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
     "disputes":"Проверить сбои таймера и сверку напоминаний, включая профиль двух прежних EXE",
     "continuity":"Сверить сохранность одного синтетического профиля при смене версий EXE и откате",
-    "recovery":"Проверить аварийное переключение build47 и build48 на временном стенде",
+    "recovery":"Проверить аварийное переключение build48 и build49 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -133,7 +134,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","forms","levels","packaged-apps","latency","playback","snapshots","recycle","finalize"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","dictation","speech","targets","apps","forms","levels","packaged-apps","latency","playback","snapshots","recycle","finalize"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -157,7 +158,7 @@ def main():
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):
         run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/cmd]+(["-Dialogue"] if cmd=="dialogue" else []))
-    elif cmd in ("alternatives","repair"):
+    elif cmd in ("alternatives","repair","dictation"):
         need((d/"assets").is_dir(),"Выполните prepare.")
         run(py+["-c",BOOT,d/"deps",f"verification/{cmd}.py",d,uid])
     elif cmd in ("cadence","interruptions"):

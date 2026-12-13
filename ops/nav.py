@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 topics = {
     "migration": ("transfer chat host profile workspace effects desk main","migration audit","импорт перенести перенос миграц копи профиль"),
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
-    "dictation": ("win32 native host desk voice","editor_live editor_external audit","диктовк поля ввода richedit edit press_backspace press_tab press_enter"),
+    "dictation": ("voice language desk interface host native win32","dictation dictation_live form_trials editor_live editor_external audit","диктовк дикту ввод правка текст поле поля перенос табуляци review_field richedit edit press_backspace press_tab press_enter"),
     "closing": ("background native win32 applications host desk responses","application_trials packaged_apps private_desktop window_wait audit","закрытие закрыти закрой закрыть close_active_window close_app wm_close"),
     "launch": ("background applications desk native host responses","application_trials packaged_apps private_desktop launch_wait experience revision_trials target_trials audit","запуск запуске открыть диспетчер open_app open_task_manager"),
     "focus": ("win32 native voice host responses background desk","application_trials window_wait focus_live foreground_live audit","active_window_info активное фокус переднем"),
@@ -33,7 +33,7 @@ for key,(src,tests,hints) in topics.items():
         if key in ("audio","desktop","migration"):
             print("sv.py ops/package.py ops/slots.py ops/prepare.py")
         if key=="dictation":
-            print("verification/editor_fixture.cpp docs/desktop/evidence/live/editor-child.json")
+            print("verification/editor_fixture.cpp docs/desktop/evidence/live/editor-child.json docs/desktop/evidence/live/dictation-49.json docs/desktop/evidence/dictation.json")
         if key=="actions":
             print("src/skynet/media_check.cpp ops/media.py verification/media_fixture.cpp")
         if key=="knowledge":

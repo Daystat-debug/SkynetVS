@@ -122,7 +122,7 @@ class Voice:
         self.device = "lab"
         self.awaiting = None
         self.sample = None
-        self.require_address = False
+        self.require_address = self.field_input = False
         self.listener = None
 
     def _detach(self):
@@ -208,6 +208,7 @@ class Voice:
             else:
                 self.reset()
             self.binding = self.host.platform.generation
+            self.field_input = self.host.dictating()
             self.require_address = wake and not (active or answer or self.host.dictating())
             expires = min(now+12,follow[1]) if active else now+12
             if answer:
@@ -274,7 +275,7 @@ class Voice:
             from .language import interpret_request
             from .search import protected
             p = self.host.pending
-            if self.binding!=self.host.platform.generation:
+            if self.binding!=self.host.platform.generation or self.field_input!=self.host.dictating():
                 return None
             prefix = address(text)
             if self.require_address and prefix is None:
@@ -319,7 +320,10 @@ class Voice:
             elif (command and command.skill=="CLOSE_ACTIVE_WINDOW" and command.value=="foreground"
                   and command.skill in self.host.platform.skills):
                 focus = self.host.platform.preview_close()
-            self.preview = (token(),w,self.host.event(text,reply,uid=w.id),focus)
+            event = self.host.event(text,reply,uid=w.id)
+            if self.field_input:
+                event = replace(event,expires=min(event.expires,w.expires))
+            self.preview = (token(),w,event,focus)
             return dict(text=text,review=self.preview[0])
 
     def take_correction(self,uid):
@@ -342,6 +346,7 @@ class Voice:
             return None
         _,w,event,_ = item
         if (self.host.epoch!=w.epoch or self.binding!=self.host.platform.generation
+                or self.field_input!=self.host.dictating()
                 or self.device!=w.device or self.host.ready()>=w.expires):
             return None
         if event.reply:
@@ -361,6 +366,24 @@ class Voice:
             question = self.host.answer_slot(event.reply)
             if question:
                 return event.text,question
+
+    def accept_field(self,uid,skill,value):
+        """One local selection in the same dictation turn. No command fallback."""
+        from .language import FIELD_ACTIONS,dictated
+        with self.host.lock:
+            event = self._review(uid)
+            self.preview = None
+            if (not event or not self.field_input or event.reply or self.host.pending
+                    or dictated(event.text).skill not in FIELD_ACTIONS
+                    or type(skill) is not str or skill not in FIELD_ACTIONS or type(value) is not str):
+                return None
+            if skill=="APPEND_DRAFT":
+                if not value.isprintable() or not value.strip() or len(value)>256:
+                    return None
+                event = replace(event,text=value)
+            elif value:
+                return None
+            return self.host.submit(event,field_action=skill)
 
     def accept_local(self,uid,*,answer=None):
         with self.host.lock:

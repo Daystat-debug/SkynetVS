@@ -1356,6 +1356,65 @@ class Desktop(QMainWindow):
         self.write("Голос" if text==reply else "Вы",reply)
         self.handle(self.client.invoke("review_answer",uid,reply))
 
+    def edit_dictation(self,uid,text,intent):
+        from .language import FIELD_ACTIONS
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Проверка диктовки")
+        dialog.setMinimumWidth(470)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22,20,22,20)
+        layout.setSpacing(12)
+        layout.addWidget(label("Диктовка","brand"))
+        layout.addWidget(label("Распознано · "+text))
+        action = QComboBox()
+        action.setAccessibleName("Действие в выбранном поле")
+        for skill,title in FIELD_ACTIONS.items():
+            action.addItem(title,skill)
+        action.setCurrentIndex(action.findData(intent.skill))
+        layout.addWidget(action)
+        field = QLineEdit(intent.value if intent.skill=="APPEND_DRAFT" else text)
+        field.setAccessibleName("Текст для буквальной вставки")
+        layout.addWidget(field)
+        note = label("","active")
+        layout.addWidget(note)
+        layout.addWidget(label("Перед изменением проверьте поле и подтвердите действие отдельно."))
+        accept = button("Проверить действие",dialog.accept,"primary")
+        cancel = button("Отмена",dialog.reject)
+        accept.setAutoDefault(False)
+        cancel.setDefault(True)
+        layout.addLayout(row(accept,cancel))
+        def update():
+            writing = action.currentData()=="APPEND_DRAFT"
+            field.setEnabled(writing)
+            value = field.text()
+            valid = not writing or bool(value.strip() and value.isprintable() and len(value)<=256)
+            accept.setEnabled(valid)
+            note.setText(("Текст будет вставлен буквально. Команды в нём не выполняются." if valid else
+                          "Введите от 1 до 256 печатных символов.") if writing else
+                         action.currentText()+". Расшифровка не будет напечатана.")
+        action.currentIndexChanged.connect(update)
+        field.textChanged.connect(update)
+        update()
+        expired = [False]
+        def expire():
+            if not self.client.voice.inspect_review(uid):
+                expired[0] = True
+                dialog.reject()
+        timer = QTimer(dialog)
+        timer.timeout.connect(expire)
+        timer.start(300)
+        approved = dialog.exec()==QDialog.Accepted and accept.isEnabled()
+        timer.stop()
+        skill = action.currentData()
+        value = field.text() if skill=="APPEND_DRAFT" else ""
+        dialog.deleteLater()
+        if not approved:
+            self.cancel()
+            if expired[0]:
+                self.write("Скайнет","Проверка диктовки устарела. Повторите фразу.")
+            return
+        self.handle(self.client.invoke("review_field",uid,skill,value),voice=True)
+
     def accept_transcript(self,proposal):
         from .language import interpret_request
         from .responses import argument_hint
@@ -1367,6 +1426,11 @@ class Desktop(QMainWindow):
         text,question = current
         if question:
             return self.edit_answer(uid,text,question)
+        if self.host.dictating():
+            from .language import FIELD_ACTIONS,dictated
+            intent = dictated(text)
+            if intent.skill in FIELD_ACTIONS:
+                return self.edit_dictation(uid,text,intent)
         dialog = QMessageBox(self)
         dialog.setTextFormat(Qt.PlainText)
         dialog.setWindowTitle("Проверка распознавания")
@@ -1375,7 +1439,7 @@ class Desktop(QMainWindow):
             dialog.setInformativeText(argument_hint(interpret_request(text,self.host.ready())))
         accept = dialog.addButton("Принять",QMessageBox.AcceptRole)
         edit = dialog.addButton("Исправить",QMessageBox.ActionRole)
-        edit.setEnabled(not self.text.text())
+        edit.setEnabled(not self.host.dictating() and not self.text.text())
         refuse = dialog.addButton("Отмена",QMessageBox.RejectRole)
         dialog.setDefaultButton(refuse)
         dialog.setEscapeButton(refuse)
@@ -1388,7 +1452,7 @@ class Desktop(QMainWindow):
             return
         valid = self.client.voice.inspect_review(uid)
         self.cancel()
-        if picked==edit and valid and not self.text.text():
+        if picked==edit and valid and not self.host.dictating() and not self.text.text():
             self.select(0)
             self.text.setText(text)
             self.text.setFocus()

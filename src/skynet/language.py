@@ -151,6 +151,27 @@ def address_request(s):
         return Intent("SHOW_IP","public" if m[1] in ("внешний","публичный","наружный") else "local")
 
 
+# Only these field operations can be selected locally while reviewing dictation.
+# Edited text never goes through command recognition.
+FIELD_ACTIONS = {
+    "APPEND_DRAFT": "Вставить текст",
+    "PRESS_ENTER": "Перенос строки",
+    "PRESS_TAB": "Табуляция",
+    "PRESS_BACKSPACE": "Удалить выделение или предыдущий символ",
+    "DICTATION_MODE_OFF": "Завершить диктовку",
+}
+
+
+def dictated(text):
+    literal = re.fullmatch(r"буквально +(.+)",text,re.I)
+    if literal:
+        return Intent("APPEND_DRAFT",literal[1])
+    command = parse(text)
+    if command.skill in FIELD_ACTIONS or command.skill in ("STOP_TALKING","STOP_LISTEN","STOP_RECORDING"):
+        return command
+    return Intent("APPEND_DRAFT",text)
+
+
 def parse(text,now=None):
     if not text.isprintable() or not 1<=len(text)<=256:
         return Intent("DENY")

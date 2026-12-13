@@ -7,9 +7,9 @@
       {
         "step": "sha",
         "initial": "ASK",
-        "returned_ms": 414,
+        "returned_ms": 413,
         "tick": [
-          415,
+          414,
           false
         ],
         "on_ui": [
@@ -20,9 +20,9 @@
       {
         "step": "identity",
         "initial": "ANSWER",
-        "returned_ms": 416,
+        "returned_ms": 409,
         "tick": [
-          416,
+          410,
           false
         ],
         "on_ui": [
@@ -35,9 +35,9 @@
       {
         "step": "sha",
         "initial": "WAITING",
-        "returned_ms": 16,
+        "returned_ms": 13,
         "tick": [
-          43,
+          47,
           true
         ],
         "on_ui": [
@@ -48,9 +48,9 @@
       {
         "step": "identity",
         "initial": "WAITING",
-        "returned_ms": 9,
+        "returned_ms": 18,
         "tick": [
-          40,
+          47,
           true
         ],
         "on_ui": [
@@ -130,11 +130,11 @@
         1,
         [
           [
-            2378,
+            2433,
             false
           ]
         ],
-        2380
+        2435
       ],
       [
         "veto",
@@ -147,7 +147,7 @@
             true
           ]
         ],
-        2435
+        2434
       ],
       [
         "late",
@@ -156,11 +156,11 @@
         null,
         [
           [
-            32,
+            18,
             true
           ]
         ],
-        933
+        924
       ],
       [
         "cancel",

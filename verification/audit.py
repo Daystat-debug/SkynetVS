@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "9a12f0bd5e72bddfb5c9827e2bd501fbd0abf4347ddd30323274c1357864743e"
+PIN = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="6d49b8d26f203315fcc9a3be24d48cb44d30197a4c8aa7077322ed4719e59212","zip identity")
+    check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="a146abe02e6850330c42c1165e992a03d501ebb9" and
-          report["archives"]==["6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246",doc["zip"]],
+    check(report["revision"]=="84a19d90796722a84bea589e1b9da230b3b2c15d" and
+          report["archives"]==["6d49b8d26f203315fcc9a3be24d48cb44d30197a4c8aa7077322ed4719e59212",doc["zip"]],
           "recovery inputs")
     check(report["retirement"]==["protected slot","protected slot","invalid retirement path",
                                   "slot changed","removed verified copy"],"retirement boundaries")
@@ -106,7 +106,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "c856cd5d54c9ac067d1c4f42fe0ec9ac94b948394d4335ab33dfbe77f3540bc7"
+    old = "25128f59aa785a3b9d196f670dff22d7b5aa6c102748a3bf5d56c76bde77798c"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -987,7 +987,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==50 and {"skynet.background","skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","form_trials","legacy_forms","volume_trials","volume_live","packaged_apps","private_desktop","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization","capture_trials","loopback_live"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","dictation","dictation_live","form_trials","legacy_forms","volume_trials","volume_live","packaged_apps","private_desktop","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization","capture_trials","loopback_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1005,6 +1005,73 @@ def owners():
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
     print("50 compiled files, 53 unique routes, 43 local rejections")
+
+
+def dictation():
+    baseline = E/"dictation-48.json"
+    d = read(E/"dictation.json")
+    check(d["base"]=="84a19d90796722a84bea589e1b9da230b3b2c15d" and
+          sha(baseline)=="0097fe13439a29375c4bc91d48582ebe412e44da02087eac8d990c2bc03dd27b" and
+          sha256(baseline.read_bytes().replace(b"\n",b"\r\n")).hexdigest()==
+          "7cb8f617e3a428162f5346a54021c391ecc86e298b65743959d79879eb102168" and
+          d["commands"]==read(baseline),"same wake pilot and WAV hashes")
+    direct = [r for r in d["commands"] if r[2]!="DENY"]
+    negative = [r for r in d["commands"] if r[2]=="DENY"]
+    check(len(direct)==len(negative)==24 and sum(r[2]==r[4] and r[5]=="review" for r in direct)==16 and
+          all(r[4:6]==["DENY","IGNORED"] for r in negative) and
+          all(r[3].startswith("скайнет ") for r in d["commands"]),"review before execution")
+    rows = d["fields"]
+    check(len(rows)==14 and [r[0] for r in rows]==["irina"]*7+["pavel"]*7 and
+          len({r[4] for r in rows if re.fullmatch("[0-9a-f]{64}",r[4])})==14 and
+          [r[2] for r in rows]==["PRESS_ENTER","PRESS_TAB","DICTATION_MODE_OFF","PRESS_ENTER",
+                                 "APPEND_DRAFT","APPEND_DRAFT","APPEND_DRAFT"]*2,"field WAVs")
+    chosen = [[goal,text.removeprefix("буквально ") if goal=="APPEND_DRAFT" else "",12]
+              for voice,text,goal,raw,wav in rows]
+    offers = d["current"]["offers"]
+    check(d["previous"]["states"]==[["generic",False]]*14 and
+          d["previous"]["offers"]==[[skill,value,15] for skill,value,_ in offers] and
+          all(n==12 for _,_,n in offers) and len(offers)==14 and
+          d["current"]["states"]==[[s,t or rows[i][3],True] for i,(s,t,_) in enumerate(offers)] and
+          [i for i in range(14) if offers[i]!=chosen[i]]==[0,1,2,7,8,9] and
+          d["chosen"]==chosen+[["APPEND_DRAFT","выключи диктовку",12]],"owner corrections")
+    names = ["cancel","device","mode","epoch","generation","expired","after_review","field_aba",
+             "other_skill","empty","mixed","newline","oversize","control","non_field","disabled"]
+    check(d["guards"]==[list(r) for r in zip(names,["late_voice"]*6+["changed","stale_target"]+
+          ["late_voice"]*7+["disabled_or_unresolved"])],"field revocations")
+    for origin in ("source","exe"):
+        r = read(E/(origin+".json"))["dictation"]
+        check([r["heard"],r["wav"]]==rows[2][3:] and
+              r["permits"]==[[choice,True,True,True,True] for choice in ("cancel","timeout","accept")] and
+              r["observations"]==[["APPEND_DRAFT",r["heard"],True],False,[False,True,True]]*3 and
+              r["journal"]==[["DICTATION_MODE_OFF","SUCCEEDED"]],"dictation control "+origin)
+    path = E/"live/dictation-49.json"
+    live = read(path)
+    check(sha(path)=="578f94da146a20713995908740e5b93c709aa99f723201613afe539032f860ca" and
+          live["source"]==sha(ROOT/"verification/editor_fixture.cpp") and
+          live["binary"]==read(E/"live/editor-child.json")["binary"] and
+          live["driver"]==sha(ROOT/"verification/dictation_live.py") and
+          live["trial"]==sha(ROOT/"verification/dictation.py") and
+          live["complete"] and live["qt_closed"] and live["exit"]==0 and
+          live["destroyed"]==[True]*3,"offscreen child closed")
+    states = [["",0,0],["",0,0]]
+    journal,observed = [],[]
+    for i,base in enumerate((0,7)):
+        samples = [rows[base+k][:2]+rows[base+k][3:] for k in (4,0,1,2)]
+        check(live["samples"][i]==samples,"synthetic field speech")
+        journal.append(["DICTATION_MODE_ON","SUCCEEDED"])
+        line = "Доброе утро!"
+        end = line+("\r" if i else "\r\n")
+        literal = end+"\tвыключи диктовку"
+        for j,skill,value,allow in [(0,"APPEND_DRAFT","",False),(0,"APPEND_DRAFT",line,True),
+                (1,"PRESS_ENTER",end,True),(2,"PRESS_TAB",end+"\t",True),
+                (3,"APPEND_DRAFT",literal,True),(3,"DICTATION_MODE_OFF",literal,True)]:
+            if allow:
+                journal.append([skill,"SUCCEEDED"])
+            n = len(value.encode("utf-16-le"))//2
+            states[i] = [value,n,n]
+            observed.append([i,j,["APPEND_DRAFT",samples[j][2],True],skill,allow,states.copy(),"DENIED"])
+    check(live["rows"]==observed and live["journal"]==journal,"text, caret, other field and replay")
+    print("Dictation: 8/14 unaided in both, 6 local overrides, 16 guards. Windows: 8 edits, 2 declines, 12 replays denied")
 
 
 def released_forms():
@@ -1929,5 +1996,6 @@ if __name__=="__main__":
     packaged_apps()
     levels()
     released_forms()
+    dictation()
     live()
     print("verified",sha(INDEX))

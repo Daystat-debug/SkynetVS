@@ -1,0 +1,408 @@
+{
+  "source": "a90aa3e19aef88e13e4dc384fa5d7675b3f36f647dde49b560c7e694465c4d79",
+  "driver": "be415344b4760889275390e2214c9b020f6cdeb302ad03e4d19a2b230326904c",
+  "trial": "4532d15afdbbceb3ef78fd4788a43083dc4c037bf943a1d2f96d7e529c52a00c",
+  "samples": [
+    [
+      [
+        "irina",
+        "доброе утро",
+        "доброе утро",
+        "2cd72ec774012e10d8cc6db2e15d6cb03a2c99b504c90534a4f8e95bd27075fd"
+      ],
+      [
+        "irina",
+        "ввод",
+        "взвод",
+        "522ccd3b63d79f0d3837faabb0acacc836f683dd22b75873906613bb1eec564c"
+      ],
+      [
+        "irina",
+        "вставь таб",
+        "вставь",
+        "423c7cb5b722d53dd0ae2752ffe1b7834dddc42019433996c57fe62017c6b823"
+      ],
+      [
+        "irina",
+        "выключи режим диктовки",
+        "выключи режим диктовку",
+        "e627fe0e245d816adffdb3c3cd0eb29bb87123210f3ac7218a5592b210068458"
+      ]
+    ],
+    [
+      [
+        "pavel",
+        "доброе утро",
+        "доброе утро",
+        "c656abe6148069b43abf3b4eb4d5a7f49900bb46bf292b74187e2ca8de72ae48"
+      ],
+      [
+        "pavel",
+        "ввод",
+        "взвод",
+        "7242824b70d31fb733ac2a8faeaaf36cd9989fa652add848427101592f615da6"
+      ],
+      [
+        "pavel",
+        "вставь таб",
+        "вставь этап",
+        "b1c4b50b0f91901846cafb98bd945562da87a7bfd848c41bd8a6bb5b94eeaf23"
+      ],
+      [
+        "pavel",
+        "выключи режим диктовки",
+        "выключи режим диктовку",
+        "d076315bc3eafc174f324f11c3287b1370babf3026869141c28b255efe1edd54"
+      ]
+    ]
+  ],
+  "rows": [
+    [
+      0,
+      0,
+      [
+        "APPEND_DRAFT",
+        "доброе утро",
+        true
+      ],
+      "APPEND_DRAFT",
+      false,
+      [
+        [
+          "",
+          0,
+          0
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      0,
+      0,
+      [
+        "APPEND_DRAFT",
+        "доброе утро",
+        true
+      ],
+      "APPEND_DRAFT",
+      true,
+      [
+        [
+          "Доброе утро!",
+          12,
+          12
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      0,
+      1,
+      [
+        "APPEND_DRAFT",
+        "взвод",
+        true
+      ],
+      "PRESS_ENTER",
+      true,
+      [
+        [
+          "Доброе утро!\r\n",
+          14,
+          14
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      0,
+      2,
+      [
+        "APPEND_DRAFT",
+        "вставь",
+        true
+      ],
+      "PRESS_TAB",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\t",
+          15,
+          15
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      0,
+      3,
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      "APPEND_DRAFT",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      0,
+      3,
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      "DICTATION_MODE_OFF",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      1,
+      0,
+      [
+        "APPEND_DRAFT",
+        "доброе утро",
+        true
+      ],
+      "APPEND_DRAFT",
+      false,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "",
+          0,
+          0
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      1,
+      0,
+      [
+        "APPEND_DRAFT",
+        "доброе утро",
+        true
+      ],
+      "APPEND_DRAFT",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "Доброе утро!",
+          12,
+          12
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      1,
+      1,
+      [
+        "APPEND_DRAFT",
+        "взвод",
+        true
+      ],
+      "PRESS_ENTER",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "Доброе утро!\r",
+          13,
+          13
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      1,
+      2,
+      [
+        "APPEND_DRAFT",
+        "вставь этап",
+        true
+      ],
+      "PRESS_TAB",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "Доброе утро!\r\t",
+          14,
+          14
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      1,
+      3,
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      "APPEND_DRAFT",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "Доброе утро!\r\tвыключи диктовку",
+          30,
+          30
+        ]
+      ],
+      "DENIED"
+    ],
+    [
+      1,
+      3,
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      "DICTATION_MODE_OFF",
+      true,
+      [
+        [
+          "Доброе утро!\r\n\tвыключи диктовку",
+          31,
+          31
+        ],
+        [
+          "Доброе утро!\r\tвыключи диктовку",
+          30,
+          30
+        ]
+      ],
+      "DENIED"
+    ]
+  ],
+  "complete": true,
+  "binary": "f96f6c4eb237f8ee450dd77e36ac114d28e62519ae13e602922dfabaf16b783d",
+  "journal": [
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_ENTER",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_TAB",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_OFF",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_ON",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_ENTER",
+      "SUCCEEDED"
+    ],
+    [
+      "PRESS_TAB",
+      "SUCCEEDED"
+    ],
+    [
+      "APPEND_DRAFT",
+      "SUCCEEDED"
+    ],
+    [
+      "DICTATION_MODE_OFF",
+      "SUCCEEDED"
+    ]
+  ],
+  "exit": 0,
+  "destroyed": [
+    true,
+    true,
+    true
+  ],
+  "qt_closed": true
+}

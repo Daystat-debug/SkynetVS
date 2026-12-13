@@ -168,7 +168,9 @@ sys.path[:0] = sys.argv[1:4]
 from PySide6.QtWidgets import QApplication
 from skynet.assets import Assets
 from pathlib import Path
-if sys.argv[5]=="listening":
+if sys.argv[5]=="dictation":
+    from dictation import trial
+elif sys.argv[5]=="listening":
     from listening import trial
 elif sys.argv[5]=="windows":
     from window_wait import trial

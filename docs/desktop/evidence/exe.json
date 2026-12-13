@@ -281,6 +281,74 @@
       ]
     ]
   },
+  "dictation": {
+    "wav": "e627fe0e245d816adffdb3c3cd0eb29bb87123210f3ac7218a5592b210068458",
+    "heard": "выключи режим диктовку",
+    "observations": [
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      false,
+      [
+        false,
+        true,
+        true
+      ],
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      false,
+      [
+        false,
+        true,
+        true
+      ],
+      [
+        "APPEND_DRAFT",
+        "выключи режим диктовку",
+        true
+      ],
+      false,
+      [
+        false,
+        true,
+        true
+      ]
+    ],
+    "permits": [
+      [
+        "cancel",
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "timeout",
+        true,
+        true,
+        true,
+        true
+      ],
+      [
+        "accept",
+        true,
+        true,
+        true,
+        true
+      ]
+    ],
+    "journal": [
+      [
+        "DICTATION_MODE_OFF",
+        "SUCCEEDED"
+      ]
+    ]
+  },
   "rearm": [
     [
       "button",
@@ -304,7 +372,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 32928
+    "ruslan": 31392
   },
   "waveforms": {
     "irina": {
@@ -318,7 +386,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 16442,
+      "frames": 15674,
       "rate": 22050,
       "peak": 32767
     }
@@ -449,7 +517,7 @@
     [
       "SET_TIMER",
       true,
-      263406
+      272526
     ],
     [
       "CANCEL_TIMER",
@@ -548,7 +616,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 969
+        "elapsed_ms": 890
       },
       {
         "order": [
@@ -560,7 +628,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 906
+        "elapsed_ms": 829
       },
       {
         "order": [
@@ -571,7 +639,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 813
+        "elapsed_ms": 812
       },
       {
         "order": [
@@ -582,7 +650,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 765
+        "elapsed_ms": 766
       },
       {
         "order": [
@@ -593,7 +661,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 860
+        "elapsed_ms": 906
       }
     ],
     "stop": "скайнет замолчи",

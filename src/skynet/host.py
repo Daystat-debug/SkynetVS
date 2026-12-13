@@ -362,12 +362,12 @@ class Host:
             except ValueError as exc:
                 return refuse(str(exc))
 
-    def submit(self,event,*,focus=None):
+    def submit(self,event,*,focus=None,field_action=None):
         with self.lock:
             if self.closed:
                 return refuse("retired")
             try:
-                return self._submit(event,self.pending,False,focus=focus)
+                return self._submit(event,self.pending,False,focus=focus,field_action=field_action)
             except ValueError as exc:
                 self.cancel()
                 return refuse(str(exc))
@@ -418,7 +418,7 @@ class Host:
                        evidence=fact.ids if fact else ())
         return self.ask("windows",(*payload,plan),preview,event.expires)
 
-    def _submit(self,event,pending,owner,*,reminder=False,selection=None,focus=None):
+    def _submit(self,event,pending,owner,*,reminder=False,selection=None,focus=None,field_action=None):
         if (type(event) is not Event or type(event.session) is not str
             or event.session!=self.session or type(event.epoch) is not int
             or type(event.expires) is not int or type(event.id) is not str
@@ -429,6 +429,12 @@ class Host:
         now = self.ready()
         op = digest([p.scope,event.id])[:32]
         binding = digest(asdict(event))
+        if field_action is not None:
+            from .language import FIELD_ACTIONS
+            if (not self.dictating() or event.reply or pending or type(field_action) is not str
+                    or field_action not in FIELD_ACTIONS or not event.text.strip()):
+                return refuse("stale_target")
+            binding = digest([binding,field_action])
         with transaction(p.db) as db:
             prior = db.execute("SELECT hash FROM events WHERE id=?",(op,)).fetchone()
             if prior:
@@ -471,13 +477,11 @@ class Host:
             intent = Intent("CANCEL_REMINDER","id:"+selection.uid)
         elif reminder:
             intent = Intent("CREATE_REMINDER",event.text)
+        elif field_action is not None:
+            intent = Intent(field_action,event.text if field_action=="APPEND_DRAFT" else "")
         elif self.dictating():
-            from .language import parse
-            literal = re.fullmatch(r"буквально +(.+)",event.text,re.I)
-            command = Intent("APPEND_DRAFT",literal[1]) if literal else parse(event.text)
-            intent = (command if literal or command.skill in {"DICTATION_MODE_OFF","PRESS_ENTER","PRESS_TAB",
-                      "PRESS_BACKSPACE","STOP_TALKING","STOP_LISTEN","STOP_RECORDING"}
-                      else Intent("APPEND_DRAFT",event.text))
+            from .language import dictated
+            intent = dictated(event.text)
         else:
             intent = platform.language.read(event.text,now)
         if intent.skill=="STOP_TALKING" and intent.value=="context":

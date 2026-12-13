@@ -1225,6 +1225,78 @@ def rearm_probe(app,assets):
         h.close()
 
 
+def dictation_probe(app,assets):
+    """Bound voice edit and separate consent. No external field, no hardware."""
+    from hashlib import sha256
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QComboBox,QLineEdit,QPushButton
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.voice import pcm
+    now = [1767250800]
+    port = Windows(assets,Understanding(),DEFAULTS.copy())
+    h = Host("desk-field-"+token(),True,clock=lambda:now[0],platform=port)
+    c = Console(h)
+    view = Desktop(c,True)
+    observations = []
+    try:
+        view.poller.stop()
+        view.show()
+        view.text.setText("черновик")
+        view.speech.load("small")
+        wav = view.speech.render("выключи режим диктовки","irina",100)
+        frames = pcm(wav)+bytes(48000)
+        raw = view.speech.utterance(frames[i:i+1600] for i in range(0,len(frames),1600))
+        check(raw=="выключи режим диктовку","dictation fixture")
+        port.dictation = ["isolated mode"]
+        def proposal():
+            ticket = c.invoke("standby")
+            item = c.invoke("final",ticket["id"],raw)
+            check(item["text"]==raw and not h.pending,"new field proposal")
+            return item,ticket
+        def choose():
+            dialog = app.activeModalWidget()
+            try:
+                field = dialog.findChild(QLineEdit)
+                action = dialog.findChild(QComboBox)
+                buttons = {b.text():b for b in dialog.findChildren(QPushButton)}
+                ok = buttons["Проверить действие"]
+                observations.append([action.currentData(),field.text(),buttons["Отмена"].isDefault()])
+                field.setText("я"*257)
+                observations.append(ok.isEnabled())
+                action.setCurrentIndex(action.findData("DICTATION_MODE_OFF"))
+                observations.append([field.isEnabled(),ok.isEnabled(),h.dictating()])
+                ok.click()
+            except Exception:
+                observations.append("unexpected")
+                if dialog:
+                    dialog.reject()
+        permits = []
+        for decision in ("cancel","timeout","accept"):
+            item,w = proposal()
+            def confirm(text):
+                event = h.pending[3][0]
+                permits.append([decision,h.dictating(),event.id==w["id"],h.pending[1]==w["expires"],
+                                "Завершить диктовку" in text])
+                if decision=="timeout":
+                    now[0] = w["expires"]
+                return decision!="cancel"
+            view.confirm = confirm
+            QTimer.singleShot(0,choose)
+            view.accept_transcript(item)
+            check(h.dictating()==(decision!="accept") and not h.pending and view.text.text()=="черновик" and
+                  c.invoke("review",item["review"])["status"]=="DENIED","field consent")
+        journal = [list(r) for r in h.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+        check(observations==[["APPEND_DRAFT",raw,True],False,[False,True,True]]*3 and
+              all(row[1:]==[True]*4 for row in permits) and
+              journal==[["DICTATION_MODE_OFF","SUCCEEDED"]],"field review")
+        return dict(wav=sha256(wav).hexdigest(),heard=raw,observations=observations,permits=permits,journal=journal)
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
 def short_stop_probe(app,assets):
     """Same phrase, different audio owners. WAV input and held worker only."""
     from threading import Event
@@ -1614,6 +1686,7 @@ def probe(app,window,assets,lab):
     result["interrupt"] = interrupt_probe(app,window)
     result["stops"] = stop_probe(app,assets)
     result["short_stop"] = short_stop_probe(app,assets)
+    result["dictation"] = dictation_probe(app,assets)
     result["rearm"] = rearm_probe(app,assets)
     samples = {voice:speech.render("Проверка.",voice) for voice in ("irina","pavel","ruslan")}
     result["synthesis"] = {v:len(data) for v,data in samples.items()}

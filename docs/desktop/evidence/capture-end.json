@@ -2,9 +2,9 @@
   {
     "mode": "delay",
     "alive": true,
-    "elapsed": 8,
+    "elapsed": 9,
     "signal": [
-      32,
+      23,
       true
     ],
     "locked": true,
@@ -23,9 +23,9 @@
   {
     "mode": "prior",
     "alive": false,
-    "elapsed": 1,
+    "elapsed": 2,
     "signal": [
-      39,
+      30,
       false
     ],
     "locked": false,
@@ -39,9 +39,9 @@
   {
     "mode": "error",
     "alive": true,
-    "elapsed": 13,
+    "elapsed": 8,
     "signal": [
-      33,
+      25,
       true
     ],
     "locked": false,
@@ -60,9 +60,9 @@
   {
     "mode": "replace",
     "alive": true,
-    "elapsed": 13,
+    "elapsed": 8,
     "signal": [
-      32,
+      27,
       true
     ],
     "locked": false,
@@ -81,9 +81,9 @@
   {
     "mode": "expired",
     "alive": true,
-    "elapsed": 12,
+    "elapsed": 9,
     "signal": [
-      29,
+      26,
       true
     ],
     "locked": false,
@@ -102,9 +102,9 @@
   {
     "mode": "cancel",
     "alive": true,
-    "elapsed": 14,
+    "elapsed": 9,
     "signal": [
-      31,
+      32,
       true
     ],
     "locked": false,
@@ -123,9 +123,9 @@
   {
     "mode": "late",
     "alive": true,
-    "elapsed": 16,
+    "elapsed": 8,
     "signal": [
-      31,
+      26,
       true
     ],
     "locked": true,
@@ -144,9 +144,9 @@
   {
     "mode": "owner",
     "alive": true,
-    "elapsed": 15,
+    "elapsed": 9,
     "signal": [
-      33,
+      31,
       true
     ],
     "locked": true,
@@ -165,9 +165,9 @@
   {
     "mode": "exit",
     "alive": true,
-    "elapsed": 16,
+    "elapsed": 9,
     "signal": [
-      34,
+      27,
       true
     ],
     "locked": true,
@@ -186,9 +186,9 @@
   {
     "mode": "overlap",
     "alive": true,
-    "elapsed": 10,
+    "elapsed": 8,
     "signal": [
-      24,
+      30,
       true
     ],
     "locked": true,
