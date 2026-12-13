@@ -671,6 +671,8 @@ def main():
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)
+    from snapshot_trials import trials as snapshot_trials
+    output["snapshots"] = snapshot_trials(app,assets,directory)
     from player_wait import trials as player_trials
     output["player_wait"] = player_trials(app,assets,directory)
     from console_trials import trials as console_trials

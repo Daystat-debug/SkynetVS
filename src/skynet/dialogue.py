@@ -8,6 +8,7 @@ from .temporal import quantity
 
 
 PROMPTS = {
+    "SCREENSHOT":"Что снять? Выбранное окно, основной экран или все экраны?",
     "OPEN_APP":"Какое приложение открыть?",
     "CLOSE_APP":"Какое приложение закрыть в выбранном окне?",
     "OPEN_FOLDER":"Какую папку открыть?",
@@ -27,6 +28,13 @@ class Argument:
             return targets.answer(self.skill,text)
         if self.skill in search.PROVIDERS:
             return search.answer(self.skill,text)
+        if self.skill=="SCREENSHOT":
+            from .snapshots import LABEL
+            raw = " ".join(text.lower().replace("ё","е").split()).removesuffix(".")
+            for mode,name in LABEL.items():
+                if raw==name.lower():
+                    return Intent(self.skill,mode)
+            return None
         if self.skill=="SET_VOLUME":
             raw = " ".join(text.lower().replace("ё","е").split()).removesuffix(".")
             m = re.fullmatch(r"(?:на )?([0-9]{1,3}|[а-я ]+?)(?:%| процент(?:а|ов)?)?",raw)
@@ -85,6 +93,8 @@ def missing(intent,port):
         return None
     if (skill=="OPEN_URL" or skill in search.PROVIDERS) and not port.options.get("network"):
         raise ValueError("network_disabled")
+    if skill=="SCREENSHOT" and not port.screens:
+        return None
     if skill=="CLOSE_APP" and not port.last_open:
         port.window()
     slot = Argument(skill,port.generation)

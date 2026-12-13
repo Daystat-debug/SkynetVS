@@ -111,6 +111,7 @@ class Windows:
 
     def __init__(self,assets,language,options):
         self.assets,self.language,self.options = assets,language,options
+        self.screens = False
         self.sites = frozenset()
         self.recorder = Recorder(assets)
         self.export_item = self.export_destination = self.export_folder = None
@@ -356,19 +357,14 @@ class Windows:
                 lambda:win.insert(target,change),lambda:bound() and win.editor(target)==change[-1],
                 risk=Risk.DESTRUCTIVE)
         if skill=="SCREENSHOT":
-            target = self.window()
-            generation,caption = self.generation,self.caption(target)
-            def same_window():
-                return self.generation==generation and self.window()==target and self.caption(target)==caption
-            dest = self.p.path/(op+".png")
-            dimensions = []
-            def picture():
-                dimensions.extend(win.capture(target,dest))
+            from .snapshots import Snapshot
+            shot = Snapshot(self,value or "window",self.p.path/(op+".png"))
             def saved():
-                from PySide6.QtGui import QImage
-                image = QImage(str(dest))
-                return not image.isNull() and [image.width(),image.height()]==dimensions
-            return Plan(skill,f"{caption} → {dest.name}",target,same_window,picture,saved,Effect.FILESYSTEM)
+                if shot.verify():
+                    self.response = shot.dest.name
+                    return True
+                return False
+            return Plan(skill,shot.caption,shot.state,shot.fresh,shot.apply,saved,Effect.FILESYSTEM)
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             code = applications.code_for(value) if skill=="CLOSE_APP" else ""
             target = self.closing(code).copy()

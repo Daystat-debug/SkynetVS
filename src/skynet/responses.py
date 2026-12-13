@@ -4,7 +4,7 @@ VERIFIED = {
     "LOCK_SCREEN":"Windows подтвердила блокировку этого сеанса.",
     "OPEN_APP":"Окно приложения открыто.","OPEN_FOLDER":"Папка открыта.",
     "OPEN_TASK_MANAGER":"Диспетчер задач открыт.","CLOSE_APP":"Выбранное окно закрыто.",
-    "CLOSE_ACTIVE_WINDOW":"Выбранное окно закрыто.","SCREENSHOT":"Снимок окна сохранён в профиле.",
+    "CLOSE_ACTIVE_WINDOW":"Выбранное окно закрыто.","SCREENSHOT":"Снимок сохранён в профиле.",
     "SET_VOLUME":"Громкость установлена.","VOLUME_UP":"Сделала громче.","VOLUME_DOWN":"Сделала тише.",
     "MUTE":"Звук выключен.","UNMUTE":"Звук включён.","AUDIO_OUTPUT_TOGGLE":"Аудиовыход изменён.",
     "AUDIO_OUTPUT_HEADPHONES":"Звук переключён на наушники.","AUDIO_OUTPUT_SPEAKERS":"Звук переключён на колонки.",
@@ -41,6 +41,9 @@ REFUSALS = {
     "network_busy":"Дождитесь завершения сетевого запроса. Команда не поставлена в очередь.",
     "configure_weather":"Для погоды выберите город и разрешите сеть.",
     "focus_mismatch":"Активное окно не совпало с выбранным. Закрытие отменено.",
+    "screens_disabled":"Разрешите снимки экранов на странице «Окна и запись».",
+    "display_layout":"Не удалось надёжно определить область снимка.",
+    "image_write":"Не удалось подготовить новый файл снимка.",
     "select_target":"Сначала привяжите окно на странице «Окна и запись».",
     "select_single_edit":"Выберите доступное поле Edit или RichEdit на странице «Окна и запись».",
     "single_line":"Поле не поддерживает переносы строк.",
@@ -104,6 +107,11 @@ def message(result,default):
         return "Изменение не подтверждено. Проверьте проигрыватель и операцию в диагностике. Повтора не было."
     if result["status"]=="UNKNOWN" and result.get("skill","").startswith("AUDIO_OUTPUT_"):
         return "Выходы могли измениться частично. Проверьте все три назначения в диагностике. Повтора не было."
+    if result.get("skill")=="SCREENSHOT":
+        if result["status"]=="UNKNOWN":
+            return "Снимок не подтверждён. Проверьте папку профиля и диагностику. Повтора не было."
+        if result["status"]=="SUCCEEDED" and result.get("value"):
+            return VERIFIED["SCREENSHOT"]+" "+result["value"]
     if result["status"]=="SUCCEEDED":
         return VERIFIED.get(result.get("skill"),default)
     if result.get("followup",{}).get("code")=="ask_reminder":
@@ -124,6 +132,8 @@ def message(result,default):
 
 def spoken_reply(result,display):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if result.get("skill")=="SCREENSHOT" and result["status"]=="SUCCEEDED":
+        return VERIFIED["SCREENSHOT"]
     if result.get("code")=="ask_provider":
         names = {"Google":"Гугл","YouTube":"Ютуб"}
         return "Где искать? "+" или ".join(names[n] for n in result["preview"]["providers"])+"?"
@@ -170,6 +180,9 @@ def argument_hint(intent):
     from .search import PROVIDERS
     from .targets import DOMAIN,ITEM
     kind,value = intent.skill,intent.value
+    if kind=="SCREENSHOT" and value:
+        from .snapshots import LABEL
+        return "Снимок · "+LABEL[value]
     if kind=="CLOSE_ACTIVE_WINDOW":
         return ("Закрыть только при совпадении активного и выбранного окна" if value=="foreground"
                 else "Закрыть выбранное окно")

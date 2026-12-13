@@ -939,6 +939,38 @@ def search_probe(window):
         c.invoke("cancel")
 
 
+def snapshot_probe(window):
+    """No acquisition. Cancel real geometry previews and encode only a GDI test pattern."""
+    from skynet import snapshots,win32
+    from PySide6.QtGui import QImage
+    def pattern(dc,mem):
+        check(win32.g.PatBlt(mem,0,0,30,20,0xff0062),"pattern")
+    image = win32.bitmap(None,128,64,pattern)
+    decoded = QImage.fromData(snapshots.encode(image),"PNG")
+    check(decoded.pixel(0,0)==0xffffffff and decoded.pixel(30,20)==0xff000000,"pixels")
+    c = window.client
+    check(not window.port.screens and c.invoke("text","снимок всех экранов")["code"]=="screens_disabled",
+          "screen opt-in")
+    try:
+        window.screens.click()
+        monitors = snapshots.layout()
+        sizes = {}
+        for mode in ("primary","all"):
+            q = c.invoke("text","сделай скриншот")
+            check(q.get("code")=="ask_target","region")
+            response = c.invoke("text",snapshots.LABEL[mode],q["nonce"])
+            (x,y,w,h),boxes = snapshots.region(monitors,mode)
+            check(response["code"]=="windows" and response["preview"]["target"].startswith(
+                  f"{snapshots.LABEL[mode]} · {w} × {h} · дисплеев {len(boxes)}."),"display preview")
+            c.invoke("cancel")
+            sizes[mode] = [w,h,len(boxes)]
+    finally:
+        window.screens.setChecked(False)
+        c.invoke("cancel")
+    check(not window.port.screens and not window.host.pending,"snapshot reset")
+    return dict(previews=sizes,synthetic=[128,64],cancelled=2)
+
+
 def target_probe(window):
     """Two complete spoken turns ending before the Windows approval boundary."""
     from skynet.voice import pcm
@@ -1215,6 +1247,7 @@ def probe(app,window,assets,lab):
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])
     result["outputs"] = output_probe(window)
+    result["snapshot"] = snapshot_probe(window)
     result["refusals"] = []
     for text in ("открой ютуб","начни запись экрана","заблокируй экран","не включай музыку"):
         r = window.client.invoke("text",text)

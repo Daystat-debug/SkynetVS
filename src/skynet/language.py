@@ -151,6 +151,8 @@ def parse(text,now=None):
         return intent
     if capture:=capture_request(s):
         return capture
+    if m:=re.fullmatch(r"(?:сделай )?(?:скриншот|снимок) (выбранного окна|основного экрана|всех экранов|всего рабочего стола)",s):
+        return Intent("SCREENSHOT",{"выбранного окна":"window","основного экрана":"primary"}.get(m[1],"all"))
     if s=="закрой активное окно":
         return Intent("CLOSE_ACTIVE_WINDOW","foreground")
     if s in DIRECT:

@@ -1,0 +1,91 @@
+{
+  "snapshots": {
+    "base": "5a826f4689c841ea0693785ca1ca614293d30946",
+    "prior_substitution": true,
+    "invalid": [
+      "none",
+      "no-primary",
+      "duplicate",
+      "overlap",
+      "size"
+    ],
+    "rows": [
+      [
+        "revoke",
+        "stale"
+      ],
+      [
+        "expire",
+        "changed"
+      ],
+      [
+        "replace",
+        "stale_target"
+      ],
+      [
+        "disconnect",
+        "stale_target"
+      ],
+      [
+        "locked",
+        "stale_target"
+      ],
+      [
+        "session",
+        "stale_target"
+      ],
+      [
+        "window",
+        "stale_target"
+      ],
+      [
+        "conflict",
+        "stale_target"
+      ]
+    ],
+    "success": [
+      "SUCCEEDED",
+      "SUCCEEDED",
+      "SUCCEEDED"
+    ],
+    "acquisitions": [
+      2,
+      1
+    ],
+    "substitution": "UNKNOWN",
+    "restart": [
+      false,
+      "UNKNOWN"
+    ]
+  },
+  "faults": [
+    [
+      "blank",
+      "blank_capture"
+    ],
+    [
+      "revoke",
+      "screens_disabled"
+    ],
+    [
+      "collision",
+      "capture"
+    ],
+    [
+      "lock",
+      "console_locked"
+    ],
+    [
+      "corrupt",
+      "mismatch"
+    ],
+    [
+      "hardlink",
+      "image_write"
+    ],
+    [
+      "replace",
+      "mismatch"
+    ]
+  ]
+}

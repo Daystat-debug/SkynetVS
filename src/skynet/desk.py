@@ -207,7 +207,7 @@ class Desktop(QMainWindow):
         window_scroll.setWidget(window_panel)
         devices.addWidget(window_scroll)
         devices = QVBoxLayout(window_panel)
-        devices.addWidget(label("Выберите окно перед снимком, закрытием или вводом. Для диктовки выберите поле Edit или RichEdit. «Буквально» перед фразой позволяет напечатать команду."))
+        devices.addWidget(label("Выберите окно для снимка окна, закрытия или ввода. Для диктовки выберите поле Edit или RichEdit. «Буквально» перед фразой позволяет напечатать команду."))
         self.targets = QComboBox()
         self.targets.setMinimumContentsLength(25)
         self.targets.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
@@ -220,9 +220,14 @@ class Desktop(QMainWindow):
         self.fields = QComboBox()
         self.fields.currentIndexChanged.connect(self.choose_field)
         devices.addWidget(self.fields)
-        devices.addLayout(row(button("Снимок окна",lambda:self.send("сделай скриншот")),
+        devices.addLayout(row(button("Снимок окна",lambda:self.send("сделай снимок выбранного окна")),
                               button("Включить диктовку",lambda:self.send("включи диктовку")),
                               button("Выключить диктовку",lambda:self.send("выключи диктовку"))))
+        self.screens = QCheckBox("Разрешить снимки экранов до выхода из помощника")
+        self.screens.toggled.connect(self.screen_access)
+        devices.addWidget(self.screens)
+        devices.addLayout(row(button("Основной экран",lambda:self.send("сделай снимок основного экрана")),
+                              button("Все экраны",lambda:self.send("сделай снимок всех экранов"))))
         devices.addWidget(label("Запись экрана захватывает рабочий стол целиком. Запись отключена при запуске. Файлы остаются в профиле стенда."))
         self.widgets = {}
         def toggle(box,key,text):
@@ -441,6 +446,11 @@ class Desktop(QMainWindow):
         self.targets.addItem("Не выбрано",None)
         for t in win32.windows():
             self.targets.addItem(self.port.caption(t)[:100],t)
+
+    def screen_access(self,enabled):
+        self.cancel()
+        self.port.generation += 1
+        self.port.screens = enabled
 
     def choose_target(self):
         self.cancel()
@@ -1469,5 +1479,6 @@ class Desktop(QMainWindow):
             except Exception:
                 QMessageBox.warning(self,"Запись","Не удалось подтвердить сохранение. Проверьте папку профиля.")
         self.tray.hide()
+        self.port.screens = False
         self.port.ui = None
         event.accept()

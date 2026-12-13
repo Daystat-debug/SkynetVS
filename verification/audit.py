@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "ac6466b31bd022822b312d97693aedb3cc4e25fe9500b41ae2f35c9488449b2e"
+PIN = "0750eec68aa0737e646e07b25fb3f08d2278239fc9fe01a622c1cbd9d326868c"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="e3e1ab57affc6945bdb45e901d039e77f762f571a9989fa5902910316f8eba10","zip identity")
+    check(m["zip"]=="6866890ac07d10f32b1a75bd6f3939af463d12a2c8ef31c5595fad25fe91eced","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="491dbcae437e27fe68c597ea5af434d3feb62eac" and
-          report["archives"]==["e18557cbe0071f7b88d203b0ce5a5c006359fe567985fa41ed71c95cb528ab08",doc["zip"]],
+    check(report["revision"]=="5a826f4689c841ea0693785ca1ca614293d30946" and
+          report["archives"]==["e3e1ab57affc6945bdb45e901d039e77f762f571a9989fa5902910316f8eba10",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "5fae041a66ae074674060de32d3c1605c55dabd5f14bddc0eeeb002726cb0fb9"
+    old = "e9c658ab3f9ead1e14747210fbc0b1e9199b6a17a735d731ab567caf8dff9739"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -785,10 +785,10 @@ def owners():
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==47 and {"skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==48 and {"skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -805,7 +805,7 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("47 compiled files, 53 unique routes, 43 local rejections")
+    print("48 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -1158,7 +1158,27 @@ def example_checks():
     print("0.8.9, build32 and current teaching, 40 denials, one of six writers, two cuts, source and EXE")
 
 
+def snapshots():
+    d = read(E/"experience.json")["snapshots"]
+    rows = [["revoke","stale"],["expire","changed"]]+[[label,"stale_target"] for label in
+            ("replace","disconnect","locked","session","window","conflict")]
+    check(d==dict(base="5a826f4689c841ea0693785ca1ca614293d30946",prior_substitution=True,
+                  invalid=["none","no-primary","duplicate","overlap","size"],rows=rows,
+                  success=["SUCCEEDED"]*3,acquisitions=[2,1],substitution="UNKNOWN",restart=[False,"UNKNOWN"]),
+          "snapshot scopes and substitutions")
+    additional = read(E/"snapshots.json")
+    check(additional==dict(snapshots=d,faults=[["blank","blank_capture"],["revoke","screens_disabled"],
+          ["collision","capture"],["lock","console_locked"],["corrupt","mismatch"],
+          ["hardlink","image_write"],["replace","mismatch"]]),"snapshot changes during and after capture")
+    for run in ("source","exe"):
+        report = read(E/(run+".json"))["snapshot"]
+        check(report==dict(previews=dict(primary=[3440,1440,1],all=[3440,1440,1]),
+                           synthetic=[128,64],cancelled=2),"stand display and synthetic GDI")
+    print("3 synthetic PNG receipts, 8 stale or cancelled, swapped PNG unresolved, 2 previews per build")
+
+
 def runtime():
+    snapshots()
     player_wait()
     silent_player()
     console_checks()

@@ -261,36 +261,45 @@ def insert(target,plan):
     msg(target,0xC2,1,c.create_unicode_buffer(replacement))
 
 
-def capture(target,path):
+def bitmap(hwnd,width,height,draw):
+    """Own and release the entire GDI surface, even on a failed draw."""
     from PySide6.QtGui import QImage
+    check(0<width<=32768 and 0<height<=32768 and width*height<=67108864,"dimensions")
+    dc = PTR(u.GetDC(hwnd))
+    check(dc,"capture")
+    mem = PTR(g.CreateCompatibleDC(dc))
+    bmp = PTR(g.CreateCompatibleBitmap(dc,width,height))
+    prev = None
+    try:
+        check(mem and bmp,"capture")
+        prev = PTR(g.SelectObject(mem,bmp))
+        check(prev and g.PatBlt(mem,0,0,width,height,0x42),"capture")
+        draw(dc,mem)
+        check(g.SelectObject(mem,prev)==bmp.value,"capture")
+        prev = None
+        image = QImage.fromHBITMAP(bmp.value)
+        check(not image.isNull() and (image.width(),image.height())==(width,height),"image")
+        return image.convertToFormat(QImage.Format_RGB32)
+    finally:
+        if prev:
+            g.SelectObject(mem,prev)
+        g.DeleteDC(mem)
+        g.DeleteObject(bmp)
+        u.ReleaseDC(hwnd,dc)
+
+
+def capture_window(target):
     hwnd = PTR(target[0])
     rect = w.RECT()
     check(same(target) and u.GetWindowRect(hwnd,c.byref(rect)),"window")
     width,height = rect.right-rect.left,rect.bottom-rect.top
-    check(1<=width<=8192 and 1<=height<=8192 and not path.exists(),"dimensions")
-    dc = PTR(u.GetDC(hwnd))
-    mem = PTR(g.CreateCompatibleDC(dc))
-    bmp = PTR(g.CreateCompatibleBitmap(dc,width,height))
-    prev = PTR(g.SelectObject(mem,bmp))
-    try:
-        check(bmp and prev and same(target),"capture")
+    check(width<=8192 and height<=8192,"dimensions")
+    def draw(dc,mem):
+        check(same(target),"window")
         if not u.PrintWindow(hwnd,mem,2):
             check(target[1]==os.getpid(),"window_capture_unavailable")
             msg(target,0x0318,mem.value,PTR(0x0004|0x0008))
-        g.SelectObject(mem,prev)
-        image = QImage.fromHBITMAP(bmp.value)
-        check(not image.isNull() and same(target),"image")
-        sample = image.scaled(min(width,128),min(height,128))
-        check(any(sample.pixel(x,y)!=sample.pixel(0,0) for x in range(sample.width())
-                  for y in range(sample.height())),"blank_capture")
-        check(image.save(str(path),"PNG"),"image_write")
-        return [width,height]
-    finally:
-        if prev:
-            g.SelectObject(mem,prev)
-        g.DeleteObject(bmp)
-        g.DeleteDC(mem)
-        u.ReleaseDC(hwnd,dc)
+    return bitmap(hwnd,width,height,draw)
 
 
 def volume():
