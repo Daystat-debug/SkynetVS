@@ -12274,6 +12274,128 @@
     "changed": "UNKNOWN",
     "persisted": false
   },
+  "console": {
+    "base": "4a0ac6bb91cafa052aa1b39a1d8140ab52810240",
+    "previous": [
+      true,
+      false
+    ],
+    "invalid": [
+      "level",
+      "state",
+      "session",
+      "flags",
+      "logon",
+      "connected"
+    ],
+    "rows": [
+      [
+        "disabled",
+        "DENIED",
+        "system_disabled",
+        0
+      ],
+      [
+        "locked",
+        "DENIED",
+        "console_locked",
+        0
+      ],
+      [
+        "unavailable",
+        "DENIED",
+        "console_unavailable",
+        0
+      ],
+      [
+        "recording",
+        "DENIED",
+        "console_busy",
+        0
+      ],
+      [
+        "change",
+        "DENIED",
+        "stale_target",
+        0
+      ],
+      [
+        "external",
+        "DENIED",
+        "stale_target",
+        0
+      ],
+      [
+        "revoke",
+        "DENIED",
+        "stale_target",
+        0
+      ],
+      [
+        "cancel",
+        "DENIED",
+        "stale",
+        0
+      ],
+      [
+        "expire",
+        "DENIED",
+        "changed",
+        0
+      ],
+      [
+        "last",
+        "UNKNOWN",
+        "executor_exception",
+        0
+      ],
+      [
+        "unchanged",
+        "UNKNOWN",
+        "verification_not_accepted",
+        1
+      ],
+      [
+        "foreign",
+        "UNKNOWN",
+        "verifier_exception",
+        1
+      ],
+      [
+        "lost",
+        "UNKNOWN",
+        "verifier_exception",
+        1
+      ],
+      [
+        "failed",
+        "UNKNOWN",
+        "executor_exception",
+        1
+      ],
+      [
+        "delay",
+        "SUCCEEDED",
+        "verified",
+        1
+      ],
+      [
+        "voice",
+        "SUCCEEDED",
+        "verified",
+        1
+      ]
+    ],
+    "journal": [
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "SUCCEEDED",
+      "SUCCEEDED"
+    ]
+  },
   "personal": {
     "source": "synthetic devices",
     "lesson": [
@@ -13905,8 +14027,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 1427655400,
-        "qt": 1429073000,
+        "dispatch": 1454354600,
+        "qt": 1455847100,
         "stop": null,
         "settled": null
       }
@@ -13931,8 +14053,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17708600,
-          "qt": 189039800,
+          "dispatch": 14840900,
+          "qt": 158997000,
           "stop": null,
           "settled": null
         }
@@ -13956,10 +14078,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17868200,
-          "qt": 166177700,
-          "stop": 158700,
-          "settled": 7689300
+          "dispatch": 14901200,
+          "qt": 761416000,
+          "stop": 140900,
+          "settled": 8845600
         }
       },
       {
@@ -13981,8 +14103,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 15999600,
-          "qt": 118276800,
+          "dispatch": 11488800,
+          "qt": 110734200,
           "stop": null,
           "settled": null
         }
@@ -14006,8 +14128,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16336400,
-          "qt": 127262600,
+          "dispatch": 16138800,
+          "qt": 117627600,
           "stop": null,
           "settled": null
         }
@@ -14031,8 +14153,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17078600,
-          "qt": 122078900,
+          "dispatch": 12183100,
+          "qt": 111164000,
           "stop": null,
           "settled": null
         }
@@ -14056,8 +14178,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16260500,
-          "qt": 114544900,
+          "dispatch": 15767400,
+          "qt": 115379700,
           "stop": null,
           "settled": null
         }
@@ -14081,8 +14203,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16676700,
-          "qt": 113855500,
+          "dispatch": 12528700,
+          "qt": 112090000,
           "stop": null,
           "settled": null
         }
@@ -14106,8 +14228,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16396900,
-          "qt": 113655500,
+          "dispatch": 16185200,
+          "qt": 117905500,
           "stop": null,
           "settled": null
         }

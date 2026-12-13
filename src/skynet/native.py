@@ -482,9 +482,24 @@ class Windows:
                         lambda:win.shell.SHEmptyRecycleBinW(None,None,0),
                         lambda:win.recycle_state()==[0,0],Effect.FILESYSTEM,Risk.DESTRUCTIVE)
         if skill=="LOCK_SCREEN":
-            check(self.options["system"],"system_disabled")
-            return Plan(skill,"Заблокировать сеанс Windows",skill,lambda:self.options.get("system") is True,
-                        lambda:check(win.u.LockWorkStation(),"lock"),lambda:False,handoff=True)
+            check(self.options.get("system") is True,"system_disabled")
+            def idle():
+                return (self.recorder.proc is None and self.dictation is None
+                        and (self.ui is None or self.ui.worker is None))
+            check(idle(),"console_busy")
+            identity,locked = win.console_lock()
+            check(not locked,"console_locked")
+            def unlocked():
+                return self.options.get("system") is True and idle() and win.console_lock()==(identity,False)
+            def lock():
+                check(unlocked(),"changed_target")
+                win.request_lock()
+            def observed():
+                current,locked = win.console_lock()
+                check(current==identity,"changed_target")
+                return locked
+            return Plan(skill,"Заблокировать текущий локальный сеанс Windows. Для возврата потребуется вход.",
+                        list(identity),unlocked,lock,lambda:win.wait_until(observed,3))
         if skill in UI and self.ui:
             return self.ui.plan(skill)
         raise ValueError("unavailable")

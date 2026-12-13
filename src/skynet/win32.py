@@ -22,6 +22,56 @@ u.SendMessageTimeoutW.restype = SIZE
 callback = c.WINFUNCTYPE(w.BOOL,w.HWND,w.LPARAM)
 
 
+class _SessionLevel1(c.Structure):
+    # WTSINFOEX_LEVEL1_W (Windows SDK). Skip all names and trailing statistics.
+    _fields_ = [("session",w.DWORD),("state",c.c_int),("flags",w.LONG),
+                ("_names",w.WCHAR*(33+21+18)),("logon",c.c_longlong),
+                ("connected",c.c_longlong),("_times",c.c_longlong*3),("_stats",w.DWORD*6)]
+
+
+class _SessionInfo(c.Structure):
+    _fields_ = [("level",w.DWORD),("data",_SessionLevel1)]
+
+
+def _console():
+    session = w.DWORD()
+    check(k.ProcessIdToSessionId(os.getpid(),c.byref(session)) and 0<session.value<0xffffffff
+          and session.value==k.WTSGetActiveConsoleSessionId(),"console_unavailable")
+    return session.value
+
+
+def _lock_state(info,session):
+    data = info.data
+    check(info.level==1 and data.session==session and data.state==0 and data.flags in (0,1)
+          and data.logon>0 and data.connected>0,"console_unavailable")
+    return (session,data.logon,data.connected),data.flags==0
+
+
+def console_lock():
+    """Only the calling Windows 10+ process's local, active console session."""
+    import sys
+    check(sys.getwindowsversion().major>=10,"console_unavailable")
+    session = _console()
+    api = c.WinDLL("wtsapi32",use_last_error=True)
+    query = api.WTSQuerySessionInformationW
+    query.argtypes = [w.HANDLE,w.DWORD,c.c_int,c.POINTER(PTR),c.POINTER(w.DWORD)]
+    api.WTSFreeMemory.argtypes = [PTR]
+    api.WTSFreeMemory.restype = None
+    ptr = PTR()
+    size = w.DWORD()
+    # WTSSessionInfoEx. The WTS buffer never leaves this call.
+    check(query(None,session,25,c.byref(ptr),c.byref(size)) and ptr.value,"console_unavailable")
+    try:
+        check(size.value>=c.sizeof(_SessionInfo) and _console()==session,"console_unavailable")
+        return _lock_state(_SessionInfo.from_address(ptr.value),session)
+    finally:
+        api.WTSFreeMemory(ptr)
+
+
+def request_lock():
+    check(u.LockWorkStation(),"lock")
+
+
 def identity(hwnd):
     import psutil
     handle = PTR(hwnd)

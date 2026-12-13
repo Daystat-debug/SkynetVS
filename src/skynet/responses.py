@@ -1,6 +1,7 @@
 """Owner-facing text for checked outcomes only. Keep technical codes in the journal."""
 
 VERIFIED = {
+    "LOCK_SCREEN":"Windows подтвердила блокировку этого сеанса.",
     "OPEN_APP":"Окно приложения открыто.","OPEN_FOLDER":"Папка открыта.",
     "OPEN_TASK_MANAGER":"Диспетчер задач открыт.","CLOSE_APP":"Выбранное окно закрыто.",
     "CLOSE_ACTIVE_WINDOW":"Выбранное окно закрыто.","SCREENSHOT":"Снимок окна сохранён в профиле.",
@@ -19,6 +20,9 @@ VERIFIED = {
     "STOP_RECORDING":"Запись завершена. Файл в папке профиля.","EXPORT_RECORDING":"Копия сохранена.",
 }
 REFUSALS = {
+    "console_unavailable":"Не удалось проверить локальный сеанс Windows.",
+    "console_locked":"Этот сеанс уже заблокирован.",
+    "console_busy":"Перед блокировкой завершите запись или диктовку и дождитесь остановки звука.",
     "no_observation":"Не удалось надёжно определить состояние. Повторите запрос.",
     "unsupported":"Не удалось однозначно разобрать команду.",
     "target_reply":"Не удалось однозначно определить цель. Повторите команду целиком.",
@@ -86,6 +90,8 @@ def message(result,default):
         if result.get("code")=="read_discarded":
             return "Ответ отброшен. Запрос мог дойти до сервиса. Сверьте операцию в диагностике."
         return "Не удалось проверить ответ. Повтора не было. Сверьте операцию в диагностике."
+    if result["status"]=="UNKNOWN" and result.get("skill")=="LOCK_SCREEN":
+        return "Блокировка не подтверждена. Проверьте сеанс вручную и сверьте операцию в диагностике. Повтора не было."
     if result["status"]=="UNKNOWN" and result.get("skill","").startswith("MUSIC_"):
         return "Изменение не подтверждено. Проверьте проигрыватель и операцию в диагностике. Повтора не было."
     if result["status"]=="UNKNOWN" and result.get("skill","").startswith("AUDIO_OUTPUT_"):

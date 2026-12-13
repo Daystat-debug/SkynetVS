@@ -1197,6 +1197,12 @@ def probe(app,window,assets,lab):
                replace(after,end=80*TICKS),replace(after,position=4*TICKS),replace(after,low=TICKS))]
     check(checks==[True]+[False]*6,"timeline evidence")
     result["playback_timeline"] = checks
+    # Read-only. Never enable system actions or send a lock request in diagnostics.
+    try:
+        console = win32.console_lock()
+        result["console"] = "stable_unlocked" if not console[1] and console==win32.console_lock() else "unavailable"
+    except (ValueError,OSError):
+        result["console"] = "unavailable"
     result["classes"] = len(window.port.language.model.labels)
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])

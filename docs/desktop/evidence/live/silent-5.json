@@ -1,0 +1,195 @@
+{
+  "rows": [
+    [
+      "MUSIC_PAUSE",
+      "SUCCEEDED",
+      "verified",
+      [
+        0,
+        1,
+        5651
+      ],
+      [
+        0,
+        0,
+        5690
+      ]
+    ],
+    [
+      "MUSIC_PLAY",
+      "SUCCEEDED",
+      "verified",
+      [
+        0,
+        0,
+        5690
+      ],
+      [
+        0,
+        1,
+        6097
+      ]
+    ],
+    [
+      "MUSIC_NEXT",
+      "SUCCEEDED",
+      "verified",
+      [
+        0,
+        1,
+        6097
+      ],
+      [
+        1,
+        1,
+        380
+      ]
+    ],
+    [
+      "MUSIC_PREV",
+      "SUCCEEDED",
+      "verified",
+      [
+        1,
+        1,
+        380
+      ],
+      [
+        0,
+        1,
+        385
+      ]
+    ],
+    [
+      "MUSIC_PAUSE",
+      "SUCCEEDED",
+      "verified",
+      [
+        0,
+        1,
+        5385
+      ],
+      [
+        0,
+        0,
+        5430
+      ]
+    ],
+    [
+      "MUSIC_PLAY",
+      "SUCCEEDED",
+      "verified",
+      [
+        0,
+        0,
+        5430
+      ],
+      [
+        0,
+        1,
+        5830
+      ]
+    ],
+    [
+      "MUSIC_RESTART",
+      "UNKNOWN",
+      "verification_not_accepted",
+      [
+        0,
+        1,
+        5830
+      ],
+      [
+        0,
+        1,
+        3353
+      ]
+    ]
+  ],
+  "owned": true,
+  "closed": true,
+  "mode": "playing",
+  "sources": {
+    "silent_live.py": "b128fec9dec75f076da177e7c45552f281a22914739bbb92e657d7f9bfff2c5f",
+    "silent_player.cpp": "d745bbdbed6deb54c820f368938d1824695d1a3b99d9edbe8b3e93f433c08c5d",
+    "host.py": "0d7875d2237094f9d157e307a8bd99755df458e5292d95539652fbbec0edd1d5",
+    "music.py": "b4253dedb451397d97a5847f15897149cf66a546a2086546d4e016d73873af28",
+    "native.py": "aa03e9ec5732bd76c7b56ced083d92428d019c0e3a2d9eda8574c1b6c9e43a28",
+    "win32.py": "f8f5df270bb1574d5779eb3067434d2a5949df82edd907407ab02f699df3bd46",
+    "language.py": "a8c72ee3904b38c07c8b97845914c7f08a0411628814c5b43bef2cab7e7dbeb1"
+  },
+  "wav": [
+    "4c59ed976769ba50aba4a23ef2823cf795f0b555d48f4c80d41576ce9f3378b7",
+    "4c59ed976769ba50aba4a23ef2823cf795f0b555d48f4c80d41576ce9f3378b7"
+  ],
+  "identity": [
+    true,
+    true,
+    false,
+    false
+  ],
+  "controls": [
+    false,
+    true,
+    true,
+    false,
+    true
+  ],
+  "timeline": [
+    0,
+    600000000,
+    0,
+    600000000,
+    0,
+    true
+  ],
+  "seek": {
+    "positions": [
+      54300000,
+      54300000
+    ],
+    "equal": true,
+    "state": true,
+    "age": [
+      -4456690,
+      -4456690,
+      30168420
+    ],
+    "valid": true,
+    "same": [
+      true,
+      true
+    ]
+  },
+  "journal": [
+    [
+      "MUSIC_PAUSE",
+      "SUCCEEDED"
+    ],
+    [
+      "MUSIC_PLAY",
+      "SUCCEEDED"
+    ],
+    [
+      "MUSIC_NEXT",
+      "SUCCEEDED"
+    ],
+    [
+      "MUSIC_PREV",
+      "SUCCEEDED"
+    ],
+    [
+      "MUSIC_PAUSE",
+      "SUCCEEDED"
+    ],
+    [
+      "MUSIC_PLAY",
+      "SUCCEEDED"
+    ],
+    [
+      "MUSIC_RESTART",
+      "UNKNOWN"
+    ]
+  ],
+  "exit": 0
+}

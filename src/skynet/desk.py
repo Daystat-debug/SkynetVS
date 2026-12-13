@@ -736,6 +736,8 @@ class Desktop(QMainWindow):
                 self.cancel()
                 self.write("Скайнет","Отменено.")
                 return
+            if result["code"]=="windows" and result["preview"]["skill"]=="LOCK_SCREEN":
+                self.stop_audio()
             result = self.client.invoke("approve",result["nonce"])
         if result["status"]=="WAITING":
             self.background_epoch = self.host.epoch
@@ -760,7 +762,7 @@ class Desktop(QMainWindow):
                 return result
         question = result.get("code") in QUESTIONS or result.get("followup",{}).get("code") in QUESTIONS
         if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
-                and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS"}):
+                and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS","LOCK_SCREEN"}):
             from .responses import spoken_reply
             phrase = spoken_reply(result,answer)
             if self.worker and self.ticket is None:

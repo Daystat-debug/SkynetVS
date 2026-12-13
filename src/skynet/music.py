@@ -110,6 +110,10 @@ class MediaAction:
         self.manager = run(manager())
         self.session = self.manager.get_current_session()
         check(self.session is not None,"media_session_unavailable")
+        # Windows can expose a different wrapper through the list than through
+        # get_current_session(). Pin the observed mode. Never downgrade later.
+        members = list(self.manager.get_sessions())
+        self.listed = any(s==self.session for s in members)
         self.before = run(self.sample())
         self.before.require(skill)
         self.ticket = token()
@@ -118,9 +122,16 @@ class MediaAction:
         self.accepted = False
 
     def current(self):
-        # Equality is on WinRT objects, not source_app_user_model_id or song text.
-        return (self.manager.get_current_session()==self.session
-                and sum(s==self.session for s in self.manager.get_sessions())==1)
+        if self.manager.get_current_session()!=self.session:
+            return False
+        members = list(self.manager.get_sessions())
+        if self.listed:
+            present = sum(s==self.session for s in members)==1
+        else:
+            # The list can veto an ambiguous source. It never supplies the target.
+            present = (len(members)==1 and members[0].source_app_user_model_id==
+                       self.session.source_app_user_model_id)
+        return present and self.manager.get_current_session()==self.session
 
     async def sample(self):
         check(self.current(),"changed_session")

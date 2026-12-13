@@ -217,8 +217,16 @@ def trials(stand):
         exercise("refusal",expected="UNKNOWN",setup=change(accept=False))
         for kind in ("replacement","missing","stale","negative","status","track","no seek","artist","delayed","future"):
             exercise("after "+kind,"MUSIC_NEXT" if kind=="artist" else "MUSIC_RESTART","UNKNOWN",setup=after(kind))
+        # Windows MediaPlayer may list a second wrapper for the same current object.
+        def wrapper(m):
+            m.sessions = [m.second]
+        exercise("wrapper",expected="SUCCEEDED",setup=wrapper)
+        exercise("swapped wrapper",setup=wrapper,between=swap)
+        exercise("ambiguous wrapper",setup=wrapper,between=lambda m:m.sessions.append(Session()))
+        exercise("lost wrapper",setup=wrapper,between=lambda m:m.sessions.clear())
+        exercise("foreign wrapper",setup=wrapper,between=lambda m:setattr(m.second,"source_app_user_model_id","other"))
         journal = [list(row) for row in host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
-        check(len(journal)==18 and sum(r[1]=="REVIEWED" for r in journal)==11,"receipts")
+        check(len(journal)==19 and sum(r[1]=="REVIEWED" for r in journal)==11,"receipts")
         return dict(rows=rows,journal=journal)
     finally:
         host.close()

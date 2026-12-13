@@ -401,6 +401,46 @@
         ]
       ],
       0
+    ],
+    [
+      "wrapper",
+      "SUCCEEDED",
+      "verified",
+      [
+        [
+          "seek",
+          0
+        ]
+      ],
+      0
+    ],
+    [
+      "swapped wrapper",
+      "DENIED",
+      "stale_target",
+      [],
+      0
+    ],
+    [
+      "ambiguous wrapper",
+      "DENIED",
+      "stale_target",
+      [],
+      0
+    ],
+    [
+      "lost wrapper",
+      "DENIED",
+      "stale_target",
+      [],
+      0
+    ],
+    [
+      "foreign wrapper",
+      "DENIED",
+      "stale_target",
+      [],
+      0
     ]
   ],
   "journal": [
@@ -475,6 +515,10 @@
     [
       "MUSIC_RESTART",
       "REVIEWED"
+    ],
+    [
+      "MUSIC_RESTART",
+      "SUCCEEDED"
     ]
   ]
 }

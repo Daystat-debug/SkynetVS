@@ -457,7 +457,9 @@ def destinations(c,now,window):
     port.options.update(network=True,system=True)
     try:
         # Use fixed synthetic bin metadata. Neither read nor clear the owner's bin.
-        with patch("skynet.win32.recycle_state",return_value=[123,2]):
+        with patch("skynet.win32.recycle_state",return_value=[123,2]), \
+             patch("skynet.win32.console_lock",return_value=((8,9,10),False)), \
+             patch("skynet.win32.request_lock",side_effect=AssertionError("system call")):
             for command,grant in (("открой github","network"),("ищи в Google Маяк","network"),
                                   ("найди маяк на ютубе","network"),("заблокируй экран","system"),
                                   ("очисти корзину","system")):
@@ -669,6 +671,8 @@ def main():
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)
+    from console_trials import trials as console_trials
+    output["console"] = console_trials(app,assets,directory)
     from personal import trials as personal_trials
     output["personal"] = personal_trials(app,assets,model,uid)
     from example_trials import trials as example_trials
