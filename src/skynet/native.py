@@ -192,10 +192,16 @@ class Windows:
         return dict(value=title+"\n"+"\n".join(f"{key} {value}." for key,value in details.items()),
                     summary=summary,services=details)
 
-    def read(self,skill):
+    def preview_focus(self):
+        try:
+            return win.foreground()
+        except Exception:
+            # Missing evidence must never fall back to the review dialog.
+            return ()
+
+    def read(self,skill,*,focus=None):
         if skill=="ACTIVE_WINDOW_INFO":
-            target = self.window()
-            return self.caption(target)
+            return win.describe_foreground(focus)
         check(skill=="RECORDING_MENTION","unknown_read")
         return "Упоминание записи. Захват не запущен."
 

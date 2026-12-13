@@ -33,6 +33,49 @@ def identity(hwnd):
     return [hwnd,pid.value,proc.create_time(),buf.value,proc.name().lower()]
 
 
+def _visible_owner(hwnd):
+    handle = PTR(hwnd)
+    pid = w.DWORD()
+    thread = u.GetWindowThreadProcessId(handle,c.byref(pid))
+    check(thread and pid.value and u.IsWindowVisible(handle) and not u.IsIconic(handle),"no_observation")
+    return thread,pid.value
+
+
+def _focus_key(hwnd):
+    # No title, text, executable name or path before the transcript has been accepted.
+    import psutil
+    thread,pid = _visible_owner(hwnd)
+    birth = psutil.Process(pid).create_time()
+    buf = c.create_unicode_buffer(256)
+    check(u.GetClassNameW(PTR(hwnd),buf,len(buf)),"no_observation")
+    check(buf.value not in ("Progman","Shell_TrayWnd","WorkerW"),"no_observation")
+    return hwnd,thread,pid,birth,buf.value
+
+
+def foreground():
+    hwnd = u.GetForegroundWindow()
+    check(hwnd,"no_observation")
+    key = _focus_key(hwnd)
+    check(u.GetForegroundWindow()==hwnd,"no_observation")
+    return key
+
+
+def describe_foreground(before=None):
+    """Report a stable foreground observation. A review may itself have taken focus."""
+    check(before is None or before,"no_observation")
+    current = foreground()
+    key = current if before is None else before
+    check(key and (key==current or current[2]==os.getpid()),"no_observation")
+    hwnd,_,pid,birth,cls = key
+    target = identity(hwnd)
+    check(target[:4]==[hwnd,pid,birth,cls] and _focus_key(hwnd)==key
+          and foreground()==current,"no_observation")
+    name = "SkynetVS" if pid==os.getpid() else target[4]
+    check(name and name.isprintable() and len(name)<=255,"no_observation")
+    when = "До проверки речи на переднем плане было окно" if before is not None else "На переднем плане окно"
+    return f"{when} {name} · #{hwnd:X}."
+
+
 def title(hwnd):
     text = c.create_unicode_buffer(512)
     u.GetWindowTextW(PTR(hwnd),text,len(text))

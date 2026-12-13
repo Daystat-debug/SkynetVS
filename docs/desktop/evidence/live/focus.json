@@ -1,0 +1,39 @@
+{
+  "rows": [
+    {
+      "input": "text",
+      "requested": true,
+      "front": true,
+      "status": "ANSWER",
+      "still_front": true,
+      "matches": true,
+      "selected": false,
+      "unchanged": true
+    },
+    {
+      "input": "transcript",
+      "requested": true,
+      "front": true,
+      "status": "ANSWER",
+      "still_front": true,
+      "matches": true,
+      "selected": false,
+      "unchanged": true
+    }
+  ],
+  "closed": [
+    true,
+    true
+  ],
+  "external": 0,
+  "sources": {
+    "verification/focus_live.py": "c91c8898296ff4dc885675b2c0858b6d1768fc68060527707acb7533ad92234b",
+    "src/skynet/win32.py": "939fe73efffe50c98e2efeb17aee57c539db841a02696f06c2c341b6df772b2d",
+    "src/skynet/native.py": "15479ab43a75cc6fc95dc6f5b5c251b4334fedfee8856900f3bee399bdc74494",
+    "src/skynet/host.py": "414830891ce2660527b576feab08f8830a007028c59d674d0ca295663fb57010",
+    "src/skynet/interface.py": "9a5b15f94de7d2e4182edd05006dbc20e0a63a388f788461b583d7e622d6e7e4",
+    "src/skynet/voice.py": "3f767c53ffd6d036ea59c3096bc841cb73a644401eec5207539720e5fc65ddf6",
+    "src/skynet/language.py": "eacc1fc38bc5eded1d41f316349d5c32a1ff3ebfccfc5400b56d661e64414b4e",
+    "src/skynet/responses.py": "41949d3feaea3ba310c04f8c5253e4757cd39afef9a45c6658770310053a42a0"
+  }
+}

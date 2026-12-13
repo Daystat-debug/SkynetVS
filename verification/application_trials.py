@@ -49,6 +49,113 @@ def observed(target):
     return bool(u.IsWindowVisible(handle))
 
 
+def focus_trials(client,view,first,second,work):
+    """Both real HWNDs stay off-screen. Only the foreground choice is injected."""
+    import importlib.util
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+    from skynet.responses import spoken_reply
+    base = "4e93c77a4be4b9f9609a85bd5f03147ed9e21db9"
+    native = work/"prior_native.py"
+    native.write_bytes(subprocess.check_output(["git","show",base+":src/skynet/native.py"],cwd=ROOT))
+    spec = importlib.util.spec_from_file_location("skynet.prior_native",native)
+    prior = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = prior
+    try:
+        spec.loader.exec_module(prior)
+    finally:
+        del sys.modules[spec.name]
+    port = client.host.platform
+    request = "какое окно активно"
+    check(observed(first) and observed(second) and port.target==first,"foreground setup")
+    # Replay the exact earlier method with identical selection, without reading any other window.
+    old = prior.Windows.read(port,"ACTIVE_WINDOW_INFO")
+    check(f"#{first[0]:X}" in old and win32.u.GetForegroundWindow()!=first[0],"baseline focus")
+    before = port.generation
+    answers,denials = [],[]
+    def query():
+        return client.invoke("text",request)
+    def answer(case,result,window):
+        check(result["status"]=="ANSWER" and result["skill"]=="ACTIVE_WINDOW_INFO"
+              and window[4] in result["value"] and f"#{window[0]:X}" in result["value"]
+              and spoken_reply(result,result["message"])=="Сведения об окне показаны в помощнике.",case)
+        answers.append(case)
+    def deny(case,result,code="no_observation"):
+        check(result["status"]=="DENIED" and result["code"]==code and "value" not in result,case)
+        denials.append([case,code])
+    def voice():
+        uid = client.invoke("standby")["id"]
+        proposal = client.invoke("final",uid,"скайнет "+request)
+        check(set(proposal)=={"text","review"} and proposal["text"]==request,"no name before review")
+        return proposal
+    def accept(q):
+        return client.invoke("review",q["review"])
+    with patch.object(win32,"title",side_effect=AssertionError("unnecessary window text")) as title, \
+         patch.object(win32.u,"GetForegroundWindow",return_value=second[0]) as fg:
+        answer("other than selection",query(),second)
+        fg.return_value = first[0]
+        answer("same as selection",query(),first)
+        fg.return_value = None
+        deny("none",query())
+        missing = voice()
+        fg.return_value = second[0]
+        deny("no fallback after review",accept(missing))
+        with patch.object(win32.u,"GetForegroundWindow",side_effect=[first[0],second[0]]):
+            deny("mid sample",query())
+        with patch.object(win32.u,"GetForegroundWindow",side_effect=[first[0],first[0],second[0],second[0]]):
+            deny("mid read",query())
+        for label,field in (("handle",0),("pid",1),("birth",2),("class",3)):
+            wrong = second.copy()
+            wrong[field] = first[0] if not field else "different"
+            with patch.object(win32,"identity",return_value=wrong):
+                deny(label,query())
+        with patch.object(win32.u,"IsWindowVisible",return_value=0):
+            deny("hidden",query())
+        with patch.object(win32.u,"IsIconic",return_value=1):
+            deny("minimized",query())
+        with patch.object(win32,"identity",side_effect=PermissionError()):
+            deny("inaccessible",query())
+        stable = voice()
+        answer("speech",accept(stable),second)
+        deny("duplicate",accept(stable),"late_voice")
+        switched = voice()
+        fg.return_value = first[0]
+        deny("another app",accept(switched))
+        abandoned = voice()
+        client.invoke("cancel")
+        deny("cancel",accept(abandoned),"late_voice")
+        fg.return_value = second[0]
+        q = voice()
+        pressed = []
+        def click():
+            dialog = QApplication.activeModalWidget()
+            if isinstance(dialog,QMessageBox):
+                for b in dialog.buttons():
+                    if b.text()=="Принять" and request in dialog.text():
+                        pressed.append(True)
+                        b.click()
+                        return
+                dialog.reject()
+        QTimer.singleShot(0,click)
+        # Simulate the assistant gaining focus while the real offscreen Qt review is open.
+        with patch.object(win32,"foreground",return_value=(-1,0,os.getpid(),0,"Qt")):
+            view.accept_transcript(q)
+        text = view.log.toPlainText()
+        check(pressed==[True] and "До проверки речи" in text and f"#{second[0]:X}" in text,"modal")
+        answers.append("Qt review")
+        check(not title.called and port.generation==before and port.target==first and not port.last_open
+              and not client.host.pending and not client.host.profile.db.execute(
+                  "SELECT 1 FROM external").fetchone(),"focus mutated permissions")
+        port.target = None
+        answer("no selection",query(),second)
+        stale = voice()
+        port.target = first
+        deny("generation",accept(stale),"late_voice")
+    check(observed(first) and observed(second),"real focus changed")
+    return dict(base=base,previous_selected=True,foreground_real=[False,False],
+                injected=answers,denials=denials,titles=title.call_count,grants=0)
+
+
 def run(stand,uid,exe):
     handles = []
     def fixture(path):
@@ -114,6 +221,7 @@ def run(stand,uid,exe):
         view.targets.addItem("Не выбрано",None)
         view.targets.addItem("Окно стенда",prior)
         view.targets.setCurrentIndex(1)
+        focus = focus_trials(client,view,prior,other,exe.parent)
         reject("unbound",OPEN,"unbound_program")
         bind(False)
         reject("declined",OPEN,"unbound_program")
@@ -219,7 +327,7 @@ def run(stand,uid,exe):
         check(port.target is None and port.last_open is None and not port.uncertain(),"stale authority")
     finally:
         host.close()
-    return dict(binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
+    return dict(focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
                 counts=counts+[sum(p.poll() is None for p,_ in handles)],
                 decisions=decisions,consents=prompts,journal=log,negative=6,activation_client=True,preview=sample)
 

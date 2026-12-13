@@ -289,9 +289,12 @@ class Voice:
                 return dict(status="WAKE")
             if prefix:
                 text = prefix
+            command = None
             if p and p[2] in QUESTIONS:
                 reply = p[0]
-            elif not self.host.dictating() and interpret_request(text,self.host.ready()).skill=="DENY":
+            elif not self.host.dictating():
+                command = interpret_request(text,self.host.ready())
+            if command and command.skill=="DENY":
                 if protected(text):
                     return None
                 evidence = self.host.personal(text)
@@ -309,7 +312,11 @@ class Voice:
                         if suggestion:
                             return dict(status="DRAFT",suggestion=suggestion,text=text)
                     return None
-            self.preview = (token(),w,self.host.event(text,reply,uid=w.id))
+            focus = None
+            if (command and command.skill=="ACTIVE_WINDOW_INFO"
+                    and "ACTIVE_WINDOW_INFO" in self.host.platform.reads):
+                focus = self.host.platform.preview_focus()
+            self.preview = (token(),w,self.host.event(text,reply,uid=w.id),focus)
             return dict(text=text,review=self.preview[0])
 
     def take_correction(self,uid):
@@ -330,7 +337,7 @@ class Voice:
         item = self.preview
         if not item or item[0]!=uid or self.output or self.host.closed:
             return None
-        _,w,event = item
+        _,w,event,_ = item
         if (self.host.epoch!=w.epoch or self.binding!=self.host.platform.generation
                 or self.device!=w.device or self.host.ready()>=w.expires):
             return None
@@ -355,6 +362,7 @@ class Voice:
     def accept_local(self,uid,*,answer=None):
         with self.host.lock:
             event = self._review(uid)
+            focus = self.preview[3] if event else None
             self.preview = None
             if not event:
                 return None
@@ -364,4 +372,4 @@ class Voice:
                         or not answer.strip() or len(answer)>256):
                     return None
                 event = replace(event,text=answer)
-            return self.host.submit(event)
+            return self.host.submit(event,focus=focus) if focus is not None else self.host.submit(event)

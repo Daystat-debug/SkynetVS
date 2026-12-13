@@ -13905,8 +13905,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 1478390600,
-        "qt": 1479807300,
+        "dispatch": 2204339500,
+        "qt": 2205827500,
         "stop": null,
         "settled": null
       }
@@ -13931,8 +13931,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16756400,
-          "qt": 204433700,
+          "dispatch": 30638500,
+          "qt": 218128600,
           "stop": null,
           "settled": null
         }
@@ -13956,10 +13956,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16451200,
-          "qt": 175891700,
-          "stop": 183500,
-          "settled": 7612200
+          "dispatch": 25183900,
+          "qt": 217321500,
+          "stop": 178800,
+          "settled": 16139500
         }
       },
       {
@@ -13981,8 +13981,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16843700,
-          "qt": 121882300,
+          "dispatch": 61656000,
+          "qt": 164461900,
           "stop": null,
           "settled": null
         }
@@ -14006,8 +14006,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17845900,
-          "qt": 122788100,
+          "dispatch": 51064300,
+          "qt": 157142700,
           "stop": null,
           "settled": null
         }
@@ -14031,8 +14031,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 25695900,
-          "qt": 135591800,
+          "dispatch": 36387500,
+          "qt": 143651600,
           "stop": null,
           "settled": null
         }
@@ -14056,8 +14056,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 25608200,
-          "qt": 129018700,
+          "dispatch": 31164500,
+          "qt": 221160400,
           "stop": null,
           "settled": null
         }
@@ -14081,8 +14081,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 121956100,
-          "qt": 224803300,
+          "dispatch": 33742300,
+          "qt": 229340700,
           "stop": null,
           "settled": null
         }
@@ -14106,8 +14106,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 18276100,
-          "qt": 121110100,
+          "dispatch": 125610300,
+          "qt": 226393200,
           "stop": null,
           "settled": null
         }

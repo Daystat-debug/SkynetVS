@@ -312,12 +312,12 @@ class Host:
             except ValueError as exc:
                 return refuse(str(exc))
 
-    def submit(self,event):
+    def submit(self,event,*,focus=None):
         with self.lock:
             if self.closed:
                 return refuse("retired")
             try:
-                return self._submit(event,self.pending,False)
+                return self._submit(event,self.pending,False,focus=focus)
             except ValueError as exc:
                 self.cancel()
                 return refuse(str(exc))
@@ -353,7 +353,7 @@ class Host:
                 self.close()
                 return dict(status="UNKNOWN",code="storage")
 
-    def _submit(self,event,pending,owner,*,reminder=False,selection=None):
+    def _submit(self,event,pending,owner,*,reminder=False,selection=None,focus=None):
         if (type(event) is not Event or type(event.session) is not str
             or event.session!=self.session or type(event.epoch) is not int
             or type(event.expires) is not int or type(event.id) is not str
@@ -452,6 +452,8 @@ class Host:
             try:
                 if intent.skill=="SYSTEM_STATUS":
                     return dict(status="ANSWER",skill=intent.skill,**self.health())
+                if intent.skill=="ACTIVE_WINDOW_INFO":
+                    return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill,focus=focus))
                 return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill))
             except Exception:
                 return refuse("no_observation")

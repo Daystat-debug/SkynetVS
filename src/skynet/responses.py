@@ -19,6 +19,7 @@ VERIFIED = {
     "STOP_RECORDING":"Запись завершена. Файл в папке профиля.","EXPORT_RECORDING":"Копия сохранена.",
 }
 REFUSALS = {
+    "no_observation":"Не удалось надёжно определить состояние. Повторите запрос.",
     "unsupported":"Не удалось однозначно разобрать команду.",
     "target_reply":"Не удалось однозначно определить цель. Повторите команду целиком.",
     "site_not_enabled":"Этого адреса нет в каталоге и списке разрешённых сайтов сеанса.",
@@ -120,6 +121,8 @@ def spoken_reply(result,display):
             if len(text)<=64:
                 return text
         return "Назовите номер из списка на экране."
+    if result.get("skill")=="ACTIVE_WINDOW_INFO" and result.get("status")=="ANSWER":
+        return "Сведения об окне показаны в помощнике."
     if result.get("skill")=="SYSTEM_STATUS" and result.get("status")=="ANSWER":
         return result["summary"]
     if result.get("skill")=="SHOW_IP" and result.get("status")=="SUCCEEDED":

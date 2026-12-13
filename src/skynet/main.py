@@ -1167,6 +1167,12 @@ def probe(app,window,assets,lab):
     window.send("отмени таймер")
     check(not window.host.world.reader.read().active(window.host.ready()),"stop")
     result["owners"] = owners_probe(window.host)
+    # Missing observation at recognition time. No desktop metadata is read here.
+    event = window.host.event("какое окно активно")
+    denied = window.host.submit(event,focus=())
+    replay = window.host.submit(event,focus=())
+    check(denied==dict(status="DENIED",code="no_observation") and replay["status"]=="REPLAY","focus guard")
+    result["focus_guard"] = [denied["code"],replay["status"]]
     result["classes"] = len(window.port.language.model.labels)
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])

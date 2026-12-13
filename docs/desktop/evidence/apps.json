@@ -1,4 +1,83 @@
 {
+  "focus": {
+    "base": "4e93c77a4be4b9f9609a85bd5f03147ed9e21db9",
+    "previous_selected": true,
+    "foreground_real": [
+      false,
+      false
+    ],
+    "injected": [
+      "other than selection",
+      "same as selection",
+      "speech",
+      "Qt review",
+      "no selection"
+    ],
+    "denials": [
+      [
+        "none",
+        "no_observation"
+      ],
+      [
+        "no fallback after review",
+        "no_observation"
+      ],
+      [
+        "mid sample",
+        "no_observation"
+      ],
+      [
+        "mid read",
+        "no_observation"
+      ],
+      [
+        "handle",
+        "no_observation"
+      ],
+      [
+        "pid",
+        "no_observation"
+      ],
+      [
+        "birth",
+        "no_observation"
+      ],
+      [
+        "class",
+        "no_observation"
+      ],
+      [
+        "hidden",
+        "no_observation"
+      ],
+      [
+        "minimized",
+        "no_observation"
+      ],
+      [
+        "inaccessible",
+        "no_observation"
+      ],
+      [
+        "duplicate",
+        "late_voice"
+      ],
+      [
+        "another app",
+        "no_observation"
+      ],
+      [
+        "cancel",
+        "late_voice"
+      ],
+      [
+        "generation",
+        "late_voice"
+      ]
+    ],
+    "titles": 0,
+    "grants": 0
+  },
   "binary": "f3c23e2949f32b55269e1daf28c294f02f0918db1a9623a162c3c26918448de8",
   "source": "2fab9fec5abd0c6eb47a10f09e9837f67c82144aceed935fb552c5f87bb0222c",
   "launch_pid_match": true,

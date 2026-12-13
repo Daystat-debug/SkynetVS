@@ -82,10 +82,9 @@ def main():
             view.targets.setCurrentIndex(index)
             field = port.target
             check(field and port.field==field and view.fields.count()==2,"Qt field")
-            info = client.invoke("text","какое окно активно")
-            report.setdefault("window_info",[]).append(info["status"])
-            check(info["status"]=="ANSWER" and field[4] in info["value"]
-                  and f"#{field[0]:X}" in info["value"],"window info")
+            # A hidden editor can only prove the selection, never the active window.
+            check(port.window()==field and not u.IsWindowVisible(win.PTR(field[0])),"editor selection")
+            report.setdefault("hidden_selection",[]).append(True)
             newline = "\r\n" if index==1 else "\r"
             action("включи диктовку","DICTATION_MODE_ON","")
             view.send("сделай скриншот")

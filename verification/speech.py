@@ -37,10 +37,14 @@ def until(app,finished,seconds=120):
 
 def preview(app,view):
     original = view.options.copy()
-    heard = []
+    heard,failures = [],[]
     def sink(text,options,cancel):
         check(options["voice"]=="pavel" and not options["interrupt"],"local only")
-        report = waveform(view.speech.render(text,options["voice"],options["speed"]))
+        try:
+            report = waveform(view.speech.render(text,options["voice"],options["speed"]))
+        except Exception as exc:
+            failures.append(type(exc).__name__)
+            raise
         heard.append([text,options["voice"],options["gain"],options["speed"],report])
         return True
     view.speech.speak = sink
@@ -49,7 +53,9 @@ def preview(app,view):
     view.widgets["gain"].setValue(12)
     view.preview_button.click()
     until(app,lambda:view.worker is None)
-    check(view.options==original and len(heard)==1 and not view.client.voice.output,"unsaved preview")
+    check(view.options==original and len(heard)==1 and not view.client.voice.output,
+          f"unsaved preview (options={view.options==original}, rendered={len(heard)}, "
+          f"busy={bool(view.client.voice.output)}, failures={failures})")
     view.widgets["voice"].setCurrentIndex(view.widgets["voice"].findData("edge"))
     view.widgets["network"].setChecked(True)
     view.preview_button.click()

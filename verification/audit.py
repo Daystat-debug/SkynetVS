@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "ea08c8e03a808aa786bcee1a28a8cde8c9ba6e8b6899490fb21b5d159c27b04b"
+PIN = "635d2a97cc38310210aed7d235e02c47cab4a8bbf74d19b4f5d3a532817d5e16"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834","zip identity")
+    check(m["zip"]=="a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="2282dd5c90533a34197edb5ecef5f2bf46940129" and
-          report["archives"]==["1a671efda10d1d555f1a3b4b911e777cc0417993b640c84e3c2a74d58747014b",doc["zip"]],
+    check(report["revision"]=="4e93c77a4be4b9f9609a85bd5f03147ed9e21db9" and
+          report["archives"]==["74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "4fe4d2cd0c96bf1784bfcd4e2916da5681d74afe3e2fa18d78cc4dbd0fe294ce"
+    old = "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -586,6 +586,27 @@ def targets():
     print("target questions 6, drafts 132 -> 144 / 184, both WAV slots 8 / 14")
 
 
+def focus_checks():
+    report = read(E/"apps.json")["focus"]
+    guards = ["none","no fallback after review","mid sample","mid read","handle","pid","birth",
+              "class","hidden","minimized","inaccessible","duplicate","another app","cancel","generation"]
+    expected = [[name,"late_voice" if name in ("duplicate","cancel","generation") else "no_observation"]
+                for name in guards]
+    check(report==dict(base="4e93c77a4be4b9f9609a85bd5f03147ed9e21db9",previous_selected=True,foreground_real=[False,False],
+          injected=["other than selection","same as selection","speech","Qt review","no selection"],
+          denials=expected,titles=0,grants=0),"focus cases")
+    for run in ("source","exe"):
+        check(read(E/(run+".json"))["focus_guard"]==["no_observation","REPLAY"],"missing observation")
+    live = read(E/"live/focus.json")
+    files = ["verification/focus_live.py"]+["src/skynet/"+n+".py" for n in
+             ("win32","native","host","interface","voice","language","responses")]
+    rows = [dict(input=verb,requested=True,front=True,status="ANSWER",still_front=True,
+                 matches=True,selected=False,unchanged=True) for verb in ("text","transcript")]
+    check(live==dict(rows=rows,closed=[True,True],external=0,sources={n:sha(ROOT/n) for n in files}),
+          "foreground source and two owned windows")
+    print("Windows foreground: 2 owned windows closed, 5 injected answers, 15 refusals, EXE refusal and replay")
+
+
 def applications():
     data = read(E/"apps.json")
     check(data["source"]==sha(ROOT/"verification/window_fixture.cpp")
@@ -619,7 +640,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==46 and {"skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1001,6 +1022,7 @@ def runtime():
     turns()
     outputs()
     applications()
+    focus_checks()
     owners()
     targets()
     destinations()
@@ -1018,6 +1040,11 @@ def runtime():
           len(rows)==120 and all(len(r)==3 and all(type(t) is int and t>0 for t in r) for r in rows),
           "greeting timing")
     print("greeting p95 ms",*[sorted(group)[113]/1e6 for group in zip(*rows)])
+    parallel = read(E/"text-ns-concurrent.json")
+    check(len(parallel)==120 and all(type(n) is int and n>0 for n in parallel),"concurrent timing")
+    check(read(E/"preview.json")==dict(model="small",rows=[read(E/"speech.json")["preview"]]*5),
+          "isolated preview series")
+    print("A concurrent p95 ms",sorted(parallel)[113]/1e6,"five isolated synthetic previews")
     times = read(E/"text-ns.json")
     check(len(times)==120 and min(times)>0,"latency")
     test = read(E/"contracts.json.gz")
@@ -1166,6 +1193,7 @@ def live():
     stream = audio["media"]
     check((stream["codec"],stream["channels"],stream["tracks"],stream["hz"])==("AAC",2,1,48000)
           and 1<stream["pcm_frames"]/stream["hz"]<=4,"audio decode")
+    # Historical selection check in hidden Edit controls, never foreground evidence.
     editor = get("editor")
     check(editor["closed"] and editor["reset"] and editor["window_info"]==["ANSWER"]*2,"editor lifetime")
     rows = editor["rows"]

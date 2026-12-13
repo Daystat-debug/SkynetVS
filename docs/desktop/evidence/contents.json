@@ -1,5 +1,5 @@
 {
-  "archive": "74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834",
+  "archive": "a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -62,7 +62,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a",
+  "exe": "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d",
   "pyz": [
     "PySide6",
     "__future__",
