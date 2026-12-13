@@ -95,6 +95,13 @@ REFUSALS = {
 
 
 def message(result,default):
+    if result.get("code")=="capture_start":
+        return ("Запускаю запись. До проверки готовности запуск можно отменить."
+                if result["status"]=="WAITING" else "Идёт подготовка записи. Для отмены нажмите кнопку остановки.")
+    if result.get("code")=="capture_not_sent":
+        return "Запись не запущена. Проверьте разрешения и свободное место."
+    if result.get("code")=="capture_unconfirmed":
+        return "Запуск не подтверждён. Возможна частичная запись. Проверьте файл в профиле и диагностику."
     if result.get("skill")=="STOP_RECORDING":
         if result["status"]=="WAITING":
             return "Завершаю запись. Проверю файл перед сохранением в библиотеке."

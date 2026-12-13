@@ -98,7 +98,6 @@ class Desktop(QMainWindow):
         self.worker = self.ticket = self.stop_event = self.audio_id = None
         self.chat = None
         self.listening_generation = 0
-        self.closing_capture = None
         self.shown = set()
         self.announcements = []
         self.deferred_reply = None
@@ -240,6 +239,8 @@ class Desktop(QMainWindow):
         for key,name in (("capture","Разрешить запись в этом сеансе"),("record_mic","Включить микрофон записи"),
                          ("loopback","Включить системный звук")):
             toggle(devices,key,name)
+            self.widgets[key].toggled.connect(lambda checked,k=key:self.capture_access(k,checked))
+        devices.addWidget(label("Снятие разрешения сразу останавливает запись с этим источником. Для включения нажмите «Применить»."))
         def combo(key,pairs):
             obj = QComboBox()
             for title,value in pairs:
@@ -530,7 +531,7 @@ class Desktop(QMainWindow):
 
     def import_copy(self):
         from .transfer import review,failure
-        if self.worker or self.standby or self.host.pending or self.host.dictating() or self.port.recorder.proc:
+        if self.worker or self.standby or self.host.pending or self.host.dictating() or self.port.recorder.proc or self.starting_capture():
             self.saved.setText("Завершите запись, диктовку, прослушивание и текущий вопрос перед переносом.")
             return
         name,ok = QInputDialog.getText(self,"Копия Desktop 0.8.9",
@@ -773,7 +774,9 @@ class Desktop(QMainWindow):
                 self.stop_request.hide()
                 self.write("Скайнет",result["message"])
                 return result
-            label = {"close_busy":"Отменить до закрытия",
+            if result.get("code")=="capture_start":
+                self.capture_state()
+            label = {"capture_start":"Отменить запуск записи","close_busy":"Отменить до закрытия",
                      "launch_lookup":"Отменить подготовку запуска","launch_busy":"Отменить до запуска",
                      "copy_busy":"Отменить копию","media_lookup":"Отменить поиск плеера",
                      "media_busy":"Отменить до отправки"}.get(result.get("code"),"Не ждать ответ")
@@ -828,6 +831,10 @@ class Desktop(QMainWindow):
         if self.port.background and not self.port.background.cancelled.is_set():
             accepted = self.host.stop_background()
             self.stop_request.setEnabled(False)
+            if self.starting_capture():
+                self.write("Запись","Отменяю запуск. Проверю завершение процесса.")
+                self.capture_state()
+                return
             if self.port.background.audio:
                 self.write("Скайнет","Запрос отменён." if accepted else "Ожидаю завершения проверки звука.")
                 return
@@ -850,6 +857,30 @@ class Desktop(QMainWindow):
             self.write("Скайнет","Ответ не будет показан. Отправленный запрос нельзя отозвать. "
                        "Дождитесь завершения для сверки в диагностике.")
 
+    def starting_capture(self):
+        return getattr(self.port.background,"capture",None) is not None
+
+    def capture_access(self,key,checked):
+        # Grant only on Apply. Revoke immediately, including while READY is pending.
+        if checked or not self.options[key]:
+            return
+        self.options[key] = False
+        self.host.cancel()
+        if self.starting_capture():
+            self.cancel_background()
+        rec = self.port.recorder
+        if rec.proc and rec.sources and not rec.closing:
+            _,mic,loop = rec.sources
+            if key=="capture" or (key=="record_mic" and mic) or (key=="loopback" and loop):
+                # Revocation cannot depend on a queued command retaining its grant.
+                # Reserve the pipe for shutdown unless the stop already owns it.
+                job = self.port.finalizing
+                if job and not job.stop() and (not job.done.is_set() or job.finalization.sent):
+                    return
+                rec.shutdown()
+                self.write("Запись","Разрешение отозвано. Завершаю запись.")
+                self.capture_state()
+
     def receive_recording(self):
         if self.port.finalizing and not self.host.closed:
             result = self.client.invoke("collect_recording")
@@ -859,7 +890,17 @@ class Desktop(QMainWindow):
 
     def capture_state(self):
         rec = self.port.recorder
-        pending = self.port.finalizing
+        if self.starting_capture():
+            stopping = self.port.background.cancelled.is_set()
+            self.stop_capture.setEnabled(not stopping)
+            self.capture_badge.show()
+            self.capture_badge.setEnabled(not stopping)
+            self.capture_badge.setText("Отменяю запуск…" if stopping else "Стоп · подготовка записи")
+            self.tray.setToolTip("SkynetVS · "+self.capture_badge.text())
+            return
+        if rec.closing and rec.closing.done.is_set():
+            self.settle_shutdown(rec)
+        pending = self.port.finalizing or rec.closing
         if not pending and rec.proc and rec.proc.poll() is not None:
             try:
                 rec.stop()
@@ -890,6 +931,8 @@ class Desktop(QMainWindow):
         copy = job.transfer
         result = self.client.invoke("collect_background")
         if not result:
+            if self.starting_capture():
+                return
             if job.audio:
                 return
             if job.guarded:
@@ -951,7 +994,7 @@ class Desktop(QMainWindow):
             self.poller.stop()
             self.stop_audio()
             self.state.setText("Требуется перезапуск")
-            if self.port.recorder.proc or self.port.finalizing:
+            if self.port.recorder.proc or self.port.finalizing or self.starting_capture():
                 self.exit()
             return
         try:
@@ -962,7 +1005,8 @@ class Desktop(QMainWindow):
             seconds = self.host.read("TIMER_STATUS")["value"]
             count = sum(not r.timer and r.status!="read" for r in notices)
             self.brief.setText(f"Таймер   {seconds} с     ·     "+("Диктовка" if self.host.dictating() else "Команды")
-                               +("     ·     ЗАВЕРШЕНИЕ ЗАПИСИ" if self.port.finalizing else
+                               +("     ·     ПОДГОТОВКА ЗАПИСИ" if self.starting_capture() else
+                                 "     ·     ЗАВЕРШЕНИЕ ЗАПИСИ" if self.port.finalizing or self.port.recorder.closing else
                                  "     ·     ИДЁТ ЗАПИСЬ" if self.port.recorder.proc else "")
                                +("     ·     Напоминаний " + str(count) if count else ""))
             for uid,body in due:
@@ -1487,7 +1531,10 @@ class Desktop(QMainWindow):
             self.port.export_item = self.port.export_destination = self.port.export_folder = None
 
     def stop_recording(self):
-        if self.port.recorder.proc and not self.port.finalizing:
+        if self.starting_capture():
+            self.cancel_background()
+            return
+        if self.port.recorder.proc and not self.port.finalizing and not self.port.recorder.closing:
             self.reveal()
             # This explicit button is not an answer to a pending question.
             self.host.cancel()
@@ -1578,32 +1625,40 @@ class Desktop(QMainWindow):
             else:
                 self.receive_recording()
         rec = self.port.recorder
-        if rec.proc and not self.closing_capture:
+        if rec.proc and not rec.closing:
             if rec.proc.poll() is not None:
                 self.capture_state()
                 return True
-            from .services import Finalization
-            self.closing_capture = Finalization(rec)
-            threading.Thread(target=self.closing_capture.shutdown,daemon=True).start()
-        end = self.closing_capture
+            rec.shutdown()
+        return self.settle_shutdown(rec)
+
+    def settle_shutdown(self,rec):
+        end = rec.closing
         if not end:
             return True
         if not end.done.is_set():
             return False
-        self.closing_capture = None
+        rec.closing = None
         try:
             ok = end.settle(not self.host.closed)
             if not self.host.closed:
                 check(ok,"incomplete")
                 recording.remember(self.host.profile,rec)
+                if not self.exiting:
+                    self.write("Запись","Проверенный файл добавлен в библиотеку.")
         except Exception:
-            QMessageBox.warning(self,"Запись","Не удалось подтвердить сохранение. Проверьте папку профиля.")
+            message = "Не удалось подтвердить сохранение. Проверьте папку профиля."
+            if self.exiting:
+                QMessageBox.warning(self,"Запись",message)
+            else:
+                self.write("Запись",message)
         finally:
             end.release()
         return True
 
     def closeEvent(self,event):
-        if not self.exiting and self.options["tray"] and self.tray.isVisible() and not self.port.recorder.proc:
+        if (not self.exiting and self.options["tray"] and self.tray.isVisible()
+                and not self.port.recorder.proc and not self.starting_capture()):
             if self.client.voice.sample:
                 self.stop_audio()
             self.hide()
@@ -1620,7 +1675,7 @@ class Desktop(QMainWindow):
             return
         job = self.port.background
         if job and (job.transfer or job.guarded):
-            if not job.done.is_set() and not (job.guarded and time.monotonic()>=job.deadline):
+            if not job.done.is_set() and (self.starting_capture() or not (job.guarded and time.monotonic()>=job.deadline)):
                 self.setEnabled(False)
                 event.ignore()
                 QTimer.singleShot(60,self.close)

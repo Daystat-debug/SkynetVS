@@ -1224,27 +1224,49 @@ def capture_end_probe(app,assets,fixture):
     from skynet.assets import sha
     from skynet.desk import Desktop,DEFAULTS
     from skynet.native import Windows
-    from skynet.services import recording_key
     check(fixture.resolve(strict=True)==fixture and LAB in fixture.parents
           and 32<fixture.stat().st_size<512*1024,"fixture")
     port = Windows(assets,Understanding(),DEFAULTS.copy())
     h = Host("desk-end-"+token(),True,platform=port)
     c = Console(h)
     view = Desktop(c,True)
-    rec = port.recorder
-    try:
-        view.poller.stop()
-        rec.path = h.profile.path/(token()+".m4a")
-        with rec.path.open("xb") as f:
+    # No asset path for a recorder in this mode. Only a fixed control pipe.
+    from types import SimpleNamespace
+    marker = object()
+    def get(key):
+        check(key in {"recorder","inspector"},"fixture assets")
+        return marker if key=="recorder" else assets.get(key)
+    port.assets = SimpleNamespace(get=get)
+    def spawn(helper,path,*sources):
+        check(helper is marker and path.parent==h.profile.path and path.suffix==".m4a"
+              and sources==(False,False,True,0,128000),"fixture scope")
+        with path.open("xb") as f:
             f.write(fixture.read_bytes())
-        rec.expected,rec.key = (False,True),recording_key(rec.path)
         shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
-        # No script file, path argument, device access or user input. Require the actual stop byte.
-        code = "if ([Console]::OpenStandardInput().ReadByte() -ne 10) {exit 2}"
-        rec.proc = subprocess.Popen([shell,"-NoLogo","-NoProfile","-NonInteractive","-Command",code],
+        code = "[Console]::WriteLine('READY'); if ([Console]::OpenStandardInput().ReadByte() -ne 10) {exit 2}"
+        return subprocess.Popen([shell,"-NoLogo","-NoProfile","-NonInteractive","-Command",code],
             stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW)
-        rec.started = time.monotonic()
+    try:
+        view.poller.stop()
+        port.options.update(capture=True,loopback=True)
+        request = c.invoke("text","запиши системный звук")
+        check(request["preview"]["skill"]=="START_AUDIO_RECORDING","preview")
+        rec = h.pending[3][4].capture
+        rec.spawn = spawn
+        view.confirm = lambda text:request["preview"]["target"] in text
+        response = view.handle(request)
+        startup = port.background
+        check(response["status"]=="WAITING" and startup and startup.ready.wait(10)
+              and not port.recorder.proc and view.stop_capture.isEnabled(),"start")
+        before_start = h.profile.db.execute("SELECT state FROM external WHERE id=?",(startup.op,)).fetchone()[0]
+        check(before_start=="ARMED" and not recording.recordings(h.profile),"early start")
+        view.poll()
+        state_start = h.profile.db.execute("SELECT state FROM external WHERE id=?",(startup.op,)).fetchone()[0]
+        duplicate = c.invoke("approve",request["nonce"])["status"]
+        check(startup.done.wait(3) and port.recorder is rec and rec.proc.poll() is None
+              and state_start=="SUCCEEDED" and duplicate=="DENIED","ready")
+        start = dict(initial=response["status"],before_poll=before_start,state=state_start,replay=duplicate)
         q = c.invoke("text","останови запись")
         view.confirm = lambda text:rec.path.name in text
         check(q["preview"]["skill"]=="STOP_RECORDING","preview")
@@ -1260,8 +1282,9 @@ def capture_end_probe(app,assets,fixture):
         signature = recording.lookup(h.profile,rec.path.name,assets)[2]
         check(not port.finalizing and not rec.proc and state()=="SUCCEEDED" and replay=="DENIED"
               and sha(fixture)==signature and view.log.toPlainText().count("Запись завершена.")==1,"receipt")
-        return dict(initial=answer["status"],before_poll=before,state=state(),replay=replay,sha256=signature)
+        return start,dict(initial=answer["status"],before_poll=before,state=state(),replay=replay,sha256=signature)
     finally:
+        rec = port.recorder
         if rec.proc and not port.finalizing:
             try:
                 rec.stop()
@@ -1546,7 +1569,7 @@ def probe(app,window,assets,lab):
     result["inbox"] = inbox_probe(app,assets)
     result["queue_review"] = queue_probe(app,assets)
     result["health"] = health_probe(app,assets)
-    result["capture_end"] = capture_end_probe(app,assets,synthetic/"tone.m4a")
+    result["capture_start"],result["capture_end"] = capture_end_probe(app,assets,synthetic/"tone.m4a")
     result["export"] = copy_probe(app,assets,synthetic/"tone.m4a")
     return result
 

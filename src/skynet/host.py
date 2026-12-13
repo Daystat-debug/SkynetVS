@@ -70,6 +70,8 @@ class Host:
                 if ending:
                     ending.stop()
                     ending.finalization.release()
+                if hasattr(self.platform,"retire_capture"):
+                    self.platform.retire_capture()
                 self.closed = True
                 self.cancel()
                 if hasattr(self,"timer"):
@@ -523,6 +525,8 @@ class Host:
             return r
         if getattr(platform,"finalizing",None):
             return refuse("recording_busy")
+        if getattr(getattr(platform,"background",None),"capture",None):
+            return refuse("capture_start")
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
             return refuse("audio_busy" if platform.background.audio else
                           "close_busy" if platform.background.closing else
@@ -641,7 +645,8 @@ class Host:
             if getattr(self.platform,"finalizing",None):
                 issues.append("Завершение и проверка записи.")
             if getattr(self.platform,"background",None):
-                issues.append("Ожидание остановки звука." if self.platform.background.audio else
+                issues.append("Подготовка записи." if getattr(self.platform.background,"capture",None) else
+                              "Ожидание остановки звука." if self.platform.background.audio else
                               "Проверка закрытия окна." if self.platform.background.closing else
                               "Проверка запуска программы." if self.platform.background.launch else
                               "Ожидание проигрывателя." if self.platform.background.media else

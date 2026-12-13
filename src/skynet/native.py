@@ -52,6 +52,7 @@ class Plan:
     media: MediaAction | None = None
     audio: object | None = None
     finalization: Finalization | None = None
+    capture: Recorder | None = None
     disposal: recycle.Empty | None = None
     closing: int | None = None  # generation of the owner's selection
 
@@ -116,6 +117,11 @@ class Windows:
                            "binding TEXT, state TEXT, at INTEGER)")
         profile.db.execute("UPDATE external SET state='UNKNOWN' WHERE state='ARMED'")
 
+    def retire_capture(self):
+        rec = self.recorder
+        if rec.proc and rec.sources and not self.finalizing:
+            rec.shutdown().release()
+
     def uncertain(self):
         return list(self.p.db.execute("SELECT id,skill FROM external WHERE state='UNKNOWN'"))
 
@@ -143,7 +149,8 @@ class Windows:
         details["Сеть"] = "разрешена" if network else "запрещена"
         details["Погода"] = "нет запроса к сервису" if network else "сеть отключена"
         proc = self.recorder.proc
-        details["Запись"] = ("завершается" if self.finalizing else "остановлена" if not proc else
+        details["Запись"] = ("подготовка" if self.background and self.background.capture else
+                            "завершается" if self.finalizing or self.recorder.closing else "остановлена" if not proc else
                             "идёт" if proc.poll() is None else "прервана")
         try:
             view = output.snapshot()
@@ -454,6 +461,7 @@ class Windows:
                         Effect.NETWORK,Risk.READ_ONLY,reply=reply)
         if skill in RECORD:
             rec = self.recorder
+            check(not rec.closing,"recording_busy")
             if skill=="EXPORT_RECORDING":
                 name,dest,folder = self.export_item,self.export_destination,self.export_folder
                 check(rec.proc is None and name and dest,"select_completed_recording")
@@ -473,7 +481,7 @@ class Windows:
                 check(not value or value==("screen" if rec.path.suffix==".mp4" else "audio"),"wrong_recording")
                 end = Finalization(rec)
                 check(end.fresh(),"not_recording")
-                return Plan(skill,rec.path.name,end.binding(),end.fresh,end.apply,end.verify,
+                return Plan(skill,rec.path.name,end.binding(),lambda:not rec.closing and end.fresh(),end.apply,end.verify,
                             Effect.FILESYSTEM,finalization=end)
             screen = skill=="START_SCREEN_RECORDING"
             opts = self.options
@@ -487,12 +495,16 @@ class Windows:
             enabled = ["да" if flag else "нет" for flag in sources[:3]]
             caption = (f"Весь экран — {enabled[0]}\nМикрофон — {enabled[1]}\n"
                        f"Системный звук — {enabled[2]}\n{dest.name}")
-            def allowed():
-                return (rec.proc is None and not dest.exists() and
+            candidate = Recorder(self.assets)
+            frozen = tuple(sources)
+            def same():
+                return (self.recorder is rec and rec.proc is None and self.options is opts and
+                        tuple(sources)==frozen and
                         grants==(opts["capture"],opts["record_mic"],opts["loopback"],opts["quality"],opts["bitrate"]))
-            return Plan(skill,caption,sources,allowed,
-                lambda:rec.start(dest,*sources),lambda:rec.proc and rec.proc.poll() is None and dest.exists(),
-                Effect.FILESYSTEM)
+            def start(claim,cancelled):
+                return candidate.start(dest,*frozen,claim,cancelled)
+            return Plan(skill,caption,sources,lambda:same() and not os.path.lexists(dest),start,
+                        lambda:same() and candidate.live(dest,frozen),Effect.FILESYSTEM,capture=candidate)
         if skill=="EMPTY_RECYCLE_BIN":
             disposal = recycle.Empty(self)
             return Plan(skill,disposal.caption,disposal.before,disposal.fresh,None,disposal.verify,
@@ -547,12 +559,39 @@ class Windows:
         finally:
             end.release()
 
+    def finish_start(self,job):
+        plan = job.plan
+        if job.ready.is_set() and not job.cancelled.is_set():
+            valid = (plan.capture is job.capture and plan.verify() and
+                     digest([plan.caption,plan.state,plan.skill,job.op])==job.binding)
+            with job.gate:
+                if (valid and not job.cancelled.is_set() and job.claimed and time.monotonic()<job.deadline
+                        and job.capture.proc.poll() is None):
+                    # Do not let the worker abandon its process during the receipt transaction.
+                    answer = self._receipt(plan,job.op,job.binding,job.result,True)
+                    self.recorder = job.capture
+                    job.accepted = True
+                    job.decision.set()
+                    self.background = None
+                    return answer
+            job.stop()
+        if not job.done.is_set():
+            return None
+        self.background = None
+        status = "UNKNOWN" if job.claimed else "FAILED"
+        with transaction(self.p.db) as db:
+            self._settle(db,job.op,job.binding,status)
+        return dict(status=status,code="capture_unconfirmed" if job.claimed else "capture_not_sent",
+                    operation=job.op,skill=plan.skill,native=True)
+
     def finish_background(self):
         job = self.background
         if not job:
             return None
         if time.monotonic()>=job.deadline:
             job.stop()
+        if job.capture:
+            return self.finish_start(job)
         if not job.done.is_set():
             return None
         self.background = None
@@ -628,6 +667,12 @@ class Windows:
         check(not self.finalizing,"recording_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
+        if skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} or plan.capture:
+            check(skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} and plan.capture
+                  and plan.effect==Effect.FILESYSTEM and not any((plan.transfer,plan.audio,plan.launch,plan.media,
+                  plan.finalization,plan.disposal)) and plan.closing is None and plan.reply is None
+                  and wall is not None,"recording_changed")
+            job = BackgroundAction(op,plan,binding)
         if skill=="STOP_RECORDING" or plan.finalization:
             end = plan.finalization
             check(skill=="STOP_RECORDING" and end and end.rec is self.recorder and end.binding()==plan.state
@@ -677,12 +722,18 @@ class Windows:
                 if job and job.guarded:
                     def valid():
                         return (req==request and (not job.launch or plan.fresh())
+                                and (not job.capture or (plan.capture is job.capture and plan.fresh()))
                                 and (not job.finalization or (job.finalization.rec is port.recorder and
                                      job.finalization.binding()==plan.state and job.finalization.fresh()))
                                 and (not job.closing or plan.closing==port.generation)
                                 and digest([plan.caption,plan.state,skill,op])==binding)
                     def claim():
                         return job.claim(wall,authorized,expires,deadline_ns,valid)
+                    if job.capture:
+                        if not plan.apply(claim,job.cancelled):
+                            return ExecutorOutcome(ExecutorStatus.FAILED)
+                        self.dispatched = True
+                        return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
                     if job.finalization:
                         if not claim():
                             return ExecutorOutcome(ExecutorStatus.FAILED)
@@ -775,7 +826,7 @@ class Windows:
                     self.finalizing = job
                     return dict(status="WAITING",skill=skill,operation=op,code="recording_busy")
                 self.background = job
-                code = ("audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
+                code = ("capture_start" if job.capture else "audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
                         "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)
             result = broker.execute(request,grant)

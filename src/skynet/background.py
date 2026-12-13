@@ -20,6 +20,7 @@ def apartment():
 class Lookup:
     """Read-only preparation. No broker, approval, profile or UI in the worker."""
     preparing = True
+    capture = None
     closing = False
     audio = None
     guarded = True
@@ -73,7 +74,12 @@ class BackgroundAction:
         self.window = bool(self.launch or self.closing)
         self.audio = plan.audio
         self.finalization = plan.finalization
-        self.guarded = bool(self.window or self.media or self.audio or self.finalization)
+        self.capture = plan.capture
+        if self.capture:
+            self.ready = threading.Event()
+            self.decision = threading.Event()
+            self.accepted = False
+        self.guarded = bool(self.window or self.media or self.audio or self.finalization or self.capture)
         self.retain = True
         self.claimed = False
         self.transfer = plan.transfer
@@ -86,6 +92,12 @@ class BackgroundAction:
         if self.transfer:
             return self.transfer.stop()
         with self.gate:
+            if self.capture:
+                if self.accepted:
+                    return False
+                self.cancelled.set()
+                self.decision.set()
+                return True
             if self.guarded:
                 self.retain = False
                 if self.claimed or self.done.is_set():
@@ -106,6 +118,21 @@ class BackgroundAction:
             self.claimed = True
             return True
 
+    def release_capture(self):
+        # Until the owner adopts the process, only this worker may drain it.
+        if self.result and self.result.status.value=="SUCCEEDED":
+            self.ready.set()
+            self.decision.wait(max(0,self.deadline-time.monotonic()))
+        with self.gate:
+            if self.accepted:
+                return
+            self.cancelled.set()
+        try:
+            self.capture.stop()
+        except Exception:
+            # No failed start is ever eligible for a library receipt.
+            self.result = None
+
     def run(self,broker,request,grant,authority):
         try:
             if self.media or self.launch:
@@ -118,6 +145,8 @@ class BackgroundAction:
                 self.result = broker.execute(request,grant)
         finally:
             authority.close()
+            if self.capture:
+                self.release_capture()
             with self.gate:
                 if self.plan.reply is not None and self.cancelled.is_set():
                     self.plan.reply.clear()

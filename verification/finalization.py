@@ -176,3 +176,10 @@ if __name__=="__main__":
         json.dump(rows,out,ensure_ascii=False,indent=2)
         out.write("\n")
     print(path)
+    from capture_trials import trials
+    result = trials(app,Assets(stand/"assets"),stand)
+    start = stand/("capture-start-"+sys.argv[2]+".json")
+    with start.open("x",encoding="utf-8",newline="\n") as out:
+        json.dump(result,out,ensure_ascii=False,indent=2)
+        out.write("\n")
+    print(start)

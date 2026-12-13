@@ -1,0 +1,27 @@
+{
+  "before": "        if rec.proc and rec.sources and not self.port.finalizing and not rec.closing:\n            _,mic,loop = rec.sources\n            if key==\"capture\" or (key==\"record_mic\" and mic) or (key==\"loopback\" and loop):\n                rec.shutdown()",
+  "after": "        if rec.proc and rec.sources and not rec.closing:\n            _,mic,loop = rec.sources\n            if key==\"capture\" or (key==\"record_mic\" and mic) or (key==\"loopback\" and loop):\n                # Revocation cannot depend on a queued command retaining its grant.\n                # Reserve the pipe for shutdown unless the stop already owns it.\n                job = self.port.finalizing\n                if job and not job.stop() and (not job.done.is_set() or job.finalization.sent):\n                    return\n                rec.shutdown()",
+  "zip": "be71d5d6ac2bde0c7ff367bdda0e09cd086e42059da0b50065b6cec4e56f5a3e",
+  "case": {
+    "case": "race",
+    "race": {
+      "permission": false,
+      "running": true
+    },
+    "elapsed": 7,
+    "signal": [],
+    "timer": false,
+    "calls": [
+      false
+    ],
+    "claimed": true,
+    "initial": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      "SUCCEEDED",
+      "FAILED"
+    ],
+    "decoded": true,
+    "closed": true
+  }
+}

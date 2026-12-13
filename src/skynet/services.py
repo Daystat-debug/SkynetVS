@@ -200,29 +200,58 @@ class Recorder:
         self.assets = assets
         self.proc = self.path = self.started = None
         self.finalized = False
-        self.expected = self.receipt = self.key = None
+        self.closing = None
+        self.expected = self.receipt = self.key = self.sources = None
 
-    def start(self,path,screen,mic,loop,quality,rate):
+    def spawn(self,helper,path,screen,mic,loop,quality,rate):
+        return subprocess.Popen([helper,path,str(int(screen)),str(int(mic)),str(int(loop)),str(quality),str(rate)],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW)
+
+    def start(self,path,screen,mic,loop,quality,rate,claim,cancelled):
         check(self.proc is None and (screen or mic or loop) and not path.exists(),"recording")
         check(quality in (0,1) and rate in (96000,128000,192000),"format")
         check(shutil.disk_usage(path.parent).free>=128*1024**2,"recording_space")
-        self.finalized = False
+        helper = self.assets.get("recorder")
         self.path = path
+        self.sources = screen,mic,loop
         self.expected = (bool(screen),bool(mic or loop))
-        self.receipt = self.key = None
-        self.proc = p = subprocess.Popen([self.assets.get("recorder"),path,str(int(screen)),str(int(mic)),
-                        str(int(loop)),str(quality),str(rate)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                        stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+        if not claim():
+            return False
+        self.proc = p = self.spawn(helper,path,screen,mic,loop,quality,rate)
         response = queue.Queue(maxsize=1)
-        reader = threading.Thread(target=lambda:response.put(p.stdout.readline(80)),daemon=True)
-        reader.start()
-        try:
-            check(response.get(timeout=7).strip()==b"READY" and p.poll() is None,"not_ready")
+        def read():
+            try:
+                line = p.stdout.readline(80)
+            except (OSError,ValueError):
+                line = b""
+            response.put(line)
+        threading.Thread(target=read,daemon=True).start()
+        until = time.perf_counter()+7
+        while not cancelled.is_set() and p.poll() is None and time.perf_counter()<until:
+            try:
+                line = response.get(timeout=.025)
+            except queue.Empty:
+                continue
+            check(line.strip()==b"READY" and time.perf_counter()<until and not cancelled.is_set(),"not_ready")
             self.key = recording_key(path)
             self.started = time.monotonic()
-        except Exception:
-            self.stop()
-            raise
+            return True
+        raise ValueError("not_ready")
+
+    def live(self,path,sources):
+        try:
+            return (self.started is not None and self.proc is not None and self.path==path and
+                    self.sources==tuple(sources[:3]) and not self.proc.stdin.closed and
+                    self.key==recording_key(path) and self.proc.poll() is None)
+        except (OSError,ValueError):
+            return False
+
+    def shutdown(self):
+        if not self.closing:
+            self.closing = Finalization(self)
+            threading.Thread(target=self.closing.shutdown,daemon=True).start()
+        return self.closing
 
     def stop(self):
         p = self.proc

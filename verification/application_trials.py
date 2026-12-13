@@ -316,7 +316,8 @@ def closing_wait(work,assets,fixture,exe,handles):
             driver = prior if case=="prior" else Windows
             port = driver(assets,Understanding(),dict(DEFAULTS,spoken=False))
             if case=="prior":
-                port.finalizing = None  # Current Qt reads this slot. No recording in either arm.
+                # The shared Qt host displays both fields. No recording in either arm.
+                port.finalizing = port.recorder.closing = None
             return Host(name,create,platform=port,clock=lambda:now[0])
         h = owner(True)
         p = h.platform

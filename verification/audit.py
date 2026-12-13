@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "a96f0d2a2525be1d75fc25962514ad8c39902813bd13bd4f7809e398da571089"
+PIN = "79503c8bca264e93b28219260f1f2aa59a57b5ba6c79f66d7edbe00ebf7874db"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="56e1663ff13ff792c7aa5c6fa416c813e9903fb7c6d0e1955ce4e0fd54e2bca9","zip identity")
+    check(m["zip"]=="00eedc50479cd30714e3439e84708bb0e1d10178d68ce558665aaba3f9ed590b","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="158ca073131fc41c262a94d49c3317777bb31234" and
-          report["archives"]==["5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5",doc["zip"]],
+    check(report["revision"]=="e412bb0b50f2a0afeacb578f1f01c08165cfc55a" and
+          report["archives"]==["56e1663ff13ff792c7aa5c6fa416c813e9903fb7c6d0e1955ce4e0fd54e2bca9",doc["zip"]],
           "recovery inputs")
     check(report["retirement"]==["protected slot","protected slot","invalid retirement path",
                                   "slot changed","removed verified copy"],"retirement boundaries")
@@ -106,7 +106,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "fbf72544c0805a966f74d3012e37becba4a7ed0597ba2d27443fbaa70054f832"
+    old = "bbf604c683fd45e84ecb6dcb697cfa986727d7b8be33d1f53d92b9a354fb8c10"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -854,7 +854,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==50 and {"skynet.background","skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization","capture_trials","loopback_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1268,6 +1268,36 @@ def recycle():
     print("synthetic bin: 10 refusals, 4 staged failures, 15 holds, 2 complete, no real bin")
 
 
+def capture_start(report):
+    check(report["base"]=="e412bb0b50f2a0afeacb578f1f01c08165cfc55a","start baseline")
+    prior = report["before"]
+    check(prior["case"]=="prior" and prior["initial"]=="SUCCEEDED" and prior["calls"]==[True]
+          and prior["journal"]==["SUCCEEDED"] and prior["decoded"] and prior["closed"]
+          and prior["replay"]=="DENIED" and prior["signal"][0]>=prior["elapsed"]>=600,"previous start")
+    cases = ("delay","screen","stop","cancel","context","disable","expired","change","binding","occupied",
+             "access","lost","denied","early","invalid","hang","button","drop","exit","close","replace",
+             "died","late","retire","ready-cancel","revoke","active-close","race")
+    check([row["case"] for row in report["after"]]==list(cases),"start trials")
+    for row in report["after"]:
+        name = row["case"]
+        decoded = name in ("delay","screen","stop","revoke","race")
+        check(row["race"]==(dict(permission=False,running=False) if name=="race" else None),"revocation")
+        dispatched = name not in cases[3:12]
+        status = "SUCCEEDED" if decoded or name=="active-close" else (
+            "UNKNOWN" if dispatched or name=="lost" else "FAILED")
+        journal = [status,"FAILED"] if name=="race" else [status]*(2 if name=="stop" else 1)
+        check(row["initial"]=="WAITING" and row["replay"]=="DENIED" and row["closed"] is True and
+              row["calls"]==([False] if dispatched else []) and row["claimed"]==dispatched and
+              row["journal"]==journal and row["decoded"]==decoded and
+              row["timer"]==(name=="delay"),"capture "+name)
+    now = report["after"][0]
+    check(0<=now["elapsed"]<=now["signal"][0]<600,"timer while pending")
+    for path in ["source.json","exe.json"]:
+        check(read(E/path)["capture_start"]==dict(initial="WAITING",before_poll="ARMED",
+              state="SUCCEEDED",replay="DENIED"),"capture pipe")
+    print("Capture start: 28 trials. Signal ms",prior["signal"][0],"->",now["signal"][0])
+
+
 def capture_end(rows):
     modes = ["delay","prior","error","replace","expired","cancel","late","owner","exit","overlap"]
     check([row["mode"] for row in rows]==modes,"stop trials")
@@ -1368,6 +1398,7 @@ def runtime():
     interruptions()
     finalization(read(E/"finalization.json"))
     capture_end(read(E/"capture-end.json"))
+    capture_start(read(E/"capture-start.json"))
     overlap()
     receipts()
     agenda()
@@ -1571,6 +1602,33 @@ def live():
     stream = audio["media"]
     check((stream["codec"],stream["channels"],stream["tracks"],stream["hz"])==("AAC",2,1,48000)
           and 1<stream["pcm_frames"]/stream["hz"]<=4,"audio decode")
+    # One authorized run in the source checkout. No audio retained in the evidence.
+    latest = get("loopback-45")
+    check(sha(E/"live/loopback-45.json")=="05b3bbcb1342e17122d6ed271da0067421685dceaa8ed8398ffb6c3ee2093430"
+          and sha(ROOT/"verification/loopback_live.py")=="37ec2241607bfdcd29490cbf2593af2264d8e51760628bd767f6adfb8fb91560",
+          "live capture evidence")
+    check(latest["events"]==[[skill,"WAITING","ARMED","SUCCEEDED","DENIED"]
+          for skill in ("START_AUDIO_RECORDING","STOP_RECORDING")] and latest["helper"]==audio["helper"]
+          and not latest["forced"] and latest["indicator"] and latest["temporary_audio_removed"]
+          and latest["window_closed"] and latest["loopback"] and not latest["mic"] and not latest["screen"]
+          and 0<latest["bytes"] and 1000<latest["elapsed_ms"]<=4000 and
+          latest["media"]==dict(codec="AAC",tracks=1,channels=2,hz=48000,pcm_frames=84992),"live start/stop")
+    rejected = E/"rejected-45"
+    change = read(rejected/"revoke.json")
+    key = VerifyKey((rejected/"test.pub").read_bytes())
+    old = json.loads(key.verify((rejected/"manifest.json").read_bytes(),(rejected/"manifest.sig").read_bytes()))
+    check(sha(rejected/"test.pub")=="e43e6bdecec2c40987c53ffe0dbc29237c306212bea051835237965379a80cb4" and
+          old["zip"]==change["zip"]=="be71d5d6ac2bde0c7ff367bdda0e09cd086e42059da0b50065b6cec4e56f5a3e" and
+          change["case"]["race"]==dict(permission=False,running=True) and
+          change["case"]["journal"]==["SUCCEEDED","FAILED"] and change["case"]["closed"],"rejected race")
+    source = (ROOT/"src/skynet/desk.py").read_bytes()
+    check(source.count(change["after"].encode())==1,"reversal")
+    earlier = source.replace(change["after"].encode(),change["before"].encode())
+    expected = read(E/"package/manifest.json")["sources"]
+    expected["skynet/desk.py"] = sha256(earlier).hexdigest()
+    check(expected==old["sources"] and get("loopback-45-sources")=={"src/"+k:v for k,v in expected.items()},
+          "build45 live sources")
+    print("Windows loopback from sources: 84992 PCM frames, both replays denied, deleted")
     # Historical selection check in hidden Edit controls, never foreground evidence.
     editor = get("editor")
     check(editor["closed"] and editor["reset"] and editor["window_info"]==["ANSWER"]*2,"editor lifetime")

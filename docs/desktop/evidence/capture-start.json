@@ -1,0 +1,518 @@
+{
+  "base": "e412bb0b50f2a0afeacb578f1f01c08165cfc55a",
+  "before": {
+    "case": "prior",
+    "race": null,
+    "elapsed": 660,
+    "signal": [
+      664
+    ],
+    "timer": false,
+    "calls": [
+      true
+    ],
+    "claimed": false,
+    "initial": "SUCCEEDED",
+    "replay": "DENIED",
+    "journal": [
+      "SUCCEEDED"
+    ],
+    "decoded": true,
+    "closed": true
+  },
+  "after": [
+    {
+      "case": "delay",
+      "race": null,
+      "elapsed": 9,
+      "signal": [
+        34
+      ],
+      "timer": true,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "SUCCEEDED"
+      ],
+      "decoded": true,
+      "closed": true
+    },
+    {
+      "case": "screen",
+      "race": null,
+      "elapsed": 11,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "SUCCEEDED"
+      ],
+      "decoded": true,
+      "closed": true
+    },
+    {
+      "case": "stop",
+      "race": null,
+      "elapsed": 9,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "SUCCEEDED",
+        "SUCCEEDED"
+      ],
+      "decoded": true,
+      "closed": true
+    },
+    {
+      "case": "cancel",
+      "race": null,
+      "elapsed": 11,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "context",
+      "race": null,
+      "elapsed": 6,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "disable",
+      "race": null,
+      "elapsed": 8,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "expired",
+      "race": null,
+      "elapsed": 6,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "change",
+      "race": null,
+      "elapsed": 7,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "binding",
+      "race": null,
+      "elapsed": 8,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "occupied",
+      "race": null,
+      "elapsed": 10,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "access",
+      "race": null,
+      "elapsed": 7,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "FAILED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "lost",
+      "race": null,
+      "elapsed": 11,
+      "signal": [],
+      "timer": false,
+      "calls": [],
+      "claimed": false,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "denied",
+      "race": null,
+      "elapsed": 9,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "early",
+      "race": null,
+      "elapsed": 9,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "invalid",
+      "race": null,
+      "elapsed": 4,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "hang",
+      "race": null,
+      "elapsed": 7,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "button",
+      "race": null,
+      "elapsed": 11,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "drop",
+      "race": null,
+      "elapsed": 13,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "exit",
+      "race": null,
+      "elapsed": 10,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "close",
+      "race": null,
+      "elapsed": 8,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "replace",
+      "race": null,
+      "elapsed": 8,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "died",
+      "race": null,
+      "elapsed": 8,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "late",
+      "race": null,
+      "elapsed": 6,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "retire",
+      "race": null,
+      "elapsed": 6,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "ready-cancel",
+      "race": null,
+      "elapsed": 9,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "UNKNOWN"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "revoke",
+      "race": null,
+      "elapsed": 5,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "SUCCEEDED"
+      ],
+      "decoded": true,
+      "closed": true
+    },
+    {
+      "case": "active-close",
+      "race": null,
+      "elapsed": 11,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "SUCCEEDED"
+      ],
+      "decoded": false,
+      "closed": true
+    },
+    {
+      "case": "race",
+      "race": {
+        "permission": false,
+        "running": false
+      },
+      "elapsed": 7,
+      "signal": [],
+      "timer": false,
+      "calls": [
+        false
+      ],
+      "claimed": true,
+      "initial": "WAITING",
+      "replay": "DENIED",
+      "journal": [
+        "SUCCEEDED",
+        "FAILED"
+      ],
+      "decoded": true,
+      "closed": true
+    }
+  ]
+}

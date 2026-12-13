@@ -1,0 +1,35 @@
+{
+  "helper": "fb46ae3bd7906f9e44237d59aa312f175ed80338b49ff1dd3876e0e98dc4a909",
+  "mic": false,
+  "screen": false,
+  "loopback": true,
+  "events": [
+    [
+      "START_AUDIO_RECORDING",
+      "WAITING",
+      "ARMED",
+      "SUCCEEDED",
+      "DENIED"
+    ],
+    [
+      "STOP_RECORDING",
+      "WAITING",
+      "ARMED",
+      "SUCCEEDED",
+      "DENIED"
+    ]
+  ],
+  "indicator": true,
+  "elapsed_ms": 1894,
+  "bytes": 31311,
+  "media": {
+    "codec": "AAC",
+    "tracks": 1,
+    "hz": 48000,
+    "channels": 2,
+    "pcm_frames": 84992
+  },
+  "temporary_audio_removed": true,
+  "forced": false,
+  "window_closed": true
+}
