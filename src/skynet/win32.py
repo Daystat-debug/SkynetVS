@@ -110,8 +110,10 @@ def same(target):
     return identity(target[0])==target
 
 
-def msg(target,number,a=0,b=None):
+def msg(target,number,a=0,b=None,*,guard=None):
     check(same(target),"window_changed")
+    if guard is not None:
+        check(guard(),"focus_mismatch")
     result = SIZE()
     check(u.SendMessageTimeoutW(PTR(target[0]),number,a,b,2,900,c.byref(result)),"window_timeout")
     return result.value

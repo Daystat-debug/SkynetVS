@@ -226,7 +226,28 @@ class Windows:
         check(win.same(target),"window_changed")
         return target
 
-    def plan(self,skill,value,op):
+    def preview_close(self):
+        """Collect evidence only for the already selected HWND. A missing sample stays missing."""
+        target = self.target
+        if not target or target[1]==os.getpid() or win.u.GetForegroundWindow()!=target[0]:
+            return ()
+        key = self.preview_focus()
+        if not key or key[0]!=target[0] or list(key[2:])!=target[1:4]:
+            return ()
+        return key
+
+    def close_focus_matches(self,target,key):
+        if not key or target[1]==os.getpid() or key[0]!=target[0] or list(key[2:])!=target[1:4]:
+            return False
+        hwnd = win.u.GetForegroundWindow()
+        if hwnd!=target[0]:
+            # Only our exact main window may have taken focus after the local dialog.
+            if not (hwnd and self.ui and self.ui.isVisible() and int(self.ui.winId())==hwnd
+                    and win._visible_owner(hwnd)[1]==os.getpid()):
+                return False
+        return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
+
+    def plan(self,skill,value,op,*,focus=None):
         self.response = None
         if skill in AUDIO:
             _,old = win.volume()
@@ -307,14 +328,24 @@ class Windows:
             return Plan(skill,f"{caption} → {dest.name}",target,same_window,picture,saved,Effect.FILESYSTEM)
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             code = applications.code_for(value) if skill=="CLOSE_APP" else ""
-            target = self.closing(code)
+            target = self.closing(code).copy()
+            key = None
+            if skill=="CLOSE_ACTIVE_WINDOW":
+                check(value in ("","foreground"),"select_target")
+                if value=="foreground":
+                    key = self.preview_close() if focus is None else focus
+                    check(self.close_focus_matches(target,key),"focus_mismatch")
             generation,caption = self.generation,self.caption(target)
             exe = applications.close_allowed(target,code,self.pin)
+            def focus_ok():
+                return key is None or self.close_focus_matches(target,key)
             def same_window():
                 return (self.generation==generation and self.closing(code)==target and self.caption(target)==caption
-                        and applications.close_allowed(target,code,self.pin)==exe)
-            return Plan(skill,caption+"\n"+exe,[target,code,exe],same_window,
-                lambda:win.msg(target,16),lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
+                        and applications.close_allowed(target,code,self.pin)==exe and focus_ok())
+            label = ("На переднем плане при запросе и выбрано вручную" if key else
+                     "Окно приложения" if code else "Выбранное окно")
+            return Plan(skill,label+"\n"+caption+"\n"+exe,[target,code,exe,list(key) if key else None],same_window,
+                lambda:win.msg(target,16,guard=focus_ok),lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
                 Effect.PROCESS,Risk.DESTRUCTIVE)
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:

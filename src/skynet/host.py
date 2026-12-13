@@ -489,6 +489,8 @@ class Host:
                                 and original.fresh())
                     plan = replace(original,fresh=fresh,state=[original.state,context,fact.ids],
                                    caption=f"«{intent.value}» → {phrase_label(intent.skill)}\n"+original.caption)
+                elif intent.skill=="CLOSE_ACTIVE_WINDOW" and intent.value=="foreground":
+                    plan = platform.plan(intent.skill,intent.value,op,focus=focus)
                 else:
                     plan = platform.plan(intent.skill,fact.value if fact else intent.value,op)
             except ValueError as exc:

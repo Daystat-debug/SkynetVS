@@ -1173,6 +1173,20 @@ def probe(app,window,assets,lab):
     replay = window.host.submit(event,focus=())
     check(denied==dict(status="DENIED",code="no_observation") and replay["status"]=="REPLAY","focus guard")
     result["focus_guard"] = [denied["code"],replay["status"]]
+    # No selected target. Both explicit modes must refuse without reading another application.
+    from skynet.language import parse
+    check(window.port.target is None,"unexpected selection")
+    guards = []
+    for phrase in ("закрой активное окно","закрой выбранное окно"):
+        typed = window.client.invoke("text",phrase)
+        uid = window.client.invoke("standby")["id"]
+        proposal = window.client.invoke("final",uid,"скайнет "+phrase)
+        reviewed = window.client.invoke("review",proposal["review"])
+        again = window.client.invoke("review",proposal["review"])
+        check(all(r["status"]=="DENIED" for r in (typed,reviewed,again)) and not window.host.pending,
+              "unbound close")
+        guards.append([parse(phrase).value,typed["code"],reviewed["code"],again["code"]])
+    result["close_guard"] = guards
     result["classes"] = len(window.port.language.model.labels)
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])

@@ -32,7 +32,7 @@ FORMS = {
     "SYSTEM_STATUS":"состояние системы|статус системы|проверь сервисы",
     "EMPTY_RECYCLE_BIN":"очисти корзину|очисти мусор",
     "LOCK_SCREEN":"заблокируй экран|заблокируй компьютер",
-    "CLOSE_ACTIVE_WINDOW":"закрой активное окно",
+    "CLOSE_ACTIVE_WINDOW":"закрой выбранное окно",
     "ACTIVE_WINDOW_INFO":"что сейчас открыто|какое окно активно",
     "DICTATION_MODE_ON":"режим диктовки|включи режим диктовки",
     "DICTATION_MODE_OFF":"прекрати печать|останови печать|выключи режим диктовки|выйди из режима диктовки|закончи диктовку|останови диктовку",
@@ -151,6 +151,8 @@ def parse(text,now=None):
         return intent
     if capture:=capture_request(s):
         return capture
+    if s=="закрой активное окно":
+        return Intent("CLOSE_ACTIVE_WINDOW","foreground")
     if s in DIRECT:
         skill = DIRECT[s]
         return Intent(skill,{"OPEN_SETTINGS":"system","OPEN_FOLDER":"lab"}.get(skill,""))

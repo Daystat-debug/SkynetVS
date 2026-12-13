@@ -1,4 +1,95 @@
 {
+  "active": {
+    "base": "2082c41e2d8945cf3c1f78df355e23f1aa02cf69",
+    "previous": "selected despite background",
+    "denials": [
+      [
+        "real background",
+        "focus_mismatch"
+      ],
+      [
+        "other",
+        "focus_mismatch"
+      ],
+      [
+        "other at transcript",
+        "focus_mismatch"
+      ],
+      [
+        "other at review",
+        "focus_mismatch"
+      ],
+      [
+        "gone",
+        "focus_mismatch"
+      ],
+      [
+        "selection ABA",
+        "late_voice"
+      ],
+      [
+        "other at approval",
+        "stale_target"
+      ],
+      [
+        "spent",
+        "stale"
+      ],
+      [
+        "cancel",
+        "stale"
+      ],
+      [
+        "new title",
+        "stale_target"
+      ],
+      [
+        "identity",
+        "stale_target"
+      ],
+      [
+        "expired",
+        "changed"
+      ],
+      [
+        "blocked after race",
+        "disabled_or_unresolved"
+      ],
+      [
+        "no retry",
+        "stale"
+      ],
+      [
+        "consumed review",
+        "late_voice"
+      ]
+    ],
+    "dialogs": [
+      "transcript",
+      "owner"
+    ],
+    "focus": "injected except real background",
+    "race": [
+      "UNKNOWN",
+      "executor_exception",
+      [
+        0,
+        0
+      ]
+    ],
+    "journal": [
+      [
+        "CLOSE_ACTIVE_WINDOW",
+        "REVIEWED"
+      ],
+      [
+        "CLOSE_ACTIVE_WINDOW",
+        "SUCCEEDED"
+      ]
+    ],
+    "closed": true,
+    "other": true
+  },
   "focus": {
     "base": "4e93c77a4be4b9f9609a85bd5f03147ed9e21db9",
     "previous_selected": true,

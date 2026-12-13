@@ -316,6 +316,9 @@ class Voice:
             if (command and command.skill=="ACTIVE_WINDOW_INFO"
                     and "ACTIVE_WINDOW_INFO" in self.host.platform.reads):
                 focus = self.host.platform.preview_focus()
+            elif (command and command.skill=="CLOSE_ACTIVE_WINDOW" and command.value=="foreground"
+                  and command.skill in self.host.platform.skills):
+                focus = self.host.platform.preview_close()
             self.preview = (token(),w,self.host.event(text,reply,uid=w.id),focus)
             return dict(text=text,review=self.preview[0])
 

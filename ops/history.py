@@ -53,6 +53,16 @@ def verify():
             raise ValueError(name)
     if git("show",BASE+":data/intents.json")!=(ROOT/"verification/intents.json").read_bytes():
         raise ValueError("training bytes")
+    # The one-use foreground trial belongs to the revision that actually ran it.
+    focus = "2082c41e2d8945cf3c1f78df355e23f1aa02cf69"
+    report = "docs/desktop/evidence/live/focus.json"
+    if git("show",focus+":"+report)!=(ROOT/report).read_bytes():
+        raise ValueError("historical foreground evidence")
+    sources = json.loads((ROOT/report).read_bytes())["sources"]
+    for path,expected in sources.items():
+        if hashlib.sha256(git("show",focus+":"+path)).hexdigest()!=expected:
+            raise ValueError("historical foreground source "+path)
+    print("foreground evidence",focus,len(sources),"source files")
     raw = git("show",BASE+":docs/maintenance/architecture_a1/run-1.json.gz")
     rows_a1 = [[r["id"],r["text"]] for r in json.loads(gzip.decompress(raw))["trace"]]
     if rows_a1!=json.loads(gzip.decompress((ROOT/"verification/a1.json.gz").read_bytes())):

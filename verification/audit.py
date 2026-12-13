@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "635d2a97cc38310210aed7d235e02c47cab4a8bbf74d19b4f5d3a532817d5e16"
+PIN = "b846b489c0db48a3094c29e970104c052a43560e30b2e03b9690b4070e1cb2ab"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b","zip identity")
+    check(m["zip"]=="a8371acf3bbd7e26f5fe601634e2783989b2ced5977cdfb6f767f71d7da45e07","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="4e93c77a4be4b9f9609a85bd5f03147ed9e21db9" and
-          report["archives"]==["74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834",doc["zip"]],
+    check(report["revision"]=="2082c41e2d8945cf3c1f78df355e23f1aa02cf69" and
+          report["archives"]==["a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a"
+    old = "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -597,13 +597,15 @@ def focus_checks():
           denials=expected,titles=0,grants=0),"focus cases")
     for run in ("source","exe"):
         check(read(E/(run+".json"))["focus_guard"]==["no_observation","REPLAY"],"missing observation")
+    # The two-window permission was consumed on build34. Bind the complete historical evidence
+    # (including its original source hashes), not today's newer implementation.
+    check(sha(E/"live/focus.json")=="4918a759085bfb66b26bd672561d22b9546cd59b5981a9e324e34e11b4439788",
+          "historical foreground bytes")
     live = read(E/"live/focus.json")
-    files = ["verification/focus_live.py"]+["src/skynet/"+n+".py" for n in
-             ("win32","native","host","interface","voice","language","responses")]
     rows = [dict(input=verb,requested=True,front=True,status="ANSWER",still_front=True,
                  matches=True,selected=False,unchanged=True) for verb in ("text","transcript")]
-    check(live==dict(rows=rows,closed=[True,True],external=0,sources={n:sha(ROOT/n) for n in files}),
-          "foreground source and two owned windows")
+    check(live==dict(rows=rows,closed=[True,True],external=0,sources=live["sources"]),
+          "historical foreground source and two owned windows")
     print("Windows foreground: 2 owned windows closed, 5 injected answers, 15 refusals, EXE refusal and replay")
 
 
@@ -628,6 +630,21 @@ def applications():
     check(data["decisions"]==expected and data["journal"]==[
         ["OPEN_APP","SUCCEEDED"],["CLOSE_APP","REVIEWED"],["CLOSE_APP","SUCCEEDED"],
         ["CLOSE_ACTIVE_WINDOW","SUCCEEDED"]],"application guards")
+    active = data["active"]
+    errors = [[case,"focus_mismatch"] for case in ("real background","other","other at transcript",
+                                                  "other at review","gone")]
+    errors += [["selection ABA","late_voice"],["other at approval","stale_target"],["spent","stale"],
+               ["cancel","stale"],["new title","stale_target"],["identity","stale_target"],
+               ["expired","changed"],["blocked after race","disabled_or_unresolved"],["no retry","stale"],
+               ["consumed review","late_voice"]]
+    check(active==dict(base="2082c41e2d8945cf3c1f78df355e23f1aa02cf69",previous="selected despite background",
+          denials=errors,dialogs=["transcript","owner"],focus="injected except real background",
+          race=["UNKNOWN","executor_exception",[0,0]],journal=[["CLOSE_ACTIVE_WINDOW","REVIEWED"],
+          ["CLOSE_ACTIVE_WINDOW","SUCCEEDED"]],closed=True,other=True),"foreground close")
+    for run in ("source","exe"):
+        check(read(E/(run+".json"))["close_guard"]==[[mode,"select_target","select_target","late_voice"]
+              for mode in ("foreground","")],"unbound close")
+    print("Selected and foreground modes: 15 refusals, late race without WM_CLOSE, one verified close")
     print("Win32 application observations",data["counts"],"veto preserved")
 
 

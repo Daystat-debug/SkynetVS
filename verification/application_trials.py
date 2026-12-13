@@ -2,6 +2,7 @@
 import ctypes as c
 from ctypes import wintypes as w
 import json
+import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -49,22 +50,26 @@ def observed(target):
     return bool(u.IsWindowVisible(handle))
 
 
+def previous(work,revision,name):
+    path = work/(revision[:10]+"_"+name+".py")
+    path.write_bytes(subprocess.check_output(["git","show",revision+":src/skynet/"+name+".py"],cwd=ROOT))
+    spec = importlib.util.spec_from_file_location("skynet.prior_"+name,path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        del sys.modules[spec.name]
+
+
 def focus_trials(client,view,first,second,work):
     """Both real HWNDs stay off-screen. Only the foreground choice is injected."""
-    import importlib.util
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QMessageBox
     from skynet.responses import spoken_reply
     base = "4e93c77a4be4b9f9609a85bd5f03147ed9e21db9"
-    native = work/"prior_native.py"
-    native.write_bytes(subprocess.check_output(["git","show",base+":src/skynet/native.py"],cwd=ROOT))
-    spec = importlib.util.spec_from_file_location("skynet.prior_native",native)
-    prior = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = prior
-    try:
-        spec.loader.exec_module(prior)
-    finally:
-        del sys.modules[spec.name]
+    prior = previous(work,base,"native")
     port = client.host.platform
     request = "какое окно активно"
     check(observed(first) and observed(second) and port.target==first,"foreground setup")
@@ -154,6 +159,145 @@ def focus_trials(client,view,first,second,work):
     check(observed(first) and observed(second),"real focus changed")
     return dict(base=base,previous_selected=True,foreground_real=[False,False],
                 injected=answers,denials=denials,titles=title.call_count,grants=0)
+
+
+def close_trials(stand,uid,first,second,child):
+    """Previous proposal versus the new route. Only fixture HWNDs may receive WM_CLOSE."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+    from skynet.responses import argument_hint
+    base = "2082c41e2d8945cf3c1f78df355e23f1aa02cf69"
+    active = "закрой активное окно"
+    selected = "закрой выбранное окно"
+    # The executable lives in a temporary child of the lab stand.
+    port = Windows(Assets(stand.parent/"assets"),Understanding(),DEFAULTS.copy())
+    host = Host("desk-close-"+uid,True,platform=port)
+    client = Console(host)
+    view = Desktop(client,True)
+    view.show()
+    view.poller.stop()
+    QApplication.processEvents()
+    rows,dialogs = [],[]
+    def deny(case,r,code):
+        check((r["status"],r["code"])==("DENIED",code),case+str(r))
+        rows.append([case,code])
+    def voice():
+        uid = client.invoke("standby")["id"]
+        proposal = client.invoke("final",uid,"скайнет "+active)
+        check(set(proposal)=={"text","review"} and proposal["text"]==active,"no voice action")
+        return proposal
+    def review(proposal):
+        return client.invoke("review",proposal["review"])
+    def permit(text=active):
+        r = client.invoke("text",text)
+        check(r["status"]=="ASK" and r["code"]=="windows" and
+              ("На переднем плане" in preview(r))==(text==active),"proposal")
+        return r["nonce"]
+    def approve(nonce):
+        return client.invoke("approve",nonce)
+    def log():
+        return [list(r) for r in host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+    try:
+        check(observed(first) and observed(second),"real background")
+        port.target = first
+        legacy = previous(stand,base,"language").parse(active)
+        check(legacy.value=="" and legacy.skill=="CLOSE_ACTIVE_WINDOW","baseline")
+        old = previous(stand,base,"native").Windows.plan(port,legacy.skill,legacy.value,"reference")
+        check(old.fresh() and f"#{first[0]:X}" in old.caption and observed(first),"old selected")
+        deny("real background",client.invoke("text",active),"focus_mismatch")
+        check(parse("скайнет, пожалуйста, "+active).value=="foreground"
+              and parse(selected)==parse("закрой окно") and parse(active)!=parse(selected),"selection modes")
+        for text in ("не "+active,active+" и открой блокнот","он сказал "+active):
+            check(parse(text).skill=="DENY","intent scope")
+        with patch.object(win32.u,"GetForegroundWindow",return_value=second[0]) as fg:
+            deny("other",client.invoke("text",active),"focus_mismatch")
+            no = voice()
+            fg.return_value = first[0]
+            deny("other at transcript",review(no),"focus_mismatch")
+            yes = voice()
+            fg.return_value = second[0]
+            deny("other at review",review(yes),"focus_mismatch")
+            fg.return_value = None
+            deny("gone",client.invoke("text",active),"focus_mismatch")
+            fg.return_value = first[0]
+            q = voice()
+            port.target = second
+            port.target = first
+            deny("selection ABA",review(q),"late_voice")
+            nonce = permit()
+            fg.return_value = second[0]
+            deny("other at approval",approve(nonce),"stale_target")
+            deny("spent",approve(nonce),"stale")
+            fg.return_value = first[0]
+            nonce = permit()
+            client.invoke("cancel")
+            deny("cancel",approve(nonce),"stale")
+            nonce = permit()
+            win32.msg(first,0x8003,1)
+            deny("new title",approve(nonce),"stale_target")
+            win32.msg(first,0x8003,0)
+            nonce = permit()
+            with patch.object(win32,"_focus_key",return_value=()):
+                deny("identity",approve(nonce),"stale_target")
+            nonce = permit()
+            with patch.object(host,"clock",return_value=host.pending[1]):
+                deny("expired",approve(nonce),"changed")
+            nonce = permit(selected)
+            selected_binding = host.pending[3][4].state
+            client.invoke("cancel")
+            nonce = permit()
+            check(selected_binding!=host.pending[3][4].state,"mode absent in action binding")
+            check(not log(),"before grant")
+            real_msg = win32.msg
+            def race(target,number,*args,**kwargs):
+                check(target==first and number==16,"wrong receiver")
+                fg.return_value = second[0]
+                return real_msg(target,number,*args,**kwargs)
+            with patch.object(win32,"msg",side_effect=race):
+                late = approve(nonce)
+            check(late["status"]=="UNKNOWN" and late["code"]=="executor_exception","late change")
+            deny("blocked after race",client.invoke("text",selected),"disabled_or_unresolved")
+            counts = [win32.msg(t,0x8002) for t in (first,second)]
+            check(counts==[0,0],"unexpected close")
+            [pending] = port.uncertain()
+            client.invoke("reviewed",pending[0])
+            deny("no retry",approve(nonce),"stale")
+            fg.return_value = first[0]
+            proposal = voice()
+            main = int(view.winId())
+            real_owner = win32._visible_owner
+            def owner(hwnd):
+                return (1,os.getpid()) if hwnd==main else real_owner(hwnd)
+            def click():
+                box = QApplication.activeModalWidget()
+                if not isinstance(box,QMessageBox):
+                    return
+                if not dialogs and box.informativeText()==argument_hint(parse(active)):
+                    dialogs.append("transcript")
+                    fg.return_value = main
+                    QTimer.singleShot(0,click)
+                    next(b for b in box.buttons() if b.text()=="Принять").click()
+                elif (dialogs==["transcript"] and f"#{first[0]:X}" in box.text()
+                      and "На переднем плане" in box.text() and "несохранённые" in box.text()
+                      and box.defaultButton()==box.button(QMessageBox.No)):
+                    dialogs.append("owner")
+                    box.button(QMessageBox.Yes).click()
+                else:
+                    box.reject()
+            QTimer.singleShot(0,click)
+            with patch.object(win32,"_visible_owner",side_effect=owner):
+                view.accept_transcript(proposal)
+            check(dialogs==["transcript","owner"] and not host.pending,"modal path")
+            deny("consumed review",review(proposal),"late_voice")
+        check(child.wait(timeout=3)==0 and not observed(first) and observed(second)
+              and not win32.msg(second,0x8002),"verified target")
+        check(log()==[["CLOSE_ACTIVE_WINDOW","REVIEWED"],["CLOSE_ACTIVE_WINDOW","SUCCEEDED"]],"journal")
+        return dict(base=base,previous="selected despite background",denials=rows,dialogs=dialogs,
+                    focus="injected except real background",race=[late["status"],late["code"],counts],
+                    journal=log(),closed=True,other=True)
+    finally:
+        view.exit()
+        host.close()
 
 
 def run(stand,uid,exe):
@@ -314,6 +458,8 @@ def run(stand,uid,exe):
         check(sha(exe)==port.pin.version[-1],"test fixture")
         check(observed(other) and not win32.msg(other,0x8002),"decoy")
         log = [list(r) for r in host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+        chosen = fixture(exe)
+        active = close_trials(exe.parent,uid,chosen,other,handles[-1][0])
     finally:
         try:
             cleanup()
@@ -327,7 +473,7 @@ def run(stand,uid,exe):
         check(port.target is None and port.last_open is None and not port.uncertain(),"stale authority")
     finally:
         host.close()
-    return dict(focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
+    return dict(active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
                 counts=counts+[sum(p.poll() is None for p,_ in handles)],
                 decisions=decisions,consents=prompts,journal=log,negative=6,activation_client=True,preview=sample)
 

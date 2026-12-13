@@ -1,7 +1,7 @@
 {
   "archives": [
-    "74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834",
-    "a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b"
+    "a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b",
+    "a8371acf3bbd7e26f5fe601634e2783989b2ced5977cdfb6f767f71d7da45e07"
   ],
   "cycle": {
     "history": [
@@ -47,15 +47,15 @@
     {
       "event": "initial",
       "pair": [
-        "slot-d1da0df9bb1f",
+        "slot-220affa83686",
         null
       ],
-      "result": "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a"
+      "result": "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d"
     },
     {
       "event": "concurrent",
       "pair": [
-        "slot-d1da0df9bb1f",
+        "slot-220affa83686",
         null
       ],
       "result": "deployment busy"
@@ -63,7 +63,7 @@
     {
       "event": "before",
       "pair": [
-        "slot-d1da0df9bb1f",
+        "slot-220affa83686",
         null
       ],
       "result": 81
@@ -71,40 +71,40 @@
     {
       "event": "after",
       "pair": [
-        "slot-6fb74041e46a",
-        "slot-d1da0df9bb1f"
+        "slot-28d20d0e2a39",
+        "slot-220affa83686"
       ],
       "result": 82
     },
     {
       "event": "installed",
       "pair": [
-        "slot-6fb74041e46a",
-        "slot-d1da0df9bb1f"
+        "slot-28d20d0e2a39",
+        "slot-220affa83686"
       ],
-      "result": "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d"
+      "result": "7c2af767d9f742e62293eec5c916ea33e06da11907ab76e0209cb18faebac6c3"
     },
     {
       "event": "stale",
       "pair": [
-        "slot-6fb74041e46a",
-        "slot-d1da0df9bb1f"
+        "slot-28d20d0e2a39",
+        "slot-220affa83686"
       ],
       "result": "stale rollback"
     },
     {
       "event": "wrong_key",
       "pair": [
-        "slot-6fb74041e46a",
-        "slot-d1da0df9bb1f"
+        "slot-28d20d0e2a39",
+        "slot-220affa83686"
       ],
       "result": "untrusted test key"
     },
     {
       "event": "extra_file",
       "pair": [
-        "slot-6fb74041e46a",
-        "slot-d1da0df9bb1f"
+        "slot-28d20d0e2a39",
+        "slot-220affa83686"
       ],
       "result": "slot changed"
     },
@@ -116,50 +116,50 @@
     {
       "event": "damaged_active",
       "pair": [
-        "slot-6fb74041e46a",
-        "slot-d1da0df9bb1f"
+        "slot-28d20d0e2a39",
+        "slot-220affa83686"
       ],
       "result": "slot changed"
     },
     {
       "event": "rollback",
       "pair": [
-        "slot-d1da0df9bb1f",
-        "slot-6fb74041e46a"
+        "slot-220affa83686",
+        "slot-28d20d0e2a39"
       ],
-      "result": "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a"
+      "result": "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d"
     },
     {
       "event": "replay",
       "pair": [
-        "slot-d1da0df9bb1f",
-        "slot-6fb74041e46a"
+        "slot-220affa83686",
+        "slot-28d20d0e2a39"
       ],
       "result": "stale rollback"
     },
     {
       "event": "damaged_previous",
       "pair": [
-        "slot-d1da0df9bb1f",
-        "slot-6fb74041e46a"
+        "slot-220affa83686",
+        "slot-28d20d0e2a39"
       ],
       "result": "slot changed"
     },
     {
       "event": "different_sources",
       "pair": [
-        "slot-d1da0df9bb1f",
-        "slot-6fb74041e46a"
+        "slot-220affa83686",
+        "slot-28d20d0e2a39"
       ],
       "result": "source mismatch"
     },
     {
       "event": "recovered",
       "pair": [
-        "slot-d1da0df9bb1f",
-        "slot-6fb74041e46a"
+        "slot-220affa83686",
+        "slot-28d20d0e2a39"
       ],
-      "result": "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a"
+      "result": "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d"
     }
   ],
   "false_container": {
@@ -168,5 +168,5 @@
     "result": false,
     "sha256": "65fb4e8bc2f8f5f1b281fd7ce482810066c58d5ee9ef699112e3a6bf1a869c42"
   },
-  "revision": "4e93c77a4be4b9f9609a85bd5f03147ed9e21db9"
+  "revision": "2082c41e2d8945cf3c1f78df355e23f1aa02cf69"
 }

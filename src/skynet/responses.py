@@ -34,6 +34,7 @@ REFUSALS = {
     "copy_busy":"Дождитесь сохранения копии. Команда не поставлена в очередь.",
     "network_busy":"Дождитесь завершения сетевого запроса. Команда не поставлена в очередь.",
     "configure_weather":"Для погоды выберите город и разрешите сеть.",
+    "focus_mismatch":"Активное окно не совпало с выбранным. Закрытие отменено.",
     "select_target":"Сначала привяжите окно на странице «Окна и запись».",
     "select_single_edit":"Выберите доступное поле Edit или RichEdit на странице «Окна и запись».",
     "single_line":"Поле не поддерживает переносы строк.",
@@ -149,6 +150,9 @@ def argument_hint(intent):
     from .search import PROVIDERS
     from .targets import DOMAIN,ITEM
     kind,value = intent.skill,intent.value
+    if kind=="CLOSE_ACTIVE_WINDOW":
+        return ("Закрыть только при совпадении активного и выбранного окна" if value=="foreground"
+                else "Закрыть выбранное окно")
     if intent.lookup or not value:
         return ""
     if isinstance(value,ReminderQuery):
