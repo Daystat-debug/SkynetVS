@@ -67,8 +67,13 @@ def focus_trials(client,view,first,second,work):
     check(f"#{first[0]:X}" in old and win32.u.GetForegroundWindow()!=first[0],"baseline focus")
     before = port.generation
     answers,denials = [],[]
+    def receive(r):
+        if r.get("code")=="window_lookup":
+            check(port.background.done.wait(5),"focus lookup")
+            return client.invoke("collect_background")
+        return r
     def query():
-        return client.invoke("text",request)
+        return receive(client.invoke("text",request))
     def answer(case,result,window):
         check(result["status"]=="ANSWER" and result["skill"]=="ACTIVE_WINDOW_INFO"
               and window[4] in result["value"] and f"#{window[0]:X}" in result["value"]
@@ -83,7 +88,7 @@ def focus_trials(client,view,first,second,work):
         check(set(proposal)=={"text","review"} and proposal["text"]==request,"no name before review")
         return proposal
     def accept(q):
-        return client.invoke("review",q["review"])
+        return receive(client.invoke("review",q["review"]))
     with patch.object(win32,"title",side_effect=AssertionError("unnecessary window text")) as title, \
          patch.object(win32.u,"GetForegroundWindow",return_value=second[0]) as fg:
         answer("other than selection",query(),second)
@@ -134,6 +139,8 @@ def focus_trials(client,view,first,second,work):
         # Simulate the assistant gaining focus while the real offscreen Qt review is open.
         with patch.object(win32,"foreground",return_value=(-1,0,os.getpid(),0,"Qt")):
             view.accept_transcript(q)
+            check(port.background and port.background.done.wait(5),"modal focus")
+            view.receive_background()
         text = view.log.toPlainText()
         check(pressed==[True] and "До проверки речи" in text and f"#{second[0]:X}" in text,"modal")
         answers.append("Qt review")
@@ -480,6 +487,9 @@ def run(stand,uid,exe):
         if r["status"]!="WAITING":
             return r
         job = port.background
+        if r["code"]=="close_lookup":
+            check(job.closing and job.done.wait(5) and not host.pending,"named inspection")
+            return client.invoke("collect_background")
         if r["code"]=="close_busy":
             return finish_close(client)
         check(job and job.launch and (r["code"]=="launch_lookup" or r["code"]=="launch_busy"),"async launch")
@@ -546,6 +556,8 @@ def run(stand,uid,exe):
         view.targets.addItem("Не выбрано",None)
         view.targets.addItem("Окно стенда",prior)
         view.targets.setCurrentIndex(1)
+        from window_wait import compare
+        inspection = compare(app,port.assets,stand,prior,other,exe)
         focus = focus_trials(client,view,prior,other,exe.parent)
         reject("unbound",OPEN,"unbound_program")
         bind(False)
@@ -660,7 +672,7 @@ def run(stand,uid,exe):
     finally:
         host.close()
     check(ticks==[True] and prepared and all(prepared),"launch responsiveness")
-    return dict(close_wait=close_wait,launch_wait=[len(prepared),ticks],active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
+    return dict(inspection=inspection,close_wait=close_wait,launch_wait=[len(prepared),ticks],active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
                 counts=counts+[sum(p.poll() is None for p,_ in handles)],
                 decisions=decisions,consents=prompts,journal=log,negative=6,activation_client=True,preview=sample)
 

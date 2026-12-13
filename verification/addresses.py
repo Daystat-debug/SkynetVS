@@ -151,7 +151,7 @@ def responsiveness(app,assets):
         h.close()
 
 
-def pinned_ui(directory,revision,scenario):
+def pinned_ui(directory,revision,scenario,*args):
     """Use a separate process and only the pinned Git sources of the earlier Desktop."""
     import io
     import json
@@ -168,7 +168,9 @@ sys.path[:0] = sys.argv[1:4]
 from PySide6.QtWidgets import QApplication
 from skynet.assets import Assets
 from pathlib import Path
-if sys.argv[5]=="capture":
+if sys.argv[5]=="windows":
+    from window_wait import trial
+elif sys.argv[5]=="capture":
     from capture_trials import trial
 elif sys.argv[5]=="examples":
     from example_trials import trial
@@ -188,13 +190,13 @@ else:
     from addresses import responsiveness as trial
 import skynet.desk
 assert Path(skynet.desk.__file__).is_relative_to(Path(sys.argv[1]))
-print(json.dumps(trial(QApplication([]),Assets(Path(sys.argv[4])))))
+print(json.dumps(trial(QApplication([]),Assets(Path(sys.argv[4])),*sys.argv[6:])))
 """
     with tempfile.TemporaryDirectory(dir=directory) as work:
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             archive.extractall(work)
         return json.loads(subprocess.check_output([sys.executable,"-I","-B","-X","utf8","-c",child,
-            Path(work)/"src",root/"verification",directory/"deps",directory/"assets",scenario],timeout=30))
+            Path(work)/"src",root/"verification",directory/"deps",directory/"assets",scenario,*args],timeout=30))
 
 
 def compare_ui(app,assets,directory):

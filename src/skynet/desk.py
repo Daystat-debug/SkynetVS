@@ -777,6 +777,7 @@ class Desktop(QMainWindow):
             if result.get("code")=="capture_start":
                 self.capture_state()
             label = {"capture_start":"Отменить запуск записи","close_busy":"Отменить до закрытия",
+                     "window_lookup":"Отменить проверку окна","close_lookup":"Отменить проверку программы",
                      "launch_lookup":"Отменить подготовку запуска","launch_busy":"Отменить до запуска",
                      "copy_busy":"Отменить копию","media_lookup":"Отменить поиск плеера",
                      "media_busy":"Отменить до отправки"}.get(result.get("code"),"Не ждать ответ")
@@ -837,6 +838,9 @@ class Desktop(QMainWindow):
                 return
             if self.port.background.audio:
                 self.write("Скайнет","Запрос отменён." if accepted else "Ожидаю завершения проверки звука.")
+                return
+            if getattr(self.port.background,"observing",False):
+                self.write("Скайнет","Отменяю проверку окна.")
                 return
             if self.port.background.closing:
                 self.write("Скайнет","Отменяю запрос на закрытие." if accepted else
@@ -956,6 +960,10 @@ class Desktop(QMainWindow):
         epoch,self.background_epoch = self.background_epoch,None
         self.stop_request.hide()
         self.stop_request.setToolTip("")
+        if result["status"]=="ANSWER":
+            if not self.exiting and epoch==self.host.epoch:
+                self.handle(result)
+            return
         if result["status"]=="ASK":
             if self.exiting or epoch!=self.host.epoch:
                 self.client.invoke("cancel")

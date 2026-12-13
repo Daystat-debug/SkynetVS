@@ -63,6 +63,36 @@ def verify():
         if hashlib.sha256(git("show",focus+":"+path)).hexdigest()!=expected:
             raise ValueError("historical foreground source "+path)
     print("foreground evidence",focus,len(sources),"source files")
+    # The live capture preceded the revocation fix. Reconstruct that checkout
+    # from build45b, never from the application under development.
+    fixed = "896572812d0e3e2c83e42e037c4b2bd039001507"
+    folder = "docs/desktop/evidence/"
+    import io
+    import zipfile
+    with zipfile.ZipFile(io.BytesIO(git("archive","--format=zip",fixed,"src"))) as z:
+        hashes = {p[4:]:hashlib.sha256(z.read(p)).hexdigest() for p in z.namelist()
+                  if p.startswith("src/") and not p.endswith("/")}
+    if hashes!=json.loads(git("show",fixed+":"+folder+"package/manifest.json"))["sources"]:
+        raise ValueError("fixed capture tree")
+    for record in ("live/loopback-45.json","live/loopback-45-sources.json","rejected-45/revoke.json"):
+        if git("show",fixed+":"+folder+record)!=(ROOT/folder/record).read_bytes():
+            raise ValueError(record)
+    if hashlib.sha256(git("show",fixed+":verification/loopback_live.py")).hexdigest()!=(
+            "37ec2241607bfdcd29490cbf2593af2264d8e51760628bd767f6adfb8fb91560"):
+        raise ValueError("loopback runner")
+    change = json.loads((ROOT/folder/"rejected-45/revoke.json").read_bytes())
+    source = git("show",fixed+":src/skynet/desk.py")
+    after = change["after"].encode()
+    if source.count(after)!=1:
+        raise ValueError("capture correction")
+    earlier = source.replace(after,change["before"].encode())
+    hashes["skynet/desk.py"] = hashlib.sha256(earlier).hexdigest()
+    if {"src/"+k:v for k,v in hashes.items()}!=json.loads((ROOT/folder/"live/loopback-45-sources.json").read_bytes()):
+        raise ValueError("live capture tree")
+    print("loopback before revocation fix",fixed,len(hashes),"source files")
+    runner = git("show",fixed+":verification/interruptions.py")
+    if hashlib.sha256(runner).hexdigest()!=json.loads((ROOT/folder/"monitor-failed-46.json").read_bytes())["runner"]:
+        raise ValueError("first monitor trial")
     playback = "491dbcae437e27fe68c597ea5af434d3feb62eac"
     for i in range(1,7):
         report = f"docs/desktop/evidence/live/silent-{i}.json"

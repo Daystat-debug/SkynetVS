@@ -117,13 +117,18 @@ class Host:
                     self.platform.background = None
                     saved,self._lookup = self._lookup,None
                     if job.cancelled.is_set() or not saved:
-                        return refuse("launch_cancelled" if job.launch else "media_cancelled")
+                        return refuse("window_cancelled" if job.skill in ("CLOSE_APP","ACTIVE_WINDOW_INFO") else
+                                      "launch_cancelled" if job.launch else "media_cancelled")
                     owner,payload,version,epoch,context,stamp = saved
                     event,intent,fact,_ = payload
                     if (owner is not job or event.session!=self.session or self.epoch!=epoch or
                             self.profile.version!=version or self.context!=context or self.stamp()!=stamp
-                            or self.pending or now>=event.expires or self.blocked(intent.skill)):
+                            or job.skill!=intent.skill or self.pending or now>=event.expires
+                            or (intent.skill!="ACTIVE_WINDOW_INFO" and self.blocked(intent.skill))):
                         return refuse("stale_target")
+                    if intent.skill=="ACTIVE_WINDOW_INFO":
+                        value = self.platform.observation(job)
+                        return dict(status="ANSWER",skill=intent.skill,value=value) if value else refuse("no_observation")
                     if job.result is None:
                         return refuse(job.error)
                     if intent.lookup and not self.memory.verify(fact,intent.lookup,context,intent.value):
@@ -513,6 +518,10 @@ class Host:
                 if intent.skill=="SYSTEM_STATUS":
                     return dict(status="ANSWER",skill=intent.skill,**self.health())
                 if intent.skill=="ACTIVE_WINDOW_INFO":
+                    if getattr(platform,"ui",None) is not None:
+                        job = platform.observe_window(focus)
+                        self._lookup = (job,(event,intent,None,""),p.version,self.epoch,self.context,self.stamp())
+                        return dict(status="WAITING",code="window_lookup",skill=intent.skill)
                     return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill,focus=focus))
                 return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill))
             except Exception:
@@ -529,6 +538,7 @@ class Host:
             return refuse("capture_start")
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
             return refuse("audio_busy" if platform.background.audio else
+                          "window_busy" if getattr(platform.background,"observing",False) else
                           "close_busy" if platform.background.closing else
                           "launch_busy" if platform.background.launch else
                           "media_busy" if platform.background.media else
@@ -552,7 +562,8 @@ class Host:
                 value = fact.value if fact else intent.value
                 if lookup and (job:=lookup(intent.skill,value)):
                     self._lookup = (job,payload,p.version,self.epoch,self.context,self.stamp())
-                    return dict(status="WAITING",code="launch_lookup" if job.launch else "media_lookup",
+                    return dict(status="WAITING",code="close_lookup" if job.closing else
+                                "launch_lookup" if job.launch else "media_lookup",
                                 skill=intent.skill)
                 if intent.lookup=="phrase":
                     plan = platform.plan(intent.skill,"",op)
@@ -647,6 +658,7 @@ class Host:
             if getattr(self.platform,"background",None):
                 issues.append("Подготовка записи." if getattr(self.platform.background,"capture",None) else
                               "Ожидание остановки звука." if self.platform.background.audio else
+                              "Определение окна." if getattr(self.platform.background,"observing",False) else
                               "Проверка закрытия окна." if self.platform.background.closing else
                               "Проверка запуска программы." if self.platform.background.launch else
                               "Ожидание проигрывателя." if self.platform.background.media else

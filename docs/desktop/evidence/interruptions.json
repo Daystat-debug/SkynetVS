@@ -355,5 +355,29 @@
       "retired",
       "UNKNOWN"
     ]
+  ],
+  "monitor_race": [
+    [
+      false,
+      false,
+      true,
+      "FAILED",
+      [
+        "FAILED"
+      ],
+      "DENIED",
+      false
+    ],
+    [
+      true,
+      true,
+      false,
+      "SUCCEEDED",
+      [
+        "SUCCEEDED"
+      ],
+      "DENIED",
+      false
+    ]
   ]
 }

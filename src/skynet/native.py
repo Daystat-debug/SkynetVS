@@ -93,7 +93,8 @@ class Windows:
         self.auto_field = False
         self.dictation = None
 
-    def caption(self,target):
+    @staticmethod
+    def caption(target):
         title = "" if target[3].lower() in win.EDIT_CLASSES else win.title(target[0])
         return f"{target[4]} · #{target[0]:X} · {title}"
 
@@ -237,17 +238,46 @@ class Windows:
                 return False
         return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
 
+    def observe_window(self,focus):
+        check(not self.background,"no_observation")
+        check(focus is None or focus,"no_observation")
+        observed = win.foreground()
+        def inspect():
+            return observed,focus or observed,win.describe_foreground(focus,observed=observed)
+        job = Lookup("ACTIVE_WINDOW_INFO",inspect=inspect,generation=self.generation)
+        job.start()
+        self.background = job
+        return job
+
+    def observation(self,job):
+        try:
+            observed,key,value = job.result
+            if (self.generation==job.generation and win._focus_key(key[0])==key
+                    and win.foreground()==observed):
+                return value
+        except Exception:
+            pass
+        return None
+
     def lookup(self,skill,value):
         if self.ui is None:
             return None
-        if skill in MUSIC:
+        if skill=="CLOSE_APP":
+            code = applications.code_for(value)
+            target = self.closing(code).copy()
+            pin = self.pin
+            caption = self.caption(target)
+            def inspect():
+                return target,caption,applications.close_allowed(target,code,pin)
+            job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect)
+        elif skill in MUSIC:
             job = Lookup(skill)
         elif skill=="OPEN_TASK_MANAGER" or skill=="OPEN_APP" and value!="explorer":
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
             job = Lookup(skill,code=code,pin=self.pin,generation=self.generation)
         else:
             return None
-        check(not self.background,"launch_busy" if job.launch else "media_busy")
+        check(not self.background,"close_busy" if job.closing else "launch_busy" if job.launch else "media_busy")
         job.start()
         self.background = job
         return job
@@ -255,9 +285,35 @@ class Windows:
     def prepared(self,job):
         if job.media:
             return self.music_plan(job.result,deferred=True)
+        if job.closing:
+            try:
+                target,caption,exe = job.result
+                if (job.generation==self.generation and job.pin==self.pin and
+                        self.closing(job.code)==target and self.caption(target)==caption):
+                    return self.close_plan(job.skill,job.code,target,caption,exe)
+            except Exception:
+                pass
+            return None
         if (job.generation!=self.generation or job.pin!=self.pin or job.result.code!=job.code):
             return None
         return self.launch_plan(job.skill,job.result,deferred=True)
+
+    def close_plan(self,skill,code,target,caption,exe,key=None,main=None):
+        generation,pin = self.generation,self.pin
+        def receiver_ok():
+            return (win.u.IsWindowVisible(win.PTR(target[0])) and self.caption(target)==caption
+                    and (key is None or self.close_focus_matches(target,key,main)))
+        def same_window(*,full=True):
+            return (self.generation==generation and self.closing(code)==target
+                    and self.pin==pin and (not full or applications.close_allowed(target,code,pin)==exe)
+                    and receiver_ok())
+        label = ("На переднем плане при запросе и выбрано вручную" if key else
+                 "Окно приложения" if code else "Выбранное окно")
+        return Plan(skill,label+"\n"+caption+"\n"+exe,
+            [target,code,exe,list(key) if key else None,main,generation],same_window,
+            lambda claim=None:win.msg(target,16,guard=receiver_ok,claim=claim),
+            lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
+            Effect.PROCESS,Risk.DESTRUCTIVE,closing=generation)
 
     def launch_plan(self,skill,launch,*,deferred):
         generation,pin = self.generation,self.pin
@@ -363,21 +419,9 @@ class Windows:
                     if self.ui and self.ui.isVisible():
                         main = int(self.ui.winId())
                     check(self.close_focus_matches(target,key,main),"focus_mismatch")
-            generation,caption = self.generation,self.caption(target)
+            caption = self.caption(target)
             exe = applications.close_allowed(target,code,self.pin)
-            def receiver_ok():
-                return (win.u.IsWindowVisible(win.PTR(target[0])) and self.caption(target)==caption
-                        and (key is None or self.close_focus_matches(target,key,main)))
-            def same_window():
-                return (self.generation==generation and self.closing(code)==target
-                        and applications.close_allowed(target,code,self.pin)==exe and receiver_ok())
-            label = ("На переднем плане при запросе и выбрано вручную" if key else
-                     "Окно приложения" if code else "Выбранное окно")
-            return Plan(skill,label+"\n"+caption+"\n"+exe,
-                [target,code,exe,list(key) if key else None,main,generation],same_window,
-                lambda claim=None:win.msg(target,16,guard=receiver_ok,claim=claim),
-                lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
-                Effect.PROCESS,Risk.DESTRUCTIVE,closing=generation)
+            return self.close_plan(skill,code,target,caption,exe,key,main)
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
@@ -709,7 +753,9 @@ class Windows:
                           (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
         try:
-            fresh = plan.fresh()
+            # The worker must repeat the complete image check before reserving WM_CLOSE.
+            # Only skip that disk read here, when the asynchronous sender owns it.
+            fresh = plan.fresh(full=False) if job and job.closing and skill=="CLOSE_APP" else plan.fresh()
         except Exception:
             fresh = False
         authorized = clock()
@@ -751,7 +797,8 @@ class Windows:
                         # msg checks identity and foreground again before the final reservation.
                         if not job.cancelled.is_set() and valid():
                             check(plan.fresh(),"changed_target")
-                            plan.apply(claim)
+                            if not job.cancelled.is_set():
+                                plan.apply(claim)
                         if not job.claimed:
                             return ExecutorOutcome(ExecutorStatus.FAILED)
                         self.dispatched = True

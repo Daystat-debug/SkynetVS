@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "79503c8bca264e93b28219260f1f2aa59a57b5ba6c79f66d7edbe00ebf7874db"
+PIN = "3516e5fccf322fb960000a6d929abefb5c9a260be72c2736b93404cd1ba7bace"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="00eedc50479cd30714e3439e84708bb0e1d10178d68ce558665aaba3f9ed590b","zip identity")
+    check(m["zip"]=="24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="e412bb0b50f2a0afeacb578f1f01c08165cfc55a" and
-          report["archives"]==["56e1663ff13ff792c7aa5c6fa416c813e9903fb7c6d0e1955ce4e0fd54e2bca9",doc["zip"]],
+    check(report["revision"]=="896572812d0e3e2c83e42e037c4b2bd039001507" and
+          report["archives"]==["00eedc50479cd30714e3439e84708bb0e1d10178d68ce558665aaba3f9ed590b",doc["zip"]],
           "recovery inputs")
     check(report["retirement"]==["protected slot","protected slot","invalid retirement path",
                                   "slot changed","removed verified copy"],"retirement boundaries")
@@ -106,7 +106,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "bbf604c683fd45e84ecb6dcb697cfa986727d7b8be33d1f53d92b9a354fb8c10"
+    old = "542f17c9fb8d97284ad3347f0d1f885ce810d513aaadf2563a4e09af99fd2430"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -473,6 +473,16 @@ def overlap():
 
 def interruptions():
     records = read(E/"interruptions.json")
+    failure = E/"monitor-failed-46.json"
+    first = read(failure)
+    check(sha(failure)=="180f80afc92bf390226cc20652a3da455f9e384dfc07c0cbb6e262c2e7afc0ec"
+          and first["cause"] is None and not first["device"] and
+          [[r[1],r[3]] for r in first["events"]]==[["STOP_TALKING","SUCCEEDED"],["STOP_LISTEN","FAILED"]],
+          "first monitor failure")
+    check(records["monitor_race"]==[[False,False,True,"FAILED",["FAILED"],"DENIED",False],
+                                   [True,True,False,"SUCCEEDED",["SUCCEEDED"],"DENIED",False]],
+          "monitor stall and digital silence")
+    print("First monitor failure retained. Before reservation: stalled stream failed, continuous silence stopped")
     legacy = records["legacy_stops"]
     check(legacy["base"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and
           [row[4:] for row in legacy["rows"]]==[["command_window_not_open",[]]]*2+
@@ -638,7 +648,17 @@ def focus_checks():
                  matches=True,selected=False,unchanged=True) for verb in ("text","transcript")]
     check(live==dict(rows=rows,closed=[True,True],external=0,sources=live["sources"]),
           "historical foreground source and two owned windows")
-    print("Windows foreground: 2 owned windows closed, 5 injected answers, 15 refusals, EXE refusal and replay")
+    recent = E/"live/foreground-46.json"
+    runner = "e64efbae3e74719b14b53bc872626a7c92b2a69da4f2861bc4bcca07eb16b319"
+    check(sha(recent)=="b19049a0616807c5e1dc8e6fc93a43670bfd09dab9bddfffead40d622f3eb597" and
+          sha(ROOT/"verification/foreground_live.py")==runner and read(recent)==dict(
+              events=[["WAITING","window_lookup","ACTIVE_WINDOW_INFO"],["ANSWER",None,"ACTIVE_WINDOW_INFO"]],
+              input="injected transcript",microphone=False,spoken=False,runner=runner,
+              zip="24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139",
+              requested=True,front=True,still_front=True,matches=True,unchanged=True,external=0,closed=True),
+          "real foreground from build46 sources")
+    print("Windows foreground: two historical windows and one asynchronous observation, all closed")
+    print("Five injected answers, 15 refusals, EXE refusal and replay")
 
 
 def player_wait():
@@ -804,9 +824,27 @@ def closing_wait(report):
     print("Qt close signal in ms, prior/veto/late", [r[4][0][0] for r in rows[:3]],"no retries")
 
 
+def inspection(report):
+    check(report["base"]=="896572812d0e3e2c83e42e037c4b2bd039001507" and report["delay_ms"]==400
+          and report["pulse_ms"]==40 and len(report["prior"])==len(report["current"])==2,"lookup base")
+    for step,final,old,new in zip(("sha","identity"),("ASK","ANSWER"),report["prior"],report["current"],strict=True):
+        check(old["step"]==new["step"]==step and old["initial"]==old["final"]==new["final"]==final
+              and old["on_ui"]==[True] and new["on_ui"]==[False] and new["initial"]=="WAITING"
+              and old["tick"][0]>=old["returned_ms"]>=400 and old["tick"][1] is False and
+              0<=new["returned_ms"]<=new["tick"][0]<old["tick"][0] and new["tick"][1] is True,
+              "lookup responsiveness")
+    check(report["rows"]==[["rename","stale_target"],["aba","window_cancelled"],["expired","stale_target"],
+          ["deadline","window_cancelled"],["cancel","window_cancelled"],["info-cancel","window_cancelled"],
+          ["info-switch","no_observation"],["info-expired","stale_target"],["prepare","DENIED","window_cancelled"],
+          ["confirm","FAILED","close_not_sent"],["substitute","UNKNOWN","executor_exception"]]
+          and report["requests"]==[0,0] and report["journal"]==["FAILED","UNKNOWN"],"window guards")
+    print("Qt window inspection: two responsive waits, 11 interruptions, zero close requests")
+
+
 def applications():
     data = read(E/"apps.json")
     closing_wait(data["close_wait"])
+    inspection(data["inspection"])
     check(data["source"]==sha(ROOT/"verification/window_fixture.cpp")
           and re.fullmatch("[0-9a-f]{64}",data["binary"]),"window fixture")
     check(data["launch_pid_match"] and data["counts"]==[2,3,2,1,0] and data["activation_client"]
@@ -1621,12 +1659,8 @@ def live():
           old["zip"]==change["zip"]=="be71d5d6ac2bde0c7ff367bdda0e09cd086e42059da0b50065b6cec4e56f5a3e" and
           change["case"]["race"]==dict(permission=False,running=True) and
           change["case"]["journal"]==["SUCCEEDED","FAILED"] and change["case"]["closed"],"rejected race")
-    source = (ROOT/"src/skynet/desk.py").read_bytes()
-    check(source.count(change["after"].encode())==1,"reversal")
-    earlier = source.replace(change["after"].encode(),change["before"].encode())
-    expected = read(E/"package/manifest.json")["sources"]
-    expected["skynet/desk.py"] = sha256(earlier).hexdigest()
-    check(expected==old["sources"] and get("loopback-45-sources")=={"src/"+k:v for k,v in expected.items()},
+    # history reconstructs the earlier source tree independently from the pinned commit.
+    check(get("loopback-45-sources")=={"src/"+k:v for k,v in old["sources"].items()},
           "build45 live sources")
     print("Windows loopback from sources: 84992 PCM frames, both replays denied, deleted")
     # Historical selection check in hidden Edit controls, never foreground evidence.

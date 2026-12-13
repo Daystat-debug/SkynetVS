@@ -1,0 +1,26 @@
+{
+  "events": [
+    [
+      "WAITING",
+      "window_lookup",
+      "ACTIVE_WINDOW_INFO"
+    ],
+    [
+      "ANSWER",
+      null,
+      "ACTIVE_WINDOW_INFO"
+    ]
+  ],
+  "input": "injected transcript",
+  "microphone": false,
+  "spoken": false,
+  "zip": "24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139",
+  "runner": "e64efbae3e74719b14b53bc872626a7c92b2a69da4f2861bc4bcca07eb16b319",
+  "requested": true,
+  "front": true,
+  "still_front": true,
+  "matches": true,
+  "unchanged": true,
+  "external": 0,
+  "closed": true
+}

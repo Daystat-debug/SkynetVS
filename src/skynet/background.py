@@ -21,15 +21,17 @@ class Lookup:
     """Read-only preparation. No broker, approval, profile or UI in the worker."""
     preparing = True
     capture = None
-    closing = False
     audio = None
     guarded = True
     transfer = None
 
-    def __init__(self,skill,*,code=None,pin=None,generation=None):
-        self.launch = code is not None
-        self.media = not self.launch
-        self.window = self.launch
+    def __init__(self,skill,*,code=None,pin=None,generation=None,inspect=None):
+        self.inspect = inspect
+        self.closing = skill=="CLOSE_APP"
+        self.observing = skill=="ACTIVE_WINDOW_INFO"
+        self.launch = code is not None and not self.closing
+        self.window = self.launch or self.closing or self.observing
+        self.media = not self.window
         self.code,self.pin,self.generation = code,pin,generation
         self.skill = skill
         self.done = threading.Event()
@@ -47,7 +49,9 @@ class Lookup:
             with apartment():
                 self.initialized = True
                 if not self.cancelled.is_set():
-                    if self.launch:
+                    if self.inspect:
+                        self.result = self.inspect()
+                    elif self.launch:
                         self.result = applications.Launch(self.code,self.pin)
                     else:
                         self.result = MediaAction(self.skill)

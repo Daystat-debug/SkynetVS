@@ -1,0 +1,26 @@
+{
+  "run": "db92157fa880",
+  "control": "214bf2b32941d2fe4d70d67a22096feda5c192d6d86bf364c88b61055a0c9588",
+  "runner": "4c89046e8860dab0c8e31b944aadccfc3534d28d9ac6ff6b38fac40a764dff31",
+  "zip": "24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139",
+  "case": "split_controls/monitor",
+  "error": "ValueError: reply lost",
+  "events": [
+    [
+      "f233722d3955246fb9094fcfb26f7c7a",
+      "STOP_TALKING",
+      "3a3d5769c65ce1430b4ea71c27c93e1dd2021eea8d8c5c72e7f17664942c7488",
+      "SUCCEEDED",
+      1797168155
+    ],
+    [
+      "66a3f31b14c5026a3865cf62330b5c48",
+      "STOP_LISTEN",
+      "a018fc4e6e3299edf73df0158eee915b359c7fbb8a5e361c7e50449377cb6876",
+      "FAILED",
+      1797168156
+    ]
+  ],
+  "device": false,
+  "cause": null
+}

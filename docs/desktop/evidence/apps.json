@@ -1,4 +1,122 @@
 {
+  "inspection": {
+    "base": "896572812d0e3e2c83e42e037c4b2bd039001507",
+    "delay_ms": 400,
+    "pulse_ms": 40,
+    "prior": [
+      {
+        "step": "sha",
+        "initial": "ASK",
+        "returned_ms": 415,
+        "tick": [
+          415,
+          false
+        ],
+        "on_ui": [
+          true
+        ],
+        "final": "ASK"
+      },
+      {
+        "step": "identity",
+        "initial": "ANSWER",
+        "returned_ms": 412,
+        "tick": [
+          412,
+          false
+        ],
+        "on_ui": [
+          true
+        ],
+        "final": "ANSWER"
+      }
+    ],
+    "current": [
+      {
+        "step": "sha",
+        "initial": "WAITING",
+        "returned_ms": 12,
+        "tick": [
+          46,
+          true
+        ],
+        "on_ui": [
+          false
+        ],
+        "final": "ASK"
+      },
+      {
+        "step": "identity",
+        "initial": "WAITING",
+        "returned_ms": 13,
+        "tick": [
+          48,
+          true
+        ],
+        "on_ui": [
+          false
+        ],
+        "final": "ANSWER"
+      }
+    ],
+    "rows": [
+      [
+        "rename",
+        "stale_target"
+      ],
+      [
+        "aba",
+        "window_cancelled"
+      ],
+      [
+        "expired",
+        "stale_target"
+      ],
+      [
+        "deadline",
+        "window_cancelled"
+      ],
+      [
+        "cancel",
+        "window_cancelled"
+      ],
+      [
+        "info-cancel",
+        "window_cancelled"
+      ],
+      [
+        "info-switch",
+        "no_observation"
+      ],
+      [
+        "info-expired",
+        "stale_target"
+      ],
+      [
+        "prepare",
+        "DENIED",
+        "window_cancelled"
+      ],
+      [
+        "confirm",
+        "FAILED",
+        "close_not_sent"
+      ],
+      [
+        "substitute",
+        "UNKNOWN",
+        "executor_exception"
+      ]
+    ],
+    "journal": [
+      "FAILED",
+      "UNKNOWN"
+    ],
+    "requests": [
+      0,
+      0
+    ]
+  },
   "close_wait": {
     "base": "c59141b3e3bd905df4f39ede6ceca0a283575059",
     "signal_ms": 30,
@@ -12,11 +130,11 @@
         1,
         [
           [
-            2428,
+            2432,
             false
           ]
         ],
-        2429
+        2435
       ],
       [
         "veto",
@@ -25,11 +143,11 @@
         1,
         [
           [
-            27,
+            35,
             true
           ]
         ],
-        2429
+        2441
       ],
       [
         "late",
@@ -38,11 +156,11 @@
         null,
         [
           [
-            21,
+            28,
             true
           ]
         ],
-        932
+        929
       ],
       [
         "cancel",

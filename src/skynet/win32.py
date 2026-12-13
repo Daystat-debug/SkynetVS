@@ -110,10 +110,11 @@ def foreground():
     return key
 
 
-def describe_foreground(before=None):
+def describe_foreground(before=None,*,observed=None):
     """Report a stable foreground observation. A review may itself have taken focus."""
     check(before is None or before,"no_observation")
     current = foreground()
+    check(observed is None or observed==current,"no_observation")
     key = current if before is None else before
     check(key and (key==current or current[2]==os.getpid()),"no_observation")
     hwnd,_,pid,birth,cls = key

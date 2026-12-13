@@ -334,6 +334,85 @@ def interruptions_at_claim(app,assets,uid):
     return rows
 
 
+def monitor_race(app,assets,uid,wav):
+    """Control the gap between consent and reservation with and without silent input frames."""
+    import sounddevice as sd
+    results = []
+    for feed in (False,True):
+        host = Host("desk-gap-"+str(int(feed))+"-"+uid,True,
+                    platform=Windows(assets,Understanding(),dict(DEFAULTS,interrupt=True,spoken=True,voice="irina")))
+        c = Console(host)
+        view = Desktop(c,True)
+        view.show()
+        view.poller.stop()
+        app.processEvents()
+        reading,playing,release,closed = (threading.Event() for i in range(4))
+        class Input:
+            def __init__(self,callback,**options):
+                self.feed = callback
+            def start(self):
+                def deliver():
+                    while not closed.wait(.05):
+                        try:
+                            self.feed(bytes(1600),800,None,False)
+                        except sd.CallbackStop:
+                            return
+                if feed:
+                    self.thread = threading.Thread(target=deliver,daemon=True)
+                    self.thread.start()
+                reading.set()
+            def close(self,ignore_errors):
+                closed.set()
+                if feed:
+                    self.thread.join(1)
+                    check(not self.thread.is_alive(),"input fixture")
+        class Output:
+            def __init__(self,**options):
+                pass
+            def start(self):
+                playing.set()
+            def write(self,chunk):
+                check(release.wait(6),"output fixture")
+            def close(self,ignore_errors):
+                pass
+            stop = abort = close
+        try:
+            view.speech.load("small")
+            with patch("skynet.sound.input_binding",return_value=(0,"fixture")), \
+                 patch.object(sd,"RawInputStream",Input),patch.object(sd,"RawOutputStream",Output), \
+                 patch.object(view.speech,"render",return_value=wav):
+                view.standby = True
+                view.say("Тест.")
+                until(app,lambda:playing.is_set() and reading.is_set())
+                speaker = view.stop_event
+                monitor = speaker.monitor
+                request = monitor.request
+                def delayed(claim):
+                    time.sleep(1.35)
+                    request(claim)
+                q = c.invoke("text","перестань слушать")
+                with patch.object(monitor,"request",delayed):
+                    r = c.invoke("approve",q["nonce"])
+                    job = host.platform.background
+                    check(r["status"]=="WAITING" and job.done.wait(5),"reservation")
+                    result = c.invoke("collect_background")
+                check(closed.is_set() and job.claimed==feed and speaker.is_set()!=feed,"stream state")
+                release.set()
+                until(app,lambda:not view.worker)
+                journal = [x[0] for x in host.profile.db.execute("SELECT state FROM external")]
+                replay = c.invoke("approve",q["nonce"])
+                row = [feed,job.claimed,speaker.is_set(),result["status"],journal,replay["status"],view.standby]
+                expected = "SUCCEEDED" if feed else "FAILED"
+                check(row==[feed,feed,not feed,expected,[expected],"DENIED",False],str(row))
+                results.append(row)
+        finally:
+            release.set()
+            view.exit()
+            until(app,lambda:not view.worker)
+            host.close()
+    return results
+
+
 def split_controls(app,view):
     """Stream lifetimes are independent. Route typed controls through Qt and Host."""
     view.speech.load("small")
@@ -551,6 +630,7 @@ if __name__=="__main__":
             view.exit()
             until(app,lambda:not view.worker)
             control.close()
+        result["monitor_race"] = monitor_race(app,port.assets,sys.argv[2],(stand/"dialogue/2.wav").read_bytes())
     dest = stand/("interruptions-"+sys.argv[2]+".json")
     with dest.open("x",encoding="utf-8",newline="\n") as out:
         json.dump(result,out,ensure_ascii=False,indent=2)
