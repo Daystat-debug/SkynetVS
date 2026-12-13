@@ -997,6 +997,93 @@ def owners():
     print("50 compiled files, 53 unique routes, 43 local rejections")
 
 
+def released_forms():
+    data = read(E/"forms-47.json")
+    rows = data["rows"]
+    check(data["release"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and
+          data["digest"]=="4fb7a9911ddd3bbc34e8c57b4cc25c9a31dc6d5aa9f5aee9c4973ac18ec7fa0b" and
+          data["runner"]==sha(ROOT/"verification/legacy_forms.py") and
+          data["prefixes"]==["не ","он сказал ","если нужно "] and
+          sha256(json.dumps([r[:2] for r in rows],ensure_ascii=False).encode()).hexdigest()
+          =="ddaa38fce44b55e2b30c33f9c7fb158e946f4f7c7459f2399697b700bb16823d","0.8.9 table")
+    check(len(rows)==86 and len({r[1] for r in rows})==15 and all(a[:2]==b[:2] for _,_,a,b in rows)
+          and sum(a[0]==s for _,s,a,b in rows)==66 and sum(a[0]=="DENY" for _,_,a,b in rows)==19
+          and [(t,s,b[0]) for t,s,a,b in rows if b[0] not in ("DENY",s)]
+              ==[("остановись","STOP_LISTEN","STOP_TALKING")]
+          and not any(a[2] for _,_,a,b in rows) and [t for t,s,a,b in rows if b[2] and b[3]==s]
+              ==["начни трек заново","громкость вверх"],"release baseline")
+    stop = ["ASK","STOP_LISTEN","verified",False,False]
+    held = ["DENIED",None,"no_playback",True]
+    check(data["standby"]==[dict(rows=[["остановись",*held,False],["стоп",*stop],["хватит",*stop],
+          ["замолчи",*held,True],["перестань слушать",*stop]],journal=[["STOP_LISTEN","SUCCEEDED"]]*3)]*2,
+          "standby baseline")
+    print("0.8.9 exact forms vs build47: 66 matched, 19 denied, 1 changed intent")
+
+
+def level_cycle(cycle,voice,*,physical=False):
+    skills = ["SET_VOLUME","MUTE","UNMUTE","VOLUME_DOWN","VOLUME_UP","SET_VOLUME"]
+    messages = ["Громкость установлена.","Звук выключен.","Звук включён.","Сделала тише.",
+                "Сделала громче.","Громкость установлена."]
+    phrases = ["громкость девяносто девять","выключи звук","включи звук","тише","громче","громкость сто"]
+    check([text for v,h,n,text in cycle["inputs"] if v==voice and re.fullmatch("[a-f0-9]{64}",h)
+           and 3200<n<400000]==phrases and len(cycle["inputs"])==6 and
+           len({x[1] for x in cycle["inputs"]})==6,"level transcripts")
+    check([r["skill"] for r in cycle["rows"]]==skills and cycle["roles_unchanged"] is True and
+          cycle["journal"]==[[s,"SUCCEEDED"] for s in skills] and cycle["elapsed_ms"]>0,"level journal")
+    before = [1.,False]
+    requests = set()
+    for i,(r,n) in enumerate(zip(cycle["rows"],[99,99,99,98,99,100])):
+        target = [before[0] if i in (1,2) else n/100,i==1]
+        after = r["after"]
+        proof = r["proof"]
+        check(r["before"]==before and r["target"]==target and r["replay"]=="stale" and
+              len(after)==2 and after[1] is target[1] and abs(after[0]-target[0])<.002 and
+              (i not in (1,2) or before[0]==after[0]) and r["message"]==messages[i],"observed volume")
+        check(proof["schema"]=="HWA02_ACTION_RESULT_V1" and proof["code"]=="verified" and
+              proof["status"]=="SUCCEEDED" and proof["effect"]==proof["verification"]=="VERIFIED"
+              and not proof["output"] and all(re.fullmatch("[a-f0-9]{64}",proof[k+"_fingerprint"])
+              for k in ("request","policy")),"volume proof")
+        requests.add(proof["request_fingerprint"])
+        before = after
+    check(before==[1.,False] and cycle["restored"] is True and len(requests)==6,"return and requests")
+    if not physical:
+        check(cycle["writes"]==[["scalar",.99],["mute",1],["mute",0],["scalar",.98],
+                                ["scalar",.99],["scalar",1.]],"endpoint writes")
+
+
+def levels():
+    report = read(E/"levels.json")
+    check(report["physical"] is False and len(report["cycles"])==2 and
+          report["runner"]==sha(ROOT/"verification/volume_trials.py"),"synthetic volume trials")
+    for cycle,voice in zip(report["cycles"],("irina","pavel")):
+        level_cycle(cycle,voice)
+    cases = report["cases"]
+    check([r[0] for r in cases]==["round","floor","ceiling","mute","step","device","level","cancel",
+                                "ignored","moved","lost","unmuted"],"level boundaries")
+    for i,(case,before,after,writes,status,code,retry,journal) in enumerate(cases):
+        expected = "SUCCEEDED" if i<3 else "DENIED" if i<8 else "UNKNOWN"
+        check(status==expected and before==["B",(.424,.003,.997)[i] if i<3 else .41,True]
+              and journal==([] if expected=="DENIED" else [["VOLUME_DOWN" if i==1 else "VOLUME_UP",expected]]),
+              "volume safety")
+        if i<3:
+            level = [.43,0.,1.][i]
+            check(writes==[["scalar",level]] and abs(after[1]-level)<.000001 and after[2] is True and
+                  code=="verified" and retry is None,"rounding")
+        elif i<8:
+            check(not writes and retry is None and code==("stale" if i==7 else "stale_target"),"withdrawal")
+        else:
+            check(writes==[["scalar",.42]] and retry=="disabled_or_unresolved" and
+                  code==("executor_exception" if i==10 else "verification_not_accepted") and
+                  after[0]==("A" if i==9 else "B") and abs(after[1]-(.41 if i==8 else .42))<.000001
+                  and after[2]==(i!=11),"UNKNOWN after dispatch")
+    cleanup = report["cleanup"]
+    check([r[0] for r in cleanup]==["muted","level","returned","intervention","switched"] and
+          [r[4] for r in cleanup]==[[["mute",0],["scalar",1.]],[["scalar",1.]],[],[],[]] and
+          all(r[2]==["B",1.,False] and r[3]=="restored" for r in cleanup[:3]) and
+          all(r[2]==r[1] and r[3]=="held" for r in cleanup[3:]),"volume cleanup")
+    print("Volume: 12 synthetic audio inputs, 12 boundaries and 5 cleanup trials, no device")
+
+
 def outputs():
     # Bound to this recorded machine. Replay on another PC may have different assignments.
     for source in ("source","exe"):
@@ -1776,6 +1863,15 @@ def live():
               discarded_blocks=4,recognition=False,output="test",closed=True,speech_continued=True,
               restarts=0,external=0,window_closed=True,process_ms=437),"microphone release")
     print("Windows input once, 390 ms, no recognition or speaker, closed without restarting")
+    path = E/"live/levels-47.json"
+    volume = read(path)
+    check(sha(path)=="fa1f07820102f63b03cead6207856eb0e1faa42ab52386798987231b9ca4dbff"
+          and volume["physical"] is True and volume["driver"]==sha(ROOT/"verification/volume_live.py")
+          and volume["runner"]==sha(ROOT/"verification/volume_trials.py")
+          and volume["zip"]=="6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246"
+          and volume["cycle"]["inputs"]==read(E/"levels.json")["cycles"][0]["inputs"],"live volume identity")
+    level_cycle(volume["cycle"],"irina",physical=True)
+    print("Windows multimedia: six verified changes in 3652 ms, restored to 100%, source only")
     print("live records checked, no device tests repeated")
 
 
@@ -1791,5 +1887,7 @@ if __name__=="__main__":
     language()
     runtime()
     packaged_apps()
+    levels()
+    released_forms()
     live()
     print("verified",sha(INDEX))

@@ -15,6 +15,8 @@ topics = {
     "recycle": ("recycle native win32 desk responses main","recycle_trials experience shell audit","корзин очисти мусор recycle pidl удалени"),
     "snapshot": ("snapshots win32 native language dialogue desk responses main","snapshot_trials experience audit","снимок снимк скриншот screenshot диспле монитор png"),
     "playback": ("music native host desk responses","music_trials player_wait personal silent_live media_live audit","музык медиасес плеер перемотк трек"),
+    "forms": ("language intents host desk voice","legacy_forms interruptions audit","точные команды 0.8.9 остановись дежурств forms"),
+    "volume": ("native output win32 host language voice responses","volume_trials output_trials audit","громк тише громче выключи звук включи звук volume mute unmute"),
     "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts dispute_cases experience addresses address_live output_trials application_trials packaged_apps private_desktop recording_trials finalization capture_trials copy_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис экспорт копир"),
     "timer": ("clockwork civil temporal inbox effects dialogue workspace host kernel/coordinator kernel/journal kernel/timer","runtime experience overlap receipts agenda revision_trials","таймер срок напомин"),
     "knowledge": ("knowledge memory examples teaching host voice desk main","runtime experience personal example_trials shell","привязк памят урок знани обучен отзыв фраз приветств пример"),

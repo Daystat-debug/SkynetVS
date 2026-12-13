@@ -1,0 +1,903 @@
+{
+  "physical": false,
+  "cycles": [
+    {
+      "inputs": [
+        [
+          "irina",
+          "9a719408b6c4ce109127ce4e7a437fde98be7028240c8fd3270003cd3397d1a8",
+          88366,
+          "громкость девяносто девять"
+        ],
+        [
+          "irina",
+          "edce4026b06d6c2ee2d7c9d720262edc777101344cccda2f61ccc7eae9a32855",
+          62766,
+          "выключи звук"
+        ],
+        [
+          "irina",
+          "b17d07bdf6fc7dd4a479fc8891b1fa5a5036fb84b10ece7806745f60b287d060",
+          61166,
+          "включи звук"
+        ],
+        [
+          "irina",
+          "8bfdf6f873d8300811cc33f8202d40720093c8a1d7d42538eb029a556d1c2585",
+          44046,
+          "тише"
+        ],
+        [
+          "irina",
+          "3f1efc64d04f09dd184002fd311784bbcd4ea5473950557154c1f093c4464fb0",
+          50446,
+          "громче"
+        ],
+        [
+          "irina",
+          "07a4a722105d7df28a7cc3a1ea8306349721db6260072b1e1960b7ac6a2f4e45",
+          62286,
+          "громкость сто"
+        ]
+      ],
+      "rows": [
+        {
+          "skill": "SET_VOLUME",
+          "before": [
+            1.0,
+            false
+          ],
+          "target": [
+            0.99,
+            false
+          ],
+          "after": [
+            0.9900000095367432,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "bcbc8511109fc386a16f31f3fa5c45c37e5f59617b8e8b83e9ae115ebe3c9c51",
+            "policy_fingerprint": "f05df6e9455d9d98f423e04b122d34250096da44cd68eb2768d775c1377ba545",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Громкость установлена."
+        },
+        {
+          "skill": "MUTE",
+          "before": [
+            0.9900000095367432,
+            false
+          ],
+          "target": [
+            0.9900000095367432,
+            true
+          ],
+          "after": [
+            0.9900000095367432,
+            true
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "64232f098400f94ae2a7d09874b887a9027a32d71f3ad9287afa1464d29999f6",
+            "policy_fingerprint": "3f6d803448d9911b5d16f08399f9ccbf72d17e8733ccce2f1f63859acf082373",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Звук выключен."
+        },
+        {
+          "skill": "UNMUTE",
+          "before": [
+            0.9900000095367432,
+            true
+          ],
+          "target": [
+            0.9900000095367432,
+            false
+          ],
+          "after": [
+            0.9900000095367432,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "f93b8ada90af324864b0ba036f2b291a22b6093364252993199c60a83c01ccc7",
+            "policy_fingerprint": "c4a1602311aa556f247215ea001c696c1f6cdb4ad416ef881bae92e4c753b3ad",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Звук включён."
+        },
+        {
+          "skill": "VOLUME_DOWN",
+          "before": [
+            0.9900000095367432,
+            false
+          ],
+          "target": [
+            0.98,
+            false
+          ],
+          "after": [
+            0.9800000190734863,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "ea4676d5afb67da5f43325d5be8ea632190d465d7446e4665ac958c4fd5eeb48",
+            "policy_fingerprint": "ac7da0c53b274d0ecbb4a0c7977dc695b81143584ffd56a1ab51267622d376b1",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Сделала тише."
+        },
+        {
+          "skill": "VOLUME_UP",
+          "before": [
+            0.9800000190734863,
+            false
+          ],
+          "target": [
+            0.99,
+            false
+          ],
+          "after": [
+            0.9900000095367432,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "33f4dcef06cc64a3ee2a795b0e4426c35d894ff686ca9e72a71bba4cd9ea67e3",
+            "policy_fingerprint": "c695ba24e244009eea7a11ae65d60791d3e7d140b34b963ce6b875cd1da4caa9",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Сделала громче."
+        },
+        {
+          "skill": "SET_VOLUME",
+          "before": [
+            0.9900000095367432,
+            false
+          ],
+          "target": [
+            1.0,
+            false
+          ],
+          "after": [
+            1.0,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "230c5d7a18956a8f3a3c244fe925888b3d153c5402e4904b681b8d1ae3dc85b2",
+            "policy_fingerprint": "f05df6e9455d9d98f423e04b122d34250096da44cd68eb2768d775c1377ba545",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Громкость установлена."
+        }
+      ],
+      "elapsed_ms": 145,
+      "roles_unchanged": true,
+      "restored": true,
+      "journal": [
+        [
+          "SET_VOLUME",
+          "SUCCEEDED"
+        ],
+        [
+          "MUTE",
+          "SUCCEEDED"
+        ],
+        [
+          "UNMUTE",
+          "SUCCEEDED"
+        ],
+        [
+          "VOLUME_DOWN",
+          "SUCCEEDED"
+        ],
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ],
+        [
+          "SET_VOLUME",
+          "SUCCEEDED"
+        ]
+      ],
+      "writes": [
+        [
+          "scalar",
+          0.99
+        ],
+        [
+          "mute",
+          1
+        ],
+        [
+          "mute",
+          0
+        ],
+        [
+          "scalar",
+          0.98
+        ],
+        [
+          "scalar",
+          0.99
+        ],
+        [
+          "scalar",
+          1.0
+        ]
+      ]
+    },
+    {
+      "inputs": [
+        [
+          "pavel",
+          "dc29eeedb9764632b2ed9993a7126c795564f67c552fb119432213fd10d76754",
+          78958,
+          "громкость девяносто девять"
+        ],
+        [
+          "pavel",
+          "36f5bf03cfc4e3628acf8d45483203a144a685cc7d297a48d5ded9b903ea8844",
+          56270,
+          "выключи звук"
+        ],
+        [
+          "pavel",
+          "4908cad87609e11ec3d33f0513cd20181000a93deb27ef5910bd36ce9510d704",
+          54798,
+          "включи звук"
+        ],
+        [
+          "pavel",
+          "90a5c7f5e4141e5342fc9301d164ccf85d8b016201178fd70b374938e86c386d",
+          39662,
+          "тише"
+        ],
+        [
+          "pavel",
+          "34fb20af7306efc30dce2a80cb4551981708f7a86e5e927d554b8be17bd92441",
+          45198,
+          "громче"
+        ],
+        [
+          "pavel",
+          "78f61d5bdd95be0752c6d03129341de9234215de21c0a4c7c042671cdd92e2d8",
+          55662,
+          "громкость сто"
+        ]
+      ],
+      "rows": [
+        {
+          "skill": "SET_VOLUME",
+          "before": [
+            1.0,
+            false
+          ],
+          "target": [
+            0.99,
+            false
+          ],
+          "after": [
+            0.9900000095367432,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "f43a96294185cec04502af7871e30c998250991f02c8e067bf3b28704ed38a78",
+            "policy_fingerprint": "f05df6e9455d9d98f423e04b122d34250096da44cd68eb2768d775c1377ba545",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Громкость установлена."
+        },
+        {
+          "skill": "MUTE",
+          "before": [
+            0.9900000095367432,
+            false
+          ],
+          "target": [
+            0.9900000095367432,
+            true
+          ],
+          "after": [
+            0.9900000095367432,
+            true
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "b5eb6200d2287bff02e6b47e13b29231c86576fc5678139585521c16956149f3",
+            "policy_fingerprint": "3f6d803448d9911b5d16f08399f9ccbf72d17e8733ccce2f1f63859acf082373",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Звук выключен."
+        },
+        {
+          "skill": "UNMUTE",
+          "before": [
+            0.9900000095367432,
+            true
+          ],
+          "target": [
+            0.9900000095367432,
+            false
+          ],
+          "after": [
+            0.9900000095367432,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "02e0656644f5b83125d1490a55c42f527a2408bf37013536ec3a167d6e575c09",
+            "policy_fingerprint": "c4a1602311aa556f247215ea001c696c1f6cdb4ad416ef881bae92e4c753b3ad",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Звук включён."
+        },
+        {
+          "skill": "VOLUME_DOWN",
+          "before": [
+            0.9900000095367432,
+            false
+          ],
+          "target": [
+            0.98,
+            false
+          ],
+          "after": [
+            0.9800000190734863,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "fae1278072d3c63d1b1e93c78f6c5c4574abca98de4ce366683ee3f6055c69a5",
+            "policy_fingerprint": "ac7da0c53b274d0ecbb4a0c7977dc695b81143584ffd56a1ab51267622d376b1",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Сделала тише."
+        },
+        {
+          "skill": "VOLUME_UP",
+          "before": [
+            0.9800000190734863,
+            false
+          ],
+          "target": [
+            0.99,
+            false
+          ],
+          "after": [
+            0.9900000095367432,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "a85fd991b1e1f45d26e8f971ab29a63f282046c960a7e816409e02bae680a400",
+            "policy_fingerprint": "c695ba24e244009eea7a11ae65d60791d3e7d140b34b963ce6b875cd1da4caa9",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Сделала громче."
+        },
+        {
+          "skill": "SET_VOLUME",
+          "before": [
+            0.9900000095367432,
+            false
+          ],
+          "target": [
+            1.0,
+            false
+          ],
+          "after": [
+            1.0,
+            false
+          ],
+          "proof": {
+            "schema": "HWA02_ACTION_RESULT_V1",
+            "status": "SUCCEEDED",
+            "code": "verified",
+            "request_fingerprint": "002870f4e337d9f8f6e5dda425f9559e466b752b716c24fc59c5fd82d33fa943",
+            "policy_fingerprint": "f05df6e9455d9d98f423e04b122d34250096da44cd68eb2768d775c1377ba545",
+            "verification": "VERIFIED",
+            "effect": "VERIFIED",
+            "output": {}
+          },
+          "replay": "stale",
+          "message": "Громкость установлена."
+        }
+      ],
+      "elapsed_ms": 132,
+      "roles_unchanged": true,
+      "restored": true,
+      "journal": [
+        [
+          "SET_VOLUME",
+          "SUCCEEDED"
+        ],
+        [
+          "MUTE",
+          "SUCCEEDED"
+        ],
+        [
+          "UNMUTE",
+          "SUCCEEDED"
+        ],
+        [
+          "VOLUME_DOWN",
+          "SUCCEEDED"
+        ],
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ],
+        [
+          "SET_VOLUME",
+          "SUCCEEDED"
+        ]
+      ],
+      "writes": [
+        [
+          "scalar",
+          0.99
+        ],
+        [
+          "mute",
+          1
+        ],
+        [
+          "mute",
+          0
+        ],
+        [
+          "scalar",
+          0.98
+        ],
+        [
+          "scalar",
+          0.99
+        ],
+        [
+          "scalar",
+          1.0
+        ]
+      ]
+    }
+  ],
+  "cases": [
+    [
+      "round",
+      [
+        "B",
+        0.424,
+        true
+      ],
+      [
+        "B",
+        0.4300000071525574,
+        true
+      ],
+      [
+        [
+          "scalar",
+          0.43
+        ]
+      ],
+      "SUCCEEDED",
+      "verified",
+      null,
+      [
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ]
+      ]
+    ],
+    [
+      "floor",
+      [
+        "B",
+        0.003,
+        true
+      ],
+      [
+        "B",
+        0.0,
+        true
+      ],
+      [
+        [
+          "scalar",
+          0.0
+        ]
+      ],
+      "SUCCEEDED",
+      "verified",
+      null,
+      [
+        [
+          "VOLUME_DOWN",
+          "SUCCEEDED"
+        ]
+      ]
+    ],
+    [
+      "ceiling",
+      [
+        "B",
+        0.997,
+        true
+      ],
+      [
+        "B",
+        1.0,
+        true
+      ],
+      [
+        [
+          "scalar",
+          1.0
+        ]
+      ],
+      "SUCCEEDED",
+      "verified",
+      null,
+      [
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ]
+      ]
+    ],
+    [
+      "mute",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.41,
+        false
+      ],
+      [],
+      "DENIED",
+      "stale_target",
+      null,
+      []
+    ],
+    [
+      "step",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [],
+      "DENIED",
+      "stale_target",
+      null,
+      []
+    ],
+    [
+      "device",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "A",
+        0.41,
+        true
+      ],
+      [],
+      "DENIED",
+      "stale_target",
+      null,
+      []
+    ],
+    [
+      "level",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.42,
+        true
+      ],
+      [],
+      "DENIED",
+      "stale_target",
+      null,
+      []
+    ],
+    [
+      "cancel",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [],
+      "DENIED",
+      "stale",
+      null,
+      []
+    ],
+    [
+      "ignored",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        [
+          "scalar",
+          0.42
+        ]
+      ],
+      "UNKNOWN",
+      "verification_not_accepted",
+      "disabled_or_unresolved",
+      [
+        [
+          "VOLUME_UP",
+          "UNKNOWN"
+        ]
+      ]
+    ],
+    [
+      "moved",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "A",
+        0.41999998688697815,
+        true
+      ],
+      [
+        [
+          "scalar",
+          0.42
+        ]
+      ],
+      "UNKNOWN",
+      "verification_not_accepted",
+      "disabled_or_unresolved",
+      [
+        [
+          "VOLUME_UP",
+          "UNKNOWN"
+        ]
+      ]
+    ],
+    [
+      "lost",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.41999998688697815,
+        true
+      ],
+      [
+        [
+          "scalar",
+          0.42
+        ]
+      ],
+      "UNKNOWN",
+      "executor_exception",
+      "disabled_or_unresolved",
+      [
+        [
+          "VOLUME_UP",
+          "UNKNOWN"
+        ]
+      ]
+    ],
+    [
+      "unmuted",
+      [
+        "B",
+        0.41,
+        true
+      ],
+      [
+        "B",
+        0.41999998688697815,
+        false
+      ],
+      [
+        [
+          "scalar",
+          0.42
+        ]
+      ],
+      "UNKNOWN",
+      "verification_not_accepted",
+      "disabled_or_unresolved",
+      [
+        [
+          "VOLUME_UP",
+          "UNKNOWN"
+        ]
+      ]
+    ]
+  ],
+  "cleanup": [
+    [
+      "muted",
+      [
+        "B",
+        0.99,
+        true
+      ],
+      [
+        "B",
+        1.0,
+        false
+      ],
+      "restored",
+      [
+        [
+          "mute",
+          0
+        ],
+        [
+          "scalar",
+          1.0
+        ]
+      ]
+    ],
+    [
+      "level",
+      [
+        "B",
+        0.99,
+        false
+      ],
+      [
+        "B",
+        1.0,
+        false
+      ],
+      "restored",
+      [
+        [
+          "scalar",
+          1.0
+        ]
+      ]
+    ],
+    [
+      "returned",
+      [
+        "B",
+        1.0,
+        false
+      ],
+      [
+        "B",
+        1.0,
+        false
+      ],
+      "restored",
+      []
+    ],
+    [
+      "intervention",
+      [
+        "B",
+        0.98,
+        false
+      ],
+      [
+        "B",
+        0.98,
+        false
+      ],
+      "held",
+      []
+    ],
+    [
+      "switched",
+      [
+        "A",
+        0.99,
+        false
+      ],
+      [
+        "A",
+        0.99,
+        false
+      ],
+      "held",
+      []
+    ]
+  ],
+  "runner": "2c290c0ad82421b32ea189dded97e3dbab4f75ebada32b495ca5e7a91e0c0fce"
+}

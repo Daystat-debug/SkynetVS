@@ -36,6 +36,8 @@ COMMANDS = {
     "interruptions":"Проверить отмену синтеза, прерывание ответа и остановку дежурства без устройств",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, экспорт и отзывчивость Qt при задержке сервиса без сети",
+    "forms":"Сопоставить 86 точных команд Desktop 0.8.9, проверить отказы и остановку дежурства без устройств",
+    "levels":"Проверить пять команд громкости, отказ повтора и возврат на тестовом выходе без устройств",
     "packaged-apps":"С разрешения проверить EXE и исходники на скрытом рабочем столе с окнами стенда",
     "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
     "targets":"Проверить выбор цели, уточнения и распознавание без вызова приложений",
@@ -131,7 +133,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","packaged-apps","latency","playback","snapshots","recycle","finalize"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","forms","levels","packaged-apps","latency","playback","snapshots","recycle","finalize"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -174,6 +176,10 @@ def main():
         run(py+["-c",BOOT,d/"deps","verification/finalization.py",d,uid])
     elif cmd=="playback":
         run(py+["-c",BOOT,d/"deps","verification/music_trials.py",d,uid])
+    elif cmd in ("levels","forms"):
+        need((d/"assets").is_dir(),"Выполните prepare.")
+        script = "legacy_forms" if cmd=="forms" else "volume_trials"
+        run(py+["-c",BOOT,d/"deps",f"verification/{script}.py",d])
     elif cmd=="packaged-apps":
         run(py+["verification/packaged_apps.py",d,work,a.pin])
     elif cmd=="apps":
