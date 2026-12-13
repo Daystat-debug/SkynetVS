@@ -32,7 +32,7 @@ def files(folder):
 
 
 def inventory():
-    active = [ROOT/"sv.py"]
+    active = [ROOT/"sv.py",ROOT/"docs/project/backlog.md",ROOT/"docs/project/README.md"]
     for folder in ("src","ops","verification","docs/desktop"):
         active.extend(files(ROOT/folder))
     return {p.relative_to(ROOT).as_posix():sha(p) for p in active if p!=INDEX}
@@ -123,6 +123,83 @@ def recovery():
                            lesson=("LEARNED","GREET")[i])
                       for i,(k,s) in enumerate(history)],"recovered process")
     print("recovery",len(rows),"observations, 2 process interruptions, previous EXE restarted")
+
+
+def lab_recheck():
+    data = read(E/"lab-recheck.json")
+    check(data["base"]=="3a20b3ad5d5f48c89fd0ee323af28839db283111" and
+          data["tree"]=="4947e59d735f911080a7beebab27e072a9be38ff" and
+          data["archive"]==read(E/"package/manifest.json")["zip"] and
+          data["corpus"]==sha(ROOT/"verification/intents.json")==
+          "b1e5bf8e7d29ed58a3f9d27dfcc09b20e4f072b62f5a3b67595509936effe413","lab identity")
+    allowed = {"text-ns.json":r"\d+", "capture-end.json":r"\d+/(elapsed|signal/0)",
+               "capture-start.json":r"(before|after/\d+)/(elapsed|signal/0)",
+               "exe.json":r"synthesis/ruslan|waveforms/ruslan/frames|roundtrip/0/2|standby/trials/\d+/elapsed_ms"}
+    fixed = {"contracts.json.gz","runtime.json.gz","migration.json","recycle.json","snapshots.json",
+             "playback.json","disputes.json","cycle.json","contents.json","forms.json","acoustics.json"}
+    check(data["streams"].keys()==fixed|allowed.keys(),"lab streams")
+    for name,row in data["streams"].items():
+        result = read(E/name)
+        seen = set()
+        for path,value in row["diff"]:
+            key = "/".join(map(str,path))
+            check(name in allowed and re.fullmatch(allowed[name],key) and key not in seen and
+                  type(value) is int and value>0,"unexpected replay difference")
+            seen.add(key)
+            parent = result
+            for part in path[:-1]:
+                parent = parent[part]
+            check(parent[path[-1]]!=value,"empty difference")
+            parent[path[-1]] = value
+        canonical = json.dumps(result,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()
+        check(sha256(canonical).hexdigest()==row["sha256"],"reconstructed "+name)
+        if name=="capture-start.json":
+            capture_start(result)
+        if name=="capture-end.json":
+            capture_end(result)
+        if name=="text-ns.json":
+            check(len(result)==120 and sorted(result)[113]==7991000,"text p95 ns")
+    print("Lab recheck: 11 identical JSON streams, 4 with timing or waveform differences")
+
+
+def task_register(text):
+    """Check traceability without importing the app or connecting to Windows."""
+    from collections import Counter
+    from graphlib import TopologicalSorter
+
+    project = ROOT/"docs/project"
+    labels = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
+    sections = re.split(r"^## [12]\. .*?$",text,flags=re.M)
+    check(len(sections)==3,"two task categories")
+    ids,covered,counts = {},set(),[]
+    for number,section in enumerate(sections[1:],1):
+        start = len(ids)
+        for line in section.splitlines():
+            if not line.startswith("|") or line.startswith(("| ID |","|---")):
+                continue
+            fields = [cell.strip() for cell in line.strip("|").split("|")]
+            check(len(fields)==9 and all(fields),"task fields")
+            uid,rank,issue,parts,status,proof,fix,done,deps = fields
+            check(re.fullmatch(r"[RIF]\d{2,}",uid) and uid not in ids,"task identity")
+            check(uid[0] in ("RF" if number==1 else "IF"),"task category")
+            check(re.fullmatch(r"P[0-3]/[КВСН]",rank),"priority and severity")
+            link = re.fullmatch(r"\[[^\]]+\]\(([^)]+)\)",proof)
+            check(link is not None,"task reference")
+            target = (project/link[1]).resolve()
+            check(target.is_relative_to(ROOT) and target.is_file(),"missing evidence "+uid)
+            ids[uid] = set() if deps=="—" else set(deps.split(", "))
+            if number==1:
+                covered.update(labels.intersection(parts.split(", ")))
+        counts.append(len(ids)-start)
+    check(counts[0] and counts[1] and covered==labels and len(covered)==51,"recovery scope")
+    check(all(f"F{i:02}" in ids for i in range(1,7)),"original backlog")
+    check(all(deps<=ids.keys() for deps in ids.values()),"unknown dependency")
+    check(len(list(TopologicalSorter(ids).static_order()))==len(ids),"task graph")
+    states = re.findall(r"^\| [A-Z_]+ \| \d+/\d+ \| ([^|]+) \|",
+                        (E.parent/"parity.md").read_text("utf8"),re.M)
+    check(Counter(states)=={"опыт":26,"часть":17,"передано":4,"код":2,"неясно":1,"отказ":1},
+          "compare parity with handoff")
+    print("Task register: recovery",counts[0],"further work",counts[1],"classes",len(covered))
 
 
 def language():
@@ -2048,6 +2125,8 @@ if __name__=="__main__":
             json.dump(inventory(),f,indent=2,sort_keys=True)
             f.write("\n")
     check(read(INDEX)==inventory(),"evidence inventory")
+    lab_recheck()
+    task_register((ROOT/"docs/project/backlog.md").read_text("utf8"))
     package()
     recovery()
     continuity()

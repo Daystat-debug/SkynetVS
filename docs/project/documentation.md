@@ -2,6 +2,8 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| Состав кандидата и продолжение в новом чате | [Передача работы](README.md), [критический аудит](../desktop/README.md) | [Первичные отличия](../desktop/evidence/lab-recheck.json), [пересчёт](../../verification/audit.py) |
+| Проблемы, риски, регрессии, зависимости и улучшения | [Единый реестр](backlog.md) | [Реестр функций](../desktop/parity.md), [порядок приёмки](transition.md), проверка через `sv.py evidence` |
 | Очистка стенда и точки возврата | [Ограничения](../../AGENTS.md), [порядок](../desktop/run.md) | [Проверка распаковки](../../ops/package.py), [указатель](../../ops/slots.py), [испытание на копии](../../verification/recovery.py), [результат](../desktop/evidence/recovery.json) |
 | Сохранение копии записи | [Руководство](../desktop/run.md), [аудит](../desktop/README.md) | [Копирование](../../src/skynet/recording.py), [фоновая операция](../../src/skynet/native.py), [окно](../../src/skynet/desk.py), [сбой](../../verification/recording_trials.py), [сравнение](../../verification/copy_trials.py), [EXE](../desktop/evidence/exe.json) |
 | Проверка цели и исправление ответа | [Интерфейс](../desktop/run.md), [аудит](../desktop/README.md) | [Окно](../../src/skynet/desk.py), [срок и событие](../../src/skynet/voice.py), [вопрос](../../src/skynet/host.py), [пояснения](../../src/skynet/responses.py), [сравнение](../../verification/revision_trials.py), [первичные данные](../desktop/evidence/experience.json) |
