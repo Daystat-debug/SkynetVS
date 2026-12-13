@@ -858,6 +858,74 @@ def inspection(report):
     print("Qt window inspection: two responsive waits, 11 interruptions, zero close requests")
 
 
+def packaged_apps():
+    data = read(E/"packaged-apps.json")
+    doc = read(E/"package/manifest.json")
+    check(data["zip"]==doc["zip"] and data["exe_sha256"]==doc["files"]["SkynetVS.exe"] and
+          data["driver"]==sha(ROOT/"verification/packaged_apps.py") and
+          data["isolation"]==sha(ROOT/"verification/private_desktop.py") and
+          data["fixture_source"]==sha(ROOT/"verification/window_fixture.cpp") and
+          data["fixture"]==read(E/"apps.json")["binary"],"app test identity")
+    start = "открой программу по имени маяк"
+    stop = "закрой программу по имени маяк"
+    phrases = [start,start,start,stop,start,stop,stop]
+    voices = ["irina","pavel","irina","irina","pavel","pavel","irina"]
+    check([(v,t) for v,t,h,n in data["waves"] if re.fullmatch("[a-f0-9]{64}",h) and n>32000]
+          ==list(zip(voices,phrases)),"synthetic phrases")
+    check(len({h for v,t,h,n in data["waves"]})==4 and
+          len({(v,t,h,n) for v,t,h,n in data["waves"]})==4,"distinct WAV fixtures")
+    rows = [["OPEN_APP","SUCCEEDED"],["CLOSE_APP","SUCCEEDED"],
+            ["OPEN_APP","SUCCEEDED"],["CLOSE_APP","UNKNOWN"]]
+    for mode in ("exe","voice"):
+        r = data[mode]
+        a = r["actions"]
+        entry = "submit" if mode=="exe" else "review"
+        order = ["prompt"]+(["review"] if mode=="voice" else [])+[entry,"prompt","refused_launch"]
+        pair = [entry,"prompt","child","history",entry,"prompt","history"]
+        order.extend(pair+["exit"]+pair+[entry,"retry"])
+        check(len(a)==len(order) and all(key in event for key,event in zip(order,a))
+              and "error" not in r and "failure" not in r,"event order")
+        check(r["clean_exit"] and r["fixture_sha256"]==data["fixture"] and
+              r["main"][-1]==("skynetvs.exe" if mode=="exe" else "python.exe"),"Desktop identity")
+        journal = r["journal"]
+        check([j[1:3] for j in journal]==rows and len({j[0] for j in journal})==4 and
+              all(re.fullmatch("[a-f0-9]{64}",j[3]) for j in journal),"external after exit")
+        check([x["history"] for x in a if "history" in x]==[rows[:i] for i in range(5)] and
+              dict(refused_launch=True,history=[]) in a,"external at decisions")
+        check(a[-1]==dict(retry=rows,count=1,prompt=False) and
+              dict(exit=0,decoy_requests=0) in a,"observed effects")
+        check([x["submit"] for x in a if "submit" in x]==(phrases[1:] if mode=="exe" else []) and
+              [x for x in a if "review" in x]==([] if mode=="exe" else [
+                  dict(review=t,accept=i>0,before=rows[:max(0,i-2)]) for i,t in enumerate(phrases)]),
+              "input and review")
+        children = [x["child"] for x in a if x.get("parent")==r["main"][1]]
+        windows = [r["target"],r["decoy"],*children]
+        check(len(children)==2 and len({tuple(w[:3]) for w in windows})==4 and
+              all(w[3:]==["SkynetVS_Application_Trial","window_fixture.exe"] for w in windows)
+              and children[0][0]!=r["decoy"][0],"window identities")
+        def label(window):
+            return f"window_fixture.exe · #{window[0]:X} · SkynetVS app check"
+        check(r["choice"]==label(r["target"]) and r["value"]=="Не выбрано","picker")
+        prompts = [x["prompt"] for x in a if "yes" in x]
+        path = prompts[0].splitlines()[1]
+        check(path.startswith("D:\\SkynetVS-Lab\\") and path.endswith("\\window_fixture.exe")
+              and all(path in text for text in prompts),"confirmed program path")
+        check([x["yes"] for x in a if "yes" in x]==[True,False,True,True,True,True] and
+              prompts[0].startswith("Связать «маяк»") and
+              all(data["fixture"] in prompts[i] for i in (0,1,2,4)) and
+              all("OPEN_APP" in prompts[i] and "«маяк»" in prompts[i] for i in (1,2,4)) and
+              all("CLOSE_APP" in prompts[i] and label(w) in prompts[i] for i,w in zip((3,5),children)),
+              "confirmation targets")
+        log = r["log"]
+        actor = "Вы" if mode=="exe" else "Голос"
+        check([line.split("    ",1)[1] for line in log.splitlines() if line.startswith(actor+"    ")]
+              ==phrases[1:] and log.count("Отменено.")==1,"visible commands")
+        check(log.count("Окно приложения открыто.")==2 and log.count("Выбранное окно закрыто.")==1 and
+              "Закрытие не подтверждено." in log and log.rstrip().endswith("Действие заблокировано. Проверьте диагностику."),
+              "user-visible outcome")
+    print("Qt actions, EXE text and source WAV, confirmed launch, single close, veto and blocked retry")
+
+
 def applications():
     data = read(E/"apps.json")
     closing_wait(data["close_wait"])
@@ -1722,5 +1790,6 @@ if __name__=="__main__":
     continuity()
     language()
     runtime()
+    packaged_apps()
     live()
     print("verified",sha(INDEX))

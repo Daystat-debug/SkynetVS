@@ -1,0 +1,540 @@
+{
+  "zip": "6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246",
+  "exe_sha256": "c856cd5d54c9ac067d1c4f42fe0ec9ac94b948394d4335ab33dfbe77f3540bc7",
+  "fixture": "876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8",
+  "fixture_source": "76c329ba73dcd5b104fe6c5b8fed766b2e611fee968730355c7020cd1373158c",
+  "driver": "1dac12158c3224885144de0ddf0429977a19ea56567848f07d78db3462ff6d39",
+  "isolation": "8d3e1ca9a61d2b66eb033039fe550222b3fcf424f9f9f8f8c1b706ed8465da9e",
+  "waves": [
+    [
+      "irina",
+      "открой программу по имени маяк",
+      "efce2cebba58beefe4cb382f168fd6d82acdd5efd91e3819ac10c21528f56bd1",
+      104046
+    ],
+    [
+      "pavel",
+      "открой программу по имени маяк",
+      "957f62becf9f7bffe895fb5abf5900c8b3ccee635416ef340fb642188a1657ca",
+      92622
+    ],
+    [
+      "irina",
+      "открой программу по имени маяк",
+      "efce2cebba58beefe4cb382f168fd6d82acdd5efd91e3819ac10c21528f56bd1",
+      104046
+    ],
+    [
+      "irina",
+      "закрой программу по имени маяк",
+      "8fb2a9be9cee65c29f45c8474c796be85f6c2d6d61241e0e0ee5318345567fcd",
+      105966
+    ],
+    [
+      "pavel",
+      "открой программу по имени маяк",
+      "957f62becf9f7bffe895fb5abf5900c8b3ccee635416ef340fb642188a1657ca",
+      92622
+    ],
+    [
+      "pavel",
+      "закрой программу по имени маяк",
+      "b649a505b937835b1a9b7c6e7182457d893fa14baa10f16c17ccad4e3dcaf116",
+      94350
+    ],
+    [
+      "irina",
+      "закрой программу по имени маяк",
+      "8fb2a9be9cee65c29f45c8474c796be85f6c2d6d61241e0e0ee5318345567fcd",
+      105966
+    ]
+  ],
+  "exe": {
+    "main": [
+      1707128,
+      7144,
+      1797170898.0849955,
+      "Qt683QWindowIcon",
+      "skynetvs.exe"
+    ],
+    "target": [
+      1838154,
+      21456,
+      1797170899.1244392,
+      "SkynetVS_Application_Trial",
+      "window_fixture.exe"
+    ],
+    "value": "Не выбрано",
+    "selected": 1,
+    "choice": "window_fixture.exe · #1C0C4A · SkynetVS app check",
+    "fixture_sha256": "876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8",
+    "actions": [
+      {
+        "prompt": "Связать «маяк» с этой программой до выхода?\nD:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nЗапуск без аргументов. Доверяйте только знакомой программе. Для каждого действия потребуется отдельное согласие.",
+        "yes": true
+      },
+      {
+        "submit": "открой программу по имени маяк"
+      },
+      {
+        "prompt": "Разрешить действие Windows?\nOPEN_APP\n«маяк» · D:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nКонтекст · home",
+        "yes": false
+      },
+      {
+        "refused_launch": true,
+        "history": []
+      },
+      {
+        "submit": "открой программу по имени маяк"
+      },
+      {
+        "prompt": "Разрешить действие Windows?\nOPEN_APP\n«маяк» · D:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "child": [
+          1969226,
+          30888,
+          1797170932.7073407,
+          "SkynetVS_Application_Trial",
+          "window_fixture.exe"
+        ],
+        "parent": 7144
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "submit": "закрой программу по имени маяк"
+      },
+      {
+        "prompt": "Закрыть одно окно? Проверьте несохранённые данные.\nCLOSE_APP\nОкно приложения\nwindow_fixture.exe · #1E0C4A · SkynetVS app check\nD:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "exit": 0,
+        "decoy_requests": 0
+      },
+      {
+        "submit": "открой программу по имени маяк"
+      },
+      {
+        "prompt": "Разрешить действие Windows?\nOPEN_APP\n«маяк» · D:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "child": [
+          2754792,
+          13140,
+          1797170947.359981,
+          "SkynetVS_Application_Trial",
+          "window_fixture.exe"
+        ],
+        "parent": 7144
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "submit": "закрой программу по имени маяк"
+      },
+      {
+        "prompt": "Закрыть одно окно? Проверьте несохранённые данные.\nCLOSE_APP\nОкно приложения\nwindow_fixture.exe · #2A08E8 · SkynetVS app check\nD:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "UNKNOWN"
+          ]
+        ]
+      },
+      {
+        "submit": "закрой программу по имени маяк"
+      },
+      {
+        "retry": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "UNKNOWN"
+          ]
+        ],
+        "count": 1,
+        "prompt": false
+      }
+    ],
+    "decoy": [
+      1379428,
+      31096,
+      1797170933.65678,
+      "SkynetVS_Application_Trial",
+      "window_fixture.exe"
+    ],
+    "log": "Скайнет    Попробуйте «Поставь таймер на пять минут» или «Состояние системы». Микрофон включается по кнопке. Действия Windows потребуют вашего решения.\n\nВы    открой программу по имени маяк\n\nСкайнет    Проверяю программу. Для запуска потребуется подтверждение.\n\nСкайнет    Отменено.\n\nВы    открой программу по имени маяк\n\nСкайнет    Проверяю программу. Для запуска потребуется подтверждение.\n\nСкайнет    Повторно сверяю программу. После отправки запроса дождитесь проверки окна.\n\nСкайнет    Окно приложения открыто.\n\nВы    закрой программу по имени маяк\n\nСкайнет    Сверяю окно и программу. Для закрытия потребуется подтверждение.\n\nСкайнет    Проверяю окно. После отправки запроса закрытие нельзя отменить из помощника.\n\nСкайнет    Выбранное окно закрыто.\n\nВы    открой программу по имени маяк\n\nСкайнет    Проверяю программу. Для запуска потребуется подтверждение.\n\nСкайнет    Повторно сверяю программу. После отправки запроса дождитесь проверки окна.\n\nСкайнет    Окно приложения открыто.\n\nВы    закрой программу по имени маяк\n\nСкайнет    Сверяю окно и программу. Для закрытия потребуется подтверждение.\n\nСкайнет    Проверяю окно. После отправки запроса закрытие нельзя отменить из помощника.\n\nСкайнет    Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было.\n\nВы    закрой программу по имени маяк\n\nСкайнет    Действие заблокировано. Проверьте диагностику.\n",
+    "clean_exit": true,
+    "journal": [
+      [
+        "b96d3afb45a1203a5cab4bebd91c8a30",
+        "OPEN_APP",
+        "SUCCEEDED",
+        "14e21b03e70d99d5fac36d3191ac15dcb057c7a877e35f8f3ab5e41d1ce4b7cd",
+        1797170932
+      ],
+      [
+        "5d02f9feb3ecf26efc7f9aa1a8366ee2",
+        "CLOSE_APP",
+        "SUCCEEDED",
+        "156f0c58a6abd977116123c1049efaa6cd06e4e52792617b8795793f1a32b88a",
+        1797170940
+      ],
+      [
+        "58b035337203414674690a3bcc9a436c",
+        "OPEN_APP",
+        "SUCCEEDED",
+        "e30121456cd3a13b335fedf75e4e13d48e4c4764d0e8f466638ce551510fd49a",
+        1797170947
+      ],
+      [
+        "6e5dd0497da8495686c23dad0c3a6958",
+        "CLOSE_APP",
+        "UNKNOWN",
+        "be92b81eec81b495763114491e4dc50630e3f4c5a34414d12cd0bb23a5a52aa5",
+        1797170954
+      ]
+    ]
+  },
+  "voice": {
+    "main": [
+      1640546,
+      31268,
+      1797170962.204931,
+      "Qt683QWindowIcon",
+      "python.exe"
+    ],
+    "target": [
+      4131402,
+      8196,
+      1797170963.3520684,
+      "SkynetVS_Application_Trial",
+      "window_fixture.exe"
+    ],
+    "value": "Не выбрано",
+    "selected": 1,
+    "choice": "window_fixture.exe · #3F0A4A · SkynetVS app check",
+    "fixture_sha256": "876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8",
+    "actions": [
+      {
+        "prompt": "Связать «маяк» с этой программой до выхода?\nD:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nЗапуск без аргументов. Доверяйте только знакомой программе. Для каждого действия потребуется отдельное согласие.",
+        "yes": true
+      },
+      {
+        "review": "открой программу по имени маяк",
+        "accept": false,
+        "before": []
+      },
+      {
+        "review": "открой программу по имени маяк",
+        "accept": true,
+        "before": []
+      },
+      {
+        "prompt": "Разрешить действие Windows?\nOPEN_APP\n«маяк» · D:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nКонтекст · home",
+        "yes": false
+      },
+      {
+        "refused_launch": true,
+        "history": []
+      },
+      {
+        "review": "открой программу по имени маяк",
+        "accept": true,
+        "before": []
+      },
+      {
+        "prompt": "Разрешить действие Windows?\nOPEN_APP\n«маяк» · D:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "child": [
+          24250418,
+          19132,
+          1797171003.7509477,
+          "SkynetVS_Application_Trial",
+          "window_fixture.exe"
+        ],
+        "parent": 31268
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "review": "закрой программу по имени маяк",
+        "accept": true,
+        "before": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "prompt": "Закрыть одно окно? Проверьте несохранённые данные.\nCLOSE_APP\nОкно приложения\nwindow_fixture.exe · #1720832 · SkynetVS app check\nD:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "exit": 0,
+        "decoy_requests": 0
+      },
+      {
+        "review": "открой программу по имени маяк",
+        "accept": true,
+        "before": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "prompt": "Разрешить действие Windows?\nOPEN_APP\n«маяк» · D:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nSHA-256 · 876cfa6117929d831d87d92d627739d255bed066c8a3274e65635d612ea71cf8\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "child": [
+          1444958,
+          30780,
+          1797171019.0015297,
+          "SkynetVS_Application_Trial",
+          "window_fixture.exe"
+        ],
+        "parent": 31268
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "review": "закрой программу по имени маяк",
+        "accept": true,
+        "before": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ]
+        ]
+      },
+      {
+        "prompt": "Закрыть одно окно? Проверьте несохранённые данные.\nCLOSE_APP\nОкно приложения\nwindow_fixture.exe · #160C5E · SkynetVS app check\nD:\\SkynetVS-Lab\\B16-afe96736\\tmp\\tmph07ta2it\\window_fixture.exe\nКонтекст · home",
+        "yes": true
+      },
+      {
+        "history": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "UNKNOWN"
+          ]
+        ]
+      },
+      {
+        "review": "закрой программу по имени маяк",
+        "accept": true,
+        "before": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "UNKNOWN"
+          ]
+        ]
+      },
+      {
+        "retry": [
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "OPEN_APP",
+            "SUCCEEDED"
+          ],
+          [
+            "CLOSE_APP",
+            "UNKNOWN"
+          ]
+        ],
+        "count": 1,
+        "prompt": false
+      }
+    ],
+    "review_ms": [
+      5516,
+      4781,
+      4843,
+      4781,
+      4765,
+      4860,
+      4781
+    ],
+    "decoy": [
+      1838200,
+      13868,
+      1797171004.6402304,
+      "SkynetVS_Application_Trial",
+      "window_fixture.exe"
+    ],
+    "log": "Скайнет    Попробуйте «Поставь таймер на пять минут» или «Состояние системы». Микрофон включается по кнопке. Действия Windows потребуют вашего решения.\n\nГолос    открой программу по имени маяк\n\nСкайнет    Проверяю программу. Для запуска потребуется подтверждение.\n\nСкайнет    Отменено.\n\nГолос    открой программу по имени маяк\n\nСкайнет    Проверяю программу. Для запуска потребуется подтверждение.\n\nСкайнет    Повторно сверяю программу. После отправки запроса дождитесь проверки окна.\n\nСкайнет    Окно приложения открыто.\n\nГолос    закрой программу по имени маяк\n\nСкайнет    Сверяю окно и программу. Для закрытия потребуется подтверждение.\n\nСкайнет    Проверяю окно. После отправки запроса закрытие нельзя отменить из помощника.\n\nСкайнет    Выбранное окно закрыто.\n\nГолос    открой программу по имени маяк\n\nСкайнет    Проверяю программу. Для запуска потребуется подтверждение.\n\nСкайнет    Повторно сверяю программу. После отправки запроса дождитесь проверки окна.\n\nСкайнет    Окно приложения открыто.\n\nГолос    закрой программу по имени маяк\n\nСкайнет    Сверяю окно и программу. Для закрытия потребуется подтверждение.\n\nСкайнет    Проверяю окно. После отправки запроса закрытие нельзя отменить из помощника.\n\nСкайнет    Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было.\n\nГолос    закрой программу по имени маяк\n\nСкайнет    Действие заблокировано. Проверьте диагностику.\n",
+    "clean_exit": true,
+    "journal": [
+      [
+        "4a2168d5ca1d5edaf476653129299a99",
+        "OPEN_APP",
+        "SUCCEEDED",
+        "fdf288afa920c3e6b5f67bf27ab6eee513b152ee28947b2dc66f62b617ac2de5",
+        1797171003
+      ],
+      [
+        "a4322f13269492b6875fc613a099b1f2",
+        "CLOSE_APP",
+        "SUCCEEDED",
+        "409f576c9a852f46f1746e420b00297a7455c6dc1cacb6989091f90aa4f98533",
+        1797171011
+      ],
+      [
+        "2f1578c3316c177f7a0518d4b83656fc",
+        "OPEN_APP",
+        "SUCCEEDED",
+        "7fed6696f95b0645802bb598e7c9ce60d21ae76ee07397232b9c0867543036fa",
+        1797171018
+      ],
+      [
+        "28721d8ace3c721a818bf21dc6146a0f",
+        "CLOSE_APP",
+        "UNKNOWN",
+        "a96d43283bd8d01c6c8dd69d51407bbf329a4f456a7678e968d5601d98a0bddc",
+        1797171026
+      ]
+    ]
+  }
+}

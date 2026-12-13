@@ -36,6 +36,7 @@ COMMANDS = {
     "interruptions":"Проверить отмену синтеза, прерывание ответа и остановку дежурства без устройств",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, экспорт и отзывчивость Qt при задержке сервиса без сети",
+    "packaged-apps":"С разрешения проверить EXE и исходники на скрытом рабочем столе с окнами стенда",
     "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
     "targets":"Проверить выбор цели, уточнения и распознавание без вызова приложений",
     "latency":"Измерить локальную задержку текста и готовой расшифровки без микрофона",
@@ -83,7 +84,7 @@ def main():
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
-        if name in ("build","restore","probe","verify","launch","cycle","rollback","contents","retire"):
+        if name in ("build","restore","probe","verify","launch","cycle","rollback","contents","retire","packaged-apps"):
             p.add_argument("folder",help="Имя каталога сборки внутри стенда")
         if name=="migrate":
             p.add_argument("copy",help="Имя папки с копией внутри imports стенда")
@@ -96,7 +97,7 @@ def main():
             p.add_argument("--from-slot",required=True,help="Текущий активный слот по выводу slots")
         if name in ("probe","launch","cycle"):
             p.add_argument("--revision",default="current",help="Полный Git SHA исходников для сверки старого EXE")
-        if name in ("verify","restore","probe","launch","cycle","rollback","contents","retire"):
+        if name in ("verify","restore","probe","launch","cycle","rollback","contents","retire","packaged-apps"):
             p.add_argument("--pin",required=True,help="SHA-256 внешнего тестового публичного ключа")
         if name=="publish":
             p.add_argument("--channel",choices=["Lab","Preview"],required=True)
@@ -130,11 +131,11 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","latency","playback","snapshots","recycle","finalize"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","packaged-apps","latency","playback","snapshots","recycle","finalize"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
-    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents"):
+    if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents","packaged-apps"):
         required.append("nacl")
     if cmd=="retire":
         required.extend(["nacl","psutil"])
@@ -173,6 +174,8 @@ def main():
         run(py+["-c",BOOT,d/"deps","verification/finalization.py",d,uid])
     elif cmd=="playback":
         run(py+["-c",BOOT,d/"deps","verification/music_trials.py",d,uid])
+    elif cmd=="packaged-apps":
+        run(py+["verification/packaged_apps.py",d,work,a.pin])
     elif cmd=="apps":
         run(py+["-c",BOOT,d/"deps","verification/application_trials.py",d,uid])
     elif cmd=="targets":
