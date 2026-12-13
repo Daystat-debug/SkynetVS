@@ -1,0 +1,85 @@
+{
+  "zip": "69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78",
+  "driver": "e76a206996871fd34537717edda7295d0e218e479f193a7ebe4c83bef03a249e",
+  "runner": "2c290c0ad82421b32ea189dded97e3dbab4f75ebada32b495ca5e7a91e0c0fce",
+  "inputs": [
+    [
+      "0703aef2d0fbd9fc08ed63a1c48b58b47bb0e6baa2d78028b44412b7f6b374ed",
+      "звук в наушники"
+    ],
+    [
+      "8588e4ab904a64819a2e0832a4dc3be44660712404059c89694f7963586246f8",
+      "звук на колонки"
+    ],
+    [
+      "5d7f3e0a692e4c648e58ddd6f53bafa2e5a2fba57689650442d25fc81fdcf21f",
+      "переключи звук"
+    ],
+    [
+      "5d7f3e0a692e4c648e58ddd6f53bafa2e5a2fba57689650442d25fc81fdcf21f",
+      "переключи звук"
+    ]
+  ],
+  "rows": [
+    {
+      "skill": "AUDIO_OUTPUT_HEADPHONES",
+      "before": "AAC",
+      "planned": "BBC",
+      "after": "BBC",
+      "status": "SUCCEEDED",
+      "code": "verified",
+      "verified": "VERIFIED",
+      "repeat": "stale"
+    },
+    {
+      "skill": "AUDIO_OUTPUT_SPEAKERS",
+      "before": "BBC",
+      "planned": "AAC",
+      "after": "AAC",
+      "status": "SUCCEEDED",
+      "code": "verified",
+      "verified": "VERIFIED",
+      "repeat": "stale"
+    },
+    {
+      "skill": "AUDIO_OUTPUT_TOGGLE",
+      "before": "AAC",
+      "planned": "BBC",
+      "after": "BBC",
+      "status": "SUCCEEDED",
+      "code": "verified",
+      "verified": "VERIFIED",
+      "repeat": "stale"
+    },
+    {
+      "skill": "AUDIO_OUTPUT_TOGGLE",
+      "before": "BBC",
+      "planned": "AAC",
+      "after": "AAC",
+      "status": "SUCCEEDED",
+      "code": "verified",
+      "verified": "VERIFIED",
+      "repeat": "stale"
+    }
+  ],
+  "restored": true,
+  "elapsed_ms": 6911,
+  "journal": [
+    [
+      "AUDIO_OUTPUT_HEADPHONES",
+      "SUCCEEDED"
+    ],
+    [
+      "AUDIO_OUTPUT_SPEAKERS",
+      "SUCCEEDED"
+    ],
+    [
+      "AUDIO_OUTPUT_TOGGLE",
+      "SUCCEEDED"
+    ],
+    [
+      "AUDIO_OUTPUT_TOGGLE",
+      "SUCCEEDED"
+    ]
+  ]
+}

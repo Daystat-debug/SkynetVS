@@ -1874,7 +1874,67 @@ def editor_child():
     print("Win32 child: 22 edits, 4 mode transitions, 26 repeats refused, 7 denials, all closed")
 
 
+def routes():
+    # Offline only. A and B label the two outputs, C the separate communications role.
+    p = E/"live/routes-49.json"
+    d = read(p)
+    check(sha(p)=="ecf2c82df0857ad1758a3e0264d50d8318961cc9a6cfe1cbdd8496c1440e1d7e"
+          and d["driver"]==sha(ROOT/"verification/routes_live.py")
+          and d["runner"]==sha(ROOT/"verification/volume_trials.py")
+          and d["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78"
+          and d["restored"] is True and d["elapsed_ms"]==6911,"physical routes")
+    check([text for _,text in d["inputs"]]==["звук в наушники","звук на колонки"]+["переключи звук"]*2
+          and len(set(k for k,_ in d["inputs"]))==3 and d["inputs"][2]==d["inputs"][3],"routing speech")
+    steps = ["AUDIO_OUTPUT_"+kind for kind in ("HEADPHONES","SPEAKERS","TOGGLE","TOGGLE")]
+    states = ["AAC","BBC","AAC","BBC","AAC"]
+    check(d["rows"]==[dict(skill=skill,before=states[i],planned=states[i+1],after=states[i+1],
+                           status="SUCCEEDED",code="verified",verified="VERIFIED",repeat="stale")
+                      for i,skill in enumerate(steps)] and
+          d["journal"]==[[skill,"SUCCEEDED"] for skill in steps],"endpoint transitions and receipts")
+    print("Windows: 4 verified route changes, communications untouched, restored, no live replay")
+
+
+def acoustics():
+    p = E/"acoustics.json"
+    d = read(p)
+    check(sha(p)=="8191320c79e0350486e1cfe2a11c00ad8d91e46b49a051e02e7d9d592749328a","paired audio")
+    forms = d["grammar"][:16]
+    check(forms==["ввод","энтер","новая строка","перенос строки","нажми энтер","таб","нажми таб",
+                  "вставь таб","вставь табуляцию","удали символ","сотри последний символ",
+                  "выключи диктовку","выключи режим диктовки","заверши диктовку",
+                  "останови диктовку","прекрати печать"],"command set")
+    # Operation labels independent of the Desktop parser, restricted to these recorded outputs.
+    labels = dict(zip(forms,"EEEEE"+"TTTT"+"DD"+"XXXXX",strict=True))
+    rows = d["rows"]
+    check(len(rows)==128==len({r["wav"] for r in rows}) and
+          all(re.fullmatch("[a-f0-9]{64}",r["wav"]) for r in rows),"distinct samples")
+    words = [r["word"] for r in rows]
+    check(words[:32]==words[32:64] and words[64:96]==words[96:] and
+          len(set(words))==48 and words[:16]==words[64:80]==forms,"controls and challenge")
+    for i,r in enumerate(rows):
+        check((r["voice"],r["speed"])==[("irina",100),("pavel",100),("irina",85),("pavel",115)][i//32]
+              and r["reference"]==("irina" if i//32%2 else "pavel"),"reference speaker")
+        scores = r["scores"]
+        check(list(scores)==forms and all(0<=v<=2 for v in scores.values()),"distances")
+        w = min(scores,key=scores.get)
+        other = min(scores[x] for x in forms if labels[x]!=labels[w])
+        candidate = w if labels.get(r["limited"])==labels[w] and scores[w]<=.85*other else ""
+        check(w==r["winner"] and r["hint"]==candidate,"acoustic proposal")
+    for group,expected,n in [(rows[:64],[(14,0,0),(30,0,16),(30,2,32),(16,0,1)],25),
+                             (rows[64:],[(12,0,0),(29,0,16),(29,3,32),(17,0,4)],18)]:
+        results = []
+        for field in ("raw","limited","winner","hint"):
+            pairs = [(labels.get(r["word"]),labels.get(r[field])) for r in group]
+            results.append((sum(x==y and x is not None for x,y in pairs),
+                            sum(x!=y and x is not None and y is not None for x,y in pairs),
+                            sum(x is None and y is not None for x,y in pairs)))
+        check(results==expected and sum(r["word"] not in labels and r["word"]==r["raw"]
+                                        for r in group)==n,"operation versus verbatim")
+        print("32 commands + 32 controls (correct, wrong operation, false command)",results,"verbatim",n)
+
+
 def live():
+    routes()
     editor_child()
     def get(file):
         return read(E/"live"/(file+".json"))
@@ -1997,5 +2057,6 @@ if __name__=="__main__":
     levels()
     released_forms()
     dictation()
+    acoustics()
     live()
     print("verified",sha(INDEX))

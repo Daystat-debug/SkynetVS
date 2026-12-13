@@ -31,6 +31,7 @@ COMMANDS = {
     "media":"Собрать проверку дорожек и создать синтетические MP4 и M4A без устройств",
     "audio":"Создать десять синтетических WAV без микрофона и колонок",
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
+    "acoustics":"Сравнить распознавание диктовки и команд на искусственной речи без устройств",
     "dictation":"Сопоставить команды с обращением и правку диктовки без устройств и внешней записи",
     "repair":"Проверить ручное исправление распознавания на синтетической речи без устройств",
     "alternatives":"Сопоставить варианты расшифровки на синтезе без исполнения команд",
@@ -134,8 +135,10 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","dictation","speech","targets","apps","forms","levels","packaged-apps","latency","playback","snapshots","recycle","finalize"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","dictation","acoustics","speech","targets","apps","forms","levels","packaged-apps","latency","playback","snapshots","recycle","finalize"):
         required.extend(runtime+["edge_tts"])
+    if cmd=="acoustics":
+        required.append("numpy")
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
     if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents","packaged-apps"):
@@ -158,7 +161,7 @@ def main():
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):
         run(["pwsh","-NoProfile","-File","verification/voices.ps1",d/cmd]+(["-Dialogue"] if cmd=="dialogue" else []))
-    elif cmd in ("alternatives","repair","dictation"):
+    elif cmd in ("alternatives","repair","dictation","acoustics"):
         need((d/"assets").is_dir(),"Выполните prepare.")
         run(py+["-c",BOOT,d/"deps",f"verification/{cmd}.py",d,uid])
     elif cmd in ("cadence","interruptions"):
