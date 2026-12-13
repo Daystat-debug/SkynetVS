@@ -65,9 +65,10 @@ def boundaries(speech,wav):
         class Output:
             def __init__(self,**kwargs):
                 calls.append("open")
-            def __enter__(self):
-                return self
-            def __exit__(self,*args):
+            def start(self):
+                pass
+            def close(self,ignore_errors):
+                check(not ignore_errors,"silent close")
                 calls.append("close")
             def write(self,chunk):
                 calls.append("write")
@@ -138,9 +139,12 @@ def monitored(app,view,stand,mode):
     class Output:
         def __init__(self,**kwargs):
             check(kwargs["samplerate"]==16000,"rate")
-        def __enter__(self):
-            return self
-        def __exit__(self,*args):
+        def start(self):
+            pass
+        def stop(self,ignore_errors):
+            check(not ignore_errors,"silent drain")
+        def close(self,ignore_errors):
+            check(not ignore_errors,"silent close")
             released.append("close")
         def write(self,data):
             check(len(data)<=800,"block")
@@ -259,6 +263,236 @@ def idle_stops(view):
     return rows
 
 
+def interruptions_at_claim(app,assets,uid):
+    """Stop before reservation, release after verifier timeout or lose the owner."""
+    rows = []
+    for mode in ("cancel","timeout","retire"):
+        name = "desk-stop-"+mode+"-"+uid
+        def owner(create):
+            return Host(name,create,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+        h = owner(True)
+        view = Desktop(Console(h),True)
+        view.poller.stop()
+        entered,release = threading.Event(),threading.Event()
+        try:
+            def output(cancel):
+                check(cancel.wait(10),"missing stop")
+                check(release.wait(10),"held output")
+                return False
+            view.audio("preview",output)
+            run = view.stop_event
+            request = run.request
+            def delayed(claim):
+                entered.set()
+                if mode=="cancel":
+                    check(release.wait(3),"held claim")
+                request(claim)
+            run.request = delayed
+            event = h.event("замолчи")
+            q = h.submit(event)
+            r = h.confirm(q["nonce"])
+            job = h.platform.background
+            check(r["status"]=="WAITING" and entered.wait(2),"missing claim")
+            if mode=="cancel":
+                check(h.stop_background(),"early cancel")
+                release.set()
+            else:
+                check(run.wait(2) and not h.stop_background(),"late cancel")
+                if mode=="retire":
+                    h.close()
+                    release.set()
+            check(job.done.wait(7),"missing receipt")
+            if mode=="retire":
+                check(h.collect_background() is None,"retired host")
+                status = "retired"
+            else:
+                status = h.collect_background()["status"]
+                if mode=="cancel":
+                    check(not run.is_set() and not job.claimed and status=="FAILED","unexpected stop")
+                    view.interrupt_reply()
+                else:
+                    check(status=="UNKNOWN" and not run.released.is_set(),"false success")
+                release.set()
+            until(app,lambda:not view.worker)
+            check(run.released.is_set(),"worker")
+        finally:
+            release.set()
+            view.exit()
+            until(app,lambda:not view.worker)
+            h.close()
+        reopened = owner(False)
+        try:
+            receipt = [tuple(row) for row in reopened.profile.db.execute("SELECT skill,state FROM external")]
+            expected = "FAILED" if mode=="cancel" else "UNKNOWN"
+            check(receipt==[("STOP_TALKING",expected)] and
+                  bool(reopened.blocked("SET_TIMER"))==(expected=="UNKNOWN") and
+                  reopened.submit(event)["status"]=="DENIED" and reopened.confirm(q["nonce"])["status"]=="DENIED",
+                  "reopen safety")
+            rows.append([mode,job.claimed,status,receipt[0][1]])
+        finally:
+            reopened.close()
+    return rows
+
+
+def split_controls(app,view):
+    """Stream lifetimes are independent. Route typed controls through Qt and Host."""
+    view.speech.load("small")
+    c,h,port = view.client,view.host,view.port
+    view.options.update(interrupt=True,spoken=True,voice="irina")
+    log = []
+    def record():
+        return [list(row) for row in h.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+    def settle():
+        view.poll()
+        return not port.background
+    view.confirm = lambda text:True
+    for mode in ("talk","monitor","address","single","close_error"):
+        started,reading,release,resumed = [threading.Event() for i in range(4)]
+        order = []
+        class Output:
+            def __init__(self,**kw):
+                pass
+            def start(self):
+                order.append("play")
+                started.set()
+            def write(self,chunk):
+                if mode=="monitor":
+                    check(release.wait(7),"reply not released")
+                else:
+                    check(view.stop_event.wait(7),"reply still active")
+            def stop(self,ignore_errors):
+                check(not ignore_errors,"silent drain")
+                order.append("drain")
+            def abort(self,ignore_errors):
+                check(not ignore_errors,"silent abort")
+                order.append("abort")
+            def close(self,ignore_errors):
+                check(not ignore_errors,"silent release")
+                order.append("output closed")
+        class Input:
+            def __init__(self,**kw):
+                pass
+            def start(self):
+                reading.set()
+            def close(self,ignore_errors):
+                check(not ignore_errors,"silent input release")
+                order.append("input error" if mode=="close_error" else "input closed")
+                if mode=="close_error":
+                    raise OSError("close")
+        def resume(opts,cancel):
+            check(sorted(order)==sorted(["input closed","abort","play","output closed"]),"early resume")
+            resumed.set()
+            cancel.wait(7)
+        with patch("skynet.sound.input_binding",return_value=(0,"fixture")), \
+             patch("sounddevice.RawInputStream",Input),patch("sounddevice.RawOutputStream",Output):
+            view.standby = mode in ("talk","monitor","address")
+            if mode in ("talk","monitor"):
+                with patch.object(view.speech,"wait_address",resume):
+                    view.say("Тест.")
+                    until(app,lambda:started.is_set() and reading.is_set())
+                    speaker = view.stop_event
+                    view.send("замолчи" if mode=="talk" else "перестань слушать",typed=True)
+                    check(view.stopping(),"missing audio wait")
+                    until(app,settle)
+                    if mode=="monitor":
+                        check(order==["play","input closed"] and not view.standby and c.voice.output
+                              and not speaker.is_set() and view.worker,"reply lost")
+                        release.set()
+                        until(app,lambda:not view.worker)
+                        check(order[-2:]==["drain","output closed"] and not resumed.is_set(),"wrong stop")
+                    else:
+                        until(app,resumed.is_set)
+                        check(view.standby and c.voice.listener and not c.voice.output,"lost standby")
+                        view.stop_audio()
+                        until(app,lambda:not view.worker)
+                    check(speaker.monitor.released.is_set() and speaker.released.is_set(),"release")
+            else:
+                view.listen()
+                until(app,reading.is_set)
+                original = view.ticket
+                view.send("замолчи",typed=True)
+                check(view.ticket==original and not view.stop_event.is_set() and not h.pending,"wrong direction")
+                view.send("стоп слушать",typed=True)
+                check(view.stopping(),"missing input wait")
+                until(app,settle)
+                until(app,lambda:not view.worker)
+                view.completed("listen",original,"поставь таймер на пять минут")
+                check(not view.standby and not c.voice.window and not c.voice.listener and not c.voice.preview
+                      and not h.pending and not h.world.reader.read().active(h.clock()),"late input")
+            expected = ["STOP_TALKING" if mode=="talk" else "STOP_LISTEN",
+                        "UNKNOWN" if mode=="close_error" else "SUCCEEDED"]
+            check(record()[-1]==expected and len(record())==len(log)+1,"unproved release")
+            log.append([mode,sorted(order) if mode=="talk" else order,resumed.is_set(),*expected])
+    check(h.blocked("SET_TIMER"),"failed close did not block")
+    return log
+
+
+def approvals(app,view):
+    c,h = view.client,view.host
+    cases = []
+    def rows():
+        return [list(r) for r in h.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+    def hold(cancel):
+        return not cancel.wait(5)
+    view.audio("preview",hold)
+    q = c.invoke("text","замолчи")
+    view.interrupt_reply()
+    until(app,lambda:not view.worker)
+    view.audio("preview",hold)
+    stale = c.invoke("approve",q["nonce"])
+    check(stale["status"]=="DENIED" and not view.stop_event.is_set() and not rows(),"stale target")
+    cases.append(["replaced",stale["status"]])
+    q = c.invoke("text","замолчи")
+    with patch.object(h,"clock",return_value=h.clock()+16):
+        late = c.invoke("approve",q["nonce"])
+    check(late["status"]=="DENIED" and not view.stop_event.is_set() and not rows(),"late target")
+    cases.append(["expired",late["status"]])
+    view.interrupt_reply()
+    until(app,lambda:not view.worker)
+    return cases
+
+
+def reviewed(view):
+    c,h = view.client,view.host
+    view.standby = True
+    w = c.invoke("standby")
+    p = c.invoke("final",w["id"],"скайнет перестань слушать")
+    q = c.invoke("review",p["review"])
+    check(view.standby and q["preview"]["skill"]=="STOP_LISTEN","premature stop")
+    accepted = c.invoke("approve",q["nonce"])
+    check(accepted["status"]=="SUCCEEDED" and not view.standby and not view.worker,"standby stop")
+    w = c.invoke("standby")
+    check(c.invoke("final",w["id"],"скайнет")["status"]=="WAKE","no wake")
+    q = c.invoke("text","стоп слушать")
+    check(c.voice.awaiting and q["status"]=="ASK","lost followup")
+    follow = c.invoke("approve",q["nonce"])
+    check(follow["status"]=="SUCCEEDED" and not c.voice.awaiting,"followup stop")
+    rows = [["standby",accepted["status"]],["followup",follow["status"]]]
+    w = c.invoke("standby")
+    check(c.invoke("final",w["id"],"скайнет")["status"]=="WAKE","no wake")
+    h.cancel()
+    stale = c.invoke("text","стоп слушать")
+    check(stale["code"]=="no_listener","stale wake")
+    rows.append(["expired wake",stale["status"]])
+    c.voice.reset()
+    view.standby = True
+    q = c.invoke("text","стоп слушать")
+    view.quiet()
+    view.standby = True
+    changed = c.invoke("approve",q["nonce"])
+    check(changed["status"]=="DENIED" and view.standby,"changed standby")
+    rows.append(["replaced standby",changed["status"]])
+    view.quiet()
+    for phrase in ("замолчи","стоп слушать"):
+        w = c.invoke("listen")
+        p = c.invoke("final",w["id"],phrase)
+        r = c.invoke("review",p["review"])
+        check(r["status"]=="DENIED","idle transcript")
+        rows.append([phrase,r["code"]])
+    check(h.profile.db.execute("SELECT COUNT(*) FROM external").fetchone()[0]==2,"unexpected operation")
+    return rows
+
+
 def exercise(app,stand,uid):
     assets = Assets(stand/"assets")
     host = Host("desk-break-"+uid,True,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
@@ -300,9 +534,23 @@ if __name__=="__main__":
             idle_view.poller.stop()
             app.processEvents()
             result["idle_stops"] = idle_stops(idle_view)
+            result["reviewed"] = reviewed(idle_view)
         finally:
             idle_view.exit()
             idle_host.close()
+        control = Host("desk-split-"+sys.argv[2],True,platform=Windows(port.assets,Understanding(),DEFAULTS.copy()))
+        view = Desktop(Console(control),True)
+        try:
+            view.show()
+            view.poller.stop()
+            app.processEvents()
+            result["approvals"] = approvals(app,view)
+            result["separation"] = split_controls(app,view)
+            result["claims"] = interruptions_at_claim(app,port.assets,sys.argv[2])
+        finally:
+            view.exit()
+            until(app,lambda:not view.worker)
+            control.close()
     dest = stand/("interruptions-"+sys.argv[2]+".json")
     with dest.open("x",encoding="utf-8",newline="\n") as out:
         json.dump(result,out,ensure_ascii=False,indent=2)

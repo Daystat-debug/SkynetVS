@@ -81,7 +81,7 @@ def callback(speech,source):
         class Device:
             def __init__(self,**kw):
                 self.feed = kw["callback"]
-            def __enter__(self):
+            def start(self):
                 self.thread = threading.Thread(target=self.emit)
                 self.thread.start()
                 return self
@@ -95,7 +95,8 @@ def callback(speech,source):
                         self.feed(block,800,None,mode=="overflow" and i==5)
                     except (sd.CallbackStop,sd.CallbackAbort):
                         return
-            def __exit__(self,*args):
+            def close(self,ignore_errors):
+                check(not ignore_errors,"silent close")
                 closed.set()
                 self.thread.join()
         def second(data,text,cancel):

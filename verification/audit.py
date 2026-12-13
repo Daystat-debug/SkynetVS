@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "58b03ae37f9a94e6ad648dbd7d3885121dbb8323dbe6c1c8a292d6004b54d7a4"
+PIN = "535cbf1b291c66f1401735f82f8d38a4632a7bee4dbaa657c2caf1f2dde90ef9"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="c7113f2d3c922a84f3abd9df731221d31c167a506d8beeed10bd309f9de56aba","zip identity")
+    check(m["zip"]=="5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="c59141b3e3bd905df4f39ede6ceca0a283575059" and
-          report["archives"]==["aa0ed9fbf0d6dd3c5091744e544e5090adbd4f0c73994ad940177c806c2f8f2a",doc["zip"]],
+    check(report["revision"]=="541618ff725f81eed6247156211880ae5a76b657" and
+          report["archives"]==["c7113f2d3c922a84f3abd9df731221d31c167a506d8beeed10bd309f9de56aba",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "bb37da4c7d4d037fc8a3dbb7f24f5ecc1ad3c3619586b90650e2a5300b4af0e1"
+    old = "ca00f8a68e4be33a83d5c48909f2520bc29b707ccf7161042480c9732aed7321"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -477,9 +477,30 @@ def interruptions():
           [["stop_listen_closed_window",["close"]],["command_executed_window_extended",["extend"]]]+
           [["tts_not_speaking",[]]]*2+[["ignored_while_tts_speaking",[]],["stop_talking",["stop"]]],
           "legacy stop callbacks")
-    check(records["idle_stops"]==read(E/"audio-idle.json")["rows"],"idle comparison")
-    print("Idle stop commands reporting success without a transition (open defect):",
-          sum(row[2]=="SUCCEEDED" for row in records["idle_stops"]))
+    old = read(E/"audio-idle.json")
+    check(old["idle"] and not old["workers"] and not old["devices"] and
+          [row[:3] for row in old["rows"]]==[["стоп слушать","STOP_LISTEN","SUCCEEDED"],
+                                            ["замолчи","STOP_TALKING","SUCCEEDED"]],"baseline idle")
+    check(records["idle_stops"]==[["стоп слушать",None,"DENIED","Сейчас я не слушаю команды."],
+                                   ["замолчи",None,"DENIED","Сейчас нет активной реплики."]],"idle comparison")
+    check(records["reviewed"]==[["standby","SUCCEEDED"],["followup","SUCCEEDED"],
+          ["expired wake","DENIED"],["replaced standby","DENIED"],
+          ["замолчи","no_playback"],["стоп слушать","no_listener"]] and
+          records["approvals"]==[["replaced","DENIED"],["expired","DENIED"]],"bound consent")
+    check(records["claims"]==[["cancel",False,"FAILED","FAILED"],["timeout",True,"UNKNOWN","UNKNOWN"],
+                              ["retire",True,"retired","UNKNOWN"]],"audio reservation and recovery")
+    check(records["separation"]==[
+        ["talk",["abort","input closed","output closed","play"],True,"STOP_TALKING","SUCCEEDED"],
+        ["monitor",["play","input closed","drain","output closed"],False,"STOP_LISTEN","SUCCEEDED"],
+        ["address",["input closed"],False,"STOP_LISTEN","SUCCEEDED"],
+        ["single",["input closed"],False,"STOP_LISTEN","SUCCEEDED"],
+        ["close_error",["input error"],False,"STOP_LISTEN","UNKNOWN"]],"split controls")
+    for origin in ("source","exe"):
+        check(read(E/(origin+".json"))["stops"]==[
+            [kind,idle,skill,"WAITING","ARMED","SUCCEEDED","DENIED"]
+            for kind,idle,skill in (("preview","no_playback","STOP_TALKING"),
+                                    ("listen","no_listener","STOP_LISTEN"))],"delayed stop")
+    print("Idle false successes 2 -> 0, separate input/output, 4 delayed releases, 1 unknown close")
     voices = ["irina","pavel","ruslan"]
     check(records["processes"]==[[name,1,1,True] for name in voices] and
           records["online"]==["create","save","released"],"synthesis cancellation")
@@ -831,7 +852,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==50 and {"skynet.background","skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1245,6 +1266,16 @@ def recycle():
     print("synthetic bin: 10 refusals, 4 staged failures, 15 holds, 2 complete, no real bin")
 
 
+def finalization(rows):
+    check(len(rows)==2,"fixture shutdown")
+    for row,mode in zip(rows,("delay","prior")):
+        check(row["mode"]==mode and row["alive"]==(mode=="delay") and
+              row["result"]=="SUCCEEDED" and row["replay"]=="DENIED" and row["decoded"] is True and
+              row["journal"]==[["STOP_RECORDING","SUCCEEDED"]] and row["early"]==0 and
+              row["signal"]>=row["elapsed"]>=(600 if mode=="delay" else 0),"stop recording characterization")
+    print("Open defect: STOP_RECORDING accepted an already exited process. Delayed signal ms",rows[0]["signal"])
+
+
 def launch_wait(report):
     check(report["base"]=="bc4e298f6190310fbbde50bca24f0f08fefee344","launch baseline")
     before,rows = report["before"],report["after"]
@@ -1280,6 +1311,11 @@ def runtime():
     check(short["build"]=="build42b" and short["zip"]=="72c3c8daa908b167c8fab126b4248a9f879932a874c737e45a0050dcd04c698b" and
           short["launch_wait"]["after"][2]==["missing",1,["UNKNOWN"],[["ASK","windows"],
             ["UNKNOWN","verification_not_accepted"]],False,6995,29],"excluded launch measurement")
+    prior = read(E/"launch-prior-short.json")
+    check(prior["build"]=="build43" and prior["zip"]=="5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5" and
+          prior["launch_wait"]["before"][2]==["missing",False,0,6989,6989] and
+          prior["launch_wait"]["after"][2]==["missing",1,["UNKNOWN"],[["ASK","windows"],
+              ["UNKNOWN","verification_not_accepted"]],False,7062,22],"excluded prior measurement")
     launch_wait(read(E/"experience.json")["launch_wait"])
     launch_wait(read(E/"launch-repeat.json"))
     recycle()
@@ -1305,6 +1341,7 @@ def runtime():
     destinations()
     speech()
     interruptions()
+    finalization(read(E/"finalization.json"))
     overlap()
     receipts()
     agenda()
@@ -1421,6 +1458,7 @@ def runtime():
     check([r["previous"] for r in cycle["rows"]]==[[],cycle["history"][:1]]
           and all(r["speed"]==103 and not r["visible"] for r in cycle["rows"]),"successor")
     ui = read(E/"ui.json")
+    check(ui["STOP_LISTEN"]=="no_listener" and ui["STOP_TALKING"]=="no_playback","idle refusals")
     check(ui["phrase"]=="GREET" and ui["privileges_reset"] and ui["restored_speed"]==96 and ui["lifecycle_cancelled"]
           and ui["tamper_rejected"]==["key","archive","signature"],"Qt")
     print("A p95 ms",sorted(times)[113]/1e6,"Qt, clock, voice, chat and recovery checked")

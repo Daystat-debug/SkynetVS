@@ -236,15 +236,124 @@
   "idle_stops": [
     [
       "стоп слушать",
-      "STOP_LISTEN",
-      "SUCCEEDED",
-      "Микрофон помощника отключён."
+      null,
+      "DENIED",
+      "Сейчас я не слушаю команды."
     ],
     [
       "замолчи",
+      null,
+      "DENIED",
+      "Сейчас нет активной реплики."
+    ]
+  ],
+  "reviewed": [
+    [
+      "standby",
+      "SUCCEEDED"
+    ],
+    [
+      "followup",
+      "SUCCEEDED"
+    ],
+    [
+      "expired wake",
+      "DENIED"
+    ],
+    [
+      "replaced standby",
+      "DENIED"
+    ],
+    [
+      "замолчи",
+      "no_playback"
+    ],
+    [
+      "стоп слушать",
+      "no_listener"
+    ]
+  ],
+  "approvals": [
+    [
+      "replaced",
+      "DENIED"
+    ],
+    [
+      "expired",
+      "DENIED"
+    ]
+  ],
+  "separation": [
+    [
+      "talk",
+      [
+        "abort",
+        "input closed",
+        "output closed",
+        "play"
+      ],
+      true,
       "STOP_TALKING",
-      "SUCCEEDED",
-      "Озвучивание остановлено."
+      "SUCCEEDED"
+    ],
+    [
+      "monitor",
+      [
+        "play",
+        "input closed",
+        "drain",
+        "output closed"
+      ],
+      false,
+      "STOP_LISTEN",
+      "SUCCEEDED"
+    ],
+    [
+      "address",
+      [
+        "input closed"
+      ],
+      false,
+      "STOP_LISTEN",
+      "SUCCEEDED"
+    ],
+    [
+      "single",
+      [
+        "input closed"
+      ],
+      false,
+      "STOP_LISTEN",
+      "SUCCEEDED"
+    ],
+    [
+      "close_error",
+      [
+        "input error"
+      ],
+      false,
+      "STOP_LISTEN",
+      "UNKNOWN"
+    ]
+  ],
+  "claims": [
+    [
+      "cancel",
+      false,
+      "FAILED",
+      "FAILED"
+    ],
+    [
+      "timeout",
+      true,
+      "UNKNOWN",
+      "UNKNOWN"
+    ],
+    [
+      "retire",
+      true,
+      "retired",
+      "UNKNOWN"
     ]
   ]
 }

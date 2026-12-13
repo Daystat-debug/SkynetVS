@@ -1157,6 +1157,67 @@ def overlap_probe(app,window):
         window.options["spoken"] = enabled
 
 
+def stop_probe(app,assets):
+    """Delayed cleanup on an isolated Qt profile. No physical input or output."""
+    from threading import Event
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    port = Windows(assets,Understanding(),DEFAULTS.copy())
+    h = Host("desk-stops-"+token(),True,platform=port)
+    c = Console(h)
+    view = Desktop(c,True)
+    release = Event()
+    try:
+        view.poller.stop()
+        rows = []
+        for kind,phrase,skill,idle in (("preview","замолчи","STOP_TALKING","no_playback"),
+                                       ("listen","стоп слушать","STOP_LISTEN","no_listener")):
+            release.clear()
+            started,closing = Event(),Event()
+            def controlled(cancel):
+                started.set()
+                check(cancel.wait(7),"missing stop")
+                closing.set()
+                check(release.wait(7),"stalled test")
+                if kind=="listen":
+                    raise ValueError("cancelled")
+                return False
+            denied = c.invoke("text",phrase)
+            check(denied["status"]=="DENIED" and denied["code"]==idle,"idle action")
+            view.audio(kind,controlled)
+            check(started.wait(2),"audio worker")
+            view.confirm = lambda text:False
+            view.send(phrase,typed=True)
+            check(not view.stop_event.is_set() and not h.pending,"decline changed worker")
+            q = c.invoke("text",phrase)
+            view.confirm = lambda text:q["preview"]["skill"]==skill
+            r = view.handle(q)
+            job = port.background
+            check(r["status"]=="WAITING" and job.audio is view.stop_event and closing.wait(2),"stop claim")
+            def receipt():
+                return h.profile.db.execute("SELECT state FROM external WHERE id=?",(r["operation"],)).fetchone()[0]
+            view.poll()
+            before = receipt()
+            check(before=="ARMED" and not job.done.is_set() and not h.stop_background(),"early stop")
+            release.set()
+            check(job.done.wait(7),"stop completion")
+            view.poll()
+            end = time.monotonic()+2
+            while view.worker and time.monotonic()<end:
+                app.processEvents()
+                time.sleep(.005)
+            replay = c.invoke("approve",q["nonce"])["status"]
+            check(not view.worker and not view.standby and not c.voice.output and not c.voice.window and
+                  not port.background and receipt()=="SUCCEEDED" and replay=="DENIED","release receipt")
+            rows.append([kind,idle,skill,r["status"],before,receipt(),replay])
+        return rows
+    finally:
+        release.set()
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
 def copy_probe(app,assets,fixture):
     """Programmatic approval confined to a fresh profile and a lab AAC fixture."""
     from types import SimpleNamespace
@@ -1321,6 +1382,7 @@ def probe(app,window,assets,lab):
     from skynet.sound import waveform
     from skynet.responses import spoken_reply
     result["interrupt"] = interrupt_probe(app,window)
+    result["stops"] = stop_probe(app,assets)
     samples = {voice:speech.render("Проверка.",voice) for voice in ("irina","pavel","ruslan")}
     result["synthesis"] = {v:len(data) for v,data in samples.items()}
     result["waveforms"] = {v:waveform(data) for v,data in samples.items()}

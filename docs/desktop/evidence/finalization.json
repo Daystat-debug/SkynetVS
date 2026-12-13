@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "delay",
+    "alive": true,
+    "elapsed": 684,
+    "signal": 689,
+    "early": 0,
+    "result": "SUCCEEDED",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ]
+    ],
+    "decoded": true
+  },
+  {
+    "mode": "prior",
+    "alive": false,
+    "elapsed": 55,
+    "signal": 60,
+    "early": 0,
+    "result": "SUCCEEDED",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ]
+    ],
+    "decoded": true
+  }
+]

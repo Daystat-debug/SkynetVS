@@ -504,7 +504,8 @@ class Host:
             r["suggestion"] = platform.language.suggestion(event.text)
             return r
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
-            return refuse("close_busy" if platform.background.closing else
+            return refuse("audio_busy" if platform.background.audio else
+                          "close_busy" if platform.background.closing else
                           "launch_busy" if platform.background.launch else
                           "media_busy" if platform.background.media else
                           "copy_busy" if platform.background.transfer else "network_busy")
@@ -618,7 +619,8 @@ class Host:
             if queue:
                 issues.append("Проверьте напоминания в диагностике.")
             if getattr(self.platform,"background",None):
-                issues.append("Проверка закрытия окна." if self.platform.background.closing else
+                issues.append("Ожидание остановки звука." if self.platform.background.audio else
+                              "Проверка закрытия окна." if self.platform.background.closing else
                               "Проверка запуска программы." if self.platform.background.launch else
                               "Ожидание проигрывателя." if self.platform.background.media else
                               "Сохранение копии ещё не завершено." if self.platform.background.transfer

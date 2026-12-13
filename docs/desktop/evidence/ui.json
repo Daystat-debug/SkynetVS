@@ -1,6 +1,6 @@
 {
-  "STOP_LISTEN": "idle",
-  "STOP_TALKING": "idle",
+  "STOP_LISTEN": "no_listener",
+  "STOP_TALKING": "no_playback",
   "lifecycle_cancelled": true,
   "memory_page": 2,
   "phrase": "GREET",

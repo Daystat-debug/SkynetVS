@@ -12,7 +12,7 @@ VERIFIED = {
     "MUSIC_NEXT":"Трек сменился.","MUSIC_PREV":"Трек сменился.","MUSIC_RESTART":"Позиция возвращена к началу трека.",
     "APPEND_DRAFT":"Текст вставлен.","PRESS_ENTER":"Добавлена новая строка.",
     "PRESS_BACKSPACE":"Текст удалён.","PRESS_TAB":"Добавлена табуляция.",
-    "START_LEARNING":"Открыла память.","STOP_LISTEN":"Микрофон помощника отключён.",
+    "START_LEARNING":"Открыла память.","STOP_LISTEN":"Прослушивание команд остановлено.",
     "STOP_TALKING":"Озвучивание остановлено.","EMPTY_RECYCLE_BIN":"Корзина пуста.",
     "CREATE_REMINDER":"Напоминание сохранено.","CANCEL_REMINDER":"Напоминание отменено.",
     "DICTATION_MODE_ON":"Диктовка включена.","DICTATION_MODE_OFF":"Диктовка выключена.",
@@ -39,6 +39,9 @@ REFUSALS = {
     "close_busy":"Идёт проверка закрытия окна. Следующая команда не поставлена в очередь.",
     "launch_busy":"Идёт проверка запуска. Следующая команда не поставлена в очередь.",
     "launch_cancelled":"Подготовка отменена. Запрос на запуск не отправлен.",
+    "no_listener":"Сейчас я не слушаю команды.",
+    "no_playback":"Сейчас нет активной реплики.",
+    "audio_busy":"Дождитесь проверки остановки звука.",
     "media_busy":"Дождитесь ответа плеера. Новая команда не сохранена.",
     "media_cancelled":"Поиск плеера остановлен. Команда не отправлена.",
     "network_busy":"Дождитесь завершения сетевого запроса. Команда не поставлена в очередь.",
@@ -105,6 +108,12 @@ def message(result,default):
         return "Запрос на запуск не отправлен. Проверьте программу и условия подтверждения."
     if result["status"]=="UNKNOWN" and result.get("skill") in {"OPEN_APP","OPEN_TASK_MANAGER"}:
         return "Запуск не подтверждён. Проверьте окно, системные запросы и диагностику. Повтора не было."
+    if result["status"]=="WAITING" and result.get("code")=="audio_busy":
+        return "Проверяю остановку прослушивания." if result["skill"]=="STOP_LISTEN" else "Проверяю остановку реплики."
+    if result.get("code")=="audio_not_sent":
+        return "Остановка не отправлена. Сеанс завершился или условия изменились."
+    if result["status"]=="UNKNOWN" and result.get("skill") in {"STOP_LISTEN","STOP_TALKING"}:
+        return "Остановка не подтверждена. Проверьте звук и диагностику. Повтора не было."
     if result.get("code")=="media_lookup":
         return "Проверяю трек и доступные команды. Для действия потребуется подтверждение."
     if result["status"]=="WAITING" and result.get("code")=="media_busy":

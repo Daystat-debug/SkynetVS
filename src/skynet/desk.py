@@ -17,7 +17,7 @@ from .native import Plan
 from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
 from .intents import QUESTIONS
 from .profile import check,token
-from .sound import Speech,input_devices
+from .sound import Speech,input_devices,AudioRun
 from .pack_ui import PackView
 from .inbox import Inbox
 
@@ -97,6 +97,7 @@ class Desktop(QMainWindow):
         self.bridge.done.connect(self.completed)
         self.worker = self.ticket = self.stop_event = self.audio_id = None
         self.chat = None
+        self.listening_generation = 0
         self.shown = set()
         self.announcements = []
         self.deferred_reply = None
@@ -728,23 +729,34 @@ class Desktop(QMainWindow):
             self.write("Скайнет","Сначала завершите диктовку.")
             self.select(0)
             return
-        self.select(0)
-        self.quiet()
-        reply = self.client.voice.enter_text()
+        from .language import parse
+        # A proposed stop must not do the work of the confirmed command.
+        control = not self.host.pending and parse(text).skill in ("STOP_LISTEN","STOP_TALKING")
+        if not control or not self.client.voice.sample:
+            self.select(0)
+        reply = ""
+        if not control:
+            self.quiet()
+            reply = self.client.voice.enter_text()
         self.offer()
         self.write("Вы",text)
         result = self.client.invoke("text",text,reply)
-        self.handle(result)
+        self.handle(result,control=control)
         if typed and not reply and result.get("code")=="unsupported":
             self.show_correction(text)
 
-    def handle(self,result,*,voice=False):
+    def handle(self,result,*,voice=False,control=False):
+        control = control or (result.get("code")=="windows" and
+                               result["preview"]["skill"] in ("STOP_LISTEN","STOP_TALKING"))
         teach = (voice and result.get("code")=="windows" and result["preview"]["skill"]=="START_LEARNING"
                  and not result["preview"].get("evidence"))
         while result.get("status")=="ASK" and result["code"] not in QUESTIONS:
             from .responses import preview
             if not self.confirm(preview(result)):
-                self.cancel()
+                if control:
+                    self.host.cancel()
+                else:
+                    self.cancel()
                 self.write("Скайнет","Отменено.")
                 return
             if result["code"]=="windows" and result["preview"]["skill"]=="LOCK_SCREEN":
@@ -752,6 +764,10 @@ class Desktop(QMainWindow):
             result = self.client.invoke("approve",result["nonce"])
         if result["status"]=="WAITING":
             self.background_epoch = self.host.epoch
+            if result.get("code")=="audio_busy":
+                self.stop_request.hide()
+                self.write("Скайнет",result["message"])
+                return result
             label = {"close_busy":"Отменить до закрытия",
                      "launch_lookup":"Отменить подготовку запуска","launch_busy":"Отменить до запуска",
                      "copy_busy":"Отменить копию","media_lookup":"Отменить поиск плеера",
@@ -776,7 +792,8 @@ class Desktop(QMainWindow):
             if result["status"]=="UNKNOWN":
                 return result
         question = result.get("code") in QUESTIONS or result.get("followup",{}).get("code") in QUESTIONS
-        if (self.options["spoken"] and not self.exiting and (question or not self.host.pending)
+        if (not control and result.get("code") not in {"no_listener","no_playback","audio_busy"}
+                and self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS","LOCK_SCREEN"}):
             from .responses import spoken_reply
             phrase = spoken_reply(result,answer)
@@ -806,6 +823,9 @@ class Desktop(QMainWindow):
         if self.port.background and not self.port.background.cancelled.is_set():
             accepted = self.host.stop_background()
             self.stop_request.setEnabled(False)
+            if self.port.background.audio:
+                self.write("Скайнет","Запрос отменён." if accepted else "Ожидаю завершения проверки звука.")
+                return
             if self.port.background.closing:
                 self.write("Скайнет","Отменяю запрос на закрытие." if accepted else
                            "Остановить отправку уже нельзя. Проверяю закрытие окна.")
@@ -834,6 +854,8 @@ class Desktop(QMainWindow):
         copy = job.transfer
         result = self.client.invoke("collect_background")
         if not result:
+            if job.audio:
+                return
             if job.guarded:
                 if job.cancelled.is_set() or getattr(job,"claimed",False):
                     self.stop_request.setEnabled(False)
@@ -863,6 +885,10 @@ class Desktop(QMainWindow):
             return
         answer = result["message"]
         self.write("Скайнет",answer)
+        if job.audio:
+            if result["status"]=="UNKNOWN" and self.standby:
+                self.end_listening()
+            return
         if (result["status"]=="SUCCEEDED" and not self.exiting and self.options["spoken"]
                 and epoch==self.host.epoch and not self.worker and not self.host.pending
                 and not self.client.voice.window and not self.client.voice.listener
@@ -927,7 +953,7 @@ class Desktop(QMainWindow):
             self.state.setText("Ошибка чтения")
 
     def announce(self):
-        if not self.announcements or self.exiting or QApplication.activeModalWidget():
+        if not self.announcements or self.exiting or self.stopping() or QApplication.activeModalWidget():
             return
         pending = self.host.pending
         # An expired question still binds late input, but no longer silences alerts.
@@ -1049,10 +1075,10 @@ class Desktop(QMainWindow):
             self.skip_reply.setEnabled(False)
             self.state.setText("Прерываю реплику…")
 
-    def audio(self,kind,fn,*,wake=False,ack=False):
-        if self.exiting or self.worker:
+    def audio(self,kind,fn,*,wake=False,ack=False,monitor=False):
+        if self.exiting or self.worker or self.stopping():
             return
-        self.stop_event = threading.Event()
+        self.stop_event = AudioRun(kind,monitor)
         cancel = self.stop_event
         if kind=="prepare":
             self.ticket = token()
@@ -1068,10 +1094,15 @@ class Desktop(QMainWindow):
         self.skip_reply.setEnabled(True)
         self.skip_reply.setVisible(kind in ("speak","preview"))
         def run():
+            stopped = False
             try:
                 result = fn(cancel)
-            except Exception:
+                stopped = result is False
+            except Exception as exc:
                 result = None
+                stopped = kind in ("listen","address") and isinstance(exc,ValueError) and str(exc)=="cancelled"
+            finally:
+                cancel.finish(stopped)
             self.bridge.done.emit(kind,ticket,result)
         self.state.setText({"example":"Микрофон · пример","sample":"Микрофон · обучение","address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
                             "preview":"Проверка голоса","speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
@@ -1082,10 +1113,11 @@ class Desktop(QMainWindow):
     def toggle_standby(self):
         if self.standby:
             self.stop_audio()
-        elif not self.worker and self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
+        elif not self.worker and not self.stopping() and self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
                     "Можно дождаться ответа и сказать команду отдельно. Во время диктовки обращение не требуется."
                     +(" Во время озвучивания микрофон слушает только просьбу замолчать."
                       if self.options["interrupt"] else "")):
+            self.listening_generation += 1
             self.standby = True
             self.monitor.setText("Отключить микрофон")
             self.resume_audio()
@@ -1105,6 +1137,8 @@ class Desktop(QMainWindow):
             self.listen()
 
     def listen(self):
+        if self.stopping():
+            return
         if self.worker:
             self.stop_audio()
             return
@@ -1124,13 +1158,13 @@ class Desktop(QMainWindow):
                        wake=self.standby or opts["wake"])
 
     def say(self,text,ack=False):
-        if self.worker:
+        if self.worker or self.stopping():
             return
         opts = self.options.copy()
         opts["interrupt"] = self.standby and opts["interrupt"] and not ack
         if opts["voice"]=="edge" and opts["network"]:
             opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
-        self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack)
+        self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack,monitor=opts["interrupt"])
 
     def correct_transcript(self,proposal):
         dialog = QMessageBox(self)
@@ -1261,13 +1295,19 @@ class Desktop(QMainWindow):
             self.write("Скайнет","Время вышло или поле занято. Текст не перенесён.")
 
     def completed(self,kind,ticket,result):
-        if self.audio_id is not None and ticket!=self.audio_id:
+        if not ticket or ticket!=(self.audio_id or self.ticket):
             return
         self.worker = self.audio_id = None
         self.skip_reply.hide()
         self.state.setText("Готов")
         if self.exiting:
             self.close()
+            return
+        if (kind in ("listen","address","prepare") and self.stop_event
+                and getattr(self.stop_event,"requested",False)):
+            self.ticket = None
+            if self.standby or self.client.voice.window or self.client.voice.listener:
+                self.end_listening(self.stop_event)
             return
         if ticket!=self.ticket:
             if self.options["model"]=="small" and self.speech.name=="large":
@@ -1360,6 +1400,7 @@ class Desktop(QMainWindow):
             self.lesson_note.setText("Ввод остановлен. Новая фраза не сохранена.")
         self.deferred_reply = None
         self.background_epoch = None
+        self.listening_generation += 1
         self.standby = False
         self.yield_to_alert = False
         self.client.voice.awaiting = None
@@ -1425,6 +1466,54 @@ class Desktop(QMainWindow):
             self.reveal()
             self.send("останови запись")
 
+    def stopping(self):
+        return bool(self.port.background and self.port.background.audio)
+
+    def end_listening(self,run=None):
+        current = self.stop_event
+        if run and (not current or run not in (current,current.monitor)):
+            return False
+        self.listening_generation += 1
+        self.standby = False
+        voice = self.client.voice
+        voice.awaiting = voice.listener = voice.window = None
+        self.monitor.setText("Дежурный режим")
+        if run and run.kind=="monitor" and self.worker and self.ticket:
+            self.state.setText("Озвучивание")
+        return not self.standby and not (voice.awaiting or voice.listener or voice.window)
+
+    def audio_plan(self,skill):
+        voice = self.client.voice
+        talking = skill=="STOP_TALKING"
+        current = self.stop_event if self.worker and self.ticket else None
+        if talking:
+            check(current and current.kind in ("speak","preview") and self.ticket==voice.output,"no_playback")
+            run = current
+            caption = "Прервать только текущую реплику"
+        else:
+            run = current if current and current.kind in ("prepare","listen","address") else None
+            if current and current.monitor:
+                run = current.monitor
+            # Host consumed this event and advanced the epoch once. Older wake
+            # windows cannot become a new target by surviving in the view.
+            follow = voice.awaiting
+            check(run or self.standby or (follow and follow[0]+1==self.host.epoch
+                  and self.host.clock()<follow[1]),"no_listener")
+            caption = "Прекратить приём команд и отключить дежурный режим"
+        def state():
+            return [self.audio_id,self.ticket,self.listening_generation,self.standby,voice.awaiting]
+        before = state()
+        def fresh():
+            return (not self.exiting and before==state()
+                    and (not current or current.available())
+                    and (not run or run.available())
+                    and (talking or run is not None or self.standby or voice.awaiting and self.host.clock()<voice.awaiting[1]))
+        if run:
+            check(run.available(),"no_playback" if talking else "no_listener")
+            return Plan(skill,caption,before,fresh,run.request,run.verify,audio=run)
+        return Plan(skill,caption,before,fresh,self.end_listening,
+                    lambda:self.listening_generation==before[2]+1 and not self.standby and not voice.awaiting)
+
     def plan(self,skill):
         if skill=="OPEN_DEVELOPER_TASK":
             raise ValueError("developer_ui_unavailable")
@@ -1435,8 +1524,7 @@ class Desktop(QMainWindow):
             return Plan(skill,"Память",[previous,page],lambda:self.stack.currentIndex()==previous,
                         lambda:self.select(page),lambda:self.stack.currentIndex()==page)
         if skill in ("STOP_TALKING","STOP_LISTEN"):
-            return Plan(skill,"Прекратить аудиоввод и вывод",skill,lambda:True,self.stop_audio,
-                        lambda:not self.standby and self.worker is None,handoff=True)
+            return self.audio_plan(skill)
         def schedule():
             self.restart = skill=="RESTART_SKYNETVS"
             QTimer.singleShot(0,self.exit)

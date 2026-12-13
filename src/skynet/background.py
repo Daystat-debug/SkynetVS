@@ -21,6 +21,7 @@ class Lookup:
     """Read-only preparation. No broker, approval, profile or UI in the worker."""
     preparing = True
     closing = False
+    audio = None
     guarded = True
     transfer = None
 
@@ -70,7 +71,8 @@ class BackgroundAction:
         self.launch = plan.launch
         self.closing = plan.closing is not None
         self.window = bool(self.launch or self.closing)
-        self.guarded = bool(self.window or self.media)
+        self.audio = plan.audio
+        self.guarded = bool(self.window or self.media or self.audio)
         self.retain = True
         self.claimed = False
         self.transfer = plan.transfer

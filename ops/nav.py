@@ -15,11 +15,11 @@ topics = {
     "recycle": ("recycle native win32 desk responses main","recycle_trials experience shell audit","корзин очисти мусор recycle pidl удалени"),
     "snapshot": ("snapshots win32 native language dialogue desk responses main","snapshot_trials experience audit","снимок снимк скриншот screenshot диспле монитор png"),
     "playback": ("music native host desk responses","music_trials player_wait personal silent_live media_live audit","музык медиасес плеер перемотк трек"),
-    "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts dispute_cases experience addresses address_live output_trials application_trials recording_trials copy_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис экспорт копир"),
+    "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts dispute_cases experience addresses address_live output_trials application_trials recording_trials finalization copy_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис экспорт копир"),
     "timer": ("clockwork civil temporal inbox effects dialogue workspace host kernel/coordinator kernel/journal kernel/timer","runtime experience overlap receipts agenda revision_trials","таймер срок напомин"),
     "knowledge": ("knowledge memory examples teaching host voice desk main","runtime experience personal example_trials shell","привязк памят урок знани обучен отзыв фраз приветств пример"),
     "language": ("intents language search targets dialogue classifier assets kernel/language","contracts evaluate experience target_trials alternatives agenda scope_trials","поиск понимани язы команд nlu модел"),
-    "audio": ("voice sound winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence interruptions overlap turns speech alternatives repair revision_trials","исправлен реч микрофон аудио голос vosk распознаван"),
+    "audio": ("voice sound desk background native winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence interruptions overlap turns speech alternatives repair revision_trials","исправлен реч микрофон аудио голос vosk распознаван замолчи слушать прервать"),
     "desktop": ("main desk chat inbox","audit recovery continuity dispute_cases receipts","профил интерфейс сборк обновлен установк откат восстановл слот чат"),
 }
 query = " ".join(sys.argv[1:]).lower()

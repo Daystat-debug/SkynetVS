@@ -50,6 +50,7 @@ class Plan:
     reply: list | None = None
     transfer: recording.Transfer | None = None
     media: MediaAction | None = None
+    audio: object | None = None
     disposal: recycle.Empty | None = None
     closing: int | None = None  # generation of the owner's selection
 
@@ -524,6 +525,17 @@ class Windows:
             return None
         self.background = None
         plan = job.plan
+        if job.audio:
+            # Drop the input permission on the owning thread, before reporting success.
+            ok = True
+            if job.claimed and plan.skill=="STOP_LISTEN":
+                ok = self.ui.end_listening(job.audio)
+            if job.result is None or not ok or (job.result.status.value=="SUCCEEDED" and
+                    (not job.claimed or not job.audio.clean or time.monotonic()>=job.deadline)):
+                with transaction(self.p.db) as db:
+                    self._settle(db,job.op,job.binding,"UNKNOWN")
+                return dict(status="UNKNOWN",code="audio_interrupted",operation=job.op,skill=plan.skill,native=True)
+            return self._receipt(plan,job.op,job.binding,job.result,job.claimed)
         if job.closing:
             # A selection change after ARMED always needs review, even if the
             # original HWND was selected again or the worker saw it disappear.
@@ -583,6 +595,11 @@ class Windows:
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
+        if plan.audio is not None:
+            check(skill in {"STOP_LISTEN","STOP_TALKING"} and plan.effect==Effect.HOST_UI
+                  and self.ui is not None and wall is not None and plan.launch is None and plan.closing is None
+                  and plan.transfer is None and plan.media is None and plan.reply is None,"audio_busy")
+            job = BackgroundAction(op,plan,binding)
         if (plan.launch is not None or plan.closing is not None) and self.ui is not None:
             opening = plan.launch is not None
             check((skill in {"OPEN_APP","OPEN_TASK_MANAGER"} if opening else
@@ -624,6 +641,12 @@ class Windows:
                                 and digest([plan.caption,plan.state,skill,op])==binding)
                     def claim():
                         return job.claim(wall,authorized,expires,deadline_ns,valid)
+                    if job.audio:
+                        job.audio.request(claim)
+                        if not job.claimed:
+                            return ExecutorOutcome(ExecutorStatus.FAILED)
+                        self.dispatched = True
+                        return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
                     if job.closing:
                         # Keep file and window inspection outside the cancellation lock.
                         # msg checks identity and foreground again before the final reservation.
@@ -701,7 +724,7 @@ class Windows:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
                 self.background = job
                 started = True
-                code = ("close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
+                code = ("audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
                         "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)
             result = broker.execute(request,grant)
@@ -712,6 +735,10 @@ class Windows:
 
     def _receipt(self,plan,op,binding,result,dispatched,*,retain=True):
         skill = plan.skill
+        if plan.audio and not dispatched and result.status.value=="FAILED":
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,"FAILED")
+            return dict(status="FAILED",skill=skill,operation=op,code="audio_not_sent",native=True,result=result.document())
         if plan.closing is not None and not dispatched and result.status.value=="FAILED":
             with transaction(self.p.db) as db:
                 self._settle(db,op,binding,"FAILED")

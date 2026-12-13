@@ -3,7 +3,7 @@ import io
 import json
 from pathlib import Path
 import queue
-from contextlib import closing
+from contextlib import closing,contextmanager
 import subprocess
 import tempfile
 import threading
@@ -14,6 +14,40 @@ from .profile import check
 from .voice import address,interruption,Endpoint
 from .decoder import Decoder
 from .winvoice import command,edge_text,ssml
+
+
+class AudioRun(threading.Event):
+    """Cancellation belongs to one worker. A request is not a release receipt."""
+    def __init__(self,kind,monitor=False):
+        super().__init__()
+        self.kind = kind
+        self.monitor = AudioRun("monitor") if monitor else None
+        self.gate = threading.Lock()
+        self.released = threading.Event()
+        self.requested = self.clean = False
+
+    def available(self):
+        return not self.is_set() and not self.released.is_set()
+
+    def set(self):
+        with self.gate:
+            if self.monitor:
+                self.monitor.set()
+            super().set()
+
+    def request(self,claim):
+        with self.gate:
+            if self.available() and claim():
+                self.requested = True
+                super().set()
+
+    def finish(self,cancelled):
+        with self.gate:
+            self.clean = self.requested and cancelled
+            self.released.set()
+
+    def verify(self):
+        return self.released.wait(5) and self.clean
 
 
 def _synthesize(args,payload,timeout,cancel,cwd=None):
@@ -119,6 +153,17 @@ class CaptureLimit:
         return piece
 
 
+@contextmanager
+def device_stream(stream):
+    # sounddevice's context manager ignores errors from Pa_CloseStream.
+    # Closing discards remaining input. Output must drain or abort explicitly.
+    try:
+        stream.start()
+        yield stream
+    finally:
+        stream.close(ignore_errors=False)
+
+
 def blocks(seconds,cancel,device=None,*,extend=False):
     import sounddevice as sd
     limit = CaptureLimit(seconds,extend)
@@ -143,7 +188,7 @@ def blocks(seconds,cancel,device=None,*,extend=False):
     source = sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
                                blocksize=800,callback=feed)
     started = last = time.monotonic()
-    with source:
+    with device_stream(source):
         try:
             while not finished.is_set() or not chunks.empty():
                 check(not cancel.is_set(),"cancelled")
@@ -307,7 +352,8 @@ class Speech:
             return input_binding(options["device"])==binding
         with closing(blocks(None,cancel,device)) as stream:
             endpoint = self.addressed(stream,cancel,valid,choices=True)
-        check(endpoint is not None and valid() and not cancel.is_set(),"changed")
+        check(not cancel.is_set(),"cancelled")
+        check(endpoint is not None and valid(),"changed")
         return endpoint
 
     def hear(self,options,cancel,*,choices=False):
@@ -317,7 +363,8 @@ class Speech:
         extend = options.get("finish_phrase") is True
         with closing(blocks(options["seconds"],cancel,binding[0],extend=extend)) as stream:
             text = self.utterance(stream,cancel,choices=choices)
-        check(binding==input_binding(options["device"]) and not cancel.is_set(),"changed")
+        check(not cancel.is_set(),"cancelled")
+        check(binding==input_binding(options["device"]),"changed")
         return text
 
     def speak(self,text,options,cancel):
@@ -329,31 +376,41 @@ class Speech:
         # It can only cancel this playback. The microphone closes before normal listening resumes.
         finished = threading.Event()
         errors = []
+        reader_stop = getattr(cancel,"monitor",None)
         class Stop:
             @staticmethod
             def is_set():
-                return finished.is_set() or cancel.is_set()
+                return finished.is_set() or cancel.is_set() or bool(reader_stop and reader_stop.is_set())
         def monitor():
+            stopped = False
             try:
                 if Stop.is_set():
+                    stopped = bool(reader_stop and reader_stop.requested)
                     return
                 binding = input_binding(options["device"])
                 with closing(blocks(None,Stop,binding[0])) as stream:
                     signal = self.addressed(stream,Stop,lambda:binding==input_binding(options["device"]),
                                             stop_only=True)
+                check(not Stop.is_set(),"cancelled")
                 check(signal and interruption(signal.text),"monitor_ended")
                 if not finished.is_set():
                     cancel.set()
-            except Exception:
-                if not Stop.is_set():
+            except Exception as exc:
+                stopped = Stop.is_set() and isinstance(exc,ValueError) and str(exc)=="cancelled"
+                if not stopped:
                     errors.append("monitor")
                     cancel.set()
+            finally:
+                if reader_stop:
+                    reader_stop.finish(stopped)
         check(self.name==options["model"],"model_not_loaded")
         reader = threading.Thread(target=monitor,daemon=True)
         reader.start()
         try:
             ok = self.play(text,options,cancel)
         finally:
+            if reader_stop:
+                reader_stop.set()
             finished.set()
             reader.join()
         check(not errors,"monitor_unavailable")
@@ -427,7 +484,7 @@ class Speech:
                         return True
                 return False
             finally:
-                send("close "+name,None,0,None)
+                check(send("close "+name,None,0,None)==0,"playback_close")
 
     def play(self,text,options,cancel):
         if cancel.is_set():
@@ -436,7 +493,9 @@ class Speech:
             if options.get("online_once") and options.get("network"):
                 try:
                     return self.online(text,options,cancel)
-                except Exception:
+                except Exception as exc:
+                    if str(exc)=="playback_close":
+                        raise
                     if cancel.is_set():
                         return False
             options = dict(options,voice="ruslan")
@@ -450,7 +509,7 @@ class Speech:
             rate = wav.getframerate()
             if cancel.is_set():
                 return False
-            with sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16") as out:
+            with device_stream(sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16")) as out:
                 while not cancel.is_set() and (raw:=wav.readframes(rate//20)):
                     samples = array.array("h",raw)
                     chunk = array.array("h",(int(s*options["gain"]/100) for s in samples))
@@ -459,4 +518,6 @@ class Speech:
                     out.write(chunk)
                 if cancel.is_set():
                     out.abort(ignore_errors=False)
-        return not cancel.is_set()
+                    return False
+                out.stop(ignore_errors=False)
+        return True
