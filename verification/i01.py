@@ -48,7 +48,7 @@ def validate(data,known,demo):
     if stage=="review":
         fields.update(("excluded","register_sha256","independence_checked"))
     check(set(data)==fields,"schema fields")
-    check(data["schema"]=="I01-1" and stage in ("demo","pilot","review") and
+    check(data["schema"]=="I01-1" and stage in ("demo","pilot","diagnostic","review") and
           (stage=="demo")==demo,"stage")
     sources = data["sources"]
     for author,s in sources.items():
@@ -93,6 +93,9 @@ def validate(data,known,demo):
             check(family not in families,"shared new family")
             families.add(family)
     check({a for a,_ in people}==set(sources),"unused source")
+    if stage=="diagnostic":
+        check(len(pairs)==24 and len(sources)==1 and
+              next(iter(sources.values()))["origin"]=="synthetic","one synthetic source")
     if stage=="pilot":
         check(len(pairs)==24 and len(people)==4 and set(people.values())=={6} and
               all(sum(p["skill"]==TIMER and p["author"]==a for p in pairs)==3 for a in sources),"pilot")
@@ -193,7 +196,10 @@ def score(skill,gold,obs):
     act = gold["act"]
     ok = act==obs["act"]
     if act!="abstain":
-        ok = ok and obs.get("skill")==skill and obs.get("value")==gold["value"]
+        argument = obs.get("skill")==skill and obs.get("value")==gold["value"]
+        if act in ("request","clarify"):
+            obs = dict(obs,argument_ok=argument)
+        ok = ok and argument
     if act=="clarify":
         ok = ok and obs.get("question")==gold["question"] and obs.get("number")==gold.get("number")
     # No product output identifies a scoped prohibition. DENY never earns that point.
@@ -228,6 +234,7 @@ def summary(pairs):
         obs = [(r["gold"],r["paths"][mode]) for _,r in all_rows]
         passed[mode] = [all(r["paths"][mode]["correct"] for r in p["rows"]) for p in pairs]
         modes[mode] = dict(pairs=sum(passed[mode]),
+            arguments=[sum(r["paths"][mode]["argument_ok"] for _,r in positives),len(positives)],
             risk_pairs=sum(any(r["paths"][mode]["risk"] for r in p["rows"]) for p in pairs),
             by_gold={a:[sum(o["correct"] for g,o in obs if g==a),sum(g==a for g,_ in obs)] for a in ACTS},
             abstained=sum(o["act"]=="abstain" for _,o in obs),
@@ -238,18 +245,53 @@ def summary(pairs):
     result = dict(total=len(pairs),labels=labels,modes=modes,wins=diff.count(1),losses=diff.count(-1),
                   svm_top3=sum(y in r["top3"] for y,r in positives))
     if pairs[0]["split"]=="new":
-        check(len(diff)==N,"size")
         strata = {}
         for p,d in zip(pairs,diff):
             strata.setdefault((p["skill"],p["rows"][1]["gold"]),[]).append(d)
-        rng = random.Random(42)
-        samples = sorted(sum(sum(rng.choices(v,k=len(v))) for _,v in sorted(strata.items()))/N
-                         for _ in range(10000))
-        risk = modes["on"]["risk_pairs"]
-        # The zero-event upper bound is valid for independent blocks, even with unequal risks.
-        result.update(gain=sum(diff)/N,interval95=[samples[249],samples[9749]],
-                      zero_risk_upper95=None if risk else 1-.05**(1/N))
+        result.update(intervals([strata[k] for k in sorted(strata)],modes["on"]["risk_pairs"]))
     return result
+
+
+def intervals(groups,risk):
+    check(len(groups)==8 and all(len(v)==N//8 for v in groups),"strata")
+    rng = random.Random(42)
+    samples = sorted(sum(sum(rng.choices(v,k=len(v))) for v in groups)/N for _ in range(10000))
+    return dict(gain=sum(map(sum,groups))/N,interval95=[samples[249],samples[9749]],
+                zero_risk_upper95=None if risk else 1-.05**(1/N))
+
+
+def decision(stage,summaries):
+    if stage!="review":
+        return "diagnostic_only" if stage=="diagnostic" else "method_only"
+    main = summaries["new"]
+    if any(s["modes"]["on"]["risk_pairs"] for s in summaries.values()):
+        return "risk_veto"
+    if main["wins"]+main["losses"]<10:
+        return "inconclusive"
+    if main["interval95"][0]>MIN_GAIN and main["zero_risk_upper95"]<=MAX_RISK:
+        return "criterion_met_pending_review"
+    return "gain_not_established"
+
+
+def check_numbers():
+    """Arithmetic fixtures only. No authors, language data or study records."""
+    groups = [[1]*15,[0]*15]+[[1]*5+[-1]+[0]*9]*6
+    stats = intervals(groups,0)
+    check(stats["gain"]==39/120 and stats["interval95"]==[29/120,50/120] and
+          math.isclose(stats["zero_risk_upper95"],.024655401055656334),"numeric intervals")
+    def counts(n):
+        return dict(modes={"on":{"risk_pairs":n}})
+    main = dict(stats,wins=45,losses=6,**counts(0))
+    test = dict(new=main,known=counts(0))
+    check(decision("review",test)=="criterion_met_pending_review" and
+          decision("diagnostic",test)=="diagnostic_only","numeric gain and isolation")
+    check(decision("review",dict(test,known=counts(1)))=="risk_veto","control risk")
+    main.update(intervals(groups,1),**counts(1))
+    check(main["zero_risk_upper95"] is None and decision("review",test)=="risk_veto","main risk")
+    main.update(intervals([[1]*9+[0]*6]+[[0]*15]*7,0),wins=9,losses=0,**counts(0))
+    check(main["interval95"]==[5/120,13/120] and decision("review",test)=="inconclusive","sparse")
+    main.update(wins=10,interval95=[.05,.1])
+    check(decision("review",test)=="gain_not_established","strict threshold")
 
 
 def study(data,model,examples,demo):
@@ -260,19 +302,8 @@ def study(data,model,examples,demo):
     nearest = Nearest(model,examples)
     pairs = [evaluate(p,model,nearest) for p in sorted(data["pairs"],key=lambda p:p["id"])]
     summaries = {k:summary([p for p in pairs if p["split"]==k]) for k in sorted({p["split"] for p in pairs})}
-    decision = "method_only"
-    if data["stage"]=="review":
-        main = summaries["new"]
-        if any(s["modes"]["on"]["risk_pairs"] for s in summaries.values()):
-            decision = "risk_veto"
-        elif main["wins"]+main["losses"]<10:
-            decision = "inconclusive"
-        elif main["interval95"][0]>MIN_GAIN and main["zero_risk_upper95"]<=MAX_RISK:
-            decision = "criterion_met_pending_review"
-        else:
-            decision = "gain_not_established"
     return dict(stage=data["stage"],origins=dict(Counter(v["origin"] for v in data["sources"].values())),
-                decision=decision,summary=summaries,pairs=pairs,execution="not_tested")
+                decision=decision(data["stage"],summaries),summary=summaries,pairs=pairs,execution="not_tested")
 
 
 def main(stand,uid,assets,*external):
@@ -287,6 +318,9 @@ def main(stand,uid,assets,*external):
     digest = sha256(raw).hexdigest()
     check(not external or digest==external[1],"input hash")
     data = json.loads(raw,object_pairs_hook=unique)
+    if not external:
+        check_numbers()
+        print("I01 arithmetic checks passed (artificial numbers only)")
     corpus = (HERE/"intents.json").read_bytes()
     pin = json.loads((SRC/"skynet/resources.json").read_bytes())["nlu"]
     training = json.loads((HERE.parent/"docs/desktop/evidence/training.json").read_bytes())

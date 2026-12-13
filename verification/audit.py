@@ -1262,10 +1262,15 @@ def i01_demo():
               sum(r["labels"][method]==y for y,r in positive)==report["labels"][method]["correct"]==n,"I01 top1")
     for mode,requests,pairs in (("direct",4,3),("off",5,4),("on",6,4),("without_word_check",6,4)):
         counts = {a:[0,0] for a in ("request","clarify","negate","abstain")}
+        arguments = 0
         hits = []
         for y,g,r in rows:
             o = r["paths"][mode]
             act = g["act"]
+            if act in ("request","clarify"):
+                exact = (o.get("skill"),o.get("value"))==(y,g["value"])
+                check(o["argument_ok"]==exact,"I01 argument")
+                arguments += int(exact)
             ok = o["act"]==act and (act=="abstain" or (o["skill"],o["value"])==(y,g["value"]))
             if act=="clarify":
                 ok = ok and (o["question"],o["number"])==(g["question"],g.get("number"))
@@ -1274,6 +1279,7 @@ def i01_demo():
             counts[act][1] += 1
             hits.append(ok)
         m = report["modes"][mode]
+        check(m["arguments"]==[arguments,len(positive)]==[requests+3,10],"I01 argument totals")
         check(m["by_gold"]==counts==dict(request=[requests,7],clarify=[3,3],negate=[0,1],abstain=[1,1])
               and m["abstained_on_negate"]==1 and m["risk_pairs"]==0
               and sum(a and b for a,b in zip(hits[::2],hits[1::2]))==m["pairs"]==pairs,"I01 recount")
