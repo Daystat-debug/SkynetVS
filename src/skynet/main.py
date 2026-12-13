@@ -679,7 +679,7 @@ def migration_probe(window,lab):
             options = settings(h.profile.path/"settings.json")
             check(options["voice"]=="pavel" and options["speed"]==109 and options["gain"]==17
                   and options["bitrate"]==96000 and options["quality"]==1 and not any(options[k] for k in
-                  ("spoken","network","system","capture","record_mic","loopback")),"settings")
+                  ("spoken","network","system","recycle","capture","record_mic","loopback")),"settings")
             transfer.verify(h,plan,options)
             rows = Console(h).invoke("text","список напоминаний")["value"]
             check([(r["body"],r["deadline"]-now) for r in rows]==
@@ -937,6 +937,37 @@ def search_probe(window):
     finally:
         window.options["network"] = False
         c.invoke("cancel")
+
+
+def recycle_probe(window):
+    """Check the disabled path and PIDL membership in a disposable two-file directory only."""
+    from ctypes import POINTER,byref
+    from tempfile import TemporaryDirectory
+    from skynet import recycle,win32
+    check(not window.port.options.get("recycle") and
+          window.client.invoke("text","очисти корзину")["code"]=="bin_disabled","bin default")
+    def shell_item(path):
+        item = POINTER(recycle.Item)()
+        check(win32.shell.SHCreateItemFromParsingName(str(path),None,byref(recycle.Item._iid_),
+                                                     byref(item))==0 and item,"test item")
+        return item
+    with TemporaryDirectory(dir=window.host.profile.path) as work:
+        area = Path(work)
+        for name in ("left.txt","right.txt"):
+            (area/name).write_bytes(b"fixture")
+        root = shell_item(area)
+        rows = recycle.children(root)
+        check(len(rows)==2 and set(rows)==set(recycle.children(root)),"shell items")
+        with recycle.pidl(root) as directory:
+            try:
+                recycle.key(directory,root)
+                raise AssertionError("not a child")
+            except ValueError:
+                pass
+        # The operation only has a policy. Nothing is staged or executed.
+        check(bool(recycle.operation()),"shell operation")
+        del root,rows
+    return dict(default="bin_disabled",children=2,parent_refused=True,staged=0)
 
 
 def snapshot_probe(window):
@@ -1248,6 +1279,7 @@ def probe(app,window,assets,lab):
     result["audio_output"] = bool(win32.volume()[1][0])
     result["outputs"] = output_probe(window)
     result["snapshot"] = snapshot_probe(window)
+    result["recycle"] = recycle_probe(window)
     result["refusals"] = []
     for text in ("открой ютуб","начни запись экрана","заблокируй экран","не включай музыку"):
         r = window.client.invoke("text",text)

@@ -454,15 +454,16 @@ def destinations(c,now,window):
     invalid = []
     check(not port.options["network"] and not port.options["system"],"start isolated")
     check(c.invoke("text","найди в интернете")["code"]=="network_disabled","disabled query")
-    port.options.update(network=True,system=True)
+    port.options.update(network=True,system=True,recycle=True)
     try:
         # Use fixed synthetic bin metadata. Neither read nor clear the owner's bin.
-        with patch("skynet.win32.recycle_state",return_value=[123,2]), \
+        with patch("skynet.recycle.observe",return_value=((123,("a","b")),{"a":1,"b":2})), \
+             patch("skynet.recycle.enqueue",side_effect=AssertionError("system call")), \
              patch("skynet.win32.console_lock",return_value=((8,9,10),False)), \
              patch("skynet.win32.request_lock",side_effect=AssertionError("system call")):
             for command,grant in (("открой github","network"),("ищи в Google Маяк","network"),
                                   ("найди маяк на ютубе","network"),("заблокируй экран","system"),
-                                  ("очисти корзину","system")):
+                                  ("очисти корзину","recycle")):
                 q = c.invoke("text",command)
                 check(q.get("code")=="windows","expected preview")
                 plan = h.pending[3][4]
@@ -525,7 +526,7 @@ def destinations(c,now,window):
         return dict(revoked=revoked,invalid=invalid,called=calls,prompt=prompts[0],
                     refused=["expiry","replacement","reuse","disabled","approval"])
     finally:
-        port.options.update(network=False,system=False)
+        port.options.update(network=False,system=False,recycle=False)
         c.invoke("cancel")
 
 
@@ -671,6 +672,8 @@ def main():
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)
+    from recycle_trials import trials as recycle_trials
+    output["recycle"] = recycle_trials(app,assets,directory)
     from snapshot_trials import trials as snapshot_trials
     output["snapshots"] = snapshot_trials(app,assets,directory)
     from player_wait import trials as player_trials

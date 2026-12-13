@@ -195,6 +195,12 @@
     ],
     "cancelled": 2
   },
+  "recycle": {
+    "default": "bin_disabled",
+    "children": 2,
+    "parent_refused": true,
+    "staged": 0
+  },
   "refusals": [
     "network_disabled",
     "recording_disabled_or_busy",
@@ -225,7 +231,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 30368
+    "ruslan": 31392
   },
   "waveforms": {
     "irina": {
@@ -239,7 +245,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15162,
+      "frames": 15674,
       "rate": 22050,
       "peak": 32767
     }
@@ -370,7 +376,7 @@
     [
       "SET_TIMER",
       true,
-      280686
+      256526
     ],
     [
       "CANCEL_TIMER",
@@ -456,7 +462,7 @@
       false
     ]
   ],
-  "followup_seconds": 59,
+  "followup_seconds": 60,
   "standby": {
     "trials": [
       {
@@ -469,7 +475,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 890
+        "elapsed_ms": 906
       },
       {
         "order": [
@@ -481,7 +487,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 844
+        "elapsed_ms": 797
       },
       {
         "order": [
@@ -492,7 +498,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 781
+        "elapsed_ms": 797
       },
       {
         "order": [
@@ -514,7 +520,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 844
+        "elapsed_ms": 860
       }
     ],
     "stop": "скайнет замолчи",

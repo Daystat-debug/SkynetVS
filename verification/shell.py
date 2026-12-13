@@ -34,7 +34,7 @@ def check_ui(stand,name):
                 if first:
                     view.select(3)
                     view.widgets["speed"].setValue(96)
-                    for key in ("capture","network","system","record_mic","loopback","interrupt"):
+                    for key in ("capture","network","system","recycle","record_mic","loopback","interrupt"):
                         view.widgets[key].setChecked(True)
                     view.save()
                     check(port.options["capture"],"toggle")
@@ -67,7 +67,7 @@ def check_ui(stand,name):
                     trace["lifecycle_cancelled"] = True
                 else:
                     check(port.options["speed"]==96 and not any(port.options[k] for k in
-                          ("network","capture","system","record_mic","loopback","interrupt")),"settings reset")
+                          ("network","capture","system","recycle","record_mic","loopback","interrupt")),"settings reset")
                     trace["restored_speed"] = port.options["speed"]
                     trace["privileges_reset"] = True
                     check(not port.uncertain(),"journal recovery")
@@ -85,7 +85,7 @@ def check_package(stand):
     from nacl.exceptions import BadSignatureError
     import hashlib
     src = root/"docs/desktop/evidence/package"
-    pin = "0750eec68aa0737e646e07b25fb3f08d2278239fc9fe01a622c1cbd9d326868c"
+    pin = "77f5082662b438832fef8bccd71500c4b8af8be413f6d91a9be6b3652138ab53"
     with tempfile.TemporaryDirectory(dir=stand) as d:
         target = Path(d)
         for file in ("manifest.json","manifest.sig","test.pub"):

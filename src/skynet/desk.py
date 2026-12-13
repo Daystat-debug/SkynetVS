@@ -21,7 +21,7 @@ from .sound import Speech,input_devices
 from .pack_ui import PackView
 from .inbox import Inbox
 
-DEFAULTS = dict(network=False,capture=False,system=False,city="",record_mic=False,loopback=False,
+DEFAULTS = dict(network=False,capture=False,system=False,recycle=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
                 model="small",finish_phrase=False,wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False)
 
@@ -33,7 +33,7 @@ def settings(path):
         for key,value in saved.items():
             if key in d and type(value)==type(d[key]):
                 d[key] = value
-    for name in ("network","capture","system","record_mic","loopback","interrupt","include_calls","finish_phrase"):
+    for name in ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase"):
         d[name] = False
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
@@ -354,7 +354,8 @@ class Desktop(QMainWindow):
                          ("interrupt","В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
                          ("include_calls","Переключать также выход связи до конца сеанса"),
                          ("tray","Сворачивать в трей при закрытии"),("network","Разрешить веб и погоду на сеанс"),
-                         ("system","Разрешить блокировку и очистку корзины на сеанс")):
+                         ("system","Разрешить блокировку компьютера на сеанс"),
+                         ("recycle","Разрешить просмотр состава и очистку корзины на сеанс")):
             b = QCheckBox(text)
             b.setChecked(self.options[key])
             self.widgets[key] = b
@@ -571,7 +572,7 @@ class Desktop(QMainWindow):
         tmp = path.with_suffix("."+token()+".tmp")
         try:
             with tmp.open("x",encoding="utf-8") as f:
-                json.dump(dict(updated,include_calls=False,finish_phrase=False),f)
+                json.dump(dict(updated,include_calls=False,finish_phrase=False,recycle=False),f)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp,path)

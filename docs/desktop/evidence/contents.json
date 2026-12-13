@@ -1,5 +1,5 @@
 {
-  "archive": "6866890ac07d10f32b1a75bd6f3939af463d12a2c8ef31c5595fad25fe91eced",
+  "archive": "2447faf31bff1cd4fd80d38e299a7cf7282bad256851e316f878aa7b3ae57f17",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -49,6 +49,7 @@
     "skynet.pack_ui": "skynet/pack_ui.py",
     "skynet.profile": "skynet/profile.py",
     "skynet.recording": "skynet/recording.py",
+    "skynet.recycle": "skynet/recycle.py",
     "skynet.responses": "skynet/responses.py",
     "skynet.search": "skynet/search.py",
     "skynet.services": "skynet/services.py",
@@ -64,7 +65,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "08d73034214a82daadbd3b30ca26f9bbaaf5545cb3c2df581e094405d3fe82fe",
+  "exe": "5ca8a69ae70d49c2ddcced264eae027af2609e9bd7645529936bbe11844a0295",
   "pyz": [
     "PySide6",
     "__future__",
@@ -483,6 +484,7 @@
     "skynet.pack_ui",
     "skynet.profile",
     "skynet.recording",
+    "skynet.recycle",
     "skynet.responses",
     "skynet.search",
     "skynet.services",

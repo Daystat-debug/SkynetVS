@@ -8,7 +8,7 @@ import threading
 from urllib.parse import quote_plus
 
 from . import win32 as win
-from . import recording,applications
+from . import recording,applications,recycle
 from .kernel.action_broker import ExecutorRegistration,compose_action_boundary
 from .kernel.action_contract import (
     ActionEffectClass as Effect, ActionRiskClass as Risk, ActionRequest, ActionSpec,
@@ -49,6 +49,7 @@ class Plan:
     reply: list | None = None
     transfer: recording.Transfer | None = None
     media: MediaAction | None = None
+    disposal: recycle.Empty | None = None
 
 
 class BackgroundAction:
@@ -511,13 +512,9 @@ class Windows:
                 lambda:rec.start(dest,*sources),lambda:rec.proc and rec.proc.poll() is None and dest.exists(),
                 Effect.FILESYSTEM)
         if skill=="EMPTY_RECYCLE_BIN":
-            check(self.options["system"],"system_disabled")
-            old = win.recycle_state()
-            check(old[1]>0,"empty")
-            return Plan(skill,f"Удалить безвозвратно {old[1]} объектов из корзины",old,
-                        lambda:self.options.get("system") is True and win.recycle_state()==old,
-                        lambda:win.shell.SHEmptyRecycleBinW(None,None,0),
-                        lambda:win.recycle_state()==[0,0],Effect.FILESYSTEM,Risk.DESTRUCTIVE)
+            disposal = recycle.Empty(self)
+            return Plan(skill,disposal.caption,disposal.before,disposal.fresh,None,disposal.verify,
+                        Effect.FILESYSTEM,Risk.DESTRUCTIVE,disposal=disposal)
         if skill=="LOCK_SCREEN":
             check(self.options.get("system") is True,"system_disabled")
             def idle():
@@ -629,6 +626,23 @@ class Windows:
                 check(req==request and digest([plan.caption,plan.state,skill,op])==binding and fresh
                       and (wall if job else clock)()<expires and time.monotonic_ns()<deadline_ns
                       and (not job or job.transfer is not None or not job.cancelled.is_set()),"changed_target")
+                if plan.disposal:
+                    check(skill=="EMPTY_RECYCLE_BIN" and not job and plan.apply is None
+                          and plan.disposal.before==plan.state,"changed_target")
+                    def valid(callback=False):
+                        if callback:
+                            # A Shell callback must not re-enter the host's SQLite connection.
+                            return wall is not None and authorized<=wall()<expires and time.monotonic_ns()<deadline_ns
+                        return (digest([plan.caption,plan.state,skill,op])==binding
+                                and authorized<=clock()<expires and time.monotonic_ns()<deadline_ns)
+                    try:
+                        plan.disposal.dispatch(valid)
+                    except Exception:
+                        if plan.disposal.sent:
+                            raise
+                        return ExecutorOutcome(ExecutorStatus.FAILED)
+                    self.dispatched = True
+                    return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
                 if plan.transfer:
                     plan.transfer.deadline = deadline_ns
                 try:
@@ -669,6 +683,10 @@ class Windows:
     def _receipt(self,plan,op,binding,result,dispatched):
         skill = plan.skill
         status = result.status.value
+        if plan.disposal and not dispatched and status=="FAILED":
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,status)
+            return dict(status=status,skill=skill,operation=op,code="bin_not_sent",native=True,result=result.document())
         if plan.media and not dispatched and status=="FAILED":
             with transaction(self.p.db) as db:
                 self._settle(db,op,binding,status)

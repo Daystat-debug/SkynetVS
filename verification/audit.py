@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "0750eec68aa0737e646e07b25fb3f08d2278239fc9fe01a622c1cbd9d326868c"
+PIN = "77f5082662b438832fef8bccd71500c4b8af8be413f6d91a9be6b3652138ab53"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="6866890ac07d10f32b1a75bd6f3939af463d12a2c8ef31c5595fad25fe91eced","zip identity")
+    check(m["zip"]=="2447faf31bff1cd4fd80d38e299a7cf7282bad256851e316f878aa7b3ae57f17","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="5a826f4689c841ea0693785ca1ca614293d30946" and
-          report["archives"]==["e3e1ab57affc6945bdb45e901d039e77f762f571a9989fa5902910316f8eba10",doc["zip"]],
+    check(report["revision"]=="4081ba7cada36537c063ec8fce3bed848813816a" and
+          report["archives"]==["6866890ac07d10f32b1a75bd6f3939af463d12a2c8ef31c5595fad25fe91eced",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "e9c658ab3f9ead1e14747210fbc0b1e9199b6a17a735d731ab567caf8dff9739"
+    old = "08d73034214a82daadbd3b30ca26f9bbaaf5545cb3c2df581e094405d3fe82fe"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -785,10 +785,10 @@ def owners():
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==48 and {"skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==49 and {"skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -805,7 +805,7 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("48 compiled files, 53 unique routes, 43 local rejections")
+    print("49 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -1177,7 +1177,33 @@ def snapshots():
     print("3 synthetic PNG receipts, 8 stale or cancelled, swapped PNG unresolved, 2 previews per build")
 
 
+def recycle():
+    d = read(E/"recycle.json")
+    check(d==read(E/"experience.json")["recycle"] and
+          d["base"]=="4081ba7cada36537c063ec8fce3bed848813816a" and d["prior"]==["substitute",-1,True]
+          and d["staged_only"]==2 and d["unchanged"]==3,"recycle fixtures")
+    refusals = dict(disabled="bin_disabled",empty="bin_empty",missing="recycle_bin",limit="bin_limit",
+                    change="stale_target",locked="stale_target",revoke="stale_target",cancel="stale",
+                    expiry="changed",qt_no="stale")
+    rows = [[k,"DENIED",v,0,0,0 if k=="empty" else 2] for k,v in refusals.items()]
+    rows += [[k,"FAILED","bin_not_sent",n,0,2] for k,n in
+             (("stage_error",1),("during",2),("late_clock",2),("withdraw",2))]
+    remaining = dict(arrival=1,partial=1,aborted=0,abort_unknown=0,error=0,foreign=2,timeout=2,
+                     repeat=2,unexpected=1,post_error=1,no_receipt=0,recycled=1,lost=0,late=1)
+    rows += [[k,"UNKNOWN","verifier_exception" if k in {"lost","late"} else "verification_not_accepted",
+              2,1,n] for k,n in remaining.items()]
+    rows += [[k,"SUCCEEDED","verified",2,1,0] for k in ("voice","order")]
+    rows.append(["exception","UNKNOWN","executor_exception",2,1,2])
+    check(d["rows"]==rows and d["journal"]==["FAILED"]*4+["REVIEWED"]*14+["SUCCEEDED"]*2+["UNKNOWN"],
+          "recycle scope, receipts and restart")
+    for run in ("source","exe"):
+        check(read(E/(run+".json"))["recycle"]==dict(default="bin_disabled",children=2,parent_refused=True,
+              staged=0),"two fixture items, no recycle access")
+    print("synthetic bin: 10 refusals, 4 staged failures, 15 holds, 2 complete, no real bin")
+
+
 def runtime():
+    recycle()
     snapshots()
     player_wait()
     silent_player()

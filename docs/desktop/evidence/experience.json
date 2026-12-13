@@ -12274,6 +12274,289 @@
     "changed": "UNKNOWN",
     "persisted": false
   },
+  "recycle": {
+    "base": "4081ba7cada36537c063ec8fce3bed848813816a",
+    "prior": [
+      "substitute",
+      -1,
+      true
+    ],
+    "staged_only": 2,
+    "rows": [
+      [
+        "disabled",
+        "DENIED",
+        "bin_disabled",
+        0,
+        0,
+        2
+      ],
+      [
+        "empty",
+        "DENIED",
+        "bin_empty",
+        0,
+        0,
+        0
+      ],
+      [
+        "missing",
+        "DENIED",
+        "recycle_bin",
+        0,
+        0,
+        2
+      ],
+      [
+        "limit",
+        "DENIED",
+        "bin_limit",
+        0,
+        0,
+        2
+      ],
+      [
+        "change",
+        "DENIED",
+        "stale_target",
+        0,
+        0,
+        2
+      ],
+      [
+        "locked",
+        "DENIED",
+        "stale_target",
+        0,
+        0,
+        2
+      ],
+      [
+        "revoke",
+        "DENIED",
+        "stale_target",
+        0,
+        0,
+        2
+      ],
+      [
+        "cancel",
+        "DENIED",
+        "stale",
+        0,
+        0,
+        2
+      ],
+      [
+        "expiry",
+        "DENIED",
+        "changed",
+        0,
+        0,
+        2
+      ],
+      [
+        "qt_no",
+        "DENIED",
+        "stale",
+        0,
+        0,
+        2
+      ],
+      [
+        "stage_error",
+        "FAILED",
+        "bin_not_sent",
+        1,
+        0,
+        2
+      ],
+      [
+        "during",
+        "FAILED",
+        "bin_not_sent",
+        2,
+        0,
+        2
+      ],
+      [
+        "late_clock",
+        "FAILED",
+        "bin_not_sent",
+        2,
+        0,
+        2
+      ],
+      [
+        "withdraw",
+        "FAILED",
+        "bin_not_sent",
+        2,
+        0,
+        2
+      ],
+      [
+        "arrival",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        1
+      ],
+      [
+        "partial",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        1
+      ],
+      [
+        "aborted",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        0
+      ],
+      [
+        "abort_unknown",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        0
+      ],
+      [
+        "error",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        0
+      ],
+      [
+        "foreign",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        2
+      ],
+      [
+        "timeout",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        2
+      ],
+      [
+        "repeat",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        2
+      ],
+      [
+        "unexpected",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        1
+      ],
+      [
+        "post_error",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        1
+      ],
+      [
+        "no_receipt",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        0
+      ],
+      [
+        "recycled",
+        "UNKNOWN",
+        "verification_not_accepted",
+        2,
+        1,
+        1
+      ],
+      [
+        "lost",
+        "UNKNOWN",
+        "verifier_exception",
+        2,
+        1,
+        0
+      ],
+      [
+        "late",
+        "UNKNOWN",
+        "verifier_exception",
+        2,
+        1,
+        1
+      ],
+      [
+        "voice",
+        "SUCCEEDED",
+        "verified",
+        2,
+        1,
+        0
+      ],
+      [
+        "order",
+        "SUCCEEDED",
+        "verified",
+        2,
+        1,
+        0
+      ],
+      [
+        "exception",
+        "UNKNOWN",
+        "executor_exception",
+        2,
+        1,
+        2
+      ]
+    ],
+    "journal": [
+      "FAILED",
+      "FAILED",
+      "FAILED",
+      "FAILED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "REVIEWED",
+      "SUCCEEDED",
+      "SUCCEEDED",
+      "UNKNOWN"
+    ],
+    "unchanged": 3
+  },
   "snapshots": {
     "base": "5a826f4689c841ea0693785ca1ca614293d30946",
     "prior_substitution": true,
@@ -14643,8 +14926,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 1374835400,
-        "qt": 1376296100,
+        "dispatch": 1462111000,
+        "qt": 1463687300,
         "stop": null,
         "settled": null
       }
@@ -14669,8 +14952,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8549800,
-          "qt": 559009600,
+          "dispatch": 16745900,
+          "qt": 859271500,
           "stop": null,
           "settled": null
         }
@@ -14694,10 +14977,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8338900,
-          "qt": 149535800,
-          "stop": 118900,
-          "settled": 4740400
+          "dispatch": 14951700,
+          "qt": 159790300,
+          "stop": 128100,
+          "settled": 9591500
         }
       },
       {
@@ -14719,8 +15002,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8284700,
-          "qt": 107877100,
+          "dispatch": 15303000,
+          "qt": 114148200,
           "stop": null,
           "settled": null
         }
@@ -14744,8 +15027,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8174900,
-          "qt": 106178200,
+          "dispatch": 14149500,
+          "qt": 142205700,
           "stop": null,
           "settled": null
         }
@@ -14769,8 +15052,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8067000,
-          "qt": 110162800,
+          "dispatch": 14499200,
+          "qt": 118394100,
           "stop": null,
           "settled": null
         }
@@ -14794,8 +15077,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8837200,
-          "qt": 109370100,
+          "dispatch": 16721200,
+          "qt": 116517500,
           "stop": null,
           "settled": null
         }
@@ -14819,8 +15102,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8049300,
-          "qt": 107414400,
+          "dispatch": 16164500,
+          "qt": 115437400,
           "stop": null,
           "settled": null
         }
@@ -14844,8 +15127,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8807200,
-          "qt": 110011000,
+          "dispatch": 14889700,
+          "qt": 113184900,
           "stop": null,
           "settled": null
         }

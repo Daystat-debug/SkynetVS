@@ -1,0 +1,32 @@
+{
+  "method": "Launch.verified",
+  "synthetic": true,
+  "qt_ms": 30,
+  "columns": [
+    "case",
+    "verified",
+    "ticks_before_return",
+    "elapsed_ns",
+    "tick_ns"
+  ],
+  "rows": [
+    [
+      "immediate",
+      true,
+      0,
+      250548300,
+      250612400
+    ],
+    [
+      "never",
+      false,
+      0,
+      7044511100,
+      7044561700
+    ]
+  ],
+  "sources": {
+    "applications.py": "4700c977aba23db37ab69c2920b65b9d05a79b4f22c2a327e6f34b3515fc9b20",
+    "win32.py": "bd4048f9da5b5d0de97e37f5b2944a38ec1cfa2102283e8149f46f2a7f71fcca"
+  }
+}
