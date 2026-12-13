@@ -1,0 +1,1041 @@
+{
+  "base": "dc0ca3de22b758f7df0422f9c9c8631112c8834c",
+  "before": [
+    {
+      "blocked": {},
+      "calls": [
+        [
+          16,
+          101,
+          902,
+          11
+        ]
+      ],
+      "case": "owner",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          902,
+          11
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "SUCCEEDED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "SUCCEEDED",
+        "verified",
+        "Выбранное окно закрыто."
+      ],
+      "route": "selected",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {},
+      "calls": [
+        [
+          16,
+          101,
+          902,
+          11
+        ]
+      ],
+      "case": "owner",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          902,
+          11
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_APP",
+          "SUCCEEDED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "SUCCEEDED",
+        "verified",
+        "Выбранное окно закрыто."
+      ],
+      "route": "named",
+      "worker": "SUCCEEDED"
+    }
+  ],
+  "cross": {
+    "calls": [],
+    "journals": [
+      [],
+      []
+    ],
+    "refusals": [
+      "stale",
+      "stale",
+      "stale",
+      "stale"
+    ]
+  },
+  "current": "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b",
+  "prior": "20853fe7e379a1e3b9742bd65c6b5b40d73054d50e75cc3a895a3cce69a1c368",
+  "rows": [
+    {
+      "blocked": {},
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "stable",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "SUCCEEDED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "SUCCEEDED",
+        "verified",
+        "Выбранное окно закрыто."
+      ],
+      "route": "selected",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "owner",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          902,
+          11
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {},
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "stable",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "SUCCEEDED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "SUCCEEDED",
+        "verified",
+        "Выбранное окно закрыто."
+      ],
+      "route": "active",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "owner",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "active",
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {},
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "stable",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_APP",
+          "SUCCEEDED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "SUCCEEDED",
+        "verified",
+        "Выбранное окно закрыто."
+      ],
+      "route": "named",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "owner",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_APP",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          902,
+          11
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "named",
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "birth",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          11
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          901,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {},
+      "calls": [],
+      "case": "preview_aba",
+      "claimed": false,
+      "effects": [],
+      "journal": [],
+      "reads": [],
+      "remaining": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "DENIED",
+        "stale_target",
+        "Цель или разрешение изменились. Проверьте настройки и повторно выберите цель."
+      ],
+      "route": "selected",
+      "worker": null
+    },
+    {
+      "blocked": {},
+      "calls": [],
+      "case": "preview_owner",
+      "claimed": false,
+      "effects": [],
+      "journal": [],
+      "reads": [],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "DENIED",
+        "stale_target",
+        "Цель или разрешение изменились. Проверьте настройки и повторно выберите цель."
+      ],
+      "route": "selected",
+      "worker": null
+    },
+    {
+      "blocked": {},
+      "calls": [],
+      "case": "new_session",
+      "claimed": false,
+      "effects": [],
+      "journal": [],
+      "reads": [],
+      "remaining": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "DENIED",
+        "stale",
+        "Действие отклонено. Код stale"
+      ],
+      "route": "selected",
+      "worker": null
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "armed_aba",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "close_interrupted",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "worker": "FAILED"
+    },
+    {
+      "blocked": {},
+      "calls": [],
+      "case": "revoke",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "FAILED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "FAILED",
+        "close_not_sent",
+        "Запрос на закрытие не отправлен. Проверьте выбор окна и условия подтверждения."
+      ],
+      "route": "selected",
+      "worker": "FAILED"
+    },
+    {
+      "blocked": {},
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "sent_disable",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "SUCCEEDED"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale"
+      ],
+      "reply": [
+        "SUCCEEDED",
+        "verified",
+        "Выбранное окно закрыто."
+      ],
+      "route": "selected",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "late_disable",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "close_interrupted",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "retire",
+      "claimed": false,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": null,
+      "route": "selected",
+      "worker": "FAILED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "sent_retire",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": null,
+      "route": "selected",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "receipt_aba",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "close_interrupted",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "worker": "SUCCEEDED"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [
+        [
+          16,
+          101,
+          901,
+          10
+        ]
+      ],
+      "case": "timeout",
+      "claimed": true,
+      "effects": [
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "worker": "UNKNOWN"
+    }
+  ]
+}

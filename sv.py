@@ -42,6 +42,7 @@ COMMANDS = {
     "levels":"Проверить пять команд громкости, отказ повтора и возврат на тестовом выходе без устройств",
     "packaged-apps":"С разрешения проверить EXE и исходники на скрытом рабочем столе с окнами стенда",
     "apps":"Проверить запуск и закрытие собственных тестовых окон Win32 без активации",
+    "close-guard":"R38 · Проверить закрытие на подменных окнах и новых профилях без обращения к рабочему столу",
     "targets":"Проверить выбор цели, уточнения и распознавание без вызова приложений",
     "latency":"Измерить локальную задержку текста и готовой расшифровки без микрофона",
     "test":"Проверить контракты B и повторить регрессию A в новых профилях",
@@ -142,6 +143,8 @@ def main():
         required.append("numpy")
     if cmd=="replay":
         required.extend(["PySide6","psutil","pycaw","comtypes"])
+    if cmd=="close-guard":
+        required.extend(["comtypes","nacl"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
     if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents","packaged-apps"):
@@ -162,6 +165,8 @@ def main():
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
     elif cmd=="replay":
         run(py+["verification/replay.py",d,uid])
+    elif cmd=="close-guard":
+        run(py+["verification/close_guard.py",d,uid])
     elif cmd=="media":
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):

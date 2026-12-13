@@ -56,9 +56,19 @@ def package():
     check(m["files"]["_internal/skynet/vosk_ru.json"]==sha(ROOT/"src/skynet/vosk_ru.json")
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
-    check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
+    sources = {f.relative_to(root).as_posix():sha(f) for f in files(root)}
+    # build49 predates R38. Reconstruct only its adapter and check all 55 signed hashes.
+    adapter = "skynet/win32.py"
+    current = (root/adapter).read_bytes()
+    addition = (b"        # The HWND can change owners while the close guard reads the caption or focus.\n"
+                b'        check(same(target),"window_changed")\n')
+    check(current.count(addition)==1 and sources[adapter]==
+          "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b","R38 adapter")
+    sources[adapter] = sha256(current.replace(addition,b"",1)).hexdigest()
+    check(sources==m["sources"],"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
-    print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
+    print("build49 signed inventory",len(sources),"sources (win32.py before R38),",
+          len(m["files"]),"members. Current source differs from EXE")
 
 
 def continuity():
@@ -1013,7 +1023,63 @@ def packaged_apps():
     print("Qt actions, EXE text and source WAV, confirmed launch, single close, veto and blocked retry")
 
 
+def close_guard(data):
+    """Check recipients independently of the Host status and of the old signed package."""
+    check(data["base"]=="dc0ca3de22b758f7df0422f9c9c8631112c8834c" and
+          data["prior"]==read(E/"package/manifest.json")["sources"]["skynet/win32.py"] and
+          data["current"]==sha(ROOT/"src/skynet/win32.py")!=data["prior"],"R38 sources")
+    check(data["cross"]==dict(refusals=["stale"]*4,calls=[],journals=[[],[]]),"foreign confirmation")
+    a,b,other,reused = [101,901,10],[102,903,12],[101,902,11],[101,901,11]
+    messages = {
+        "verified":"Выбранное окно закрыто.",
+        "close_not_sent":"Запрос на закрытие не отправлен. Проверьте выбор окна и условия подтверждения.",
+        "stale_target":"Цель или разрешение изменились. Проверьте настройки и повторно выберите цель.",
+        "stale":"Действие отклонено. Код stale",
+    }
+    unknown = "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+
+    def expected(case,route,code,worker,sent=False,*,prior=False):
+        skill = "CLOSE_APP" if route=="named" else "CLOSE_ACTIVE_WINDOW"
+        rejected = worker is None
+        status = ("DENIED" if rejected else "SUCCEEDED" if code=="verified" else
+                  "FAILED" if code=="close_not_sent" else "UNKNOWN")
+        actual = other if case in ("owner","preview_owner") else reused if case=="birth" else a
+        reads = [] if rejected else [a] if prior or (case=="owner" and route=="active") else [a,actual]
+        return dict(case=case,route=route,reads=reads,claimed=sent,worker=worker,
+                    calls=[[16,*actual]] if sent else [],effects=[actual] if sent else [],
+                    remaining=[b] if sent else [actual,b],journal=[] if rejected else [[skill,status]],
+                    reply=[status,code,messages.get(code,unknown)] if code else None,
+                    blocked=dict.fromkeys(("selected","active","named"),"disabled_or_unresolved")
+                    if status=="UNKNOWN" else {},
+                    replay=["consumed","stale"]+(["disabled_or_unresolved"] if status=="UNKNOWN" else []))
+
+    check(data["before"]==[expected("owner",route,"verified","SUCCEEDED",True,prior=True)
+                           for route in ("selected","named")],"R38 prior wrong recipient")
+    rows = []
+    for route in ("selected","active","named"):
+        rows.append(expected("stable",route,"verified","SUCCEEDED",True))
+        rows.append(expected("owner",route,"executor_exception","UNKNOWN"))
+    rows.extend(expected(case,"selected",code,worker,sent) for case,code,worker,sent in (
+        ("birth","executor_exception","UNKNOWN",False),
+        ("preview_aba","stale_target",None,False),
+        ("preview_owner","stale_target",None,False),
+        ("new_session","stale",None,False),
+        ("armed_aba","close_interrupted","FAILED",False),
+        ("revoke","close_not_sent","FAILED",False),
+        ("sent_disable","verified","SUCCEEDED",True),
+        ("late_disable","close_interrupted","SUCCEEDED",True),
+        ("retire",None,"FAILED",False),
+        ("sent_retire",None,"SUCCEEDED",True),
+        ("receipt_aba","close_interrupted","SUCCEEDED",True),
+        ("timeout","executor_exception","UNKNOWN",True)))
+    check(len(data["rows"])==len(rows),"R38 case count")
+    for result,want in zip(data["rows"],rows):
+        check(result==want,"R38 "+want["route"]+" "+want["case"])
+    print("R38: 2 prior misdeliveries, 18 synthetic close trials, 0 current misdeliveries, cross-profile denial")
+
+
 def applications():
+    close_guard(read(E/"close-guard.json"))
     data = read(E/"apps.json")
     closing_wait(data["close_wait"])
     inspection(data["inspection"])

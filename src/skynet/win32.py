@@ -165,6 +165,8 @@ def msg(target,number,a=0,b=None,*,guard=None,claim=None):
     check(same(target),"window_changed")
     if guard is not None:
         check(guard(),"focus_mismatch")
+        # The HWND can change owners while the close guard reads the caption or focus.
+        check(same(target),"window_changed")
     result = SIZE()
     if claim is not None and not claim():
         return None
