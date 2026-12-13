@@ -174,7 +174,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 32416
+    "ruslan": 31904
   },
   "waveforms": {
     "irina": {
@@ -188,7 +188,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 16186,
+      "frames": 15930,
       "rate": 22050,
       "peak": 32767
     }
@@ -319,7 +319,7 @@
     [
       "SET_TIMER",
       true,
-      258766
+      248686
     ],
     [
       "CANCEL_TIMER",
@@ -418,7 +418,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 890
+        "elapsed_ms": 891
       },
       {
         "order": [
@@ -430,7 +430,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 813
+        "elapsed_ms": 781
       },
       {
         "order": [
@@ -441,7 +441,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 750
+        "elapsed_ms": 781
       },
       {
         "order": [
@@ -452,7 +452,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 734
+        "elapsed_ms": 735
       },
       {
         "order": [
@@ -517,6 +517,30 @@
       "https://www.youtube.com/results?search_query=C%2B%2B+%26+Qt"
     ]
   ],
+  "provider": {
+    "audio": [
+      [
+        "найди обучение помощника",
+        "56bce3db16dacf17f0c815dde2dbcd38681ba95e71584b42b3cfb2f34204bac5"
+      ],
+      [
+        "гугл",
+        "f08ba067117a4506ed923ec04fb33ec3a6433d9aea89315927f57cd5e1c7b384"
+      ]
+    ],
+    "dialogs": [
+      "Поиск · «обучение помощника» · нужно выбрать сервис",
+      "Поиск в Google · «обучение помощника»",
+      false,
+      "Поиск в YouTube · «обучение помощника»",
+      [
+        "Передать запрос браузеру?\nwww.youtube.com\n«обучение помощника»\nhttps://www.youtube.com/results?search_query=%D0%BE%D0%B1%D1%83%D1%87%D0%B5%D0%BD%D0%B8%D0%B5+%D0%BF%D0%BE%D0%BC%D0%BE%D1%89%D0%BD%D0%B8%D0%BA%D0%B0",
+        true
+      ]
+    ],
+    "late": "expired_or_untrusted",
+    "external": 0
+  },
   "targets": [
     [
       "открой сайт",

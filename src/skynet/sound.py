@@ -217,10 +217,10 @@ class Speech:
         """One completed utterance only. Failure leaves the original text untouched."""
         import vosk
         from .voice import Readings
-        from .language import parse
+        from .language import interpret_request
         body = address(text)
         if (not data or len(data)>12*32000 or body=="" or len(text)>120 or
-                parse(body or text).skill!="DENY"):
+                interpret_request(body or text).skill!="DENY"):
             return text
         try:
             rec = vosk.KaldiRecognizer(self.model,16000)

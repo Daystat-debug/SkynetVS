@@ -199,9 +199,10 @@ class Host:
             self.ready()
             self.cancel()
             if kind=="phrase":
-                from .language import parse
+                from .language import interpret_request
+                from .search import protected
                 name = phrase_key(name)
-                check(not self.dictating() and parse(name,self.ready()).skill=="DENY",
+                check(not self.dictating() and not protected(name) and interpret_request(name,self.ready()).skill=="DENY",
                       "reserved_phrase")
                 check(self.memory.resolve("phrase",self.context,name).state=="missing","already_bound")
             lesson = Lesson(kind,self.context,name.lower().replace("ё","е"),value)
@@ -350,7 +351,13 @@ class Host:
             if self.dictating() or platform.generation!=slot.generation:
                 return refuse("stale_target")
             intent = slot.fill(event.text)
-            if not intent or intent.skill!=slot.skill or not intent.value:
+            if pending[2]=="ask_provider":
+                from .dialogue import ProviderChoice
+                from .search import PROVIDERS
+                if (not isinstance(slot,ProviderChoice) or not intent or intent.skill not in PROVIDERS
+                        or intent.skill not in slot.allowed or intent.value!=slot.query):
+                    return refuse("provider_reply")
+            elif not intent or intent.skill!=slot.skill or not intent.value:
                 if pending[2]=="ask_reminder":
                     return refuse("reminder_reply")
                 return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
@@ -367,7 +374,23 @@ class Host:
                       else Intent("APPEND_DRAFT",event.text))
         else:
             intent = platform.language.read(event.text,now)
+        if intent.skill=="ASK_PROVIDER":
+            from .dialogue import ProviderChoice
+            from .search import PROVIDERS,topic
+            if (event.reply or not intent.value or topic(event.text)!=intent.value or self.dictating()):
+                return refuse("unsupported")
+            if not platform.options.get("network"):
+                return refuse("network_disabled")
+            allowed = tuple(k for k in PROVIDERS if k in platform.skills and not self.blocked(k))
+            if not allowed:
+                return refuse("disabled_or_unresolved")
+            slot = ProviderChoice(platform.generation,intent.value,allowed)
+            return self.ask("ask_provider",slot,dict(query=slot.query,providers=[PROVIDERS[k] for k in allowed]),
+                            expires=event.expires)
         if intent.skill=="DENY":
+            from .search import protected
+            if protected(event.text):
+                return refuse("unsupported")
             evidence = self.personal(event.text)
             if evidence.state=="unique":
                 name = phrase_key(event.text)

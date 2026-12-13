@@ -22,6 +22,7 @@ REFUSALS = {
     "unsupported":"Не удалось однозначно разобрать команду.",
     "target_reply":"Не удалось однозначно определить цель. Повторите команду целиком.",
     "site_not_enabled":"Этого адреса нет в каталоге и списке разрешённых сайтов сеанса.",
+    "provider_reply":"Поиск отменён. Укажите один из предложенных сервисов в ответ на вопрос.",
     "search_reply":"Поиск отменён. Для ответа начните со слова «запрос».",
     "network_disabled":"Сеть отключена в настройках этого сеанса.",
     "recording_disabled_or_busy":"Проверьте разрешение на запись и наличие активной записи.",
@@ -93,6 +94,9 @@ def message(result,default):
 
 def spoken_reply(result,display):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if result.get("code")=="ask_provider":
+        names = {"Google":"Гугл","YouTube":"Ютуб"}
+        return "Где искать? "+" или ".join(names[n] for n in result["preview"]["providers"])+"?"
     if result.get("followup",{}).get("code")=="ask_reminder":
         import time
         rows = result["followup"]["preview"]
@@ -140,6 +144,8 @@ def argument_hint(intent):
         verb = "Отмена напоминания" if kind=="CANCEL_REMINDER" else "Поиск напоминаний"
         mode = "полный текст" if value.exact else "слова"
         return " · ".join(v for v in (verb,value.day,f"{mode} «{value.phrase}»" if value.phrase else "") if v)
+    if kind=="ASK_PROVIDER":
+        return f"Поиск · «{value}» · нужно выбрать сервис"
     if kind in PROVIDERS:
         return f"Поиск в {PROVIDERS[kind]} · «{value}»"
     if kind=="SET_VOLUME":

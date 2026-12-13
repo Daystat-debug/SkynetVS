@@ -24,6 +24,28 @@ class Classifier:
         self.features = {name:(i,idf) for i,(name,idf) in enumerate(d["features"])}
         self.folds = d["folds"]
 
+    def supports_words(self,text,label):
+        """Conservative evidence for paraphrasing, not an action score.
+
+        The shared positive TF-IDF norm does not affect a term's direction.
+        Test its signed contribution before the sigmoid, excluding the intercept.
+        """
+        if not text.split() or label not in self.labels:
+            return False
+        index = self.labels.index(label)
+        for word in text.split():
+            parts = [self.features.get(key) for key in grams(word)]
+            if not all(parts):
+                return False
+            votes = 0
+            for fold in self.folds:
+                _,scale,_,weights = fold[index]
+                direction = -scale*sum(weights[i]*idf for i,idf in parts)
+                votes += int(direction>0)
+            if votes*2<=len(self.folds):
+                return False
+        return True
+
     def rank(self,text):
         x = [(i,n*idf) for g,n in Counter(grams(text)).items() if g in self.features
              for i,idf in [self.features[g]]]

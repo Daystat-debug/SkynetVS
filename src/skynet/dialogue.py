@@ -36,6 +36,18 @@ class Argument:
 
 
 @dataclass(frozen=True)
+class ProviderChoice:
+    generation: int
+    query: str
+    allowed: tuple[str,...]
+
+    def fill(self,text):
+        skill = search.destination(text)
+        if skill in self.allowed:
+            return Intent(skill,self.query)
+
+
+@dataclass(frozen=True)
 class ReminderChoice:
     """The displayed order is frozen. The answer cannot name an arbitrary ID or operation."""
     generation: int

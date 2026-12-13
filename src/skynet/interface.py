@@ -25,6 +25,9 @@ def describe(r):
     if status=="ASK":
         if r["code"]=="ask_target":
             return r["preview"]["prompt"]
+        if r["code"]=="ask_provider":
+            names = "» или «".join(r["preview"]["providers"])
+            return f"Где искать «{r['preview']['query']}»? Ответьте «{names}». Перед отправкой я попрошу подтверждение."
         if r["code"]=="ask_search":
             return f"Что найти в {r['preview']['provider']}? Скажите «запрос» и текст для поиска."
         return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",

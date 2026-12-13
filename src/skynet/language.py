@@ -1,7 +1,7 @@
 """Independent acceptance of complete commands. Model scores can suggest, never grant."""
 import re
 
-from . import targets
+from . import targets,search
 from .intents import Intent,interpret
 from .temporal import temporal,quantity
 from .recording import request as capture_request
@@ -168,13 +168,20 @@ def parse(text,now=None):
     original = re.sub(r"^скайнет[, ]+","",original,flags=re.I)
     original = re.sub(r"^пожалуйста[, ]+","",original,flags=re.I)
     original = re.sub(r"[, ]+пожалуйста$","",original,flags=re.I)
-    from .search import request
-    if search:=request(original):
-        return search
+    if intent:=search.request(original):
+        return intent
 
     if command:=targets.request(s):
         return command
     return interpret(s)
+
+
+def interpret_request(text,now=None):
+    """Direct skill or an incomplete question. A query without a provider has no action label."""
+    intent = parse(text,now)
+    if intent.skill=="DENY" and (topic:=search.topic(text)):
+        return Intent("ASK_PROVIDER",topic)
+    return intent
 
 
 class Understanding:
@@ -184,7 +191,7 @@ class Understanding:
 
     def read(self,text,now=None):
         self.last = self.model.rank(text)[:3] if self.model else []
-        return parse(text,now)
+        return interpret_request(text,now)
 
     def draft(self,text):
         self.last = self.model.rank(text)[:3] if self.model else []
@@ -192,7 +199,8 @@ class Understanding:
 
     def choice(self,text):
         """One shared display threshold. Ranking never supplies an argument or a permit."""
-        if not self.model:
+        if not self.model or search.protected(text):
+            self.last = []
             return None
         self.last = self.model.rank(text)[:3]
         return self.confident()
@@ -204,6 +212,8 @@ class Understanding:
                 return label
 
     def suggestion(self,text):
+        if search.protected(text):
+            return None
         s = normalize(text).removesuffix("?")
         if (not re.fullmatch("[а-яa-z -]{2,64}",s) or
                 re.search(r"\b(не|нет|если|сказал\w*|говорил\w*|вместо|или|потом|нельзя|без|пример|цитата|и|но|чтобы|отмена|когда)\b",s)):
@@ -218,8 +228,16 @@ class Understanding:
                 or s.startswith(("можно мне ","мне бы ","откроешь ","покажешь ","запустишь "))):
             return None
         candidate = SUGGEST.get(label)
-        if candidate and parse(candidate).skill==label:
-            return candidate
+        if not candidate or parse(candidate).skill!=label:
+            return None
+        # The closed audio and media forms above already account for the whole request.
+        # For free paraphrases, never erase an unsupported part of the source phrase.
+        if not label.startswith(("AUDIO_OUTPUT","MUSIC_")) and label not in {"MUTE","UNMUTE"}:
+            body = " ".join(text.lower().split()).removesuffix(".").removesuffix("?")
+            body = re.sub(r"^(?:скайнет )?(?:(?:можно|пожалуйста) )?","",body)
+            if not self.model or not self.model.supports_words(body,label):
+                return None
+        return candidate
 
 
 def compatible(label,s):

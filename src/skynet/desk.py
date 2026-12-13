@@ -656,8 +656,9 @@ class Desktop(QMainWindow):
         return dialog.exec()==QMessageBox.Yes
 
     def show_correction(self,text=""):
+        from .search import protected
         self.correction = None
-        if (text and len(text)<=120 and phrase_allowed(phrase_key(text))
+        if (text and not protected(text) and len(text)<=120 and phrase_allowed(phrase_key(text))
                 and not self.host.dictating() and not self.host.pending):
             self.correction = (text,self.host.context,self.host.epoch)
         self.learn_input.setVisible(bool(self.correction))
@@ -1096,7 +1097,10 @@ class Desktop(QMainWindow):
         from .responses import answer_hint
         from .dialogue import PROMPTS
         kind,slot = question
-        if kind=="ask_target":
+        if kind=="ask_provider":
+            from .search import PROVIDERS
+            title = "Выберите сервис · "+" или ".join(PROVIDERS[k] for k in slot.allowed)
+        elif kind=="ask_target":
             title = PROMPTS[slot.skill]
         else:
             title = {"ask_search":"Начните ответ со слова «запрос»",
@@ -1150,7 +1154,7 @@ class Desktop(QMainWindow):
         self.handle(self.client.invoke("review_answer",uid,reply))
 
     def accept_transcript(self,proposal):
-        from .language import parse
+        from .language import interpret_request
         from .responses import argument_hint
         uid = proposal["review"]
         current = self.client.voice.inspect_review(uid)
@@ -1165,7 +1169,7 @@ class Desktop(QMainWindow):
         dialog.setWindowTitle("Проверка распознавания")
         dialog.setText("Принять распознанный текст?\n"+text)
         if not self.host.dictating():
-            dialog.setInformativeText(argument_hint(parse(text,self.host.ready())))
+            dialog.setInformativeText(argument_hint(interpret_request(text,self.host.ready())))
         accept = dialog.addButton("Принять",QMessageBox.AcceptRole)
         edit = dialog.addButton("Исправить",QMessageBox.ActionRole)
         edit.setEnabled(not self.text.text())

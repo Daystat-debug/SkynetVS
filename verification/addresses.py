@@ -172,6 +172,8 @@ if sys.argv[5]=="overlap":
     from overlap import trial
 elif sys.argv[5]=="receipts":
     from receipts import trial
+elif sys.argv[5]=="scope":
+    from scope_trials import trial
 elif sys.argv[5]=="revision":
     from revision_trials import trial
 elif sys.argv[5]=="agenda":

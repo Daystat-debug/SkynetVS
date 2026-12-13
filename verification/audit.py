@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "207a6ea25e9bdeea83c2d7d58e26424d566e5e8be7002f48bc6c5b89537c10d8"
+PIN = "bd676bb7969b76e5bc6788cad3fcf7375427c7b0d7eddeaca4ddf2e085d9ff39"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="e7368633d807afeca8125a099c0b8189ec603a8aea3d127b90dfdcbddd804d04","zip identity")
+    check(m["zip"]=="2a074f9b1a65aba7e809d9c93ad40cefb107e6718644a47835888730b44fae15","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="eac72bf069841d024fc8ea57c0a48cc29912f1bb" and
-          report["archives"]==["62be88cf6fc3a880c52c2e755e9baaabb53bcc4bfef314cc1dfb4a264f3e0101",doc["zip"]],
+    check(report["revision"]=="2dec066720eb2fbcc47a76d1404cb5661bdad37e" and
+          report["archives"]==["e7368633d807afeca8125a099c0b8189ec603a8aea3d127b90dfdcbddd804d04",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "b8c722c208ce8fc9d66a71916021007a659690692d43506f4bfdbe87086b7363"
+    old = "c2cb89a5ad40c08b6e326cebb4c8167940d430478f1e3bdef8681476f5320610"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -139,7 +139,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,458,341) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,459,340) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -225,6 +225,77 @@ def capture_checks(data):
         ok = (not expect[1] or mic) and (not expect[2] or loop)
         check(text==rows[i%7][0] and (mic,loop)==(i//14==1,i//7%2==1) and
               (status,plan)==(("ASK",expect) if ok else ("DENIED",None)),"scope escalation")
+
+
+def scope():
+    from urllib.parse import quote_plus
+    d = read(E/"experience.json")["scope"]
+    check(d["base"]=="2dec066720eb2fbcc47a76d1404cb5661bdad37e" and
+          d["legacy"]["revision"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and
+          d["legacy"]["source"]=="c2c62bc0bc15016ed4bbb92a8a4b9179521268ac1751f73ce4b18d00256063cd",
+          "query baselines")
+    topic = "обучение помощника"
+    old = d["legacy"]["rows"]
+    check(len(old)==11 and [r[1] for r in old]==[topic,topic,None,None,"c++ & qt","напоминание про сыр",
+          "запись экрана","мой телефон",topic,None,None] and [r[2] for r in old]==[None]*9+["котики",None],
+          "legacy slots")
+    for stage in ("previous","current"):
+        rows = d[stage]["channels"]
+        check([r[:2] for r in rows]==[[t,ch] for t,_,_ in old for ch in ("text","voice")],"channel pairs")
+        if stage=="previous":
+            check(all(r[4]=="режим обучения" for r in rows[:8]),"topic collision")
+        else:
+            for i,(_,ch,status,code,draft,query) in enumerate(rows):
+                j = i//2
+                if j in (0,1,2,4):
+                    check((status,code,draft,query)==("ASK","ask_provider",None,"C++ & Qt" if j==4 else topic),
+                          "missing provider")
+                elif j in (5,6):
+                    check(status=="ANSWER" and not draft,"local route")
+                elif j in (8,9):
+                    check(code=="windows" and status=="ASK" and not draft,"explicit site")
+                else:
+                    check(draft==("громче" if j==10 else None) and status in {"DENIED","IGNORED","DRAFT"},
+                          "review only")
+    material = json.dumps(d["materials"],sort_keys=True,ensure_ascii=False).encode()
+    check(sha256(material).hexdigest()=="319eb8152126e43def5a789441d71fc92b58f70016f6682b8b0ea5418ad4d0d8",
+          "topic materials")
+    previous,scoped,current,off = (d["previous"]["ranked"],d["scope_only"],
+                                   d["current"]["ranked"],d["current"]["plain"])
+    queries = [["SEARCH_WEB",i] for i in [0,1,3,4,5,6,7,8,9]]
+    for trial,counts in [(previous,[74,103,17,7,46]),(scoped,[0,92,17,7,46]),
+                         (current,[0,0,0,5,44]),(off,[0,0,0,2,0])]:
+        keys = ["scope","other","new","everyday"]
+        check([len(trial[k]) for k in keys]==[144,192,48,12] and
+              [sum(bool(v) for _,v in trial[k]) for k in keys]+[len(trial["drafts"])]==counts and
+              all(goal==actual for goal,i,actual in trial["drafts"]),"model comparison")
+        check(trial["questions"]==([] if trial is previous else queries) and
+              trial["mentions"]==["RECORDING_MENTION"]*2+["DENY"]*103,"routing controls")
+    check(current["other"]==[["DENY",None]]*192 and current["new"]==[["DENY",None]]*48 and
+          [r for r in previous["drafts"] if r not in current["drafts"]]==[
+              ["SYSTEM_STATUS",7,"SYSTEM_STATUS"],["TIMER_STATUS",2,"TIMER_STATUS"]] and
+          [i for i,(before,after) in enumerate(zip(previous["everyday"],current["everyday"]))
+           if before[1] and not after[1]]==[3,4],"lost and declined drafts")
+    names = next(g["examples"] for g in read(ROOT/"verification/intents.json")["intents"]
+                 if g["intent"]=="SEARCH_WEB")
+    check(d["guards"]["previews"]==[[names[i],"https://www.google.com/search?q="+quote_plus(names[i].split(" ",1)[1])]
+                                     for _,i in queries],"explicit web choice")
+    late = "expired_or_untrusted"
+    denied = d["guards"]["denied"]
+    check(len({t for t,_ in denied})==32 and [code for _,code in denied]==
+          ["provider_reply"]*7+["not_confirmation",late,late,late,"stale_target","network_disabled",
+          late,late,"stale_target","provider_reply","disabled_or_unresolved"]+["unsupported"]*13+["reserved_phrase"],
+          "provider controls")
+    dest = "https://www.youtube.com/results?search_query="+quote_plus(topic)
+    for origin in ("source","exe"):
+        result = read(E/(origin+".json"))["provider"]
+        check([t for t,k in result["audio"] if re.fullmatch("[0-9a-f]{64}",k)]==["найди "+topic,"гугл"]
+              and len(result["audio"])==2 and result["dialogs"]==[
+                  f"Поиск · «{topic}» · нужно выбрать сервис",f"Поиск в Google · «{topic}»",False,
+                  f"Поиск в YouTube · «{topic}»",
+                  [f"Передать запрос браузеру?\nwww.youtube.com\n«{topic}»\n{dest}",True]]
+              and result["late"]==late and result["external"]==0,"provider in Qt")
+    print("build30 vs topic and word support: 9 search previews, 32 denials, 46 -> 44 fit drafts, 17 -> 0 fresh")
 
 
 def revision():
@@ -541,7 +612,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==44 and {"skynet.transfer","skynet.inbox"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -859,6 +930,7 @@ def runtime():
     receipts()
     agenda()
     revision()
+    scope()
     check(sha(E/"runtime.json.gz")==sha(ROOT/"docs/foundation/evidence/run-1.json.gz"),"A trace")
     local = read(E/"latency.json")
     rows = local["ns"]

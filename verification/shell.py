@@ -85,7 +85,7 @@ def check_package(stand):
     from nacl.exceptions import BadSignatureError
     import hashlib
     src = root/"docs/desktop/evidence/package"
-    pin = "207a6ea25e9bdeea83c2d7d58e26424d566e5e8be7002f48bc6c5b89537c10d8"
+    pin = "bd676bb7969b76e5bc6788cad3fcf7375427c7b0d7eddeaca4ddf2e085d9ff39"
     with tempfile.TemporaryDirectory(dir=stand) as d:
         target = Path(d)
         for file in ("manifest.json","manifest.sig","test.pub"):

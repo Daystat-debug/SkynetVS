@@ -662,6 +662,8 @@ def main():
     output["agenda"] = agenda_trials(app,assets,directory)
     from revision_trials import trials as revision_trials
     output["revision"] = revision_trials(app,assets,directory)
+    from scope_trials import trials as scope_trials
+    output["scope"] = scope_trials(app,assets,directory)
     output["responsive"] = compare_ui(app,assets,directory)
     output["remote"] = remote_trials(app,assets,uid)
     output["addresses"] = address_trials(assets,uid)

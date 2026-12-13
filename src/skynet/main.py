@@ -756,6 +756,79 @@ def decoder_probe(window,lab):
         peer.close()
 
 
+def provider_probe(app,window):
+    """Run two completed synthetic voice turns. Decline the actual Qt browser prompt."""
+    from hashlib import sha256
+    from urllib.parse import quote_plus
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QDialog,QLabel,QLineEdit,QMessageBox,QPushButton
+    from skynet.voice import pcm
+    c = window.client
+    observed = []
+    audio = []
+    topic = "обучение помощника"
+    def step(text,reply,action):
+        wav = window.speech.render(text,"irina",100)
+        frames = pcm(wav)+bytes(64000)
+        raw = window.speech.utterance((frames[i:i+1600] for i in range(0,len(frames),1600)),choices=not reply)
+        check(raw==text.lower(),"provider transcript")
+        uid = c.invoke("listen")["id"]
+        offer = c.invoke("final",uid,raw)
+        check("review" in offer and not offer.get("suggestion"),"query promoted to another command")
+        audio.append([raw,sha256(wav).hexdigest()])
+        def press():
+            box = app.activeModalWidget()
+            if isinstance(box,QDialog) and box.parent() is window:
+                try:
+                    action(box)
+                except Exception:
+                    observed.append("unexpected")
+                    box.reject()
+        QTimer.singleShot(0,press)
+        window.accept_transcript(offer)
+    def first(box):
+        observed.append(box.informativeText())
+        next(b for b in box.buttons() if b.text()=="Принять").click()
+    def refuse():
+        box = app.activeModalWidget()
+        if isinstance(box,QMessageBox) and box.parent() is window:
+            observed.append([box.text(),box.defaultButton()==box.button(QMessageBox.No)])
+            box.button(QMessageBox.No).click()
+    def choose(box):
+        field = box.findChild(QLineEdit)
+        label = box.findChild(QLabel,"active")
+        submit = next(b for b in box.findChildren(QPushButton) if b.text()=="Принять ответ")
+        observed.append(label.text())
+        field.setText("гугл и ютуб")
+        observed.append(submit.isEnabled())
+        field.setText("ютуб")
+        observed.append(label.text())
+        if submit.isEnabled():
+            QTimer.singleShot(0,refuse)
+            submit.click()
+        else:
+            box.reject()
+    check(not window.options["network"] and not window.options["spoken"],"offline fixture")
+    window.options["network"] = True
+    try:
+        step("Найди обучение помощника",False,first)
+        check(c.host.pending and c.host.pending[2]=="ask_provider","provider question")
+        nonce = c.host.pending[0]
+        step("Гугл",True,choose)
+        dest = "https://www.youtube.com/results?search_query="+quote_plus(topic)
+        check(observed==[f"Поиск · «{topic}» · нужно выбрать сервис",
+              f"Поиск в Google · «{topic}»",False,f"Поиск в YouTube · «{topic}»",
+              [f"Передать запрос браузеру?\nwww.youtube.com\n«{topic}»\n{dest}",True]]
+              and not c.host.pending and not c.host.profile.db.execute("SELECT 1 FROM external").fetchone(),
+              "wrong query or unintended start")
+        late = c.invoke("text","гугл",nonce)
+        check(late["status"]=="DENIED","provider replay")
+        return dict(audio=audio,dialogs=observed,late=late["code"],external=0)
+    finally:
+        window.options["network"] = False
+        c.invoke("cancel")
+
+
 def search_probe(window):
     """Two owner-reviewed transcripts with an explicit provider. Never approve a URL."""
     from skynet.responses import preview
@@ -1086,6 +1159,7 @@ def probe(app,window,assets,lab):
     result["lessons"] = lesson_probe(app,window)
     result["decoder"] = decoder_probe(window,lab)
     result["search"] = search_probe(window)
+    result["provider"] = provider_probe(app,window)
     result["targets"] = target_probe(window)
     result["turns"] = turn_probe(window,lab)
     if assets.pack.present():

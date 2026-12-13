@@ -63,6 +63,7 @@ def correction(first,options,addressed):
     from difflib import SequenceMatcher
     from .language import parse,normalize
     from .targets import ITEM
+    from .search import protected
 
     if type(options) is not tuple or not 1<=len(options)<=8:
         return None
@@ -80,7 +81,7 @@ def correction(first,options,addressed):
         if addressed!=(prefix is not None) or prefix=="":
             return None
         text = normalize(prefix or value)
-        if not safe(text):
+        if not safe(text) or protected(text):
             return None
         intent = parse(text)
         if intent.skill!="DENY":
@@ -251,7 +252,8 @@ class Voice:
                     return None
                 return dict(status="DISAGREEMENT",text=first or text,suggestion=second or pair.large)
             reply = ""
-            from .language import parse
+            from .language import interpret_request
+            from .search import protected
             p = self.host.pending
             if self.binding!=self.host.platform.generation:
                 return None
@@ -259,7 +261,7 @@ class Voice:
             if self.require_address and prefix is None:
                 return None
             if readings and (p or self.host.dictating() or prefix=="" or
-                             parse(prefix or text,self.host.ready()).skill!="DENY"):
+                             interpret_request(prefix or text,self.host.ready()).skill!="DENY"):
                 return None
             if prefix=="":
                 if p:
@@ -270,7 +272,9 @@ class Voice:
                 text = prefix
             if p and p[2] in QUESTIONS:
                 reply = p[0]
-            elif not self.host.dictating() and parse(text,self.host.ready()).skill=="DENY":
+            elif not self.host.dictating() and interpret_request(text,self.host.ready()).skill=="DENY":
+                if protected(text):
+                    return None
                 evidence = self.host.personal(text)
                 if evidence.state!="unique":
                     if evidence.state=="missing":
