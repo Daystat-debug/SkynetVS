@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "bd676bb7969b76e5bc6788cad3fcf7375427c7b0d7eddeaca4ddf2e085d9ff39"
+PIN = "891b9301612d49bd88d814956972ed7bba0312b4b3ed4a8ea66475ea1249d589"
 
 
 def check(ok,reason):
@@ -51,7 +51,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="2a074f9b1a65aba7e809d9c93ad40cefb107e6718644a47835888730b44fae15","zip identity")
+    check(m["zip"]=="1a671efda10d1d555f1a3b4b911e777cc0417993b640c84e3c2a74d58747014b","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +87,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="2dec066720eb2fbcc47a76d1404cb5661bdad37e" and
-          report["archives"]==["e7368633d807afeca8125a099c0b8189ec603a8aea3d127b90dfdcbddd804d04",doc["zip"]],
+    check(report["revision"]=="e2543287909239b3bb32838c970d8950cc0a519d" and
+          report["archives"]==["2a074f9b1a65aba7e809d9c93ad40cefb107e6718644a47835888730b44fae15",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +98,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "c2cb89a5ad40c08b6e326cebb4c8167940d430478f1e3bdef8681476f5320610"
+    old = "ac91562d1675b9307675702fa8c61963a0ef35e480c1a9e8946c7fcad8bd6988"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -179,6 +179,7 @@ def export_checks(report):
     check(report["crashes"]==[
         ["copy",81,"UNKNOWN",128,False,"disabled_or_unresolved"],
         ["observe",82,"UNKNOWN",0,True,"disabled_or_unresolved"]],"crash outcomes")
+    check(report["background"]==report["crashes"],"background cuts")
     expected = [
         ("finish m4a","verified"),("finish mp4","verified"),("no selection","select_completed_recording"),
         ("cancel","stale"),("changed selection","stale_target"),("withdraw folder","stale_target"),
@@ -199,7 +200,7 @@ def export_checks(report):
     stop = ["STOP_RECORDING","SUCCEEDED"]
     ok = ["EXPORT_RECORDING","SUCCEEDED"]
     seen = ["EXPORT_RECORDING","REVIEWED"]
-    check(report["operations"]==[stop,stop,seen,seen,seen,ok,ok,ok,seen,["STOP_RECORDING","UNKNOWN"]],
+    check(report["operations"]==[stop,stop,seen,seen,seen,seen,seen,ok,ok,ok,seen,["STOP_RECORDING","UNKNOWN"]],
           "recording journal")
     copies = report["copies"]
     check([x[0] for x in copies]==["tone.m4a","both.mp4","video.mp4"],"export set")
@@ -207,7 +208,7 @@ def export_checks(report):
     for name,size,checksum,ms in copies:
         check(size>32 and re.fullmatch("[a-f0-9]{64}",checksum) and ms==containers[name]["ms"],"copy")
     check(copies[0][2]==read(E/"experience.json")["recording"]["export_sha"],"independent copy")
-    print("3 decoded copies after reopen, 2 process exits,",len(answers),"recording decisions")
+    print("3 decoded copies after reopen, 4 process exits,",len(answers),"recording decisions")
 
 
 def capture_checks(data):
@@ -911,7 +912,36 @@ def migration():
     print("0.8.9 migration 2 / 6, four explicit exclusions, four process exits, 19 refusals, 3 archived chats, 14 chat refusals")
 
 
+def copies():
+    report = read(E/"experience.json")
+    trials = report["copy"]
+    check(trials["base"]=="e2543287909239b3bb32838c970d8950cc0a519d","copy base")
+    old,rows = trials["previous"],trials["current"]
+    cases = ["pulse","cancel","disable","close","late","conflict","deadline","remove"]
+    check(old["case"]=="pulse" and [r["case"] for r in rows]==cases,"copy cases")
+    check(old["bytes"]>64*1024**2 and old["bytes"]==rows[0]["bytes"]==rows[1]["bytes"] and
+          old["sha256"]==rows[0]["sha256"]==rows[1]["sha256"],"paired copy")
+    for r in [old,*rows]:
+        case = r["case"]
+        state = ("FAILED" if case in ("cancel","disable","close") else "UNKNOWN"
+                 if case in ("conflict","deadline","remove") else "SUCCEEDED")
+        check(r["state"]==state and r["success"]==(state=="SUCCEEDED") and r["partial"]==0 and
+              r["timer"] and r["replay"]=="consumed" and r["destination"]==(case in ("pulse","late","conflict"))
+              and re.fullmatch("[a-f0-9]{64}",r["sha256"]),"copy receipt")
+        check(r["calls"]==[[r is old,r is not old]] and r["before_publish"]==(r is not old) and
+              r["initial"]==("SUCCEEDED" if r is old else "WAITING"),"copy order")
+        ns = r["ns"]
+        check(0<ns["dispatch"]<ns["qt"] and
+              (0<ns["stop"]<ns["settled"] if case=="cancel" else ns["stop"] is ns["settled"] is None),"copy observations")
+    for path in ["source.json","exe.json"]:
+        data = read(E/path)
+        check(data["export"]==dict(initial="WAITING",before_poll="ARMED",state="SUCCEEDED",replay="DENIED",
+              sha256=report["recording"]["export_sha"],ms=data["containers"]["tone.m4a"]["ms"]),"Qt export")
+    print("Qt copy before and after, 8 cases, source and EXE receipts")
+
+
 def runtime():
+    copies()
     disputes()
     migration()
     repair()

@@ -46,19 +46,23 @@ class Plan:
     handoff: bool = False
     launch: applications.Launch | None = None
     reply: list | None = None
+    transfer: recording.Transfer | None = None
 
 
-class RemoteRead:
-    """One already-approved read. Only the host thread can finish its durable receipt."""
+class BackgroundAction:
+    """One approved operation. Only the host thread can finish its durable receipt."""
     def __init__(self,op,plan,binding):
         self.op,self.plan,self.binding = op,plan,binding
         self.gate = threading.Lock()
-        self.cancelled = threading.Event()
+        self.transfer = plan.transfer
+        self.cancelled = self.transfer.cancelled if self.transfer else threading.Event()
         self.done = threading.Event()
         self.result = None
         self.deadline = time.monotonic()+15
 
     def stop(self):
+        if self.transfer:
+            return self.transfer.stop()
         with self.gate:
             self.cancelled.set()
             if self.done.is_set():
@@ -70,7 +74,7 @@ class RemoteRead:
         finally:
             authority.close()
             with self.gate:
-                if self.cancelled.is_set():
+                if not self.transfer and self.cancelled.is_set():
                     self.plan.reply.clear()
                 self.done.set()
 
@@ -87,7 +91,7 @@ class Windows:
         self.generation = 0
         self.target = None
         self.ui = None
-        self.remote = None
+        self.background = None
         self.response = None
 
     @property
@@ -121,7 +125,7 @@ class Windows:
         return [self.generation,root,field,self.caption(root)]
 
     def attach(self,profile):
-        check(self.remote is None,"network_busy")
+        check(self.background is None,"network_busy")
         self.target = None
         self.pin = None
         self.p = profile
@@ -396,14 +400,16 @@ class Windows:
             if skill=="EXPORT_RECORDING":
                 name,dest,folder = self.export_item,self.export_destination,self.export_folder
                 check(rec.proc is None and name and dest,"select_completed_recording")
-                before = recording.export_paths(self.p,name,dest,folder,self.assets)
+                # The UI previews a sealed library entry. Decode and hash before
+                # writing on the worker. Headless callers also preflight at preview.
+                before = recording.export_paths(self.p,name,dest,folder,None if self.ui else self.assets)
                 source = self.p.path/name
+                copy = recording.Transfer(self.assets,source,dest,folder,before)
                 def fresh_export():
                     return (rec.proc is None and self.export_item==name and self.export_destination==dest
                             and self.export_folder==folder and recording.export_paths(self.p,name,dest,folder)==before)
                 return Plan(skill,f"{source}\n→ {dest}",before,fresh_export,
-                    lambda:recording.export(self.p,name,dest,folder,before),
-                    lambda:recording.identical(source,dest,before),Effect.FILESYSTEM)
+                    copy.apply,copy.verify,Effect.FILESYSTEM,transfer=copy)
             if skill=="STOP_RECORDING":
                 check(rec.proc is not None,"not_recording")
                 check(not value or value==("screen" if rec.path.suffix==".mp4" else "audio"),"wrong_recording")
@@ -444,16 +450,22 @@ class Windows:
             return self.ui.plan(skill)
         raise ValueError("unavailable")
 
-    def finish_remote(self):
-        job = self.remote
+    def finish_background(self):
+        job = self.background
         if not job:
             return None
         if time.monotonic()>=job.deadline:
             job.stop()
         if not job.done.is_set():
             return None
-        self.remote = None
+        self.background = None
         plan = job.plan
+        if job.transfer:
+            if job.result is None or (job.result.status.value=="SUCCEEDED" and not job.transfer.current(self.p)):
+                with transaction(self.p.db) as db:
+                    self._settle(db,job.op,job.binding,"UNKNOWN")
+                return dict(status="UNKNOWN",code="copy_interrupted",operation=job.op,skill=plan.skill,native=True)
+            return self._receipt(plan,job.op,job.binding,job.result,True)
         if job.cancelled.is_set() or job.result is None or not plan.fresh():
             plan.reply.clear()
             with transaction(self.p.db) as db:
@@ -472,13 +484,17 @@ class Windows:
     def execute(self,plan,op,clock,expires,*,wall=None):
         skill = plan.skill
         check(skill in SKILLS and (skill=="STOP_RECORDING" or not self.uncertain()),"review_required")
-        check(not self.remote or skill=="STOP_RECORDING","network_busy")
+        check(not self.background or skill=="STOP_RECORDING","network_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
         if plan.reply is not None and self.ui is not None:
             check(skill in ("SHOW_IP","WEATHER") and plan.effect==Effect.NETWORK
-                  and plan.risk==Risk.READ_ONLY and wall is not None,"remote_read")
-            job = RemoteRead(op,plan,binding)
+                  and plan.risk==Risk.READ_ONLY and wall is not None,"background_read")
+            job = BackgroundAction(op,plan,binding)
+        if plan.transfer is not None and self.ui is not None:
+            check(not job and skill=="EXPORT_RECORDING" and plan.effect==Effect.FILESYSTEM
+                  and wall is not None,"export")
+            job = BackgroundAction(op,plan,binding)
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
                           (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
@@ -490,10 +506,22 @@ class Windows:
         class Device:
             dispatched = False
             def execute(self,req,*,deadline_ns):
-                check(req==request and digest([plan.caption,plan.state,skill,op])==binding and
-                      plan.fresh() and (wall if job else clock)()<expires and time.monotonic_ns()<deadline_ns
-                      and (not job or not job.cancelled.is_set()),"changed_target")
-                plan.apply()
+                # The UI selection is consumed on dispatch. The worker must use
+                # only the frozen paths and recheck them without touching SQLite.
+                fresh = (job.transfer.paths()==plan.state if job and job.transfer else plan.fresh())
+                check(req==request and digest([plan.caption,plan.state,skill,op])==binding and fresh
+                      and (wall if job else clock)()<expires and time.monotonic_ns()<deadline_ns
+                      and (not job or job.transfer is not None or not job.cancelled.is_set()),"changed_target")
+                if plan.transfer:
+                    plan.transfer.deadline = deadline_ns
+                try:
+                    plan.apply()
+                except recording.Cancelled:
+                    t = plan.transfer
+                    check(t and not t.sealed and t.cancelled.is_set() and not os.path.lexists(t.dest)
+                          and recording.identity(t.source)==t.before[2],"export_changed")
+                    t.aborted = True
+                    return ExecutorOutcome(ExecutorStatus.FAILED)
                 self.dispatched = True
                 return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
 
@@ -511,9 +539,9 @@ class Windows:
             grant = authority.issue(request,ttl_ms=ttl)
             if job:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
-                self.remote = job
+                self.background = job
                 started = True
-                return dict(status="WAITING",skill=skill,operation=op,code="network_busy")
+                return dict(status="WAITING",skill=skill,operation=op,code="copy_busy" if job.transfer else "network_busy")
             result = broker.execute(request,grant)
         finally:
             if not started:
@@ -523,6 +551,11 @@ class Windows:
     def _receipt(self,plan,op,binding,result,dispatched):
         skill = plan.skill
         status = result.status.value
+        if plan.transfer and plan.transfer.aborted and status=="FAILED":
+            # Never translate an A2 failure into a successful dispatch.
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,status)
+            return dict(status=status,skill=skill,operation=op,code="copy_cancelled",native=True,result=result.document())
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER"):
             self.last_open = None
         if status=="UNKNOWN" and dispatched and plan.handoff:

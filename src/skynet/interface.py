@@ -67,12 +67,12 @@ class Console:
                         workspace=h.world.snapshot(),timer=asdict(h.world.reader.read()),
                         disabled=[row[0] for row in h.profile.db.execute("SELECT skill FROM disabled")],
                         alerts=h.world.alerts())
-        elif verb=="collect_remote" and not args:
-            r = h.collect_remote()
+        elif verb=="collect_background" and not args:
+            r = h.collect_background()
             if r is None:
                 return None
         elif verb=="cancel" and not args:
-            h.stop_remote()
+            h.stop_background()
             self.voice.reset()
             return dict(status="CANCELLED")
         elif verb in ("listen","standby") and not args:

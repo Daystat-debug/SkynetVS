@@ -704,7 +704,7 @@ def address_probe(window):
             check(q.get("code")=="windows" and site in q["preview"]["target"],"online review")
             QTimer.singleShot(0,decline)
             window.handle(q)
-            check(c.invoke("approve",q["nonce"])["status"]=="DENIED" and not window.port.remote and
+            check(c.invoke("approve",q["nonce"])["status"]=="DENIED" and not window.port.background and
                   window.stop_request.isHidden(),"no network dispatch")
         check(dialogs==[["wttr.in",True,True],["api.ipify.org",True,True]],"default refuse")
     finally:
@@ -1016,6 +1016,56 @@ def overlap_probe(app,window):
         window.options["spoken"] = enabled
 
 
+def copy_probe(app,assets,fixture):
+    """Programmatic approval confined to a fresh profile and a lab AAC fixture."""
+    from types import SimpleNamespace
+    from skynet import recording
+    from skynet.assets import sha
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    port = Windows(assets,Understanding(),DEFAULTS.copy())
+    h = Host("desk-copy-"+token(),True,platform=port)
+    c = Console(h)
+    view = Desktop(c,True)
+    try:
+        view.poller.stop()
+        p = h.profile
+        source = p.path/(token()+".m4a")
+        check(fixture.resolve(strict=True)==fixture and LAB in fixture.parents
+              and 32<fixture.stat().st_size<512*1024,"fixture")
+        with source.open("xb") as f:
+            f.write(fixture.read_bytes())
+        report = recording.inspect_media(assets,source,False,True)
+        signature = sha(source)
+        recording.remember(p,SimpleNamespace(finalized=True,proc=None,path=source,expected=(False,True),
+                           receipt=(recording.identity(source),report,signature)))
+        dest = LAB/("exports-"+p.path.name)/"test.m4a"
+        port.export_item,port.export_destination = source.name,dest
+        q = c.invoke("text","сохрани копию записи")
+        check(q["preview"]["skill"]=="EXPORT_RECORDING" and str(dest) in q["preview"]["target"]
+              and str(source) in q["preview"]["target"],"copy preview")
+        view.confirm = lambda text:str(dest) in text and str(source) in text
+        answer = view.handle(q)
+        port.export_item = port.export_destination = None
+        check(answer["status"]=="WAITING" and port.background.transfer and
+              port.background.done.wait(10),"copy operation")
+        state = "SELECT state FROM external WHERE id=?"
+        def receipt():
+            return p.db.execute(state,(answer["operation"],)).fetchone()[0]
+        check(receipt()=="ARMED" and "Копия сохранена." not in view.log.toPlainText(),"early receipt")
+        view.poll()
+        replay = c.invoke("approve",q["nonce"])["status"]
+        check(receipt()=="SUCCEEDED" and not port.background and replay=="DENIED"
+              and sha(fixture)==sha(source)==sha(dest)==signature and
+              view.log.toPlainText().count("Копия сохранена.")==1,"copy receipt")
+        return dict(initial=answer["status"],before_poll="ARMED",state=receipt(),replay=replay,
+                    sha256=signature,ms=recording.inspect_media(assets,dest,False,True)["ms"])
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
 def probe(app,window,assets,lab):
     """No OS changes, microphone or playback. Fresh synthetic profile only."""
     from skynet.voice import pcm
@@ -1174,6 +1224,7 @@ def probe(app,window,assets,lab):
     result["inbox"] = inbox_probe(app,assets)
     result["queue_review"] = queue_probe(app,assets)
     result["health"] = health_probe(app,assets)
+    result["export"] = copy_probe(app,assets,synthetic/"tone.m4a")
     return result
 
 

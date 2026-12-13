@@ -40,10 +40,13 @@ from skynet.native import Windows
 from skynet.language import Understanding
 from skynet.profile import check,LAB
 stand = Path(sys.argv[2]).parent
-name,when = sys.argv[3:]
+name,when,mode = sys.argv[3:]
 port = Windows(Assets(stand/'assets'),Understanding(None),{})
 host = Host(name,platform=port)
 c = Console(host)
+if mode=="worker":
+    # No interactive window in the process that will be killed.
+    port.ui = object()
 port.export_item = '2'*32+'.mp4'
 port.export_destination = LAB/('exports-'+host.profile.path.name)/(when+'.mp4')
 def cut(src,out,size):
@@ -59,16 +62,19 @@ if when=='copy':
     recording.shutil.copyfileobj = cut
 else:
     recording.identical = abort
-c.invoke('approve',q['nonce'])
+result = c.invoke('approve',q['nonce'])
+if mode=="worker":
+    check(result["status"]=="WAITING","worker missing")
+    port.background.done.wait(10)
 raise ValueError('missing failure')
 """
 
 
-def interrupted(assets,fixtures,label,root,open_profile):
+def interrupted(assets,fixtures,label,root,open_profile,mode):
     events = []
     for when,code in (("copy",81),("observe",82)):
         proc = subprocess.run([sys.executable,"-I","-B","-X","utf8","-c",CRASH,
-                               Path(__file__).resolve().parents[1]/"src",fixtures.parent/"deps",label,when],
+                               Path(__file__).resolve().parents[1]/"src",fixtures.parent/"deps",label,when,mode],
                               creationflags=subprocess.CREATE_NO_WINDOW,timeout=30)
         check(proc.returncode==code,"crash point")
         dest = root/(when+".mp4")
@@ -148,7 +154,12 @@ def trials(assets,fixtures,uid):
     finally:
         close()
     root.mkdir()
-    crashes = interrupted(assets,fixtures,label,root,open_profile)
+    crashes = interrupted(assets,fixtures,label,root,open_profile,"foreground")
+    dest = root/"observe.mp4"
+    check(dest.resolve()==dest and dest.stat().st_nlink==1 and
+          sha(dest)==sha(fixtures/"both.mp4"),"owned output")
+    dest.unlink()
+    background = interrupted(assets,fixtures,label,root,open_profile,"worker")
     p,c = open_profile(False)
     profile = c.host.profile
     try:
@@ -209,6 +220,9 @@ def trials(assets,fixtures,uid):
                     "skynet.desk.QFileDialog.getSaveFileName",return_value=(str(media),"")),patch.object(
                     w,"confirm",consent):
                 w.export_recording(True)
+                check(p.background and p.background.transfer and p.background.done.wait(8),"Qt copy")
+                w.poll()
+                check(not p.background and not p.uncertain(),"Qt receipt")
             check(prompts==[True] and not any([p.export_item,p.export_folder,p.export_destination]),"one consent")
             reject("consumed selection")
         finally:
@@ -242,6 +256,6 @@ def trials(assets,fixtures,uid):
         decision("bad streams",ask("останови запись","STOP_RECORDING"),"UNKNOWN")
         check(recording.recordings(profile)==[third,second,first],"bad receipt")
         log = [list(r) for r in profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
-        return dict(producer="fixture copy on EOF",crashes=crashes,events=events,copies=copies,operations=log,consents=len(prompts))
+        return dict(producer="fixture copy on EOF",crashes=crashes,background=background,events=events,copies=copies,operations=log,consents=len(prompts))
     finally:
         close()

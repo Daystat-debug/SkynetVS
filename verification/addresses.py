@@ -138,7 +138,7 @@ def responsiveness(app,assets):
             check(entered.wait(2),"missing callback")
             app.processEvents()
             if reply["status"]=="WAITING":
-                check(port.remote.done.wait(3),"transport timeout")
+                check(port.background.done.wait(3),"transport timeout")
                 view.poll()
             check(pulse.is_set() and view.log.toPlainText().count("Тест температуры")==1 and
                   [r[0] for r in h.profile.db.execute("SELECT state FROM external")]==["SUCCEEDED"],
@@ -168,7 +168,9 @@ sys.path[:0] = sys.argv[1:4]
 from PySide6.QtWidgets import QApplication
 from skynet.assets import Assets
 from pathlib import Path
-if sys.argv[5]=="overlap":
+if sys.argv[5]=="copy":
+    from copy_trials import trial
+elif sys.argv[5]=="overlap":
     from overlap import trial
 elif sys.argv[5]=="receipts":
     from receipts import trial
@@ -240,7 +242,7 @@ def remote_trials(app,assets,uid):
                 q = c.invoke("text",phrase,"","read-id")
                 view.options["spoken"] = True
                 pending = view.handle(q)
-                job = port.remote
+                job = port.background
                 check(pending["status"]=="WAITING" and job and entered.wait(2) and
                       not job.done.is_set() and view.stop_request.isVisible(),"blocking UI")
                 if case not in ("weather","ip"):
@@ -304,7 +306,7 @@ def remote_trials(app,assets,uid):
                 expected = {"weather":[secret],"ip":["Результат показан в окне помощника."]}.get(case,[])
                 check(spoken==expected and not job.plan.reply and
                       c.invoke("text",phrase,"","read-id")["code"]=="consumed" and
-                      sent==[True] and c.invoke("collect_remote") is None,"replay")
+                      sent==[True] and c.invoke("collect_background") is None,"replay")
                 rows.append(dict(case=case,state=state,callbacks=len(sent),shown=shown,qt=pulses[0],
                                  timer=bool(view.shown),repeat="consumed",speech=len(spoken)))
         finally:

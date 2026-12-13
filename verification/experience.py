@@ -631,7 +631,9 @@ def recording(c,fixtures):
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","folder escape")
     p.export_destination = LAB/("exports-"+c.host.profile.path.name)/"test.m4a"
     q = c.invoke("text","сохрани копию записи")
-    check(q.get("code")=="windows" and c.invoke("approve",q["nonce"])["status"]=="SUCCEEDED","export")
+    check(q.get("code")=="windows" and c.invoke("approve",q["nonce"])["status"]=="WAITING","export dispatch")
+    check(p.background.transfer and p.background.done.wait(10),"export completion")
+    check(c.invoke("collect_background")["status"]=="SUCCEEDED" and not p.background,"export receipt")
     check(p.export_destination.read_bytes()==raw,"copy")
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","overwrite")
     with r.path.open("ab") as f:
@@ -675,6 +677,8 @@ def main():
     output["outputs"] = output_trials(assets,uid)
     from recording_trials import trials
     output["exports"] = trials(assets,directory/"generated-media",uid)
+    from copy_trials import trials as copy_trials
+    output["copy"] = copy_trials(app,assets,directory)
     output["lessons"] = lessons(app,assets,model,uid)
     output["indirect"] = indirect(model)
     now = [int(datetime(2026,1,1,8).timestamp())]

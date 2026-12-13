@@ -1,5 +1,8 @@
 """Capture language, inspection and file boundaries. No authority to launch a recorder."""
 import ctypes
+import hashlib
+import threading
+import time
 import os
 import json
 import subprocess
@@ -172,7 +175,7 @@ def lookup(profile,name,assets=None):
     if assets:
         inspect_media(assets,source,name.endswith(".mp4"),bool(row[2]))
         check(sha(source)==row[3] and identity(source)==stamp,"recording_changed")
-    return source,stamp,row[3]
+    return source,stamp,row[3],row[2]
 
 
 def directory(path):
@@ -187,8 +190,11 @@ def directory(path):
 
 
 def export_paths(profile,name,dest,chosen,assets=None):
-    source,stamp,checksum = lookup(profile,name,assets)
-    root = LAB/("exports-"+profile.path.name)
+    return locations(*lookup(profile,name,assets),dest,chosen)
+
+
+def locations(source,stamp,checksum,audio,dest,chosen):
+    root = LAB/("exports-"+source.parent.name)
     check(dest and dest.is_absolute() and re.fullmatch(r"[\w -][\w .()-]{0,119}",dest.stem)
           and not dest.stem.endswith((" ",".")) and not dest.is_reserved()
           and dest.suffix.lower()==source.suffix,"export_destination")
@@ -204,37 +210,126 @@ def export_paths(profile,name,dest,chosen,assets=None):
         parent = directory(chosen)
     check(not os.path.lexists(dest),"export_destination")
     check(shutil.disk_usage(dest.anchor).free>stamp[1]+128*1024**2,"export_space")
-    return [str(source),str(dest),stamp,checksum,parent]
+    return [str(source),str(dest),stamp,checksum,parent,audio]
 
 
-def export(profile,name,dest,chosen,before):
-    check(os.name=="nt" and export_paths(profile,name,dest,chosen)==before,"export_changed")
-    source = profile.path/name
-    check(sha(source)==before[3],"recording_changed")
-    if chosen is None and len(before[4])==2:
-        dest.parent.mkdir()
-        created = before[:4]+[before[4]+directory(dest.parent)]
-    else:
-        created = before
-    target = directory(dest.parent)
-    check(export_paths(profile,name,dest,chosen)==created,"export_changed")
-    temp = dest.with_name("."+token()+".partial")
-    owned = None
-    try:
-        with source.open("rb") as src,temp.open("xb") as out:
-            owned = temp.stat().st_ino
-            shutil.copyfileobj(src,out,1024*1024)
-            out.flush()
-            os.fsync(out.fileno())
-        check(sha(temp)==before[3] and sha(source)==before[3] and temp.stat().st_nlink==1
-              and temp.stat().st_ino==owned and directory(dest.parent)==target
-              and identity(source)==before[2] and not os.path.lexists(dest),"export_changed")
-        # On Windows rename within a directory fails if a competing writer won.
-        temp.rename(dest)
+class Cancelled(Exception):
+    """Raised only before the irreversible rename boundary."""
+
+
+class Transfer:
+    """One approved copy. Worker owns filesystem access, never SQLite or Qt."""
+    def __init__(self,assets,source,dest,chosen,before):
+        self.assets,self.source,self.dest,self.chosen = assets,source,dest,chosen
+        self.before = before
+        self.gate = threading.Lock()
+        self.cancelled = threading.Event()
+        self.deadline = None
+        self.sealed = False
+        self.aborted = False
+        self.copied = 0
+        self.stage = "Проверка записи"
+        self.published = self.observed = None
+
+    def stop(self):
+        with self.gate:
+            if self.sealed:
+                return False
+            self.cancelled.set()
+            return True
+
+    def checkpoint(self):
+        if self.deadline is not None:
+            check(time.monotonic_ns()<self.deadline,"export_deadline")
+        if self.cancelled.is_set():
+            raise Cancelled()
+
+    def checksum(self,path):
+        value = hashlib.sha256()
+        with path.open("rb") as stream:
+            while True:
+                self.checkpoint()
+                chunk = stream.read(1024*1024)
+                if not chunk:
+                    break
+                value.update(chunk)
+        return value.hexdigest()
+
+    def paths(self):
+        stamp = identity(self.source)
+        return locations(self.source,stamp,self.before[3],self.before[5],self.dest,self.chosen)
+
+    def apply(self):
+        source,dest,before = self.source,self.dest,self.before
+        self.checkpoint()
+        check(os.name=="nt" and self.paths()==before,"export_changed")
+        inspect_media(self.assets,source,source.suffix==".mp4",bool(before[5]))
+        check(self.checksum(source)==before[3] and identity(source)==before[2],"recording_changed")
+        self.checkpoint()
+        if self.chosen is None and len(before[4])==2:
+            dest.parent.mkdir()
+            created = before.copy()
+            created[4] = before[4]+directory(dest.parent)
+        else:
+            created = before
+        target = directory(dest.parent)
+        check(self.paths()==created,"export_changed")
+        temp = dest.with_name("."+token()+".partial")
         owned = None
-    finally:
-        if owned and directory(dest.parent)==target and temp.exists() and temp.stat().st_ino==owned:
-            temp.unlink()
+        try:
+            self.stage = "Копирование"
+            with source.open("rb") as src,temp.open("xb") as out:
+                owned = os.fstat(out.fileno()).st_ino
+                check(owned and temp.stat().st_ino==owned,"export_changed")
+                class Reader:
+                    def read(_,size):
+                        self.checkpoint()
+                        block = src.read(size)
+                        self.copied += len(block)
+                        check(self.copied<=before[2][1],"recording_changed")
+                        return block
+                shutil.copyfileobj(Reader(),out,1024*1024)
+                self.checkpoint()
+                out.flush()
+                os.fsync(out.fileno())
+            self.stage = "Сверка файлов"
+            check(self.checksum(temp)==before[3] and self.checksum(source)==before[3]
+                  and temp.stat().st_nlink==1 and temp.stat().st_ino==owned
+                  and directory(dest.parent)==target and identity(source)==before[2]
+                  and not os.path.lexists(dest),"export_changed")
+            # No lock over I/O. Stop wins before this gate or reports too late.
+            with self.gate:
+                self.checkpoint()
+                self.sealed = True
+                self.stage = "Проверка результата"
+            temp.rename(dest)
+            self.published = owned
+            owned = None
+        finally:
+            if owned:
+                check(directory(dest.parent)==target and temp.stat().st_ino==owned
+                      and temp.stat().st_nlink==1,"export_changed")
+                temp.unlink()
+                check(not os.path.lexists(temp),"export_changed")
+
+    def snapshot(self):
+        info = self.dest.stat()
+        check(self.dest.resolve(strict=True)==self.dest and info.st_nlink==1 and info.st_ino==self.published
+              and identity(self.source)==self.before[2],"export_changed")
+        return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,directory(self.dest.parent))
+
+    def verify(self):
+        self.observed = self.snapshot()
+        return identical(self.source,self.dest,self.before) and self.observed==self.snapshot()
+
+    def current(self,profile):
+        # The UI may have been inside a modal dialog after verification.
+        try:
+            src,stamp,checksum,audio = lookup(profile,self.source.name)
+            return (self.observed==self.snapshot() and src==self.source and stamp==self.before[2]
+                    and checksum==self.before[3] and audio==self.before[5])
+        except (OSError,ValueError):
+            return False
 
 
 def identical(source,dest,before):

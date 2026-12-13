@@ -13386,6 +13386,24 @@
         "disabled_or_unresolved"
       ]
     ],
+    "background": [
+      [
+        "copy",
+        81,
+        "UNKNOWN",
+        128,
+        false,
+        "disabled_or_unresolved"
+      ],
+      [
+        "observe",
+        82,
+        "UNKNOWN",
+        0,
+        true,
+        "disabled_or_unresolved"
+      ]
+    ],
     "events": [
       [
         "finish m4a",
@@ -13563,6 +13581,14 @@
       ],
       [
         "EXPORT_RECORDING",
+        "REVIEWED"
+      ],
+      [
+        "EXPORT_RECORDING",
+        "REVIEWED"
+      ],
+      [
+        "EXPORT_RECORDING",
         "SUCCEEDED"
       ],
       [
@@ -13583,6 +13609,236 @@
       ]
     ],
     "consents": 1
+  },
+  "copy": {
+    "base": "e2543287909239b3bb32838c970d8950cc0a519d",
+    "previous": {
+      "case": "pulse",
+      "bytes": 67230247,
+      "sha256": "0e8bee89d70be7cd9ff69d1538a9af35717227d9e2e23523c8cb0cbe00c73f73",
+      "initial": "SUCCEEDED",
+      "calls": [
+        [
+          true,
+          false
+        ]
+      ],
+      "before_publish": false,
+      "timer": true,
+      "state": "SUCCEEDED",
+      "success": true,
+      "destination": true,
+      "partial": 0,
+      "replay": "consumed",
+      "ns": {
+        "dispatch": 1420091900,
+        "qt": 1421572600,
+        "stop": null,
+        "settled": null
+      }
+    },
+    "current": [
+      {
+        "case": "pulse",
+        "bytes": 67230247,
+        "sha256": "0e8bee89d70be7cd9ff69d1538a9af35717227d9e2e23523c8cb0cbe00c73f73",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "SUCCEEDED",
+        "success": true,
+        "destination": true,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 8680200,
+          "qt": 151669100,
+          "stop": null,
+          "settled": null
+        }
+      },
+      {
+        "case": "cancel",
+        "bytes": 67230247,
+        "sha256": "0e8bee89d70be7cd9ff69d1538a9af35717227d9e2e23523c8cb0cbe00c73f73",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "FAILED",
+        "success": false,
+        "destination": false,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 8265800,
+          "qt": 154736100,
+          "stop": 134300,
+          "settled": 4545900
+        }
+      },
+      {
+        "case": "disable",
+        "bytes": 121383,
+        "sha256": "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "FAILED",
+        "success": false,
+        "destination": false,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 8409900,
+          "qt": 110805900,
+          "stop": null,
+          "settled": null
+        }
+      },
+      {
+        "case": "close",
+        "bytes": 121383,
+        "sha256": "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "FAILED",
+        "success": false,
+        "destination": false,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 8277100,
+          "qt": 107667800,
+          "stop": null,
+          "settled": null
+        }
+      },
+      {
+        "case": "late",
+        "bytes": 121383,
+        "sha256": "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "SUCCEEDED",
+        "success": true,
+        "destination": true,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 8229900,
+          "qt": 111939000,
+          "stop": null,
+          "settled": null
+        }
+      },
+      {
+        "case": "conflict",
+        "bytes": 121383,
+        "sha256": "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "UNKNOWN",
+        "success": false,
+        "destination": true,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 9284000,
+          "qt": 111682600,
+          "stop": null,
+          "settled": null
+        }
+      },
+      {
+        "case": "deadline",
+        "bytes": 121383,
+        "sha256": "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "UNKNOWN",
+        "success": false,
+        "destination": false,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 9766400,
+          "qt": 113142200,
+          "stop": null,
+          "settled": null
+        }
+      },
+      {
+        "case": "remove",
+        "bytes": 121383,
+        "sha256": "a861859d69de5eba67629a08642a862bdf7d306e5078d5bccb9e8469ecc0d8d3",
+        "initial": "WAITING",
+        "calls": [
+          [
+            false,
+            true
+          ]
+        ],
+        "before_publish": true,
+        "timer": true,
+        "state": "UNKNOWN",
+        "success": false,
+        "destination": false,
+        "partial": 0,
+        "replay": "consumed",
+        "ns": {
+          "dispatch": 9360000,
+          "qt": 113415300,
+          "stop": null,
+          "settled": null
+        }
+      }
+    ]
   },
   "lessons": {
     "refused": [

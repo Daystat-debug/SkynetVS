@@ -160,8 +160,8 @@ class Desktop(QMainWindow):
         self.capture_badge.setStyleSheet("background:#8c263d;color:white")
         self.capture_badge.hide()
         side.addWidget(self.capture_badge)
-        self.remote_epoch = None
-        self.stop_request = button("Не ждать ответ",self.cancel_remote)
+        self.background_epoch = None
+        self.stop_request = button("Не ждать ответ",self.cancel_background)
         self.stop_request.hide()
         side.addWidget(self.stop_request)
         self.state = label("Готов","active")
@@ -733,7 +733,8 @@ class Desktop(QMainWindow):
                 return
             result = self.client.invoke("approve",result["nonce"])
         if result["status"]=="WAITING":
-            self.remote_epoch = self.host.epoch
+            self.background_epoch = self.host.epoch
+            self.stop_request.setText("Отменить копию" if result.get("code")=="copy_busy" else "Не ждать ответ")
             self.stop_request.setEnabled(True)
             self.stop_request.show()
             self.write("Скайнет",result["message"])
@@ -776,24 +777,38 @@ class Desktop(QMainWindow):
                 (not pending or pending[2] in QUESTIONS and now<pending[1])):
             self.say(text)
 
-    def cancel_remote(self):
-        if self.port.remote and not self.port.remote.cancelled.is_set():
-            self.host.stop_remote()
+    def cancel_background(self):
+        if self.port.background and not self.port.background.cancelled.is_set():
+            accepted = self.host.stop_background()
             self.stop_request.setEnabled(False)
+            if self.port.background.transfer:
+                self.write("Скайнет","Останавливаю копирование." if accepted else
+                           "Завершаю сохранение. Отменить переименование уже нельзя.")
+                return
             self.write("Скайнет","Ответ не будет показан. Отправленный запрос нельзя отозвать. "
                        "Дождитесь завершения для сверки в диагностике.")
 
-    def receive_remote(self):
-        if not self.port.remote:
+    def receive_background(self):
+        if not self.port.background:
             return
-        result = self.client.invoke("collect_remote")
+        copy = self.port.background.transfer
+        result = self.client.invoke("collect_background")
         if not result:
-            if self.port.remote.cancelled.is_set() and self.stop_request.isEnabled():
+            if copy:
+                if copy.cancelled.is_set() or copy.sealed:
+                    self.stop_request.setEnabled(False)
+                percent = int(100*copy.copied/copy.before[2][1])
+                self.stop_request.setText("Останавливаю…" if copy.cancelled.is_set() else
+                    "Сверяю копию…" if copy.sealed else f"Отменить копию · {percent}%")
+                self.stop_request.setToolTip(copy.stage)
+                return
+            if self.port.background.cancelled.is_set() and self.stop_request.isEnabled():
                 self.stop_request.setEnabled(False)
                 self.write("Скайнет","Ответ больше не принимается. Ожидаю завершения запроса для сверки.")
             return
-        epoch,self.remote_epoch = self.remote_epoch,None
+        epoch,self.background_epoch = self.background_epoch,None
         self.stop_request.hide()
+        self.stop_request.setToolTip("")
         answer = result["message"]
         self.write("Скайнет",answer)
         if (result["status"]=="SUCCEEDED" and not self.exiting and self.options["spoken"]
@@ -804,7 +819,7 @@ class Desktop(QMainWindow):
             self.say(spoken_reply(result,answer))
 
     def dismiss_question(self):
-        self.cancel_remote()
+        self.cancel_background()
         self.offer()
         self.quiet()
         self.client.invoke("cancel")
@@ -815,7 +830,7 @@ class Desktop(QMainWindow):
 
     def poll(self):
         if not self.host.closed:
-            self.receive_remote()
+            self.receive_background()
         if self.host.closed:
             self.stop_request.hide()
             self.poller.stop()
@@ -1030,7 +1045,7 @@ class Desktop(QMainWindow):
             self.host.cancel()
         pending = self.host.pending
         if (QApplication.activeModalWidget() or (pending and pending[2] not in QUESTIONS)
-                or self.port.remote and not self.port.remote.cancelled.is_set()):
+                or self.port.background and not self.port.background.cancelled.is_set()):
             QTimer.singleShot(500,self.resume_audio)
             return
         self.announce()
@@ -1287,7 +1302,7 @@ class Desktop(QMainWindow):
 
     def quiet(self):
         self.deferred_reply = None
-        self.remote_epoch = None
+        self.background_epoch = None
         self.standby = False
         self.yield_to_alert = False
         self.client.voice.awaiting = None
@@ -1299,6 +1314,10 @@ class Desktop(QMainWindow):
             self.ticket = None
 
     def export_recording(self,choose=False):
+        if self.port.background:
+            self.write("Запись","Дождитесь завершения текущей операции.")
+            self.select(0)
+            return
         self.cancel()
         profile = self.host.profile
         items = recording.recordings(profile)
@@ -1382,8 +1401,17 @@ class Desktop(QMainWindow):
             return
         self.exiting = True
         self.poller.stop()
-        self.host.stop_remote()
+        self.host.stop_background()
         self.stop_audio()
+        job = self.port.background
+        if job and job.transfer:
+            if not job.done.is_set():
+                self.setEnabled(False)
+                event.ignore()
+                QTimer.singleShot(60,self.close)
+                return
+            if not self.host.closed:
+                self.receive_background()
         if self.worker:
             self.setEnabled(False)
             self.tray.hide()
@@ -1402,4 +1430,5 @@ class Desktop(QMainWindow):
             except Exception:
                 QMessageBox.warning(self,"Запись","Не удалось подтвердить сохранение. Проверьте папку профиля.")
         self.tray.hide()
+        self.port.ui = None
         event.accept()
