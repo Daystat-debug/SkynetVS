@@ -157,10 +157,12 @@ class CaptureLimit:
 
 
 @contextmanager
-def device_stream(stream):
+def device_stream(stream,*,cancel=None):
     # sounddevice's context manager ignores errors from Pa_CloseStream.
     # Closing discards remaining input. Output must drain or abort explicitly.
     try:
+        # Opening the input can block while the owner revokes listening.
+        check(cancel is None or not cancel.is_set(),"cancelled")
         stream.start()
         yield stream
     finally:
@@ -191,7 +193,7 @@ def blocks(seconds,cancel,device=None,*,extend=False):
     source = sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
                                blocksize=800,callback=feed)
     started = last = time.monotonic()
-    with device_stream(source):
+    with device_stream(source,cancel=cancel):
         try:
             while not finished.is_set() or not chunks.empty():
                 check(not cancel.is_set(),"cancelled")

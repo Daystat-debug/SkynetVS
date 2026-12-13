@@ -36,6 +36,7 @@ COMMANDS = {
     "repair":"Проверить ручное исправление распознавания на синтетической речи без устройств",
     "alternatives":"Сопоставить варианты расшифровки на синтезе без исполнения команд",
     "interruptions":"Проверить отмену синтеза, прерывание ответа и остановку дежурства без устройств",
+    "voice-cycle":"R23 · Пройти голосовой цикл в Qt на искусственном входе и выходе без устройств",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, экспорт и отзывчивость Qt при задержке сервиса без сети",
     "forms":"Сопоставить 86 точных команд Desktop 0.8.9, проверить отказы и остановку дежурства без устройств",
@@ -145,6 +146,8 @@ def main():
         required.extend(["PySide6","psutil","pycaw","comtypes"])
     if cmd=="close-guard":
         required.extend(["comtypes","nacl"])
+    if cmd=="voice-cycle":
+        required.extend(["PySide6","comtypes","pycaw","nacl"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
     if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents","packaged-apps"):
@@ -167,6 +170,8 @@ def main():
         run(py+["verification/replay.py",d,uid])
     elif cmd=="close-guard":
         run(py+["verification/close_guard.py",d,uid])
+    elif cmd=="voice-cycle":
+        run(py+["verification/voice_cycle.py",d,uid])
     elif cmd=="media":
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):

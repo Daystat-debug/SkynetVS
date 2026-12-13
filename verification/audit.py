@@ -12,6 +12,7 @@ E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
 PIN = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
 R38_REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b"
+R23_SOUND = "f8e5f22aae341a11e2ece045daa95b5f7b906e93270a8c75bac2d3ef30d7529e"
 
 
 def check(ok,reason):
@@ -58,7 +59,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     sources = {f.relative_to(root).as_posix():sha(f) for f in files(root)}
-    # build49 predates R38. Reconstruct only its adapter and check all 55 signed hashes.
+    # build49 predates R38 and R23. Undo only the pinned changes for the signed comparison.
     adapter = "skynet/win32.py"
     current = (root/adapter).read_bytes()
     final_check = (b"    if number==16:  # WM_CLOSE: the HWND can change owners inside identity() or claim().\n"
@@ -71,9 +72,20 @@ def package():
                 b'        check(same(target),"window_changed")\n')
     check(reviewed.count(addition)==1 and sha256(reviewed).hexdigest()==R38_REVIEW_ADAPTER,"R38 review")
     sources[adapter] = sha256(reviewed.replace(addition,b"",1)).hexdigest()
+    audio = "skynet/sound.py"
+    check(sources[audio]==R23_SOUND,"R23 sound")
+    original = (root/audio).read_bytes()
+    for new,old in (
+        (b"def device_stream(stream,*,cancel=None):",b"def device_stream(stream):"),
+        (b"        # Opening the input can block while the owner revokes listening.\n"
+         b'        check(cancel is None or not cancel.is_set(),"cancelled")\n',b""),
+        (b"with device_stream(source,cancel=cancel):",b"with device_stream(source):")):
+        check(original.count(new)==1,"R23 change")
+        original = original.replace(new,old,1)
+    sources[audio] = sha256(original).hexdigest()
     check(sources==m["sources"],"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
-    print("build49 signed inventory",len(sources),"sources (win32.py before R38),",
+    print("build49 signed inventory",len(sources),"sources (win32.py before R38, sound.py before R23),",
           len(m["files"]),"members. Current source differs from EXE")
 
 
@@ -570,7 +582,57 @@ def overlap():
     print("build26 vs 11 Qt overlaps, two reminders, timer checked in source and EXE")
 
 
+def voice_cycle(data):
+    check(data["base"]=="2a7e85ceaeea3c83a426e285f1a2db2a0cef05d8" and
+          data["prior"]==read(E/"package/manifest.json")["sources"]["skynet/sound.py"] and
+          data["current"]==sha(ROOT/"src/skynet/sound.py")==R23_SOUND,"R23 sources")
+    wake = ["arm","open","start","скайнет","close"]
+    play = ["write","drain","released"]
+    follow = wake+play+["open"]
+    hear = follow+["start"]
+    joined = ["arm","open","start","скайнет громче","close"]
+    approved = ["review","approve","effect"]
+    back = ["open","start","off","close"]
+    ack,reply = ["Слушаю."],["Сделала громче."]
+
+    def row(case,trace,replies,*,effect=False,stop=None,returned=False):
+        journal = [["VOLUME_UP","SUCCEEDED"]] if effect else [["STOP_LISTEN",stop]] if stop else []
+        return dict(case=case,trace=trace,replies=replies,returned=returned,
+                    events=int(bool(journal) or case=="deny_action"),journal=journal,
+                    calls=[[20,30]] if effect else [],level=30 if effect else 20,
+                    generation=4 if case=="replace" else 2)
+
+    prior = follow+["revoke","start","close"]
+    check(data["before"]==[row("opening",prior,ack),row("stop_plan",prior+["SUCCEEDED"],ack,stop="SUCCEEDED")],
+          "R23 start after revocation")
+    current = [
+        row("joined",joined+approved+play+back,reply,effect=True,returned=True),
+        row("split",hear+["громче","close"]+approved+play+back,ack+reply,effect=True,returned=True),
+        row("partial",hear+["close"]+back,ack,returned=True),
+        row("expired",hear+["expired","громче","close"]+back,ack,returned=True),
+        row("wake_expired",wake+["write","expired","drain","released","open","start","громче","close"]+back,
+            ack,returned=True),
+        row("late_queue",joined+["late"]+back,[],returned=True),
+        row("lost",hear+["громче","close","lost"],ack),
+        row("stop_decode",hear+["revoke","громче","close"],ack),
+        row("stop_ack",wake+["write","revoke","drain","released"],ack),
+        row("gap",wake+play+["revoke"],ack),
+        row("opening",follow+["revoke","close"],ack),
+        row("stop_plan",follow+["revoke","close","SUCCEEDED"],ack,stop="SUCCEEDED"),
+        row("close_fault",follow+["revoke","close failed","UNKNOWN"],ack,stop="UNKNOWN"),
+        row("replace",joined+["revoke","arm","open","start","stale ignored","off","close"],[],returned=True),
+        row("deny_text",joined+["deny text"],[]),
+        row("deny_action",joined+["review","deny action"],[]),
+        row("review_expired",joined+["review"]+play+back,["Время проверки расшифровки истекло."],returned=True),
+        row("stop_reply",joined+approved+["write","revoke","drain","released"],reply,effect=True)]
+    check(len(data["rows"])==len(current),"R23 case count")
+    for observed,want in zip(data["rows"],current):
+        check(observed==want,"R23 "+want["case"]+" "+str(observed))
+    print("R23: 2 prior starts after revocation, 18 synthetic Qt trials, 0 current starts after revocation")
+
+
 def interruptions():
+    voice_cycle(read(E/"voice-cycle.json"))
     records = read(E/"interruptions.json")
     failure = E/"monitor-failed-46.json"
     first = read(failure)

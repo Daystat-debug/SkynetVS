@@ -1,0 +1,577 @@
+{
+  "base": "2a7e85ceaeea3c83a426e285f1a2db2a0cef05d8",
+  "before": [
+    {
+      "calls": [],
+      "case": "opening",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "revoke",
+        "start",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "stop_plan",
+      "events": 1,
+      "generation": 2,
+      "journal": [
+        [
+          "STOP_LISTEN",
+          "SUCCEEDED"
+        ]
+      ],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "revoke",
+        "start",
+        "close",
+        "SUCCEEDED"
+      ]
+    }
+  ],
+  "current": "f8e5f22aae341a11e2ece045daa95b5f7b906e93270a8c75bac2d3ef30d7529e",
+  "prior": "37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
+  "rows": [
+    {
+      "calls": [
+        [
+          20,
+          30
+        ]
+      ],
+      "case": "joined",
+      "events": 1,
+      "generation": 2,
+      "journal": [
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ]
+      ],
+      "level": 30,
+      "replies": [
+        "Сделала громче."
+      ],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "review",
+        "approve",
+        "effect",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [
+        [
+          20,
+          30
+        ]
+      ],
+      "case": "split",
+      "events": 1,
+      "generation": 2,
+      "journal": [
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ]
+      ],
+      "level": 30,
+      "replies": [
+        "Слушаю.",
+        "Сделала громче."
+      ],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "громче",
+        "close",
+        "review",
+        "approve",
+        "effect",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "partial",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "close",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "expired",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "expired",
+        "громче",
+        "close",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "wake_expired",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "expired",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "громче",
+        "close",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "late_queue",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "late",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "lost",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "громче",
+        "close",
+        "lost"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "stop_decode",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "revoke",
+        "громче",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "stop_ack",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "revoke",
+        "drain",
+        "released"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "gap",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "revoke"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "opening",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "revoke",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "stop_plan",
+      "events": 1,
+      "generation": 2,
+      "journal": [
+        [
+          "STOP_LISTEN",
+          "SUCCEEDED"
+        ]
+      ],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "revoke",
+        "close",
+        "SUCCEEDED"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "close_fault",
+      "events": 1,
+      "generation": 2,
+      "journal": [
+        [
+          "STOP_LISTEN",
+          "UNKNOWN"
+        ]
+      ],
+      "level": 20,
+      "replies": [
+        "Слушаю."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет",
+        "close",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "revoke",
+        "close failed",
+        "UNKNOWN"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "replace",
+      "events": 0,
+      "generation": 4,
+      "journal": [],
+      "level": 20,
+      "replies": [],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "revoke",
+        "arm",
+        "open",
+        "start",
+        "stale ignored",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "deny_text",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "deny text"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "deny_action",
+      "events": 1,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "review",
+        "deny action"
+      ]
+    },
+    {
+      "calls": [],
+      "case": "review_expired",
+      "events": 0,
+      "generation": 2,
+      "journal": [],
+      "level": 20,
+      "replies": [
+        "Время проверки расшифровки истекло."
+      ],
+      "returned": true,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "review",
+        "write",
+        "drain",
+        "released",
+        "open",
+        "start",
+        "off",
+        "close"
+      ]
+    },
+    {
+      "calls": [
+        [
+          20,
+          30
+        ]
+      ],
+      "case": "stop_reply",
+      "events": 1,
+      "generation": 2,
+      "journal": [
+        [
+          "VOLUME_UP",
+          "SUCCEEDED"
+        ]
+      ],
+      "level": 30,
+      "replies": [
+        "Сделала громче."
+      ],
+      "returned": false,
+      "trace": [
+        "arm",
+        "open",
+        "start",
+        "скайнет громче",
+        "close",
+        "review",
+        "approve",
+        "effect",
+        "write",
+        "revoke",
+        "drain",
+        "released"
+      ]
+    }
+  ]
+}
