@@ -170,6 +170,9 @@ def msg(target,number,a=0,b=None,*,guard=None,claim=None):
     result = SIZE()
     if claim is not None and not claim():
         return None
+    if number==16:  # WM_CLOSE: the HWND can change owners inside identity() or claim().
+        pid = w.DWORD()
+        check(u.GetWindowThreadProcessId(PTR(target[0]),c.byref(pid)) and pid.value==target[1],"window_changed")
     check(u.SendMessageTimeoutW(PTR(target[0]),number,a,b,2,900,c.byref(result)),"window_timeout")
     return result.value
 

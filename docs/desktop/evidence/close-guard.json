@@ -117,8 +117,482 @@
       "stale"
     ]
   },
-  "current": "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b",
+  "current": "1924fc77af0b62e2a80816e83ceb60e2725029c37a7e5eac1e26d03e625ad8ca",
   "prior": "20853fe7e379a1e3b9742bd65c6b5b40d73054d50e75cc3a895a3cce69a1c368",
+  "review": {
+    "adapter": "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b",
+    "base": "9eba73063925f394d2ffa595ebc52ffd409fc6fc",
+    "before": [
+      {
+        "blocked": {},
+        "calls": [
+          [
+            16,
+            101,
+            902,
+            11
+          ]
+        ],
+        "case": "inside_identity",
+        "claimed": true,
+        "effects": [
+          [
+            101,
+            902,
+            11
+          ]
+        ],
+        "journal": [
+          [
+            "CLOSE_ACTIVE_WINDOW",
+            "SUCCEEDED"
+          ]
+        ],
+        "reads": [
+          [
+            101,
+            901,
+            10
+          ],
+          [
+            101,
+            901,
+            10
+          ]
+        ],
+        "remaining": [
+          [
+            102,
+            903,
+            12
+          ]
+        ],
+        "replay": [
+          "consumed",
+          "stale"
+        ],
+        "reply": [
+          "SUCCEEDED",
+          "verified",
+          "Выбранное окно закрыто."
+        ],
+        "route": "selected",
+        "trace": [
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            902
+          ],
+          [
+            "claim",
+            902
+          ]
+        ],
+        "worker": "SUCCEEDED"
+      },
+      {
+        "blocked": {},
+        "calls": [
+          [
+            16,
+            101,
+            902,
+            11
+          ]
+        ],
+        "case": "inside_claim",
+        "claimed": true,
+        "effects": [
+          [
+            101,
+            902,
+            11
+          ]
+        ],
+        "journal": [
+          [
+            "CLOSE_ACTIVE_WINDOW",
+            "SUCCEEDED"
+          ]
+        ],
+        "reads": [
+          [
+            101,
+            901,
+            10
+          ],
+          [
+            101,
+            901,
+            10
+          ]
+        ],
+        "remaining": [
+          [
+            102,
+            903,
+            12
+          ]
+        ],
+        "replay": [
+          "consumed",
+          "stale"
+        ],
+        "reply": [
+          "SUCCEEDED",
+          "verified",
+          "Выбранное окно закрыто."
+        ],
+        "route": "selected",
+        "trace": [
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "claim",
+            902
+          ]
+        ],
+        "worker": "SUCCEEDED"
+      },
+      {
+        "blocked": {},
+        "calls": [
+          [
+            16,
+            101,
+            902,
+            11
+          ]
+        ],
+        "case": "inside_identity",
+        "claimed": true,
+        "effects": [
+          [
+            101,
+            902,
+            11
+          ]
+        ],
+        "journal": [
+          [
+            "CLOSE_ACTIVE_WINDOW",
+            "SUCCEEDED"
+          ]
+        ],
+        "reads": [
+          [
+            101,
+            901,
+            10
+          ],
+          [
+            101,
+            901,
+            10
+          ]
+        ],
+        "remaining": [
+          [
+            102,
+            903,
+            12
+          ]
+        ],
+        "replay": [
+          "consumed",
+          "stale"
+        ],
+        "reply": [
+          "SUCCEEDED",
+          "verified",
+          "Выбранное окно закрыто."
+        ],
+        "route": "active",
+        "trace": [
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            902
+          ],
+          [
+            "claim",
+            902
+          ]
+        ],
+        "worker": "SUCCEEDED"
+      },
+      {
+        "blocked": {},
+        "calls": [
+          [
+            16,
+            101,
+            902,
+            11
+          ]
+        ],
+        "case": "inside_claim",
+        "claimed": true,
+        "effects": [
+          [
+            101,
+            902,
+            11
+          ]
+        ],
+        "journal": [
+          [
+            "CLOSE_ACTIVE_WINDOW",
+            "SUCCEEDED"
+          ]
+        ],
+        "reads": [
+          [
+            101,
+            901,
+            10
+          ],
+          [
+            101,
+            901,
+            10
+          ]
+        ],
+        "remaining": [
+          [
+            102,
+            903,
+            12
+          ]
+        ],
+        "replay": [
+          "consumed",
+          "stale"
+        ],
+        "reply": [
+          "SUCCEEDED",
+          "verified",
+          "Выбранное окно закрыто."
+        ],
+        "route": "active",
+        "trace": [
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "claim",
+            902
+          ]
+        ],
+        "worker": "SUCCEEDED"
+      },
+      {
+        "blocked": {},
+        "calls": [
+          [
+            16,
+            101,
+            902,
+            11
+          ]
+        ],
+        "case": "inside_identity",
+        "claimed": true,
+        "effects": [
+          [
+            101,
+            902,
+            11
+          ]
+        ],
+        "journal": [
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ]
+        ],
+        "reads": [
+          [
+            101,
+            901,
+            10
+          ],
+          [
+            101,
+            901,
+            10
+          ]
+        ],
+        "remaining": [
+          [
+            102,
+            903,
+            12
+          ]
+        ],
+        "replay": [
+          "consumed",
+          "stale"
+        ],
+        "reply": [
+          "SUCCEEDED",
+          "verified",
+          "Выбранное окно закрыто."
+        ],
+        "route": "named",
+        "trace": [
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            902
+          ],
+          [
+            "claim",
+            902
+          ]
+        ],
+        "worker": "SUCCEEDED"
+      },
+      {
+        "blocked": {},
+        "calls": [
+          [
+            16,
+            101,
+            902,
+            11
+          ]
+        ],
+        "case": "inside_claim",
+        "claimed": true,
+        "effects": [
+          [
+            101,
+            902,
+            11
+          ]
+        ],
+        "journal": [
+          [
+            "CLOSE_APP",
+            "SUCCEEDED"
+          ]
+        ],
+        "reads": [
+          [
+            101,
+            901,
+            10
+          ],
+          [
+            101,
+            901,
+            10
+          ]
+        ],
+        "remaining": [
+          [
+            102,
+            903,
+            12
+          ]
+        ],
+        "replay": [
+          "consumed",
+          "stale"
+        ],
+        "reply": [
+          "SUCCEEDED",
+          "verified",
+          "Выбранное окно закрыто."
+        ],
+        "route": "named",
+        "trace": [
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "pid",
+            901
+          ],
+          [
+            "class",
+            901
+          ],
+          [
+            "claim",
+            902
+          ]
+        ],
+        "worker": "SUCCEEDED"
+      }
+    ]
+  },
   "rows": [
     {
       "blocked": {},
@@ -1035,6 +1509,480 @@
         "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
       ],
       "route": "selected",
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "inside_identity",
+      "claimed": true,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "trace": [
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          902
+        ],
+        [
+          "claim",
+          902
+        ],
+        [
+          "pid",
+          902
+        ]
+      ],
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "inside_claim",
+      "claimed": true,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "selected",
+      "trace": [
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "claim",
+          902
+        ],
+        [
+          "pid",
+          902
+        ]
+      ],
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "inside_identity",
+      "claimed": true,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "active",
+      "trace": [
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          902
+        ],
+        [
+          "claim",
+          902
+        ],
+        [
+          "pid",
+          902
+        ]
+      ],
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "inside_claim",
+      "claimed": true,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_ACTIVE_WINDOW",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "active",
+      "trace": [
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "claim",
+          902
+        ],
+        [
+          "pid",
+          902
+        ]
+      ],
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "inside_identity",
+      "claimed": true,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_APP",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "named",
+      "trace": [
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          902
+        ],
+        [
+          "claim",
+          902
+        ],
+        [
+          "pid",
+          902
+        ]
+      ],
+      "worker": "UNKNOWN"
+    },
+    {
+      "blocked": {
+        "active": "disabled_or_unresolved",
+        "named": "disabled_or_unresolved",
+        "selected": "disabled_or_unresolved"
+      },
+      "calls": [],
+      "case": "inside_claim",
+      "claimed": true,
+      "effects": [],
+      "journal": [
+        [
+          "CLOSE_APP",
+          "UNKNOWN"
+        ]
+      ],
+      "reads": [
+        [
+          101,
+          901,
+          10
+        ],
+        [
+          101,
+          901,
+          10
+        ]
+      ],
+      "remaining": [
+        [
+          101,
+          902,
+          11
+        ],
+        [
+          102,
+          903,
+          12
+        ]
+      ],
+      "replay": [
+        "consumed",
+        "stale",
+        "disabled_or_unresolved"
+      ],
+      "reply": [
+        "UNKNOWN",
+        "executor_exception",
+        "Закрытие не подтверждено. Проверьте окно, диалог сохранения и диагностику. Повтора не было."
+      ],
+      "route": "named",
+      "trace": [
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "pid",
+          901
+        ],
+        [
+          "class",
+          901
+        ],
+        [
+          "claim",
+          902
+        ],
+        [
+          "pid",
+          902
+        ]
+      ],
       "worker": "UNKNOWN"
     }
   ]

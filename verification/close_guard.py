@@ -1,4 +1,4 @@
-"""R38. Stop at a synthetic User32 boundary, including the pinned failing sender."""
+"""R38. Stop at a synthetic User32 boundary, including both pinned failing senders."""
 from contextlib import ExitStack,closing,contextmanager,nullcontext
 from hashlib import sha256
 import json
@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 from threading import Event
+from types import SimpleNamespace
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
@@ -24,6 +25,9 @@ from versions import previous
 
 BASE = "dc0ca3de22b758f7df0422f9c9c8631112c8834c"
 OLD = "20853fe7e379a1e3b9742bd65c6b5b40d73054d50e75cc3a895a3cce69a1c368"
+REVIEW = "9eba73063925f394d2ffa595ebc52ffd409fc6fc"
+REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b"
+RACES = ("inside_identity","inside_claim")
 WORDS = {"selected":"закрой выбранное окно","active":"закрой активное окно",
          "named":"закрой программу по имени маяк"}
 A = [101,901,10,"Test","test.exe"]
@@ -39,6 +43,7 @@ class Receiver:
         self.case = case
         self.live = {101:A,102:B}
         self.calls,self.effects,self.reads = [],[],[]
+        self.trace = []
         self.entered,self.resume = Event(),Event()
         self.sending = False
 
@@ -46,11 +51,26 @@ class Receiver:
         self.entered.set()
         check(self.resume.wait(8),"test gate")
 
-    def identity(self,hwnd):
-        actual = self.live[hwnd]
+    def GetWindowThreadProcessId(self,handle,out):
+        pid = self.live[handle.value][1]
+        win.c.cast(out,win.c.POINTER(win.w.DWORD))[0] = pid
         if self.sending:
-            self.reads.append(actual[:3])
-        return actual.copy()
+            self.trace.append(["pid",pid])
+        return 201
+
+    def process(self,pid):
+        # A process object keeps referring to the original PID even if its HWND moves.
+        item = next(t for t in self.live.values() if t[1]==pid)
+        return SimpleNamespace(create_time=lambda:item[2],name=lambda:item[4])
+
+    def GetClassNameW(self,handle,buf,size):
+        hwnd = handle.value
+        if self.sending:
+            if self.case=="inside_identity" and len(self.reads)==1:
+                self.live[hwnd] = REPLACEMENT
+            self.trace.append(["class",self.live[hwnd][1]])
+        buf.value = self.live[hwnd][3]
+        return len(buf.value)
 
     def title(self,hwnd):
         if self.sending and self.case in ("owner","birth"):
@@ -87,7 +107,21 @@ class Receiver:
 
 @contextmanager
 def substitute(device,legacy=None):
-    sender = legacy.msg if legacy else win.msg
+    adapter = legacy or win
+    sender,identify = adapter.msg,adapter.identity
+    claim = background.BackgroundAction.claim
+    def observe(hwnd):
+        result = identify(hwnd)
+        if device.sending:
+            device.reads.append(result[:3])
+        return result
+    def reserve(job,wall,authorized,expires,deadline,valid):
+        def during_validation():
+            if device.case=="inside_claim":
+                device.live[101] = REPLACEMENT
+            device.trace.append(["claim",device.live[101][1]])
+            return valid()
+        return claim(job,wall,authorized,expires,deadline,during_validation)
     def instrument(*args,**kwargs):
         device.sending = True
         if device.case in ("armed_aba","revoke","retire"):
@@ -97,7 +131,10 @@ def substitute(device,legacy=None):
         # Neither the old nor the current sender has a live user32 endpoint.
         for module in ([win,legacy] if legacy else [win]):
             stack.enter_context(patch.object(module,"u",device))
-            stack.enter_context(patch.object(module,"identity",device.identity))
+        stack.enter_context(patch.dict(sys.modules,psutil=SimpleNamespace(Process=device.process)))
+        stack.enter_context(patch.object(adapter,"identity",observe))
+        if device.case in RACES:
+            stack.enter_context(patch.object(background.BackgroundAction,"claim",reserve))
         stack.enter_context(patch.object(win,"title",device.title))
         stack.enter_context(patch.object(win,"_focus_key",device.focus))
         stack.enter_context(patch.object(win,"msg",instrument))
@@ -249,24 +286,30 @@ def trial(case,route="selected",legacy=None):
               "changed after restart")
         check(d.live.get(102)==B,"other window")
         return dict(case=case,route=route,reads=d.reads,calls=d.calls,effects=d.effects,
+                    **({"trace":d.trace} if case in RACES else {}),
                     claimed=job.claimed if job else False,worker=job.result.status.value if job else None,
                     reply=[r["status"],r["code"],r["message"]] if r else None,
                     journal=state,replay=replay,blocked=blocked,remaining=[t[:3] for t in d.live.values()])
 
 
 def run(root):
-    # Load only the pinned adapter for the negative control. The rest of the route is identical.
+    # Only the adapter changes between each negative control and its current counterpart.
     os.environ["GIT_NO_LAZY_FETCH"] = "1"
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         prior = previous(Path(tmp),BASE,"win32")
         check(sha256(Path(prior.__file__).read_bytes()).hexdigest()==OLD,"baseline")
         before = [trial("owner",route,prior) for route in ("selected","named")]
+        reviewed = previous(Path(tmp),REVIEW,"win32")
+        check(sha256(Path(reviewed.__file__).read_bytes()).hexdigest()==REVIEW_ADAPTER,"review adapter")
+        review = dict(base=REVIEW,adapter=REVIEW_ADAPTER,
+                      before=[trial(case,route,reviewed) for route in WORDS for case in RACES])
     rows = [trial(case,route) for route in WORDS for case in ("stable","owner")]
     rows.extend(trial(case) for case in ("birth","preview_aba","preview_owner","new_session",
                                          "armed_aba","revoke","sent_disable","late_disable","retire","sent_retire",
                                          "receipt_aba","timeout"))
+    rows.extend(trial(case,route) for route in WORDS for case in RACES)
     return dict(base=BASE,prior=OLD,current=sha256(Path(win.__file__).read_bytes()).hexdigest(),
-                before=before,rows=rows,cross=cross_profile())
+                before=before,review=review,rows=rows,cross=cross_profile())
 
 
 def main(stand,uid):

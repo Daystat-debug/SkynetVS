@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
 PIN = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
+R38_REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b"
 
 
 def check(ok,reason):
@@ -60,11 +61,16 @@ def package():
     # build49 predates R38. Reconstruct only its adapter and check all 55 signed hashes.
     adapter = "skynet/win32.py"
     current = (root/adapter).read_bytes()
+    final_check = (b"    if number==16:  # WM_CLOSE: the HWND can change owners inside identity() or claim().\n"
+                   b"        pid = w.DWORD()\n"
+                   b'        check(u.GetWindowThreadProcessId(PTR(target[0]),c.byref(pid)) and pid.value==target[1],"window_changed")\n')
+    check(current.count(final_check)==1 and sources[adapter]==
+          "1924fc77af0b62e2a80816e83ceb60e2725029c37a7e5eac1e26d03e625ad8ca","R38 final PID")
+    reviewed = current.replace(final_check,b"",1)
     addition = (b"        # The HWND can change owners while the close guard reads the caption or focus.\n"
                 b'        check(same(target),"window_changed")\n')
-    check(current.count(addition)==1 and sources[adapter]==
-          "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b","R38 adapter")
-    sources[adapter] = sha256(current.replace(addition,b"",1)).hexdigest()
+    check(reviewed.count(addition)==1 and sha256(reviewed).hexdigest()==R38_REVIEW_ADAPTER,"R38 review")
+    sources[adapter] = sha256(reviewed.replace(addition,b"",1)).hexdigest()
     check(sources==m["sources"],"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
     print("build49 signed inventory",len(sources),"sources (win32.py before R38),",
@@ -1072,10 +1078,29 @@ def close_guard(data):
         ("sent_retire",None,"SUCCEEDED",True),
         ("receipt_aba","close_interrupted","SUCCEEDED",True),
         ("timeout","executor_exception","UNKNOWN",True)))
+    # The first checkpoint must remain reproducible, including its original failures.
+    original = dict(data,rows=data["rows"][:len(rows)],current=R38_REVIEW_ADAPTER)
+    review = original.pop("review")
+    raw = (json.dumps(original,ensure_ascii=False,indent=2,sort_keys=True)+"\n").encode()
+    check(sha256(raw).hexdigest()=="988a25977ae7c9e3687947a6798a9a2c271ace41663eef12b0d04392a4c0c2ba",
+          "R38 original observations")
+    failures = []
+    for route in ("selected","active","named"):
+        for case in ("inside_identity","inside_claim"):
+            trace = [["pid",901],["class",901],["pid",901],
+                     ["class",902 if case=="inside_identity" else 901],["claim",902]]
+            failed = expected(case,route,"verified","SUCCEEDED",True)
+            failed.update(trace=trace,calls=[[16,*other]],effects=[other])
+            failures.append(failed)
+            stopped = expected(case,route,"executor_exception","UNKNOWN")
+            stopped.update(trace=trace+[["pid",902]],claimed=True,remaining=[other,b])
+            rows.append(stopped)
+    check(review==dict(base="9eba73063925f394d2ffa595ebc52ffd409fc6fc",adapter=R38_REVIEW_ADAPTER,
+                       before=failures),"R38 review misdeliveries")
     check(len(data["rows"])==len(rows),"R38 case count")
     for result,want in zip(data["rows"],rows):
         check(result==want,"R38 "+want["route"]+" "+want["case"])
-    print("R38: 2 prior misdeliveries, 18 synthetic close trials, 0 current misdeliveries, cross-profile denial")
+    print("R38: 2 original and 6 review misdeliveries, 24 synthetic close trials, 0 current misdeliveries, cross-profile denial")
 
 
 def applications():
