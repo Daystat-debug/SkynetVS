@@ -12274,6 +12274,563 @@
     "changed": "UNKNOWN",
     "persisted": false
   },
+  "player_wait": {
+    "base": "491dbcae437e27fe68c597ea5af434d3feb62eac",
+    "previous": [
+      [
+        true,
+        false
+      ],
+      [
+        true,
+        false
+      ],
+      [
+        true,
+        false
+      ]
+    ],
+    "rows": [
+      [
+        "prepare-cancel",
+        0,
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "media_cancelled"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "prepare-erase",
+        0,
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "media_cancelled"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "prepare-expire",
+        0,
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "stale_target"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "prepare-replace",
+        0,
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "stale_target"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "prepare-close",
+        0,
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "media_cancelled"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-cancel",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-close",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-context",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-erase",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-expire",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-disable",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-swap",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-clock",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-binding",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-deadline",
+        1,
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "media_not_sent"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-personal",
+        1,
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-voice",
+        1,
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "ready-overlap",
+        1,
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "sent-close",
+        1,
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "sent-late",
+        1,
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "verify-late",
+        1,
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      [
+        "verify-swap",
+        1,
+        1,
+        [
+          "UNKNOWN"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "UNKNOWN",
+            "verifier_exception"
+          ]
+        ],
+        1,
+        [
+          [
+            false,
+            true
+          ]
+        ]
+      ]
+    ],
+    "retired": [
+      [
+        "before",
+        "ARMED",
+        "UNKNOWN",
+        "UNKNOWN",
+        "disabled_or_unresolved",
+        0
+      ],
+      [
+        "after",
+        "ARMED",
+        "UNKNOWN",
+        "UNKNOWN",
+        "disabled_or_unresolved",
+        1
+      ]
+    ]
+  },
   "console": {
     "base": "4a0ac6bb91cafa052aa1b39a1d8140ab52810240",
     "previous": [
@@ -14027,8 +14584,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 1454354600,
-        "qt": 1455847100,
+        "dispatch": 1451843800,
+        "qt": 1453254700,
         "stop": null,
         "settled": null
       }
@@ -14053,8 +14610,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 14840900,
-          "qt": 158997000,
+          "dispatch": 14988600,
+          "qt": 164117100,
           "stop": null,
           "settled": null
         }
@@ -14078,10 +14635,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 14901200,
-          "qt": 761416000,
-          "stop": 140900,
-          "settled": 8845600
+          "dispatch": 16663600,
+          "qt": 162031300,
+          "stop": 116000,
+          "settled": 8718200
         }
       },
       {
@@ -14103,8 +14660,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 11488800,
-          "qt": 110734200,
+          "dispatch": 17207600,
+          "qt": 118557500,
           "stop": null,
           "settled": null
         }
@@ -14128,8 +14685,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16138800,
-          "qt": 117627600,
+          "dispatch": 17774000,
+          "qt": 121579000,
           "stop": null,
           "settled": null
         }
@@ -14153,8 +14710,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 12183100,
-          "qt": 111164000,
+          "dispatch": 15218900,
+          "qt": 115476400,
           "stop": null,
           "settled": null
         }
@@ -14178,8 +14735,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 15767400,
-          "qt": 115379700,
+          "dispatch": 15681300,
+          "qt": 116275600,
           "stop": null,
           "settled": null
         }
@@ -14203,8 +14760,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 12528700,
-          "qt": 112090000,
+          "dispatch": 15075100,
+          "qt": 115875900,
           "stop": null,
           "settled": null
         }
@@ -14228,8 +14785,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16185200,
-          "qt": 117905500,
+          "dispatch": 15545200,
+          "qt": 118397400,
           "stop": null,
           "settled": null
         }

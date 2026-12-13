@@ -47,7 +47,7 @@ class Host:
         self.session = token()
         self.epoch = 0
         self.context = "home"
-        self.pending = self._review = self._recovered = None
+        self.pending = self._review = self._recovered = self._lookup = None
         self.profile = p = Profile(name,create,desktop=True)
         try:
             platform.attach(p)
@@ -89,7 +89,29 @@ class Host:
             if self.closed or not getattr(self.platform,"background",None):
                 return None
             try:
-                self.ready()
+                now = self.ready()
+                job = self.platform.background
+                if getattr(job,"preparing",False):
+                    if time.monotonic()>=job.deadline:
+                        job.stop()
+                    if not job.done.is_set():
+                        return None
+                    self.platform.background = None
+                    saved,self._lookup = self._lookup,None
+                    if job.cancelled.is_set() or not saved:
+                        return refuse("media_cancelled")
+                    owner,payload,version,epoch,context,stamp = saved
+                    event,intent,fact,_ = payload
+                    if (owner is not job or event.session!=self.session or self.epoch!=epoch or
+                            self.profile.version!=version or self.context!=context or self.stamp()!=stamp
+                            or self.pending or now>=event.expires or self.blocked(intent.skill)):
+                        return refuse("stale_target")
+                    if job.result is None:
+                        return refuse(job.error)
+                    if intent.lookup and not self.memory.verify(fact,intent.lookup,context,intent.value):
+                        return refuse("evidence")
+                    plan = self.platform.music_plan(job.result,deferred=True)
+                    return self._offer(payload,plan)
                 return self.platform.finish_background()
             except Exception:
                 self.close()
@@ -115,7 +137,8 @@ class Host:
                 return self.mark_read(rows)
             self.cancel()
             p = self.profile
-            if verb in ("disable","context","restore"):
+            if (verb in ("disable","context","restore") or
+                    verb in ("erase","revoke") and getattr(getattr(self.platform,"background",None),"media",None)):
                 self.stop_background()
             if verb=="context":
                 check(value in CONTEXTS,"context")
@@ -353,6 +376,21 @@ class Host:
                 self.close()
                 return dict(status="UNKNOWN",code="storage")
 
+    def _offer(self,payload,plan):
+        event,intent,fact,_ = payload
+        if plan.skill!=intent.skill:
+            return refuse("stale_target")
+        if intent.lookup=="phrase":
+            original,context = plan,self.context
+            def fresh():
+                return (self.context==context and self.memory.verify(fact,"phrase",context,intent.value)
+                        and original.fresh())
+            plan = replace(original,fresh=fresh,state=[original.state,context,fact.ids],
+                           caption=f"«{intent.value}» → {phrase_label(intent.skill)}\n"+original.caption)
+        preview = dict(skill=intent.skill,target=plan.caption,context=self.context,
+                       evidence=fact.ids if fact else ())
+        return self.ask("windows",(*payload,plan),preview,event.expires)
+
     def _submit(self,event,pending,owner,*,reminder=False,selection=None,focus=None):
         if (type(event) is not Event or type(event.session) is not str
             or event.session!=self.session or type(event.epoch) is not int
@@ -464,7 +502,8 @@ class Host:
             r["suggestion"] = platform.language.suggestion(event.text)
             return r
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
-            return refuse("copy_busy" if platform.background.transfer else "network_busy")
+            return refuse("media_busy" if platform.background.media else
+                          "copy_busy" if platform.background.transfer else "network_busy")
         fact = None
         if intent.lookup:
             fact = self.memory.resolve(intent.lookup,self.context,intent.value)
@@ -478,17 +517,14 @@ class Host:
             try:
                 if question:=missing(intent,platform):
                     return self.ask(*question,expires=event.expires)
+                if intent.lookup=="phrase" and (fact.value!=intent.skill or intent.skill not in PHRASE_ACTIONS):
+                    return refuse("evidence")
+                lookup = getattr(platform,"lookup",None)
+                if lookup and (job:=lookup(intent.skill)):
+                    self._lookup = (job,payload,p.version,self.epoch,self.context,self.stamp())
+                    return dict(status="WAITING",code="media_lookup",skill=intent.skill)
                 if intent.lookup=="phrase":
-                    if fact.value!=intent.skill or intent.skill not in PHRASE_ACTIONS:
-                        return refuse("evidence")
-                    # Always plan the current device or session. A lesson supplies no argument.
-                    original = platform.plan(intent.skill,"",op)
-                    context = self.context
-                    def fresh():
-                        return (self.context==context and self.memory.verify(fact,"phrase",context,intent.value)
-                                and original.fresh())
-                    plan = replace(original,fresh=fresh,state=[original.state,context,fact.ids],
-                                   caption=f"«{intent.value}» → {phrase_label(intent.skill)}\n"+original.caption)
+                    plan = platform.plan(intent.skill,"",op)
                 elif intent.skill=="CLOSE_ACTIVE_WINDOW" and intent.value=="foreground":
                     plan = platform.plan(intent.skill,intent.value,op,focus=focus)
                 else:
@@ -497,9 +533,7 @@ class Host:
                 return refuse(str(exc))
             except Exception:
                 return refuse("device_unavailable")
-            preview = dict(skill=intent.skill,target=plan.caption,context=self.context,
-                           evidence=fact.ids if fact else ())
-            return self.ask("windows",(*payload,plan),preview,event.expires)
+            return self._offer(payload,plan)
         if fact or intent.skill in self.world.consent:
             snapshot = self.world.snapshot()
             stamp = digest([snapshot,asdict(self.world.reader.read())])
@@ -578,7 +612,8 @@ class Host:
             if queue:
                 issues.append("Проверьте напоминания в диагностике.")
             if getattr(self.platform,"background",None):
-                issues.append("Сохранение копии ещё не завершено." if self.platform.background.transfer
+                issues.append("Ожидание проигрывателя." if self.platform.background.media else
+                              "Сохранение копии ещё не завершено." if self.platform.background.transfer
                               else "Сетевой запрос ещё не завершён.")
             if external:
                 issues.append("Сверьте операции Windows в диагностике.")

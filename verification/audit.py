@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "c4c7d01d438e5cbf89705d025dd538ee34ad792642da85543560154af76ee736"
+PIN = "ac6466b31bd022822b312d97693aedb3cc4e25fe9500b41ae2f35c9488449b2e"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="e18557cbe0071f7b88d203b0ce5a5c006359fe567985fa41ed71c95cb528ab08","zip identity")
+    check(m["zip"]=="e3e1ab57affc6945bdb45e901d039e77f762f571a9989fa5902910316f8eba10","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="4a0ac6bb91cafa052aa1b39a1d8140ab52810240" and
-          report["archives"]==["0a5d3369b1cf42959ff11e34e966ac5aa852811d358270c02e3860bb52830b7a",doc["zip"]],
+    check(report["revision"]=="491dbcae437e27fe68c597ea5af434d3feb62eac" and
+          report["archives"]==["e18557cbe0071f7b88d203b0ce5a5c006359fe567985fa41ed71c95cb528ab08",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "c373b7a8050f91d60e4bf15feba733c299cc5403789067d2470a63c85fa0984f"
+    old = "5fae041a66ae074674060de32d3c1605c55dabd5f14bddc0eeeb002726cb0fb9"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -609,6 +609,28 @@ def focus_checks():
     print("Windows foreground: 2 owned windows closed, 5 injected answers, 15 refusals, EXE refusal and replay")
 
 
+def player_wait():
+    report = read(E/"experience.json")["player_wait"]
+    expected = []
+    for case in ("cancel","erase","expire","replace","close"):
+        code = "stale_target" if case in ("expire","replace") else "media_cancelled"
+        expected.append(["prepare-"+case,0,0,[],[["DENIED",code]]])
+    ask = ["ASK","windows"]
+    for case in ("cancel","close","context","erase","expire","disable","swap","clock","binding","deadline"):
+        expected.append(["ready-"+case,1,0,["FAILED"],[ask,["FAILED","media_not_sent"]]])
+    for case in ("ready-personal","ready-voice","ready-overlap","sent-close","sent-late","verify-late"):
+        expected.append([case,1,1,["SUCCEEDED"],[ask,["SUCCEEDED","verified"]]])
+    expected.append(["verify-swap",1,1,["UNKNOWN"],[ask,["UNKNOWN","verifier_exception"]]])
+    expected = [r+[1,[[False,True]]] for r in expected]
+    retired = [[phase,"ARMED","UNKNOWN","UNKNOWN","disabled_or_unresolved",n]
+               for n,phase in enumerate(("before","after"))]
+    check(report==dict(base="491dbcae437e27fe68c597ea5af434d3feb62eac",previous=[[True,False]]*3,rows=expected,retired=retired),
+          "background player receipts")
+    for run in ("source","exe"):
+        check(read(E/(run+".json"))["player_worker"]==["initialized","cancelled before lookup"],"player apartment")
+    print("22 offscreen waits with timer delivery, 15 unsent, six verified, one held. Two owner changes. No system player")
+
+
 def silent_player():
     hashes = [
         "d7b1b112a8c365330b3c01a3004078fd31c5bb2d71587d9c123454585cfe69a7",
@@ -632,9 +654,9 @@ def silent_player():
             continue
         if i>=5:
             check(d["mode"]==("playing" if i==5 else "paused"),"playback mode")
-            for name in ("silent_live.py","silent_player.cpp","host.py","native.py","win32.py","language.py","music.py"):
-                folder = "verification" if name.startswith("silent_") else "src/skynet"
-                check(d["sources"][name]==sha(ROOT/folder/name),"silent source "+name)
+            # Source hashes are checked against the actual live revision in ops/history.py.
+            check(set(d["sources"])=={"silent_live.py","silent_player.cpp","host.py","native.py","win32.py",
+                                      "language.py","music.py"},"historical player sources")
         order = ["PAUSE","PLAY","NEXT","PREV","PAUSE","PLAY"] if i==5 else ["PAUSE"]
         check(d["journal"]==[[f"MUSIC_{k}","SUCCEEDED"] for k in order]+[["MUSIC_RESTART","UNKNOWN"]]
               and [r[:2] for r in rows]==d["journal"],"observed calls")
@@ -766,7 +788,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==47 and {"skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1137,6 +1159,7 @@ def example_checks():
 
 
 def runtime():
+    player_wait()
     silent_player()
     console_checks()
     example_checks()

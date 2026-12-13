@@ -18,7 +18,7 @@ from .kernel.coordinator import digest
 from .targets import ITEM,url
 from .profile import check,transaction
 from .services import Recorder,weather
-from .music import ACTIONS,MediaAction
+from .music import ACTIONS,MediaAction,Lookup,apartment
 
 AUDIO = {"VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE"}
 OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS"}
@@ -48,6 +48,7 @@ class Plan:
     launch: applications.Launch | None = None
     reply: list | None = None
     transfer: recording.Transfer | None = None
+    media: MediaAction | None = None
 
 
 class BackgroundAction:
@@ -55,6 +56,8 @@ class BackgroundAction:
     def __init__(self,op,plan,binding):
         self.op,self.plan,self.binding = op,plan,binding
         self.gate = threading.Lock()
+        self.media = plan.media
+        self.claimed = False
         self.transfer = plan.transfer
         self.cancelled = self.transfer.cancelled if self.transfer else threading.Event()
         self.done = threading.Event()
@@ -65,17 +68,39 @@ class BackgroundAction:
         if self.transfer:
             return self.transfer.stop()
         with self.gate:
+            if self.media:
+                if self.claimed or self.done.is_set():
+                    return False
+                self.cancelled.set()
+                return True
             self.cancelled.set()
             if self.done.is_set():
                 self.plan.reply.clear()
 
+    def claim(self,wall,authorized,expires,deadline):
+        # Serialize cancellation against reservation of the only external call.
+        # Never hold this lock while calling WinRT.
+        with self.gate:
+            if (self.cancelled.is_set() or self.claimed or not authorized<=wall()<expires
+                    or time.monotonic_ns()>=deadline or time.monotonic()>=self.deadline):
+                return False
+            self.claimed = True
+            return True
+
     def run(self,broker,request,grant,authority):
         try:
-            self.result = broker.execute(request,grant)
+            if self.media:
+                try:
+                    with apartment():
+                        self.result = broker.execute(request,grant)
+                except Exception:
+                    self.result = None
+            else:
+                self.result = broker.execute(request,grant)
         finally:
             authority.close()
             with self.gate:
-                if not self.transfer and self.cancelled.is_set():
+                if self.plan.reply is not None and self.cancelled.is_set():
                     self.plan.reply.clear()
                 self.done.set()
 
@@ -248,6 +273,27 @@ class Windows:
                 return False
         return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
 
+    def lookup(self,skill):
+        if skill not in MUSIC or self.ui is None:
+            return None
+        check(not self.background,"media_busy")
+        job = Lookup(skill)
+        job.start()
+        self.background = job
+        return job
+
+    @staticmethod
+    def music_plan(action,*,deferred):
+        skill = action.skill
+        track = action.before.track
+        caption = track.source+" · "+track.title
+        if skill=="MUSIC_RESTART":
+            caption += "\nПерейти к началу этого трека, сохранив режим воспроизведения."
+        # The host may wrap this guard with a SQLite-backed check of a personal phrase.
+        # Only the worker samples the player when the desktop is present.
+        return Plan(skill,caption,[action.ticket,asdict(action.before)],(lambda:True) if deferred else action.fresh,
+                    action.apply,lambda:win.wait_until(action.verified,3),media=action if deferred else None)
+
     def plan(self,skill,value,op,*,focus=None):
         self.response = None
         if skill in AUDIO:
@@ -279,13 +325,8 @@ class Windows:
             return Plan(skill,change.caption,asdict(change),lambda:change.fresh(self.options),
                         lambda:change.apply(self.options),lambda:change.verified(self.options))
         if skill in MUSIC:
-            action = MediaAction(skill)
-            track = action.before.track
-            caption = track.source+" · "+track.title
-            if skill=="MUSIC_RESTART":
-                caption += "\nПерейти к началу этого трека, сохранив режим воспроизведения."
-            return Plan(skill,caption,[action.ticket,asdict(action.before)],action.fresh,
-                        action.apply,lambda:win.wait_until(action.verified,3))
+            check(self.ui is None,"media_busy")
+            return self.music_plan(MediaAction(skill),deferred=False)
         if skill=="DICTATION_MODE_OFF":
             old = self.dictation
             check(old is not None,"unchanged")
@@ -514,6 +555,12 @@ class Windows:
             return None
         self.background = None
         plan = job.plan
+        if job.media:
+            if job.result is None:
+                with transaction(self.p.db) as db:
+                    self._settle(db,job.op,job.binding,"UNKNOWN")
+                return dict(status="UNKNOWN",code="media_interrupted",operation=job.op,skill=plan.skill,native=True)
+            return self._receipt(plan,job.op,job.binding,job.result,job.claimed)
         if job.transfer:
             if job.result is None or (job.result.status.value=="SUCCEEDED" and not job.transfer.current(self.p)):
                 with transaction(self.p.db) as db:
@@ -541,6 +588,10 @@ class Windows:
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
+        if plan.media is not None:
+            check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
+                  and plan.reply is None and plan.transfer is None,"media_busy")
+            job = BackgroundAction(op,plan,binding)
         if plan.reply is not None and self.ui is not None:
             check(skill in ("SHOW_IP","WEATHER") and plan.effect==Effect.NETWORK
                   and plan.risk==Risk.READ_ONLY and wall is not None,"background_read")
@@ -556,10 +607,26 @@ class Windows:
             fresh = plan.fresh()
         except Exception:
             fresh = False
-        check(fresh and clock()<expires,"stale_target")
+        authorized = clock()
+        check(fresh and authorized<expires,"stale_target")
         class Device:
             dispatched = False
             def execute(self,req,*,deadline_ns):
+                if job and job.media:
+                    check(req==request and digest([plan.caption,plan.state,skill,op])==binding,"changed_target")
+                    try:
+                        ready = (not job.cancelled.is_set() and wall()<expires and job.media.fresh())
+                    except Exception:
+                        ready = False
+                    def claim():
+                        return (digest([plan.caption,plan.state,skill,op])==binding
+                                and job.claim(wall,authorized,expires,deadline_ns))
+                    if ready:
+                        job.media.apply(claim)
+                    if not job.claimed:
+                        return ExecutorOutcome(ExecutorStatus.FAILED)
+                    self.dispatched = True
+                    return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
                 # The UI selection is consumed on dispatch. The worker must use
                 # only the frozen paths and recheck them without touching SQLite.
                 fresh = (job.transfer.paths()==plan.state if job and job.transfer else plan.fresh())
@@ -595,7 +662,8 @@ class Windows:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
                 self.background = job
                 started = True
-                return dict(status="WAITING",skill=skill,operation=op,code="copy_busy" if job.transfer else "network_busy")
+                code = "media_busy" if job.media else "copy_busy" if job.transfer else "network_busy"
+                return dict(status="WAITING",skill=skill,operation=op,code=code)
             result = broker.execute(request,grant)
         finally:
             if not started:
@@ -605,6 +673,10 @@ class Windows:
     def _receipt(self,plan,op,binding,result,dispatched):
         skill = plan.skill
         status = result.status.value
+        if plan.media and not dispatched and status=="FAILED":
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,status)
+            return dict(status=status,skill=skill,operation=op,code="media_not_sent",native=True,result=result.document())
         if plan.transfer and plan.transfer.aborted and status=="FAILED":
             # Never translate an A2 failure into a successful dispatch.
             with transaction(self.p.db) as db:

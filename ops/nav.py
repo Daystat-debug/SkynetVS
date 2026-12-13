@@ -9,7 +9,7 @@ topics = {
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
     "focus": ("win32 native voice host responses","application_trials focus_live audit","active_window_info активное фокус переднем"),
     "console": ("win32 native desk responses","console_trials experience audit","lock_screen блокировк заблокируй wts консоли"),
-    "playback": ("music native responses","music_trials personal silent_live media_live audit","музык медиасес плеер перемотк трек"),
+    "playback": ("music native host desk responses","music_trials player_wait personal silent_live media_live audit","музык медиасес плеер перемотк трек"),
     "actions": ("native applications services recording win32 output workspace effects kernel/action_broker","contracts dispute_cases experience addresses address_live output_trials application_trials recording_trials copy_trials runtime simulator editor_live loopback_live screen_live","навык прилож программ окн аудиовыход наушник колонк звук громк ip айпи адрес напомин диктов музык запис экспорт копир"),
     "timer": ("clockwork civil temporal inbox effects dialogue workspace host kernel/coordinator kernel/journal kernel/timer","runtime experience overlap receipts agenda revision_trials","таймер срок напомин"),
     "knowledge": ("knowledge memory examples teaching host voice desk main","runtime experience personal example_trials shell","привязк памят урок знани обучен отзыв фраз приветств пример"),

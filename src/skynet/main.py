@@ -1197,6 +1197,14 @@ def probe(app,window,assets,lab):
                replace(after,end=80*TICKS),replace(after,position=4*TICKS),replace(after,low=TICKS))]
     check(checks==[True]+[False]*6,"timeline evidence")
     result["playback_timeline"] = checks
+    # Cancel before the worker starts. Initialize WinRT but never request a session.
+    from skynet.music import Lookup
+    lookup = Lookup("MUSIC_PAUSE")
+    lookup.stop()
+    lookup.start()
+    check(lookup.done.wait(5) and lookup.initialized and lookup.cancelled.is_set() and
+          lookup.result is None,"cancelled player lookup")
+    result["player_worker"] = ["initialized","cancelled before lookup"]
     # Read-only. Never enable system actions or send a lock request in diagnostics.
     try:
         console = win32.console_lock()

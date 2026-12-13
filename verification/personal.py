@@ -96,6 +96,9 @@ def trials(app,assets,model,uid):
         denials.append([mode,result["code"]])
     def plan(name,skill,ident):
         q = c.invoke("text",name)
+        if skill.startswith("MUSIC_"):
+            check(q.get("code")=="media_lookup" and port.background.done.wait(5),"media preparation")
+            q = c.invoke("collect_background")
         check(q.get("code")=="windows" and q["preview"]["skill"]==skill and
               q["preview"]["evidence"]==(ident,) and ident in preview(q) and name in preview(q) and
               PHRASE_ACTIONS[skill] in preview(q),"approval "+skill)

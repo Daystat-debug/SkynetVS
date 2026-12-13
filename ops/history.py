@@ -63,6 +63,18 @@ def verify():
         if hashlib.sha256(git("show",focus+":"+path)).hexdigest()!=expected:
             raise ValueError("historical foreground source "+path)
     print("foreground evidence",focus,len(sources),"source files")
+    playback = "491dbcae437e27fe68c597ea5af434d3feb62eac"
+    for i in range(1,7):
+        report = f"docs/desktop/evidence/live/silent-{i}.json"
+        data = git("show",playback+":"+report)
+        if data!=(ROOT/report).read_bytes():
+            raise ValueError("historical media evidence")
+        if i>=5:
+            for name,expected in json.loads(data)["sources"].items():
+                folder = "verification" if name.startswith("silent_") else "src/skynet"
+                if hashlib.sha256(git("show",playback+":"+folder+"/"+name)).hexdigest()!=expected:
+                    raise ValueError("historical player source "+name)
+    print("muted player",playback,"six records and final source checks")
     raw = git("show",BASE+":docs/maintenance/architecture_a1/run-1.json.gz")
     rows_a1 = [[r["id"],r["text"]] for r in json.loads(gzip.decompress(raw))["trace"]]
     if rows_a1!=json.loads(gzip.decompress((ROOT/"verification/a1.json.gz").read_bytes())):

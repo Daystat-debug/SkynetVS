@@ -741,7 +741,9 @@ class Desktop(QMainWindow):
             result = self.client.invoke("approve",result["nonce"])
         if result["status"]=="WAITING":
             self.background_epoch = self.host.epoch
-            self.stop_request.setText("Отменить копию" if result.get("code")=="copy_busy" else "Не ждать ответ")
+            label = {"copy_busy":"Отменить копию","media_lookup":"Отменить поиск плеера",
+                     "media_busy":"Отменить до отправки"}.get(result.get("code"),"Не ждать ответ")
+            self.stop_request.setText(label)
             self.stop_request.setEnabled(True)
             self.stop_request.show()
             self.write("Скайнет",result["message"])
@@ -791,6 +793,10 @@ class Desktop(QMainWindow):
         if self.port.background and not self.port.background.cancelled.is_set():
             accepted = self.host.stop_background()
             self.stop_request.setEnabled(False)
+            if self.port.background.media:
+                self.write("Скайнет","Отменяю запрос к плееру." if accepted else
+                           "Остановить отправку уже нельзя. Проверяю результат.")
+                return
             if self.port.background.transfer:
                 self.write("Скайнет","Останавливаю копирование." if accepted else
                            "Завершаю сохранение. Отменить переименование уже нельзя.")
@@ -801,9 +807,17 @@ class Desktop(QMainWindow):
     def receive_background(self):
         if not self.port.background:
             return
-        copy = self.port.background.transfer
+        job = self.port.background
+        if getattr(job,"preparing",False) and QApplication.activeModalWidget() and not self.exiting:
+            return
+        copy = job.transfer
         result = self.client.invoke("collect_background")
         if not result:
+            if job.media:
+                if job.cancelled.is_set() or getattr(job,"claimed",False):
+                    self.stop_request.setEnabled(False)
+                    self.stop_request.setText("Отменяю…" if job.cancelled.is_set() else "Проверяю плеер…")
+                return
             if copy:
                 if copy.cancelled.is_set() or copy.sealed:
                     self.stop_request.setEnabled(False)
@@ -819,6 +833,12 @@ class Desktop(QMainWindow):
         epoch,self.background_epoch = self.background_epoch,None
         self.stop_request.hide()
         self.stop_request.setToolTip("")
+        if result["status"]=="ASK":
+            if self.exiting or epoch!=self.host.epoch:
+                self.client.invoke("cancel")
+                return
+            self.handle(result)
+            return
         answer = result["message"]
         self.write("Скайнет",answer)
         if (result["status"]=="SUCCEEDED" and not self.exiting and self.options["spoken"]
@@ -1421,14 +1441,16 @@ class Desktop(QMainWindow):
         self.host.stop_background()
         self.stop_audio()
         job = self.port.background
-        if job and job.transfer:
-            if not job.done.is_set():
+        if job and (job.transfer or job.media):
+            if not job.done.is_set() and not (job.media and time.monotonic()>=job.deadline):
                 self.setEnabled(False)
                 event.ignore()
                 QTimer.singleShot(60,self.close)
                 return
-            if not self.host.closed:
+            if not self.host.closed and job.done.is_set():
                 self.receive_background()
+            # A stalled player cannot hold exit forever. An unfinished ARMED
+            # operation will be recovered as UNKNOWN without another dispatch.
         if self.worker:
             self.setEnabled(False)
             self.tray.hide()

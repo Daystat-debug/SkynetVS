@@ -1,5 +1,8 @@
 """One owner-reviewed operation on one retained WinRT session. No media-key fallback."""
 import asyncio
+from contextlib import contextmanager
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime,timezone
 
@@ -102,6 +105,52 @@ async def manager():
     return await GlobalSystemMediaTransportControlsSessionManager.request_async()
 
 
+@contextmanager
+def apartment():
+    from winrt.runtime import ApartmentType,init_apartment,uninit_apartment
+    init_apartment(ApartmentType.MULTI_THREADED)
+    try:
+        yield
+    finally:
+        uninit_apartment()
+
+
+class Lookup:
+    """Read-only preparation. No broker, approval, profile or UI in the worker."""
+    preparing = True
+    media = True
+    transfer = None
+
+    def __init__(self,skill):
+        self.skill = skill
+        self.done = threading.Event()
+        self.cancelled = threading.Event()
+        self.deadline = time.monotonic()+7
+        self.result = None
+        self.error = "device_unavailable"
+        self.initialized = False
+
+    def start(self):
+        threading.Thread(target=self.run,daemon=True).start()
+
+    def run(self):
+        try:
+            with apartment():
+                self.initialized = True
+                if not self.cancelled.is_set():
+                    self.result = MediaAction(self.skill)
+        except ValueError as exc:
+            self.error = str(exc)
+        except Exception:
+            self.result = None
+        finally:
+            self.done.set()
+
+    def stop(self):
+        self.cancelled.set()
+        return True
+
+
 class MediaAction:
     """Hold the selected object for the lifetime of this plan. Metadata alone is never authority."""
 
@@ -160,16 +209,18 @@ class MediaAction:
         self.latest = now
         return True
 
-    def apply(self):
+    def apply(self,claim=None):
         async def send():
             check(self.sent is None and self.latest and self.current(),"changed_session")
             point = self.latest
             args = ()
             if self.skill=="MUSIC_RESTART":
                 args = (point.timeline.start,)
-            self.sent = point
-            # Invoke the retained receiver, never the session returned by a new lookup.
+            # Resolve the method before the last cancellable point.
             action = getattr(self.session,ACTIONS[self.skill][1])
+            if claim is not None and not claim():
+                return
+            self.sent = point
             self.issued = stamp()
             self.accepted = await action(*args) is True
             check(self.accepted,"media_refused")
