@@ -116,7 +116,10 @@ def questions(c,now):
             actions.append(self.code)
         def verified(self):
             return False
-    with (patch.object(port,"plan",side_effect=trap),patch.object(port,"window",return_value="test"),
+    no_window = c.invoke("text","закрой программу")
+    check(no_window["code"]=="select_target" and not h.pending,"no window")
+    close = dict(missing=no_window["code"])
+    with (patch.object(port,"plan",side_effect=trap),patch.object(port,"last_open",("chrome",[])),
           patch("skynet.applications.Launch",Program)):
         for prompt,reply,skill,value in cases:
             def ask():
@@ -125,11 +128,29 @@ def questions(c,now):
                 return q["nonce"]
             token = ask()
             r = c.invoke("text",reply,token)
+            expected = value
+            if skill=="CLOSE_APP":
+                check(r["code"]=="select_target" and not h.pending and not port.background,"unbound close")
+                close["unbound"] = r["code"]
+                target = [0,0,0,"fixture","calc"]
+                with (patch.object(port,"last_open",("calc",target)),patch("skynet.win32.same",return_value=True),
+                      patch.object(port,"caption",return_value="fixture"),
+                      patch("skynet.applications.close_allowed",return_value="calc.exe") as inspected,
+                      patch("skynet.win32.msg") as sent):
+                    token = ask()
+                    r = c.invoke("text",reply,token)
+                    check(r["code"]=="close_lookup" and not h.pending and port.background.done.wait(5),"close preparation")
+                    close["lookup"] = r["code"]
+                    r = c.invoke("collect_background")
+                    inspected.assert_called_once_with(target,"calc",None)
+                    expected = "Окно приложения\nfixture\ncalc.exe"
+                    close["preview"] = r["preview"]["target"]
+                    check(not sent.called,"early close")
             if skill=="OPEN_APP":
                 check(r.get("code")=="launch_lookup" and not h.pending and port.background.done.wait(5),"prepare")
                 r = c.invoke("collect_background")
             check(r.get("code")=="windows" and r["nonce"]!=token and
-                  (r["preview"]["skill"],r["preview"]["target"])==(skill,value),"confirmation")
+                  (r["preview"]["skill"],r["preview"]["target"])==(skill,expected),"confirmation")
             c.invoke("cancel")
             check(c.invoke("approve",r["nonce"])["status"]=="DENIED","cancelled")
             checks = {}
@@ -150,7 +171,7 @@ def questions(c,now):
                   ["stale_target","expired_or_untrusted","not_confirmation","expired_or_untrusted"],"boundary")
             rows.append([prompt,reply,skill,value,checks])
     check(not actions,"unexpected dispatch")
-    return rows
+    return rows,close
 
 
 def domains(view,now):
@@ -175,7 +196,7 @@ def domains(view,now):
     view.save()
     check(port.sites=={"example.com","docs.example.com"} and
           b"example.com" not in (c.host.profile.path/"settings.json").read_bytes(),"volatile sites")
-    rows = questions(c,now)
+    rows,close = questions(c,now)
     for t in ("открой example.com","открой сайт docs точка example точка com"):
         r = c.invoke("text",t)
         host = r["preview"]["target"]
@@ -194,7 +215,7 @@ def domains(view,now):
     view.widgets["network"].setChecked(False)
     view.save()
     check(not port.sites and not view.sites.text(),"reset")
-    return dict(refused=failed,revoked=True,questions=rows)
+    return dict(refused=failed,revoked=True,questions=rows,close=close)
 
 
 def main():

@@ -801,7 +801,7 @@ class Desktop(QMainWindow):
             if result["status"]=="UNKNOWN":
                 return result
         question = result.get("code") in QUESTIONS or result.get("followup",{}).get("code") in QUESTIONS
-        if (not control and result.get("code") not in {"no_listener","no_playback","audio_busy"}
+        if (not control and result.get("code") not in {"no_listener","no_playback","audio_busy","no_audio","ambiguous_stop"}
                 and self.options["spoken"] and not self.exiting and (question or not self.host.pending)
                 and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS","LOCK_SCREEN"}):
             from .responses import spoken_reply
@@ -1597,6 +1597,18 @@ class Desktop(QMainWindow):
         if run and run.kind=="monitor" and self.worker and self.ticket:
             self.monitor_release(current)
         return not self.standby and not (voice.awaiting or voice.listener or voice.window)
+
+    def stop_target(self):
+        """Resolve the short stop only before a proposal. Approval never retargets it."""
+        voice = self.client.voice
+        run = self.stop_event if self.worker and self.ticket else None
+        speaking = run is not None and run.kind in ("speak","preview")
+        follow = voice.awaiting
+        listening = (self.standby or run is not None and run.kind in ("listen","address","prepare")
+                     or follow and follow[0]+1==self.host.epoch and self.host.clock()<follow[1])
+        check(not (speaking and listening),"ambiguous_stop")
+        check(speaking or listening,"no_audio")
+        return "STOP_LISTEN" if listening else "STOP_TALKING"
 
     def audio_plan(self,skill):
         voice = self.client.voice

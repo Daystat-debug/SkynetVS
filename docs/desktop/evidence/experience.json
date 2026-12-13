@@ -49,6 +49,111 @@
       ]
     ]
   },
+  "keys": {
+    "rows": [
+      [
+        "режим ввода текста",
+        "DICTATION_MODE_ON",
+        "Я",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "ввод",
+        "PRESS_ENTER",
+        "Я\r\n",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "энтер",
+        "PRESS_ENTER",
+        "Я\r\n\r\n",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "enter",
+        "PRESS_ENTER",
+        "Я\r\n\r\n\r\n",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "перенос строки",
+        "PRESS_ENTER",
+        "Я\r\n\r\n\r\n\r\n",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "таб",
+        "PRESS_TAB",
+        "Я\r\n\r\n\r\n\r\n\t",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "вставь таб",
+        "PRESS_TAB",
+        "Я\r\n\r\n\r\n\r\n\t\t",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "нажми бэк спайс",
+        "PRESS_BACKSPACE",
+        "Я\r\n\r\n\r\n\r\n\t",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "буквально ввод",
+        "APPEND_DRAFT",
+        "Я\r\n\r\n\r\n\r\n\tввод",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "буквально остановись",
+        "APPEND_DRAFT",
+        "Я\r\n\r\n\r\n\r\n\tввод остановись",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "громкость вверх",
+        "APPEND_DRAFT",
+        "Я\r\n\r\n\r\n\r\n\tввод остановись громкость вверх",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "удали таймер",
+        "APPEND_DRAFT",
+        "Я\r\n\r\n\r\n\r\n\tввод остановись громкость вверх удали таймер",
+        "SUCCEEDED",
+        "DENIED"
+      ],
+      [
+        "выключи диктовку",
+        "DICTATION_MODE_OFF",
+        "Я\r\n\r\n\r\n\r\n\tввод остановись громкость вверх удали таймер",
+        "SUCCEEDED",
+        "DENIED"
+      ]
+    ],
+    "negatives": [
+      "громкость вверх на 10",
+      "громкость вниз на пять",
+      "удали таймер и запусти",
+      "не ввод",
+      "вставь таб и удали символ",
+      "перезапусти трек через час"
+    ],
+    "stale": "DENIED",
+    "writes": 11
+  },
   "overlap": {
     "base": "0f88ca8a55c6b8ebdf976f2a37e98e6e28ae240b",
     "previous": {
@@ -7666,11 +7771,6 @@
             "STOP_LISTEN"
           ],
           [
-            "VOLUME_UP",
-            6,
-            "VOLUME_UP"
-          ],
-          [
             "VOLUME_DOWN",
             11,
             "VOLUME_DOWN"
@@ -7748,11 +7848,6 @@
           [
             "MUSIC_RESTART",
             3,
-            "MUSIC_RESTART"
-          ],
-          [
-            "MUSIC_RESTART",
-            7,
             "MUSIC_RESTART"
           ],
           [
@@ -11368,11 +11463,6 @@
           "STOP_LISTEN"
         ],
         [
-          "VOLUME_UP",
-          6,
-          "VOLUME_UP"
-        ],
-        [
           "VOLUME_DOWN",
           11,
           "VOLUME_DOWN"
@@ -11453,11 +11543,6 @@
           "MUSIC_RESTART"
         ],
         [
-          "MUSIC_RESTART",
-          7,
-          "MUSIC_RESTART"
-        ],
-        [
           "SYSTEM_STATUS",
           5,
           "SYSTEM_STATUS"
@@ -11531,11 +11616,6 @@
           "ACTIVE_WINDOW_INFO",
           5,
           "ACTIVE_WINDOW_INFO"
-        ],
-        [
-          "TIMER_STATUS",
-          2,
-          "TIMER_STATUS"
         ],
         [
           "TIMER_STATUS",
@@ -12630,15 +12710,15 @@
         "delayed",
         true,
         0,
-        852,
-        852
+        853,
+        853
       ],
       [
         "missing",
         false,
         0,
-        7043,
-        7043
+        7042,
+        7042
       ]
     ],
     "after": [
@@ -12659,8 +12739,8 @@
           ]
         ],
         true,
-        269,
-        22
+        262,
+        33
       ],
       [
         "delayed",
@@ -12679,8 +12759,8 @@
           ]
         ],
         true,
-        865,
-        34
+        863,
+        28
       ],
       [
         "missing",
@@ -12699,8 +12779,8 @@
           ]
         ],
         false,
-        7058,
-        22
+        7054,
+        32
       ],
       [
         "prepare-cancel",
@@ -15368,8 +15448,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 2168601400,
-        "qt": 2169993600,
+        "dispatch": 1862342000,
+        "qt": 1863761200,
         "stop": null,
         "settled": null
       }
@@ -15394,8 +15474,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16803000,
-          "qt": 164768700,
+          "dispatch": 18403600,
+          "qt": 178091500,
           "stop": null,
           "settled": null
         }
@@ -15419,10 +15499,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16484200,
-          "qt": 166781800,
-          "stop": 107500,
-          "settled": 8588900
+          "dispatch": 17186400,
+          "qt": 168573800,
+          "stop": 185500,
+          "settled": 9307600
         }
       },
       {
@@ -15444,8 +15524,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16616400,
-          "qt": 117880400,
+          "dispatch": 17022200,
+          "qt": 604201000,
           "stop": null,
           "settled": null
         }
@@ -15469,8 +15549,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17166500,
-          "qt": 118230600,
+          "dispatch": 17670500,
+          "qt": 121491600,
           "stop": null,
           "settled": null
         }
@@ -15494,8 +15574,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16175700,
-          "qt": 115210800,
+          "dispatch": 16500700,
+          "qt": 121561900,
           "stop": null,
           "settled": null
         }
@@ -15519,8 +15599,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16129500,
-          "qt": 116502400,
+          "dispatch": 17471800,
+          "qt": 123005200,
           "stop": null,
           "settled": null
         }
@@ -15544,8 +15624,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17952200,
-          "qt": 123709400,
+          "dispatch": 16044800,
+          "qt": 362589600,
           "stop": null,
           "settled": null
         }
@@ -15569,8 +15649,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 17944200,
-          "qt": 127709200,
+          "dispatch": 16780600,
+          "qt": 126122900,
           "stop": null,
           "settled": null
         }
@@ -16212,6 +16292,14 @@
       ],
       [
         "VOLUME_UP",
+        6,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "VOLUME_UP",
         8,
         "DENY",
         "DENY",
@@ -16269,6 +16357,14 @@
       [
         "VOLUME_DOWN",
         3,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "VOLUME_DOWN",
+        4,
         "DENY",
         "DENY",
         "DENY",
@@ -16589,6 +16685,38 @@
       [
         "MUSIC_RESTART",
         1,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "MUSIC_RESTART",
+        5,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "MUSIC_RESTART",
+        6,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "MUSIC_RESTART",
+        7,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "MUSIC_RESTART",
+        8,
         "DENY",
         "DENY",
         "DENY",
@@ -17284,6 +17412,14 @@
       ],
       [
         "DICTATION_MODE_ON",
+        3,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "DICTATION_MODE_ON",
         4,
         "DENY",
         "DENY",
@@ -17564,6 +17700,30 @@
       ],
       [
         "PRESS_ENTER",
+        3,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_ENTER",
+        4,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_ENTER",
+        5,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_ENTER",
         6,
         "DENY",
         "DENY",
@@ -17644,6 +17804,14 @@
       ],
       [
         "PRESS_BACKSPACE",
+        8,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_BACKSPACE",
         9,
         "DENY",
         "DENY",
@@ -17661,6 +17829,14 @@
       [
         "PRESS_BACKSPACE",
         11,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_BACKSPACE",
+        12,
         "DENY",
         "DENY",
         "DENY",
@@ -17709,6 +17885,22 @@
       [
         "PRESS_TAB",
         1,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_TAB",
+        2,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "PRESS_TAB",
+        3,
         "DENY",
         "DENY",
         "DENY",
@@ -17844,6 +18036,14 @@
       ],
       [
         "TIMER_STATUS",
+        2,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "TIMER_STATUS",
         3,
         "DENY",
         "DENY",
@@ -17884,7 +18084,23 @@
       ],
       [
         "CANCEL_TIMER",
+        2,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "CANCEL_TIMER",
         3,
+        "DENY",
+        "DENY",
+        "DENY",
+        "DENY"
+      ],
+      [
+        "CANCEL_TIMER",
+        4,
         "DENY",
         "DENY",
         "DENY",

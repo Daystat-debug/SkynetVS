@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "fe46271c7eea4382f441edcb51ba49d538d86045aac702715c0bf09df844e4ed"
+PIN = "9a12f0bd5e72bddfb5c9827e2bd501fbd0abf4347ddd30323274c1357864743e"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246","zip identity")
+    check(m["zip"]=="6d49b8d26f203315fcc9a3be24d48cb44d30197a4c8aa7077322ed4719e59212","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="7a458b701ac99733bad509385c8535337b73edfe" and
-          report["archives"]==["24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139",doc["zip"]],
+    check(report["revision"]=="a146abe02e6850330c42c1165e992a03d501ebb9" and
+          report["archives"]==["6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246",doc["zip"]],
           "recovery inputs")
     check(report["retirement"]==["protected slot","protected slot","invalid retirement path",
                                   "slot changed","removed verified copy"],"retirement boundaries")
@@ -106,7 +106,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "21ee973c65bd5135dd08686b617ece12a1b4f3803264190be36cddfcdad2a698"
+    old = "c856cd5d54c9ac067d1c4f42fe0ec9ac94b948394d4335ab33dfbe77f3540bc7"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -147,7 +147,7 @@ def language():
     hit = sum(r[0]==r[2] for r in matrix)
     direct = sum(r[0]==r[4] for r in matrix)
     denied = sum(r[4]=="DENY" for r in matrix)
-    check((hit,direct,denied)==(790,459,340) and train["fit_top1"]==hit,"fit and route")
+    check((hit,direct,denied)==(790,476,323) and train["fit_top1"]==hit,"fit and route")
     folded = read(E/"grouped.json.gz")
     check(sorted(r[1] for r in folded)==list(range(798)),"fold completeness")
     positions = {}
@@ -272,8 +272,8 @@ def scope():
     previous,scoped,current,off = (d["previous"]["ranked"],d["scope_only"],
                                    d["current"]["ranked"],d["current"]["plain"])
     queries = [["SEARCH_WEB",i] for i in [0,1,3,4,5,6,7,8,9]]
-    for trial,counts in [(previous,[74,103,17,7,46]),(scoped,[0,92,17,7,46]),
-                         (current,[0,0,0,5,44]),(off,[0,0,0,2,0])]:
+    for trial,counts in [(previous,[74,103,17,7,46]),(scoped,[0,92,17,7,43]),
+                         (current,[0,0,0,5,42]),(off,[0,0,0,2,0])]:
         keys = ["scope","other","new","everyday"]
         check([len(trial[k]) for k in keys]==[144,192,48,12] and
               [sum(bool(v) for _,v in trial[k]) for k in keys]+[len(trial["drafts"])]==counts and
@@ -282,6 +282,7 @@ def scope():
               trial["mentions"]==["RECORDING_MENTION"]*2+["DENY"]*103,"routing controls")
     check(current["other"]==[["DENY",None]]*192 and current["new"]==[["DENY",None]]*48 and
           [r for r in previous["drafts"] if r not in current["drafts"]]==[
+              ["VOLUME_UP",6,"VOLUME_UP"],["MUSIC_RESTART",7,"MUSIC_RESTART"],
               ["SYSTEM_STATUS",7,"SYSTEM_STATUS"],["TIMER_STATUS",2,"TIMER_STATUS"]] and
           [i for i,(before,after) in enumerate(zip(previous["everyday"],current["everyday"]))
            if before[1] and not after[1]]==[3,4],"lost and declined drafts")
@@ -304,7 +305,12 @@ def scope():
                   f"Поиск в YouTube · «{topic}»",
                   [f"Передать запрос браузеру?\nwww.youtube.com\n«{topic}»\n{dest}",True]]
               and result["late"]==late and result["external"]==0,"provider in Qt")
-    print("build30 vs topic and word support: 9 search previews, 32 denials, 46 -> 44 fit drafts, 17 -> 0 fresh")
+    matrix = read(E/"contracts.json.gz")["matrix"]
+    direct = {tuple(r[:2]) for r in matrix if r[4]==r[0]}
+    check([r[:2] for r in previous["drafts"] if tuple(r[:2]) in direct]==
+          [["VOLUME_UP",6],["MUSIC_RESTART",7],["TIMER_STATUS",2]] and
+          all(tuple(r[:2]) not in direct for r in current["drafts"]),"drafts now direct")
+    print("build30 vs topic and word support: 9 search previews, 32 denials, 46 -> 42 fit drafts, 3 now direct, 17 -> 0 fresh")
 
 
 def revision():
@@ -601,6 +607,8 @@ def targets():
     check(len(set(d["refused"]))==15 and d["revoked"] and d["external"]==0,"site policy")
     expected = [("OPEN_URL","github"),("OPEN_FOLDER","downloads"),("OPEN_SETTINGS","display"),
                 ("OPEN_APP","chrome"),("CLOSE_APP","calc"),("SET_VOLUME","32")]
+    check(d["close"]==dict(missing="select_target",unbound="select_target",lookup="close_lookup",
+                            preview="Окно приложения\nfixture\ncalc.exe"),"close argument binding")
     check([(s,v) for a,b,s,v,r in d["questions"]]==expected,"question type")
     for a,b,s,v,r in d["questions"]:
         check(len(r)==13 and list(r.values()).count("target_reply")==9 and
@@ -860,8 +868,10 @@ def inspection(report):
 
 def packaged_apps():
     data = read(E/"packaged-apps.json")
-    doc = read(E/"package/manifest.json")
-    check(data["zip"]==doc["zip"] and data["exe_sha256"]==doc["files"]["SkynetVS.exe"] and
+    # This one-off hidden-desktop run belongs to build47.
+    check(sha(E/"packaged-apps.json")=="fb6f8b8b247dfa7a46216e0b5fb5e94d6ca96ed0cc21acea6996b4d3467d4bb0" and
+          data["zip"]=="6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246" and
+          data["exe_sha256"]=="c856cd5d54c9ac067d1c4f42fe0ec9ac94b948394d4335ab33dfbe77f3540bc7" and
           data["driver"]==sha(ROOT/"verification/packaged_apps.py") and
           data["isolation"]==sha(ROOT/"verification/private_desktop.py") and
           data["fixture_source"]==sha(ROOT/"verification/window_fixture.cpp") and
@@ -977,7 +987,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==50 and {"skynet.background","skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization","capture_trials","loopback_live"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","form_trials","legacy_forms","volume_trials","volume_live","packaged_apps","private_desktop","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait","finalization","capture_trials","loopback_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1018,6 +1028,36 @@ def released_forms():
           ["замолчи",*held,True],["перестань слушать",*stop]],journal=[["STOP_LISTEN","SUCCEEDED"]]*3)]*2,
           "standby baseline")
     print("0.8.9 exact forms vs build47: 66 matched, 19 denied, 1 changed intent")
+    new = read(E/"forms.json")
+    check(all(data[k]==new[k] for k in ("release","path","digest","runner","prefixes")) and
+          [r[:2] for r in new["rows"]]==[r[:2] for r in rows],"same 0.8.9 inputs")
+    for text,skill,plain,full in new["rows"]:
+        check(plain==full and plain[2:]==[None,None],"rule/model "+text)
+        if text=="остановись":
+            check(full[:2]==["STOP_TALKING","context"],"defer choice")
+        else:
+            check(full[0]==skill,"release command "+text)
+    check(new["standby"]==[dict(rows=[["остановись",*stop],["стоп",*stop],["хватит",*stop],
+          ["замолчи",*held,True],["перестань слушать",*stop]],journal=[["STOP_LISTEN","SUCCEEDED"]]*4)]*2,
+          "standby short stop")
+    for origin in ("source","exe"):
+        d = read(E/(origin+".json"))["short_stop"]
+        check((d["idle"],d["stale"],d["heard"],d["both"])==
+              ("no_audio","DENIED","скайнет остановись","ambiguous_stop") and
+              d["journal"]==[["STOP_LISTEN","SUCCEEDED"],["STOP_TALKING","SUCCEEDED"]] and
+              [s for s,n,r in d["timers"] if 0<n<=60 and r=="SUCCEEDED"]==
+              ["выключи таймер","удали таймер"] and len(d["timers"])==2,"stop ownership "+origin)
+    keys = read(E/"experience.json")["keys"]
+    values = ["Я"+"\r\n"*i for i in range(5)]
+    values.extend([values[-1]+tail for tail in ("\t","\t\t","\t","\tввод","\tввод остановись",
+                   "\tввод остановись громкость вверх","\tввод остановись громкость вверх удали таймер")])
+    values.append(values[-1])
+    labels = (["DICTATION_MODE_ON"]+["PRESS_ENTER"]*4+["PRESS_TAB"]*2+["PRESS_BACKSPACE"]+
+              ["APPEND_DRAFT"]*4+["DICTATION_MODE_OFF"])
+    check(keys["writes"]==11 and keys["stale"]=="DENIED" and len(keys["negatives"])==6 and
+          [r[1:] for r in keys["rows"]]==[[s,t,"SUCCEEDED","DENIED"] for s,t in zip(labels,values)],
+          "dictation scope and repeat")
+    print("0.8.9 forms: 85 matching static labels, 1 contextual stop. 11 synthetic edits")
 
 
 def level_cycle(cycle,voice,*,physical=False):

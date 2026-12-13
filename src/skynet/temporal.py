@@ -89,6 +89,8 @@ def reminder_query(s,now):
 
 
 def temporal(s,now=None):
+    if s in ("выключи таймер","удали таймер"):
+        return Intent("CANCEL_TIMER","отмени таймер")
     if m:=re.fullmatch(r"(?:(?:поставь|установи|запусти|заведи) )?таймер на (.+)",s):
         seconds = duration(m[1])
         if seconds:

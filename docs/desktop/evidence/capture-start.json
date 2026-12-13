@@ -3,9 +3,9 @@
   "before": {
     "case": "prior",
     "race": null,
-    "elapsed": 663,
+    "elapsed": 666,
     "signal": [
-      668
+      673
     ],
     "timer": false,
     "calls": [
@@ -24,9 +24,9 @@
     {
       "case": "delay",
       "race": null,
-      "elapsed": 16,
+      "elapsed": 9,
       "signal": [
-        35
+        23
       ],
       "timer": true,
       "calls": [
@@ -44,7 +44,7 @@
     {
       "case": "screen",
       "race": null,
-      "elapsed": 9,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [
@@ -62,7 +62,7 @@
     {
       "case": "stop",
       "race": null,
-      "elapsed": 15,
+      "elapsed": 9,
       "signal": [],
       "timer": false,
       "calls": [
@@ -81,7 +81,7 @@
     {
       "case": "cancel",
       "race": null,
-      "elapsed": 15,
+      "elapsed": 9,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -97,7 +97,7 @@
     {
       "case": "context",
       "race": null,
-      "elapsed": 9,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -113,7 +113,7 @@
     {
       "case": "disable",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -129,7 +129,7 @@
     {
       "case": "expired",
       "race": null,
-      "elapsed": 9,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -145,7 +145,7 @@
     {
       "case": "change",
       "race": null,
-      "elapsed": 9,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -161,7 +161,7 @@
     {
       "case": "binding",
       "race": null,
-      "elapsed": 16,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -177,7 +177,7 @@
     {
       "case": "occupied",
       "race": null,
-      "elapsed": 11,
+      "elapsed": 6,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -193,7 +193,7 @@
     {
       "case": "access",
       "race": null,
-      "elapsed": 14,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -209,7 +209,7 @@
     {
       "case": "lost",
       "race": null,
-      "elapsed": 20,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [],
@@ -225,7 +225,7 @@
     {
       "case": "denied",
       "race": null,
-      "elapsed": 9,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [
@@ -243,7 +243,7 @@
     {
       "case": "early",
       "race": null,
-      "elapsed": 10,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [
@@ -261,7 +261,7 @@
     {
       "case": "invalid",
       "race": null,
-      "elapsed": 13,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [
@@ -279,7 +279,7 @@
     {
       "case": "hang",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 6,
       "signal": [],
       "timer": false,
       "calls": [
@@ -315,7 +315,7 @@
     {
       "case": "drop",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 9,
       "signal": [],
       "timer": false,
       "calls": [
@@ -333,7 +333,7 @@
     {
       "case": "exit",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 5,
       "signal": [],
       "timer": false,
       "calls": [
@@ -351,7 +351,7 @@
     {
       "case": "close",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 6,
       "signal": [],
       "timer": false,
       "calls": [
@@ -387,7 +387,7 @@
     {
       "case": "died",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [
@@ -405,7 +405,7 @@
     {
       "case": "late",
       "race": null,
-      "elapsed": 9,
+      "elapsed": 8,
       "signal": [],
       "timer": false,
       "calls": [
@@ -423,7 +423,7 @@
     {
       "case": "retire",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 6,
       "signal": [],
       "timer": false,
       "calls": [
@@ -441,7 +441,7 @@
     {
       "case": "ready-cancel",
       "race": null,
-      "elapsed": 16,
+      "elapsed": 6,
       "signal": [],
       "timer": false,
       "calls": [
@@ -459,7 +459,7 @@
     {
       "case": "revoke",
       "race": null,
-      "elapsed": 8,
+      "elapsed": 7,
       "signal": [],
       "timer": false,
       "calls": [
@@ -477,7 +477,7 @@
     {
       "case": "active-close",
       "race": null,
-      "elapsed": 7,
+      "elapsed": 9,
       "signal": [],
       "timer": false,
       "calls": [
@@ -498,7 +498,7 @@
         "permission": false,
         "running": false
       },
-      "elapsed": 9,
+      "elapsed": 12,
       "signal": [],
       "timer": false,
       "calls": [

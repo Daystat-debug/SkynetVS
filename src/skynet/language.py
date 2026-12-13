@@ -12,15 +12,13 @@ FORMS = {
     "LIST_REMINDERS":"какие у меня напоминания|покажи мои напоминания",
     "CANCEL_REMINDER":"отмени напоминание",
     "STOP_LISTEN":"хватит|стоп|перестань слушать",
-    "STOP_TALKING":"остановись|прекрати говорить",
+    "STOP_TALKING":"прекрати говорить",
     "OPEN_SETTINGS":"открой параметры|открой настройки",
     "OPEN_FOLDER":"открой папку стенда",
     "OPEN_TASK_MANAGER":"открой диспетчер задач|запусти диспетчер задач",
     "WEATHER":"какая погода|что на улице|погода",
     "SCREENSHOT":"сделай скриншот|скрин экрана|снимок экрана|сделай снимок экрана",
-    "VOLUME_UP":"сделай громче|прибавь звук|увеличь громкость",
-    "VOLUME_DOWN":"сделай тише|убавь звук|уменьши громкость",
-    "MUTE":"отключи звук|убери звук","UNMUTE":"верни звук|восстанови звук",
+    "MUTE":"отключи звук|убери звук|заглуши звук","UNMUTE":"верни звук|восстанови звук|разблокируй звук",
     "AUDIO_OUTPUT_TOGGLE":"переключи звук|переключи устройство звука",
     "AUDIO_OUTPUT_HEADPHONES":"переключи на наушники|звук в наушники",
     "AUDIO_OUTPUT_SPEAKERS":"переключи на колонки|звук на колонки",
@@ -28,17 +26,16 @@ FORMS = {
     "MUSIC_PAUSE":"пауза|поставь на паузу|останови музыку",
     "MUSIC_NEXT":"следующая песня|включи следующий трек",
     "MUSIC_PREV":"предыдущая песня|включи предыдущий трек",
-    "MUSIC_RESTART":"с начала|начни сначала|включи трек сначала",
+    "MUSIC_RESTART":"с начала|начни сначала",
     "SYSTEM_STATUS":"состояние системы|статус системы|проверь сервисы",
     "EMPTY_RECYCLE_BIN":"очисти корзину|очисти мусор",
     "LOCK_SCREEN":"заблокируй экран|заблокируй компьютер",
     "CLOSE_ACTIVE_WINDOW":"закрой выбранное окно",
     "ACTIVE_WINDOW_INFO":"что сейчас открыто|какое окно активно",
-    "DICTATION_MODE_ON":"режим диктовки|включи режим диктовки",
+    "DICTATION_MODE_ON":"режим диктовки|режим ввода текста",
     "DICTATION_MODE_OFF":"прекрати печать|останови печать|выключи режим диктовки|выйди из режима диктовки|закончи диктовку|останови диктовку",
-    "PRESS_ENTER":"нажми enter|нажми энтер|новая строка",
-    "PRESS_BACKSPACE":"удали символ|стереть символ|сотри последний символ",
-    "PRESS_TAB":"нажми tab|нажми таб",
+    "PRESS_ENTER":"новая строка|перенос строки|enter|энтер",
+    "PRESS_TAB":"таб|tab",
     "START_LEARNING":"начни обучение|режим обучения",
     "OPEN_DEVELOPER_TASK":"открой режим разработки|запусти режим разработки",
     "EXIT_SKYNETVS":"заверши свою работу|заверши работу скайнет|закрой скайнет",
@@ -75,6 +72,10 @@ END = {"останови","заверши","прекрати","выключи","
 def operation(s):
     verb,_,subject = s.partition(" ")
     mode = MODES.get(subject)
+    if s=="остановись":
+        # The corpus calls this a speech stop. The release also used it to end
+        # command reception. Only the owner of the actual streams can resolve it.
+        return Intent("STOP_TALKING","context")
     if mode=="dictation":
         if verb in START-{"открой"}:
             return Intent("DICTATION_MODE_ON")
@@ -82,6 +83,9 @@ def operation(s):
             return Intent("DICTATION_MODE_OFF")
     if mode=="lesson" and verb in START:
         return Intent("START_LEARNING")
+    if (verb=="перезапусти" and subject in ("музыку","трек") or
+            re.fullmatch(r"(?:начни|включи) (?:трек|музыку) (?:заново|сначала)",s)):
+        return Intent("MUSIC_RESTART")
     if mode=="music":
         if verb in START-{"открой"}:
             return Intent("MUSIC_PLAY")
@@ -91,6 +95,8 @@ def operation(s):
         return Intent("DICTATION_MODE_OFF")
     if verb=="перейди" and subject=="в режим обучения":
         return Intent("START_LEARNING")
+    if verb=="громкость" and subject in ("вверх","вниз"):
+        return Intent("VOLUME_UP" if subject=="вверх" else "VOLUME_DOWN")
     if subject in ("звук","звука","громкость","громкости"):
         if verb in ("увеличь","добавь","прибавь","подними"):
             return Intent("VOLUME_UP")
@@ -101,14 +107,18 @@ def operation(s):
     if m:=re.fullmatch(r"(?:включи |поставь |переключи на )?"
                        r"(следующ|предыдущ|прошл)(?:ий трек|ый трек|ую песню|ая песня|ая композиция|ую композицию)",s):
         return Intent("MUSIC_NEXT" if m[1]=="следующ" else "MUSIC_PREV")
-    if m:=re.fullmatch(r"(?:нажми (?:клавишу )?|вставь )(enter|энтер|таб|tab|табуляцию|backspace|бэк ?спейс|бэк ?спэйс)",s):
+    if s=="ввод":
+        return Intent("PRESS_ENTER","dictation")
+    if m:=re.fullmatch(r"(?:нажми (?:клавишу )?|вставь )(enter|энтер|таб|tab|табуляцию|backspace|бэк ?сп[еэа]йс)",s):
         key = m[1]
-        if verb=="вставь" and key!="табуляцию":
+        if verb=="вставь" and key not in ("табуляцию","таб","tab"):
             return None
         return Intent("PRESS_ENTER" if key in ("enter","энтер") else
                       "PRESS_TAB" if key in ("таб","tab","табуляцию") else "PRESS_BACKSPACE")
     if verb in ("сотри","удали","стереть") and subject in ("символ","последний символ","последнюю букву"):
         return Intent("PRESS_BACKSPACE")
+    if s=="сколько времени осталось на таймере":
+        return Intent("TIMER_STATUS")
     if verb in ("покажи","проверь") and subject in ("таймер","статус таймера","остаток таймера"):
         return Intent("TIMER_STATUS")
     if verb in ("проверь","покажи") and re.fullmatch(

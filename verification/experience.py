@@ -667,6 +667,8 @@ def main():
     output["narration"] = narration(app,assets,uid)
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from addresses import trials as address_trials,remote_trials,compare_ui
+    from form_trials import trials as key_trials
+    output["keys"] = key_trials(assets,Understanding(model))
     from overlap import trials as overlap_trials
     output["overlap"] = overlap_trials(app,assets,directory)
     from receipts import trials as receipt_trials

@@ -375,6 +375,8 @@ class Windows:
             return Plan(skill,"Завершить диктовку",old,lambda:self.dictation==old,
                         lambda:setattr(self,"dictation",None),lambda:self.dictation is None,Effect.MEMORY)
         if skill in WRITING or skill=="DICTATION_MODE_ON":
+            if skill=="PRESS_ENTER" and value=="dictation":
+                check(self.dictation is not None,"enter_mode")
             binding = self.binding()
             _,root,target,label = binding
             caption = label+"\n"+win.field_name(target)
@@ -393,6 +395,10 @@ class Windows:
             def fresh():
                 return bound() and win.patch(target,skill,value)==change
             _,start,end,replacement,_ = change
+            if skill!="APPEND_DRAFT":
+                description = {"PRESS_ENTER":"Вставить перенос строки","PRESS_TAB":"Вставить табуляцию",
+                               "PRESS_BACKSPACE":"Удалить выделение или предыдущий символ"}
+                caption += "\n"+description[skill]
             caption += f"\nДиапазон UTF-16 [{start}, {end}) → {replacement!r}"
             return Plan(skill,caption,[binding,digest(change)],fresh,
                 lambda:win.insert(target,change),lambda:bound() and win.editor(target)==change[-1],

@@ -480,6 +480,11 @@ class Host:
                       else Intent("APPEND_DRAFT",event.text))
         else:
             intent = platform.language.read(event.text,now)
+        if intent.skill=="STOP_TALKING" and intent.value=="context":
+            ui = getattr(platform,"ui",None)
+            if ui is None:
+                return refuse("no_audio")
+            intent = Intent(ui.stop_target())
         if intent.skill=="ASK_PROVIDER":
             from .dialogue import ProviderChoice
             from .search import PROVIDERS,topic

@@ -145,6 +145,12 @@
       }
     ]
   ],
+  "close": {
+    "missing": "select_target",
+    "unbound": "select_target",
+    "lookup": "close_lookup",
+    "preview": "Окно приложения\nfixture\ncalc.exe"
+  },
   "catalogue": [
     [
       "откроешь блокнот",

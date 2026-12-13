@@ -1225,6 +1225,87 @@ def rearm_probe(app,assets):
         h.close()
 
 
+def short_stop_probe(app,assets):
+    """Same phrase, different audio owners. WAV input and held worker only."""
+    from threading import Event
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.voice import pcm,interruption
+    port = Windows(assets,Understanding(Classifier(assets.get("nlu").read_bytes())),DEFAULTS.copy())
+    h = Host("desk-short-"+token(),True,platform=port)
+    c = Console(h)
+    view = Desktop(c,True)
+    restarts = []
+    try:
+        view.poller.stop()
+        view.listen = lambda:restarts.append(True)
+        word = "остановись"
+        idle = c.invoke("text",word)
+        check(idle["code"]=="no_audio","idle stop")
+        view.standby = True
+        view.confirm = lambda text:False
+        view.send(word,typed=True)
+        check(view.standby and not h.pending,"declined stop")
+        stale = c.invoke("text",word)
+        view.quiet()
+        view.standby = True
+        changed = c.invoke("approve",stale["nonce"])
+        check(changed["status"]=="DENIED" and view.standby,"new listener")
+        view.speech.load("small")
+        data = pcm(view.speech.render("скайнет "+word,"irina"))+bytes(48000)
+        heard = view.speech.utterance(data[i:i+1600] for i in range(0,len(data),1600))
+        check(heard=="скайнет "+word and not interruption(heard),"short stop WAV")
+        w = c.invoke("standby")
+        draft = c.invoke("final",w["id"],heard)
+        q = c.invoke("review",draft["review"])
+        check(view.standby and q["preview"]["skill"]=="STOP_LISTEN" and
+              not h.profile.db.execute("SELECT 1 FROM external").fetchone(),"early stop")
+        off = c.invoke("approve",q["nonce"])
+        check(off["status"]=="SUCCEEDED" and not view.standby and
+              c.invoke("approve",q["nonce"])["status"]=="DENIED","stop once")
+        started = Event()
+        def held(cancel):
+            started.set()
+            check(cancel.wait(7),"missing stop")
+            return False
+        view.standby = True
+        view.audio("preview",held)
+        check(started.wait(2),"audio worker")
+        both = c.invoke("text",word)
+        check(both["code"]=="ambiguous_stop" and view.standby and not h.pending
+              and not view.stop_event.is_set(),"two owners")
+        view.end_listening()
+        q = c.invoke("text",word)
+        check(q["preview"]["skill"]=="STOP_TALKING","speaker only")
+        view.confirm = lambda text:True
+        r = view.handle(q)
+        job = port.background
+        check(r["status"]=="WAITING" and job.done.wait(7),"speaker release")
+        view.poll()
+        end = time.monotonic()+2
+        while view.worker and time.monotonic()<end:
+            app.processEvents()
+            time.sleep(.005)
+        journal = [list(row) for row in h.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
+        check(journal==[["STOP_LISTEN","SUCCEEDED"],["STOP_TALKING","SUCCEEDED"]] and
+              not view.worker and not c.voice.output and not restarts and
+              c.invoke("approve",q["nonce"])["status"]=="DENIED","stop receipts")
+        timers = []
+        for text in ("выключи таймер","удали таймер"):
+            check(c.invoke("text","таймер на 60 секунд")["status"]=="SUCCEEDED","timer")
+            remaining = c.invoke("text","сколько времени осталось на таймере")["value"]
+            result = c.invoke("text",text)
+            check(0<remaining<=60 and result["status"]=="SUCCEEDED" and
+                  c.invoke("text",text)["status"]=="DENIED","cancel timer once")
+            timers.append([text,remaining,result["status"]])
+        return dict(idle=idle["code"],stale=changed["status"],heard=heard,both=both["code"],
+                    journal=journal,timers=timers)
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
 def stop_probe(app,assets):
     """Delayed cleanup on an isolated Qt profile. No physical input or output."""
     from threading import Event
@@ -1532,6 +1613,7 @@ def probe(app,window,assets,lab):
     from skynet.responses import spoken_reply
     result["interrupt"] = interrupt_probe(app,window)
     result["stops"] = stop_probe(app,assets)
+    result["short_stop"] = short_stop_probe(app,assets)
     result["rearm"] = rearm_probe(app,assets)
     samples = {voice:speech.render("Проверка.",voice) for voice in ("irina","pavel","ruslan")}
     result["synthesis"] = {v:len(data) for v,data in samples.items()}

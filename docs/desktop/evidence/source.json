@@ -253,6 +253,34 @@
       "DENIED"
     ]
   ],
+  "short_stop": {
+    "idle": "no_audio",
+    "stale": "DENIED",
+    "heard": "скайнет остановись",
+    "both": "ambiguous_stop",
+    "journal": [
+      [
+        "STOP_LISTEN",
+        "SUCCEEDED"
+      ],
+      [
+        "STOP_TALKING",
+        "SUCCEEDED"
+      ]
+    ],
+    "timers": [
+      [
+        "выключи таймер",
+        60,
+        "SUCCEEDED"
+      ],
+      [
+        "удали таймер",
+        60,
+        "SUCCEEDED"
+      ]
+    ]
+  },
   "rearm": [
     [
       "button",
@@ -276,7 +304,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 31904
+    "ruslan": 32928
   },
   "waveforms": {
     "irina": {
@@ -290,7 +318,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15930,
+      "frames": 16442,
       "rate": 22050,
       "peak": 32767
     }
@@ -421,7 +449,7 @@
     [
       "SET_TIMER",
       true,
-      264046
+      279086
     ],
     [
       "CANCEL_TIMER",
@@ -520,7 +548,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 891
+        "elapsed_ms": 954
       },
       {
         "order": [
@@ -532,7 +560,7 @@
         "state": "WAKE",
         "text": "скайнет",
         "span_ms": 810,
-        "elapsed_ms": 765
+        "elapsed_ms": 843
       },
       {
         "order": [
@@ -543,7 +571,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 766
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -554,7 +582,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 719
+        "elapsed_ms": 813
       },
       {
         "order": [
