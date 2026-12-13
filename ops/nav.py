@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 topics = {
     "migration": ("transfer chat host profile workspace effects desk main","migration audit","импорт перенести перенос миграц копи профиль"),
     "session": ("host interface profile","runtime","сесс подтвержд отмен допуск профил сбо блокиров"),
+    "launch": ("background applications desk native host responses","application_trials launch_wait experience revision_trials target_trials audit","запуск запуске открыть диспетчер open_app open_task_manager"),
     "focus": ("win32 native voice host responses","application_trials focus_live audit","active_window_info активное фокус переднем"),
     "console": ("win32 native desk responses","console_trials experience audit","lock_screen блокировк заблокируй wts консоли"),
     "recycle": ("recycle native win32 desk responses main","recycle_trials experience shell audit","корзин очисти мусор recycle pidl удалени"),

@@ -1,4 +1,10 @@
 {
+  "launch_wait": [
+    8,
+    [
+      true
+    ]
+  ],
   "active": {
     "base": "2082c41e2d8945cf3c1f78df355e23f1aa02cf69",
     "previous": "selected despite background",
@@ -252,8 +258,8 @@
     ],
     [
       "file changed",
-      "DENIED",
-      "stale_target"
+      "FAILED",
+      "launch_not_sent"
     ],
     [
       "changed before planning",
@@ -262,8 +268,8 @@
     ],
     [
       "checksum changed",
-      "DENIED",
-      "stale_target"
+      "FAILED",
+      "launch_not_sent"
     ],
     [
       "cold profile",
@@ -292,6 +298,14 @@
     [
       "CLOSE_ACTIVE_WINDOW",
       "SUCCEEDED"
+    ],
+    [
+      "OPEN_APP",
+      "FAILED"
+    ],
+    [
+      "OPEN_APP",
+      "FAILED"
     ]
   ],
   "negative": 6,

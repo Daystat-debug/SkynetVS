@@ -676,6 +676,8 @@ def main():
     output["recycle"] = recycle_trials(app,assets,directory)
     from snapshot_trials import trials as snapshot_trials
     output["snapshots"] = snapshot_trials(app,assets,directory)
+    from launch_wait import trials as launch_trials
+    output["launch_wait"] = launch_trials(app,assets,directory)
     from player_wait import trials as player_trials
     output["player_wait"] = player_trials(app,assets,directory)
     from console_trials import trials as console_trials

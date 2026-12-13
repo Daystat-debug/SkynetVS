@@ -1,5 +1,5 @@
 {
-  "archive": "2447faf31bff1cd4fd80d38e299a7cf7282bad256851e316f878aa7b3ae57f17",
+  "archive": "aa0ed9fbf0d6dd3c5091744e544e5090adbd4f0c73994ad940177c806c2f8f2a",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -18,6 +18,7 @@
     "skynet": "skynet/__init__.py",
     "skynet.applications": "skynet/applications.py",
     "skynet.assets": "skynet/assets.py",
+    "skynet.background": "skynet/background.py",
     "skynet.chat": "skynet/chat.py",
     "skynet.civil": "skynet/civil.py",
     "skynet.classifier": "skynet/classifier.py",
@@ -65,7 +66,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "5ca8a69ae70d49c2ddcced264eae027af2609e9bd7645529936bbe11844a0295",
+  "exe": "bb37da4c7d4d037fc8a3dbb7f24f5ecc1ad3c3619586b90650e2a5300b4af0e1",
   "pyz": [
     "PySide6",
     "__future__",
@@ -454,6 +455,7 @@
     "skynet",
     "skynet.applications",
     "skynet.assets",
+    "skynet.background",
     "skynet.chat",
     "skynet.civil",
     "skynet.classifier",

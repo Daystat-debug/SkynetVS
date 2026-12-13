@@ -1,8 +1,5 @@
 """One owner-reviewed operation on one retained WinRT session. No media-key fallback."""
 import asyncio
-from contextlib import contextmanager
-import threading
-import time
 from dataclasses import dataclass
 from datetime import datetime,timezone
 
@@ -103,52 +100,6 @@ def run(task):
 async def manager():
     from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
     return await GlobalSystemMediaTransportControlsSessionManager.request_async()
-
-
-@contextmanager
-def apartment():
-    from winrt.runtime import ApartmentType,init_apartment,uninit_apartment
-    init_apartment(ApartmentType.MULTI_THREADED)
-    try:
-        yield
-    finally:
-        uninit_apartment()
-
-
-class Lookup:
-    """Read-only preparation. No broker, approval, profile or UI in the worker."""
-    preparing = True
-    media = True
-    transfer = None
-
-    def __init__(self,skill):
-        self.skill = skill
-        self.done = threading.Event()
-        self.cancelled = threading.Event()
-        self.deadline = time.monotonic()+7
-        self.result = None
-        self.error = "device_unavailable"
-        self.initialized = False
-
-    def start(self):
-        threading.Thread(target=self.run,daemon=True).start()
-
-    def run(self):
-        try:
-            with apartment():
-                self.initialized = True
-                if not self.cancelled.is_set():
-                    self.result = MediaAction(self.skill)
-        except ValueError as exc:
-            self.error = str(exc)
-        except Exception:
-            self.result = None
-        finally:
-            self.done.set()
-
-    def stop(self):
-        self.cancelled.set()
-        return True
 
 
 class MediaAction:

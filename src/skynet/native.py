@@ -18,7 +18,8 @@ from .kernel.coordinator import digest
 from .targets import ITEM,url
 from .profile import check,transaction
 from .services import Recorder,weather
-from .music import ACTIONS,MediaAction,Lookup,apartment
+from .music import ACTIONS,MediaAction
+from .background import BackgroundAction,Lookup
 
 AUDIO = {"VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE"}
 OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS"}
@@ -52,60 +53,6 @@ class Plan:
     disposal: recycle.Empty | None = None
 
 
-class BackgroundAction:
-    """One approved operation. Only the host thread can finish its durable receipt."""
-    def __init__(self,op,plan,binding):
-        self.op,self.plan,self.binding = op,plan,binding
-        self.gate = threading.Lock()
-        self.media = plan.media
-        self.claimed = False
-        self.transfer = plan.transfer
-        self.cancelled = self.transfer.cancelled if self.transfer else threading.Event()
-        self.done = threading.Event()
-        self.result = None
-        self.deadline = time.monotonic()+15
-
-    def stop(self):
-        if self.transfer:
-            return self.transfer.stop()
-        with self.gate:
-            if self.media:
-                if self.claimed or self.done.is_set():
-                    return False
-                self.cancelled.set()
-                return True
-            self.cancelled.set()
-            if self.done.is_set():
-                self.plan.reply.clear()
-
-    def claim(self,wall,authorized,expires,deadline):
-        # Serialize cancellation against reservation of the only external call.
-        # Never hold this lock while calling WinRT.
-        with self.gate:
-            if (self.cancelled.is_set() or self.claimed or not authorized<=wall()<expires
-                    or time.monotonic_ns()>=deadline or time.monotonic()>=self.deadline):
-                return False
-            self.claimed = True
-            return True
-
-    def run(self,broker,request,grant,authority):
-        try:
-            if self.media:
-                try:
-                    with apartment():
-                        self.result = broker.execute(request,grant)
-                except Exception:
-                    self.result = None
-            else:
-                self.result = broker.execute(request,grant)
-        finally:
-            authority.close()
-            with self.gate:
-                if self.plan.reply is not None and self.cancelled.is_set():
-                    self.plan.reply.clear()
-                self.done.set()
-
-
 class Windows:
     skills = SKILLS
     reads = READS
@@ -134,6 +81,8 @@ class Windows:
         self.auto_field = True
 
     def choose_field(self,field):
+        if getattr(getattr(self,"background",None),"launch",None):
+            self.background.stop()
         self.generation += 1
         self.field = field
         self.auto_field = False
@@ -275,14 +224,36 @@ class Windows:
                 return False
         return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
 
-    def lookup(self,skill):
-        if skill not in MUSIC or self.ui is None:
+    def lookup(self,skill,value):
+        if self.ui is None:
             return None
-        check(not self.background,"media_busy")
-        job = Lookup(skill)
+        if skill in MUSIC:
+            job = Lookup(skill)
+        elif skill=="OPEN_TASK_MANAGER" or skill=="OPEN_APP" and value!="explorer":
+            code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
+            job = Lookup(skill,code=code,pin=self.pin,generation=self.generation)
+        else:
+            return None
+        check(not self.background,"launch_busy" if job.launch else "media_busy")
         job.start()
         self.background = job
         return job
+
+    def prepared(self,job):
+        if job.media:
+            return self.music_plan(job.result,deferred=True)
+        if (job.generation!=self.generation or job.pin!=self.pin or job.result.code!=job.code):
+            return None
+        return self.launch_plan(job.skill,job.result,deferred=True)
+
+    def launch_plan(self,skill,launch,*,deferred):
+        generation,pin = self.generation,self.pin
+        snapshot = launch.binding()
+        def fresh():
+            return (generation==self.generation and pin==self.pin and launch.binding()==snapshot
+                    and (deferred or launch.fresh(pin)))
+        return Plan(skill,launch.caption,(generation,snapshot),fresh,launch.start,launch.verified,
+                    Effect.PROCESS,launch=launch)
 
     @staticmethod
     def music_plan(action,*,deferred):
@@ -390,11 +361,7 @@ class Windows:
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
-            launch = applications.Launch(code,self.pin)
-            generation = self.generation
-            return Plan(skill,launch.caption,[code,launch.caption,launch.version,launch.old],
-                        lambda:generation==self.generation and launch.fresh(self.pin),
-                        launch.start,launch.verified,Effect.PROCESS,launch=launch)
+            return self.launch_plan(skill,applications.Launch(code,self.pin),deferred=False)
         if skill in LINKS or explorer:
             online = skill in {"OPEN_URL","SEARCH_YOUTUBE","SEARCH_WEB"}
             check(not online or self.options["network"],"network_disabled")
@@ -548,6 +515,21 @@ class Windows:
             return None
         self.background = None
         plan = job.plan
+        if job.launch:
+            checked = job.result and job.result.status.value=="SUCCEEDED"
+            try:
+                window = job.launch.window
+                valid = (not checked or job.claimed and window and time.monotonic()<job.deadline
+                         and win.same(window) and win.u.IsWindowVisible(win.PTR(window[0])))
+            except Exception:
+                valid = False
+            if job.result is None or not valid:
+                self.last_open = None
+                with transaction(self.p.db) as db:
+                    self._settle(db,job.op,job.binding,"UNKNOWN")
+                return dict(status="UNKNOWN",code="launch_interrupted",operation=job.op,skill=plan.skill,native=True)
+            return self._receipt(plan,job.op,job.binding,job.result,job.claimed,
+                                 retain=bool(checked and job.retain and plan.fresh()))
         if job.media:
             if job.result is None:
                 with transaction(self.p.db) as db:
@@ -581,6 +563,11 @@ class Windows:
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
+        if plan.launch is not None and self.ui is not None:
+            check(skill in {"OPEN_APP","OPEN_TASK_MANAGER"} and plan.effect==Effect.PROCESS and
+                  plan.transfer is None and plan.media is None and plan.reply is None and wall is not None,
+                  "launch_busy")
+            job = BackgroundAction(op,plan,binding)
         if plan.media is not None:
             check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
                   and plan.reply is None and plan.transfer is None,"media_busy")
@@ -602,20 +589,27 @@ class Windows:
             fresh = False
         authorized = clock()
         check(fresh and authorized<expires,"stale_target")
+        pin = self.pin
         class Device:
             dispatched = False
             def execute(self,req,*,deadline_ns):
-                if job and job.media:
-                    check(req==request and digest([plan.caption,plan.state,skill,op])==binding,"changed_target")
-                    try:
-                        ready = (not job.cancelled.is_set() and wall()<expires and job.media.fresh())
-                    except Exception:
-                        ready = False
+                if job and (job.media or job.launch):
+                    def valid():
+                        return (req==request and (not job.launch or plan.fresh())
+                                and digest([plan.caption,plan.state,skill,op])==binding)
                     def claim():
-                        return (digest([plan.caption,plan.state,skill,op])==binding
-                                and job.claim(wall,authorized,expires,deadline_ns))
-                    if ready:
-                        job.media.apply(claim)
+                        return job.claim(wall,authorized,expires,deadline_ns,valid)
+                    try:
+                        if not job.cancelled.is_set() and authorized<=wall()<expires and valid():
+                            if job.launch:
+                                # COM activation client creation may itself wait. Sample the package
+                                # windows or the precise pinned file after it, just before reservation.
+                                job.launch.start(lambda:not job.cancelled.is_set() and job.launch.fresh(pin) and claim())
+                            elif job.media.fresh():
+                                job.media.apply(claim)
+                    except Exception:
+                        if job.claimed:
+                            raise
                     if not job.claimed:
                         return ExecutorOutcome(ExecutorStatus.FAILED)
                     self.dispatched = True
@@ -672,7 +666,8 @@ class Windows:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
                 self.background = job
                 started = True
-                code = "media_busy" if job.media else "copy_busy" if job.transfer else "network_busy"
+                code = ("launch_busy" if job.launch else "media_busy" if job.media else
+                        "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)
             result = broker.execute(request,grant)
         finally:
@@ -680,8 +675,13 @@ class Windows:
                 authority.close()
         return self._receipt(plan,op,binding,result,device.dispatched)
 
-    def _receipt(self,plan,op,binding,result,dispatched):
+    def _receipt(self,plan,op,binding,result,dispatched,*,retain=True):
         skill = plan.skill
+        if plan.launch and not dispatched and result.status.value=="FAILED":
+            self.last_open = None
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,"FAILED")
+            return dict(status="FAILED",skill=skill,operation=op,code="launch_not_sent",native=True,result=result.document())
         status = result.status.value
         if plan.disposal and not dispatched and status=="FAILED":
             with transaction(self.p.db) as db:
@@ -709,7 +709,7 @@ class Windows:
                     return dict(status="UNKNOWN",skill=skill,operation=op,code="recording_changed",native=True)
             self._settle(db,op,binding,status)
         if status=="SUCCEEDED":
-            if plan.launch and skill=="OPEN_APP" and self.target is None:
+            if retain and plan.launch and skill=="OPEN_APP" and self.target is None:
                 self.last_open = (plan.launch.code,plan.launch.window)
             elif skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
                 self.last_open = None

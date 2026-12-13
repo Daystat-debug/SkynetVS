@@ -1,0 +1,115 @@
+"""Read-only preparation and single-use execution for the Windows port."""
+from contextlib import contextmanager
+import threading
+import time
+
+from . import applications
+from .music import MediaAction
+
+
+@contextmanager
+def apartment():
+    from winrt.runtime import ApartmentType,init_apartment,uninit_apartment
+    init_apartment(ApartmentType.MULTI_THREADED)
+    try:
+        yield
+    finally:
+        uninit_apartment()
+
+
+class Lookup:
+    """Read-only preparation. No broker, approval, profile or UI in the worker."""
+    preparing = True
+    transfer = None
+
+    def __init__(self,skill,*,code=None,pin=None,generation=None):
+        self.launch = code is not None
+        self.media = not self.launch
+        self.code,self.pin,self.generation = code,pin,generation
+        self.skill = skill
+        self.done = threading.Event()
+        self.cancelled = threading.Event()
+        self.deadline = time.monotonic()+7
+        self.result = None
+        self.error = "device_unavailable"
+        self.initialized = False
+
+    def start(self):
+        threading.Thread(target=self.run,daemon=True).start()
+
+    def run(self):
+        try:
+            with apartment():
+                self.initialized = True
+                if not self.cancelled.is_set():
+                    if self.launch:
+                        self.result = applications.Launch(self.code,self.pin)
+                    else:
+                        self.result = MediaAction(self.skill)
+        except ValueError as exc:
+            self.error = str(exc)
+        except Exception:
+            self.result = None
+        finally:
+            self.done.set()
+
+    def stop(self):
+        self.cancelled.set()
+        return True
+
+
+class BackgroundAction:
+    """One approved operation. Only the host thread can finish its durable receipt."""
+    def __init__(self,op,plan,binding):
+        self.op,self.plan,self.binding = op,plan,binding
+        self.gate = threading.Lock()
+        self.media = plan.media
+        self.launch = plan.launch
+        self.retain = True
+        self.claimed = False
+        self.transfer = plan.transfer
+        self.cancelled = self.transfer.cancelled if self.transfer else threading.Event()
+        self.done = threading.Event()
+        self.result = None
+        self.deadline = time.monotonic()+15
+
+    def stop(self):
+        if self.transfer:
+            return self.transfer.stop()
+        with self.gate:
+            if self.media or self.launch:
+                self.retain = False
+                if self.claimed or self.done.is_set():
+                    return False
+                self.cancelled.set()
+                return True
+            self.cancelled.set()
+            if self.done.is_set():
+                self.plan.reply.clear()
+
+    def claim(self,wall,authorized,expires,deadline,valid):
+        # Serialize cancellation against reservation of the only external call.
+        # Never hold this lock during a system call.
+        with self.gate:
+            if (self.cancelled.is_set() or self.claimed or not valid() or not authorized<=wall()<expires
+                    or time.monotonic_ns()>=deadline or time.monotonic()>=self.deadline):
+                return False
+            self.claimed = True
+            return True
+
+    def run(self,broker,request,grant,authority):
+        try:
+            if self.media or self.launch:
+                try:
+                    with apartment():
+                        self.result = broker.execute(request,grant)
+                except Exception:
+                    self.result = None
+            else:
+                self.result = broker.execute(request,grant)
+        finally:
+            authority.close()
+            with self.gate:
+                if self.plan.reply is not None and self.cancelled.is_set():
+                    self.plan.reply.clear()
+                self.done.set()

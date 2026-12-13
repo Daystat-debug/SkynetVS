@@ -107,7 +107,17 @@ def questions(c,now):
              ("открой приложение","браузер","OPEN_APP","chrome"),
              ("закрой программу","калькулятор","CLOSE_APP","calc"),
              ("установи громкость","на тридцать два процента","SET_VOLUME","32")]
-    with patch.object(port,"plan",side_effect=trap), patch.object(port,"window",return_value="test"):
+    class Program:
+        def __init__(self,code,pin):
+            self.code = self.caption = code
+        def binding(self):
+            return self.code
+        def start(self,*args):
+            actions.append(self.code)
+        def verified(self):
+            return False
+    with (patch.object(port,"plan",side_effect=trap),patch.object(port,"window",return_value="test"),
+          patch("skynet.applications.Launch",Program)):
         for prompt,reply,skill,value in cases:
             def ask():
                 q = c.invoke("text",prompt)
@@ -115,6 +125,9 @@ def questions(c,now):
                 return q["nonce"]
             token = ask()
             r = c.invoke("text",reply,token)
+            if skill=="OPEN_APP":
+                check(r.get("code")=="launch_lookup" and not h.pending and port.background.done.wait(5),"prepare")
+                r = c.invoke("collect_background")
             check(r.get("code")=="windows" and r["nonce"]!=token and
                   (r["preview"]["skill"],r["preview"]["target"])==(skill,value),"confirmation")
             c.invoke("cancel")

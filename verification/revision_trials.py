@@ -95,12 +95,19 @@ def cases(app,assets):
                 field.setText(edit)
                 row.append(label.text())
                 if submit.isEnabled():
-                    QTimer.singleShot(0,decline)
+                    if question!="открой приложение":
+                        QTimer.singleShot(0,decline)
                     submit.click()
                 else:
                     box.reject()
             QTimer.singleShot(0,amend)
             view.accept_transcript(dict(text=raw,review=uid))
+            if question=="открой приложение":
+                job = h.platform.background
+                check(job and job.launch and job.preparing and not h.pending and job.done.wait(7),
+                      "edit prepares only")
+                QTimer.singleShot(0,decline)
+                view.poll()
             check(row[3:]==[answer_hint(slot,raw),False,answer_hint(slot,edit),True]
                   and view.text.text()=="черновик" and not h.pending and before==h.world.snapshot()
                   and not c.voice.preview and not h.profile.db.execute("SELECT 1 FROM external").fetchone(),

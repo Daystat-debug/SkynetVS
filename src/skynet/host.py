@@ -99,7 +99,7 @@ class Host:
                     self.platform.background = None
                     saved,self._lookup = self._lookup,None
                     if job.cancelled.is_set() or not saved:
-                        return refuse("media_cancelled")
+                        return refuse("launch_cancelled" if job.launch else "media_cancelled")
                     owner,payload,version,epoch,context,stamp = saved
                     event,intent,fact,_ = payload
                     if (owner is not job or event.session!=self.session or self.epoch!=epoch or
@@ -110,8 +110,8 @@ class Host:
                         return refuse(job.error)
                     if intent.lookup and not self.memory.verify(fact,intent.lookup,context,intent.value):
                         return refuse("evidence")
-                    plan = self.platform.music_plan(job.result,deferred=True)
-                    return self._offer(payload,plan)
+                    plan = self.platform.prepared(job)
+                    return self._offer(payload,plan) if plan else refuse("stale_target")
                 return self.platform.finish_background()
             except Exception:
                 self.close()
@@ -137,8 +137,10 @@ class Host:
                 return self.mark_read(rows)
             self.cancel()
             p = self.profile
+            job = getattr(self.platform,"background",None)
             if (verb in ("disable","context","restore") or
-                    verb in ("erase","revoke") and getattr(getattr(self.platform,"background",None),"media",None)):
+                    verb=="program" and job and job.launch or
+                    verb in ("erase","revoke") and job and (job.media or job.launch)):
                 self.stop_background()
             if verb=="context":
                 check(value in CONTEXTS,"context")
@@ -502,7 +504,8 @@ class Host:
             r["suggestion"] = platform.language.suggestion(event.text)
             return r
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
-            return refuse("media_busy" if platform.background.media else
+            return refuse("launch_busy" if platform.background.launch else
+                          "media_busy" if platform.background.media else
                           "copy_busy" if platform.background.transfer else "network_busy")
         fact = None
         if intent.lookup:
@@ -520,9 +523,11 @@ class Host:
                 if intent.lookup=="phrase" and (fact.value!=intent.skill or intent.skill not in PHRASE_ACTIONS):
                     return refuse("evidence")
                 lookup = getattr(platform,"lookup",None)
-                if lookup and (job:=lookup(intent.skill)):
+                value = fact.value if fact else intent.value
+                if lookup and (job:=lookup(intent.skill,value)):
                     self._lookup = (job,payload,p.version,self.epoch,self.context,self.stamp())
-                    return dict(status="WAITING",code="media_lookup",skill=intent.skill)
+                    return dict(status="WAITING",code="launch_lookup" if job.launch else "media_lookup",
+                                skill=intent.skill)
                 if intent.lookup=="phrase":
                     plan = platform.plan(intent.skill,"",op)
                 elif intent.skill=="CLOSE_ACTIVE_WINDOW" and intent.value=="foreground":
@@ -612,7 +617,8 @@ class Host:
             if queue:
                 issues.append("Проверьте напоминания в диагностике.")
             if getattr(self.platform,"background",None):
-                issues.append("Ожидание проигрывателя." if self.platform.background.media else
+                issues.append("Проверка запуска программы." if self.platform.background.launch else
+                              "Ожидание проигрывателя." if self.platform.background.media else
                               "Сохранение копии ещё не завершено." if self.platform.background.transfer
                               else "Сетевой запрос ещё не завершён.")
             if external:

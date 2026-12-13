@@ -12616,6 +12616,448 @@
       "UNKNOWN"
     ]
   },
+  "launch_wait": {
+    "base": "bc4e298f6190310fbbde50bca24f0f08fefee344",
+    "before": [
+      [
+        "immediate",
+        true,
+        0,
+        250,
+        250
+      ],
+      [
+        "delayed",
+        true,
+        0,
+        852,
+        852
+      ],
+      [
+        "missing",
+        false,
+        0,
+        7038,
+        7038
+      ]
+    ],
+    "after": [
+      [
+        "immediate",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        true,
+        260,
+        33
+      ],
+      [
+        "delayed",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        true,
+        863,
+        32
+      ],
+      [
+        "missing",
+        1,
+        [
+          "UNKNOWN"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "UNKNOWN",
+            "verification_not_accepted"
+          ]
+        ],
+        false,
+        7060,
+        22
+      ],
+      [
+        "prepare-cancel",
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "launch_cancelled"
+          ]
+        ],
+        false
+      ],
+      [
+        "prepare-expire",
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "stale_target"
+          ]
+        ],
+        false
+      ],
+      [
+        "prepare-replace",
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "stale_target"
+          ]
+        ],
+        false
+      ],
+      [
+        "prepare-selection",
+        0,
+        [],
+        [
+          [
+            "DENIED",
+            "launch_cancelled"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-cancel",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-close",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-window",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-expire",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-selection",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-binding",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-context",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-disable",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-revoke",
+        0,
+        [
+          "FAILED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "FAILED",
+            "launch_not_sent"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-overlap",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        true
+      ],
+      [
+        "ready-voice",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        true
+      ],
+      [
+        "ready-alias",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        true
+      ],
+      [
+        "sent-late",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        false
+      ],
+      [
+        "sent-context",
+        1,
+        [
+          "SUCCEEDED"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "SUCCEEDED",
+            "verified"
+          ]
+        ],
+        false
+      ],
+      [
+        "verify-gone",
+        1,
+        [
+          "UNKNOWN"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "UNKNOWN",
+            "launch_interrupted"
+          ]
+        ],
+        false
+      ],
+      [
+        "verify-swap",
+        1,
+        [
+          "UNKNOWN"
+        ],
+        [
+          [
+            "ASK",
+            "windows"
+          ],
+          [
+            "UNKNOWN",
+            "verification_not_accepted"
+          ]
+        ],
+        false
+      ],
+      [
+        "ready-retire",
+        0,
+        [
+          "UNKNOWN"
+        ],
+        [],
+        false
+      ],
+      [
+        "sent-retire",
+        1,
+        [
+          "UNKNOWN"
+        ],
+        [],
+        false
+      ]
+    ]
+  },
   "player_wait": {
     "base": "491dbcae437e27fe68c597ea5af434d3feb62eac",
     "previous": [
@@ -14926,8 +15368,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 1462111000,
-        "qt": 1463687300,
+        "dispatch": 2153787500,
+        "qt": 2155479800,
         "stop": null,
         "settled": null
       }
@@ -14952,8 +15394,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16745900,
-          "qt": 859271500,
+          "dispatch": 17023900,
+          "qt": 160734300,
           "stop": null,
           "settled": null
         }
@@ -14977,10 +15419,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 14951700,
-          "qt": 159790300,
-          "stop": 128100,
-          "settled": 9591500
+          "dispatch": 17465900,
+          "qt": 161346000,
+          "stop": 114900,
+          "settled": 9136800
         }
       },
       {
@@ -15002,8 +15444,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 15303000,
-          "qt": 114148200,
+          "dispatch": 15477000,
+          "qt": 115386100,
           "stop": null,
           "settled": null
         }
@@ -15027,8 +15469,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 14149500,
-          "qt": 142205700,
+          "dispatch": 16525600,
+          "qt": 116327400,
           "stop": null,
           "settled": null
         }
@@ -15052,8 +15494,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 14499200,
-          "qt": 118394100,
+          "dispatch": 15006000,
+          "qt": 114540100,
           "stop": null,
           "settled": null
         }
@@ -15077,8 +15519,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16721200,
-          "qt": 116517500,
+          "dispatch": 12577600,
+          "qt": 115214600,
           "stop": null,
           "settled": null
         }
@@ -15102,8 +15544,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 16164500,
-          "qt": 115437400,
+          "dispatch": 16189700,
+          "qt": 117540200,
           "stop": null,
           "settled": null
         }
@@ -15127,8 +15569,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 14889700,
-          "qt": 113184900,
+          "dispatch": 14980200,
+          "qt": 115875000,
           "stop": null,
           "settled": null
         }

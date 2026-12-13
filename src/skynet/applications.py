@@ -182,6 +182,10 @@ class Launch:
             self.caption = str(self.path)
         self.old = []
 
+    def binding(self):
+        return (self.code,self.caption,str(self.path),self.package,tuple(self.version),
+                tuple(tuple(window) for window in self.old))
+
     def fresh(self,pin):
         if self.package:
             return self.old==package_windows(self.code)
@@ -190,10 +194,13 @@ class Launch:
             return self.path==bound.path and list(local_gui(self.path))==self.version==list(bound.version)
         return fingerprint(self.path)==self.version
 
-    def start(self):
+    def start(self,claim=None):
         import psutil
+        manager = activation_manager() if self.package else None
+        if claim is not None and not claim():
+            return
         if self.package:
-            self.pid = activation_manager().ActivateApplication(self.package,None,0)
+            self.pid = manager.ActivateApplication(self.package,None,0)
         else:
             self.child = subprocess.Popen([str(self.path)],cwd=self.path.parent)
             self.pid = self.child.pid

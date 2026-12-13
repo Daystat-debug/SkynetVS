@@ -1261,13 +1261,27 @@ def probe(app,window,assets,lab):
     check(checks==[True]+[False]*6,"timeline evidence")
     result["playback_timeline"] = checks
     # Cancel before the worker starts. Initialize WinRT but never request a session.
-    from skynet.music import Lookup
+    from skynet.background import Lookup
     lookup = Lookup("MUSIC_PAUSE")
     lookup.stop()
     lookup.start()
     check(lookup.done.wait(5) and lookup.initialized and lookup.cancelled.is_set() and
           lookup.result is None,"cancelled player lookup")
     result["player_worker"] = ["initialized","cancelled before lookup"]
+    # No approval: prepare a real system file, check the exact target and cancel.
+    command = window.client.invoke("text","открой диспетчер задач")
+    check(command.get("code")=="launch_lookup" and not window.host.pending,"launch preparation")
+    preparation = window.port.background
+    check(preparation.done.wait(7) and preparation.initialized,"launch worker")
+    preview = window.client.invoke("collect_background")
+    path = Path(os.environ["SystemRoot"])/"System32/Taskmgr.exe"
+    check(preview.get("code")=="windows" and preview["preview"]["target"]==str(path) and
+          preview["preview"]["skill"]=="OPEN_TASK_MANAGER","task manager target")
+    window.client.invoke("cancel")
+    check(not window.host.pending and not window.port.background and
+          not window.host.profile.db.execute("SELECT 1 FROM external WHERE skill='OPEN_TASK_MANAGER'").fetchone(),
+          "approval boundary")
+    result["launch_worker"] = ["initialized","taskmgr","cancelled before approval"]
     # Read-only. Never enable system actions or send a lock request in diagnostics.
     try:
         console = win32.console_lock()

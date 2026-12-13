@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "77f5082662b438832fef8bccd71500c4b8af8be413f6d91a9be6b3652138ab53"
+PIN = "d474953e07430902e94bfc11746e0dc65c760590c6b89465baf699cb52a9d494"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="2447faf31bff1cd4fd80d38e299a7cf7282bad256851e316f878aa7b3ae57f17","zip identity")
+    check(m["zip"]=="aa0ed9fbf0d6dd3c5091744e544e5090adbd4f0c73994ad940177c806c2f8f2a","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="4081ba7cada36537c063ec8fce3bed848813816a" and
-          report["archives"]==["6866890ac07d10f32b1a75bd6f3939af463d12a2c8ef31c5595fad25fe91eced",doc["zip"]],
+    check(report["revision"]=="bc4e298f6190310fbbde50bca24f0f08fefee344" and
+          report["archives"]==["2447faf31bff1cd4fd80d38e299a7cf7282bad256851e316f878aa7b3ae57f17",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "08d73034214a82daadbd3b30ca26f9bbaaf5545cb3c2df581e094405d3fe82fe"
+    old = "5ca8a69ae70d49c2ddcced264eae027af2609e9bd7645529936bbe11844a0295"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -752,15 +752,16 @@ def applications():
              ("veto","verification_not_accepted"),("unresolved","disabled_or_unresolved"),
              ("close one","verified"),("consumed window","select_target"),
              ("selection changed","stale_target"),("explicit window","verified"),
-             ("file changed","stale_target"),("changed before planning","program_changed"),
-             ("checksum changed","stale_target"),("cold profile","unbound_program")]
-    expected = [[name,"SUCCEEDED" if code=="verified" else "UNKNOWN" if name=="veto" else "DENIED",code]
-                for name,code in codes]
+             ("file changed","launch_not_sent"),("changed before planning","program_changed"),
+             ("checksum changed","launch_not_sent"),("cold profile","unbound_program")]
+    expected = [[name,"SUCCEEDED" if code=="verified" else "UNKNOWN" if name=="veto" else
+                 "FAILED" if code=="launch_not_sent" else "DENIED",code] for name,code in codes]
     check(all(value in data["preview"] for value in ("несохранённые","fixture.exe","home","lesson-1")),
           "close preview")
     check(data["decisions"]==expected and data["journal"]==[
         ["OPEN_APP","SUCCEEDED"],["CLOSE_APP","REVIEWED"],["CLOSE_APP","SUCCEEDED"],
-        ["CLOSE_ACTIVE_WINDOW","SUCCEEDED"]],"application guards")
+        ["CLOSE_ACTIVE_WINDOW","SUCCEEDED"],["OPEN_APP","FAILED"],["OPEN_APP","FAILED"]] and
+        data["launch_wait"]==[8,[True]],"application guards")
     active = data["active"]
     errors = [[case,"focus_mismatch"] for case in ("real background","other","other at transcript",
                                                   "other at review","gone")]
@@ -785,10 +786,10 @@ def owners():
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==49 and {"skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==50 and {"skynet.background","skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -805,7 +806,7 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("49 compiled files, 53 unique routes, 43 local rejections")
+    print("50 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -1202,7 +1203,39 @@ def recycle():
     print("synthetic bin: 10 refusals, 4 staged failures, 15 holds, 2 complete, no real bin")
 
 
+def launch_wait(report):
+    check(report["base"]=="bc4e298f6190310fbbde50bca24f0f08fefee344","launch baseline")
+    before,rows = report["before"],report["after"]
+    check(len(before)==3 and len(rows)==25,"launch cases")
+    ask = ["ASK","windows"]
+    success = ["SUCCEEDED","verified"]
+    for i,(case,minimum) in enumerate([("immediate",250),("delayed",850),("missing",7000)]):
+        ok = i!=2
+        old,now = before[i],rows[i]
+        check(old[:3]==[case,ok,0] and minimum<=old[3]<=old[4],"previous wait")
+        outcome = success if ok else ["UNKNOWN","verification_not_accepted"]
+        check(now[:5]==[case,1,[outcome[0]],[ask,outcome],ok] and now[5]>=minimum and 0<now[6]<now[5],
+              "responsive launch")
+    expected = [["prepare-"+name,0,[],[["DENIED","launch_cancelled" if name in ("cancel","selection")
+                else "stale_target"]],False] for name in ("cancel","expire","replace","selection")]
+    expected += [["ready-"+name,0,["FAILED"],[ask,["FAILED","launch_not_sent"]],False] for name in
+                 ("cancel","close","window","expire","selection","binding","context","disable","revoke")]
+    expected += [[name,1,["SUCCEEDED"],[ask,success],name.startswith("ready-")] for name in
+                 ("ready-overlap","ready-voice","ready-alias","sent-late","sent-context")]
+    expected += [["verify-"+name,1,["UNKNOWN"],[ask,["UNKNOWN",code]],False]
+                 for name,code in (("gone","launch_interrupted"),("swap","verification_not_accepted"))]
+    expected += [["ready-retire",0,["UNKNOWN"],[],False],["sent-retire",1,["UNKNOWN"],[],False]]
+    check(rows[3:]==expected,"launch authority and retirement")
+    for run in ("source","exe"):
+        check(read(E/(run+".json"))["launch_worker"]==["initialized","taskmgr","cancelled before approval"],
+              "task manager preview only")
+    print("Qt launch, 25 controlled trials, 2 retirements. Signal ms", [r[4] for r in before],
+          "->",[r[6] for r in rows[:3]])
+
+
 def runtime():
+    launch_wait(read(E/"experience.json")["launch_wait"])
+    launch_wait(read(E/"launch-repeat.json"))
     recycle()
     snapshots()
     player_wait()

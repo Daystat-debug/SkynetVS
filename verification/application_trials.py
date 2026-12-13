@@ -8,12 +8,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/"src"),str(ROOT/"ops"),str(ROOT/"verification")]
 os.environ["QT_QPA_PLATFORM"]="offscreen"
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 from media import compile_cpp
 from versions import previous
@@ -305,17 +307,39 @@ def run(stand,uid,exe):
     def count():
         counts.append(sum(process.poll() is None and observed(owned(process,path)) for process,path in handles))
     decisions = []
+    prepared = []
+    ticks = []
+    def receive(r):
+        if r["status"]!="WAITING":
+            return r
+        job = port.background
+        check(job and job.launch and (r["code"]=="launch_lookup" or r["code"]=="launch_busy"),"async launch")
+        if r["code"]=="launch_lookup":
+            check(not host.pending,"early approval")
+            check(job.done.wait(7),"prepare")
+            prepared.append(job.initialized)
+        else:
+            check(not host.pending and host.profile.db.execute(
+                  "SELECT state FROM external WHERE id=?",(job.op,)).fetchone()[0]=="ARMED","launch receipt")
+            if not ticks and not job.done.is_set():
+                QTimer.singleShot(0,lambda:ticks.append(not job.done.is_set()))
+            until = time.monotonic()+12
+            while not job.done.is_set() and time.monotonic()<until:
+                app.processEvents()
+                time.sleep(.005)
+            check(job.done.is_set(),"launch timeout")
+        return client.invoke("collect_background")
     def reject(case,text,expected):
-        result = client.invoke("text",text)
+        result = receive(client.invoke("text",text))
         check(result["status"]=="DENIED" and result["code"]==expected,case+" "+str(result))
         decisions.append([case,"DENIED",expected])
     def ask(text,skill,reply=""):
-        r = client.invoke("text",text,reply)
+        r = receive(client.invoke("text",text,reply))
         check(r["code"]=="windows" and r["preview"]["skill"]==skill and
               str(exe) in r["preview"]["target"],"unexpected consent "+str(r))
         return r["nonce"]
     def decision(case,nonce,state):
-        result = client.invoke("approve",nonce)
+        result = receive(client.invoke("approve",nonce))
         check(result["status"]==state,case+" "+str(result))
         decisions.append([case,state,result["code"]])
         check(client.invoke("approve",nonce)["status"]=="DENIED","duplicate")
@@ -328,6 +352,7 @@ def run(stand,uid,exe):
     app = QApplication.instance()
     view.show()
     view.select(1)
+    view.poller.stop()
     app.processEvents()
     prompts = []
     def bind(accept):
@@ -373,7 +398,7 @@ def run(stand,uid,exe):
             check(parse(bad).skill=="DENY","unexpected parsing")
         token = client.invoke("listen")["id"]
         draft = client.invoke("final",token,OPEN)
-        consent = client.invoke("review",draft["review"])
+        consent = receive(client.invoke("review",draft["review"]))
         check(consent["code"]=="windows" and not host.profile.db.execute(
             "SELECT 1 FROM external").fetchone(),"voice dispatch")
         client.invoke("cancel")
@@ -425,7 +450,9 @@ def run(stand,uid,exe):
         stamp = exe.stat()
         # Metadata-only change to this disposable, now stopped fixture.
         os.utime(exe,ns=(stamp.st_atime_ns,stamp.st_mtime_ns-10**9))
-        decision("file changed",nonce,"DENIED")
+        with patch("skynet.applications.subprocess.Popen",side_effect=AssertionError("changed file")) as called:
+            decision("file changed",nonce,"FAILED")
+            check(not called.called,"changed file called")
         reject("changed before planning",OPEN,"program_changed")
         os.utime(exe,ns=(stamp.st_atime_ns,stamp.st_mtime_ns))
         nonce = ask(OPEN,"OPEN_APP")
@@ -438,7 +465,9 @@ def run(stand,uid,exe):
         os.utime(exe,ns=(stamp.st_atime_ns,stamp.st_mtime_ns))
         check(exe.stat().st_size==stamp.st_size and exe.stat().st_mtime_ns==stamp.st_mtime_ns and
               sha(exe)!=port.pin.version[-1],"content substitution")
-        decision("checksum changed",nonce,"DENIED")
+        with patch("skynet.applications.subprocess.Popen",side_effect=AssertionError("changed bytes")) as called:
+            decision("checksum changed",nonce,"FAILED")
+            check(not called.called,"changed bytes called")
         with exe.open("r+b") as f:
             f.seek(30)
             f.write(bytes([value]))
@@ -460,7 +489,8 @@ def run(stand,uid,exe):
         check(port.target is None and port.last_open is None and not port.uncertain(),"stale authority")
     finally:
         host.close()
-    return dict(active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
+    check(ticks==[True] and prepared and all(prepared),"launch responsiveness")
+    return dict(launch_wait=[len(prepared),ticks],active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
                 counts=counts+[sum(p.poll() is None for p,_ in handles)],
                 decisions=decisions,consents=prompts,journal=log,negative=6,activation_client=True,preview=sample)
 
