@@ -1,0 +1,2774 @@
+{
+  "base": "f4039d9327eeb04e608414658f716a4b52ed0332",
+  "legacy": "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba",
+  "rules": "4fb7a9911ddd3bbc34e8c57b4cc25c9a31dc6d5aa9f5aee9c4973ac18ec7fa0b",
+  "classifier": "3bfc91003d91f35203c03c9cf86daaf43ab858111f9a4e1779c549fcc978f98e",
+  "inputs": {
+    "dictation": "c9a8350e8632dd68e98801985fa7ec92c2940212fe0e4aab5094a9b83f05f34e",
+    "forms": "1506229290e1fe10395f57f5edc7430bcec84f3847538e14da4e256298f1a21e",
+    "passage-asr": "18eedc4a3f57d36b5178c77fa562698000dda23f645a5ce18ee6a6f7dc947b59"
+  },
+  "modes": [
+    "rules",
+    "svm"
+  ],
+  "rows": [
+    [
+      "exact",
+      "стоп",
+      "STOP_LISTEN",
+      "STOP_LISTEN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не стоп",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "остановись",
+      "STOP_LISTEN",
+      "STOP_TALKING",
+      "context",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не остановись",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "хватит",
+      "STOP_LISTEN",
+      "STOP_LISTEN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не хватит",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выключи звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выключи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "отключи звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не отключи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "заглуши звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не заглуши звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "верни звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не верни звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "разблокируй звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не разблокируй звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "следующий трек",
+      "MUSIC_NEXT",
+      "MUSIC_NEXT",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не следующий трек",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи следующий трек",
+      "MUSIC_NEXT",
+      "MUSIC_NEXT",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи следующий трек",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "переключи на следующий трек",
+      "MUSIC_NEXT",
+      "MUSIC_NEXT",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не переключи на следующий трек",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "следующая песня",
+      "MUSIC_NEXT",
+      "MUSIC_NEXT",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не следующая песня",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи следующую песню",
+      "MUSIC_NEXT",
+      "MUSIC_NEXT",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи следующую песню",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "перезапусти музыку",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не перезапусти музыку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "перезапусти трек",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не перезапусти трек",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "начни трек заново",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не начни трек заново",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "начни музыку заново",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не начни музыку заново",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи трек сначала",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи трек сначала",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "режим диктовки",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи режим диктовки",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "начни диктовку",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не начни диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "режим ввода текста",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не режим ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи режим ввода текста",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи режим ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "включи печать голосом",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не включи печать голосом",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выключи режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выключи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "закрой режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не закрой режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "останови диктовку",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не останови диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выключи диктовку",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выключи диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выйди из режима диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выйди из режима диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "прекрати печать",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не прекрати печать",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "останови печать",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не останови печать",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выйди из режима ввода текста",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выйди из режима ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выключи режим ввода текста",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выключи режим ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "заверши диктовку",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не заверши диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "закрой режим ввода текста",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не закрой режим ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "останови режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не останови режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "заверши режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не заверши режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "заверши режим ввода текста",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не заверши режим ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "останови режим ввода текста",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не останови режим ввода текста",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми enter",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми enter",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми энтер",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми энтер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "enter",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не enter",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "энтер",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не энтер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "ввод",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "dictation",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не ввод",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "новая строка",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не новая строка",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "перенос строки",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не перенос строки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми backspace",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми backspace",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми бэкспейс",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми бэкспейс",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми бэк спейс",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми бэк спейс",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми бэк спэйс",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми бэк спэйс",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми бэк спайс",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми бэк спайс",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "удали символ",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не удали символ",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "стереть символ",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не стереть символ",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "удали последнюю букву",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не удали последнюю букву",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сотри последнюю букву",
+      "PRESS_BACKSPACE",
+      "PRESS_BACKSPACE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сотри последнюю букву",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми tab",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми tab",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "нажми таб",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не нажми таб",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "таб",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не таб",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "вставь таб",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не вставь таб",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сделай громче",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сделай громче",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "громче",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не громче",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "прибавь звук",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не прибавь звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "добавь громкости",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не добавь громкости",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "увеличь громкость",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не увеличь громкость",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "добавь звука",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не добавь звука",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "громкость вверх",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не громкость вверх",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сделай тише",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сделай тише",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "тише",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не тише",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "убавь звук",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не убавь звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "уменьши громкость",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не уменьши громкость",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "громкость вниз",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не громкость вниз",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сделай звук тише",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сделай звук тише",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "поставь таймер",
+      "SET_TIMER",
+      "SET_TIMER",
+      "поставь таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не поставь таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "установи таймер",
+      "SET_TIMER",
+      "SET_TIMER",
+      "установи таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не установи таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "запусти таймер",
+      "SET_TIMER",
+      "SET_TIMER",
+      "запусти таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не запусти таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сколько осталось на таймере",
+      "TIMER_STATUS",
+      "TIMER_STATUS",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сколько осталось на таймере",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сколько осталось до конца таймера",
+      "TIMER_STATUS",
+      "TIMER_STATUS",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сколько осталось до конца таймера",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сколько времени осталось на таймере",
+      "TIMER_STATUS",
+      "TIMER_STATUS",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сколько времени осталось на таймере",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "покажи таймер",
+      "TIMER_STATUS",
+      "TIMER_STATUS",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не покажи таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "статус таймера",
+      "TIMER_STATUS",
+      "TIMER_STATUS",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не статус таймера",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "отмени таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не отмени таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "останови таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "останови таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не останови таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "выключи таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не выключи таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "сбрось таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "сбрось таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не сбрось таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "exact",
+      "удали таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "negated",
+      "не удали таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "громкость вверх",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "громкость вверх",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "громкость вниз",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "громкость вниз",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "включи звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "включи звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "выключи звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "выключи звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "включи режим диктовки",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "включи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "выключи режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "выключи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "остановись",
+      "STOP_LISTEN",
+      "STOP_TALKING",
+      "context",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "остановись",
+      "STOP_LISTEN",
+      "STOP_TALKING",
+      "context",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "перестань слушать",
+      null,
+      "STOP_LISTEN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "перестань слушать",
+      null,
+      "STOP_LISTEN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "ввод",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "dictation",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "вот",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "вставь таб",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "вставь то",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "начни трек заново",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "начни трек заново",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "удали таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "удали таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "не громкость вверх",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не громкость вверх",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не громкость вниз",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не громкость вниз",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не включи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не включи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не выключи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не выключи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не включи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не включи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не выключи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не выключи режим дик топки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не остановись",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не остановись",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не перестань слушать",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не перестань слушать",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не ввод",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "него",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не вставь таб",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не вставь то",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не начни трек заново",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не начни трек заново",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не удали таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не удали таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "громкость вверх",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "громкость вверх",
+      "VOLUME_UP",
+      "VOLUME_UP",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "громкость вниз",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "громкость вниз",
+      "VOLUME_DOWN",
+      "VOLUME_DOWN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "включи звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "включи звук",
+      "UNMUTE",
+      "UNMUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "выключи звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "выключи звук",
+      "MUTE",
+      "MUTE",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "включи режим диктовки",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "включи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "выключи режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "выключи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "остановись",
+      "STOP_LISTEN",
+      "STOP_TALKING",
+      "context",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "остановись",
+      "STOP_LISTEN",
+      "STOP_TALKING",
+      "context",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "перестань слушать",
+      null,
+      "STOP_LISTEN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "перестань слушать",
+      null,
+      "STOP_LISTEN",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "ввод",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "dictation",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "вот",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "вставь таб",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "вставь тоб",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "начни трек заново",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "начни трек заново",
+      "MUSIC_RESTART",
+      "MUSIC_RESTART",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "удали таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "heard",
+      "удали таймер",
+      "CANCEL_TIMER",
+      "CANCEL_TIMER",
+      "отмени таймер",
+      "review",
+      "review"
+    ],
+    [
+      "clean",
+      "не громкость вверх",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не громкость вверх",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не громкость вниз",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не громкость вниз",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не включи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не включи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не выключи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не выключи звук",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не включи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не включи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не выключи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не выключи режим диктовку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не остановись",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не остановись",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не перестань слушать",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не перестань слушать",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не ввод",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не ввод",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не вставь таб",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не вставь этап",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не начни трек заново",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не начни трэгг заново",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "clean",
+      "не удали таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "heard",
+      "не удали таймер",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "запусти режим диктовки",
+      null,
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "начни режим диктовки",
+      null,
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "включи режим ввода текста",
+      "DICTATION_MODE_ON",
+      "DICTATION_MODE_ON",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "закрой режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "останови режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "заверши режим диктовки",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "выключи режим ввода текста",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_OFF",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "включи режим обучения",
+      null,
+      "START_LEARNING",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "открой режим обучения",
+      null,
+      "START_LEARNING",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "новая строка",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "нажми энтер",
+      "PRESS_ENTER",
+      "PRESS_ENTER",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "нажми таб",
+      "PRESS_TAB",
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "вставь табуляцию",
+      null,
+      "PRESS_TAB",
+      "",
+      "review",
+      "review"
+    ],
+    [
+      "extra",
+      "вот",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "вставь то",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "вставь таблицу",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "ввод данных",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "включи режим диктофона",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "включи режим музыку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "не запусти режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "не закрой режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "если включи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "он сказал выключи режим диктовки",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "останови режим диктовки потом",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "выключи режим диктовки и музыку",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "extra",
+      "включи режим записи",
+      null,
+      "DENY",
+      "",
+      "ignored",
+      "ignored"
+    ],
+    [
+      "slots",
+      "громкость 50",
+      null,
+      "SET_VOLUME",
+      "50",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "поставь звук на 30",
+      null,
+      "SET_VOLUME",
+      "30",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "установи громкость 80",
+      null,
+      "SET_VOLUME",
+      "80",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "поставь таймер на 30 секунд",
+      null,
+      "SET_TIMER",
+      "поставь таймер на 30 секунд",
+      "review",
+      "review"
+    ],
+    [
+      "slots",
+      "таймер на 5 минут",
+      null,
+      "SET_TIMER",
+      "поставь таймер на 300 секунд",
+      "review",
+      "review"
+    ],
+    [
+      "slots",
+      "запусти таймер на 1 час 20 минут",
+      null,
+      "SET_TIMER",
+      "поставь таймер на 4800 секунд",
+      "review",
+      "review"
+    ],
+    [
+      "slots",
+      "поставь громкость на тридцать семь процентов",
+      null,
+      "SET_VOLUME",
+      "37",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "заведи таймер на две минуты и семнадцать секунд",
+      null,
+      "SET_TIMER",
+      "поставь таймер на 137 секунд",
+      "review",
+      "review"
+    ],
+    [
+      "slots",
+      "погугли Кварц-17 и лёд",
+      null,
+      "SEARCH_WEB",
+      "Кварц-17 и лёд",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "найди на ютубе Вид из окна 2026",
+      null,
+      "SEARCH_YOUTUBE",
+      "Вид из окна 2026",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "напомни через 17 минут проверить маяк",
+      null,
+      "CREATE_REMINDER",
+      "@1777771020 проверить маяк",
+      "review/ASK",
+      "review/ASK"
+    ],
+    [
+      "slots",
+      "напомни через две минуты сверить архив",
+      null,
+      "CREATE_REMINDER",
+      "@1777770120 сверить архив",
+      "review/ASK",
+      "review/ASK"
+    ]
+  ],
+  "events": 16,
+  "plans": 12,
+  "calls": 0
+}

@@ -1237,6 +1237,60 @@ def owners():
     print("50 compiled files, 53 unique routes, 43 local rejections")
 
 
+def passage():
+    data = read(E/"passage.json")
+    forms = read(E/"forms.json")
+    pilot = read(E/"dictation.json")["commands"]
+    extra = read(E/"passage-asr.json")
+    assets = read(ROOT/"src/skynet/resources.json")
+    check(data["base"]=="f4039d9327eeb04e608414658f716a4b52ed0332" and
+          data["legacy"]==forms["release"] and data["rules"]==forms["digest"] and
+          data["inputs"]=={k:sha(E/(k+".json")) for k in ("dictation","forms","passage-asr")} and
+          data["classifier"]==assets["nlu"]["sha256"] and data["modes"]==["rules","svm"] and
+          (data["events"],data["plans"],data["calls"])==(16,12,0),"R24 identity")
+    rules = {text:label for text,label,_,_ in forms["rows"]}
+    values = {text:old[1] for text,_,old,_ in forms["rows"]}
+    expected = []
+    for text,label,old,_ in forms["rows"]:
+        expected.extend([["exact",text,label,*old[:2]],["negated","не "+text,None,"DENY",""]])
+    for _,text,goal,heard,observed,_,_ in pilot:
+        for group,phrase,skill in (("clean",text,goal),("heard",heard,observed)):
+            body = phrase.removeprefix("скайнет ")
+            expected.append([group,body,rules.get(body),skill,values.get(body,"")])
+    acoustic = extra["rows"]
+    check(extra["version"]=="44bc2b619f376070a35059d7f6a06d44934d5c758eaf8bd4b65348e68acfa970"
+          and extra["parts"]==["am","conf","graph","ivector"] and extra["small"]==assets["small"]["sha256"]
+          and len(acoustic)==len({r[5] for r in acoustic if re.fullmatch("[a-f0-9]{64}",r[5])})==100,
+          "R24 separate ASR")
+    for r,p in zip(acoustic,pilot):
+        check(r[:5]==["pilot",p[0],100,p[1],p[2]] and [r[5],r[7]]==[p[6],p[3]],"R24 WAV")
+    for a,b in zip(acoustic[48:74],acoustic[74:],strict=True):
+        check(a[:3]==["new","irina",92] and b[:3]==["new","pavel",108] and a[3:5]==b[3:5],"R24 pair")
+        text = a[3].removeprefix("скайнет ")
+        expected.append(["extra",text,rules.get(text),a[4],""])
+    rows = data["rows"]
+    check(len(rows)==306 and [r[:5] for r in rows[:-12]]==expected,"R24 labels")
+    slots = rows[-12:]
+    check(all(r[0]=="slots" and r[2] is None for r in slots) and [r[3:5] for r in slots]==
+          [["SET_VOLUME",str(n)] for n in (50,30,80)]+
+          [["SET_TIMER",f"поставь таймер на {n} секунд"] for n in (30,300,4800)]+
+          [["SET_VOLUME","37"],["SET_TIMER","поставь таймер на 137 секунд"],["SEARCH_WEB","Кварц-17 и лёд"],
+           ["SEARCH_YOUTUBE","Вид из окна 2026"],["CREATE_REMINDER","@1777771020 проверить маяк"],
+           ["CREATE_REMINDER","@1777770120 сверить архив"]],"R24 arguments")
+    for group,text,legacy,skill,value,together,separate in rows:
+        status = "ignored" if skill=="DENY" else (
+            "review/ASK" if group=="slots" and skill!="SET_TIMER" else "review")
+        check(together==separate==status,"R24 review")
+    counts = [sum(r[0]==g and r[5].startswith("review") for r in rows)
+              for g in ("exact","negated","clean","heard","extra","slots")]
+    check(counts==[86,0,24,16,13,12],"R24 counts")
+    print("R24 exact, negated, clean, heard, extra, slots",counts,"calls",data["calls"])
+    for k in (8,9):
+        check(all(r[k][0] in (1500,4000) and r[k][1] for r in acoustic),"R24 endpoint")
+        hits = [sum(r[k][1]==r[3] for r in acoustic if r[0]==g and r[4]!="DENY") for g in ("pilot","new")]
+        print("R24 archived ASR",k,"exact positives",hits,"by 1500 ms",sum(r[k][0]==1500 for r in acoustic))
+
+
 def dictation():
     baseline = E/"dictation-48.json"
     d = read(E/"dictation.json")
@@ -2335,6 +2389,7 @@ if __name__=="__main__":
     levels()
     released_forms()
     dictation()
+    passage()
     acoustics()
     live()
     print("verified",sha(INDEX))

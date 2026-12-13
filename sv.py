@@ -37,6 +37,7 @@ COMMANDS = {
     "alternatives":"Сопоставить варианты расшифровки на синтезе без исполнения команд",
     "interruptions":"Проверить отмену синтеза, прерывание ответа и остановку дежурства без устройств",
     "voice-cycle":"R23 · Пройти голосовой цикл в Qt на искусственном входе и выходе без устройств",
+    "passage":"R24 · Сверить готовые расшифровки, аргументы и просмотр без распознавателя и исполнения",
     "cadence":"Сравнить непрерывное и интервальное ожидание на WAV без микрофона",
     "experience":"Проверить речь, очередь, экспорт и отзывчивость Qt при задержке сервиса без сети",
     "forms":"Сопоставить 86 точных команд Desktop 0.8.9, проверить отказы и остановку дежурства без устройств",
@@ -97,6 +98,8 @@ def main():
             p.add_argument("copy",help="Имя папки с копией внутри imports стенда")
         if name=="speech":
             p.add_argument("--source",type=Path,default=ROOT/"models/model_large",help="Папка Vosk ru-0.42")
+        if name=="passage":
+            p.add_argument("--assets",type=Path,default=DEFAULT/"assets",help="Каталог с проверенным классификатором стенда")
         if name=="retire":
             p.add_argument("--slot",required=True,help="Имя неактивного слота из slots")
             p.add_argument("--revision",required=True,help="Полный Git SHA опубликованной описи")
@@ -146,7 +149,7 @@ def main():
         required.extend(["PySide6","psutil","pycaw","comtypes"])
     if cmd=="close-guard":
         required.extend(["comtypes","nacl"])
-    if cmd=="voice-cycle":
+    if cmd in ("voice-cycle","passage"):
         required.extend(["PySide6","comtypes","pycaw","nacl"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -172,6 +175,8 @@ def main():
         run(py+["verification/close_guard.py",d,uid])
     elif cmd=="voice-cycle":
         run(py+["verification/voice_cycle.py",d,uid])
+    elif cmd=="passage":
+        run(py+["verification/passage.py",d,uid,a.assets.absolute()])
     elif cmd=="media":
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):
