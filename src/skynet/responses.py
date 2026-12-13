@@ -210,6 +210,15 @@ def preview(result):
         site = urlsplit(target)
         [(key,value)] = parse_qsl(site.query,strict_parsing=True)
         return f"Передать запрос браузеру?\n{site.hostname}\n«{value}»\n{target}"
+    if result.get("code") in ("queue_example","withdraw_example","use_example"):
+        subject = f"«{proposal['text']}» → Приветствие · {proposal['context']}"
+        if result["code"]=="withdraw_example":
+            return "Удалить пример из очереди?\n"+subject
+        if result["code"]=="use_example":
+            return ("Перенести пример из очереди в личные фразы?\n"+subject+
+                    "\nПоявится ответ при точном совпадении. Веса модели не изменятся.")
+        return ("Сохранить этот голосовой пример в очереди?\n"+subject+
+                "\nСохранится только текст. Привязка не включится, модель не изменится.")
     if result.get("code")=="learn":
         if proposal["kind"]=="phrase":
             from .knowledge import phrase_label

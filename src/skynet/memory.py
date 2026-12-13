@@ -1,6 +1,7 @@
 """Owner-only persistence and independently checked replay of exact bindings."""
 
 from .profile import transaction, token, check
+from .examples import Examples
 from .knowledge import Lesson, infer
 from .kernel.coordinator import digest
 
@@ -8,6 +9,7 @@ from .kernel.coordinator import digest
 class Memory:
     def __init__(self,profile):
         self.p = profile
+        self.examples = Examples(profile)
 
     def records(self):
         return [dict(row) for row in self.p.db.execute(
@@ -17,15 +19,23 @@ class Memory:
         binding = [self.p.scope,lesson.kind,lesson.context,lesson.name,lesson.value,nonce,uid,now,version]
         return nonce+"."+digest(binding)
 
-    def activate(self,lesson,source,now):
+    def activate(self,lesson,source,now,*,example=None):
         check(type(lesson) is Lesson and lesson.valid(),"lesson")
-        uid = token()
+        uid = example.uid if example else token()
         with transaction(self.p.db) as db:
+            if example:
+                check(lesson==Lesson("phrase",example.context,example.text,"GREET")
+                      and not db.execute("SELECT 1 FROM revoked WHERE id=?",(uid,)).fetchone(),"example_changed")
+                self.examples.take(example)
             self.p.bump()
             if lesson.kind=="phrase":
                 source = self.receipt(lesson,source,uid,now,self.p.version)
             db.execute("INSERT INTO facts VALUES(?,?,?,?,?,?,?,?)",
                        (uid,lesson.kind,lesson.name,lesson.value,lesson.context,source,now,self.p.version))
+            if example:
+                evidence = self.resolve("phrase",example.context,example.text)
+                check(evidence.ids==(uid,) and self.verify(evidence,"phrase",example.context,example.text),
+                      "example_activation")
         return uid
 
     def resolve(self,kind,context,name):

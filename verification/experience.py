@@ -671,6 +671,8 @@ def main():
     output["addresses"] = address_trials(assets,uid)
     from personal import trials as personal_trials
     output["personal"] = personal_trials(app,assets,model,uid)
+    from example_trials import trials as example_trials
+    output["examples"] = example_trials(app,assets,directory)
     from turns import trials as turn_trials
     output["turns"] = turn_trials(assets,uid,directory)
     from output_trials import trials as output_trials

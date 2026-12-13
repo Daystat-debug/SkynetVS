@@ -12411,6 +12411,280 @@
       ]
     ]
   },
+  "examples": {
+    "base": "2282dd5c90533a34197edb5ecef5f2bf46940129",
+    "legacy": {
+      "events": [
+        "AWAIT_PHRASE",
+        "CONFIRM_REQUIRED",
+        "CANCELLED",
+        "AWAIT_PHRASE",
+        "CONFIRM_REQUIRED",
+        "EXAMPLE_CONFIRMED_CANDIDATE_ONLY",
+        "SAVED",
+        "AWAIT_PHRASE",
+        "CONFIRM_REQUIRED",
+        "EXAMPLE_CONFIRMED_CANDIDATE_ONLY",
+        "ALREADY_RECORDED"
+      ],
+      "label": "GREET",
+      "source": "VOICE_LEARNING_USER_CONFIRMATION_CANDIDATE",
+      "text": "доброе утро"
+    },
+    "previous": {
+      "page": 2,
+      "dialogs": [
+        "accept",
+        "START_LEARNING"
+      ],
+      "inputs": [],
+      "after": [],
+      "journal": [
+        [
+          "START_LEARNING",
+          "SUCCEEDED"
+        ]
+      ],
+      "occupied": true
+    },
+    "current": {
+      "page": 2,
+      "dialogs": [
+        "accept",
+        "START_LEARNING",
+        "один голосовой ввод",
+        "Сохранить этот голосовой пример",
+        "один голосовой ввод",
+        "один голосовой ввод",
+        "Сохранить этот голосовой пример",
+        "Удалить",
+        "Удалить пример",
+        "Удалить",
+        "Удалить пример",
+        "один голосовой ввод",
+        "Сохранить этот голосовой пример",
+        "В личные фразы",
+        "Перенести пример",
+        "В личные фразы",
+        "Перенести пример"
+      ],
+      "inputs": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          false
+        ]
+      ],
+      "after": [
+        "DENIED",
+        "ANSWER"
+      ],
+      "journal": [
+        [
+          "START_LEARNING",
+          "SUCCEEDED"
+        ]
+      ],
+      "occupied": true
+    },
+    "guards": {
+      "denied": [
+        [
+          "built_in",
+          "reserved_phrase"
+        ],
+        [
+          "corpus_only",
+          "example_invalid"
+        ],
+        [
+          "command",
+          "example_invalid"
+        ],
+        [
+          "capture",
+          "example_invalid"
+        ],
+        [
+          "search",
+          "reserved_phrase"
+        ],
+        [
+          "no",
+          "example_invalid"
+        ],
+        [
+          "yes",
+          "example_invalid"
+        ],
+        [
+          "wake",
+          "example_invalid"
+        ],
+        [
+          "negation",
+          "example_invalid"
+        ],
+        [
+          "choice",
+          "example_invalid"
+        ],
+        [
+          "newline",
+          "discard"
+        ],
+        [
+          "too_long",
+          "discard"
+        ],
+        [
+          "empty",
+          "discard"
+        ],
+        [
+          "partial",
+          "discard"
+        ],
+        [
+          "conflict",
+          "discard"
+        ],
+        [
+          "timeout",
+          "discard"
+        ],
+        [
+          "session",
+          "discard"
+        ],
+        [
+          "device",
+          "discard"
+        ],
+        [
+          "generation",
+          "discard"
+        ],
+        [
+          "context",
+          "discard"
+        ],
+        [
+          "ordinary",
+          "discard"
+        ],
+        [
+          "cancel",
+          "discard"
+        ],
+        [
+          "stop",
+          "discard"
+        ],
+        [
+          "wrong purpose",
+          "discard"
+        ],
+        [
+          "decline",
+          "stale"
+        ],
+        [
+          "expired",
+          "changed"
+        ],
+        [
+          "switch",
+          "stale"
+        ],
+        [
+          "disable",
+          "stale"
+        ],
+        [
+          "disabled input",
+          "example_busy"
+        ],
+        [
+          "spoken yes",
+          "stale"
+        ],
+        [
+          "speech as approval",
+          "stale"
+        ],
+        [
+          "duplicate",
+          "example_duplicate"
+        ],
+        [
+          "label",
+          "example_changed"
+        ],
+        [
+          "source",
+          "example_changed"
+        ],
+        [
+          "unknown",
+          "example_changed"
+        ],
+        [
+          "different context",
+          "example_changed"
+        ],
+        [
+          "use timeout",
+          "changed"
+        ],
+        [
+          "changed",
+          "example_receipt"
+        ],
+        [
+          "active conflict",
+          "reserved_phrase"
+        ],
+        [
+          "repeat withdrawal",
+          "stale"
+        ]
+      ],
+      "race": [
+        "DENIED",
+        "DENIED",
+        "DENIED",
+        "DENIED",
+        "DENIED",
+        "QUEUED"
+      ],
+      "retained": "TIMER_STATUS",
+      "external": 0
+    },
+    "crashes": [
+      [
+        "between",
+        81,
+        1,
+        "DENIED",
+        false
+      ],
+      [
+        "committed",
+        82,
+        0,
+        "ANSWER",
+        true
+      ]
+    ]
+  },
   "turns": {
     "rows": [
       {
@@ -13631,8 +13905,8 @@
       "partial": 0,
       "replay": "consumed",
       "ns": {
-        "dispatch": 1420091900,
-        "qt": 1421572600,
+        "dispatch": 1478390600,
+        "qt": 1479807300,
         "stop": null,
         "settled": null
       }
@@ -13657,8 +13931,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8680200,
-          "qt": 151669100,
+          "dispatch": 16756400,
+          "qt": 204433700,
           "stop": null,
           "settled": null
         }
@@ -13682,10 +13956,10 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8265800,
-          "qt": 154736100,
-          "stop": 134300,
-          "settled": 4545900
+          "dispatch": 16451200,
+          "qt": 175891700,
+          "stop": 183500,
+          "settled": 7612200
         }
       },
       {
@@ -13707,8 +13981,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8409900,
-          "qt": 110805900,
+          "dispatch": 16843700,
+          "qt": 121882300,
           "stop": null,
           "settled": null
         }
@@ -13732,8 +14006,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8277100,
-          "qt": 107667800,
+          "dispatch": 17845900,
+          "qt": 122788100,
           "stop": null,
           "settled": null
         }
@@ -13757,8 +14031,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 8229900,
-          "qt": 111939000,
+          "dispatch": 25695900,
+          "qt": 135591800,
           "stop": null,
           "settled": null
         }
@@ -13782,8 +14056,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 9284000,
-          "qt": 111682600,
+          "dispatch": 25608200,
+          "qt": 129018700,
           "stop": null,
           "settled": null
         }
@@ -13807,8 +14081,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 9766400,
-          "qt": 113142200,
+          "dispatch": 121956100,
+          "qt": 224803300,
           "stop": null,
           "settled": null
         }
@@ -13832,8 +14106,8 @@
         "partial": 0,
         "replay": "consumed",
         "ns": {
-          "dispatch": 9360000,
-          "qt": 113415300,
+          "dispatch": 18276100,
+          "qt": 121110100,
           "stop": null,
           "settled": null
         }

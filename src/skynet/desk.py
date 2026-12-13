@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (QApplication,QDialog,QCheckBox,QComboBox,QFormLay
     QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,QFileDialog,
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
-from . import win32,recording,output
+from . import win32,recording,output,teaching
 from .chat import Chat
 from .native import Plan
 from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
@@ -275,6 +275,9 @@ class Desktop(QMainWindow):
         memory.addWidget(label("Например, «открой моё приложение заметки» или «поставь таймер режим чай»."))
         memory.addLayout(row(self.kind,self.word,values,button("Запомнить",self.teach,"primary")))
         memory.addSpacing(8)
+        self.add_example = button("Произнести приветствие",lambda:teaching.listen(self))
+        self.examples = button("Очередь примеров",lambda:teaching.review(self))
+        memory.addLayout(row(label("Обучение","active"),self.add_example,self.examples))
         memory.addWidget(label("Личные фразы","active"))
         memory.addWidget(label("Введите или произнесите 2–16 русских слов без обращения, знаков и других команд."))
         self.phrase = QLineEdit(placeholderText="Например, «пора заваривать чай»")
@@ -290,13 +293,13 @@ class Desktop(QMainWindow):
         self.duration.setRange(1,86400)
         self.duration.setSuffix(" с")
         self.duration.setValue(180)
-        self.duration.setEnabled(False)
+        self.duration.hide()
         self.meaning.currentIndexChanged.connect(
-            lambda:self.duration.setEnabled(self.meaning.currentData()=="SET_TIMER"))
+            lambda:self.duration.setVisible(self.meaning.currentData()=="SET_TIMER"))
         self.phrase.textChanged.connect(self.reset_meaning)
         self.lesson_note = label("")
         memory.addLayout(row(self.phrase,button("Произнести фразу",self.listen_sample)))
-        memory.addLayout(row(self.meaning,self.duration,button("Запомнить фразу",self.teach_phrase,"primary")))
+        memory.addLayout(row(self.meaning,self.duration,button("Привязать",self.teach_phrase,"primary")))
         memory.addWidget(self.lesson_note)
         memory.addWidget(label("Сохранённые привязки","active"))
         self.facts = QListWidget()
@@ -724,7 +727,9 @@ class Desktop(QMainWindow):
         if typed and not reply and result.get("code")=="unsupported":
             self.show_correction(text)
 
-    def handle(self,result):
+    def handle(self,result,*,voice=False):
+        teach = (voice and result.get("code")=="windows" and result["preview"]["skill"]=="START_LEARNING"
+                 and not result["preview"].get("evidence"))
         while result.get("status")=="ASK" and result["code"] not in QUESTIONS:
             from .responses import preview
             if not self.confirm(preview(result)):
@@ -746,6 +751,9 @@ class Desktop(QMainWindow):
         if result.get("status")=="LEARNED":
             self.refresh_facts()
         self.write("Скайнет",answer)
+        if teach and result["status"]=="SUCCEEDED" and result.get("skill")=="START_LEARNING":
+            teaching.listen(self)
+            return result
         if result.get("skill","").startswith("AUDIO_OUTPUT_"):
             self.enumerate_outputs()
             if result["status"]=="UNKNOWN":
@@ -1004,8 +1012,8 @@ class Desktop(QMainWindow):
         cancel = self.stop_event
         if kind=="prepare":
             self.ticket = token()
-        elif kind=="sample":
-            self.ticket = self.client.voice.begin_sample()
+        elif kind in ("sample","example"):
+            self.ticket = self.client.voice.begin_sample(example=kind=="example")
         elif kind=="address":
             self.ticket = self.client.voice.arm()
         elif kind=="listen":
@@ -1021,7 +1029,7 @@ class Desktop(QMainWindow):
             except Exception:
                 result = None
             self.bridge.done.emit(kind,ticket,result)
-        self.state.setText({"sample":"Микрофон · обучение","address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
+        self.state.setText({"example":"Микрофон · пример","sample":"Микрофон · обучение","address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
                             "preview":"Проверка голоса","speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
                             else "Озвучивание"}[kind])
         self.worker = threading.Thread(target=run,daemon=True)
@@ -1196,7 +1204,7 @@ class Desktop(QMainWindow):
         dialog.deleteLater()
         if picked==accept:
             self.write("Голос",text)
-            self.handle(self.client.invoke("review",uid))
+            self.handle(self.client.invoke("review",uid),voice=True)
             return
         valid = self.client.voice.inspect_review(uid)
         self.cancel()
@@ -1240,6 +1248,9 @@ class Desktop(QMainWindow):
                 self.resume_audio()
             elif not QApplication.activeModalWidget():
                 self.listen()
+            return
+        if kind=="example":
+            teaching.complete(self,ticket,result)
             return
         if kind=="sample":
             text = self.client.voice.finish_sample(ticket,result)
@@ -1301,6 +1312,8 @@ class Desktop(QMainWindow):
             self.client.voice.reset()
 
     def quiet(self):
+        if self.client.voice.sample and self.worker:
+            self.lesson_note.setText("Ввод остановлен. Новая фраза не сохранена.")
         self.deferred_reply = None
         self.background_epoch = None
         self.standby = False
@@ -1396,6 +1409,8 @@ class Desktop(QMainWindow):
 
     def closeEvent(self,event):
         if not self.exiting and self.options["tray"] and self.tray.isVisible() and not self.port.recorder.proc:
+            if self.client.voice.sample:
+                self.stop_audio()
             self.hide()
             event.ignore()
             return

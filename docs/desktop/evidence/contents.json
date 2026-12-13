@@ -1,5 +1,5 @@
 {
-  "archive": "1a671efda10d1d555f1a3b4b911e777cc0417993b640c84e3c2a74d58747014b",
+  "archive": "74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -26,6 +26,7 @@
     "skynet.desk": "skynet/desk.py",
     "skynet.dialogue": "skynet/dialogue.py",
     "skynet.effects": "skynet/effects.py",
+    "skynet.examples": "skynet/examples.py",
     "skynet.host": "skynet/host.py",
     "skynet.inbox": "skynet/inbox.py",
     "skynet.intents": "skynet/intents.py",
@@ -52,6 +53,7 @@
     "skynet.services": "skynet/services.py",
     "skynet.sound": "skynet/sound.py",
     "skynet.targets": "skynet/targets.py",
+    "skynet.teaching": "skynet/teaching.py",
     "skynet.temporal": "skynet/temporal.py",
     "skynet.transfer": "skynet/transfer.py",
     "skynet.voice": "skynet/voice.py",
@@ -60,7 +62,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "4fe4d2cd0c96bf1784bfcd4e2916da5681d74afe3e2fa18d78cc4dbd0fe294ce",
+  "exe": "f5a16d765ac336b9d057d9736a6df81d3095a37ba4ee4cbb8878eb6cf742548a",
   "pyz": [
     "PySide6",
     "__future__",
@@ -457,6 +459,7 @@
     "skynet.desk",
     "skynet.dialogue",
     "skynet.effects",
+    "skynet.examples",
     "skynet.host",
     "skynet.inbox",
     "skynet.intents",
@@ -482,6 +485,7 @@
     "skynet.services",
     "skynet.sound",
     "skynet.targets",
+    "skynet.teaching",
     "skynet.temporal",
     "skynet.transfer",
     "skynet.voice",

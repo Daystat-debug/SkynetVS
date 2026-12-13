@@ -168,7 +168,9 @@ sys.path[:0] = sys.argv[1:4]
 from PySide6.QtWidgets import QApplication
 from skynet.assets import Assets
 from pathlib import Path
-if sys.argv[5]=="copy":
+if sys.argv[5]=="examples":
+    from example_trials import trial
+elif sys.argv[5]=="copy":
     from copy_trials import trial
 elif sys.argv[5]=="overlap":
     from overlap import trial

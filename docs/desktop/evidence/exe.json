@@ -174,7 +174,7 @@
   "synthesis": {
     "irina": 54606,
     "pavel": 48846,
-    "ruslan": 31392
+    "ruslan": 29856
   },
   "waveforms": {
     "irina": {
@@ -188,7 +188,7 @@
       "peak": 18642
     },
     "ruslan": {
-      "frames": 15674,
+      "frames": 14906,
       "rate": 22050,
       "peak": 32767
     }
@@ -319,7 +319,7 @@
     [
       "SET_TIMER",
       true,
-      235246
+      257486
     ],
     [
       "CANCEL_TIMER",
@@ -405,7 +405,7 @@
       false
     ]
   ],
-  "followup_seconds": 60,
+  "followup_seconds": 59,
   "standby": {
     "trials": [
       {
@@ -418,7 +418,7 @@
         "state": "review",
         "text": "скайнет поставь таймер на одну минуту",
         "span_ms": 2730,
-        "elapsed_ms": 1078
+        "elapsed_ms": 1109
       },
       {
         "order": [
@@ -441,7 +441,7 @@
         "state": "IGNORED",
         "text": "скайнет не запускай таймер",
         "span_ms": 2010,
-        "elapsed_ms": 969
+        "elapsed_ms": 907
       },
       {
         "order": [
@@ -452,7 +452,7 @@
         "state": "IGNORED",
         "text": "",
         "span_ms": 0,
-        "elapsed_ms": 812
+        "elapsed_ms": 828
       },
       {
         "order": [
@@ -463,7 +463,7 @@
         "state": "review",
         "text": "скайнет напомни через минуту проверить чай",
         "span_ms": 3150,
-        "elapsed_ms": 1078
+        "elapsed_ms": 984
       }
     ],
     "stop": "скайнет замолчи",
@@ -494,6 +494,33 @@
       "DENIED"
     ]
   ],
+  "example": {
+    "text": [
+      "скайнет режим обучения",
+      "доброе утро"
+    ],
+    "wav": [
+      "0f5ea81fa3335434816d59668f1572326e0cb4b57fc3912b654feddc2cf1bf0f",
+      "2cd72ec774012e10d8cc6db2e15d6cb03a2c99b504c90534a4f8e95bd27075fd"
+    ],
+    "decisions": [
+      "START_LEARNING",
+      "один голосовой ввод",
+      "«доброе утро» → Приветствие"
+    ],
+    "queue": "inactive",
+    "reopened": true,
+    "model": false,
+    "replay": "DENIED",
+    "active": "GREET",
+    "after": "DENIED",
+    "journal": [
+      [
+        "START_LEARNING",
+        "SUCCEEDED"
+      ]
+    ]
+  },
   "decoder": {
     "model": "small",
     "agreement": "поставь таймер на пять минут",

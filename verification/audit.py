@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "891b9301612d49bd88d814956972ed7bba0312b4b3ed4a8ea66475ea1249d589"
+PIN = "ea08c8e03a808aa786bcee1a28a8cde8c9ba6e8b6899490fb21b5d159c27b04b"
 
 
 def check(ok,reason):
@@ -44,14 +44,20 @@ def package():
     key = VerifyKey((d/"test.pub").read_bytes())
     raw = key.verify((d/"manifest.json").read_bytes(),(d/"manifest.sig").read_bytes())
     m = json.loads(raw)
-    check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==753,"package")
+    check(m["channel"]=="local-test" and m["schema"]==1 and len(m["files"])==754,"package")
+    keys = ROOT/"src/skynet/corpus_keys.json"
+    corpus = ROOT/"verification/intents.json"
+    terms = {" ".join(t.lower().replace("ё","е").split()) for row in read(corpus)["intents"] for t in row["examples"]}
+    check(len(terms)==798 and m["files"]["_internal/skynet/corpus_keys.json"]==sha(keys)
+          and read(keys)==dict(corpus=sha(corpus),keys=sorted(sha256(t.encode()).hexdigest() for t in terms)),
+          "example exclusions")
     check(m["files"]["assets/media_check.exe"]==
           read(ROOT/"src/skynet/resources.json")["inspector"]["sha256"],"inspector pin")
     check(m["files"]["_internal/skynet/vosk_ru.json"]==sha(ROOT/"src/skynet/vosk_ru.json")
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="1a671efda10d1d555f1a3b4b911e777cc0417993b640c84e3c2a74d58747014b","zip identity")
+    check(m["zip"]=="74e2ce3291d2d869d6fd5614c35b0fca5cd27574383523a75b676ca6c9a09834","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -87,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="e2543287909239b3bb32838c970d8950cc0a519d" and
-          report["archives"]==["2a074f9b1a65aba7e809d9c93ad40cefb107e6718644a47835888730b44fae15",doc["zip"]],
+    check(report["revision"]=="2282dd5c90533a34197edb5ecef5f2bf46940129" and
+          report["archives"]==["1a671efda10d1d555f1a3b4b911e777cc0417993b640c84e3c2a74d58747014b",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -98,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "ac91562d1675b9307675702fa8c61963a0ef35e480c1a9e8946c7fcad8bd6988"
+    old = "4fe4d2cd0c96bf1784bfcd4e2916da5681d74afe3e2fa18d78cc4dbd0fe294ce"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -610,10 +616,10 @@ def owners():
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==44 and {"skynet.transfer","skynet.inbox"}<=modules.keys(),"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==46 and {"skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -630,7 +636,7 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("44 compiled files, 53 unique routes, 43 local rejections")
+    print("46 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -940,7 +946,51 @@ def copies():
     print("Qt copy before and after, 8 cases, source and EXE receipts")
 
 
+def example_checks():
+    report = read(E/"experience.json")["examples"]
+    check(report["base"]=="2282dd5c90533a34197edb5ecef5f2bf46940129","example comparison")
+    journal = [["START_LEARNING","SUCCEEDED"]]
+    entry = ["accept","START_LEARNING"]
+    mic = "один голосовой ввод"
+    capture = [mic,"Сохранить этот голосовой пример"]
+    dialogs = entry+capture+[mic]+capture+["Удалить","Удалить пример"]*2+capture+[
+        "В личные фразы","Перенести пример"]*2
+    check(report["previous"]==dict(page=2,dialogs=entry,inputs=[],after=[],journal=journal,occupied=True)
+          and report["current"]==dict(page=2,dialogs=dialogs,inputs=[[False,False]]*3,after=["DENIED","ANSWER"],
+                                     journal=journal,occupied=True),"example dialogs")
+    prefix = ["AWAIT_PHRASE","CONFIRM_REQUIRED"]
+    accept = prefix+["EXAMPLE_CONFIRMED_CANDIDATE_ONLY"]
+    check(report["legacy"]==dict(events=prefix+["CANCELLED"]+accept+["SAVED"]+accept+["ALREADY_RECORDED"],
+          text="доброе утро",label="GREET",source="VOICE_LEARNING_USER_CONFIRMATION_CANDIDATE"),"old candidate")
+    guards = report["guards"]
+    pairs = guards["denied"]
+    by_code = {}
+    for case,code in pairs:
+        by_code.setdefault(code,[]).append(case)
+    check(len(pairs)==40 and by_code=={
+        "reserved_phrase":["built_in","search","active conflict"],
+        "example_invalid":["corpus_only","command","capture","no","yes","wake","negation","choice"],
+        "discard":["newline","too_long","empty","partial","conflict","timeout","session","device","generation",
+                   "context","ordinary","cancel","stop","wrong purpose"],
+        "stale":["decline","switch","disable","spoken yes","speech as approval","repeat withdrawal"],
+        "changed":["expired","use timeout"],"example_busy":["disabled input"],"example_duplicate":["duplicate"],
+        "example_changed":["label","source","unknown","different context"],"example_receipt":["changed"]}
+        and guards["external"]==0 and guards["retained"]=="TIMER_STATUS"
+        and guards["race"]==["DENIED"]*5+["QUEUED"],"example guards")
+    check(report["crashes"]==[["between",81,1,"DENIED",False],["committed",82,0,"ANSWER",True]],"activation cuts")
+    for filename in ("source.json","exe.json"):
+        example = read(E/filename)["example"]
+        wav = example["wav"]
+        check(example==dict(text=["скайнет режим обучения","доброе утро"],wav=wav,
+                            decisions=["START_LEARNING",mic,"«доброе утро» → Приветствие"],
+                            queue="inactive",reopened=True,model=False,replay="DENIED",active="GREET",
+                            after="DENIED",journal=journal) and len(wav)==len(set(wav))==2
+              and all(re.fullmatch("[a-f0-9]{64}",v) for v in wav),"synthetic greeting")
+    print("0.8.9, build32 and current teaching, 40 denials, one of six writers, two cuts, source and EXE")
+
+
 def runtime():
+    example_checks()
     copies()
     disputes()
     migration()

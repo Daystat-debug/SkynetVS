@@ -209,6 +209,33 @@ class Host:
             check(lesson.valid(),"invalid_lesson")
             return self.ask("learn",lesson,asdict(lesson))
 
+    def _example_ready(self,item):
+        from .language import interpret_request
+        from .search import protected
+        check(item.context==self.context and not self.dictating() and not self.blocked("START_LEARNING"),
+              "example_busy")
+        check(not protected(item.text) and interpret_request(item.text,self.ready()).skill=="DENY"
+              and self.personal(item.text).state=="missing","reserved_phrase")
+
+    def _voice_example(self,item):
+        """Called only by the isolated sample channel while holding this host's lock."""
+        check(not self.pending,"example_busy")
+        self.memory.examples.review(item)
+        self._example_ready(item)
+        return self.ask("queue_example",item,asdict(item))
+
+    def review_example(self,item,*,withdraw=False):
+        from .examples import Example,novel
+        with self.lock:
+            self.ready()
+            check(not self.pending and type(item) is Example and item.context==self.context
+                  and item in self.memory.examples.rows(self.context),"example_changed")
+            self.cancel()
+            if not withdraw:
+                self._example_ready(item)
+                check(novel(item.text),"example_invalid")
+            return self.ask("withdraw_example" if withdraw else "use_example",item,asdict(item))
+
     def personal(self,text):
         """Called only for complete out-of-grammar input, never for a pending answer."""
         return self.memory.resolve("phrase",self.context,phrase_key(text))
@@ -255,6 +282,20 @@ class Host:
                 now = self.ready()
                 if now>=expires or revision!=self.profile.version or generation!=self.stamp():
                     return refuse("changed")
+                if kind in ("queue_example","use_example","withdraw_example"):
+                    check(payload.context==self.context,"example_changed")
+                    if kind=="withdraw_example":
+                        self.memory.examples.remove(payload)
+                        return dict(status="WITHDRAWN",id=payload.uid)
+                    self._example_ready(payload)
+                    if kind=="queue_example":
+                        self.memory.examples.add(payload,nonce,now)
+                        return dict(status="QUEUED",id=payload.uid)
+                    from .examples import novel
+                    check(novel(payload.text),"example_invalid")
+                    lesson = Lesson("phrase",self.context,payload.text,"GREET")
+                    uid = self.memory.activate(lesson,nonce,now,example=payload)
+                    return dict(status="LEARNED",id=uid)
                 if kind=="learn":
                     uid = self.memory.activate(payload,nonce,now)
                     return dict(status="LEARNED",id=uid)

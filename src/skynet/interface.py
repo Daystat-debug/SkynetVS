@@ -32,12 +32,17 @@ def describe(r):
             return f"Что найти в {r['preview']['provider']}? Скажите «запрос» и текст для поиска."
         return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",
                 "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
-                "action":"Подтвердить операцию?"}[r["code"]]
+                "queue_example":"Добавить пример?", "withdraw_example":"Удалить пример?",
+                "use_example":"Применить как личную фразу?", "action":"Подтвердить операцию?"}[r["code"]]
     if status=="ANSWER":
         if r.get("skill")=="LIST_REMINDERS" and isinstance(r["value"],list):
             return "\n".join(time.strftime("%d.%m %H:%M:%S",time.localtime(item["deadline"]))+" · "+item["body"]
                              for item in r["value"]) or "Напоминаний нет."
         return str(r["value"])
+    if status=="QUEUED":
+        return "Пример сохранён в очереди. Личная фраза не включена. Модель не изменена."
+    if status=="WITHDRAWN":
+        return "Пример удалён из очереди."
     if status=="LEARNED":
         return "Привязка сохранена."
     if status=="REPLAY":
@@ -60,6 +65,8 @@ class Console:
             r = h.confirm(*args)
         elif verb=="teach" and len(args)==3:
             r = h.draft(*args)
+        elif verb in ("use_example","withdraw_example") and len(args)==1:
+            r = h.review_example(args[0],withdraw=verb=="withdraw_example")
         elif verb=="inspect" and not args:
             h.ready()
             return dict(status="STATE",context=h.context,epoch=h.epoch,scope=h.profile.scope,

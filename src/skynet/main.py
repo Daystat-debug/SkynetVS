@@ -93,6 +93,84 @@ def turn_probe(window,lab):
     return trials
 
 
+def example_probe(app,assets):
+    """Two synthesized endpoints, isolated one-shot sample and local approvals. No device input."""
+    from hashlib import sha256
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.voice import Endpoint,pcm
+    name = "desk-example-"+token()
+    def open_host(create=False):
+        return Host(name,create,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
+    h = open_host(True)
+    c = Console(h)
+    view = Desktop(c,True)
+    wavs,decisions,texts = [],[],[]
+    try:
+        view.poller.stop()
+        view.speech.load("small")
+        def frames(phrase):
+            data = view.speech.render(phrase,"irina",100)
+            wavs.append(sha256(data).hexdigest())
+            return pcm(data)+bytes(48000)
+        start = frames("Скайнет режим обучения")
+        sample = frames("Доброе утро")
+        def hear(opts,cancel):
+            check(not opts["network"] and not opts["finish_phrase"],"isolated input")
+            text = view.speech.utterance((sample[i:i+1600] for i in range(0,len(sample),1600)),cancel)
+            texts.append(text)
+            return text
+        view.speech.hear = hear
+        key = c.voice.arm()
+        text = view.speech.utterance((start[i:i+1600] for i in range(0,len(start),1600)),choices=True)
+        texts.append(text)
+        offer = c.voice.endpoint(key,Endpoint(text,time.monotonic(),len(start)/32000))
+        q = c.invoke("review",offer["review"])
+        check(q["preview"]["skill"]=="START_LEARNING" and not q["preview"]["evidence"],"teaching request")
+        expected = ["START_LEARNING","один голосовой ввод","«доброе утро» → Приветствие"]
+        def confirm(prompt):
+            if len(decisions)>=len(expected) or expected[len(decisions)] not in prompt:
+                return False
+            decisions.append(expected[len(decisions)])
+            return True
+        view.confirm = confirm
+        check(view.handle(q,voice=True)["status"]=="SUCCEEDED","entry")
+        end = time.monotonic()+10
+        while view.worker and time.monotonic()<end:
+            app.processEvents()
+            time.sleep(.01)
+        check(not view.worker and decisions==expected and view.stack.currentIndex()==2 and
+              not h.pending and not h.personal(texts[1]).ids,"inactive example")
+        [item] = h.memory.examples.rows(h.context)
+        check(item.text==texts[1] and item.label=="GREET","queue row")
+        check(c.invoke("text",item.text)["status"]=="DENIED","automatic activation")
+    finally:
+        view.exit()
+        app.processEvents()
+        h.close()
+    h = open_host()
+    try:
+        c = Console(h)
+        check(h.memory.examples.rows(h.context)==[item],"reopen")
+        q = c.invoke("use_example",item)
+        check(q["code"]=="use_example" and not h.personal(item.text).ids,"separate review")
+        learned = c.invoke("approve",q["nonce"])
+        replay = c.invoke("approve",q["nonce"])["status"]
+        key = c.invoke("listen")["id"]
+        proposal = c.invoke("final",key,item.text)
+        answer = c.invoke("review",proposal["review"])
+        check(learned["status"]=="LEARNED" and answer["status"]=="ANSWER" and answer["skill"]=="GREET"
+              and answer["evidence"]==(item.uid,) and not h.memory.examples.rows(h.context),"greeting")
+        c.invoke("erase",item.uid)
+        after = c.invoke("text",item.text)["status"]
+        journal = [list(r) for r in h.profile.db.execute("SELECT skill,state FROM external")]
+        check(replay==after=="DENIED" and journal==[["START_LEARNING","SUCCEEDED"]],"voice example")
+        return dict(text=texts,wav=wavs,decisions=decisions,queue="inactive",reopened=True,
+                    model=False,replay=replay,active=answer["skill"],after=after,journal=journal)
+    finally:
+        h.close()
+
+
 def lesson_probe(app,window):
     """Two synthesized phrases via the sample worker. Only local timer and greeting outcomes."""
     from skynet.voice import pcm
@@ -1207,6 +1285,7 @@ def probe(app,window,assets,lab):
         window.send("отмени таймер")
         result["standby"] = standby_probe(window,lab)
     result["lessons"] = lesson_probe(app,window)
+    result["example"] = example_probe(app,assets)
     result["decoder"] = decoder_probe(window,lab)
     result["search"] = search_probe(window)
     result["provider"] = provider_probe(app,window)

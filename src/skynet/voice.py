@@ -18,6 +18,13 @@ class Window:
 
 
 @dataclass(frozen=True)
+class ExampleWindow(Window):
+    context: str
+    generation: int
+    version: int
+
+
+@dataclass(frozen=True)
 class Disagreement:
     small: str
     large: str
@@ -139,24 +146,36 @@ class Voice:
             self.host.cancel()
             return ""
 
-    def begin_sample(self):
+    def begin_sample(self,*,example=False):
         """The lesson microphone has no route to receive(), accept_local() or submit()."""
         with self.host.lock:
             check(not self.output and not self.host.dictating(),"sample_busy")
+            if example:
+                check(not self.host.pending and not self.host.blocked("START_LEARNING"),"example_busy")
             self.reset()
-            self.sample = Window(token(),self.host.epoch,self.host.ready()+12,self.device)
+            fields = (token(),self.host.epoch,self.host.ready()+12,self.device)
+            self.sample = (ExampleWindow(*fields,self.host.context,self.host.platform.generation,self.host.profile.version)
+                           if example else Window(*fields))
             return self.sample.id
 
-    def finish_sample(self,uid,text):
+    def finish_sample(self,uid,text,*,example=False):
         with self.host.lock:
             w = self.sample
             if not w or w.id!=uid:
                 return None
             self.sample = None
-            if (self.output or w.epoch!=self.host.epoch or self.host.ready()>=w.expires or
+            if (self.host.closed or example!=isinstance(w,ExampleWindow) or self.host.dictating()
+                    or self.output or w.epoch!=self.host.epoch or self.host.ready()>=w.expires or
                     w.device!=self.device or type(text) is not str or not text.isprintable()
                     or not 1<=len(text)<=120):
                 return None
+            if example:
+                from .examples import Example
+                from .knowledge import phrase_key
+                if (w.context!=self.host.context or w.generation!=self.host.platform.generation
+                        or w.version!=self.host.profile.version):
+                    return None
+                return self.host._voice_example(Example(uid,w.context,phrase_key(text)))
             return text.strip() or None
 
     def speaking(self,ack=False):
