@@ -24,6 +24,7 @@ COMMANDS = {
     "migration":"Проверить перенос синтетического профиля 0.8.9 и сбои на D:",
     "start":"Открыть Desktop в отдельном профиле на D:",
     "diagnose":"Пройти проверку интерфейса, голоса WAV, чата и таймера",
+    "playback":"Проверить привязку медиасессии и результат перемотки без устройств",
     "media":"Собрать проверку дорожек и создать синтетические MP4 и M4A без устройств",
     "audio":"Создать десять синтетических WAV без микрофона и колонок",
     "dialogue":"Подготовить дополнительные синтетические WAV для проверки обращения",
@@ -47,7 +48,7 @@ COMMANDS = {
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
     "disputes":"Проверить сбои таймера и сверку напоминаний, включая профиль двух прежних EXE",
     "continuity":"Сверить сохранность одного синтетического профиля при смене версий EXE и откате",
-    "recovery":"Проверить аварийное переключение build34 и build35 на временном стенде",
+    "recovery":"Проверить аварийное переключение build35 и build36 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
     "probe":"Проверить восстановленный EXE с отключёнными физическими действиями",
     "cycle":"Проверить перезапуск и выход EXE на изолированном профиле",
@@ -122,7 +123,7 @@ def main():
     uid = uuid.uuid4().hex[:12]
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
-    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","latency"):
+    if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","speech","targets","apps","latency","playback"):
         required.extend(runtime+["edge_tts"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
@@ -154,6 +155,8 @@ def main():
     elif cmd=="speech":
         need((d/"audio/0.wav").exists(),"Выполните audio.")
         run(py+["-c",BOOT,d/"deps","verification/speech.py",d,uid,a.source.absolute()])
+    elif cmd=="playback":
+        run(py+["-c",BOOT,d/"deps","verification/music_trials.py",d,uid])
     elif cmd=="apps":
         run(py+["-c",BOOT,d/"deps","verification/application_trials.py",d,uid])
     elif cmd=="targets":

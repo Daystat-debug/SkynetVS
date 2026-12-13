@@ -8,7 +8,7 @@ VERIFIED = {
     "MUTE":"Звук выключен.","UNMUTE":"Звук включён.","AUDIO_OUTPUT_TOGGLE":"Аудиовыход изменён.",
     "AUDIO_OUTPUT_HEADPHONES":"Звук переключён на наушники.","AUDIO_OUTPUT_SPEAKERS":"Звук переключён на колонки.",
     "MUSIC_PLAY":"Воспроизведение началось.","MUSIC_PAUSE":"Воспроизведение приостановлено.",
-    "MUSIC_NEXT":"Трек сменился.","MUSIC_PREV":"Трек сменился.","MUSIC_RESTART":"Трек играет сначала.",
+    "MUSIC_NEXT":"Трек сменился.","MUSIC_PREV":"Трек сменился.","MUSIC_RESTART":"Позиция возвращена к началу трека.",
     "APPEND_DRAFT":"Текст вставлен.","PRESS_ENTER":"Добавлена новая строка.",
     "PRESS_BACKSPACE":"Текст удалён.","PRESS_TAB":"Добавлена табуляция.",
     "START_LEARNING":"Открыла память.","STOP_LISTEN":"Микрофон помощника отключён.",
@@ -51,6 +51,10 @@ REFUSALS = {
     "disabled_or_unresolved":"Действие заблокировано. Проверьте диагностику.",
     "developer_ui_unavailable":"В этой сборке нет режима разработки.",
     "media_session_unavailable":"Нет активного проигрывателя.",
+    "changed_session":"Сеанс проигрывателя изменился. Команда отменена.",
+    "media_not_ready":"Не удалось определить трек или состояние проигрывателя.",
+    "media_unsupported":"Проигрыватель сейчас не поддерживает эту команду.",
+    "media_seek_unavailable":"Нет надёжной позиции для перемотки к началу трека.",
     "unchanged":"Нужное состояние уже установлено.",
     "package_identity":"Не удалось подтвердить, какому приложению принадлежит окно.",
     "protected":"Для этого окна закрытие недоступно.",
@@ -82,6 +86,8 @@ def message(result,default):
         if result.get("code")=="read_discarded":
             return "Ответ отброшен. Запрос мог дойти до сервиса. Сверьте операцию в диагностике."
         return "Не удалось проверить ответ. Повтора не было. Сверьте операцию в диагностике."
+    if result["status"]=="UNKNOWN" and result.get("skill","").startswith("MUSIC_"):
+        return "Изменение не подтверждено. Проверьте проигрыватель и операцию в диагностике. Повтора не было."
     if result["status"]=="UNKNOWN" and result.get("skill","").startswith("AUDIO_OUTPUT_"):
         return "Выходы могли измениться частично. Проверьте все три назначения в диагностике. Повтора не было."
     if result["status"]=="SUCCEEDED":

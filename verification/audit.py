@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "b846b489c0db48a3094c29e970104c052a43560e30b2e03b9690b4070e1cb2ab"
+PIN = "97ece36a212c523aa0a5bd03db7ca5d980c8de0bbaff99ff58b3cee1b2dc4a64"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="a8371acf3bbd7e26f5fe601634e2783989b2ced5977cdfb6f767f71d7da45e07","zip identity")
+    check(m["zip"]=="0a5d3369b1cf42959ff11e34e966ac5aa852811d358270c02e3860bb52830b7a","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="2082c41e2d8945cf3c1f78df355e23f1aa02cf69" and
-          report["archives"]==["a3b2e982995dc5a9547e6bcbc7f518339910e851b517a908819ecf00217d726b",doc["zip"]],
+    check(report["revision"]=="2e11a33210f4fee4a8fbb5eba902a7122b889c58" and
+          report["archives"]==["a8371acf3bbd7e26f5fe601634e2783989b2ced5977cdfb6f767f71d7da45e07",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "c3e88dfd0e34af8434c9069f1579ac1974594cd0e2d5bef41b5f385f91addf8d"
+    old = "7c2af767d9f742e62293eec5c916ea33e06da11907ab76e0209cb18faebac6c3"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -609,6 +609,48 @@ def focus_checks():
     print("Windows foreground: 2 owned windows closed, 5 injected answers, 15 refusals, EXE refusal and replay")
 
 
+def playback():
+    d = read(E/"playback.json")
+    check(d["kind"]=="synthetic WinRT" and d["previous"]==dict(
+        base="2e11a33210f4fee4a8fbb5eba902a7122b889c58",receiver=[0,1],substitution=True,old_stamp=True,negative=True),"playback baseline")
+    expected = []
+    journal = []
+    def confirmed(label,op,arg=None):
+        expected.append([label,"SUCCEEDED","verified",[[op,arg]],0])
+        journal.append([label if label.startswith("MUSIC_") else "MUSIC_RESTART","SUCCEEDED"])
+    def refusal(label,reason):
+        expected.append([label,"DENIED",reason,[],0])
+    for name,method in [("PLAY","play"),("PAUSE","pause"),("NEXT","next"),("PREV","previous"),("RESTART","seek")]:
+        label = "MUSIC_"+name
+        confirmed(label,method,0 if method=="seek" else None)
+        refusal("disabled "+label,"media_unsupported")
+        refusal("switch "+label,"stale_target")
+    confirmed("paused seek","seek",0)
+    confirmed("offset","seek",50000000)
+    refusal("missing","media_session_unavailable")
+    refusal("duplicate","changed_session")
+    refusal("gone","stale_target")
+    refusal("late","stale_target")
+    refusal("cancel","stale")
+    for label in ("range","near start","near end","invalid"):
+        refusal(label,"media_seek_unavailable")
+    for label in ("empty","stopped"):
+        refusal(label,"media_not_ready")
+    for label in ("rewound","moved","title","feature lost"):
+        refusal(label,"stale_target")
+    for label in ("refusal","replacement","missing","stale","negative","status","track","no seek","artist",
+                  "delayed","future"):
+        code = ("executor_exception" if label=="refusal" else "verifier_exception"
+                if label in ("replacement","missing") else "verification_not_accepted")
+        name = "refusal" if label=="refusal" else "after "+label
+        expected.append([name,"UNKNOWN",code,[["next",None] if label=="artist" else ["seek",0]],0])
+        journal.append(["MUSIC_NEXT" if label=="artist" else "MUSIC_RESTART","REVIEWED"])
+    check(len(expected)==43 and d["rows"]==expected and d["journal"]==journal,"playback decisions")
+    for run in ("source","exe"):
+        check(read(E/(run+".json"))["playback_timeline"]==[True]+[False]*6,"timeline guards")
+    print("Synthetic playback: 7 verified, 25 denied, 11 unresolved, zero replacement calls. EXE checks timestamps")
+
+
 def applications():
     data = read(E/"apps.json")
     check(data["source"]==sha(ROOT/"verification/window_fixture.cpp")
@@ -654,10 +696,10 @@ def owners():
     modules = {name[:-3].replace("/",".").removesuffix(".__init__"):name
                for name in package["sources"] if name.endswith(".py")}
     check(contents["exe"]==package["files"]["SkynetVS.exe"] and contents["archive"]==package["zip"]
-          and contents["checked"]==modules and len(modules)==46 and {"skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
+          and contents["checked"]==modules and len(modules)==47 and {"skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -674,7 +716,7 @@ def owners():
         check(row["startup"]==["missing_platform","duplicate_owner"] and
               row["missing"]==[[t,"unsupported"] for t in
                  ("открой блокнот","громче","включи музыку","включи диктовку","закрой окно")],"owners")
-    print("46 compiled files, 53 unique routes, 43 local rejections")
+    print("47 compiled files, 53 unique routes, 43 local rejections")
 
 
 def outputs():
@@ -1039,6 +1081,7 @@ def runtime():
     turns()
     outputs()
     applications()
+    playback()
     focus_checks()
     owners()
     targets()

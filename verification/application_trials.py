@@ -2,7 +2,6 @@
 import ctypes as c
 from ctypes import wintypes as w
 import json
-import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -12,11 +11,12 @@ import tempfile
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/"src"),str(ROOT/"ops")]
+sys.path[:0] = [str(ROOT/"src"),str(ROOT/"ops"),str(ROOT/"verification")]
 os.environ["QT_QPA_PLATFORM"]="offscreen"
 
 from PySide6.QtWidgets import QApplication
 from media import compile_cpp
+from versions import previous
 from skynet import win32
 from skynet.applications import activation_manager
 from skynet.assets import Assets,sha
@@ -48,19 +48,6 @@ def observed(target):
         return False
     check(pid.value==target[1] and u.GetForegroundWindow()!=target[0],"unexpected focus or owner")
     return bool(u.IsWindowVisible(handle))
-
-
-def previous(work,revision,name):
-    path = work/(revision[:10]+"_"+name+".py")
-    path.write_bytes(subprocess.check_output(["git","show",revision+":src/skynet/"+name+".py"],cwd=ROOT))
-    spec = importlib.util.spec_from_file_location("skynet.prior_"+name,path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    try:
-        spec.loader.exec_module(module)
-        return module
-    finally:
-        del sys.modules[spec.name]
 
 
 def focus_trials(client,view,first,second,work):

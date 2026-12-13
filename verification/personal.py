@@ -88,6 +88,8 @@ def trials(app,assets,model,uid):
         devices = tuple(output.OutputDevice(k,"synthetic") for k in ("A","B","C"))
         return output.Outputs(devices,(level[0],level[0],"C"))
     phrase = "можно потише"
+    from music_trials import Manager,isolated
+    media = Manager()
     denials = []
     def denied(mode,result):
         check(result["status"]=="DENIED" and not h.pending,mode)
@@ -100,8 +102,7 @@ def trials(app,assets,model,uid):
         return q["nonce"]
     try:
         with patch.object(win32,"volume",state),patch.object(output,"snapshot",outputs),patch.object(
-                output,"level",lambda key:(.2,True)),patch.object(output,"_write") as change,patch(
-                "skynet.native.media") as media:
+                output,"level",lambda key:(.2,True)),patch.object(output,"_write") as change,isolated(media):
             [saved] = h.memory.records()
             ident = saved["id"]
             def request():
@@ -166,14 +167,13 @@ def trials(app,assets,model,uid):
                 learned = c.invoke("approve",lesson["nonce"])
                 level[2] = skill=="UNMUTE"
                 level[0] = "B" if skill=="AUDIO_OUTPUT_SPEAKERS" else "A"
-                media.return_value = dict(source="player",artist="sample",title="title",position=50000000,
-                                          status="Paused" if skill=="MUSIC_PLAY" else "Playing")
+                media.first.state = "Paused" if skill=="MUSIC_PLAY" else "Playing"
                 key = plan("любимый момент",skill,learned["id"])
                 c.invoke("cancel")
                 check(c.invoke("approve",key)["status"]=="DENIED","cancel")
                 c.invoke("erase",learned["id"])
                 routes.append(skill)
-            check(not change.called and writes==[32] and all(not call.args for call in media.call_args_list),
+            check(not change.called and writes==[32] and not media.first.calls and not media.second.calls,
                   "audio dispatch")
             journal = [list(row) for row in db.execute("SELECT skill,state FROM external ORDER BY rowid")]
             return dict(source="synthetic devices",lesson=messages,disabled_model=port.language.model is None,

@@ -10,7 +10,7 @@ stage = Path(sys.argv[1]).resolve()
 sys.path[:0] = [str(root/"src"),str(stage/"deps")]
 from skynet import win32
 from skynet.assets import Assets
-from skynet.services import media
+from skynet.music import manager,run
 from skynet.host import Host
 from skynet.profile import check,LAB
 from skynet.language import Understanding
@@ -28,25 +28,31 @@ def main():
     def event(text):
         r = host.submit(host.event(text))
         check(r.get("code")=="windows","no permit "+str(r.get("code")))
+        if r["preview"]["skill"].startswith("MUSIC_"):
+            plan = host.pending[3][4]
+            check(plan.apply.__self__.session==selected,"foreign session")
         result = host.confirm(r["nonce"])
         trace.append([r["preview"]["skill"],result["status"],result.get("code")])
         return result["status"]
+    playback = run(manager())
+    selected = None
     def session():
-        current = media()
-        check("yandex" in current["source"].lower() or "яндекс" in current["source"].lower(),"foreign")
-        return current
+        nonlocal selected
+        current = playback.get_current_session()
+        check(current is not None,"media_session_unavailable")
+        source = current.source_app_user_model_id.lower()
+        check("yandex" in source or "яндекс" in source,"foreign")
+        if selected is None:
+            selected = current
+        check(current==selected,"foreign session")
+        return dict(status=current.get_playback_info().playback_status.name.title())
     _,old = win32.volume()
     level = min(3,int(old[1]*100))
     lowered = [old[0],level/100,old[2]]
     ready = False
     started = False
     try:
-        try:
-            media()
-        except ValueError:
-            pass
-        else:
-            raise ValueError("occupied")
+        check(not list(playback.get_sessions()),"occupied")
         if old!=lowered:
             check(event("громкость "+str(level))=="SUCCEEDED","quiet")
         check(win32.audio_matches(lowered),"volume")
@@ -81,7 +87,7 @@ def main():
                 try:
                     current = session()
                     if current["status"]=="Playing":
-                        media("MUSIC_PAUSE",current)
+                        check(event("пауза")=="SUCCEEDED","manual review required")
                         time.sleep(0.4)
                     safe = session()["status"] in ("Paused","Stopped","Closed")
                 except ValueError as exc:

@@ -1,5 +1,5 @@
 {
-  "archive": "a8371acf3bbd7e26f5fe601634e2783989b2ced5977cdfb6f767f71d7da45e07",
+  "archive": "0a5d3369b1cf42959ff11e34e966ac5aa852811d358270c02e3860bb52830b7a",
   "boot": [
     "PYZ.pyz",
     "main",
@@ -43,6 +43,7 @@
     "skynet.language": "skynet/language.py",
     "skynet.main": "skynet/main.py",
     "skynet.memory": "skynet/memory.py",
+    "skynet.music": "skynet/music.py",
     "skynet.native": "skynet/native.py",
     "skynet.output": "skynet/output.py",
     "skynet.pack_ui": "skynet/pack_ui.py",
@@ -62,7 +63,7 @@
     "skynet.winvoice": "skynet/winvoice.py",
     "skynet.workspace": "skynet/workspace.py"
   },
-  "exe": "7c2af767d9f742e62293eec5c916ea33e06da11907ab76e0209cb18faebac6c3",
+  "exe": "c373b7a8050f91d60e4bf15feba733c299cc5403789067d2470a63c85fa0984f",
   "pyz": [
     "PySide6",
     "__future__",
@@ -475,6 +476,7 @@
     "skynet.knowledge",
     "skynet.language",
     "skynet.memory",
+    "skynet.music",
     "skynet.native",
     "skynet.output",
     "skynet.pack_ui",

@@ -1,7 +1,7 @@
 {
   "channel": "local-test",
   "files": {
-    "SkynetVS.exe": "7c2af767d9f742e62293eec5c916ea33e06da11907ab76e0209cb18faebac6c3",
+    "SkynetVS.exe": "c373b7a8050f91d60e4bf15feba733c299cc5403789067d2470a63c85fa0984f",
     "_internal/PySide6/MSVCP140.dll": "2a2aef1d8ccb312edb33554e3db0ac8c158957dc3e31faf5de02b3eab340afcc",
     "_internal/PySide6/MSVCP140_1.dll": "b5730e2601752205a35b5ea8b387942aafec3485f8b602749fc50a9a8fc13a41",
     "_internal/PySide6/MSVCP140_2.dll": "5a3acd58b316ea45fccd2e4d707a919f009d66eb5588e3dbacf8c3fbab8f4649",
@@ -205,7 +205,7 @@
     "_internal/attrs-25.4.0.dist-info/REQUESTED": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "_internal/attrs-25.4.0.dist-info/WHEEL": "aad0b0a12256807936d52d4a6f88a1773236ae527564a688bab4e3fe780e8724",
     "_internal/attrs-25.4.0.dist-info/licenses/LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
-    "_internal/base_library.zip": "6813db6f2c9b457cddb736b55f73d9f6ac43ccd607f9fbf2f0840a5aab5ea4fb",
+    "_internal/base_library.zip": "8109b72471c32e96f08c50e888ba5a095f4f80b383b9784c569071ae55fb22db",
     "_internal/certifi/cacert.pem": "4f3975ff30abbf35443b486064ae8bcb41dff707ffdf576c76d292fb458aa0a9",
     "_internal/certifi/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "_internal/charset_normalizer/md.cp312-win_amd64.pyd": "76a535e0953b48a2348b877236a5799cf1d01cb21422c7f17942f35367cb5c8f",
@@ -786,18 +786,19 @@
     "skynet/kernel/timer.py": "9c48ed4251700044b744dab1972371284798a7db5892bce5bd55bcfa663b153c",
     "skynet/knowledge.py": "8ce46175157e92abbe6a5bf8f1025952e7c419f4fcc6c260b1ce67c0e9d8821a",
     "skynet/language.py": "a8c72ee3904b38c07c8b97845914c7f08a0411628814c5b43bef2cab7e7dbeb1",
-    "skynet/main.py": "768e73e6a1e2ad35a9562d983a13055315d5cb2e402877f2045b20db6fddcc03",
+    "skynet/main.py": "2121fcb6c91dae0e45bbd6a71668d7dace143042ac5f485686c0c319c142a716",
     "skynet/media_check.cpp": "23616d079c9e57d507847c091d503db6a8c219e8592382a70997dd56081f425e",
     "skynet/memory.py": "aad2680a2f10c71e086b517a46d3401c1f8710849f2dca493b85563564726170",
-    "skynet/native.py": "e0a7a7e368ee2c0bd82e2d97ca733f47275819177dafdbecd739a2fd2d55ee8c",
+    "skynet/music.py": "2222f010ba79005d02d5a26f473fca8acc9ab11a256ea51623eac6efc1e1f180",
+    "skynet/native.py": "3bacb32779e716960ad94577c572473874f87ff0c94156330c0e303d9a5c945f",
     "skynet/output.py": "9a46cde460c7b82fa3244f7053614951c4338847bd9f476dc6dd758441df7be1",
     "skynet/pack_ui.py": "6e5e78f95b36a96ed3390862c1481dd42b26a55f647df854d86326a947c9b6a4",
     "skynet/profile.py": "35999e4cb059c465be7f21fdf5f283a9695f03519699e6e14c4293a7ccb9c263",
     "skynet/recording.py": "643f02060da4de8c277105eff9edefdac4b81f14905c86028e8b7d49fca1c793",
     "skynet/resources.json": "3a0eac8ab4af125f6e785430e96dfdb19e2c7d232abe38a1a04dd674242c737f",
-    "skynet/responses.py": "9204d30bba1ed32879a79ed95eab1b25ecd6d8431a82fe49c1fc5f1268171ca6",
+    "skynet/responses.py": "3a553a29f0acddfe9097da90a929814bd4ae45a36490f280003bc0d71fa0b792",
     "skynet/search.py": "96ba9e2010d1f0ece782cd500c8384a9a149249b2b819b55d01cc93867706609",
-    "skynet/services.py": "9dfebd01e261d4069ed8a7523cd859aee6392dd8328cf2c83ada5f24f665b1e4",
+    "skynet/services.py": "43d29621361d51cfaa5c7e95b060da77ed209a6c12c65aa408e479b95516ef20",
     "skynet/sound.py": "e4cc94688c99bb5d9b56a83877575c0914089ef878813c85581fb37dbf031bca",
     "skynet/targets.py": "ffcfd74815010fb790462fb0f04f6a7726be661daa40e8bf1f5c549f9ee3bd5c",
     "skynet/teaching.py": "abac314cf76c9dafd359104f0fe9cae5faf6d5f742da93ba5aa615cb50665f3f",
@@ -810,5 +811,5 @@
     "skynet/winvoice.py": "d43826fcb8f4ba310d7c1015e189faf0338639f712b7f9970a4e20d1fdf3121e",
     "skynet/workspace.py": "e3baf09ef11551048782a5ecd466a5efc1982fabc64b6975d2fd1a61ac5597b4"
   },
-  "zip": "a8371acf3bbd7e26f5fe601634e2783989b2ced5977cdfb6f767f71d7da45e07"
+  "zip": "0a5d3369b1cf42959ff11e34e966ac5aa852811d358270c02e3860bb52830b7a"
 }

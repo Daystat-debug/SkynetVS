@@ -1,5 +1,5 @@
 """One Windows effect per approved request. Durable intent precedes all external writes."""
-from dataclasses import dataclass
+from dataclasses import asdict,dataclass
 import json
 import os
 from pathlib import Path
@@ -17,11 +17,12 @@ from .kernel.action_contract import (
 from .kernel.coordinator import digest
 from .targets import ITEM,url
 from .profile import check,transaction
-from .services import Recorder,media,media_ok,weather
+from .services import Recorder,weather
+from .music import ACTIONS,MediaAction
 
 AUDIO = {"VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE"}
 OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS"}
-MUSIC = {"MUSIC_PLAY","MUSIC_PAUSE","MUSIC_PREV","MUSIC_NEXT","MUSIC_RESTART"}
+MUSIC = frozenset(ACTIONS)
 WRITING = {"PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE","APPEND_DRAFT"}
 LINKS = {"OPEN_SETTINGS","OPEN_FOLDER","OPEN_URL","SEARCH_WEB","SEARCH_YOUTUBE"}
 RECORD = {"START_SCREEN_RECORDING","START_AUDIO_RECORDING","STOP_RECORDING","EXPORT_RECORDING"}
@@ -273,17 +274,18 @@ class Windows:
             return Plan(skill,caption,[old,new],fresh_level,
                         lambda:win.set_audio(old,new),lambda:win.wait_until(lambda:win.audio_matches(new)))
         if skill in OUTPUT:
-            from dataclasses import asdict
             from .output import Switch
             change = Switch.plan(skill,self.options)
             return Plan(skill,change.caption,asdict(change),lambda:change.fresh(self.options),
                         lambda:change.apply(self.options),lambda:change.verified(self.options))
         if skill in MUSIC:
-            old = media()
-            check(skill not in ("MUSIC_PLAY","MUSIC_PAUSE") or
-                  old["status"]==("Playing" if skill=="MUSIC_PAUSE" else "Paused"),"unchanged")
-            return Plan(skill,old["source"]+" · "+old["title"],old,lambda:True,
-                        lambda:media(skill,old),lambda:win.wait_until(lambda:media_ok(old,skill),3))
+            action = MediaAction(skill)
+            track = action.before.track
+            caption = track.source+" · "+track.title
+            if skill=="MUSIC_RESTART":
+                caption += "\nПерейти к началу этого трека, сохранив режим воспроизведения."
+            return Plan(skill,caption,[action.ticket,asdict(action.before)],action.fresh,
+                        action.apply,lambda:win.wait_until(action.verified,3))
         if skill=="DICTATION_MODE_OFF":
             old = self.dictation
             check(old is not None,"unchanged")

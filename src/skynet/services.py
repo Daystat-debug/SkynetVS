@@ -12,44 +12,6 @@ from urllib.parse import quote_plus
 import urllib.request
 
 from .profile import check
-from .win32 import wait_until
-
-async def _media(skill,before):
-    from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
-    manager = await GlobalSystemMediaTransportControlsSessionManager.request_async()
-    session = manager.get_current_session()
-    check(session is not None,"media_session_unavailable")
-    props = await session.try_get_media_properties_async()
-    status = session.get_playback_info().playback_status.name.title()
-    result = dict(source=session.source_app_user_model_id,title=props.title,artist=props.artist,status=status,
-                  position=int(session.get_timeline_properties().position.total_seconds()*10000000))
-    if skill=="probe":
-        return result
-    check(all(result[key]==before[key] for key in ("source","title","artist","status")),"changed_session")
-    action = {"MUSIC_NEXT":session.try_skip_next_async,"MUSIC_PREV":session.try_skip_previous_async,
-              "MUSIC_PAUSE":session.try_pause_async,"MUSIC_PLAY":session.try_play_async,
-              "MUSIC_RESTART":lambda:session.try_change_playback_position_async(0)}[skill]
-    check(await action(),"media_refused")
-
-
-def media(skill="probe",before=None):
-    import asyncio
-    async def run():
-        return await asyncio.wait_for(_media(skill,before),4)
-    return asyncio.run(run())
-
-
-def media_ok(before,op):
-    after = media()
-    if before["source"]!=after["source"]:
-        return False
-    if op in ("MUSIC_NEXT","MUSIC_PREV"):
-        return any(after[k]!=before[k] for k in ("title","artist"))
-    if any(after[k]!=before[k] for k in ("title","artist")):
-        return False
-    if op=="MUSIC_RESTART":
-        return before["position"]>30000000 and after["position"]<=30000000
-    return after["status"]==("Playing" if op=="MUSIC_PLAY" else "Paused")
 
 
 IP_SITE = "api.ipify.org"

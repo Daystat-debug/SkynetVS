@@ -1187,6 +1187,16 @@ def probe(app,window,assets,lab):
               "unbound close")
         guards.append([parse(phrase).value,typed["code"],reviewed["code"],again["code"]])
     result["close_guard"] = guards
+    # Pure timeline checks only. No access to any current Windows session.
+    from skynet.music import Timeline,TICKS
+    from dataclasses import replace
+    before = Timeline(0,90*TICKS,0,90*TICKS,12*TICKS,10)
+    after = replace(before,position=0,updated=30)
+    checks = [before.restarted(sample,20,40) for sample in
+              (after,replace(after,position=-1),replace(after,updated=15),replace(after,updated=60),
+               replace(after,end=80*TICKS),replace(after,position=4*TICKS),replace(after,low=TICKS))]
+    check(checks==[True]+[False]*6,"timeline evidence")
+    result["playback_timeline"] = checks
     result["classes"] = len(window.port.language.model.labels)
     result["devices"] = bool(input_devices())
     result["audio_output"] = bool(win32.volume()[1][0])
