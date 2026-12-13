@@ -1286,6 +1286,58 @@ def i01_demo():
     print("I01 demo: six synthetic pairs, 0/1 explicit prohibitions, no transfer claim")
 
 
+def frames():
+    v = ROOT/"verification"
+    d = read(E/"frames.json")
+    cases = read(v/"frames.json")
+    check(d["stage"]=="development" and d["input"]==sha(v/"frames.json")
+          and d["worker"]==sha(v/"frames.py") and d["runner"]==sha(v/"frame_trials.py")
+          and d["model"]==read(E/"training.json")["sha256"],"frame identity")
+    ids = {x["id"] for x in cases}
+    check(len(ids)==len(cases)==44 and all(a["id"][:-1]==b["id"][:-1] for a,b in
+          zip(cases[::2],cases[1::2])) and set(d["modes"])=={"off","on"},"frame pairs")
+    apps = read(ROOT/"src/skynet/entities.json")["APP"]
+    aliases = sorted({s.lower().replace("ё","е") for a in apps for s in [a["title"],*a["aliases"]]})
+    for mode,m in d["modes"].items():
+        check(set(m["rows"])==ids and len(m["catalog"])==2*len(aliases)==54,"coverage")
+        for alias,plain,quote in zip(aliases,m["catalog"][::2],m["catalog"][1::2],strict=True):
+            check(plain[0]=="мне бы "+alias and quote[0]=="«"+plain[0]+"»" and quote[1]=="mention"
+                  and plain[1]==("request" if mode=="on" and alias=="хром" else "unknown"),"catalog scope")
+        errors,competing = set(),set()
+        for x in cases:
+            uid = x["id"]
+            row = m["rows"][uid]
+            check(bool(row["rank"])==(mode=="on") and
+                  (row["selected"] is None)==(row["act"]=="unknown"),"selection")
+            if len(row["candidates"])>1:
+                competing.add(uid)
+            for f in row["candidates"]:
+                ev = f["evidence"]
+                check({"act","operation","object","polarity","addressee",*f["arguments"]}<=ev.keys()
+                      and f["object"]=={"OPEN_APP":"application","SET_TIMER":"timer"}[f["operation"]],
+                      "typed roles")
+                for turn,a,b in ev.values():
+                    check(turn=="text" and 0<=a<b<=len(x[turn]) and x[turn][a:b].strip(),"source span")
+                _,a,b = ev["polarity"]
+                check((x["text"][a:b].lower()=="не")==(f["polarity"]=="negative"),"negation scope")
+            actual = [row["act"]]
+            if row["selected"] is not None:
+                f = row["candidates"][row["selected"]]
+                check(not f["excluded"] and row["act"]==f["act"],"chosen frame")
+                answer = row.get("answer") or {}
+                for refs in answer.get("evidence",{}).values():
+                    check(refs[-1][0]=="reply" and all(0<=a<b<=len(x[t]) for t,a,b in refs),"answer span")
+                actual.extend([f["operation"],next(iter(f["arguments"].values()),None),f["polarity"],
+                               f["addressee"],f["question"],answer.get("seconds",answer.get("app"))])
+            if actual!=x["gold"]:
+                check(actual==["unknown"] and x["gold"][0]=="request","unexpected positive")
+                errors.add(uid)
+        check(errors=={"t10b","a09a","a09b","a10a"} and m["exact"]==len(ids)-len(errors)==40
+              and m["pairs"]==len(cases)//2-len({k[:-1] for k in errors})==19
+              and competing=={"a04a","a04b","a05a","a09a","a09b","t05a","t05b","t06b"},"frames")
+    print("I01 frames: open development 40/44, 19/22 pairs in both modes, eight competing readings")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2439,6 +2491,7 @@ if __name__=="__main__":
     released_forms()
     dictation()
     i01_demo()
+    frames()
     passage()
     acoustics()
     live()

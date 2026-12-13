@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| I01 · исследовательские структуры | [Границы и заморозка](../desktop/frames.md) | [Языковой процесс](../../verification/frames.py), [сравнение](../../verification/frame_trials.py), [открытые пары](../../verification/frames.json), [поток](../desktop/evidence/frames.json) |
 | I01 · обобщение собственной NLU | [Preflight](../desktop/i01-preflight.md), [выводы](../desktop/nlu-generalization.md), [модели](../desktop/models.md) | [Исполнитель](../../verification/i01.py), [демонстрация](../desktop/evidence/i01-demo.json), [разбор](../../src/skynet/language.py), [классификатор](../../src/skynet/classifier.py), [корпус](../../verification/intents.json), [разбиения](../../verification/evaluate.py), [прогнозы](../desktop/evidence/grouped.json.gz) |
 | R01 · обрывы между допуском и квитанцией | [Отчёт и повтор](../desktop/replay.md) | [Host](../../src/skynet/host.py), [брокер](../../src/skynet/kernel/action_broker.py), [порт](../../src/skynet/native.py), [стенд](../../verification/replay.py), [наблюдения](../desktop/evidence/replay.json) |
 | Состав кандидата и продолжение в новом чате | [Передача работы](README.md), [критический аудит](../desktop/README.md) | [Первичные отличия](../desktop/evidence/lab-recheck.json), [пересчёт](../../verification/audit.py) |
