@@ -1218,6 +1218,64 @@ def stop_probe(app,assets):
         h.close()
 
 
+def capture_end_probe(app,assets,fixture):
+    """Fixed control-pipe test with an already written fixture. Never launch the recorder."""
+    from skynet import recording
+    from skynet.assets import sha
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    from skynet.services import recording_key
+    check(fixture.resolve(strict=True)==fixture and LAB in fixture.parents
+          and 32<fixture.stat().st_size<512*1024,"fixture")
+    port = Windows(assets,Understanding(),DEFAULTS.copy())
+    h = Host("desk-end-"+token(),True,platform=port)
+    c = Console(h)
+    view = Desktop(c,True)
+    rec = port.recorder
+    try:
+        view.poller.stop()
+        rec.path = h.profile.path/(token()+".m4a")
+        with rec.path.open("xb") as f:
+            f.write(fixture.read_bytes())
+        rec.expected,rec.key = (False,True),recording_key(rec.path)
+        shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
+        # No script file, path argument, device access or user input. Require the actual stop byte.
+        code = "if ([Console]::OpenStandardInput().ReadByte() -ne 10) {exit 2}"
+        rec.proc = subprocess.Popen([shell,"-NoLogo","-NoProfile","-NonInteractive","-Command",code],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW)
+        rec.started = time.monotonic()
+        q = c.invoke("text","останови запись")
+        view.confirm = lambda text:rec.path.name in text
+        check(q["preview"]["skill"]=="STOP_RECORDING","preview")
+        answer = view.handle(q)
+        job = port.finalizing
+        check(answer["status"]=="WAITING" and job and job.done.wait(10),"stop")
+        def state():
+            return h.profile.db.execute("SELECT state FROM external WHERE id=?",(job.op,)).fetchone()[0]
+        before = state()
+        check(before=="ARMED" and not recording.recordings(h.profile),"early receipt")
+        view.poll()
+        replay = c.invoke("approve",q["nonce"])["status"]
+        signature = recording.lookup(h.profile,rec.path.name,assets)[2]
+        check(not port.finalizing and not rec.proc and state()=="SUCCEEDED" and replay=="DENIED"
+              and sha(fixture)==signature and view.log.toPlainText().count("Запись завершена.")==1,"receipt")
+        return dict(initial=answer["status"],before_poll=before,state=state(),replay=replay,sha256=signature)
+    finally:
+        if rec.proc and not port.finalizing:
+            try:
+                rec.stop()
+            except Exception:
+                pass
+        h.close()
+        view.exit()
+        until = time.monotonic()+15
+        while port.ui and time.monotonic()<until:
+            app.processEvents()
+            time.sleep(.01)
+        check(port.ui is None,"cleanup")
+
+
 def copy_probe(app,assets,fixture):
     """Programmatic approval confined to a fresh profile and a lab AAC fixture."""
     from types import SimpleNamespace
@@ -1488,6 +1546,7 @@ def probe(app,window,assets,lab):
     result["inbox"] = inbox_probe(app,assets)
     result["queue_review"] = queue_probe(app,assets)
     result["health"] = health_probe(app,assets)
+    result["capture_end"] = capture_end_probe(app,assets,synthetic/"tone.m4a")
     result["export"] = copy_probe(app,assets,synthetic/"tone.m4a")
     return result
 

@@ -69,12 +69,138 @@ def weather(city):
         return f"{city} · {int(current['temp_C'])} °C, ощущается как {int(current['FeelsLikeC'])} °C"
 
 
+def recording_key(path):
+    # File size and mtime legitimately change between READY and finalization.
+    info = path.stat()
+    check(info.st_ino and info.st_nlink==1 and path.resolve(strict=True)==path,"recording_path")
+    return info.st_dev,info.st_ino,info.st_birthtime_ns
+
+
+def drain(process,*,signal=False):
+    """The pinned helper stops on either input or EOF. Reap only our Popen."""
+    try:
+        try:
+            if signal:
+                check(process.poll() is None and not process.stdin.closed,"not_recording")
+                check(process.stdin.write(b"\n")==1,"stop_pipe")
+                process.stdin.flush()
+        finally:
+            try:
+                process.stdin.close()
+            finally:
+                try:
+                    code = process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                    raise
+        check(code==0,"finalization")
+    finally:
+        process.stdout.close()
+
+
+def media_receipt(assets,path,expected):
+    from .recording import identity,inspect_media,sha
+    stamp = identity(path)
+    report = inspect_media(assets,path,*expected)
+    checksum = sha(path)
+    check(identity(path)==stamp,"recording_changed")
+    return stamp,report,checksum
+
+
+class Finalization:
+    """One recorder and one file. No worker access to Qt or the profile database."""
+    def __init__(self,rec):
+        self.rec,self.process,self.path,self.expected = rec,rec.proc,rec.path,rec.expected
+        self.started,self.key = rec.started,rec.key
+        self.control = self.process.stdin
+        self.sent = False
+        self.receipt = None
+        self.gate = threading.Lock()
+        self.closed = False
+        self.handle = None
+        self.done = threading.Event()
+
+    def shutdown(self):
+        # Exiting the application must close its own live producer even if a
+        # command has been disabled. This is never an action acknowledgement.
+        try:
+            self.apply()
+            self.verify()
+        except Exception:
+            pass
+        finally:
+            self.done.set()
+
+    def binding(self):
+        return [self.process.pid,self.path.name,self.expected,self.key]
+
+    def same(self):
+        r = self.rec
+        return (r.proc is self.process and r.path==self.path and r.expected==self.expected
+                and self.started is not None and r.started==self.started and r.key==self.key
+                and self.process.stdin is self.control)
+
+    def fresh(self):
+        return self.same() and not self.sent and not self.control.closed and self.process.poll() is None
+
+    def apply(self):
+        check(self.fresh(),"not_recording")
+        self.sent = True
+        drain(self.process,signal=True)
+
+    def verify(self):
+        try:
+            return self.inspect()
+        except (OSError,ValueError,subprocess.SubprocessError,KeyError,TypeError):
+            return False
+
+    def inspect(self):
+        import _winapi
+        if not self.sent or self.process.poll()!=0 or not self.same() or not self.key:
+            return False
+        # Hold a read-only handle denying replacement and writes from before decode
+        # until the owner commits or retires. Do not hash the file again on Qt.
+        handle = _winapi.CreateFile(str(self.path),_winapi.GENERIC_READ,1,0,_winapi.OPEN_EXISTING,0,0)
+        try:
+            check(recording_key(self.path)==self.key,"recording_changed")
+            receipt = media_receipt(self.rec.assets,self.path,self.expected)
+            check(recording_key(self.path)==self.key,"recording_changed")
+            with self.gate:
+                if self.closed:
+                    return False
+                self.receipt = receipt
+                self.handle,handle = handle,None
+            return True
+        finally:
+            if handle is not None:
+                _winapi.CloseHandle(handle)
+
+    def release(self):
+        import _winapi
+        with self.gate:
+            self.closed = True
+            if self.handle is not None:
+                _winapi.CloseHandle(self.handle)
+                self.handle = None
+
+    def settle(self,accepted):
+        """Called only by the owner after execution. Never detach a replacement."""
+        if not self.same() or not self.sent or self.process.poll() is None:
+            return False
+        rec = self.rec
+        rec.proc = rec.started = None
+        rec.finalized = bool(accepted and self.process.returncode==0 and self.handle is not None and self.receipt)
+        rec.receipt = self.receipt if rec.finalized else None
+        return rec.finalized
+
+
 class Recorder:
     def __init__(self,assets):
         self.assets = assets
         self.proc = self.path = self.started = None
         self.finalized = False
-        self.expected = self.receipt = None
+        self.expected = self.receipt = self.key = None
 
     def start(self,path,screen,mic,loop,quality,rate):
         check(self.proc is None and (screen or mic or loop) and not path.exists(),"recording")
@@ -83,7 +209,7 @@ class Recorder:
         self.finalized = False
         self.path = path
         self.expected = (bool(screen),bool(mic or loop))
-        self.receipt = None
+        self.receipt = self.key = None
         self.proc = p = subprocess.Popen([self.assets.get("recorder"),path,str(int(screen)),str(int(mic)),
                         str(int(loop)),str(quality),str(rate)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                         stderr=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -92,6 +218,7 @@ class Recorder:
         reader.start()
         try:
             check(response.get(timeout=7).strip()==b"READY" and p.poll() is None,"not_ready")
+            self.key = recording_key(path)
             self.started = time.monotonic()
         except Exception:
             self.stop()
@@ -102,31 +229,7 @@ class Recorder:
         if not p:
             return
         try:
-            p.stdin.close()
-            try:
-                code = p.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                p.kill()
-                p.wait()
-                raise
-            check(code==0,"finalization")
-            self.finalized = self.started is not None
+            drain(p)
         finally:
-            p.stdout.close()
+            self.finalized = False
             self.proc = self.started = None
-
-    def complete(self):
-        from .recording import identity,inspect_media,sha
-        if not self.finalized or self.proc or not self.path or not self.expected:
-            return False
-        try:
-            before = identity(self.path)
-            if self.receipt and before!=self.receipt[0]:
-                return False
-            report = inspect_media(self.assets,self.path,*self.expected)
-            checksum = sha(self.path)
-            check(identity(self.path)==before and (not self.receipt or self.receipt[2]==checksum),"file replaced")
-            self.receipt = before,report,checksum
-            return True
-        except (ValueError,OSError,subprocess.SubprocessError,KeyError,TypeError):
-            return False

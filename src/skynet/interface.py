@@ -74,6 +74,10 @@ class Console:
                         workspace=h.world.snapshot(),timer=asdict(h.world.reader.read()),
                         disabled=[row[0] for row in h.profile.db.execute("SELECT skill FROM disabled")],
                         alerts=h.world.alerts())
+        elif verb=="collect_recording" and not args:
+            r = h.collect_recording()
+            if r is None:
+                return None
         elif verb=="collect_background" and not args:
             r = h.collect_background()
             if r is None:

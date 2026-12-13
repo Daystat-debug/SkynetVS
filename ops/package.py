@@ -202,6 +202,38 @@ def sources(revision):
                 if p.startswith("src/") and not p.endswith("/")}
 
 
+def retire(stand,work,pin,name,revision):
+    """Remove only a verified extraction. Keep the ZIP, both pointers and all profiles."""
+    import psutil
+    from slots import valid
+    check(valid(name) and work.parent==stand and work!=stand/name and local(stand)==stand,
+          "invalid retirement path")
+    check(re.fullmatch("[0-9a-f]{40}",revision),"full source commit required")
+    with exclusive(stand):
+        pair = state(stand)
+        check(all(pair) and name not in pair and all(local(stand/x).is_dir() for x in pair),"protected slot")
+        doc = verify(work,pin)
+        trusted = subprocess.check_output(["git","show",revision+":docs/desktop/evidence/package/manifest.json"],
+                                          cwd=ROOT)
+        check(trusted==(work/"manifest.json").read_bytes() and doc["sources"]==sources(revision),"source mismatch")
+        slot = checked_slot(stand,name,doc)
+        paths = [slot/path for path in doc["files"]]
+        folders = {d for path in paths for d in path.parents if d.is_relative_to(slot)}
+        check(all(path in folders or path in paths for path in slot.rglob("*")),"extra directory")
+        check(not any(p.info["exe"] and Path(p.info["exe"]).is_relative_to(slot)
+                      for p in psutil.process_iter(["exe"])),"running slot")
+        check(pair==state(stand) and local(slot)==slot,"changed state")
+        # Never recursively remove a tree. Delete only the signed inventory.
+        total = sum(p.stat().st_size for p in paths)
+        for path in sorted(paths,key=lambda p:p.name!="SkynetVS.exe"):
+            check(local(path).is_file() and path.is_relative_to(slot),"changed member")
+            path.unlink()
+        for d in sorted(folders,key=lambda d:-len(d.parts)):
+            local(d).rmdir()
+        check(state(stand)==pair and not slot.exists(),"retirement failed")
+        print("retired",name,"files",len(paths),"bytes",total,"free",shutil.disk_usage(stand).free)
+
+
 def operate(cmd,stand,work,pin,revision="current",args=()):
     check(cmd in ("launch","cycle","probe"),"command")
     with exclusive(stand):
@@ -245,6 +277,11 @@ if __name__=="__main__":
         with exclusive(stand):
             active,previous = state(stand)
             print("active",active,"previous",previous)
+            print("free bytes",shutil.disk_usage(stand).free)
+            from slots import valid
+            for slot in sorted(stand.glob("slot-*")):
+                if valid(slot.name) and slot.name not in (active,previous):
+                    print("inactive",slot.name)
     else:
         work = Path(sys.argv[3])
         if cmd=="build":
@@ -255,6 +292,8 @@ if __name__=="__main__":
             contents(stand,work,sys.argv[4])
         elif cmd=="restore":
             print(install(stand,work,sys.argv[4]))
+        elif cmd=="retire":
+            retire(stand,work,sys.argv[4],sys.argv[5],sys.argv[6])
         elif cmd=="rollback":
             print(rollback(stand,work,sys.argv[4],sys.argv[5]))
         elif cmd in ("probe","launch","cycle"):

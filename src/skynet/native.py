@@ -17,7 +17,7 @@ from .kernel.action_contract import (
 from .kernel.coordinator import digest
 from .targets import ITEM,url
 from .profile import check,transaction
-from .services import Recorder,weather
+from .services import Finalization,Recorder,weather
 from .music import ACTIONS,MediaAction
 from .background import BackgroundAction,Lookup
 
@@ -51,6 +51,7 @@ class Plan:
     transfer: recording.Transfer | None = None
     media: MediaAction | None = None
     audio: object | None = None
+    finalization: Finalization | None = None
     disposal: recycle.Empty | None = None
     closing: int | None = None  # generation of the owner's selection
 
@@ -64,6 +65,7 @@ class Windows:
         self.screens = False
         self.sites = frozenset()
         self.recorder = Recorder(assets)
+        self.finalizing = None
         self.export_item = self.export_destination = self.export_folder = None
         self.generation = 0
         self.target = None
@@ -104,7 +106,7 @@ class Windows:
         return [self.generation,root,field,self.caption(root)]
 
     def attach(self,profile):
-        check(self.background is None,"network_busy")
+        check(self.background is None and self.finalizing is None,"network_busy")
         self.target = None
         self.pin = None
         self.p = profile
@@ -141,7 +143,8 @@ class Windows:
         details["Сеть"] = "разрешена" if network else "запрещена"
         details["Погода"] = "нет запроса к сервису" if network else "сеть отключена"
         proc = self.recorder.proc
-        details["Запись"] = "остановлена" if not proc else "идёт" if proc.poll() is None else "прервана"
+        details["Запись"] = ("завершается" if self.finalizing else "остановлена" if not proc else
+                            "идёт" if proc.poll() is None else "прервана")
         try:
             view = output.snapshot()
             details["Вывод звука"] = f"проверено назначений — {len(view.defaults)}"
@@ -465,11 +468,13 @@ class Windows:
                 return Plan(skill,f"{source}\n→ {dest}",before,fresh_export,
                     copy.apply,copy.verify,Effect.FILESYSTEM,transfer=copy)
             if skill=="STOP_RECORDING":
-                check(rec.proc is not None,"not_recording")
+                check(not self.finalizing,"recording_busy")
+                check(rec.proc is not None and rec.proc.poll() is None,"not_recording")
                 check(not value or value==("screen" if rec.path.suffix==".mp4" else "audio"),"wrong_recording")
-                pid = rec.proc.pid
-                return Plan(skill,rec.path.name,pid,lambda:rec.proc is not None and rec.proc.pid==pid,
-                            rec.stop,rec.complete,Effect.FILESYSTEM)
+                end = Finalization(rec)
+                check(end.fresh(),"not_recording")
+                return Plan(skill,rec.path.name,end.binding(),end.fresh,end.apply,end.verify,
+                            Effect.FILESYSTEM,finalization=end)
             screen = skill=="START_SCREEN_RECORDING"
             opts = self.options
             check(opts["capture"] and rec.proc is None,"recording_disabled_or_busy")
@@ -514,6 +519,33 @@ class Windows:
         if skill in UI and self.ui:
             return self.ui.plan(skill)
         raise ValueError("unavailable")
+
+    def finish_recording(self):
+        job = self.finalizing
+        if not job:
+            return None
+        if time.monotonic()>=job.deadline:
+            job.stop()
+        if not job.done.is_set():
+            return None
+        self.finalizing = None
+        return self.recording_receipt(job.plan,job.op,job.binding,job.result,job.claimed,
+                                      time.monotonic()<job.deadline)
+
+    def recording_receipt(self,plan,op,binding,result,dispatched,in_time=True):
+        end = plan.finalization
+        try:
+            valid = (end.rec is self.recorder and end.binding()==plan.state and
+                     digest([plan.caption,plan.state,plan.skill,op])==binding)
+            success = result is not None and result.status.value=="SUCCEEDED"
+            confirmed = end.settle(valid and success and dispatched and in_time)
+            if result is None or not valid or (success and not confirmed):
+                with transaction(self.p.db) as db:
+                    self._settle(db,op,binding,"UNKNOWN")
+                return dict(status="UNKNOWN",code="recording_changed",operation=op,skill=plan.skill,native=True)
+            return self._receipt(plan,op,binding,result,dispatched)
+        finally:
+            end.release()
 
     def finish_background(self):
         job = self.background
@@ -593,8 +625,16 @@ class Windows:
         skill = plan.skill
         check(skill in SKILLS and (skill=="STOP_RECORDING" or not self.uncertain()),"review_required")
         check(not self.background or skill=="STOP_RECORDING","network_busy")
+        check(not self.finalizing,"recording_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
+        if skill=="STOP_RECORDING" or plan.finalization:
+            end = plan.finalization
+            check(skill=="STOP_RECORDING" and end and end.rec is self.recorder and end.binding()==plan.state
+                  and plan.effect==Effect.FILESYSTEM and not any((plan.transfer,plan.audio,plan.launch,plan.media))
+                  and plan.closing is None and plan.reply is None and wall is not None,"recording_changed")
+            if self.ui is not None:
+                job = BackgroundAction(op,plan,binding)
         if plan.audio is not None:
             check(skill in {"STOP_LISTEN","STOP_TALKING"} and plan.effect==Effect.HOST_UI
                   and self.ui is not None and wall is not None and plan.launch is None and plan.closing is None
@@ -637,10 +677,18 @@ class Windows:
                 if job and job.guarded:
                     def valid():
                         return (req==request and (not job.launch or plan.fresh())
+                                and (not job.finalization or (job.finalization.rec is port.recorder and
+                                     job.finalization.binding()==plan.state and job.finalization.fresh()))
                                 and (not job.closing or plan.closing==port.generation)
                                 and digest([plan.caption,plan.state,skill,op])==binding)
                     def claim():
                         return job.claim(wall,authorized,expires,deadline_ns,valid)
+                    if job.finalization:
+                        if not claim():
+                            return ExecutorOutcome(ExecutorStatus.FAILED)
+                        job.finalization.apply()
+                        self.dispatched = True
+                        return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
                     if job.audio:
                         job.audio.request(claim)
                         if not job.claimed:
@@ -722,8 +770,11 @@ class Windows:
             grant = authority.issue(request,ttl_ms=ttl)
             if job:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
-                self.background = job
                 started = True
+                if job.finalization:
+                    self.finalizing = job
+                    return dict(status="WAITING",skill=skill,operation=op,code="recording_busy")
+                self.background = job
                 code = ("audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
                         "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)
@@ -731,10 +782,16 @@ class Windows:
         finally:
             if not started:
                 authority.close()
+        if plan.finalization:
+            return self.recording_receipt(plan,op,binding,result,device.dispatched)
         return self._receipt(plan,op,binding,result,device.dispatched)
 
     def _receipt(self,plan,op,binding,result,dispatched,*,retain=True):
         skill = plan.skill
+        if plan.finalization and not dispatched and result.status.value=="FAILED":
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,"FAILED")
+            return dict(status="FAILED",skill=skill,operation=op,code="recording_not_sent",native=True,result=result.document())
         if plan.audio and not dispatched and result.status.value=="FAILED":
             with transaction(self.p.db) as db:
                 self._settle(db,op,binding,"FAILED")

@@ -90,10 +90,18 @@ REFUSALS = {
     "export_space":"На диске назначения недостаточно места.",
     "local_folder":"Выберите существующую папку локального диска без ссылок.",
     "not_recording":"Активной записи нет.",
+    "recording_busy":"Дождитесь проверки записи. Новая команда не сохранена.",
 }
 
 
 def message(result,default):
+    if result.get("skill")=="STOP_RECORDING":
+        if result["status"]=="WAITING":
+            return "Завершаю запись. Проверю файл перед сохранением в библиотеке."
+        if result["status"]=="UNKNOWN":
+            return "Завершение записи не подтверждено. Проверьте процесс, файл в профиле и диагностику."
+        if result.get("code")=="recording_not_sent":
+            return "Запрос остановки не отправлен. Проверьте состояние записи."
     if result["status"]=="WAITING" and result.get("code")=="close_busy":
         return "Проверяю окно. После отправки запроса закрытие нельзя отменить из помощника."
     if result.get("code")=="close_not_sent":

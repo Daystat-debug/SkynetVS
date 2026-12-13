@@ -1,7 +1,7 @@
 {
   "archives": [
-    "c7113f2d3c922a84f3abd9df731221d31c167a506d8beeed10bd309f9de56aba",
-    "5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5"
+    "5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5",
+    "56e1663ff13ff792c7aa5c6fa416c813e9903fb7c6d0e1955ce4e0fd54e2bca9"
   ],
   "cycle": {
     "history": [
@@ -47,15 +47,15 @@
     {
       "event": "initial",
       "pair": [
-        "slot-aed95bc9b03f",
+        "slot-1009c8dbe7dd",
         null
       ],
-      "result": "ca00f8a68e4be33a83d5c48909f2520bc29b707ccf7161042480c9732aed7321"
+      "result": "fbf72544c0805a966f74d3012e37becba4a7ed0597ba2d27443fbaa70054f832"
     },
     {
       "event": "concurrent",
       "pair": [
-        "slot-aed95bc9b03f",
+        "slot-1009c8dbe7dd",
         null
       ],
       "result": "deployment busy"
@@ -63,7 +63,7 @@
     {
       "event": "before",
       "pair": [
-        "slot-aed95bc9b03f",
+        "slot-1009c8dbe7dd",
         null
       ],
       "result": 81
@@ -71,40 +71,40 @@
     {
       "event": "after",
       "pair": [
-        "slot-f417fbcbc9c8",
-        "slot-aed95bc9b03f"
+        "slot-00b86a90ef64",
+        "slot-1009c8dbe7dd"
       ],
       "result": 82
     },
     {
       "event": "installed",
       "pair": [
-        "slot-f417fbcbc9c8",
-        "slot-aed95bc9b03f"
+        "slot-00b86a90ef64",
+        "slot-1009c8dbe7dd"
       ],
-      "result": "fbf72544c0805a966f74d3012e37becba4a7ed0597ba2d27443fbaa70054f832"
+      "result": "bbf604c683fd45e84ecb6dcb697cfa986727d7b8be33d1f53d92b9a354fb8c10"
     },
     {
       "event": "stale",
       "pair": [
-        "slot-f417fbcbc9c8",
-        "slot-aed95bc9b03f"
+        "slot-00b86a90ef64",
+        "slot-1009c8dbe7dd"
       ],
       "result": "stale rollback"
     },
     {
       "event": "wrong_key",
       "pair": [
-        "slot-f417fbcbc9c8",
-        "slot-aed95bc9b03f"
+        "slot-00b86a90ef64",
+        "slot-1009c8dbe7dd"
       ],
       "result": "untrusted test key"
     },
     {
       "event": "extra_file",
       "pair": [
-        "slot-f417fbcbc9c8",
-        "slot-aed95bc9b03f"
+        "slot-00b86a90ef64",
+        "slot-1009c8dbe7dd"
       ],
       "result": "slot changed"
     },
@@ -116,50 +116,50 @@
     {
       "event": "damaged_active",
       "pair": [
-        "slot-f417fbcbc9c8",
-        "slot-aed95bc9b03f"
+        "slot-00b86a90ef64",
+        "slot-1009c8dbe7dd"
       ],
       "result": "slot changed"
     },
     {
       "event": "rollback",
       "pair": [
-        "slot-aed95bc9b03f",
-        "slot-f417fbcbc9c8"
+        "slot-1009c8dbe7dd",
+        "slot-00b86a90ef64"
       ],
-      "result": "ca00f8a68e4be33a83d5c48909f2520bc29b707ccf7161042480c9732aed7321"
+      "result": "fbf72544c0805a966f74d3012e37becba4a7ed0597ba2d27443fbaa70054f832"
     },
     {
       "event": "replay",
       "pair": [
-        "slot-aed95bc9b03f",
-        "slot-f417fbcbc9c8"
+        "slot-1009c8dbe7dd",
+        "slot-00b86a90ef64"
       ],
       "result": "stale rollback"
     },
     {
       "event": "damaged_previous",
       "pair": [
-        "slot-aed95bc9b03f",
-        "slot-f417fbcbc9c8"
+        "slot-1009c8dbe7dd",
+        "slot-00b86a90ef64"
       ],
       "result": "slot changed"
     },
     {
       "event": "different_sources",
       "pair": [
-        "slot-aed95bc9b03f",
-        "slot-f417fbcbc9c8"
+        "slot-1009c8dbe7dd",
+        "slot-00b86a90ef64"
       ],
       "result": "source mismatch"
     },
     {
       "event": "recovered",
       "pair": [
-        "slot-aed95bc9b03f",
-        "slot-f417fbcbc9c8"
+        "slot-1009c8dbe7dd",
+        "slot-00b86a90ef64"
       ],
-      "result": "ca00f8a68e4be33a83d5c48909f2520bc29b707ccf7161042480c9732aed7321"
+      "result": "fbf72544c0805a966f74d3012e37becba4a7ed0597ba2d27443fbaa70054f832"
     }
   ],
   "false_container": {
@@ -168,5 +168,12 @@
     "result": false,
     "sha256": "65fb4e8bc2f8f5f1b281fd7ce482810066c58d5ee9ef699112e3a6bf1a869c42"
   },
-  "revision": "541618ff725f81eed6247156211880ae5a76b657"
+  "retirement": [
+    "protected slot",
+    "protected slot",
+    "invalid retirement path",
+    "slot changed",
+    "removed verified copy"
+  ],
+  "revision": "158ca073131fc41c262a94d49c3317777bb31234"
 }

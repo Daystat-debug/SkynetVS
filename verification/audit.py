@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "535cbf1b291c66f1401735f82f8d38a4632a7bee4dbaa657c2caf1f2dde90ef9"
+PIN = "a96f0d2a2525be1d75fc25962514ad8c39902813bd13bd4f7809e398da571089"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5","zip identity")
+    check(m["zip"]=="56e1663ff13ff792c7aa5c6fa416c813e9903fb7c6d0e1955ce4e0fd54e2bca9","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,9 +93,11 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="541618ff725f81eed6247156211880ae5a76b657" and
-          report["archives"]==["c7113f2d3c922a84f3abd9df731221d31c167a506d8beeed10bd309f9de56aba",doc["zip"]],
+    check(report["revision"]=="158ca073131fc41c262a94d49c3317777bb31234" and
+          report["archives"]==["5fe90661c40473c5c79825457e7d5238f51bb1284b8ecca529e52ccd1cfa1dc5",doc["zip"]],
           "recovery inputs")
+    check(report["retirement"]==["protected slot","protected slot","invalid retirement path",
+                                  "slot changed","removed verified copy"],"retirement boundaries")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
     fake = b"".join((12).to_bytes(4,"big")+t+b"test" for t in (b"ftyp",b"moov",b"mdat"))
@@ -104,7 +106,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "ca00f8a68e4be33a83d5c48909f2520bc29b707ccf7161042480c9732aed7321"
+    old = "fbf72544c0805a966f74d3012e37becba4a7ed0597ba2d27443fbaa70054f832"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -1266,6 +1268,29 @@ def recycle():
     print("synthetic bin: 10 refusals, 4 staged failures, 15 holds, 2 complete, no real bin")
 
 
+def capture_end(rows):
+    modes = ["delay","prior","error","replace","expired","cancel","late","owner","exit","overlap"]
+    check([row["mode"] for row in rows]==modes,"stop trials")
+    for mode,row in zip(modes,rows):
+        active = mode!="prior"
+        skipped = mode in ("expired","cancel")
+        ok = mode in ("delay","exit","overlap")
+        state = "SUCCEEDED" if ok else "FAILED" if skipped else "UNKNOWN"
+        journal = [["WEATHER","SUCCEEDED"]] if mode=="overlap" else []
+        if active:
+            journal.append(["STOP_RECORDING",state])
+        check(row["alive"]==active and row["journal"]==journal and row["decoded"]==ok and
+              row["result"]==("WAITING" if active else "DENIED") and row["replay"]=="DENIED" and
+              row["claimed"]==(active and not skipped) and row["locked"]==(ok or mode in ("late","owner"))
+              and row["timer"]==(mode=="delay") and row["signal"][1]==active and
+              row["elapsed"]<=row["signal"][0],"stop "+mode)
+    for path in ["source.json","exe.json"]:
+        data = read(E/path)
+        check(data["capture_end"]==dict(initial="WAITING",before_poll="ARMED",state="SUCCEEDED",
+              replay="DENIED",sha256=data["export"]["sha256"]),"Qt stop")
+    print("Capture end: 10 fixture trials, source and EXE control byte + media verification")
+
+
 def finalization(rows):
     check(len(rows)==2,"fixture shutdown")
     for row,mode in zip(rows,("delay","prior")):
@@ -1273,7 +1298,7 @@ def finalization(rows):
               row["result"]=="SUCCEEDED" and row["replay"]=="DENIED" and row["decoded"] is True and
               row["journal"]==[["STOP_RECORDING","SUCCEEDED"]] and row["early"]==0 and
               row["signal"]>=row["elapsed"]>=(600 if mode=="delay" else 0),"stop recording characterization")
-    print("Open defect: STOP_RECORDING accepted an already exited process. Delayed signal ms",rows[0]["signal"])
+    print("Historical build43: STOP_RECORDING accepted an already exited process. Delayed signal ms",rows[0]["signal"])
 
 
 def launch_wait(report):
@@ -1342,6 +1367,7 @@ def runtime():
     speech()
     interruptions()
     finalization(read(E/"finalization.json"))
+    capture_end(read(E/"capture-end.json"))
     overlap()
     receipts()
     agenda()

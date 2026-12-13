@@ -608,10 +608,19 @@ def recording(c,fixtures):
     raw = b"".join((12).to_bytes(4,"big")+t+b"test" for t in (b"ftyp",b"moov",b"mdat"))
     with r.path.open("xb") as f:
         f.write(raw)
-    check(not r.complete(),"never finalized")
+    from skynet.services import media_receipt
+    from skynet.recording import remember,lookup
+    def rejected_file(call,reason):
+        try:
+            call()
+        except ValueError as exc:
+            check(str(exc)==reason,"unexpected rejection")
+            return
+        raise AssertionError(reason)
+    rejected_file(lambda:remember(c.host.profile,r),"unfinished_recording")
     r.finalized = True
     r.expected = (False,True)
-    check(not r.complete(),"empty container")
+    rejected_file(lambda:media_receipt(p.assets,r.path,r.expected),"recording_decode")
     from skynet.recording import inspect_media
     invalid = []
     for path,video,audio in [(r.path,False,True),(fixtures/"both.mp4",True,False),
@@ -625,9 +634,8 @@ def recording(c,fixtures):
     r.path = c.host.profile.path/("b"*32+".m4a")
     with r.path.open("xb") as f:
         f.write(raw)
-    check(r.complete(),"synthetic audio")
+    r.receipt = media_receipt(p.assets,r.path,r.expected)
     verified = r.receipt[1]
-    from skynet.recording import remember
     remember(c.host.profile,r)
     p.export_item = r.path.name
     p.export_destination = c.host.profile.path/"other.m4a"
@@ -641,7 +649,7 @@ def recording(c,fixtures):
     check(c.invoke("text","сохрани копию записи")["status"]=="DENIED","overwrite")
     with r.path.open("ab") as f:
         f.write(b"changed")
-    check(not r.complete(),"receipt invalidation")
+    rejected_file(lambda:lookup(c.host.profile,r.path.name,p.assets),"recording_changed")
     return dict(capture=False,revoked=rejected,mentions=mention,enabled_mentions=len(phrases),
                 scopes=scopes,invalid=invalid,changed=True,streams=verified,
                 export_sha=hashlib.sha256(raw).hexdigest(),outside=False,overwrite=False)

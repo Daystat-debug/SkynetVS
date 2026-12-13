@@ -66,6 +66,10 @@ class Host:
         with self.lock:
             if not self.closed:
                 self.stop_background()
+                ending = getattr(self.platform,"finalizing",None)
+                if ending:
+                    ending.stop()
+                    ending.finalization.release()
                 self.closed = True
                 self.cancel()
                 if hasattr(self,"timer"):
@@ -82,6 +86,18 @@ class Host:
             job = getattr(self.platform,"background",None)
             if job:
                 return job.stop()
+
+    def collect_recording(self):
+        # A capture can be ended during an unrelated background operation.
+        with self.lock:
+            if self.closed or not getattr(self.platform,"finalizing",None):
+                return None
+            try:
+                self.ready()
+                return self.platform.finish_recording()
+            except Exception:
+                self.close()
+                return dict(status="UNKNOWN",code="storage",skill="STOP_RECORDING")
 
     def collect_background(self):
         """Only the current owner can commit a completed background operation."""
@@ -142,6 +158,8 @@ class Host:
                     verb=="program" and job and job.window or
                     verb in ("erase","revoke") and job and job.guarded):
                 self.stop_background()
+            if verb in ("disable","context","restore") and getattr(self.platform,"finalizing",None):
+                self.platform.finalizing.stop()
             if verb=="context":
                 check(value in CONTEXTS,"context")
                 self.context = value
@@ -503,6 +521,8 @@ class Host:
             r = refuse("unsupported")
             r["suggestion"] = platform.language.suggestion(event.text)
             return r
+        if getattr(platform,"finalizing",None):
+            return refuse("recording_busy")
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
             return refuse("audio_busy" if platform.background.audio else
                           "close_busy" if platform.background.closing else
@@ -618,6 +638,8 @@ class Host:
                 issues.append("Результат таймера не подтверждён. Ручное снятие блокировки недоступно.")
             if queue:
                 issues.append("Проверьте напоминания в диагностике.")
+            if getattr(self.platform,"finalizing",None):
+                issues.append("Завершение и проверка записи.")
             if getattr(self.platform,"background",None):
                 issues.append("Ожидание остановки звука." if self.platform.background.audio else
                               "Проверка закрытия окна." if self.platform.background.closing else
@@ -638,7 +660,7 @@ class Host:
             return self.platform.health(title,details)
 
     def blocked(self,skill):
-        return (self.timer_hold() or self.world.pending()
+        return (self.timer_hold() or self.world.pending() or getattr(self.platform,"finalizing",None)
                 or (getattr(self.platform,"background",None) or self.platform.uncertain()) and skill!="STOP_RECORDING"
                 or self.profile.db.execute("SELECT 1 FROM disabled WHERE skill=?",(skill,)).fetchone())
 

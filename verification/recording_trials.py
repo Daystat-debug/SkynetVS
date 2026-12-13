@@ -20,10 +20,18 @@ from skynet.profile import LAB,check
 PRODUCER = """
 import sys
 from pathlib import Path
-sys.stdin.buffer.read()
 with Path(sys.argv[2]).open('xb') as f:
+    print("READY",flush=True)
+    sys.stdin.buffer.read()
     f.write(Path(sys.argv[1]).read_bytes())
 """
+
+
+def ready(r):
+    from skynet.services import recording_key
+    check(r.proc.stdout.readline(80).strip()==b"READY","producer")
+    r.key = recording_key(r.path)
+    r.started = time.monotonic()
 
 
 # Fail the actual process before unwinding the export operation. This consumes
@@ -121,7 +129,7 @@ def trials(assets,fixtures,uid):
         r.finalized,r.expected,r.receipt = False,(screen,audio),None
         r.proc = subprocess.Popen([sys.executable,"-I","-S","-B","-c",PRODUCER,fixtures/fixture,r.path],
                                   stdin=subprocess.PIPE,stdout=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
-        r.started = time.monotonic()
+        ready(r)
     def ask(text="сохрани копию записи",skill="EXPORT_RECORDING"):
         result = c.invoke("text",text)
         check(result.get("code")=="windows" and result["preview"]["skill"]==skill,"request "+str(result))
@@ -149,8 +157,13 @@ def trials(assets,fixtures,uid):
         w = Desktop(c,True)
         produce(third,kinds[2])
         with patch("skynet.desk.QMessageBox.warning",side_effect=AssertionError("unexpected warning")):
+            from PySide6.QtWidgets import QApplication
             w.exit()
-        check(p.recorder.proc is None and not w.isVisible(),"exit")
+            end = time.monotonic()+10
+            while p.ui and time.monotonic()<end:
+                QApplication.processEvents()
+                time.sleep(.01)
+        check(p.recorder.proc is None and p.ui is None and not w.isVisible(),"exit")
     finally:
         close()
     root.mkdir()

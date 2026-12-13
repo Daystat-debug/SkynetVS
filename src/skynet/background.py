@@ -72,7 +72,8 @@ class BackgroundAction:
         self.closing = plan.closing is not None
         self.window = bool(self.launch or self.closing)
         self.audio = plan.audio
-        self.guarded = bool(self.window or self.media or self.audio)
+        self.finalization = plan.finalization
+        self.guarded = bool(self.window or self.media or self.audio or self.finalization)
         self.retain = True
         self.claimed = False
         self.transfer = plan.transfer

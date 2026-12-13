@@ -1,0 +1,211 @@
+[
+  {
+    "mode": "delay",
+    "alive": true,
+    "elapsed": 5,
+    "signal": [
+      29,
+      true
+    ],
+    "locked": true,
+    "timer": true,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ]
+    ],
+    "decoded": true,
+    "claimed": true
+  },
+  {
+    "mode": "prior",
+    "alive": false,
+    "elapsed": 1,
+    "signal": [
+      28,
+      false
+    ],
+    "locked": false,
+    "timer": false,
+    "result": "DENIED",
+    "replay": "DENIED",
+    "journal": [],
+    "decoded": false,
+    "claimed": false
+  },
+  {
+    "mode": "error",
+    "alive": true,
+    "elapsed": 6,
+    "signal": [
+      36,
+      true
+    ],
+    "locked": false,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "UNKNOWN"
+      ]
+    ],
+    "decoded": false,
+    "claimed": true
+  },
+  {
+    "mode": "replace",
+    "alive": true,
+    "elapsed": 4,
+    "signal": [
+      35,
+      true
+    ],
+    "locked": false,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "UNKNOWN"
+      ]
+    ],
+    "decoded": false,
+    "claimed": true
+  },
+  {
+    "mode": "expired",
+    "alive": true,
+    "elapsed": 5,
+    "signal": [
+      24,
+      true
+    ],
+    "locked": false,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "FAILED"
+      ]
+    ],
+    "decoded": false,
+    "claimed": false
+  },
+  {
+    "mode": "cancel",
+    "alive": true,
+    "elapsed": 5,
+    "signal": [
+      35,
+      true
+    ],
+    "locked": false,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "FAILED"
+      ]
+    ],
+    "decoded": false,
+    "claimed": false
+  },
+  {
+    "mode": "late",
+    "alive": true,
+    "elapsed": 5,
+    "signal": [
+      29,
+      true
+    ],
+    "locked": true,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "UNKNOWN"
+      ]
+    ],
+    "decoded": false,
+    "claimed": true
+  },
+  {
+    "mode": "owner",
+    "alive": true,
+    "elapsed": 5,
+    "signal": [
+      30,
+      true
+    ],
+    "locked": true,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "UNKNOWN"
+      ]
+    ],
+    "decoded": false,
+    "claimed": true
+  },
+  {
+    "mode": "exit",
+    "alive": true,
+    "elapsed": 5,
+    "signal": [
+      29,
+      true
+    ],
+    "locked": true,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ]
+    ],
+    "decoded": true,
+    "claimed": true
+  },
+  {
+    "mode": "overlap",
+    "alive": true,
+    "elapsed": 4,
+    "signal": [
+      35,
+      true
+    ],
+    "locked": true,
+    "timer": false,
+    "result": "WAITING",
+    "replay": "DENIED",
+    "journal": [
+      [
+        "WEATHER",
+        "SUCCEEDED"
+      ],
+      [
+        "STOP_RECORDING",
+        "SUCCEEDED"
+      ]
+    ],
+    "decoded": true,
+    "claimed": true
+  }
+]
