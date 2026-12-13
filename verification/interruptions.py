@@ -11,7 +11,7 @@ import time
 from unittest.mock import patch
 
 os.environ["QT_QPA_PLATFORM"]="offscreen"
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]/"src"),str(Path(__file__).resolve().parent)]
 from PySide6.QtWidgets import QApplication
 from skynet.assets import Assets
 from skynet.desk import Desktop,DEFAULTS
@@ -402,6 +402,9 @@ def monitor_race(app,assets,uid,wav):
                 journal = [x[0] for x in host.profile.db.execute("SELECT state FROM external")]
                 replay = c.invoke("approve",q["nonce"])
                 row = [feed,job.claimed,speaker.is_set(),result["status"],journal,replay["status"],view.standby]
+                check(monitor.fault==(None if feed else "input_stalled") and
+                      ("Данные микрофона перестали поступать" in view.log.toPlainText())!=feed,
+                      "input fault classification")
                 expected = "SUCCEEDED" if feed else "FAILED"
                 check(row==[feed,feed,not feed,expected,[expected],"DENIED",False],str(row))
                 results.append(row)
@@ -631,6 +634,9 @@ if __name__=="__main__":
             until(app,lambda:not view.worker)
             control.close()
         result["monitor_race"] = monitor_race(app,port.assets,sys.argv[2],(stand/"dialogue/2.wav").read_bytes())
+        from listening import compare,delayed_reply
+        result["rearm"] = compare(app,port.assets,stand)
+        result["during_render"] = delayed_reply(app,port.assets,(stand/"dialogue/2.wav").read_bytes())
     dest = stand/("interruptions-"+sys.argv[2]+".json")
     with dest.open("x",encoding="utf-8",newline="\n") as out:
         json.dump(result,out,ensure_ascii=False,indent=2)

@@ -1157,6 +1157,74 @@ def overlap_probe(app,window):
         window.options["spoken"] = enabled
 
 
+def rearm_probe(app,assets):
+    """Test local mic revocation and an endpoint overtaking STOP_LISTEN. No native stream."""
+    from threading import Event
+    from skynet.desk import Desktop,DEFAULTS
+    from skynet.native import Windows
+    port = Windows(assets,Understanding(),dict(DEFAULTS,interrupt=True))
+    h = Host("desk-rearm-"+token(),True,platform=port)
+    c = Console(h)
+    view = Desktop(c,True)
+    view.poller.stop()
+    # A regression must never reach listen() in the test build.
+    restarts = []
+    view.listen = lambda:restarts.append(True)
+    rows = []
+    try:
+        for mode in ("button","endpoint"):
+            finish,arrived,allow = Event(),Event(),Event()
+            def held(run):
+                check(finish.wait(5),"speaker hold")
+                run.monitor.set()
+                run.monitor.finish(False)
+                return True
+            view.standby = True
+            view.audio("speak",held,monitor=True)
+            speaker = view.stop_event
+            mic = speaker.monitor
+            if mode=="button":
+                view.monitor.click()
+                check(not view.standby and mic.is_set() and not speaker.is_set()
+                      and not mic.released.is_set() and c.voice.output,"mic control")
+                finish.set()
+            else:
+                request = mic.request
+                def delayed(claim):
+                    arrived.set()
+                    check(allow.wait(5),"release hold")
+                    request(claim)
+                mic.request = delayed
+                q = c.invoke("text","перестань слушать")
+                r = c.invoke("approve",q["nonce"])
+                job = port.background
+                check(r["status"]=="WAITING" and arrived.wait(2) and not mic.is_set(),"reservation")
+                finish.set()
+            check(speaker.released.wait(2) and mic.released.is_set(),"receipt")
+            until = time.monotonic()+2
+            while view.worker and time.monotonic()<until:
+                app.processEvents()
+                time.sleep(.005)
+            if mode=="endpoint":
+                allow.set()
+                check(job.done.wait(2) and not job.claimed,"late claim")
+                result = c.invoke("collect_background")
+                check(result["status"]=="FAILED" and result["code"]=="audio_not_sent"
+                      and c.invoke("approve",q["nonce"])["status"]=="DENIED","false success")
+            view.resume_audio()
+            journal = [x[0] for x in h.profile.db.execute("SELECT state FROM external")]
+            check(not view.worker and not view.standby and not c.voice.output and not restarts and
+                  journal==([] if mode=="button" else ["FAILED"]),"unwanted resume")
+            rows.append([mode,mic.released.is_set(),speaker.is_set(),view.standby,len(restarts),journal])
+        return rows
+    finally:
+        finish.set()
+        allow.set()
+        view.exit()
+        app.processEvents()
+        h.close()
+
+
 def stop_probe(app,assets):
     """Delayed cleanup on an isolated Qt profile. No physical input or output."""
     from threading import Event
@@ -1464,6 +1532,7 @@ def probe(app,window,assets,lab):
     from skynet.responses import spoken_reply
     result["interrupt"] = interrupt_probe(app,window)
     result["stops"] = stop_probe(app,assets)
+    result["rearm"] = rearm_probe(app,assets)
     samples = {voice:speech.render("Проверка.",voice) for voice in ("irina","pavel","ruslan")}
     result["synthesis"] = {v:len(data) for v,data in samples.items()}
     result["waveforms"] = {v:waveform(data) for v,data in samples.items()}

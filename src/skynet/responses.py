@@ -132,6 +132,9 @@ def message(result,default):
     if result["status"]=="WAITING" and result.get("code")=="audio_busy":
         return "Проверяю остановку прослушивания." if result["skill"]=="STOP_LISTEN" else "Проверяю остановку реплики."
     if result.get("code")=="audio_not_sent":
+        if result.get("skill")=="STOP_LISTEN":
+            return ("Команда остановки не отправлена. Новое прослушивание автоматически не начнётся. "
+                    "Если микрофон ещё активен, нажмите «Остановить звук».")
         return "Остановка не отправлена. Сеанс завершился или условия изменились."
     if result["status"]=="UNKNOWN" and result.get("skill") in {"STOP_LISTEN","STOP_TALKING"}:
         return "Остановка не подтверждена. Проверьте звук и диагностику. Повтора не было."

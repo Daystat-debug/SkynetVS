@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "3516e5fccf322fb960000a6d929abefb5c9a260be72c2736b93404cd1ba7bace"
+PIN = "fe46271c7eea4382f441edcb51ba49d538d86045aac702715c0bf09df844e4ed"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139","zip identity")
+    check(m["zip"]=="6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="896572812d0e3e2c83e42e037c4b2bd039001507" and
-          report["archives"]==["00eedc50479cd30714e3439e84708bb0e1d10178d68ce558665aaba3f9ed590b",doc["zip"]],
+    check(report["revision"]=="7a458b701ac99733bad509385c8535337b73edfe" and
+          report["archives"]==["24b428b5e9de9b8c0683d9305c729f5a5412ab67cb608b17d468bdf19e57f139",doc["zip"]],
           "recovery inputs")
     check(report["retirement"]==["protected slot","protected slot","invalid retirement path",
                                   "slot changed","removed verified copy"],"retirement boundaries")
@@ -106,7 +106,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "542f17c9fb8d97284ad3347f0d1f885ce810d513aaadf2563a4e09af99fd2430"
+    old = "21ee973c65bd5135dd08686b617ece12a1b4f3803264190be36cddfcdad2a698"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -483,6 +483,23 @@ def interruptions():
                                    [True,True,False,"SUCCEEDED",["SUCCEEDED"],"DENIED",False]],
           "monitor stall and digital silence")
     print("First monitor failure retained. Before reservation: stalled stream failed, continuous silence stopped")
+    def expected_rearm(old):
+        rows = [[mode,"FAILED","DENIED",old,int(old),False,mode=="speak"]
+                for mode in ("speak","address","listen","prepare")]
+        return rows+[
+            ["button",None,None,False,0,old,True],["button-no-monitor",None,None,False,0,old,False],
+            ["decline",None,None,True,1,False,False],["stop","SUCCEEDED","DENIED",False,0,False,True],
+            ["talk","SUCCEEDED","DENIED",True,1,True,True],["late","SUCCEEDED","DENIED",False,0,False,True]]
+    check(records["rearm"]==dict(base="7a458b701ac99733bad509385c8535337b73edfe",
+          before=expected_rearm(True),after=expected_rearm(False)),"listener rearm after failed delivery")
+    for mode in ("source","exe"):
+        check(read(E/(mode+".json"))["rearm"]==[["button",True,False,False,0,[]],
+              ["endpoint",True,False,False,0,["FAILED"]]],"packaged microphone control")
+    playback = ["start","write","drain","closed"]
+    check(records["during_render"]==[["button",True,False,playback,[]],
+          ["command",True,False,playback,["SUCCEEDED"]],["emergency",True,True,[],[]],
+          ["close-error",True,True,[],["UNKNOWN"]]],"control during synthesis")
+    print("Qt automatic restarts after confirmed stop: 4 -> 0. Both button cases preserve speech")
     legacy = records["legacy_stops"]
     check(legacy["base"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and
           [row[4:] for row in legacy["rows"]]==[["command_window_not_open",[]]]*2+
@@ -1684,6 +1701,13 @@ def live():
               all(r[6]==r[7]==len(r[5].encode("utf-16-le"))//2 for r in group[:14]) and
               group[10][3]=="APPEND_DRAFT" and group[12][2]=="final" and
               group[14][3]=="DICTATION_MODE_OFF","text and offsets")
+    mic = E/"live/mic-release-47.json"
+    check(sha(mic)=="5cde230e4cfb0a17fa63e045bd8d82f0e4f5d367ce3fce6ee0d0b62bb6950435" and
+          read(mic)==dict(live=True,zip="6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246",
+              runner=sha(ROOT/"verification/mic_release_live.py"),openings=1,input_ms=390,
+              discarded_blocks=4,recognition=False,output="test",closed=True,speech_continued=True,
+              restarts=0,external=0,window_closed=True,process_ms=437),"microphone release")
+    print("Windows input once, 390 ms, no recognition or speaker, closed without restarting")
     print("live records checked, no device tests repeated")
 
 

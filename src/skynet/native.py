@@ -643,7 +643,7 @@ class Windows:
         if job.audio:
             # Drop the input permission on the owning thread, before reporting success.
             ok = True
-            if job.claimed and plan.skill=="STOP_LISTEN":
+            if plan.skill=="STOP_LISTEN" and (job.claimed or job.audio.released.is_set()):
                 ok = self.ui.end_listening(job.audio)
             if job.result is None or not ok or (job.result.status.value=="SUCCEEDED" and
                     (not job.claimed or not job.audio.clean or time.monotonic()>=job.deadline)):
@@ -873,6 +873,10 @@ class Windows:
                     self.finalizing = job
                     return dict(status="WAITING",skill=skill,operation=op,code="recording_busy")
                 self.background = job
+                if job.audio and skill=="STOP_LISTEN":
+                    # Confirmed and ARMED. The exact input may finish naturally before
+                    # reservation. No result from it can start a new listening turn.
+                    job.audio.retire_input = True
                 code = ("capture_start" if job.capture else "audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
                         "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)

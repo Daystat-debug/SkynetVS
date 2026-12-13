@@ -25,6 +25,9 @@ class AudioRun(threading.Event):
         self.gate = threading.Lock()
         self.released = threading.Event()
         self.requested = self.clean = False
+        # The owner may forbid the next input independently of the stream receipt.
+        self.retire_input = False
+        self.fault = None
 
     def available(self):
         return not self.is_set() and not self.released.is_set()
@@ -399,6 +402,10 @@ class Speech:
                 stopped = Stop.is_set() and isinstance(exc,ValueError) and str(exc)=="cancelled"
                 if not stopped:
                     errors.append("monitor")
+                    if reader_stop:
+                        reason = str(exc) if isinstance(exc,ValueError) else ""
+                        reader_stop.fault = reason if reason in (
+                            "input_stalled","input_overrun","stale_audio","changed") else "monitor"
                     cancel.set()
             finally:
                 if reader_stop:

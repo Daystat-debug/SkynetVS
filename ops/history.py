@@ -93,6 +93,14 @@ def verify():
     runner = git("show",fixed+":verification/interruptions.py")
     if hashlib.sha256(runner).hexdigest()!=json.loads((ROOT/folder/"monitor-failed-46.json").read_bytes())["runner"]:
         raise ValueError("first monitor trial")
+    foreground = "7a458b701ac99733bad509385c8535337b73edfe"
+    report = folder+"live/foreground-46.json"
+    live = json.loads(git("show",foreground+":"+report))
+    if (git("show",foreground+":"+report)!=(ROOT/report).read_bytes() or
+            hashlib.sha256(git("show",foreground+":verification/foreground_live.py")).hexdigest()!=live["runner"] or
+            json.loads(git("show",foreground+":"+folder+"package/manifest.json"))["zip"]!=live["zip"]):
+        raise ValueError("async foreground evidence")
+    print("asynchronous foreground check",foreground)
     playback = "491dbcae437e27fe68c597ea5af434d3feb62eac"
     for i in range(1,7):
         report = f"docs/desktop/evidence/live/silent-{i}.json"

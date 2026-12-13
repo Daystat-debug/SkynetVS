@@ -19,7 +19,7 @@ topics = {
     "timer": ("clockwork civil temporal inbox effects dialogue workspace host kernel/coordinator kernel/journal kernel/timer","runtime experience overlap receipts agenda revision_trials","таймер срок напомин"),
     "knowledge": ("knowledge memory examples teaching host voice desk main","runtime experience personal example_trials shell","привязк памят урок знани обучен отзыв фраз приветств пример"),
     "language": ("intents language search targets dialogue classifier assets kernel/language","contracts evaluate experience target_trials alternatives agenda scope_trials","поиск понимани язы команд nlu модел"),
-    "audio": ("voice sound desk background native winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence interruptions overlap turns speech alternatives repair revision_trials","исправлен реч микрофон аудио голос vosk распознаван замолчи слушать прервать"),
+    "audio": ("voice sound desk background native winvoice interface responses vosk_pack pack_ui decoder assets","contracts experience runtime latency cadence interruptions listening mic_release_live overlap turns speech alternatives repair revision_trials","исправлен реч микрофон аудио голос vosk распознаван замолчи слушать прервать"),
     "desktop": ("main desk chat inbox","audit recovery continuity dispute_cases receipts","профил интерфейс сборк обновлен установк откат восстановл слот чат"),
 }
 query = " ".join(sys.argv[1:]).lower()

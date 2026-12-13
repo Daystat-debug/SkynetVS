@@ -1,0 +1,16 @@
+{
+  "live": true,
+  "zip": "6a46130720ca97c36c4cde3d9ed57918855c110de93a88434770659a1ea38246",
+  "runner": "fbcb9ff574594b7236a7606327735161c50a973800c42f32994d33b17ee53101",
+  "openings": 1,
+  "input_ms": 390,
+  "discarded_blocks": 4,
+  "recognition": false,
+  "output": "test",
+  "closed": true,
+  "speech_continued": true,
+  "restarts": 0,
+  "external": 0,
+  "window_closed": true,
+  "process_ms": 437
+}

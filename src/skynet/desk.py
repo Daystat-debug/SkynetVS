@@ -1189,6 +1189,14 @@ class Desktop(QMainWindow):
 
     def toggle_standby(self):
         if self.standby:
+            current = self.stop_event if self.worker and self.ticket else None
+            if current and current.kind=="speak":
+                # Local privacy control. Only the monitor owns a microphone during speech.
+                self.end_listening()
+                if current.monitor:
+                    current.monitor.set()
+                    self.monitor_release(current)
+                return
             self.stop_audio()
         elif not self.worker and not self.stopping() and self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
                     "Можно дождаться ответа и сказать команду отдельно. Во время диктовки обращение не требуется."
@@ -1199,15 +1207,32 @@ class Desktop(QMainWindow):
             self.monitor.setText("Отключить микрофон")
             self.resume_audio()
 
+    def monitor_release(self,speaker):
+        if self.exiting or not self.worker or not self.ticket or self.stop_event is not speaker:
+            return
+        monitor = speaker.monitor
+        if not monitor.released.is_set():
+            self.state.setText("Отключаю микрофон…")
+            QTimer.singleShot(60,lambda:self.monitor_release(speaker))
+        elif not monitor.fault:
+            self.state.setText("Озвучивание")
+
+    def schedule_resume(self,ms):
+        generation = self.listening_generation
+        def resume():
+            if self.listening_generation==generation:
+                self.resume_audio()
+        QTimer.singleShot(ms,resume)
+
     def resume_audio(self):
-        if not self.standby or self.exiting or self.worker:
+        if not self.standby or self.exiting or self.worker or self.host.closed:
             return
         if self.host.pending and self.host.pending[1]<=self.host.clock():
             self.host.cancel()
         pending = self.host.pending
         if (QApplication.activeModalWidget() or (pending and pending[2] not in QUESTIONS)
                 or self.port.background and not self.port.background.cancelled.is_set()):
-            QTimer.singleShot(500,self.resume_audio)
+            self.schedule_resume(500)
             return
         self.announce()
         if not self.worker:
@@ -1380,8 +1405,13 @@ class Desktop(QMainWindow):
         if self.exiting:
             self.close()
             return
-        if (kind in ("listen","address","prepare") and self.stop_event
-                and getattr(self.stop_event,"requested",False)):
+        # A natural endpoint may arrive after owner consent but before A2 can
+        # reserve cancellation. Retire only the bound input, including a monitor.
+        current = self.stop_event
+        if kind=="speak" and current and current.monitor and current.monitor.retire_input and self.standby:
+            self.end_listening(current.monitor)
+        if (kind in ("listen","address","prepare") and current
+                and (current.requested or current.retire_input)):
             self.ticket = None
             if self.standby or self.client.voice.window or self.client.voice.listener:
                 self.end_listening(self.stop_event)
@@ -1397,7 +1427,7 @@ class Desktop(QMainWindow):
             self.yield_to_alert = False
             self.announce()
             if self.standby and not self.worker:
-                QTimer.singleShot(80,self.resume_audio)
+                self.schedule_resume(80)
             return
         if kind=="prepare":
             if self.speech.name=="large":
@@ -1430,7 +1460,11 @@ class Desktop(QMainWindow):
             self.client.voice.finished(ticket)
             if result is None:
                 self.stop_audio()
-                self.write("Аудио","Ошибка голоса или микрофона. Дежурный режим отключён.")
+                fault = current.monitor.fault if current and current.monitor else None
+                if fault=="input_stalled":
+                    self.write("Микрофон","Данные микрофона перестали поступать. Дежурный режим отключён.")
+                else:
+                    self.write("Аудио","Ошибка голоса или микрофона. Дежурный режим отключён.")
         else:
             if kind=="address":
                 r = self.client.voice.endpoint(ticket,result) or dict(status="IGNORED")
@@ -1464,7 +1498,7 @@ class Desktop(QMainWindow):
                 self.accept_transcript(r)
 
         if self.standby:
-            QTimer.singleShot(80,self.resume_audio)
+            self.schedule_resume(80)
 
     def stop_audio(self):
         self.announcements.clear()
@@ -1561,7 +1595,7 @@ class Desktop(QMainWindow):
         voice.awaiting = voice.listener = voice.window = None
         self.monitor.setText("Дежурный режим")
         if run and run.kind=="monitor" and self.worker and self.ticket:
-            self.state.setText("Озвучивание")
+            self.monitor_release(current)
         return not self.standby and not (voice.awaiting or voice.listener or voice.window)
 
     def audio_plan(self,skill):
