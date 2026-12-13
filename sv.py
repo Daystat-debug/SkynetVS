@@ -56,6 +56,7 @@ COMMANDS = {
     "retire":"Удалить только сверенную распаковку вне активной и резервной версий",
     "rollback":"Проверить и вернуть предыдущий слот без изменения профиля",
     "disputes":"Проверить сбои таймера и сверку напоминаний, включая профиль двух прежних EXE",
+    "replay":"R01 · Повтор после обрыва на новых профилях, с подменой устройств, без EXE и слотов",
     "continuity":"Сверить сохранность одного синтетического профиля при смене версий EXE и откате",
     "recovery":"Проверить аварийное переключение build48 и build49 на временном стенде",
     "restore":"Установить проверенный ZIP в новый лабораторный слот",
@@ -139,6 +140,8 @@ def main():
         required.extend(runtime+["edge_tts"])
     if cmd=="acoustics":
         required.append("numpy")
+    if cmd=="replay":
+        required.extend(["PySide6","psutil","pycaw","comtypes"])
     if cmd in ("train","doctor","evaluate"):
         required.extend(["sklearn","joblib"])
     if cmd in ("doctor","build","verify","probe","restore","launch","evidence","shell","cycle","rollback","slots","recovery","continuity","disputes","contents","packaged-apps"):
@@ -157,6 +160,8 @@ def main():
         run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
     elif cmd in ("prepare","large"):
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
+    elif cmd=="replay":
+        run(py+["verification/replay.py",d,uid])
     elif cmd=="media":
         run(py+["ops/media.py",d])
     elif cmd in ("audio","dialogue"):

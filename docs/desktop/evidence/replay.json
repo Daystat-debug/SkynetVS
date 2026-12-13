@@ -1,0 +1,786 @@
+{
+  "controls": [
+    {
+      "code": "verified",
+      "denied": 15,
+      "grant": [
+        "DENIED",
+        "grant_unavailable"
+      ],
+      "message": "Сделала громче.",
+      "mode": "verified",
+      "status": "SUCCEEDED",
+      "trace": "C+"
+    },
+    {
+      "code": "verification_not_accepted",
+      "denied": 15,
+      "grant": [
+        "DENIED",
+        "grant_unavailable"
+      ],
+      "message": "Результат не подтверждён. Повтор не выполнялся.",
+      "mode": "unverified",
+      "status": "UNKNOWN",
+      "trace": "C+"
+    },
+    {
+      "code": "executor_exception",
+      "denied": 15,
+      "grant": [
+        "DENIED",
+        "grant_unavailable"
+      ],
+      "message": "Результат не подтверждён. Повтор не выполнялся.",
+      "mode": "lost_reply",
+      "status": "UNKNOWN",
+      "trace": "C+"
+    }
+  ],
+  "cuts": [
+    {
+      "before": [],
+      "boots": [
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [],
+          "trace": ""
+        },
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [],
+          "trace": ""
+        }
+      ],
+      "calls": 0,
+      "cut": "before_arm",
+      "effects": 0,
+      "exit": 90,
+      "trace": ""
+    },
+    {
+      "before": [
+        "ARMED"
+      ],
+      "boots": [
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": ""
+        },
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": ""
+        },
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "REVIEWED"
+          ],
+          "trace": ""
+        }
+      ],
+      "calls": 0,
+      "cut": "before_call",
+      "effects": 0,
+      "exit": 91,
+      "trace": ""
+    },
+    {
+      "before": [
+        "ARMED"
+      ],
+      "boots": [
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": "C"
+        },
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": "C"
+        },
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "REVIEWED"
+          ],
+          "trace": "C"
+        }
+      ],
+      "calls": 1,
+      "cut": "in_call",
+      "effects": 0,
+      "exit": 92,
+      "trace": "C"
+    },
+    {
+      "before": [
+        "ARMED"
+      ],
+      "boots": [
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": "C+"
+        },
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": "C+"
+        },
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "REVIEWED"
+          ],
+          "trace": "C+"
+        }
+      ],
+      "calls": 1,
+      "cut": "after_effect",
+      "effects": 1,
+      "exit": 93,
+      "trace": "C+"
+    },
+    {
+      "before": [
+        "ARMED"
+      ],
+      "boots": [
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": "C+"
+        },
+        {
+          "blocked": [
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved",
+            "disabled_or_unresolved"
+          ],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "UNKNOWN"
+          ],
+          "trace": "C+"
+        },
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "REVIEWED"
+          ],
+          "trace": "C+"
+        }
+      ],
+      "calls": 1,
+      "cut": "receipt_staged",
+      "effects": 1,
+      "exit": 94,
+      "trace": "C+"
+    },
+    {
+      "before": [
+        "SUCCEEDED"
+      ],
+      "boots": [
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "SUCCEEDED"
+          ],
+          "trace": "C+"
+        },
+        {
+          "blocked": [],
+          "replay": [
+            "invalid",
+            "consumed",
+            "stale"
+          ],
+          "state": [
+            "SUCCEEDED"
+          ],
+          "trace": "C+"
+        }
+      ],
+      "calls": 1,
+      "cut": "committed",
+      "effects": 1,
+      "exit": 95,
+      "trace": "C+"
+    }
+  ],
+  "disputes": {
+    "crashes": [
+      [
+        "review_staged",
+        87,
+        true,
+        [
+          "UNKNOWN",
+          "REVIEWED_UNCHANGED"
+        ]
+      ],
+      [
+        "review_committed",
+        88,
+        false,
+        [
+          "UNKNOWN",
+          "REVIEWED_UNCHANGED"
+        ]
+      ]
+    ],
+    "degraded": "Новые действия заблокированы. Проверьте напоминания в диагностике. Сверьте операции Windows в диагностике. Отключено команд — 1. Проверьте звуковой выход. Погода недоступна без сети. Подробности в диагностике.",
+    "refusals": [
+      "wrong",
+      "spent",
+      "cancel",
+      "approve",
+      "context",
+      "time",
+      "text",
+      "voice",
+      "revision",
+      "session",
+      "superseded",
+      "invalidated",
+      "second",
+      "already_applied",
+      "world_version",
+      "world_content",
+      "wrong_scope",
+      "wrong_owner",
+      "missing_event",
+      "missing_receipt",
+      "changed_receipt",
+      "another_unknown",
+      "different_skill",
+      "different_ticket"
+    ],
+    "timers": [
+      {
+        "action": "SET",
+        "blocked": true,
+        "boots": [
+          [
+            "UNKNOWN",
+            "unknown",
+            "нет активного"
+          ],
+          [
+            "UNKNOWN",
+            "unknown",
+            "нет активного"
+          ]
+        ],
+        "cut": "before_call",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 0,
+        "now": 1001
+      },
+      {
+        "action": "SET",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "активен"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "активен"
+          ]
+        ],
+        "cut": "returned",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 1,
+        "now": 1001
+      },
+      {
+        "action": "SET",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "активен"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "активен"
+          ]
+        ],
+        "cut": "observed",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 1,
+        "now": 1001
+      },
+      {
+        "action": "SET",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "активен"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "активен"
+          ]
+        ],
+        "cut": "receipt_before_commit",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 1,
+        "now": 1001
+      },
+      {
+        "action": "SET",
+        "blocked": false,
+        "boots": [
+          [
+            "NONE",
+            "нет открытых операций",
+            "активен"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "активен"
+          ]
+        ],
+        "cut": "committed",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 1,
+        "now": 1001
+      },
+      {
+        "action": "SET",
+        "blocked": true,
+        "boots": [
+          [
+            "UNKNOWN",
+            "unknown",
+            "срок истёк"
+          ],
+          [
+            "UNKNOWN",
+            "unknown",
+            "срок истёк"
+          ]
+        ],
+        "cut": "returned",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 1,
+        "now": 1300
+      },
+      {
+        "action": "CANCEL",
+        "blocked": true,
+        "boots": [
+          [
+            "UNKNOWN",
+            "unknown",
+            "активен"
+          ],
+          [
+            "UNKNOWN",
+            "unknown",
+            "активен"
+          ]
+        ],
+        "cut": "before_call",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 1,
+        "now": 1001
+      },
+      {
+        "action": "CANCEL",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "отменён"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "отменён"
+          ]
+        ],
+        "cut": "returned",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 2,
+        "now": 1001
+      },
+      {
+        "action": "CANCEL",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "отменён"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "отменён"
+          ]
+        ],
+        "cut": "observed",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 2,
+        "now": 1001
+      },
+      {
+        "action": "CANCEL",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "отменён"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "отменён"
+          ]
+        ],
+        "cut": "receipt_before_commit",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 2,
+        "now": 1001
+      },
+      {
+        "action": "CANCEL",
+        "blocked": false,
+        "boots": [
+          [
+            "NONE",
+            "нет открытых операций",
+            "отменён"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "отменён"
+          ]
+        ],
+        "cut": "committed",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 2,
+        "now": 1001
+      },
+      {
+        "action": "CANCEL",
+        "blocked": false,
+        "boots": [
+          [
+            "SUCCEEDED",
+            "нет открытых операций",
+            "отменён"
+          ],
+          [
+            "NONE",
+            "нет открытых операций",
+            "отменён"
+          ]
+        ],
+        "cut": "returned",
+        "duplicate": "consumed",
+        "exit": 89,
+        "generation": 2,
+        "now": 1300
+      }
+    ]
+  },
+  "ownership": {
+    "missing": [
+      [
+        "открой блокнот",
+        "unsupported"
+      ],
+      [
+        "громче",
+        "unsupported"
+      ],
+      [
+        "включи музыку",
+        "unsupported"
+      ],
+      [
+        "включи диктовку",
+        "unsupported"
+      ],
+      [
+        "закрой окно",
+        "unsupported"
+      ]
+    ],
+    "startup": [
+      "missing_platform",
+      "duplicate_owner"
+    ]
+  },
+  "rejected": [
+    "APPEND_DRAFT",
+    "AUDIO_OUTPUT_HEADPHONES",
+    "AUDIO_OUTPUT_SPEAKERS",
+    "AUDIO_OUTPUT_TOGGLE",
+    "CLOSE_ACTIVE_WINDOW",
+    "CLOSE_APP",
+    "DICTATION_MODE_OFF",
+    "DICTATION_MODE_ON",
+    "EMPTY_RECYCLE_BIN",
+    "EXIT_SKYNETVS",
+    "EXPORT_RECORDING",
+    "LOCK_SCREEN",
+    "MUSIC_NEXT",
+    "MUSIC_PAUSE",
+    "MUSIC_PLAY",
+    "MUSIC_PREV",
+    "MUSIC_RESTART",
+    "MUTE",
+    "OPEN_APP",
+    "OPEN_DEVELOPER_TASK",
+    "OPEN_FOLDER",
+    "OPEN_SETTINGS",
+    "OPEN_TASK_MANAGER",
+    "OPEN_URL",
+    "PRESS_BACKSPACE",
+    "PRESS_ENTER",
+    "PRESS_TAB",
+    "RESTART_SKYNETVS",
+    "SCREENSHOT",
+    "SEARCH_WEB",
+    "SEARCH_YOUTUBE",
+    "SET_VOLUME",
+    "SHOW_IP",
+    "START_AUDIO_RECORDING",
+    "START_LEARNING",
+    "START_SCREEN_RECORDING",
+    "STOP_LISTEN",
+    "STOP_RECORDING",
+    "STOP_TALKING",
+    "UNMUTE",
+    "VOLUME_DOWN",
+    "VOLUME_UP",
+    "WEATHER"
+  ],
+  "stops": [
+    {
+      "exit": 0,
+      "external": [
+        [
+          "VOLUME_UP",
+          "UNKNOWN"
+        ],
+        [
+          "STOP_RECORDING",
+          "SUCCEEDED"
+        ]
+      ],
+      "files": 1,
+      "hold": "external",
+      "message": "Запись завершена. Файл в папке профиля.",
+      "mode": "verified",
+      "path": "WAITING",
+      "reply": "SUCCEEDED",
+      "signals": [
+        "0a"
+      ]
+    },
+    {
+      "exit": 0,
+      "external": [
+        [
+          "VOLUME_UP",
+          "UNKNOWN"
+        ],
+        [
+          "STOP_RECORDING",
+          "UNKNOWN"
+        ]
+      ],
+      "files": 0,
+      "hold": "external",
+      "message": "Завершение записи не подтверждено. Проверьте процесс, файл в профиле и диагностику.",
+      "mode": "bad_file",
+      "path": "WAITING",
+      "reply": "UNKNOWN",
+      "signals": [
+        "0a"
+      ]
+    },
+    {
+      "exit": 0,
+      "external": [],
+      "files": 0,
+      "hold": "unknown",
+      "mode": "timer",
+      "path": "close",
+      "reply": null,
+      "signals": [
+        "0a"
+      ]
+    },
+    {
+      "exit": 0,
+      "external": [],
+      "files": 0,
+      "hold": "UNKNOWN",
+      "mode": "queue",
+      "path": "close",
+      "reply": null,
+      "signals": [
+        "0a"
+      ]
+    }
+  ]
+}

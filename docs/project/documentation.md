@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| R01 · обрывы между допуском и квитанцией | [Отчёт и повтор](../desktop/replay.md) | [Host](../../src/skynet/host.py), [брокер](../../src/skynet/kernel/action_broker.py), [порт](../../src/skynet/native.py), [стенд](../../verification/replay.py), [наблюдения](../desktop/evidence/replay.json) |
 | Состав кандидата и продолжение в новом чате | [Передача работы](README.md), [критический аудит](../desktop/README.md) | [Первичные отличия](../desktop/evidence/lab-recheck.json), [пересчёт](../../verification/audit.py) |
 | Проблемы, риски, регрессии, зависимости и улучшения | [Единый реестр](backlog.md) | [Реестр функций](../desktop/parity.md), [порядок приёмки](transition.md), проверка через `sv.py evidence` |
 | Очистка стенда и точки возврата | [Ограничения](../../AGENTS.md), [порядок](../desktop/run.md) | [Проверка распаковки](../../ops/package.py), [указатель](../../ops/slots.py), [испытание на копии](../../verification/recovery.py), [результат](../desktop/evidence/recovery.json) |

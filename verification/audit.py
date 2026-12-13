@@ -1479,6 +1479,51 @@ def repair():
     print("Endpoint review 20 / 32 and 2 editable. Controls 0 / 32. Qt draft only")
 
 
+def replay():
+    data = read(E/"replay.json")
+    prior = read(E/"disputes.json")
+    check(data["disputes"]=={k:prior[k] for k in ("timers","crashes","refusals","degraded")}
+          and data["ownership"]==read(E/"contracts.json.gz")["ownership"]
+          and data["rejected"]==read(E/"source.json")["owners"]["rejected"],"R01 baseline")
+    cuts = [
+        ("before_arm",[], ""),
+        ("before_call",["ARMED"], ""),
+        ("in_call",["ARMED"], "C"),
+        ("after_effect",["ARMED"], "C+"),
+        ("receipt_staged",["ARMED"], "C+"),
+        ("committed",["SUCCEEDED"], "C+"),
+    ]
+    check(len(data["cuts"])==len(cuts),"R01 cuts")
+    for i,(cut,before,trace) in enumerate(cuts):
+        states = [["UNKNOWN"],["UNKNOWN"],["REVIEWED"]] if before==["ARMED"] else [before,before]
+        boots = [dict(state=state,trace=trace,replay=["invalid","consumed","stale"],
+                      blocked=["disabled_or_unresolved"]*4 if state==["UNKNOWN"] else []) for state in states]
+        check(data["cuts"][i]==dict(cut=cut,exit=90+i,before=before,trace=trace,boots=boots,
+                                   calls=trace.count("C"),effects=trace.count("+")),"R01 "+cut)
+    controls = []
+    for mode,code in (("verified","verified"),("unverified","verification_not_accepted"),
+                      ("lost_reply","executor_exception")):
+        ok = mode=="verified"
+        controls.append(dict(mode=mode,code=code,trace="C+",denied=15,grant=["DENIED","grant_unavailable"],
+                             status="SUCCEEDED" if ok else "UNKNOWN",message="Сделала громче." if ok else
+                             "Результат не подтверждён. Повтор не выполнялся."))
+    check(data["controls"]==controls,"R01 grants and messages")
+    stops = []
+    for mode in ("verified","bad_file","timer","queue"):
+        row = dict(mode=mode,signals=["0a"],exit=0,files=int(mode=="verified"))
+        if mode in ("timer","queue"):
+            row.update(path="close",reply=None,external=[],hold="unknown" if mode=="timer" else "UNKNOWN")
+        else:
+            status = "SUCCEEDED" if mode=="verified" else "UNKNOWN"
+            row.update(path="WAITING",hold="external",reply=status,
+                       external=[["VOLUME_UP","UNKNOWN"],["STOP_RECORDING",status]],
+                       message="Запись завершена. Файл в папке профиля." if mode=="verified" else
+                       "Завершение записи не подтверждено. Проверьте процесс, файл в профиле и диагностику.")
+        stops.append(row)
+    check(data["stops"]==stops,"R01 stop and hold")
+    print("R01: 6 process cuts, 16 reopens, 3 contested grants, 4 synthetic stops")
+
+
 def disputes():
     m = read(E/"disputes.json")
     trials = [(point,1001) for point in ("before_call","returned","observed","receipt_before_commit","committed")]
@@ -1775,6 +1820,7 @@ def runtime():
     example_checks()
     copies()
     disputes()
+    replay()
     migration()
     repair()
     alternatives()
