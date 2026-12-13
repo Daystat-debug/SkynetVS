@@ -1,0 +1,20 @@
+{
+  "base": "c59141b3e3bd905df4f39ede6ceca0a283575059",
+  "fixture": "2fab9fec5abd0c6eb47a10f09e9837f67c82144aceed935fb552c5f87bb0222c",
+  "counts": [
+    2,
+    3,
+    2,
+    1,
+    0
+  ],
+  "ms": [
+    [
+      "UNKNOWN",
+      "verification_not_accepted",
+      2083,
+      2083
+    ]
+  ],
+  "signal_ms": 30
+}

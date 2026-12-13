@@ -150,6 +150,12 @@ def focus_trials(client,view,first,second,work):
                 injected=answers,denials=denials,titles=title.call_count,grants=0)
 
 
+def finish_close(client):
+    job = client.host.platform.background
+    check(job and job.closing and job.done.wait(6),"close receipt")
+    return client.invoke("collect_background")
+
+
 def close_trials(stand,uid,first,second,child):
     """Previous proposal versus the new route. Only fixture HWNDs may receive WM_CLOSE."""
     from PySide6.QtCore import QTimer
@@ -183,7 +189,8 @@ def close_trials(stand,uid,first,second,child):
               ("На переднем плане" in preview(r))==(text==active),"proposal")
         return r["nonce"]
     def approve(nonce):
-        return client.invoke("approve",nonce)
+        result = client.invoke("approve",nonce)
+        return finish_close(client) if result["status"]=="WAITING" else result
     def log():
         return [list(r) for r in host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
     try:
@@ -276,6 +283,8 @@ def close_trials(stand,uid,first,second,child):
             QTimer.singleShot(0,click)
             with patch.object(win32,"_visible_owner",side_effect=owner):
                 view.accept_transcript(proposal)
+                check(port.background and port.background.closing and port.background.done.wait(6),"dialog close")
+                view.receive_background()
             check(dialogs==["transcript","owner"] and not host.pending,"modal path")
             deny("consumed review",review(proposal),"late_voice")
         check(child.wait(timeout=3)==0 and not observed(first) and observed(second)
@@ -287,6 +296,161 @@ def close_trials(stand,uid,first,second,child):
     finally:
         view.exit()
         host.close()
+
+
+def closing_wait(work,assets,fixture,exe,handles):
+    """Same off-screen Win32 receiver and Qt host, with the old and current Windows ports."""
+    import threading
+    from skynet.profile import token
+    base = "c59141b3e3bd905df4f39ede6ceca0a283575059"
+    prior = previous(work,base,"native").Windows
+    app = QApplication.instance()
+    words = "закрой выбранное окно"
+    rows = []
+    for case in ("prior","veto","late","cancel","change","expiry","context","disable","alter","rename","after-switch","retire","sent-retire"):
+        target = fixture(exe)
+        child = handles[-1][0]
+        name = "desk-stop-"+token()
+        now = [1777770000]
+        def owner(create=False):
+            driver = prior if case=="prior" else Windows
+            port = driver(assets,Understanding(),dict(DEFAULTS,spoken=False))
+            return Host(name,create,platform=port,clock=lambda:now[0])
+        h = owner(True)
+        p = h.platform
+        c = Console(h)
+        view = Desktop(c,True)
+        view.show()
+        view.poller.stop()
+        app.processEvents()
+        p.target = target
+        real = win32.msg
+        arrived,release = threading.Event(),threading.Event()
+        ticks = []
+        job = None
+        def states(host):
+            return [r[0] for r in host.profile.db.execute("SELECT state FROM external")]
+        def guard(obj,number,*args,**kwargs):
+            check(obj==target and number==16 and threading.current_thread()!=threading.main_thread(),"receiver")
+            if case not in ("veto","late","sent-retire"):
+                arrived.set()
+                check(release.wait(5),"hold before close")
+            ret = real(obj,number,*args,**kwargs)
+            if case=="sent-retire":
+                arrived.set()
+                check(release.wait(5),"hold after close")
+            return ret
+        def alert():
+            ticks.append([round(1000*(time.perf_counter()-start)),bool(job and not job.done.is_set())])
+            now[0] += 4
+            view.poll()
+        try:
+            check(observed(target) and real(target,0x8002)==0,"unowned")
+            closes = case in ("late","after-switch")
+            check(real(target,0x8001,int(not closes)),"veto mode")
+            delay = 1400 if case=="late" else 360 if case in ("prior","veto") else 0
+            check(real(target,0x8004,delay),"delay")
+            check(c.invoke("text","поставь таймер на три секунды")["status"]=="SUCCEEDED","timer")
+            q = c.invoke("text",words)
+            check(q.get("code")=="windows" and f"#{target[0]:X}" in preview(q),"approval target")
+            start = time.perf_counter()
+            timed = case in ("prior","veto","late")
+            if timed:
+                QTimer.singleShot(30,alert)
+            if case=="prior":
+                r = c.invoke("approve",q["nonce"])
+                check(not ticks and r["status"]=="UNKNOWN" and not view.shown,"old synchronous port")
+                app.processEvents()
+            else:
+                with patch.object(win32,"msg",side_effect=guard):
+                    r = c.invoke("approve",q["nonce"])
+                    job = p.background
+                    check(r["status"]=="WAITING" and job.closing and states(h)==["ARMED"],"durable")
+                    view.handle(r)
+                    if timed:
+                        while not ticks and time.perf_counter()-start<2:
+                            app.processEvents()
+                            time.sleep(.003)
+                        check(ticks and ticks[0][1] and job.claimed and not h.stop_background(),"late stop")
+                        check(not view.stop_request.isEnabled() and "Проверяю окно" in view.stop_request.text(),
+                              "dispatched indicator")
+                        check(c.invoke("text",words)["code"]=="close_busy","overlap")
+                    else:
+                        check(arrived.wait(4) and job.claimed==(case=="sent-retire"),"dispatch boundary")
+                        if case=="cancel":
+                            view.stop_request.click()
+                            check(job.cancelled.is_set() and not view.stop_request.isEnabled(),"cancel")
+                        elif case=="change":
+                            p.target = None
+                            p.target = target
+                        elif case=="expiry":
+                            now[0] += 16
+                        elif case=="context":
+                            c.invoke("context","work")
+                        elif case=="disable":
+                            c.invoke("disable","CLOSE_ACTIVE_WINDOW")
+                        elif case=="after-switch":
+                            check(observed(target),"before send")
+                        elif case=="rename":
+                            check(real(target,0x8003,1),"rename")
+                        elif case=="alter":
+                            job.plan.caption += "!"
+                        else:
+                            job.deadline = 0
+                            view.exit()
+                            h.close()
+                    release.set()
+                    check(job.done.wait(5),"close timeout")
+                    if h.closed:
+                        check(h.collect_background() is None,"stale worker")
+                        r = dict(status="UNKNOWN",code="retired")
+                    else:
+                        if case=="after-switch":
+                            check(job.claimed and job.result.status.value=="SUCCEEDED" and
+                                  not observed(target),"verified before switch")
+                            p.target = None
+                        r = c.invoke("collect_background")
+                        check((r["status"],r["code"])==(
+                            ("UNKNOWN","close_interrupted") if case in ("change","alter","after-switch") else
+                            ("UNKNOWN","verification_not_accepted") if case=="veto" else
+                            ("UNKNOWN","executor_exception") if case in ("late","rename") else
+                            ("FAILED","close_not_sent")),"unexpected close result "+str(r))
+            elapsed = round(1000*(time.perf_counter()-start))
+            if timed:
+                check(len(ticks)==1 and len(view.shown)==1,"timer delivered")
+            if closes:
+                check((case!="late" or child.poll() is None) and child.wait(timeout=4)==0 and
+                      not observed(target),"late window")
+                count = None
+            else:
+                count = real(target,0x8002)
+                check(observed(target) and count==int(case in ("prior","veto","sent-retire")),"message count")
+            if not h.closed:
+                check(c.invoke("approve",q["nonce"])["status"]=="DENIED","duplicate close")
+            view.exit()
+            h.close()
+            other = owner()
+            try:
+                check(states(other)==[r["status"]],"persisted outcome")
+                if r["status"]=="UNKNOWN":
+                    check(Console(other).invoke("text",words)["code"]=="disabled_or_unresolved","unknown hold")
+            finally:
+                other.close()
+            rows.append([case,r["status"],r["code"],count,ticks,elapsed if timed else None])
+        finally:
+            release.set()
+            if job:
+                job.done.wait(5)
+            if view.isVisible():
+                view.exit()
+            h.close()
+            if child.poll() is None:
+                check(owned(child,exe)==target and observed(target),"close only fixture")
+                real(target,0x8001,0)
+                real(target,0x8004,0)
+                real(target,16)
+            check(child.wait(timeout=4)==0,"fixture exit")
+    return dict(base=base,signal_ms=30,veto_ms=360,late_ms=1400,rows=rows)
 
 
 def run(stand,uid,exe):
@@ -313,6 +477,8 @@ def run(stand,uid,exe):
         if r["status"]!="WAITING":
             return r
         job = port.background
+        if r["code"]=="close_busy":
+            return finish_close(client)
         check(job and job.launch and (r["code"]=="launch_lookup" or r["code"]=="launch_busy"),"async launch")
         if r["code"]=="launch_lookup":
             check(not host.pending,"early approval")
@@ -476,6 +642,7 @@ def run(stand,uid,exe):
         log = [list(r) for r in host.profile.db.execute("SELECT skill,state FROM external ORDER BY rowid")]
         chosen = fixture(exe)
         active = close_trials(exe.parent,uid,chosen,other,handles[-1][0])
+        close_wait = closing_wait(exe.parent,port.assets,fixture,exe,handles)
     finally:
         try:
             cleanup()
@@ -490,7 +657,7 @@ def run(stand,uid,exe):
     finally:
         host.close()
     check(ticks==[True] and prepared and all(prepared),"launch responsiveness")
-    return dict(launch_wait=[len(prepared),ticks],active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
+    return dict(close_wait=close_wait,launch_wait=[len(prepared),ticks],active=active,focus=focus,binary=sha(exe),source=sha(ROOT/"verification/window_fixture.cpp"),launch_pid_match=new[1]==launch.child.pid,
                 counts=counts+[sum(p.poll() is None for p,_ in handles)],
                 decisions=decisions,consents=prompts,journal=log,negative=6,activation_client=True,preview=sample)
 

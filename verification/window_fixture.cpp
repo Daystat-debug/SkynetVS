@@ -4,6 +4,7 @@
 #pragma comment(lib, "user32.lib")
 static unsigned requests;
 static bool dirty;
+static DWORD delay;
 
 LRESULT CALLBACK WindowProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
@@ -15,8 +16,13 @@ LRESULT CALLBACK WindowProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_APP+3:
         SetWindowTextW(h, w ? L"Changed session" : L"SkynetVS app check");
         return 1;
+    case WM_APP+4:
+        delay = w <= 1600 ? static_cast<DWORD>(w) : 0;
+        return 1;
     case WM_CLOSE:
         ++requests;
+        if (delay) Sleep(delay);
+        delay = 0;
         if (dirty) return 0;
         DestroyWindow(h);
         return 0;

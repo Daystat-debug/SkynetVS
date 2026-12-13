@@ -139,8 +139,8 @@ class Host:
             p = self.profile
             job = getattr(self.platform,"background",None)
             if (verb in ("disable","context","restore") or
-                    verb=="program" and job and job.launch or
-                    verb in ("erase","revoke") and job and (job.media or job.launch)):
+                    verb=="program" and job and job.window or
+                    verb in ("erase","revoke") and job and job.guarded):
                 self.stop_background()
             if verb=="context":
                 check(value in CONTEXTS,"context")
@@ -504,7 +504,8 @@ class Host:
             r["suggestion"] = platform.language.suggestion(event.text)
             return r
         if getattr(platform,"background",None) and intent.skill!="STOP_RECORDING":
-            return refuse("launch_busy" if platform.background.launch else
+            return refuse("close_busy" if platform.background.closing else
+                          "launch_busy" if platform.background.launch else
                           "media_busy" if platform.background.media else
                           "copy_busy" if platform.background.transfer else "network_busy")
         fact = None
@@ -617,7 +618,8 @@ class Host:
             if queue:
                 issues.append("Проверьте напоминания в диагностике.")
             if getattr(self.platform,"background",None):
-                issues.append("Проверка запуска программы." if self.platform.background.launch else
+                issues.append("Проверка закрытия окна." if self.platform.background.closing else
+                              "Проверка запуска программы." if self.platform.background.launch else
                               "Ожидание проигрывателя." if self.platform.background.media else
                               "Сохранение копии ещё не завершено." if self.platform.background.transfer
                               else "Сетевой запрос ещё не завершён.")

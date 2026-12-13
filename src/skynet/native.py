@@ -51,6 +51,7 @@ class Plan:
     transfer: recording.Transfer | None = None
     media: MediaAction | None = None
     disposal: recycle.Empty | None = None
+    closing: int | None = None  # generation of the owner's selection
 
 
 class Windows:
@@ -75,13 +76,13 @@ class Windows:
 
     @target.setter
     def target(self,value):
+        self.choose_field(None)
         self.last_open = None
         self._target = value
-        self.choose_field(None)
         self.auto_field = True
 
     def choose_field(self,field):
-        if getattr(getattr(self,"background",None),"launch",None):
+        if getattr(getattr(self,"background",None),"window",False):
             self.background.stop()
         self.generation += 1
         self.field = field
@@ -191,9 +192,9 @@ class Windows:
         if pin is not None:
             check(isinstance(pin,applications.Pin) and
                   applications.Pin.from_window(pin.name,self.window())==pin,"program_changed")
+        self.choose_field(None)
         self.pin = pin
         self.last_open = None
-        self.choose_field(None)
 
     def closing(self,code):
         if self.target is not None or not code:
@@ -213,13 +214,14 @@ class Windows:
             return ()
         return key
 
-    def close_focus_matches(self,target,key):
+    @staticmethod
+    def close_focus_matches(target,key,main):
         if not key or target[1]==os.getpid() or key[0]!=target[0] or list(key[2:])!=target[1:4]:
             return False
         hwnd = win.u.GetForegroundWindow()
         if hwnd!=target[0]:
             # Only our exact main window may have taken focus after the local dialog.
-            if not (hwnd and self.ui and self.ui.isVisible() and int(self.ui.winId())==hwnd
+            if not (hwnd and hwnd==main
                     and win._visible_owner(hwnd)[1]==os.getpid()):
                 return False
         return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
@@ -340,24 +342,31 @@ class Windows:
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             code = applications.code_for(value) if skill=="CLOSE_APP" else ""
             target = self.closing(code).copy()
-            key = None
+            key = main = None
             if skill=="CLOSE_ACTIVE_WINDOW":
                 check(value in ("","foreground"),"select_target")
                 if value=="foreground":
                     key = self.preview_close() if focus is None else focus
-                    check(self.close_focus_matches(target,key),"focus_mismatch")
+                    # Only the Qt thread may read the main widget. Recheck that exact HWND
+                    # and its visible process owner through Windows at dispatch.
+                    if self.ui and self.ui.isVisible():
+                        main = int(self.ui.winId())
+                    check(self.close_focus_matches(target,key,main),"focus_mismatch")
             generation,caption = self.generation,self.caption(target)
             exe = applications.close_allowed(target,code,self.pin)
-            def focus_ok():
-                return key is None or self.close_focus_matches(target,key)
+            def receiver_ok():
+                return (win.u.IsWindowVisible(win.PTR(target[0])) and self.caption(target)==caption
+                        and (key is None or self.close_focus_matches(target,key,main)))
             def same_window():
-                return (self.generation==generation and self.closing(code)==target and self.caption(target)==caption
-                        and applications.close_allowed(target,code,self.pin)==exe and focus_ok())
+                return (self.generation==generation and self.closing(code)==target
+                        and applications.close_allowed(target,code,self.pin)==exe and receiver_ok())
             label = ("На переднем плане при запросе и выбрано вручную" if key else
                      "Окно приложения" if code else "Выбранное окно")
-            return Plan(skill,label+"\n"+caption+"\n"+exe,[target,code,exe,list(key) if key else None],same_window,
-                lambda:win.msg(target,16,guard=focus_ok),lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
-                Effect.PROCESS,Risk.DESTRUCTIVE)
+            return Plan(skill,label+"\n"+caption+"\n"+exe,
+                [target,code,exe,list(key) if key else None,main,generation],same_window,
+                lambda claim=None:win.msg(target,16,guard=receiver_ok,claim=claim),
+                lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
+                Effect.PROCESS,Risk.DESTRUCTIVE,closing=generation)
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
@@ -515,6 +524,17 @@ class Windows:
             return None
         self.background = None
         plan = job.plan
+        if job.closing:
+            # A selection change after ARMED always needs review, even if the
+            # original HWND was selected again or the worker saw it disappear.
+            bound = (self.generation==plan.closing and
+                     digest([plan.caption,plan.state,plan.skill,job.op])==job.binding)
+            if not bound or job.result is None or (job.result.status.value=="SUCCEEDED" and
+                    (not job.claimed or time.monotonic()>=job.deadline or win.u.IsWindow(win.PTR(plan.state[0][0])))):
+                with transaction(self.p.db) as db:
+                    self._settle(db,job.op,job.binding,"UNKNOWN")
+                return dict(status="UNKNOWN",code="close_interrupted",operation=job.op,skill=plan.skill,native=True)
+            return self._receipt(plan,job.op,job.binding,job.result,job.claimed)
         if job.launch:
             checked = job.result and job.result.status.value=="SUCCEEDED"
             try:
@@ -563,10 +583,13 @@ class Windows:
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         binding = digest([plan.caption,plan.state,skill,op])
         job = None
-        if plan.launch is not None and self.ui is not None:
-            check(skill in {"OPEN_APP","OPEN_TASK_MANAGER"} and plan.effect==Effect.PROCESS and
+        if (plan.launch is not None or plan.closing is not None) and self.ui is not None:
+            opening = plan.launch is not None
+            check((skill in {"OPEN_APP","OPEN_TASK_MANAGER"} if opening else
+                   skill in {"CLOSE_APP","CLOSE_ACTIVE_WINDOW"} and plan.risk==Risk.DESTRUCTIVE)
+                  and opening==(plan.closing is None) and plan.effect==Effect.PROCESS and
                   plan.transfer is None and plan.media is None and plan.reply is None and wall is not None,
-                  "launch_busy")
+                  "launch_busy" if opening else "close_busy")
             job = BackgroundAction(op,plan,binding)
         if plan.media is not None:
             check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
@@ -590,15 +613,27 @@ class Windows:
         authorized = clock()
         check(fresh and authorized<expires,"stale_target")
         pin = self.pin
+        port = self
         class Device:
             dispatched = False
             def execute(self,req,*,deadline_ns):
-                if job and (job.media or job.launch):
+                if job and job.guarded:
                     def valid():
                         return (req==request and (not job.launch or plan.fresh())
+                                and (not job.closing or plan.closing==port.generation)
                                 and digest([plan.caption,plan.state,skill,op])==binding)
                     def claim():
                         return job.claim(wall,authorized,expires,deadline_ns,valid)
+                    if job.closing:
+                        # Keep file and window inspection outside the cancellation lock.
+                        # msg checks identity and foreground again before the final reservation.
+                        if not job.cancelled.is_set() and valid():
+                            check(plan.fresh(),"changed_target")
+                            plan.apply(claim)
+                        if not job.claimed:
+                            return ExecutorOutcome(ExecutorStatus.FAILED)
+                        self.dispatched = True
+                        return ExecutorOutcome(ExecutorStatus.SUCCEEDED)
                     try:
                         if not job.cancelled.is_set() and authorized<=wall()<expires and valid():
                             if job.launch:
@@ -666,7 +701,7 @@ class Windows:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
                 self.background = job
                 started = True
-                code = ("launch_busy" if job.launch else "media_busy" if job.media else
+                code = ("close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
                         "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)
             result = broker.execute(request,grant)
@@ -677,6 +712,10 @@ class Windows:
 
     def _receipt(self,plan,op,binding,result,dispatched,*,retain=True):
         skill = plan.skill
+        if plan.closing is not None and not dispatched and result.status.value=="FAILED":
+            with transaction(self.p.db) as db:
+                self._settle(db,op,binding,"FAILED")
+            return dict(status="FAILED",skill=skill,operation=op,code="close_not_sent",native=True,result=result.document())
         if plan.launch and not dispatched and result.status.value=="FAILED":
             self.last_open = None
             with transaction(self.p.db) as db:

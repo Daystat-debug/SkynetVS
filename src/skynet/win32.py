@@ -160,11 +160,13 @@ def same(target):
     return identity(target[0])==target
 
 
-def msg(target,number,a=0,b=None,*,guard=None):
+def msg(target,number,a=0,b=None,*,guard=None,claim=None):
     check(same(target),"window_changed")
     if guard is not None:
         check(guard(),"focus_mismatch")
     result = SIZE()
+    if claim is not None and not claim():
+        return None
     check(u.SendMessageTimeoutW(PTR(target[0]),number,a,b,2,900,c.byref(result)),"window_timeout")
     return result.value
 
@@ -325,11 +327,13 @@ def audio_matches(expected):
 
 
 def wait_until(predicate,seconds=2):
-    stop = time.monotonic()+seconds
+    # On Windows with Python 3.12 monotonic() samples coarse system ticks.
+    # Measure the full observation interval with QueryPerformanceCounter.
+    stop = time.perf_counter()+seconds
     while True:
         if predicate():
             return True
-        if time.monotonic()>=stop:
+        if time.perf_counter()>=stop:
             return False
         time.sleep(0.06)
 

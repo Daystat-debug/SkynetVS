@@ -752,7 +752,8 @@ class Desktop(QMainWindow):
             result = self.client.invoke("approve",result["nonce"])
         if result["status"]=="WAITING":
             self.background_epoch = self.host.epoch
-            label = {"launch_lookup":"Отменить подготовку запуска","launch_busy":"Отменить до запуска",
+            label = {"close_busy":"Отменить до закрытия",
+                     "launch_lookup":"Отменить подготовку запуска","launch_busy":"Отменить до запуска",
                      "copy_busy":"Отменить копию","media_lookup":"Отменить поиск плеера",
                      "media_busy":"Отменить до отправки"}.get(result.get("code"),"Не ждать ответ")
             self.stop_request.setText(label)
@@ -805,6 +806,10 @@ class Desktop(QMainWindow):
         if self.port.background and not self.port.background.cancelled.is_set():
             accepted = self.host.stop_background()
             self.stop_request.setEnabled(False)
+            if self.port.background.closing:
+                self.write("Скайнет","Отменяю запрос на закрытие." if accepted else
+                           "Остановить отправку уже нельзя. Проверяю закрытие окна.")
+                return
             if self.port.background.launch:
                 self.write("Скайнет","Отменяю запуск." if accepted else
                            "Запрос уже передан на запуск. Проверяю появление окна.")
@@ -829,11 +834,11 @@ class Desktop(QMainWindow):
         copy = job.transfer
         result = self.client.invoke("collect_background")
         if not result:
-            if job.launch or job.media:
+            if job.guarded:
                 if job.cancelled.is_set() or getattr(job,"claimed",False):
                     self.stop_request.setEnabled(False)
                     self.stop_request.setText("Отменяю…" if job.cancelled.is_set() else
-                                              "Проверяю окно…" if job.launch else "Проверяю плеер…")
+                                              "Проверяю окно…" if job.window else "Проверяю плеер…")
                 return
             if copy:
                 if copy.cancelled.is_set() or copy.sealed:
@@ -1458,8 +1463,8 @@ class Desktop(QMainWindow):
         self.host.stop_background()
         self.stop_audio()
         job = self.port.background
-        if job and (job.transfer or job.media or job.launch):
-            if not job.done.is_set() and not ((job.media or job.launch) and time.monotonic()>=job.deadline):
+        if job and (job.transfer or job.guarded):
+            if not job.done.is_set() and not (job.guarded and time.monotonic()>=job.deadline):
                 self.setEnabled(False)
                 event.ignore()
                 QTimer.singleShot(60,self.close)

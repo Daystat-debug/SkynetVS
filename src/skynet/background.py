@@ -20,11 +20,14 @@ def apartment():
 class Lookup:
     """Read-only preparation. No broker, approval, profile or UI in the worker."""
     preparing = True
+    closing = False
+    guarded = True
     transfer = None
 
     def __init__(self,skill,*,code=None,pin=None,generation=None):
         self.launch = code is not None
         self.media = not self.launch
+        self.window = self.launch
         self.code,self.pin,self.generation = code,pin,generation
         self.skill = skill
         self.done = threading.Event()
@@ -65,6 +68,9 @@ class BackgroundAction:
         self.gate = threading.Lock()
         self.media = plan.media
         self.launch = plan.launch
+        self.closing = plan.closing is not None
+        self.window = bool(self.launch or self.closing)
+        self.guarded = bool(self.window or self.media)
         self.retain = True
         self.claimed = False
         self.transfer = plan.transfer
@@ -77,7 +83,7 @@ class BackgroundAction:
         if self.transfer:
             return self.transfer.stop()
         with self.gate:
-            if self.media or self.launch:
+            if self.guarded:
                 self.retain = False
                 if self.claimed or self.done.is_set():
                     return False

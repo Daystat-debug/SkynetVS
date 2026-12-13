@@ -10,7 +10,7 @@ from nacl.signing import VerifyKey
 ROOT = Path(__file__).resolve().parents[1]
 E = ROOT/"docs/desktop/evidence"
 INDEX = E/"sha256.json"
-PIN = "d474953e07430902e94bfc11746e0dc65c760590c6b89465baf699cb52a9d494"
+PIN = "58b03ae37f9a94e6ad648dbd7d3885121dbb8323dbe6c1c8a292d6004b54d7a4"
 
 
 def check(ok,reason):
@@ -57,7 +57,7 @@ def package():
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
     check({f.relative_to(root).as_posix():sha(f) for f in files(root)}==m["sources"],"sources")
-    check(m["zip"]=="aa0ed9fbf0d6dd3c5091744e544e5090adbd4f0c73994ad940177c806c2f8f2a","zip identity")
+    check(m["zip"]=="c7113f2d3c922a84f3abd9df731221d31c167a506d8beeed10bd309f9de56aba","zip identity")
     print("signed inventory",len(m["sources"]),"sources",len(m["files"]),"members. ZIP requires sv.py verify")
 
 
@@ -93,8 +93,8 @@ def continuity():
 def recovery():
     report = read(E/"recovery.json")
     doc = read(E/"package/manifest.json")
-    check(report["revision"]=="bc4e298f6190310fbbde50bca24f0f08fefee344" and
-          report["archives"]==["2447faf31bff1cd4fd80d38e299a7cf7282bad256851e316f878aa7b3ae57f17",doc["zip"]],
+    check(report["revision"]=="c59141b3e3bd905df4f39ede6ceca0a283575059" and
+          report["archives"]==["aa0ed9fbf0d6dd3c5091744e544e5090adbd4f0c73994ad940177c806c2f8f2a",doc["zip"]],
           "recovery inputs")
     check(report["damage"]==[doc["files"]["_internal/skynet/resources.json"],sha256(b"{}").hexdigest()],
           "damaged resource")
@@ -104,7 +104,7 @@ def recovery():
     rows = report["events"]
     a,b = (rows[i]["pair"][0] for i in (0,3))
     check(a!=b and all(re.fullmatch("slot-[0-9a-f]{12}",s) for s in (a,b)),"distinct slots")
-    old = "5ca8a69ae70d49c2ddcced264eae027af2609e9bd7645529936bbe11844a0295"
+    old = "bb37da4c7d4d037fc8a3dbb7f24f5ecc1ad3c3619586b90650e2a5300b4af0e1"
     x,y,z = [a,None],[b,a],[a,b]
     expected = [
         ("initial",old,x),("concurrent","deployment busy",x),("before",81,x),("after",82,y),
@@ -471,6 +471,15 @@ def overlap():
 
 def interruptions():
     records = read(E/"interruptions.json")
+    legacy = records["legacy_stops"]
+    check(legacy["base"]=="069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba" and
+          [row[4:] for row in legacy["rows"]]==[["command_window_not_open",[]]]*2+
+          [["stop_listen_closed_window",["close"]],["command_executed_window_extended",["extend"]]]+
+          [["tts_not_speaking",[]]]*2+[["ignored_while_tts_speaking",[]],["stop_talking",["stop"]]],
+          "legacy stop callbacks")
+    check(records["idle_stops"]==read(E/"audio-idle.json")["rows"],"idle comparison")
+    print("Idle stop commands reporting success without a transition (open defect):",
+          sum(row[2]=="SUCCEEDED" for row in records["idle_stops"]))
     voices = ["irina","pavel","ruslan"]
     check(records["processes"]==[[name,1,1,True] for name in voices] and
           records["online"]==["create","save","released"],"synthesis cancellation")
@@ -740,8 +749,41 @@ def playback():
     print("Synthetic playback: 8 verified, 29 denied, 11 unresolved, zero replacement calls. EXE checks timestamps")
 
 
+def closing_wait(report):
+    check(report["base"]=="c59141b3e3bd905df4f39ede6ceca0a283575059" and report["signal_ms"]==30
+          and report["veto_ms"]==360 and report["late_ms"]==1400,"close comparison")
+    rows = report["rows"]
+    check(len(rows)==13,"close sample")
+    for row,(name,code,count,minimum) in zip(rows,(
+            ("prior","verification_not_accepted",1,2360),
+            ("veto","verification_not_accepted",1,2360),
+            ("late","executor_exception",None,900))):
+        check(row[:4]==[name,"UNKNOWN",code,count] and len(row[4])==1 and row[5]>=minimum,"WM_CLOSE outcome")
+        delay,during = row[4][0]
+        check(during==(name!="prior") and 0<delay<=row[5] and
+              (delay>=minimum if name=="prior" else delay<row[5]),"Qt close signal")
+    expected = [[name,"UNKNOWN","close_interrupted",0,[],None] if name in ("change","alter")
+                else [name,"FAILED","close_not_sent",0,[],None] for name in
+                ("cancel","change","expiry","context","disable","alter")]
+    expected += [["rename","UNKNOWN","executor_exception",0,[],None],
+                 ["after-switch","UNKNOWN","close_interrupted",None,[],None],
+                 ["retire","UNKNOWN","retired",0,[],None],
+                 ["sent-retire","UNKNOWN","retired",1,[],None]]
+    check(rows[3:]==expected,"close cancellation and ownership")
+    before = read(E/"close-baseline.json")
+    check(before["base"]==report["base"] and before["counts"]==[2,3,2,1,0] and before["signal_ms"]==30
+          and before["ms"]==[["UNKNOWN","verification_not_accepted",2083,2083]],"synchronous close")
+    rejected = read(E/"close-rejected.json")
+    check(rejected["source"]==sha(ROOT/"verification/window_fixture.cpp")
+          and rejected["close_wait"]["base"]==report["base"]
+          and [row for row in rejected["close_wait"]["rows"] if row[0] in ("change","alter")]==
+          [[k,"FAILED","close_not_sent",0,[],None] for k in ("change","alter")],"discarded close policy")
+    print("Qt close signal in ms, prior/veto/late", [r[4][0][0] for r in rows[:3]],"no retries")
+
+
 def applications():
     data = read(E/"apps.json")
+    closing_wait(data["close_wait"])
     check(data["source"]==sha(ROOT/"verification/window_fixture.cpp")
           and re.fullmatch("[0-9a-f]{64}",data["binary"]),"window fixture")
     check(data["launch_pid_match"] and data["counts"]==[2,3,2,1,0] and data["activation_client"]
@@ -789,7 +831,7 @@ def owners():
           and contents["checked"]==modules and len(modules)==50 and {"skynet.background","skynet.recycle","skynet.snapshots","skynet.music","skynet.transfer","skynet.inbox","skynet.teaching","skynet.examples"}<=modules.keys(),"bound EXE modules")
     check({"main","PYZ.pyz"}<=set(contents["boot"]) and
           {m for m in contents["pyz"] if m=="skynet" or m.startswith("skynet.")}==set(modules)-{"skynet.main"}
-          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait"}
+          and not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials","editor_external","personal","output_trials","turns","addresses","address_live","alternatives","repair","migration","continuity","dispute_cases","interruptions","overlap","receipts","agenda","revision_trials","scope_trials","copy_trials","example_trials","focus_live","music_trials","versions","media_live","console_trials","silent_live","player_wait","snapshot_trials","snapshot_live","recycle_trials","launch_wait"}
                       for k in contents["boot"]+contents["pyz"]),"simulator or incomplete inventory")
     skills = {g["intent"] for g in read(ROOT/"verification/intents.json")["intents"]}
     skills.update({"APPEND_DRAFT","EXPORT_RECORDING"})
@@ -1234,6 +1276,10 @@ def launch_wait(report):
 
 
 def runtime():
+    short = read(E/"launch-short.json")
+    check(short["build"]=="build42b" and short["zip"]=="72c3c8daa908b167c8fab126b4248a9f879932a874c737e45a0050dcd04c698b" and
+          short["launch_wait"]["after"][2]==["missing",1,["UNKNOWN"],[["ASK","windows"],
+            ["UNKNOWN","verification_not_accepted"]],False,6995,29],"excluded launch measurement")
     launch_wait(read(E/"experience.json")["launch_wait"])
     launch_wait(read(E/"launch-repeat.json"))
     recycle()
@@ -1380,7 +1426,44 @@ def runtime():
     print("A p95 ms",sorted(times)[113]/1e6,"Qt, clock, voice, chat and recovery checked")
 
 
+def editor_child():
+    r = read(E/"live/editor-child.json")
+    check(r["complete"] is True and r["exit"]==0 and r["destroyed"]==[True]*3 and r["qt_closed"]
+          and r["source"]==sha(ROOT/"verification/editor_fixture.cpp")
+          and r["driver"]==sha(ROOT/"verification/editor_external.py")
+          and re.fullmatch("[0-9a-f]{64}",r["binary"]),"child editor and cleanup")
+    check(r["denials"]==[["ambiguous","select_single_edit"]]+
+          [["cancel","stale"],["selection","stale_target"],["field ABA","stale"]]*2 and
+          r["duplicates"]==26,"child editor refusals")
+    expected = []
+    fields = [["",0,0],["",0,0]]
+    for i,ending in enumerate(("\r\n","\r")):
+        line = "Добрый день,"
+        new = line+ending
+        final = "выключи диктовку"
+        for phrase,kind,skill,content in (
+            ("включи диктовку","text","DICTATION_MODE_ON",""),
+            ("Добрый","final","APPEND_DRAFT","Добрый"),
+            ("день","final","APPEND_DRAFT","Добрый день"),
+            (",","text","APPEND_DRAFT",line),
+            ("новая строка","text","PRESS_ENTER",new),
+            ("нажми таб","text","PRESS_TAB",new+"\t"),
+            ("🙂","text","APPEND_DRAFT",new+"\t🙂"),
+            ("сотри последний символ","text","PRESS_BACKSPACE",new+"\t"),
+            ("удали символ","text","PRESS_BACKSPACE",new),
+            ("удали символ","text","PRESS_BACKSPACE",line),
+            ("открой блокнот","final","APPEND_DRAFT",line+" открой блокнот"),
+            ("буквально выключи диктовку","text","APPEND_DRAFT",final),
+            ("выйди из режима диктовки","final","DICTATION_MODE_OFF",final)):
+            end = len(content.encode("utf-16-le"))//2
+            fields[i] = [content,end,end]
+            expected.append([i,phrase,kind,skill,"SUCCEEDED",fields.copy()])
+    check(r["rows"]==expected and r["journal"]==[row[3:5] for row in expected],"child text and cursor")
+    print("Win32 child: 22 edits, 4 mode transitions, 26 repeats refused, 7 denials, all closed")
+
+
 def live():
+    editor_child()
     def get(file):
         return read(E/"live"/(file+".json"))
     # Only build19 made this one approved request. Keep all six original source hashes.

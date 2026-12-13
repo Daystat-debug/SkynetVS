@@ -46,6 +46,85 @@
       ]
     ]
   ],
+  "legacy_stops": {
+    "base": "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba",
+    "pins": {
+      "command_window_runtime": "04667557d771b0e27f992f44d2c776cd0178d7184ade3ca35ea31fc5f1a47b36",
+      "speech_interrupt": "96c0ad09e1cfca3d7bf771c717e8887bb0a087a3aa17bdc0259142516c3fc956"
+    },
+    "rows": [
+      [
+        "command_window_runtime",
+        false,
+        "STOP_LISTEN",
+        false,
+        "command_window_not_open",
+        []
+      ],
+      [
+        "command_window_runtime",
+        false,
+        "STOP_TALKING",
+        false,
+        "command_window_not_open",
+        []
+      ],
+      [
+        "command_window_runtime",
+        true,
+        "STOP_LISTEN",
+        true,
+        "stop_listen_closed_window",
+        [
+          "close"
+        ]
+      ],
+      [
+        "command_window_runtime",
+        true,
+        "STOP_TALKING",
+        true,
+        "command_executed_window_extended",
+        [
+          "extend"
+        ]
+      ],
+      [
+        "speech_interrupt",
+        false,
+        "STOP_LISTEN",
+        false,
+        "tts_not_speaking",
+        []
+      ],
+      [
+        "speech_interrupt",
+        false,
+        "STOP_TALKING",
+        false,
+        "tts_not_speaking",
+        []
+      ],
+      [
+        "speech_interrupt",
+        true,
+        "STOP_LISTEN",
+        true,
+        "ignored_while_tts_speaking",
+        []
+      ],
+      [
+        "speech_interrupt",
+        true,
+        "STOP_TALKING",
+        true,
+        "stop_talking",
+        [
+          "stop"
+        ]
+      ]
+    ]
+  },
   "streams": [
     {
       "mode": "voice",
@@ -153,5 +232,19 @@
       "stopped": true
     }
   ],
-  "unknown_preserved": true
+  "unknown_preserved": true,
+  "idle_stops": [
+    [
+      "стоп слушать",
+      "STOP_LISTEN",
+      "SUCCEEDED",
+      "Микрофон помощника отключён."
+    ],
+    [
+      "замолчи",
+      "STOP_TALKING",
+      "SUCCEEDED",
+      "Озвучивание остановлено."
+    ]
+  ]
 }

@@ -201,6 +201,64 @@ def monitored(app,view,stand,mode):
                     blocks=len(chunks),released=released,resume=seen,stopped=True)
 
 
+def legacy_stops(stand):
+    """Run only the two pinned dispatch functions with fixed NLU results and control callbacks."""
+    import tempfile
+    from types import SimpleNamespace
+    import importlib.util
+    old = "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba"
+    root = Path(__file__).resolve().parents[1]
+    pins = {"command_window_runtime":"04667557d771b0e27f992f44d2c776cd0178d7184ade3ca35ea31fc5f1a47b36",
+            "speech_interrupt":"96c0ad09e1cfca3d7bf771c717e8887bb0a087a3aa17bdc0259142516c3fc956"}
+    rows = []
+    with tempfile.TemporaryDirectory(dir=stand) as work:
+        for name,pin in pins.items():
+            raw = subprocess.check_output(["git","show",old+":modules/"+name+".py"],cwd=root)
+            check(hashlib.sha256(raw).hexdigest()==pin,"0.8.9 control dispatch")
+            path = Path(work)/(name+".py")
+            path.write_bytes(raw)
+            spec = importlib.util.spec_from_file_location("_legacy_"+name,path)
+            m = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
+            try:
+                spec.loader.exec_module(m)
+            finally:
+                del sys.modules[spec.name]
+            for active in (False,True):
+                for label in ("STOP_LISTEN","STOP_TALKING"):
+                    calls = []
+                    state = SimpleNamespace(is_command_window_open=lambda:active,has_pending_command=lambda:False,
+                        event=lambda *a:None,is_speaking=lambda:active,stop=lambda:calls.append("stop"))
+                    predict = lambda *a,**kw:{"intent":label}
+                    if name=="command_window_runtime":
+                        r = m.handle_command_window_phrase("тест",mode_manager=state,logger=state,now=1,
+                            pending_command_wait_sec=1,is_only_hotword_func=lambda s:False,norm_func=str,
+                            merge_phrases_func=lambda a,b:a+b,looks_incomplete_command_func=lambda s:False,
+                            handle_command_text_func=predict,extend_cmd_window_func=lambda:calls.append("extend"),
+                            close_cmd_window_func=lambda *a,**kw:calls.append("close"))
+                    else:
+                        r = m.handle_phrase_while_tts_speaking("тест",tts=state,logger=state,
+                            has_hotword_func=lambda s:False,strip_hotword_func=str,
+                            normalize_func=lambda s:(s,False),predict_func=predict)
+                    rows.append([name,active,label,r.handled,r.reason,calls])
+    return dict(base=old,pins=pins,rows=rows)
+
+
+def idle_stops(view):
+    """Observe commands before a stream is opened, without assuming that success is correct."""
+    rows = []
+    def idle():
+        voice = view.client.voice
+        check(not view.worker and not view.standby and not voice.listener and not voice.output,"idle")
+    for phrase in ("стоп слушать","замолчи"):
+        idle()
+        r = view.client.invoke("text",phrase)
+        if r.get("code")=="windows":
+            r = view.client.invoke("approve",r["nonce"])
+        rows.append([phrase,r.get("skill"),r["status"],r["message"]])
+        idle()
+    return rows
+
+
 def exercise(app,stand,uid):
     assets = Assets(stand/"assets")
     host = Host("desk-break-"+uid,True,platform=Windows(assets,Understanding(),DEFAULTS.copy()))
@@ -212,6 +270,7 @@ def exercise(app,stand,uid):
         view.speech.load("small")
         report = dict(processes=processes(view.speech),online=network(view.speech),
                       boundaries=boundaries(view.speech,(stand/"dialogue/2.wav").read_bytes()))
+        report["legacy_stops"] = legacy_stops(stand)
         host.profile.db.execute("INSERT INTO external VALUES('fixture','MUTE','','UNKNOWN',0)")
         check(host.blocked("SET_TIMER"),"fixture")
         report["streams"] = [monitored(app,view,stand,mode) for mode in ("voice","control","button","device","quit")]
@@ -233,6 +292,17 @@ if __name__=="__main__":
     with patch("sounddevice.RawInputStream",side_effect=AssertionError("real input")), \
          patch("sounddevice.RawOutputStream",side_effect=AssertionError("real output")):
         result = exercise(app,stand,sys.argv[2])
+        port = Windows(Assets(stand/"assets"),Understanding(),dict(DEFAULTS,spoken=False))
+        idle_host = Host("desk-idle-"+sys.argv[2],True,platform=port)
+        idle_view = Desktop(Console(idle_host),True)
+        try:
+            idle_view.show()
+            idle_view.poller.stop()
+            app.processEvents()
+            result["idle_stops"] = idle_stops(idle_view)
+        finally:
+            idle_view.exit()
+            idle_host.close()
     dest = stand/("interruptions-"+sys.argv[2]+".json")
     with dest.open("x",encoding="utf-8",newline="\n") as out:
         json.dump(result,out,ensure_ascii=False,indent=2)
