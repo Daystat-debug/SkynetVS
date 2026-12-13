@@ -1,0 +1,24 @@
+{
+  "schema":"I01-1", "stage":"demo",
+  "sources":{"demo":{"source":"codex_open_examples","origin":"synthetic"}},
+  "pairs":[
+    {"id":"a1","author":"demo","split":"demo","family":"app_brief","skill":"OPEN_APP","sides":[
+      {"act":"request","text":"мне бы хром","value":"chrome"},
+      {"act":"request","text":"мне бы калькулятор","value":"calc"}]},
+    {"id":"a2","author":"demo","split":"demo","family":"app_missing","skill":"OPEN_APP","sides":[
+      {"act":"request","text":"открой приложение блокнот","value":"notepad"},
+      {"act":"clarify","text":"открой приложение","question":"ask_target","reply":"блокнот","value":"notepad"}]},
+    {"id":"a3","author":"demo","split":"demo","family":"app_report","skill":"OPEN_APP","sides":[
+      {"act":"request","text":"хочу открыть калькулятор","value":"calc"},
+      {"act":"abstain","text":"он сказал хочу открыть калькулятор"}]},
+    {"id":"t1","author":"demo","split":"demo","family":"timer_negative","skill":"SET_TIMER","sides":[
+      {"act":"request","text":"поставь таймер на пять минут","value":300},
+      {"act":"negate","text":"не ставь таймер на пять минут","value":300}]},
+    {"id":"t2","author":"demo","split":"demo","family":"timer_unit","skill":"SET_TIMER","sides":[
+      {"act":"request","text":"таймер на семь минут","value":420},
+      {"act":"clarify","text":"таймер на семь","question":"ask_unit","number":7,"reply":"минут","value":420}]},
+    {"id":"t3","author":"demo","split":"demo","family":"timer_duration","skill":"SET_TIMER","sides":[
+      {"act":"request","text":"поставь таймер на четыре минуты","value":240},
+      {"act":"clarify","text":"поставь таймер","question":"ask_duration","reply":"четыре минуты","value":240}]}
+  ]
+}

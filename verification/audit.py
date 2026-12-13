@@ -1237,6 +1237,49 @@ def owners():
     print("50 compiled files, 53 unique routes, 43 local rejections")
 
 
+def i01_demo():
+    d = read(E/"i01-demo.json")
+    source = ROOT/"verification/i01-demo.json"
+    inputs = read(source)
+    train = read(E/"training.json")
+    check(d["stage"]==inputs["stage"]=="demo" and d["decision"]=="method_only"
+          and d["execution"]=="not_tested" and d["origins"]=={"synthetic":1}
+          and d["input"]==sha(source) and d["runner"]==sha(ROOT/"verification/i01.py")
+          and d["model"]==train["sha256"] and d["corpus"]==train["corpus"],"I01 identity")
+    report = d["summary"]["demo"]
+    check(len(d["pairs"])==report["total"]==6 and report["wins"]==report["losses"]==0,"I01 pairs")
+    rows = []
+    for pair,gold in zip(d["pairs"],inputs["pairs"],strict=True):
+        check(pair["id"]==gold["id"] and pair["skill"]==gold["skill"] and
+              pair["split"]=="demo" and len(pair["rows"])==2,"I01 order")
+        for r,g in zip(pair["rows"],gold["sides"],strict=True):
+            check(r["gold"]==g["act"] and r["top3"][0]==r["labels"]["svm"],"I01 label")
+            rows.append((pair["skill"],g,r))
+    positive = [(y,r) for y,g,r in rows if g["act"] in ("request","clarify")]
+    check(len(positive)==report["svm_top3"]==sum(y in r["top3"] for y,r in positive)==10,"I01 top3")
+    for method,n in (("svm",7),("nearest",8),("ordered",10)):
+        check(report["labels"][method]["total"]==10 and
+              sum(r["labels"][method]==y for y,r in positive)==report["labels"][method]["correct"]==n,"I01 top1")
+    for mode,requests,pairs in (("direct",4,3),("off",5,4),("on",6,4),("without_word_check",6,4)):
+        counts = {a:[0,0] for a in ("request","clarify","negate","abstain")}
+        hits = []
+        for y,g,r in rows:
+            o = r["paths"][mode]
+            act = g["act"]
+            ok = o["act"]==act and (act=="abstain" or (o["skill"],o["value"])==(y,g["value"]))
+            if act=="clarify":
+                ok = ok and (o["question"],o["number"])==(g["question"],g.get("number"))
+            check(ok==o["correct"] and not o["risk"] and (ok or o["act"]=="abstain"),"I01 decision")
+            counts[act][0] += int(ok)
+            counts[act][1] += 1
+            hits.append(ok)
+        m = report["modes"][mode]
+        check(m["by_gold"]==counts==dict(request=[requests,7],clarify=[3,3],negate=[0,1],abstain=[1,1])
+              and m["abstained_on_negate"]==1 and m["risk_pairs"]==0
+              and sum(a and b for a,b in zip(hits[::2],hits[1::2]))==m["pairs"]==pairs,"I01 recount")
+    print("I01 demo: six synthetic pairs, 0/1 explicit prohibitions, no transfer claim")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2389,6 +2432,7 @@ if __name__=="__main__":
     levels()
     released_forms()
     dictation()
+    i01_demo()
     passage()
     acoustics()
     live()
