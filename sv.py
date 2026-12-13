@@ -51,6 +51,7 @@ COMMANDS = {
     "evaluate":"Сравнить NLU на трёх открытых разбиениях",
     "i01":"I01 · Сравнить разбор и подсказки на парах текста без обучения и исполнения",
     "frames":"I01 · Сравнить структурные гипотезы в изолированных языковых процессах",
+    "frames-v2":"I01 · Сравнить образование гипотез v1 и v2 на открытых парах или получить слепой разбор v2",
     "clock":"Проверить два реальных срока в новом профиле без озвучивания",
     "shell":"Проверить окно без NLU и отказы проверки пакета",
     "history":"Сверить точки возврата и объекты Git",
@@ -100,12 +101,12 @@ def main():
             p.add_argument("copy",help="Имя папки с копией внутри imports стенда")
         if name=="speech":
             p.add_argument("--source",type=Path,default=ROOT/"models/model_large",help="Папка Vosk ru-0.42")
-        if name=="frames":
+        if name in ("frames","frames-v2"):
             p.add_argument("--no-classifier",action="store_true",help="Только режим без весов")
-        if name in ("i01","frames"):
+        if name in ("i01","frames","frames-v2"):
             p.add_argument("--input",type=Path,help="JSON рецензента внутри стенда, по умолчанию открытая демонстрация")
             p.add_argument("--sha256",help="Заранее закреплённый SHA-256 внешнего JSON")
-        if name in ("passage","i01","frames"):
+        if name in ("passage","i01","frames","frames-v2"):
             p.add_argument("--assets",type=Path,default=DEFAULT/"assets",help="Каталог с проверенным классификатором стенда")
         if name=="retire":
             p.add_argument("--slot",required=True,help="Имя неактивного слота из slots")
@@ -182,9 +183,10 @@ def main():
         run(py+["verification/close_guard.py",d,uid])
     elif cmd=="voice-cycle":
         run(py+["verification/voice_cycle.py",d,uid])
-    elif cmd=="frames":
+    elif cmd in ("frames","frames-v2"):
         need((a.input is None)==(a.sha256 is None),"Для внешнего материала нужны --input и --sha256 вместе.")
-        run(py+["-S","verification/frame_trials.py",d,uid,"off" if a.no_classifier else a.assets.absolute()]+
+        driver = "verification/frame_trials.py" if cmd=="frames" else "verification/frame_comparison.py"
+        run(py+["-S",driver,d,uid,"off" if a.no_classifier else a.assets.absolute()]+
             ([a.input.absolute(),a.sha256] if a.input else []))
     elif cmd=="i01":
         need((a.input is None)==(a.sha256 is None),"Для внешнего материала нужны --input и --sha256 вместе.")

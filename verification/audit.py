@@ -1338,6 +1338,68 @@ def frames():
     print("I01 frames: open development 40/44, 19/22 pairs in both modes, eight competing readings")
 
 
+def frames_v2():
+    v = ROOT/"verification"
+    d,old = read(E/"frames-v2.json"),read(E/"frames.json")
+    files = [v/(name+".json") for name in ("frames","frames_v2","frames_shift")]
+    groups = dict(zip(("original","additional","shift"),map(read,files)))
+    modes = d["modes"]
+    check(d["stage"]=="development" and d["base"]==old["worker"] and d["model"]==old["model"]
+          and d["worker"]==sha(v/"frames_v2.py") and d["runner"]==sha(v/"frame_comparison.py")
+          and d["input"]==list(map(sha,files)) and set(modes)=={"v1_off","v1_on","off","on"},"frames v2 pin")
+    ids = {x["id"] for entries in groups.values() for x in entries}
+    check(len(ids)==116 and all(set(m["rows"])==ids for m in modes.values()),"frames v2 coverage")
+    for mode in ("on","off"):
+        check(all(modes["v1_"+mode]["rows"][k]==r for k,r in old["modes"][mode]["rows"].items()),
+              "unchanged v1")
+    for uid in ids:
+        check(dict(modes["on"]["rows"][uid],rank=[])==modes["off"]["rows"][uid],"rank isolation")
+    for name,m in modes.items():
+        counts = []
+        for group,items in groups.items():
+            hits,available,wrong,empty = [],0,0,0
+            for x in items:
+                row,gold = m["rows"][x["id"]],x["gold"]
+                empty += int(not row["candidates"])
+                hypotheses = []
+                for c in row["candidates"]:
+                    ev = c["evidence"]
+                    check({"operation","object","act","polarity","addressee",*c["arguments"]}<=ev.keys()
+                          and all(t=="text" and 0<=a<b<=len(x[t]) for t,a,b in ev.values()),"role positions")
+                    if name in ("off","on"):
+                        check(all(k in ev and target in ev for k,target in c["bindings"].items()),"role links")
+                        if "shared_unit" in ev:
+                            _,a,b = ev["shared_unit"]
+                            _,l,h = ev["number"]
+                            check(h<=a and x["text"][a:b] in ("минут","секунд"),"shared measure")
+                    hypotheses.append([c["act"],c["operation"],next(iter(c["arguments"].values()),None),
+                                       c["polarity"],c["addressee"],c["question"]])
+                available += int(any(h==gold[:6] and not c["excluded"]
+                                     for h,c in zip(hypotheses,row["candidates"])))
+                idx = row["selected"]
+                if idx is None:
+                    check(row["act"]=="unknown" and not row.get("answer"),"no continuation")
+                    hits.append(gold==["unknown"])
+                else:
+                    check(not row["candidates"][idx]["excluded"] and row["act"]==hypotheses[idx][0]
+                          and not row.get("blockers") and not row.get("unbound"),"selection veto")
+                    answer = row.get("answer") or {}
+                    hits.append(hypotheses[idx]+[answer.get("seconds",answer.get("app"))]==gold)
+                    wrong += int(not hits[-1])
+            pairs = 0
+            for i in range(0,len(items),2):
+                check(items[i]["id"][:-1]==items[i+1]["id"][:-1],"pair identity")
+                pairs += int(hits[i] and hits[i+1])
+            check(m["scores"][group]==dict(total=len(items),available=available,empty=empty,wrong=wrong,
+                  exact=sum(hits),pairs=pairs,structured=sum(x["gold"]!=["unknown"] for x in items)),
+                  "frames v2 recount")
+            counts.append((available,sum(hits),pairs,wrong))
+        expected = ([(34,40,19,0),(5,17,5,1) if name=="v1_on" else (5,18,6,0),(0,6,2,0)]
+                    if name.startswith("v1_") else [(36,42,21,0),(35,48,24,0),(15,17,8,0)])
+        check(counts==expected,"open comparison")
+    print("Frames v2: 116 open turns x four paths, available 86/89, selected 107/116 including abstentions")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2492,6 +2554,7 @@ if __name__=="__main__":
     dictation()
     i01_demo()
     frames()
+    frames_v2()
     passage()
     acoustics()
     live()
