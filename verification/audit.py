@@ -1790,6 +1790,86 @@ def cognitive_2():
     print("Cognitive 2: 24/24 states and outcomes, six resolved, 11 -> 0 unjustified answers")
 
 
+def cognitive_3():
+    """Rebuild card receipts, available evidence and the arithmetic oracle from the public teacher."""
+    d = cognitive_data(3)
+    bank = read(ROOT/"verification/cognitive_teacher.json")
+    check(len(bank)==len({r["source"] for r in bank})==len({r["name"] for r in bank})==40,
+          "lesson independence of keys")
+    def fingerprint(x):
+        return sha256(json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    def exact(a,b):
+        return type(a) is type(b) and a==b
+    facts = {}
+    for key in ("journal","alternative","conflicting"):
+        ledger = d[key]
+        check(len(ledger)==80,"lesson pairs")
+        records = facts[key] = []
+        for i,x in enumerate(bank):
+            offer,decision = ledger[2*i:2*i+2]
+            s,r,c = offer["session"],offer["reply"],offer["card"]
+            source = x["source"]+("-alt" if key=="conflicting" else "")
+            question = d["conflict_questions" if key=="conflicting" else "questions"][i]
+            seconds = x["seconds" if key=="journal" else "alternative"]
+            check(s["consent"] is True and s["source"]==source==r["source"] and
+                  s["context"]==x["context"] and r["seconds"]==seconds and question["name"]==x["name"]
+                  and question["ticket"]==r["ticket"] and x["name"] in question["prompt"],"teacher consent")
+            check(c==dict(kind="duration",name=x["name"],value=str(seconds),context=x["context"],
+                          source=source,profile="synthetic",expires=100),"card")
+            uid = fingerprint([s,r,c])
+            check(offer["id"]==uid and offer["step"]=="offer" and decision==dict(
+                step="decide",id=uid,source=source,accept=True,when=10,fingerprint=fingerprint(c)),"receipt")
+            records.append(dict(c,id=uid,since=10))
+    active = facts["journal"]
+    check(d["revoked"]==[dict(step="revoke",id=r["id"]) for r in active] and
+          d["erased"]==[dict(step="erased",id=r["id"]) for r in active],"withdrawal markers")
+    check(d["checks"]==dict(no_consent=[None]*40,transitions=([0,0]+["invalid"]*5)*40),"negative controls")
+    streams = d["streams"]
+    check(set(streams)=={"confirmed","alternative","before","pending","conflict","conflict_removed",
+          "restored","revoked","erased","expired","other_context","other_profile","without_one"}
+          and all(len(s)==40 for s in streams.values()),"interventions")
+    check(len(d["tests"])==40 and len({t for case in d["tests"] for t in case["tasks"][:2]})==80,
+          "novel tasks")
+    for i,x in enumerate(bank):
+        test = d["tests"][i]
+        check(test["tasks"][2]==d["journal"][2*i]["session"]["text"] and
+              test["tasks"][2] not in test["tasks"][:2] and test["context"]==x["context"],"separate tasks")
+        check(d["retained"][i]==[c["seconds"] for c in bank[:i+1]],"retention")
+        for key,rows in streams.items():
+            present = key in {"restored","confirmed","alternative","conflict_removed"}
+            available = active if present or key=="other_context" else []
+            if key=="without_one":
+                available = active[:i]+active[i+1:]
+            if key=="conflict":
+                available = active+facts["conflicting"]
+            if key=="alternative":
+                available = active[:i]+facts[key][i:i+1]+active[i+1:]
+            check(rows[i]["facts"]==fingerprint(d["base"]+available),"information parity")
+            prior = 120 if (x["context"]=="home")!=(key=="other_context") else 90
+            n = x["alternative" if key=="alternative" else "seconds"]
+            total = (3,2,4,3)[i%4]*n+(2,1,1,2)[i%4]*prior
+            fits = 2*n+(1+i%2)*prior<=600
+            expected = [total,fits,n,prior] if present else [None,None,None,prior]
+            for j,(r,want) in enumerate(zip(rows[i]["results"],expected,strict=True)):
+                observed = r["memory"]
+                check(exact(observed["answer"],want) and exact(r["static"],want)
+                      and exact(r["exact"],want if j>=2 else None)
+                      and exact(r["disabled"]["answer"],prior if j==3 else None),"four controls")
+                if want is None:
+                    check(observed["state"]==("conflict" if key=="conflict" else "missing"),"gap reason")
+                else:
+                    ob = observed["proof"]["obligation"]
+                    ids = {uid for step in ob["steps"] for uid in step["ids"]}
+                    check(observed["proof"]["wording"]==test["tasks"][j] and ob["total"]==
+                          ob["factor"]*sum(t["seconds"]*t["count"] for t in ob["steps"])
+                          and (j==3 or available[i]["id"] in ids),"supported outcome")
+        check(streams["confirmed"][i]["results"][1]["memory"]["answer"]!=
+              streams["alternative"][i]["results"][1]["memory"]["answer"],"threshold intervention")
+    check(d["summary"]==dict(lessons=40,retained=820,hits=dict(disabled=0,exact=0,static=80,memory=80),
+                             intervals_pp=dict(disabled=[100]*3,exact=[100]*3,static=[0]*3)),"static tie")
+    print("Cognitive 3: 40 lessons, 80/80 vs static 80/80, 820 retained, 13 conditions")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2950,6 +3030,7 @@ if __name__=="__main__":
     frames_transfer_v2()
     cognitive_1()
     cognitive_2()
+    cognitive_3()
     passage()
     acoustics()
     live()

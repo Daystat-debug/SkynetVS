@@ -15,6 +15,7 @@ PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
     "cognitive":"Cognitive Language · открытый опыт конкурирующих гипотез без моделей и исполнения",
     "cognitive-reason":"Cognitive Language · проверить вывод и вопросы без записи уроков",
+    "cognitive-lessons":"Cognitive Language · сравнить уроки имитатора с отключением памяти и статическими путями",
     "doctor":"Проверить окружение и наличие ресурсов",
     "inventory":"Добавить реестр и отсутствующие копии в локальное хранилище",
     "models":"Показать локальные модели и проверить хеши",
@@ -186,6 +187,8 @@ def main():
         run(py+["-S","verification/cognitive_trials.py",d,uid])
     elif cmd=="cognitive-reason":
         run(py+["-S","verification/cognitive_reason_trials.py",d,uid])
+    elif cmd=="cognitive-lessons":
+        run(py+["-S","verification/cognitive_lesson_trials.py",d,uid])
     elif cmd=="replay":
         run(py+["verification/replay.py",d,uid])
     elif cmd=="close-guard":
