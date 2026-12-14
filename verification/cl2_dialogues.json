@@ -1,0 +1,14 @@
+[
+  {"text":"Сколько займёт печать и зарядка?","replies":["оттиск","питание"],"state":"answer","answer":610},
+  {"text":"Сколько займёт печать и зарядка?","replies":["распечатка","гимнастика"],"state":"answer","answer":220},
+  {"text":"Сколько займёт дважды зарядка и сушка?","replies":["питание","всё"],"state":"answer","answer":1440},
+  {"text":"Сколько займёт дважды зарядка и сушка?","replies":["гимнастика","первое"],"state":"answer","answer":480},
+  {"text":"Сколько займут зарядки?","replies":["гимнастика","три"],"state":"answer","answer":540},
+  {"text":"Сколько займёт мойка и упаковка?","replies":["90","70"],"state":"answer","answer":160},
+  {"text":"Сколько займёт печать и мойка и зарядка?","replies":["оттиск","питание","50"],"state":"answer","answer":660},
+  {"text":"Уложатся ли две мойки и упаковка в 5 минут?","replies":["100","100"],"state":"answer","answer":true},
+  {"text":"Время зарядки","replies":["питание"],"state":"answer","answer":600},
+  {"text":"Сколько займёт печать и зарядка?","replies":["оттиск","оттиск"],"state":"invalid_reply","answer":null},
+  {"text":"Время сушки","replies":[],"state":"conflict","answer":null,"conflict":true},
+  {"text":"Сколько займёт мойка и упаковка?","replies":["90"],"state":"budget","answer":null,"limit":1}
+]
