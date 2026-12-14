@@ -1870,6 +1870,40 @@ def cognitive_3():
     print("Cognitive 3: 40 lessons, 80/80 vs static 80/80, 820 retained, 13 conditions")
 
 
+def cl2_pin(item):
+    return sha256(json.dumps(item,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+
+def cl2_1():
+    d = cognitive_data("v2-1")
+    cases = read(ROOT/"verification/cl2_dialogues.json")
+    total = single = extra = turns = 0
+    for x,r in zip(cases,d["rows"],strict=True):
+        s,b = r["saved"],r["single"]
+        h,o,v = s["history"],s["origin"],s["current"]
+        check(cl2_pin(s)==r["pin"]==r["continuous"] and o["text"]==x["text"]
+              and [t["reply"] for t in h]==x["replies"] and len(h)<=o["limit"],"CL2 resume")
+        check(r["rejected"]==[[{"error":"stale"}]*5]*len(h),"CL2 stale")
+        for i,event in enumerate(h):
+            q = dict(event["before"]["question"])
+            ticket = q["ticket"]
+            q["ticket"] = cl2_pin(["pending",1,[],{k:v for k,v in q.items() if k!="ticket"}])
+            check(ticket==cl2_pin([o,h[:i],q]),"CL2 ticket")
+        check(v["state"]==x["state"] and cl2_pin(v["answer"])==cl2_pin(x["answer"]),"CL2 answer")
+        hit = b["state"]=="answer" and cl2_pin(b["answer"])==cl2_pin(x["answer"])
+        if v["state"]=="answer":
+            ob = v["proof"]["obligation"]
+            check(ob["total"]==ob["factor"]*sum(t["count"]*t["seconds"] for t in ob["steps"]),
+                  "CL2 proof")
+            total += 1
+            extra += not hit
+        single += hit
+        turns += len(h)
+    check(extra>=6 and d["summary"]==dict(expected=len(cases),answers=total,single=single,
+          extra=extra,turns=turns,rejected=5*turns),"CL2 dialogue")
+    print("Cognitive Language v2 dialogue",d["summary"])
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3031,6 +3065,7 @@ if __name__=="__main__":
     cognitive_1()
     cognitive_2()
     cognitive_3()
+    cl2_1()
     passage()
     acoustics()
     live()

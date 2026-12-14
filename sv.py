@@ -13,6 +13,7 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive-v2-dialogue":"Cognitive Language v2 · продолжение диалога",
     "cognitive":"Cognitive Language · открытый опыт конкурирующих гипотез без моделей и исполнения",
     "cognitive-reason":"Cognitive Language · проверить вывод и вопросы без записи уроков",
     "cognitive-lessons":"Cognitive Language · сравнить уроки имитатора с отключением памяти и статическими путями",
@@ -183,6 +184,8 @@ def main():
         run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
     elif cmd in ("prepare","large"):
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
+    elif cmd=="cognitive-v2-dialogue":
+        run(py+["-S","verification/cl2_dialogue_trials.py",d,uid])
     elif cmd=="cognitive":
         run(py+["-S","verification/cognitive_trials.py",d,uid])
     elif cmd=="cognitive-reason":
