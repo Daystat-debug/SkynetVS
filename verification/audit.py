@@ -1718,6 +1718,37 @@ def frames_transfer_v2():
     print("Transfer v2: 176 unchanged, 166 search turns, 133 -> 160 exact, 3 regressions, 82/86 witnesses")
 
 
+def cognitive_data(stage):
+    d = read(E/f"cognitive-{stage}.json")
+    check(d["stage"]==stage and all(sha(ROOT/"verification"/f)==h for f,h in d["files"].items()),
+          "cognitive source pins")
+    return d
+
+
+def cognitive_1():
+    d = cognitive_data(1)
+    items = read(ROOT/"verification/cognitive_open.json")
+    check(len(items)==len(d["rows"])==32,"language coverage")
+    for x,r in zip(items,d["rows"],strict=True):
+        expected = x["gold"]
+        actual = [c["tree"] for c in r["candidates"]]
+        check(sorted(map(str,expected))==sorted(map(str,actual)),"reading set")
+        state = ("unsupported" if not expected else "ambiguous" if len(expected)>1 else
+                 "missing_count" if any(n is None for k,n in expected[0][1]) else "unique")
+        check(r["state"]==state and r["selected"]==(0 if state=="unique" else None),"ambiguity")
+        for c in r["candidates"]:
+            check([[v["name"],v["count"]] for v in c["terms"]]==c["tree"][1],"tree leaves")
+            end = c["head"][2]
+            for v in c["terms"]:
+                t,a,b = v["noun"]
+                check(t=="text" and end<=v["span"][1]<=a<b<=v["span"][2]<=len(x["text"])
+                      and v["form"] in v["possible_forms"] and x["text"][a:b].isalpha(),"word trace")
+                end = v["span"][2]
+    check(d["summary"]==dict(gold=36,proposed=36,hits=36,greedy_hits=24,exact=32,
+                             greedy_exact=24,false_unique=0),"language scores")
+    print("Cognitive 1: 36/36 readings, greedy 24, 32/32 exact sets")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2876,6 +2907,7 @@ if __name__=="__main__":
     frames_v3()
     frames_transfer()
     frames_transfer_v2()
+    cognitive_1()
     passage()
     acoustics()
     live()

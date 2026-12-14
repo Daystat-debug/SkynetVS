@@ -13,6 +13,7 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive":"Cognitive Language · открытый опыт конкурирующих гипотез без моделей и исполнения",
     "doctor":"Проверить окружение и наличие ресурсов",
     "inventory":"Добавить реестр и отсутствующие копии в локальное хранилище",
     "models":"Показать локальные модели и проверить хеши",
@@ -180,6 +181,8 @@ def main():
         run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
     elif cmd in ("prepare","large"):
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
+    elif cmd=="cognitive":
+        run(py+["-S","verification/cognitive_trials.py",d,uid])
     elif cmd=="replay":
         run(py+["verification/replay.py",d,uid])
     elif cmd=="close-guard":
