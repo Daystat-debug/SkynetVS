@@ -1509,6 +1509,111 @@ def frames_v3():
     print("Frames v3: 176 open turns x four paths, 54/60 exact graphs, 1/91 spurious readings")
 
 
+def frames_transfer():
+    """Reconstruct the shared web decision and the richer prototype decision separately."""
+    from collections import Counter
+    v = ROOT/"verification"
+    base = read(E/"frames-v3.json")
+    data = read(E/"frames-transfer.json")
+    files = [v/(stem+".py") for stem in ("frames_transfer","frame_schemas","frame_nlu",
+                                        "frame_transfer_trials","frame_schema_probe","frame_links")]
+    files += [ROOT/"src/skynet"/name for name in ("language.py","search.py","recording.py")]
+    sources = {"development":v/"frames_transfer.json","extra":v/"frames_transfer_extra.json"}
+    sets = {k:read(p) for k,p in sources.items()}
+    new = {x["id"] for group in sets.values() for x in group}
+    old = set(base["modes"]["off"]["rows"])
+    check(len(new)==80 and not old & new and list(map(len,sets.values()))==[52,28],"transfer inputs")
+    check(data["stage"]=="development" and data["base"]==sha(E/"frames-v3.json")
+          and data["model"]==base["model"] and set(data["modes"])=={"off","on"}
+          and data["files"]=={p.name:sha(p) for p in files}
+          and data["input"]==base["input"]|{k:sha(p) for k,p in sources.items()},"transfer pins")
+    off = data["modes"]["off"]
+    for mode,m in data["modes"].items():
+        check(set(m["rows"])==old|new and set(m["nlu"])==new and m["scores"]==off["scores"]
+              and {k:m["rows"][k] for k in old}==base["modes"][mode]["rows"],"full v3 replay")
+        for field in ("rows","nlu"):
+            check({k:dict(r,rank=[]) for k,r in m[field].items()}==off[field],"rank independence")
+        check(all(m["rows"][k]["rank"]==m["nlu"][k]["rank"] for k in new),"identical ranking")
+
+    def signature(c):
+        return [c["act"],c["operation"],c["arguments"].get("query"),c["polarity"],
+                c["addressee"],c["question"],None]
+
+    def query(sig):
+        return sig[2] if sig[0]=="request" else "" if sig[0]=="clarify" else None
+
+    totals = {k:Counter() for k in ("frames","nlu","structure")}
+    errors = set()
+    check(set(data["probe"])==new,"probe coverage")
+    for name,items in sets.items():
+        scores = {k:Counter() for k in totals}
+        hits = {k:[] for k in scores}
+        for i,x in enumerate(items):
+            key,gold = x["id"],x["gold"]
+            check(key[-1]=="ab"[i%2] and key[:-1]==items[i^1]["id"][:-1]
+                  and x["family"]==items[i^1]["family"],"paired search")
+            r,n = off["rows"][key],off["nlu"][key]
+            check(n["skill"] in ("SEARCH_WEB","DENY","ASK_PROVIDER","SEARCH_YOUTUBE"),"product output")
+            chosen = r["selected"]
+            check((chosen is None)==(r["act"]=="unknown")==bool(r["blockers"]),"transfer blockers")
+            trial = data["probe"][key]
+            check((chosen is None)==(trial is None),"probe selection")
+            for c in r["candidates"]:
+                ev = c["evidence"]
+                _,a,b = r["scopes"][c["scope"]]["span"]
+                check(all(t=="text" and 0<=a<=i<j<=b<=len(x["text"]) for t,i,j in ev.values()),"local spans")
+                if c["operation"]!="SEARCH_WEB":
+                    check(key=="w22b" and c["operation"]=="SET_TIMER" and chosen is None,"embedded command")
+                    continue
+                check(c["bindings"]["object"]=="operation" and not c["excluded"],"web object")
+                if c["arguments"]:
+                    _,lo,hi = ev["query"]
+                    check(c["bindings"]["query"]=="object" and c["arguments"]=={"query":x["text"][lo:hi]}
+                          and ev["operation"][2]<=lo,"verbatim query")
+            actual = ["unknown"]
+            if chosen is not None:
+                c = r["candidates"][chosen]
+                check(c["operation"]=="SEARCH_WEB" and c["linked"] and r["act"]==c["act"]
+                      and len(r["candidates"])==len(r["scopes"])==1 and not r["unbound"]
+                      and not r["scopes"][0]["issues"],"single reading")
+                actual = signature(c)
+                ev = c["evidence"]
+                text = x["text"]
+                for role,letter in (("operation","ж"),("object","щ")):
+                    if role=="object" and ev["object"]==ev["operation"]:
+                        continue
+                    _,a,b = ev[role]
+                    text = text[:a]+letter*(b-a)+text[b:]
+                check(trial["text"]==text and trial["control"]["selected"] is None and
+                      trial["bound"]==r,"schema substitution")
+            if actual!=gold:
+                errors.add(key)
+            hits["structure"].append(actual==gold)
+            s = scores["structure"]
+            s["total"] += 1
+            s["structured"] += gold!=["unknown"]
+            s["available"] += any(signature(c)==gold for c in r["candidates"])
+            if chosen is None:
+                s["abstained" if actual==gold else "missed"] += 1
+            else:
+                s["chosen" if actual==gold else "wrong"] += 1
+            target = query(gold)
+            for path,pred in (("frames",query(actual)),("nlu",n["value"] if n["skill"]=="SEARCH_WEB" else None)):
+                hits[path].append(pred==target)
+                if pred==target:
+                    label = "no_web" if target is None else "exact_query" if target else "ask"
+                else:
+                    label = "false_web" if target is None else "changed" if pred else "missed"
+                scores[path][label] += 1
+        for path,h in hits.items():
+            scores[path].update(exact=sum(h),pairs=sum(h[i] and h[i+1] for i in range(0,len(h),2)))
+            check(scores[path]==Counter(off["scores"][name][path]),"transfer recount")
+            totals[path].update(scores[path])
+    check(errors=={"x02a","x07b","x08a","x09a","x13b"} and
+          [totals[k]["exact"] for k in ("frames","nlu","structure")]==[77,49,75],"transfer limits")
+    print("I01 SEARCH_WEB: 176 unchanged, 80 open, web projection 77 vs 49, structure 75, wrong 2")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2665,6 +2770,7 @@ if __name__=="__main__":
     frames()
     frames_v2()
     frames_v3()
+    frames_transfer()
     passage()
     acoustics()
     live()
