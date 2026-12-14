@@ -1749,6 +1749,47 @@ def cognitive_1():
     print("Cognitive 1: 36/36 readings, greedy 24, 32/32 exact sets")
 
 
+def cognitive_2():
+    d = cognitive_data(2)
+    items = read(ROOT/"verification/cognitive_dialogues.json")["cases"]
+    check(len(items)==24,"dialogues")
+    wrong = resolved = 0
+    for x,turn,r in zip(items,d["inputs"],d["rows"],strict=True):
+        check(x["text"]==turn["text"] and "gold" not in turn,"no oracle")
+        first,end = r["first"],r.get("final",r["first"])
+        def project(row):
+            return [row["state"],row["answer"]]
+        check(project(first)+project(end)==x["gold"],"grounded outcome")
+        wrong += r["greedy"]["state"]=="answer" and project(r["greedy"])!=x["gold"][:2]
+        if "reply" in x:
+            check(r["changed"]==r["substitution"]=="stale" and r["replay"]=="consumed","ticket")
+            q = first["question"]
+            check(q["prompt"] and end["clarification"]["reply"]["quote"]==x["reply"],"bound reply")
+            if end["state"]!="invalid_reply" and q["kind"]!="count":
+                check(0<len(end["remaining"])<len(first["remaining"]),"useful question")
+            resolved += end["state"]=="answer"
+        if first["state"]=="answer":
+            check(not r["tamper"] and not r["withdrawn"] and not r.get("lost_sense"),"proof controls")
+        for a in (first,end):
+            if a["state"]!="answer":
+                check(a["answer"] is None,"no unsupported answer")
+                continue
+            ob = a["proof"]["obligation"]
+            total = 0
+            for step in ob["steps"]:
+                records = [f for f in turn["facts"] if f["kind"]=="duration" and
+                           f["context"]==turn["context"] and f["name"]==step["name"]]
+                check(records and sorted(f["id"] for f in records)==step["ids"] and
+                      all(int(f["value"])==step["seconds"] for f in records),"exact evidence")
+                total += step["seconds"]*step["count"]
+            total *= ob["factor"]
+            check(ob["total"]==total and a["answer"]==(total if ob["limit"] is None
+                  else total<=ob["limit"]),"independent arithmetic")
+    check(d["summary"]==dict(first=24,final=24,greedy=13,unsafe=0,greedy_unsafe=wrong,resolved=resolved)
+          and (wrong,resolved)==(11,6),"dialogue totals")
+    print("Cognitive 2: 24/24 states and outcomes, six resolved, 11 -> 0 unjustified answers")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2908,6 +2949,7 @@ if __name__=="__main__":
     frames_transfer()
     frames_transfer_v2()
     cognitive_1()
+    cognitive_2()
     passage()
     acoustics()
     live()
