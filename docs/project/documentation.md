@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| I01 · локальные связи | [Приёмка v2 и заморозка v3](../desktop/frames-v3.md) | [Области](../../verification/frames_v3.py), [сравнение](../../verification/frame_scopes.py), [подсчёт](../../verification/frame_links.py), [поток](../desktop/evidence/frames-v3.json) |
 | I01 · формирование гипотез | [Frames v2 и границы проверки](../desktop/frames-v2.md) | [Связи](../../verification/frames_v2.py), [сравнение с v1](../../verification/frame_comparison.py), [поток](../desktop/evidence/frames-v2.json) |
 | I01 · исследовательские структуры | [Границы и заморозка](../desktop/frames.md) | [Языковой процесс](../../verification/frames.py), [сравнение](../../verification/frame_trials.py), [открытые пары](../../verification/frames.json), [поток](../desktop/evidence/frames.json) |
 | I01 · обобщение собственной NLU | [Preflight](../desktop/i01-preflight.md), [выводы](../desktop/nlu-generalization.md), [модели](../desktop/models.md) | [Исполнитель](../../verification/i01.py), [демонстрация](../desktop/evidence/i01-demo.json), [разбор](../../src/skynet/language.py), [классификатор](../../src/skynet/classifier.py), [корпус](../../verification/intents.json), [разбиения](../../verification/evaluate.py), [прогнозы](../desktop/evidence/grouped.json.gz) |

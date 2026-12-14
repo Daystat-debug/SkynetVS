@@ -1400,6 +1400,115 @@ def frames_v2():
     print("Frames v2: 116 open turns x four paths, available 86/89, selected 107/116 including abstentions")
 
 
+def frames_v3():
+    """Recount from the primary span annotations without importing either runner or scorer."""
+    from collections import Counter
+    v = ROOT/"verification"
+    d,old = read(E/"frames-v3.json"),read(E/"frames-v2.json")
+    paths = dict(original="frames",additional="frames_v2",shift="frames_shift",
+                 links="frames_v3",stress="frames_scopes")
+    files = {k:v/(f+".json") for k,f in paths.items()}
+    sets = {k:read(p) for k,p in files.items()}
+    ids = {x["id"] for items in sets.values() for x in items}
+    check(len(ids)==176 and d["stage"]=="development" and d["input"]=={k:sha(p) for k,p in files.items()}
+          and d["base"]==old["worker"] and d["model"]==old["model"] and d["worker"]==sha(v/"frames_v3.py")
+          and d["runner"]==sha(v/"frame_scopes.py") and d["scorer"]==sha(v/"frame_links.py"),"v3 pins")
+    modes = d["modes"]
+    check(set(modes)=={"off","on","v2_off","v2_on"},"four paths")
+    for prefix in ("v2_",""):
+        m = modes[prefix+"off"]
+        rows = m["rows"]
+        check(set(rows)==ids and modes[prefix+"on"]["scores"]==m["scores"] and
+              {k:dict(r,rank=[]) for k,r in modes[prefix+"on"]["rows"].items()}==rows,"v3 rank")
+        if prefix:
+            for name in ("off","on"):
+                check(all(modes[prefix+name]["rows"][k]==r for k,r in old["modes"][name]["rows"].items()),
+                      "v2 replay")
+        total = Counter()
+        for key,items in sets.items():
+            hits,score,edges = [],Counter(),{}
+            for x in items:
+                row,gold = rows[x["id"]],x["gold"]
+                idx,opts = row["selected"],row["candidates"]
+                score["total"] += 1
+                score["structured"] += int(gold!=["unknown"])
+                sigs = [[c["act"],c["operation"],next(iter(c["arguments"].values()),None),c["polarity"],
+                         c["addressee"],c["question"]] for c in opts]
+                score["available"] += int(any(s==gold[:6] and not c["excluded"] for s,c in zip(sigs,opts)))
+                if idx is None:
+                    check(row["act"]=="unknown" and not row.get("answer"),"no choice")
+                    hits.append(gold==["unknown"])
+                    score["abstained" if hits[-1] else "missed"] += 1
+                else:
+                    check(not opts[idx]["excluded"] and row["act"]==sigs[idx][0] and not row["blockers"]
+                          and not row["unbound"] and sum(not c["excluded"] for c in opts)==1,"choice veto")
+                    if not prefix:
+                        check(len(row["scopes"])==1 and opts[idx]["linked"] and not row["scopes"][0]["issues"],
+                              "local selection")
+                    answer = row.get("answer") or {}
+                    hits.append(sigs[idx]+[answer.get("seconds",answer.get("app"))]==gold)
+                    score["chosen" if hits[-1] else "wrong"] += 1
+                if not prefix:
+                    for c in opts:
+                        _,lo,hi = row["scopes"][c["scope"]]["span"]
+                        check(all(t=="text" and 0<=lo<=a<b<=hi<=len(x["text"])
+                                  for t,a,b in c["evidence"].values()),"no cross-scope role")
+                if key not in ("links","stress"):
+                    continue
+                words = [w.span() for w in re.finditer(r"\w+",x["text"])]
+                def ref(n):
+                    seq = str(n).split("-")
+                    return (words[int(seq[0])-1][0],words[int(seq[-1])-1][1])
+                def graph(spans):
+                    pairs = {(k,val,spans["value" if k in ("prep","exclude") else "head"])
+                             for k,val in spans.items() if k!="head"}
+                    if {"object","value"}<=spans.keys():
+                        pairs.add(("slot",spans["value"],spans["object"]))
+                    return pairs
+                wanted = [{k:ref(i) for k,i in r["spans"].items()} for r in x["readings"]]
+                predicted = []
+                for c in opts:
+                    ev = {k:tuple(val[1:]) for k,val in c["evidence"].items()}
+                    parts = {"head":ev["operation"]}
+                    for arg in c["arguments"]:
+                        parts["value"] = ev[arg]
+                    if ev["object"] not in parts.values():
+                        parts["object"] = ev["object"]
+                    for role in ("subject","address","vocative"):
+                        if role in ev:
+                            parts["address"] = ev[role]
+                    for role,field in (("modal","modal"),("preposition","prep")):
+                        if role in ev:
+                            parts[field] = ev[role]
+                    if c["excluded"]:
+                        parts["exclude"] = ev["exclusion"]
+                    if c["polarity"]=="negative":
+                        parts["neg"] = ev["polarity"]
+                    predicted.append(parts)
+                a = Counter((tuple(r["sig"]),w["head"],"exclude" in w) for r,w in zip(x["readings"],wanted))
+                b = Counter((tuple(s),p["head"],c["excluded"]) for s,p,c in zip(sigs,predicted,opts))
+                score.update(readings=len(wanted),proposed=len(predicted),spurious=(b-a).total(),missing=(a-b).total())
+                matched = [i for i,p in enumerate(predicted) if sigs[i]==gold[:6] and not opts[i]["excluded"]
+                           and any(p==w and r["sig"]==sigs[i] for w,r in zip(wanted,x["readings"]))]
+                score["grounded"] += int(bool(matched))
+                score["chosen_grounded"] += int(hits[-1] and idx in matched)
+                target,got = (set().union(*map(graph,g)) for g in (wanted,predicted))
+                score["exact_graphs"] += int(target==got)
+                for j,group in enumerate((target&got,got-target,target-got)):
+                    for k,_,_ in group:
+                        edges.setdefault(k,[0,0,0])[j] += 1
+            for i in range(0,len(items),2):
+                check(items[i]["id"][:-1]==items[i+1]["id"][:-1],"pair")
+                score["pairs"] += int(hits[i] and hits[i+1])
+            score["exact"] = sum(hits)
+            recorded = dict(m["scores"][key])
+            check(recorded.pop("edges",{})==edges and Counter(recorded)==score,"local recount")
+            total.update(score)
+        check([total[k] for k in ("exact","pairs","wrong","abstained","spurious","exact_graphs")]==
+              ([157,76,1,57,48,26] if prefix else [169,83,0,57,1,54]),"v3 comparison")
+    print("Frames v3: 176 open turns x four paths, 54/60 exact graphs, 1/91 spurious readings")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2555,6 +2664,7 @@ if __name__=="__main__":
     i01_demo()
     frames()
     frames_v2()
+    frames_v3()
     passage()
     acoustics()
     live()
