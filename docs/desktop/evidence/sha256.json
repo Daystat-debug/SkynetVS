@@ -1,7 +1,7 @@
 {
   "docs/desktop/README.md": "9331821d5af48e59d1fca35e608d9ee45289cdd4c4c6279228bc4e92353d9469",
   "docs/desktop/close-guard.md": "4a7b5abf6f6ec9174595b6588a98e22359a726aa4e72e62a70f1d4e38b838f45",
-  "docs/desktop/cognitive-language.md": "154edfae92c0bb879357d2b77fd6a52960f1162cbd78642bafc4790d3193ce82",
+  "docs/desktop/cognitive-language.md": "f8e417010aff949136d5ea3bb47904eb267300b3ddac075d0d632b246fda922e",
   "docs/desktop/evidence/acoustics.json": "8191320c79e0350486e1cfe2a11c00ad8d91e46b49a051e02e7d9d592749328a",
   "docs/desktop/evidence/alternatives-early.json": "2a6ff5c231316384ca73a76f1bb9972da06bf7c80b15ff982f207f2471dcb0c7",
   "docs/desktop/evidence/alternatives.json": "4efdb05b3999bd3f876b0c8e6bbd8cb8a9b27ac472d4203922344f9abf90ca85",
@@ -191,6 +191,7 @@
   "verification/cadence.py": "4b8e3aa2063b2927a35c4e88fcd0ec92bc7dbe686efa6ee3ad8c30405c61d2d1",
   "verification/capture_trials.py": "6cd051d1b8180cc53aaa4c3bd9c15c07d2b6ceb5f2f4212860bcf8c75a58efb5",
   "verification/close_guard.py": "662a9fb27c163ba1af38af1e9a63b717b63c82a770d03fec7988b3282a3bfecd",
+  "verification/cognitive_dialogues.json": "836ffbb6df9dde4ee4fbacf122d3c4239e0d6d7eee258d24cafc8523b90dd2cc",
   "verification/cognitive_language.py": "cee3b99163d72304d349fc0117b68728fc380f4306faa69ccf0a589050ebd78c",
   "verification/cognitive_open.json": "601b56ab18e6d8576410a8f2334fdbd0708f1a107d49d1fc58a647f7eb42de5d",
   "verification/cognitive_trials.py": "712173dee5df7010e980acea0d801a6557f25c06f255d71e0fd0866275535184",

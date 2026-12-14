@@ -1,0 +1,271 @@
+{
+  "facts": {
+    "home": {
+      "сушка": 120,
+      "сборка": 300,
+      "питание": 600,
+      "гимнастика": 180,
+      "оттиск": 10,
+      "распечатка": 40
+    },
+    "work": {
+      "сушка": 90,
+      "питание": 600,
+      "гимнастика": 180
+    }
+  },
+  "meaning": [
+    "work",
+    "зарядка",
+    "питание"
+  ],
+  "cases": [
+    {
+      "text": "Сколько длится сушка?",
+      "gold": [
+        "answer",
+        120,
+        "answer",
+        120
+      ]
+    },
+    {
+      "text": "Уложатся ли две сушки в 4 минуты?",
+      "gold": [
+        "answer",
+        true,
+        "answer",
+        true
+      ]
+    },
+    {
+      "text": "Уложится ли сушка в 119 секунд?",
+      "gold": [
+        "answer",
+        false,
+        "answer",
+        false
+      ]
+    },
+    {
+      "text": "Сколько займёт сборка и сушка?",
+      "gold": [
+        "answer",
+        420,
+        "answer",
+        420
+      ]
+    },
+    {
+      "text": "Время сушки",
+      "context": "work",
+      "gold": [
+        "answer",
+        90,
+        "answer",
+        90
+      ]
+    },
+    {
+      "text": "Сколько займут три зарядки телефона?",
+      "gold": [
+        "answer",
+        1800,
+        "answer",
+        1800
+      ]
+    },
+    {
+      "text": "Время зарядки",
+      "reply": "питание",
+      "gold": [
+        "ambiguous",
+        null,
+        "answer",
+        600
+      ]
+    },
+    {
+      "text": "Время зарядки",
+      "reply": "гимнастика",
+      "gold": [
+        "ambiguous",
+        null,
+        "answer",
+        180
+      ]
+    },
+    {
+      "text": "Сколько займут две печати?",
+      "reply": "распечатка",
+      "gold": [
+        "ambiguous",
+        null,
+        "answer",
+        80
+      ]
+    },
+    {
+      "text": "Сколько займёт дважды сборка и сушка?",
+      "reply": "всё",
+      "gold": [
+        "ambiguous",
+        null,
+        "answer",
+        840
+      ]
+    },
+    {
+      "text": "Сколько займёт дважды сборка и сушка?",
+      "reply": "первое",
+      "gold": [
+        "ambiguous",
+        null,
+        "answer",
+        720
+      ]
+    },
+    {
+      "text": "Сколько займут сушки?",
+      "reply": "три",
+      "gold": [
+        "missing_count",
+        null,
+        "answer",
+        360
+      ]
+    },
+    {
+      "text": "Сколько займёт печать и зарядка?",
+      "reply": "оттиск",
+      "gold": [
+        "ambiguous",
+        null,
+        "ambiguous",
+        null
+      ]
+    },
+    {
+      "text": "Сколько длится зарядка?",
+      "context": "work",
+      "gold": [
+        "answer",
+        600,
+        "answer",
+        600
+      ]
+    },
+    {
+      "text": "Время зарядки",
+      "omit": "питание",
+      "reply": "питание",
+      "gold": [
+        "ambiguous",
+        null,
+        "missing",
+        null
+      ]
+    },
+    {
+      "text": "Время зарядки",
+      "extra": [
+        "питание",
+        180
+      ],
+      "omit": "питание",
+      "gold": [
+        "ambiguous",
+        null,
+        "ambiguous",
+        null
+      ]
+    },
+    {
+      "text": "Сколько длится мойка?",
+      "gold": [
+        "missing",
+        null,
+        "missing",
+        null
+      ]
+    },
+    {
+      "text": "Сколько займут две сушки и мойка?",
+      "gold": [
+        "missing",
+        null,
+        "missing",
+        null
+      ]
+    },
+    {
+      "text": "Время сушки",
+      "extra": [
+        "сушка",
+        150
+      ],
+      "gold": [
+        "conflict",
+        null,
+        "conflict",
+        null
+      ]
+    },
+    {
+      "text": "Время зарядки",
+      "context": "work",
+      "meaning": [
+        "зарядка",
+        "гимнастика"
+      ],
+      "gold": [
+        "conflict",
+        null,
+        "conflict",
+        null
+      ]
+    },
+    {
+      "text": "Время сушки",
+      "extra": [
+        "сушка",
+        120
+      ],
+      "gold": [
+        "answer",
+        120,
+        "answer",
+        120
+      ]
+    },
+    {
+      "text": "Сколько длится сборка?",
+      "context": "work",
+      "gold": [
+        "missing",
+        null,
+        "missing",
+        null
+      ]
+    },
+    {
+      "text": "Время зарядки",
+      "reply": "поставь таймер",
+      "gold": [
+        "ambiguous",
+        null,
+        "invalid_reply",
+        null
+      ]
+    },
+    {
+      "text": "Поставь таймер на 20 минут",
+      "gold": [
+        "unsupported",
+        null,
+        "unsupported",
+        null
+      ]
+    }
+  ]
+}
