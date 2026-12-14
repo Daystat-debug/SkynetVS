@@ -2056,6 +2056,56 @@ def cl2_3():
     print("Cognitive Language v2 lifecycle",d["summary"])
 
 
+def cl3_eval(tree,bank):
+    if type(tree)==int:
+        check(0<=tree<6,"CL3 axis")
+        return sum(1<<k for k in range(64) if k&(1<<tree)),1<<tree,[]
+    if type(tree)==str:
+        v,m = bank[tree]
+        return v,m,[tree]
+    op,l,r = tree
+    x,a,u = cl3_eval(l,bank)
+    y,b,w = cl3_eval(r,bank)
+    check(not a&b,"CL3 support")
+    return {"&":x&y,"|":x|y,"^":x^y}[op],a|b,u+w
+
+
+def cl3_card(r,bank):
+    v,m,deps = cl3_eval(r["tree"],bank)
+    check(r["id"]==cl2_pin({k:t for k,t in r.items() if k!="id"}) and r["value"]==v and
+          r["deps"]==deps,"CL3 dependency")
+    bank[r["id"]] = (v,m)
+    return m.bit_count()
+
+
+def cl3_1():
+    d = cognitive_data("v3-1")
+    found = set()
+    sizes = []
+    for i,level in enumerate(d["levels"],1):
+        keys = set()
+        for v,t in level["trees"]:
+            val,mask,_ = cl3_eval(t,{})
+            check(val==v and mask.bit_count()<=i and v not in keys,"CL3 trees")
+            keys.add(v)
+        check(found<keys and level["keys"]==cl2_pin(sorted(keys)) and level["cost"]["functions"]==len(keys),
+              "CL3 quotient")
+        found = keys
+        sizes.append(len(keys))
+    roots = set()
+    for chain in d["chains"]:
+        bank = {}
+        check([cl3_card(r,bank) for r in chain["records"]]==[2,3,4],"CL3 depth")
+        a,b,c = chain["records"]
+        roots.add(a["value"])
+        check(c["deps"]==[b["id"]] and b["deps"]==[a["id"]] and len(set(chain["added"]))==21
+              and {b["value"],c["value"]}<=set(chain["added"])<=found and
+              [chain[k]["functions"] for k in ("step","deep")]==[63,72],"CL3 extension")
+    check(sizes==[6,51,471,4116] and len(roots)==len(d["chains"])==45 and d["refused"]==[True]*3 and
+          d["summary"]==dict(sizes=sizes,chains=45,added=21,rejected=3),"CL3 synthesis")
+    print("Cognitive Language v3 space",d["summary"])
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3220,6 +3270,7 @@ if __name__=="__main__":
     cl2_1()
     cl2_2()
     cl2_3()
+    cl3_1()
     passage()
     acoustics()
     live()
