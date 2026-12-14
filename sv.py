@@ -13,6 +13,9 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive-v3-blind":"Cognitive Language v3 · проверить разделение внешних входов на открытых файлах",
+    "cognitive-v3-teach":"Cognitive Language v3 · сеансы с отдельным учителем",
+    "cognitive-v3-review":"Cognitive Language v3 · прогноз по закреплённым сеансам",
     "cognitive-v3-revision":"Cognitive Language v3 · проверить зависимые знания",
     "cognitive-v3-transfer":"Cognitive Language v3 · причинный контроль обучения",
     "cognitive-v3-space":"Cognitive Language v3 · проверить синтез отношений",
@@ -106,7 +109,7 @@ def main():
     sub = parser.add_subparsers(dest="cmd",required=True)
     for name,description in COMMANDS.items():
         p = sub.add_parser(name,help=description,description=description)
-        if name in ("cognitive-v2-teach","cognitive-v2-review"):
+        if name in ("cognitive-v2-teach","cognitive-v2-review","cognitive-v3-teach","cognitive-v3-review"):
             p.add_argument("--teacher" if name.endswith("teach") else "--review",type=Path,required=True)
             p.add_argument("--sha256",required=True)
             if name.endswith("review"):
@@ -197,6 +200,10 @@ def main():
         run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
     elif cmd in ("prepare","large"):
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
+    elif cmd=="cognitive-v3-teach":
+        run(py+["-S","verification/cl3_blind.py",d,uid,"teach",a.teacher,a.sha256])
+    elif cmd=="cognitive-v3-review":
+        run(py+["-S","verification/cl3_blind.py",d,uid,"review",a.review,a.sha256,a.sessions,a.sessions_sha256])
     elif cmd=="cognitive-v2-teach":
         run(py+["-S","verification/cl2_blind.py",d,uid,"teach",a.teacher,a.sha256])
     elif cmd=="cognitive-v2-review":
@@ -213,6 +220,8 @@ def main():
         run(py+["-S","verification/cl3_trials.py",d,uid])
     elif cmd=="cognitive-v3-revision":
         run(py+["-S","verification/cl3_revision_trials.py",d,uid])
+    elif cmd=="cognitive-v3-blind":
+        run(py+["-S","verification/cl3_blind_trials.py",d,uid])
     elif cmd=="cognitive":
         run(py+["-S","verification/cognitive_trials.py",d,uid])
     elif cmd=="cognitive-reason":

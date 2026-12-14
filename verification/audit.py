@@ -2276,6 +2276,62 @@ def cl3_3():
     print("Cognitive Language v3 revision",totals)
 
 
+def cl3_4():
+    d = cognitive_data("v3-4")
+    base = cognitive_data("v3-2")["rows"]
+    book,out = d["book"],d["output"]
+    def file_pin(item):
+        raw = json.dumps(item,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n"
+        return sha256(raw.encode()).hexdigest()
+    check(book["schema"]=="cl3-sessions-1" and out["schema"]=="cl3-predictions-1" and
+          file_pin(dict(courses=d["courses"]))==book["teacher_sha256"] and
+          file_pin(dict(review=d["review"]))==out["review_sha256"] and
+          file_pin(book)==out["sessions_sha256"] and file_pin(out)==d["sha256"]
+          and book["files"]==out["files"] and all(d["files"][k]==v for k,v in out["files"].items()),
+          "CL3 external pins")
+    cases = {(x["course"],x["name"]):[a^b for a,b in x["pairs"]] for x in d["review"]}
+    predictions = iter(out["rows"])
+    matched = denied = total = 0
+    arms = [(p,7) for p in ("memory","off","static","fixed","batch","look","scratch","scratch2")]
+    arms += [(p,12) for p in ("memory","scratch","scratch2")]
+    for i,c in enumerate(book["courses"]):
+        for j,sessions in enumerate(c["lessons"]):
+            codes = cases.pop((c["id"],sessions[0]["name"]))
+            check(codes==[3,12,21,26,37,42,51,60],"CL3 blind holdout")
+            for s,(mode,limit) in zip(sessions,arms+([("rotated",7)] if j else []),strict=True):
+                r = next(predictions)
+                other = book["courses"][1-i] if mode=="rotated" else c
+                prefix = [z[0] for z in other["lessons"][:j]]
+                check(s["pin"]==cl2_pin({k:v for k,v in s.items() if k!="pin"}) and
+                      s["prefix"]==[p["pin"] for p in prefix] and r["mode"]==mode and
+                      r["limit"]==s["limit"]==limit and r["prior"]==other["id"] and
+                      r["session"]==s["pin"] and r["course"]==c["id"] and r["name"]==s["name"],
+                      "CL3 blind provenance")
+                card = s["card"]
+                if card:
+                    bank = {}
+                    for p in prefix:
+                        if p["card"]:
+                            cl3_card(p["card"],bank)
+                    cl3_card(card,bank)
+                ans = [bool(card["value"]>>k&1) if card else None for k in codes]
+                check(r["answers"]==ans and r["approved"]==bool(card),"CL3 prediction")
+                total += len(ans)
+                if i==2:
+                    check(card is None and d["courses"][i]["tasks"][j]["consent"] is False,"CL3 refusal")
+                    denied += 1
+                else:
+                    ref = base[i*6+j]
+                    key = mode+"-"+str(limit)
+                    if key in ref["answers"]:
+                        check(s in ref["sessions"] and ans==ref["answers"][key],"CL3 internal match")
+                        matched += 1
+    check(not cases and next(predictions,None) is None and len(d["failures"])==8 and all(d["failures"].values())
+          and d["summary"]==dict(matched=matched,denied=denied,predictions=total,negative=8,sessions=len(out["rows"]))
+          and (matched,denied,total)==(114,11,1224),"CL3 end to end")
+    print("Cognitive Language v3 blind",d["summary"])
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3443,6 +3499,7 @@ if __name__=="__main__":
     cl3_1()
     cl3_2()
     cl3_3()
+    cl3_4()
     passage()
     acoustics()
     live()
