@@ -318,6 +318,7 @@ $pin = 'b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69'
 | frames-transfer | [Перенос I01 на SEARCH_WEB](frames-transfer.md). Изолированное сравнение с Understanding.read, подстановка словаря и повтор 176 реплик v3. Без сети и действий. Для запуска без весов указать `--no-classifier`. Внешний вход по SHA-256 запускает только прототип |
 | frames-transfer-v2 | [Границы свободного текста I01](frames-transfer-v2.md). Парное сравнение с Transfer и проверка 176 записей v3. Без сети и действий. Для запуска без весов указать `--no-classifier`. Внешний вход по SHA-256 запускает только v2 |
 | cognitive | [Cognitive Language](cognitive-language.md). Открытая проверка конкурирующих чтений без модели, профиля и действий |
+| cognitive-v2-induction | [Cognitive Language v2](cognitive-language-v2.md). 86 отношений, три стратегии и отдельная проверка вывода |
 | cognitive-v2-dialogue | [Cognitive Language v2](cognitive-language-v2.md). 12 открытых эпизодов с перезапуском после ответа |
 | cognitive-lessons | [Cognitive Language](cognitive-language.md). 40 открытых уроков, перезапуски языкового процесса и сравнение четырёх путей без профиля и действий |
 | cognitive-reason | [Cognitive Language](cognitive-language.md). Точные факты, вопросы, повторное вычисление и контроль подмены без записи в профиль |

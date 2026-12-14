@@ -1904,6 +1904,92 @@ def cl2_1():
     print("Cognitive Language v2 dialogue",d["summary"])
 
 
+def cl2_2():
+    from random import Random
+    from itertools import combinations
+    d = cognitive_data("v2-2")
+    test = [0,7,14,18,29,33,40,47]
+    pool = sorted(set(range(48))-set(test))
+    order = pool.copy()
+    Random(211).shuffle(order)
+    atoms = {str(i)+op:{k for k in range(48) if bool(k//3 & (1<<i))==(op=="!=")}
+             for i in range(4) for op in ("=","!=")}
+    for j,op in enumerate("<=>"):
+        atoms["4"+op] = set(range(j,48,3))
+        atoms["4!"+op] = set(range(48))-atoms["4"+op]
+    tab = {**atoms,**{a+"&"+b:atoms[a]&atoms[b] for a,b in combinations(atoms,2) if a[0]!=b[0]}}
+    def code(pair):
+        a,b = pair
+        return sum(3*2**i for i in range(4) if a[i]!=b[i])+1+(a[-1]>b[-1])-(a[-1]<b[-1])
+    check(list(map(code,d["pairs"]))==test and len(tab)==86,"CL2 class")
+    def greedy(space,n):
+        pairs = list(combinations(space,2))
+        seq = []
+        for _ in range(n):
+            def differs(k,a,b):
+                return (k in tab[a])!=(k in tab[b])
+            k = max((x for x in pool if x not in seq),key=lambda x:sum(differs(x,*p) for p in pairs))
+            pairs = [p for p in pairs if not differs(k,*p)]
+            seq.append(k)
+        return seq
+    fixed = greedy(tab,7)
+    hits = {p:{} for p in ("adaptive","batch","fixed")}
+    cost = dict.fromkeys(hits,0)
+    for r in d["rows"]:
+        s,goal = r["session"],r["target"]
+        v = s["saved"]
+        o,h,c = v["origin"],v["history"],v["current"]
+        p = o["policy"]
+        labels = tab[goal]
+        seeds = [[next(k for k in order if (k in labels)==y),y] for y in (True,False)]
+        check(o["pool"]==pool and o["limit"]==5 and o["seeds"]==seeds and cl2_pin(v)==s["pin"]
+              and len(h)<=5 and goal not in hits[p],"CL2 task")
+        used = {k for k,y in seeds}
+        live = {a for a in tab if all((k in tab[a])==y for k,y in seeds)}
+        seq = fixed if p=="fixed" else greedy(live,5) if p=="batch" else []
+        for i,event in enumerate(h):
+            view = event["before"]
+            q = view["question"]
+            def yes(k):
+                return sum(k in tab[a] for a in live)
+            k = (min((x for x in pool if x not in used),key=lambda x:abs(len(live)-2*yes(x)))
+                 if p=="adaptive" else next(x for x in seq if x not in used))
+            check(len(live)>1 and view["live"]==sorted(live) and k==q["code"]==code(q["pair"])
+                  and q["yes"]==yes(k) and q["no"]==len(live)-yes(k) and event["reply"] is (k in labels)
+                  and q["ticket"]==cl2_pin([o,h[:i],{a:b for a,b in q.items() if a!="ticket"}]),"CL2 split")
+            live = {a for a in live if (k in tab[a])==event["reply"]}
+            used.add(k)
+        hit = len(live)==1
+        check(c["live"]==sorted(live) and goal in live and (hit or len(h)==5)
+              and c["state"]==("offer" if hit else "budget"),"CL2 stop")
+        if hit:
+            check(c["rule"]==goal and s["approval"]==dict(teacher=o["teacher"],consent=True,
+                  proposal=cl2_pin([o,h,goal])) and c["proposal"]==s["approval"]["proposal"],"CL2 grant")
+        else:
+            check("approval" not in s,"CL2 abstain")
+        gold = [k in labels for k in test]
+        ans = gold if hit else [None]*8
+        target = goal if hit else None
+        check(r["oracle"]==gold and r["output"]==dict(rule=target,answers=ans) and
+              r["static"]==dict(rule=target,live=sorted(live),composition=ans,exhaustive=ans,exact=[None]*8),
+              "CL2 inference")
+        hits[p][goal] = int(hit)
+        cost[p] += len(h)
+    for p,out in hits.items():
+        n = sum(out.values())
+        check(out.keys()==tab.keys() and d["summary"]["paths"][p]==dict(confirmed=n,questions=cost[p],
+              transfer=n*8,exhaustive=n*8,composition=n*8,exact=0,oracle=688),"CL2 scores")
+        if p!="adaptive":
+            diff = [hits["adaptive"][g]-out[g] for g in out]
+            rng = Random(212)
+            lower = sorted(sum(rng.choices(diff,k=86)) for _ in range(5000))[124]
+            check(d["summary"]["paired"][p]==dict(win=diff.count(1),loss=diff.count(-1),
+                  lower=lower,net=sum(diff),advantage=sum(diff)>=8.6 and lower>0),"CL2 paired")
+    check([s["saved"]["current"]["state"] for s in d["controls"]["rows"]]==["missing","ambiguous","conflict"]
+          and d["controls"]["denied"]==[dict(rule=None,answers=[None])]*4,"CL2 uncertainty")
+    print("Cognitive Language v2 induction",d["summary"])
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3066,6 +3152,7 @@ if __name__=="__main__":
     cognitive_2()
     cognitive_3()
     cl2_1()
+    cl2_2()
     passage()
     acoustics()
     live()

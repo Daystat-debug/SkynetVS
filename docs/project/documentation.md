@@ -2,7 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
-| I01, I13, I14 · Cognitive Language v2 | [Протоколы](../desktop/cognitive-language-v2.md) | [Диалог](../../verification/cl2_dialogue.py), [поток 1](../desktop/evidence/cognitive-v2-1.json) |
+| I01, I13, I14 · Cognitive Language v2 | [Протоколы](../desktop/cognitive-language-v2.md) | [Диалог](../../verification/cl2_dialogue.py), [поток 1](../desktop/evidence/cognitive-v2-1.json), [Индукция](../../verification/cl2_relation.py), [учитель](../../verification/cl2_teacher.py), [поток 2](../desktop/evidence/cognitive-v2-2.json) |
 | I01, I13, I14 · Cognitive Language | [Протоколы и результаты](../desktop/cognitive-language.md) | [Чтения](../../verification/cognitive_language.py), [сравнение](../../verification/cognitive_trials.py), [первичные данные](../desktop/evidence/cognitive-1.json), [вывод](../../verification/cognitive_reason.py), [поток 2](../desktop/evidence/cognitive-2.json), [уроки](../../verification/cognitive_lessons.py), [поток 3](../desktop/evidence/cognitive-3.json) |
 | I01 · границы свободного текста | [Диагностика Transfer и заморозка v2](../desktop/frames-transfer-v2.md) | [Механизм](../../verification/frame_boundaries.py), [разбор](../../verification/frames_transfer_v2.py), [сравнение](../../verification/frame_boundary_trials.py), [поток](../desktop/evidence/frames-transfer-v2.json) |
 | I01 · перенос на SEARCH_WEB | [Приёмка v3 и заморозка переноса](../desktop/frames-transfer.md) | [Схемы](../../verification/frame_schemas.py), [разбор](../../verification/frames_transfer.py), [сравнение](../../verification/frame_transfer_trials.py), [поток](../desktop/evidence/frames-transfer.json) |
