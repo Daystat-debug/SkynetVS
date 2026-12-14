@@ -2207,6 +2207,75 @@ def cl3_2():
     print("Cognitive Language v3 transfer",{k:v["hits"] for k,v in metrics["linked"].items()})
 
 
+def cl3_3():
+    from random import Random
+    from itertools import combinations
+    d = cognitive_data("v3-3")
+    base = cognitive_data("v3-2")["rows"]
+    check(len(d["rotation"])==54 and len(d["life"])==18,"CL3 rotation count")
+    def prior(i):
+        return [r["sessions"][0] for r in base[i*6:i*6+5]]
+    delta = [0]*18
+    totals = dict(questions=0,wrong_offer=0,correct=0,combinations=0,splits=0,tests=0,hits=0)
+    for n,r in enumerate(d["rotation"]):
+        i,j = n//3,n%3+2
+        old,s = prior(i)[j],r["other"]
+        other = prior((i+1)%18)[:j]
+        check(old["pin"]==r["restored"] and s["prefix"]==[x["pin"] for x in other]
+              and s["seeds"]==old["seeds"] and old["end"]["cost"]["functions"]==s["end"]["cost"]["functions"],
+              "CL3 permutation")
+        bank = {}
+        for x in other:
+            cl3_card(x["card"],bank)
+        leaves = list(bank.values())+[cl3_eval(a,{})[:2] for a in range(6)]
+        space = {v for v,m in leaves}
+        for (x,a),(y,b) in combinations(leaves,2):
+            if a&b==0 and (a|b).bit_count()<=4:
+                space.update((x&y,x|y,x^y))
+        goal = old["card"]["value"]
+        cl3_trace(s,space,goal,bank)
+        hit = s["card"] is not None and s["card"]["value"]==goal
+        delta[i] += 1-hit
+        totals["questions"] += len(s["turns"])
+        totals["hits"] += hit
+        totals["wrong_offer"] += s["end"].get("value",goal)!=goal
+        if s["card"]:
+            totals["correct"] += sum(not ((s["card"]["value"]^goal)>>k&1) for k in (3,12,21,26,37,42,51,60))
+        for key in ("combinations","tests","splits"):
+            totals[key] += s["end"]["cost"][key]
+    rng = Random(332)
+    lo = sorted(sum(rng.choices(delta,k=18)) for _ in range(5000))[124]
+    check(d["summary"]["transfer"]==dict(totals,delta=delta,lower=lo,advantage=sum(delta)>=5.4 and lo>0),
+          "CL3 rotation score")
+    for i,trial in enumerate(d["life"]):
+        check(not trial["errors"] and trial["denied"]==["dependency","answer","replay"]
+              and trial["snapshots"][0]==trial["snapshots"][2],"CL3 revision")
+        old = prior(i)
+        bank = {}
+        for s in old+trial["sessions"]:
+            cl3_card(s["card"],bank)
+        original = [row["target"]["tree"] for row in base[i*6:i*6+5]]
+        ops = "&|^"
+        def revised(t):
+            if t==original[0]:
+                return [ops[(ops.index(t[0])+2)%3],*t[1:]]
+            return t if type(t)==int else [t[0],revised(t[1]),revised(t[2])]
+        patterns = ("UUUUU","CUBBB","UUUUU","UUBBB","UUUBB","UUUUB","UUUUU","MUBBB")
+        for a,(snap,pattern) in enumerate(zip(trial["snapshots"],patterns,strict=True)):
+            for j,symbol in enumerate(pattern):
+                view = snap["t"+str(j)]
+                state = dict(U="unique",B="blocked",M="missing",C="conflict")[symbol]
+                v = cl3_eval(original[j] if a<3 else revised(original[j]),{})[0]
+                ans = [bool(v>>k&1) for k in range(64)] if symbol=="U" else [None]*64
+                check(view["state"]==state and view["answers"]==ans and
+                      (symbol!="U" or bank[view["versions"][0]][0]==v),"CL3 revision view")
+    check([x["n"] for x in d["probes"]]==[0,0,36,0,164] and
+          [x.get("state","question") for x in d["probes"]]==d["summary"]["probes"]==
+          ["conflict","outside","question","outside","question"] and
+          [d["summary"][k] for k in ("errors","denied","renewed")]==[0,54,90],"CL3 review controls")
+    print("Cognitive Language v3 revision",totals)
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3373,6 +3442,7 @@ if __name__=="__main__":
     cl2_3()
     cl3_1()
     cl3_2()
+    cl3_3()
     passage()
     acoustics()
     live()
