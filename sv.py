@@ -13,6 +13,7 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive-v3-transfer":"Cognitive Language v3 · причинный контроль обучения",
     "cognitive-v3-space":"Cognitive Language v3 · проверить синтез отношений",
     "cognitive-v2-lifecycle":"Cognitive Language v2 · проверить отзыв, замену и слепой вход",
     "cognitive-v2-teach":"Cognitive Language v2 · сеансы с внешним имитатором",
@@ -207,6 +208,8 @@ def main():
         run(py+["-S","verification/cl2_lifecycle.py",d,uid])
     elif cmd=="cognitive-v3-space":
         run(py+["-S","verification/cl3_space_trials.py",d,uid])
+    elif cmd=="cognitive-v3-transfer":
+        run(py+["-S","verification/cl3_trials.py",d,uid])
     elif cmd=="cognitive":
         run(py+["-S","verification/cognitive_trials.py",d,uid])
     elif cmd=="cognitive-reason":

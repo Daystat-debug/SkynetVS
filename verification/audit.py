@@ -2106,6 +2106,107 @@ def cl3_1():
     print("Cognitive Language v3 space",d["summary"])
 
 
+def cl3_trace(s,space,goal,bank):
+    v = s["end"]
+    modes = ("off","static","fixed","batch","look","memory","scratch","scratch2")
+    check(s["mode"] in modes and s["pin"]==cl2_pin({k:t for k,t in s.items() if k!="pin"}) and
+          v["cost"]["functions"]==len(space) and len(s["turns"])<=s["limit"],"CL3 session")
+    live = set(space)
+    used = set()
+    tests = 0
+    for i,(k,y) in enumerate(s["seeds"]+[[t["k"],t["reply"]] for t in s["turns"]]):
+        check(type(y)==bool and 0<=k<64 and k not in used and bool(goal>>k & 1)==y,"CL3 reply")
+        used.add(k)
+        tests += len(live)
+        after = {x for x in live if bool(x>>k & 1)==y}
+        if i>=2:
+            q = s["turns"][i-2]
+            check(q["pair"]==[0,k] and q["live"]==cl2_pin(sorted(live)) and q["n"]==len(live)
+                  and q["yes"]+q["no"]==len(live) and q["yes" if y else "no"]==len(after),"CL3 split")
+        live = after
+    check((tests==v["cost"]["tests"] or s["mode"]=="static" and tests<=v["cost"]["tests"]) and
+          v["n"]==len(live) and v["live"]==cl2_pin(sorted(live)),"CL3 survivors")
+    if len(live)==1:
+        value, = live
+        x,m,deps = cl3_eval(v["tree"],bank)
+        check(x==value==v["value"] and m.bit_count()==v["expanded"] and deps==v["deps"]
+              and v["state"]=="offer" and s["proposal"]==cl2_pin([s[k] for k in
+              ("course","name","teacher","mode","limit","prefix","seeds","turns","end")]),"CL3 proposal")
+        grant = not (value^goal) & sum(1<<j for j in range(64) if j not in {3,12,21,26,37,42,51,60})
+        check(s["approval"]==dict(teacher=s["teacher"],proposal=s["proposal"],consent=grant)
+              and bool(s["card"])==grant,"CL3 consent")
+        if grant:
+            c = s["card"]
+            check(c["source"]==s["proposal"] and c["tree"]==v["tree"] and c["name"]==s["name"],"CL3 source")
+            cl3_card(c,bank.copy())
+    else:
+        check(not any(s[k] for k in ("proposal","approval","card")) and
+              v["state"]==("outside" if not live else "budget" if len(s["turns"])==s["limit"] else "ambiguous"),
+              "CL3 uncertainty")
+    return used
+
+
+def cl3_2():
+    from random import Random
+    from itertools import combinations
+    d = cognitive_data("v3-2")
+    levels = cognitive_data("v3-1")["levels"]
+    full = {v for v,t in levels[-1]["trees"]}
+    tiny = {v for v,t in levels[1]["trees"]}
+    bits = [cl3_eval(i,{})[:2] for i in range(6)]
+    test = [3,12,21,26,37,42,51,60]
+    metrics,paired = {},{}
+    for i,row in enumerate(d["rows"]):
+        if i%6==0:
+            bank,prefix = {},[]
+        group = row["group"]
+        check(group==("base" if i%6<2 else "linked" if i%6<5 else "other"),"CL3 population")
+        g = row["target"]
+        goal = cl3_eval(g["tree"],{})[0]
+        check(goal==g["value"] and goal in full and g["oracle"]==[bool(goal>>k&1) for k in test],"CL3 oracle")
+        warm = {v for v,m in bits+list(bank.values())}
+        for (x,a),(y,b) in combinations(bits+list(bank.values()),2):
+            if not a&b and (a|b).bit_count()<=4:
+                warm.update((x&y,x|y,x^y))
+        main = row["sessions"][0]
+        keys = set()
+        for s in row["sessions"]:
+            mode = s["mode"]
+            key = mode+"-"+str(s["limit"])
+            check(s["prefix"]==prefix and s["course"]=="c"+str(i//6) and s["name"]=="t"+str(i%6)
+                  and s["seeds"]==main["seeds"] and key not in keys,"CL3 matched prefix")
+            keys.add(key)
+            space = full if mode.startswith("scratch") else tiny if mode=="off" else warm
+            check(not set(test)&cl3_trace(s,space,goal,bank),"CL3 holdout")
+            c,v = s["card"],s["end"]
+            hit = bool(c) and c["value"]==goal
+            ans = [bool(c["value"]>>k & 1) if c else None for k in test]
+            check(ans==row["answers"][key],"CL3 prediction")
+            good = sum(a is b for a,b in zip(ans,g["oracle"]))
+            counts = dict(total=1,hits=int(hit),wrong=int(bool(c) and not hit),
+                          proposals_wrong=int(v.get("value",goal)!=goal),correct=good,
+                          errors=8-good if c else 0,abstain=0 if c else 8,questions=len(s["turns"]),
+                          useless=sum(min(t["yes"],t["no"])==0 for t in s["turns"]),
+                          local=v["local"] if c else 0,expanded=v["expanded"] if c else 0,**v["cost"])
+            bucket = metrics.setdefault(group,{}).setdefault(key,{})
+            for k,n in counts.items():
+                bucket[k] = bucket.get(k,0)+n
+            if group=="linked":
+                paired.setdefault(key,[0]*18)[i//6] += int(hit)
+        check(len(keys)==(11 if group=="linked" else 8) and main["mode"]=="memory","CL3 arms")
+        prefix.append(main["pin"])
+        if main["card"]:
+            cl3_card(main["card"],bank)
+    check(len(d["rows"])==108 and metrics==d["summary"]["totals"],"CL3 metrics")
+    for key,entry in d["summary"]["comparisons"].items():
+        diff = [x-y for x,y in zip(paired["memory-7"],paired[key])]
+        rng = Random(332)
+        lo = sorted(sum(rng.choices(diff,k=18)) for _ in range(5000))[124]
+        check(entry==dict(net=sum(diff),delta=diff,lower=lo,
+              advantage=sum(diff)>=5.4 and lo>0 and not metrics["linked"]["memory-7"]["wrong"]),"CL3 delta")
+    print("Cognitive Language v3 transfer",{k:v["hits"] for k,v in metrics["linked"].items()})
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3271,6 +3372,7 @@ if __name__=="__main__":
     cl2_2()
     cl2_3()
     cl3_1()
+    cl3_2()
     passage()
     acoustics()
     live()
