@@ -2,6 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
+| I01 · границы свободного текста | [Диагностика Transfer и заморозка v2](../desktop/frames-transfer-v2.md) | [Механизм](../../verification/frame_boundaries.py), [разбор](../../verification/frames_transfer_v2.py), [сравнение](../../verification/frame_boundary_trials.py), [поток](../desktop/evidence/frames-transfer-v2.json) |
 | I01 · перенос на SEARCH_WEB | [Приёмка v3 и заморозка переноса](../desktop/frames-transfer.md) | [Схемы](../../verification/frame_schemas.py), [разбор](../../verification/frames_transfer.py), [сравнение](../../verification/frame_transfer_trials.py), [поток](../desktop/evidence/frames-transfer.json) |
 | I01 · локальные связи | [Приёмка v2 и заморозка v3](../desktop/frames-v3.md) | [Области](../../verification/frames_v3.py), [сравнение](../../verification/frame_scopes.py), [подсчёт](../../verification/frame_links.py), [поток](../desktop/evidence/frames-v3.json) |
 | I01 · формирование гипотез | [Frames v2 и границы проверки](../desktop/frames-v2.md) | [Связи](../../verification/frames_v2.py), [сравнение с v1](../../verification/frame_comparison.py), [поток](../desktop/evidence/frames-v2.json) |

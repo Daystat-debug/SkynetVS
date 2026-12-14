@@ -1614,6 +1614,110 @@ def frames_transfer():
     print("I01 SEARCH_WEB: 176 unchanged, 80 open, web projection 77 vs 49, structure 75, wrong 2")
 
 
+def frames_transfer_v2():
+    """Recount paired first turns, exact slots and marked spans without running the parsers."""
+    from collections import Counter
+    v = ROOT/"verification"
+    d = read(E/"frames-transfer-v2.json")
+    frozen,v3 = read(E/"frames-transfer.json"),read(E/"frames-v3.json")
+    files = {"development":"frames_transfer","extra":"frames_transfer_extra",
+             "boundaries":"frames_boundaries","extra_forms":"frames_boundaries_extra"}
+    paths = {k:v/(f+".json") for k,f in files.items()}
+    sets = {k:read(p) for k,p in paths.items()}
+    check(d["stage"]=="development" and d["base"]==sha(E/"frames-transfer.json")
+          and d["input"]==frozen["input"]|{k:sha(p) for k,p in paths.items()}
+          and d["model"]==frozen["model"] and d["runner"]==sha(v/"frame_boundary_trials.py")
+          and d["worker"]==sha(v/"frames_transfer_v2.py") and d["mechanism"]==sha(v/"frame_boundaries.py"),
+          "transfer v2 identity")
+    modes = d["modes"]
+    ids = {x["id"] for group in sets.values() for x in group}
+    old = set(v3["modes"]["off"]["rows"])
+    check(len(ids)==166 and not ids & old and list(map(len,sets.values()))==[52,28,50,36]
+          and set(modes)=={"off","on","transfer_off","transfer_on"},"transfer coverage")
+    for mode,m in modes.items():
+        name = mode.split("_")[-1]
+        rows = m["rows"]
+        reference = (frozen if mode.startswith("transfer_") else v3)["modes"][name]["rows"]
+        neutral = modes[mode.removesuffix(name)+"off"]
+        check(set(rows)==old|ids and all(rows[k]==r for k,r in reference.items())
+              and all(dict(r,rank=[])==neutral["rows"][k] and r["rank"]==modes[name]["rows"][k]["rank"]
+                      for k,r in rows.items()) and m["scores"]==neutral["scores"],"archived replay and ranks")
+
+    def web(sig):
+        return sig[2] if sig[0]=="request" else "" if sig[0]=="clarify" else None
+
+    def signature(c):
+        return [c["act"],c["operation"],c["arguments"].get("query"),c["polarity"],
+                c["addressee"],c["question"],None]
+
+    correct = {}
+    for mode in ("transfer_off","off"):
+        m = modes[mode]
+        ok = correct[mode] = set()
+        total = Counter()
+        for name,items in sets.items():
+            detail,s = Counter(),Counter()
+            hits,common = [],[]
+            for i,x in enumerate(items):
+                k,text,gold = x["id"],x["text"],x["gold"]
+                check(k[-1]=="ab"[i%2] and k[:-1]==items[i^1]["id"][:-1]
+                      and x["family"]==items[i^1]["family"],"boundary pair")
+                r = m["rows"][k]
+                sel = r["selected"]
+                check((sel is None)==(r["act"]=="unknown")==bool(r["blockers"]),"selection")
+                for c in r["candidates"]:
+                    check(c["operation"]=="SEARCH_WEB" or
+                          (k=="w22b" and c["operation"]=="SET_TIMER" and sel is None),"operation inventory")
+                    if "query" in c["arguments"]:
+                        t,a,b = c["evidence"]["query"]
+                        check(t=="text" and 0<=a<b<=len(text) and c["arguments"]=={"query":text[a:b]}
+                              and c["bindings"]["query"]=="object","literal slice")
+                pred = ["unknown"]
+                if sel is not None:
+                    check(sel==0 and len(r["candidates"])==1 and not r["unbound"]
+                          and r["candidates"][sel]["linked"] and len(r["scopes"])==1,"unique frame")
+                    pred = signature(r["candidates"][sel])
+                detail["total"] += 1
+                detail["structured"] += gold!=["unknown"]
+                detail["available"] += any(not c["excluded"] and signature(c)==gold for c in r["candidates"])
+                if sel is None:
+                    detail["abstained" if pred==gold else "missed"] += 1
+                else:
+                    detail["chosen" if pred==gold else "wrong"] += 1
+                hits.append(pred==gold)
+                if hits[-1]:
+                    ok.add(k)
+                want,got = web(gold),web(pred)
+                common.append(want==got)
+                if want:
+                    s["exact_query" if want==got else "changed" if got else "missed_query"] += 1
+                s["false_web"] += want is None and got is not None
+                observed = set()
+                for edge in r.get("boundary",[]):
+                    for t,a,b in (edge["anchor"],edge["span"]):
+                        check(t=="text" and 0<=a<b<=len(text),"boundary span")
+                    if edge["role"] in {"condition","independent","uncertain"}:
+                        check(sel is None and not r["candidates"],"no truncated choice")
+                    observed.add((edge["role"],*edge["span"][1:]))
+                if mode=="off" and "focus" in x:
+                    match, = re.finditer(r"(?<!\w)"+re.escape(x["focus"])+r"(?!\w)",text)
+                    s["witnesses"] += (x["relation"],*match.span()) in observed
+            detail.update(exact=sum(hits),pairs=sum(hits[i] and hits[i+1] for i in range(0,len(hits),2)))
+            s.update(web=sum(common),web_pairs=sum(common[i] and common[i+1] for i in range(0,len(common),2)))
+            reported = dict(m["scores"][name])
+            check(Counter(reported.pop("structure"))==detail and Counter(reported)==s,"boundary recount")
+            total.update(s)
+        check([total[k] for k in ("web","exact_query","false_web","witnesses")]==
+              ([135,86,27,0] if mode=="transfer_off" else [162,86,0,82]),"boundary totals")
+    before,after = correct["transfer_off"],correct["off"]
+    unseen = [x for group in sets.values() for x in group if "unseen" in x]
+    check(len(unseen)==42 and len({x["unseen"] for x in unseen})==34
+          and (len(before),len(after))==(133,160) and before-after=={"z05a","z12a","z16b"}
+          and [sum(x["id"] in group for x in unseen) for group in (before,after)]==[25,41],
+          "paired changes")
+    print("Transfer v2: 176 unchanged, 166 search turns, 133 -> 160 exact, 3 regressions, 82/86 witnesses")
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -2771,6 +2875,7 @@ if __name__=="__main__":
     frames_v2()
     frames_v3()
     frames_transfer()
+    frames_transfer_v2()
     passage()
     acoustics()
     live()
