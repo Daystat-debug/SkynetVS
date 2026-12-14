@@ -1,7 +1,7 @@
 {
   "docs/desktop/README.md": "9331821d5af48e59d1fca35e608d9ee45289cdd4c4c6279228bc4e92353d9469",
   "docs/desktop/close-guard.md": "4a7b5abf6f6ec9174595b6588a98e22359a726aa4e72e62a70f1d4e38b838f45",
-  "docs/desktop/cognitive-language.md": "81802e455eba748a01d2493673ff30bcaab6d9626efb4ec17259a9551c811b49",
+  "docs/desktop/cognitive-language.md": "d0c919319d250e089b6407cd21169d4a1fb8501f26335459f153c42176bafab2",
   "docs/desktop/evidence/acoustics.json": "8191320c79e0350486e1cfe2a11c00ad8d91e46b49a051e02e7d9d592749328a",
   "docs/desktop/evidence/alternatives-early.json": "2a6ff5c231316384ca73a76f1bb9972da06bf7c80b15ff982f207f2471dcb0c7",
   "docs/desktop/evidence/alternatives.json": "4efdb05b3999bd3f876b0c8e6bbd8cb8a9b27ac472d4203922344f9abf90ca85",
@@ -198,6 +198,7 @@
   "verification/cognitive_open.json": "601b56ab18e6d8576410a8f2334fdbd0708f1a107d49d1fc58a647f7eb42de5d",
   "verification/cognitive_reason.py": "c9a5a3fa0c70bd54d385451572a01a134f2beebc495eccbf0ae10d73a4377aae",
   "verification/cognitive_reason_trials.py": "fb3e6713cb8f5e76d17dc4d30d6df81846dbc84fe1f8b17b94ec108f9cb20b11",
+  "verification/cognitive_teacher.json": "510cb4f5b2d625e34221e8ef9bf2eefbe47621b481077d7a1eec977076ffb743",
   "verification/cognitive_trials.py": "712173dee5df7010e980acea0d801a6557f25c06f255d71e0fd0866275535184",
   "verification/console_trials.py": "351513073c6fa2c509d78751e07659b06027f6fa7a6ebfbfe5918899a3e78353",
   "verification/continuity.py": "37a74d1dc5b325c294ed382ffe9368ec0364740dc6ef42ae7187e7e468aacf5e",
