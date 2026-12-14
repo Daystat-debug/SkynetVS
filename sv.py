@@ -13,6 +13,9 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive-v2-lifecycle":"Cognitive Language v2 · проверить отзыв, замену и слепой вход",
+    "cognitive-v2-teach":"Cognitive Language v2 · сеансы с внешним имитатором",
+    "cognitive-v2-review":"Cognitive Language v2 · прогнозы на парах рецензента",
     "cognitive-v2-induction":"Cognitive Language v2 · сравнить стратегии и вывод на парах плиток",
     "cognitive-v2-dialogue":"Cognitive Language v2 · продолжение диалога",
     "cognitive":"Cognitive Language · открытый опыт конкурирующих гипотез без моделей и исполнения",
@@ -100,6 +103,12 @@ def main():
     sub = parser.add_subparsers(dest="cmd",required=True)
     for name,description in COMMANDS.items():
         p = sub.add_parser(name,help=description,description=description)
+        if name in ("cognitive-v2-teach","cognitive-v2-review"):
+            p.add_argument("--teacher" if name.endswith("teach") else "--review",type=Path,required=True)
+            p.add_argument("--sha256",required=True)
+            if name.endswith("review"):
+                p.add_argument("--sessions",type=Path,required=True)
+                p.add_argument("--sessions-sha256",required=True)
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
@@ -185,10 +194,16 @@ def main():
         run(py+["ops/vault.py","verify" if cmd=="models" else cmd])
     elif cmd in ("prepare","large"):
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
+    elif cmd=="cognitive-v2-teach":
+        run(py+["-S","verification/cl2_blind.py",d,uid,"teach",a.teacher,a.sha256])
+    elif cmd=="cognitive-v2-review":
+        run(py+["-S","verification/cl2_blind.py",d,uid,"review",a.review,a.sha256,a.sessions,a.sessions_sha256])
     elif cmd=="cognitive-v2-dialogue":
         run(py+["-S","verification/cl2_dialogue_trials.py",d,uid])
     elif cmd=="cognitive-v2-induction":
         run(py+["-S","verification/cl2_induction.py",d,uid])
+    elif cmd=="cognitive-v2-lifecycle":
+        run(py+["-S","verification/cl2_lifecycle.py",d,uid])
     elif cmd=="cognitive":
         run(py+["-S","verification/cognitive_trials.py",d,uid])
     elif cmd=="cognitive-reason":

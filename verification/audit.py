@@ -1990,6 +1990,72 @@ def cl2_2():
     print("Cognitive Language v2 induction",d["summary"])
 
 
+def cl2_3():
+    def file_pin(item):
+        raw = json.dumps(item,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n"
+        return sha256(raw.encode()).hexdigest()
+    d = cognitive_data("v2-3")
+    ref = cognitive_data("v2-2")["rows"]
+    bank = {(r["session"]["saved"]["origin"]["episode"],r["session"]["saved"]["origin"]["policy"]):r
+            for r in ref}
+    life,b = d["life"],d["blind"]
+    book,out = b["sessions"],b["predictions"]
+    check(file_pin(dict(teacher=b["course"]))==book["teacher_sha256"] and
+          file_pin(dict(review=b["review"]))==out["review_sha256"] and
+          file_pin(book)==out["sessions_sha256"] and file_pin(out)==b["sha256"],"CL2 blind chain")
+    check(all(k in d["files"] and d["files"][k]==v for k,v in book["files"].items())
+          and book["files"]==out["files"] and len(b["course"])==len(b["review"])==12,
+          "CL2 provenance")
+    for x,y in zip(b["course"],reversed(b["review"]),strict=True):
+        check(y==dict(episode=x["episode"],pairs=d["pairs"]),"CL2 review input")
+    for i,(s,row) in enumerate(zip(book["sessions"],out["rows"],strict=True)):
+        o = s["saved"]["origin"]
+        task = b["course"][i//3]
+        src = bank[o["episode"],o["policy"]]
+        check(o["episode"]==task["episode"] and o["policy"]==("fixed","batch","adaptive")[i%3]
+              and row["session"]==s["pin"]==cl2_pin(s["saved"]) and row["episode"]==o["episode"]
+              and row["policy"]==o["policy"] and row["questions"]==len(s["saved"]["history"])
+              ==len(src["session"]["saved"]["history"]),"CL2 external sessions")
+        if i<33:
+            check(task["consent"] and row["output"]==src["output"] and row["static"]==src["static"],
+                  "CL2 external control")
+        else:
+            check(not task["consent"] and "approval" not in s and row["output"]==dict(rule=None,answers=[None]*8)
+                  and all(row["static"][k]==[None]*8 for k in ("exact","exhaustive","composition")),
+                  "CL2 no consent")
+    active = {}
+    for i,(event,row) in enumerate(zip(life["events"],life["rows"],strict=True)):
+        check(event["parent"]==cl2_pin(life["events"][:i]) and row["pin"]==cl2_pin(life["events"][:i+1])
+              and event["op"]==("add" if i<13 else "replace" if i==14 else "revoke"),"CL2 chain")
+        if "target" in event:
+            del active[event["target"]]
+        if "session" in event:
+            s = event["session"]
+            v = s["saved"]
+            o = v["origin"]
+            src = bank[o["episode"],"adaptive"]
+            check(s["pin"]==cl2_pin(v) and s["approval"]==dict(teacher="lab",consent=True,
+                  proposal=cl2_pin([o,v["history"],src["target"]])) and o["policy"]=="adaptive"
+                  and o["context"]=="world"+str(i if i<12 else 0),"CL2 provenance")
+            active[s["pin"]] = (o["context"],src)
+        for j in range(12):
+            ctx = "world"+str(j)
+            matches = {k:r for k,(key,r) in active.items() if key==ctx}
+            state = ("missing","unique","conflict")[len(matches)]
+            ans = next(iter(matches.values()))["oracle"] if len(matches)==1 else [None]*8
+            check(row["views"][ctx]==dict(state=state,sources={k:r["target"] for k,r in matches.items()},
+                  answers=ans),"CL2 retention")
+    check(life["rows"][11]["views"]==life["rows"][13]["views"]
+          and life["rows"][12]["views"]["world0"]["state"]=="conflict"
+          and life["rows"][14]["views"]["world0"]["answers"]!=life["rows"][11]["views"]["world0"]["answers"]
+          and life["rows"][15]["views"]["world0"]["state"]=="missing","CL2 interventions")
+    check(life["errors"]==[dict(error="rejected")]*6+[dict(error="stale")] and len(b["rejected"])==7
+          and all(b["rejected"].values()) and len(out["rows"])==36 and len(life["events"])==16
+          and d["summary"]==dict(added=624,retained=528,interventions=384,refused=7,blind=36,file_refusals=7),
+          "CL2 rejection")
+    print("Cognitive Language v2 lifecycle",d["summary"])
+
+
 def passage():
     data = read(E/"passage.json")
     forms = read(E/"forms.json")
@@ -3153,6 +3219,7 @@ if __name__=="__main__":
     cognitive_3()
     cl2_1()
     cl2_2()
+    cl2_3()
     passage()
     acoustics()
     live()
