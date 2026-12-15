@@ -30,6 +30,16 @@ class BoardTest(unittest.TestCase):
         return subprocess.run(cmd, capture_output=True, encoding="utf-8",
                               cwd=self.directory.parent, timeout=30)
 
+    def question(self, sender, target, body, task, rev=1, key="q"):
+        seq = self.ok("post", sender, target, body, "--action", "--task", task,
+                      "--rev", rev, "--key", key)["seq"]
+        self.ok("attempt", target, seq, "direct")
+        return seq
+
+    def reviewer(self):
+        self.ok("reserve", "r:qa")
+        self.ok("bind", "r", "reviewer")
+
     def ok(self, *args):
         p = self.invoke(*args)
         self.assertEqual(p.returncode, 0, (args, p.stderr, p.stdout))
@@ -122,9 +132,9 @@ class BoardTest(unittest.TestCase):
 
     def test_scopes_and_parallel_work(self):
         self.team()
-        self.ok("add", "one", "dev", "Схема", "--files", "src/Data")
-        self.ok("add", "two", "dev", "Запись", "--files", "SRC/data/rules.py")
-        self.ok("add", "three", "dev", "Чтение", "--files", "src/database.py")
+        self.ok("add", "one", "dev", "Схема", "--files", "src/Data", "--scope-only", "Модель конфликта")
+        self.ok("add", "two", "dev", "Запись", "--files", "SRC/data/rules.py", "--scope-only", "Модель конфликта")
+        self.ok("add", "three", "dev", "Чтение", "--files", "src/database.py", "--scope-only", "Модель конфликта")
         self.ok("claim", "a", "one")
         self.denied("claim", "a", "three")
         self.denied("claim", "b", "two")
@@ -165,7 +175,7 @@ class BoardTest(unittest.TestCase):
         self.ok("claim", "a", "sum")
         self.ok("submit", "a", "sum", 1, "2+1=3")
         self.ok("approve", "lead", "sum", 1, "OK")
-        seq = self.ok("post", "a", "b", "Проверь сумму", "--action")["seq"]
+        seq = self.question("a", "b", "Проверь сумму", "sum")
         inbox = lambda: [m["seq"] for m in self.ok("inbox", "b")["messages"]]
         self.assertIn(seq, inbox())
         self.denied("ack", "v", seq)
@@ -185,10 +195,10 @@ class BoardTest(unittest.TestCase):
         self.denied("retire", "b")
         self.ok("wake", "b")
         self.denied("ack", "b", seq)
-        self.denied("answer", "lead", seq, "Чужой")
+        self.denied("answer", "lead", seq, "Чужой", "--evidence", "запись 1")
         self.denied("accept", "lead", seq, "Рано")
-        self.ok("answer", "b", seq, "Сумма 3")
-        self.denied("answer", "b", seq, "Повтор")
+        self.ok("answer", "b", seq, "Сумма 3", "--evidence", "запись 1")
+        self.denied("answer", "b", seq, "Повтор", "--evidence", "запись 1")
         self.denied("accept", "b", seq, "Сам")
         self.finish("b")
         self.assertIn("запрос", self.denied("close"))
@@ -203,12 +213,12 @@ class BoardTest(unittest.TestCase):
     def test_request_transfer_pause_and_dismiss(self):
         self.team()
         self.ok("add", "x", "dev", "Основа")
-        self.accept_task("x")
-        seq = self.ok("post", "lead", "a", "Ответ", "--action")["seq"]
-        self.denied("answer", "a", seq, "Без чтения")
+        self.accept_task("x", "a")
+        seq = self.question("lead", "a", "Ответ", "x")
+        self.denied("answer", "a", seq, "Без чтения", "--evidence", "запись 1")
         self.ok("pause")
         self.ok("ack", "a", seq)
-        self.ok("answer", "a", seq, "Первый ответ")
+        self.ok("answer", "a", seq, "Первый ответ", "--evidence", "запись 1")
         self.denied("accept", "lead", seq, "Рано")
         self.ok("resume")
         self.assertEqual(self.ok("watch")["requests"][0]["answer"], "Первый ответ")
@@ -220,28 +230,29 @@ class BoardTest(unittest.TestCase):
         self.denied("ack", "a", new)
         self.denied("reassign", seq, "v", "Дубль")
         self.ok("retire", "a")
+        self.ok("attempt", "b", new, "relay")
         self.ok("ack", "b", new)
         self.denied("dismiss", new, "  ")
         self.assertEqual(self.ok("status")["pending"], 1)
         self.ok("dismiss", new, "Снят с рассмотрения")
-        self.denied("answer", "b", new, "Поздно")
+        self.denied("answer", "b", new, "Поздно", "--evidence", "запись 1")
         events = self.ok("events")["events"]
         self.assertTrue(any(e["kind"] == "answer" and e["body"] == "Первый ответ" for e in events))
         self.assertTrue(any(e["kind"] == "reassign" and str(new) in e["body"] for e in events))
         info = self.ok("post", "v", "b", "Для сведения")["seq"]
-        self.denied("answer", "b", info, "Не запрос")
+        self.denied("answer", "b", info, "Не запрос", "--evidence", "запись 1")
         self.finish("b", "v")
         self.assertEqual(self.ok("close")["unread"], 1)
 
     def test_racing_request_and_verdict(self):
         self.team()
-        seq = self.ok("post", "a", "b", "Данные", "--action")["seq"]
-        self.ok("ack", "b", seq)
-        self.race(("answer", "b", seq, "1"), ("answer", "b", seq, "2"))
-        self.race(("accept", "lead", seq, "Да"), ("dismiss", seq, "Не нужен"))
-        self.assertEqual(self.ok("status")["pending"], 0)
         self.ok("add", "x", "dev", "Работа")
         self.ok("claim", "a", "x")
+        seq = self.question("a", "b", "Данные", "x")
+        self.ok("ack", "b", seq)
+        self.race(("answer", "b", seq, "1", "--evidence", "запись 1"), ("answer", "b", seq, "2", "--evidence", "запись 1"))
+        self.race(("accept", "lead", seq, "Да"), ("dismiss", seq, "Не нужен"))
+        self.assertEqual(self.ok("status")["pending"], 0)
         self.ok("submit", "a", "x", 1, "Итог")
         self.race(("approve", "b", "x", 1, "Да"), ("approve", "v", "x", 1, "Да"))
         self.assertEqual(len(self.task("x")["history"]), 1)
@@ -348,7 +359,7 @@ class BoardTest(unittest.TestCase):
     def test_new_writer_invalidates_transitive_results(self):
         self.team("--root", self.root)
         path = self.root / "данные.txt"
-        flags = ("--files", path.name, "--outputs", path.name)
+        flags = ("--files", path.name, "--outputs", path.name, "--generate", "Образец")
         self.ok("add", "x", "dev", "Данные", *flags)
         path.write_bytes(b"v1")
         original = path.stat()
@@ -417,18 +428,21 @@ class BoardTest(unittest.TestCase):
         other.unlink()
         self.ok("claim", "lead", "x")
         self.ok("submit", "lead", "x", 2, "Фиксация")
+        self.reviewer()
         f.rename(other)
-        self.assertIn("устарел", self.denied("approve", "lead", "x", 2, "Имена"))
+        self.assertIn("устарел", self.denied("approve", "r", "x", 2, "Имена"))
         other.rename(f)
-        self.denied("approve", "lead", "x", 2, "Вернули")
+        self.denied("approve", "r", "x", 2, "Вернули")
         self.ok("requeue", "x", 2, "Повтор")
-        self.accept_task("x", rev=3)
-        self.finish()
+        self.accept_task("x", rev=3, judge="r")
+        self.finish("r")
         f.unlink()
         self.assertIn("устарел", self.denied("close"))
         self.ok("invalidate", "x", 3, "Исчез файл")
         f.write_bytes(b"one")
-        self.accept_task("x", rev=4)
+        self.ok("wake", "r")
+        self.accept_task("x", rev=4, judge="r")
+        self.finish("r")
         self.ok("close")
 
     def test_pinned_input_and_output(self):
@@ -444,7 +458,9 @@ class BoardTest(unittest.TestCase):
         self.assertIn("--pin", self.denied("submit", "lead", "x", 1, "Другой выход"))
         dst.write_bytes(b"TEXT")
         self.ok("submit", "lead", "x", 1, "Сверено")
-        self.ok("approve", "lead", "x", 1, "Принято")
+        self.reviewer()
+        self.ok("approve", "r", "x", 1, "Принято")
+        self.finish("r")
         self.assertEqual(self.task("x")["history"][0]["content"], pin)
         self.ok("close")
 
@@ -465,8 +481,10 @@ class BoardTest(unittest.TestCase):
         self.assertIn("ссылок", self.denied("fingerprint", "--inputs", "hard"))
         executable = self.root / "file.exe"
         executable.write_bytes(b"fixture")
-        self.ok("add", "x", "lead", "Выход", "--files", "file.exe", "--outputs", "file.exe")
-        self.accept_task("x")
+        self.ok("add", "x", "lead", "Выход", "--files", "file.exe", "--outputs", "file.exe", "--generate", "Образец")
+        self.reviewer()
+        self.accept_task("x", judge="r")
+        self.finish("r")
         self.ok("close")
 
     def test_change_during_scan_and_denied_access(self):
@@ -519,6 +537,9 @@ class BoardTest(unittest.TestCase):
         before = db.read_bytes()
         self.assertIn("0.3", self.ok("status")["archive"])
         self.assertEqual(self.ok("events")["events"][0]["kind"], "close")
+        report = self.ok("verify")
+        self.assertIsNone(report["audit_at"])
+        self.assertEqual(report["files"]["t"]["fresh"], "невозможно")
         self.ok("inbox", "lead")
         self.ok("watch")
         for cmd in ("close", "resume", "refresh"):
@@ -529,7 +550,7 @@ class BoardTest(unittest.TestCase):
     def test_dashboard_end_to_end(self):
         self.team("--root", self.root)
         f = self.root / "result"
-        self.ok("add", "x", "dev", "Ответ", "--files", "result", "--outputs", "result")
+        self.ok("add", "x", "dev", "Ответ", "--files", "result", "--outputs", "result", "--generate", "Пример")
         self.ok("claim", "a", "x")
         self.assertIn("недоступен", self.denied("submit", "a", "x", 1, "Отсутствует"))
         f.write_bytes(b"2+2=5")
@@ -542,7 +563,7 @@ class BoardTest(unittest.TestCase):
         self.ok("add", "y", "dev", "Вывод", "--checks", "x")
         self.accept_task("y", "b")
         self.ok("post", "lead", "v", "Для сведения")
-        seq = self.ok("post", "a", "b", "Сверить <итог>", "--action")["seq"]
+        seq = self.question("a", "b", "Сверить <итог>", "y")
         self.ok("ack", "b", seq)
         f.write_bytes(b"3+3=6")
         self.finish("a", "b", "v")
@@ -558,7 +579,11 @@ class BoardTest(unittest.TestCase):
         self.ok("wake", "b")
         self.accept_task("x", "a", 3)
         self.accept_task("y", "b", 2)
-        self.ok("answer", "b", seq, "6")
+        self.denied("answer", "b", seq, "6", "--evidence", "запись 1")
+        self.ok("dismiss", seq, "Устаревший запрос к y v1")
+        seq = self.question("a", "b", "Сверить <итог>", "y", 2, "q2")
+        self.ok("ack", "b", seq)
+        self.ok("answer", "b", seq, "6", "--evidence", "запись 1")
         self.ok("accept", "lead", seq, "Проверено")
         self.finish("a", "b")
         self.ok("close")
@@ -573,7 +598,10 @@ class BoardTest(unittest.TestCase):
             self.ok("ack", name, result["seq"])
         self.denied("ack", "a", result["seq"])
         self.ok("idle", "b")
-        seq = self.ok("post", "a", "b", "Уточни", "--action")["seq"]
+        self.ok("add", "x", "dev", "Работа")
+        self.ok("claim", "a", "x")
+        seq = self.ok("post", "a", "b", "Уточни", "--action", "--task", "x",
+                      "--rev", 1, "--key", "q")["seq"]
         self.denied("retire", "b")
         self.ok("dismiss", seq, "Отмена")
         self.ok("retire", "b")
@@ -583,8 +611,8 @@ class BoardTest(unittest.TestCase):
         self.denied("init", "X", "--parallel", 1, "--parallel=4")
         self.denied("init", "X", "--limit=1", "--limit", 10)
         self.team()
-        self.ok("add", "x", "dev", "A", "--files", "src/A")
-        self.ok("add", "y", "dev", "B", "--files", "src/a", "--files", "src/b")
+        self.ok("add", "x", "dev", "A", "--files", "src/A", "--scope-only", "Модель конфликта")
+        self.ok("add", "y", "dev", "B", "--files", "src/a", "--files", "src/b", "--scope-only", "Модель конфликта")
         self.ok("add", "z", "dev", "C", "--needs", "x", "--needs", "y")
         self.assertEqual(self.task("z")["needs"], ["x", "y"])
         self.assertEqual(self.task("y")["files"], ["src/a", "src/b"])

@@ -55,7 +55,7 @@ def inspect_path(path):
     return info
 
 
-def root_info(value):
+def local_path(value):
     path = Path(value)
     if not path.is_absolute() or path == path.parent or ".." in path.parts:
         raise ValueError("Нужен абсолютный путь к отдельному локальному каталогу")
@@ -65,6 +65,11 @@ def root_info(value):
             raise ValueError("Нужен локальный диск")
     for part in path.parts[1:]:
         relative(part)
+    return path
+
+
+def root_info(value):
+    path = local_path(value)
     for folder in (*reversed(path.parents), path):
         info = inspect_path(folder)
         if not stat.S_ISDIR(info.st_mode):
@@ -109,7 +114,7 @@ def scan(root, names):
     return digest(entries), observed
 
 
-def snapshots(root, groups):
+def snapshots(root, groups, kinds=None):
     """Two complete passes. One unreadable set must not disable unrelated work."""
     groups = set(tuple(names) for names in groups if names)
     result, errors = {(): None}, {}
@@ -131,6 +136,30 @@ def snapshots(root, groups):
                 first[names] = sample
                 result[names] = sample[0]
             except (OSError, ValueError, RecursionError) as exc:
+                if kinds is not None:
+                    kinds[names] = ("отсутствует" if isinstance(exc, FileNotFoundError) else
+                                    "ошибка доступа" if isinstance(exc, PermissionError)
+                                    or getattr(exc, "winerror", None) in (5, 32, 33) else "невозможно")
                 result.pop(names, None)
                 errors[names] = f"Снимок недоступен, повторите сверку: {exc}"
     return result, errors
+
+
+def writable(root, names):
+    """Check existing ancestors before granting a scoped write, including junctions."""
+    if not names:
+        return
+    if not root or root_info(root["path"]) != root:
+        raise ValueError("Нет согласованного корня записи")
+    for name in names:
+        current = Path(root["path"])
+        for part in relative(name).split("/"):
+            current /= part
+            try:
+                mode = inspect_path(current).st_mode
+            except FileNotFoundError:
+                break
+            if str(current.resolve(strict=True)) != str(current):
+                raise ValueError(f"Физический путь не совпадает с заявленным: {name}")
+            if not stat.S_ISDIR(mode) and current != Path(root["path"]) / name:
+                raise ValueError(f"Родитель не каталог: {name}")
