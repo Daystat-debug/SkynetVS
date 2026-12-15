@@ -65,6 +65,11 @@ def trial(dest):
                             "query": "Папка Река суха?"}]}
     result = check("prefix", example, True)
     assert [s["answer"]["state"] for s in result["steps"]] == ["yes", "insufficient"]
+    transfer = json.loads((DOC / "scope-first.json").read_bytes())["events"]
+    tested = check("rescope", dict(events=transfer), True)
+    assert tested["steps"][-1]["answer"]["state"] == "insufficient"
+    assert tested["steps"][-1]["total"] == 7
+    assert tested["book"][0]["session"]["tree"] == tested["book"][1]["session"]["tree"]
     prior = dict(weights=[1]*15, budget=3)
     plan = check("plan", prior, True)
     assert len(plan["fixed"]) == 3 and plan["tree"]

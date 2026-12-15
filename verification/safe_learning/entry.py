@@ -88,8 +88,8 @@ def issue(request):
     require(type(events) is list and 1 <= len(events) <= 64)
     for event in events:
         validate(event)
-    import language
-    return language.run(iter(events))
+    import language_v2
+    return language_v2.run(iter(events))
 
 
 def main(source, output, pin):
