@@ -2078,6 +2078,32 @@ def cl3_card(r,bank):
     return m.bit_count()
 
 
+def cl4_1():
+    d = cognitive_data("v4-1")
+    items = read(ROOT/"verification/cl4_open.json")
+    check(cl2_pin(d["rows"][::-1]) == d["reverse"], "CL4 order")
+    counts = [0]*4
+    stats = dict(exact=0, greedy=0, extra=0, missing=0, false_unique=0)
+    for item, row in zip(items, d["rows"], strict=True):
+        text = item["text"]
+        g = item["gold"]
+        counts[0 if not g else 1 if len(g)>1 else 2 if g[0]["body"] else 3] += 1
+        for c in row:
+            t = c["obligation"]
+            spans = c["grounds"][:-1]
+            check(c["wording"] == text and len(spans) == len(t["body"])+1+bool(t["unless"])
+                  and all(s["quote"] and s["quote"] == text[slice(*s["span"])] for s in spans), "CL4 spans")
+        a = [c["obligation"] for c in row]
+        check(len(set(map(cl2_pin,a))) == len(a), "CL4 duplicates")
+        stats["missing"] += sum(x not in a for x in g)
+        stats["extra"] += sum(x not in g for x in a)
+        stats["greedy"] += g == a[:1]
+        stats["exact"] += len(g) == len(a) and all(x in g for x in a)
+        stats["false_unique"] += len(a) == 1 and a != g
+    check(min(counts)>=8 and stats == d["summary"], "CL4 reading")
+    print("Cognitive Language v4 readings", counts, stats)
+
+
 def cl3_1():
     d = cognitive_data("v3-1")
     found = set()
@@ -3500,6 +3526,7 @@ if __name__=="__main__":
     cl3_2()
     cl3_3()
     cl3_4()
+    cl4_1()
     passage()
     acoustics()
     live()
