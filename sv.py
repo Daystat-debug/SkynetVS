@@ -13,6 +13,7 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive-v4-dialogue":"Cognitive Language v4 · сверить диалоги и основания",
     "cognitive-v4-read":"Cognitive Language v4 · проверить чтения объяснений",
     "cognitive-v3-blind":"Cognitive Language v3 · проверить разделение внешних входов на открытых файлах",
     "cognitive-v3-teach":"Cognitive Language v3 · сеансы с отдельным учителем",
@@ -203,6 +204,8 @@ def main():
         run(py+["ops/prepare.py",d/"assets"]+(["large"] if cmd=="large" else []))
     elif cmd=="cognitive-v4-read":
         run(py+["-S","verification/cl4_read_trials.py",d,uid])
+    elif cmd=="cognitive-v4-dialogue":
+        run(py+["-S","verification/cl4_dialogue_trials.py",d,uid])
     elif cmd=="cognitive-v3-teach":
         run(py+["-S","verification/cl3_blind.py",d,uid,"teach",a.teacher,a.sha256])
     elif cmd=="cognitive-v3-review":

@@ -2104,6 +2104,44 @@ def cl4_1():
     print("Cognitive Language v4 readings", counts, stats)
 
 
+def cl4_2():
+    d = cognitive_data("v4-2")
+    stats = dict(total=len(d["rows"]), exact=0, oracle=0, wrong_admit=0, consent_wrong=0,
+                 questions=0, oracle_questions=0, missed=0, usable=0)
+    for row in d["rows"]:
+        e = row["expected"]
+        stats["usable"] += e["usable"]
+        for key, source, score, cost in (("session","input","exact","questions"),
+                                         ("reference","structured","oracle","oracle_questions")):
+            s = row[key]
+            history = s["history"]
+            check(s["cost"] == len(history) <= 6 and s["request"] is None and
+                  s["episode"] == cl2_pin([s["event"],row[source]["text"]]), "CL4 budget")
+            for i, turn in enumerate(history):
+                q = turn["question"].copy()
+                ticket = q.pop("ticket")
+                check(ticket == cl2_pin([s["episode"], i+1, history[:i], q]) and
+                      q["proposal"] == cl2_pin(q["choices"]) and
+                      turn["reply"] == dict(ticket=ticket,proposal=q["proposal"],value=row[source][q["kind"]]),
+                      "CL4 question")
+            check(s["saved"] == any(t["question"]["kind"] == "consent" and
+                  t["question"]["choices"] == s["tree"] and t["reply"]["value"] is True for t in history)
+                  and s["usable"] == (s["status"] == "supported") and (not s["usable"] or s["saved"]),
+                  "CL4 approval")
+            stats[score] += {k:s[k] for k in e} == e
+            stats[cost] += len(history)
+        s = row["session"]
+        stats["wrong_admit"] += s["usable"] and (not e["usable"] or s["tree"] != e["tree"])
+        stats["consent_wrong"] += s["saved"] and not e["usable"]
+        stats["missed"] += e["usable"] and not s["usable"]
+    c = d["controls"]
+    pins = [cl2_pin(r["session"]) for r in c["versions"]]
+    check(all(step["conflicts"] == sorted(pins) and list(step["restored"]) == pins[:1] for step in c["steps"])
+          and len(c["steps"]) == 2 and len(set(c["failed"])) == 5, "CL4 withdrawal")
+    check(stats == d["summary"], "CL4 lessons")
+    print("Cognitive Language v4 acquisition", stats)
+
+
 def cl3_1():
     d = cognitive_data("v3-1")
     found = set()
@@ -3526,6 +3564,7 @@ if __name__=="__main__":
     cl3_2()
     cl3_3()
     cl3_4()
+    cl4_2()
     cl4_1()
     passage()
     acoustics()
