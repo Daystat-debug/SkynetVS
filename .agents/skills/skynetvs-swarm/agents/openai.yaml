@@ -1,0 +1,6 @@
+interface:
+  display_name: "SkynetVS Swarm"
+  short_description: "Параллельная работа и проверка результатов в SkynetVS"
+  default_prompt: "Используй $skynetvs-swarm для текущего задания, распредели независимые участки и проверь результаты."
+policy:
+  allow_implicit_invocation: false
