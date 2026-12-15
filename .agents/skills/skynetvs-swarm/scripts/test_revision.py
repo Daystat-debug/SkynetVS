@@ -177,6 +177,83 @@ class RevisionTest(unittest.TestCase):
         self.go("bind", "ab"[won], "already-created")
         self.assertEqual(self.go("next")["free"], 0)
 
+    def occupied(self, *args):
+        self.go("init", "Предел", "--parallel", 3, *args)
+        self.go("reserve", "a:dev", "b:dev", "c:dev")
+        for name in ("lead", "a", "b", "c"):
+            if name != "lead":
+                self.go("bind", name, "synthetic-" + name)
+            self.go("add", "t" + name, "dev", "Работа")
+            self.go("claim", name)
+        self.go("add", "more", "dev", "Ещё")
+        return self.go("next")
+
+    def test_local_room(self):
+        plan = self.occupied("--environment", 6)
+        self.assertEqual((plan["free"], plan["limits"]["environment_free"]), (7, 3))
+        self.assertIn("parallel 4", plan["next"][0])
+        self.assertIn("parallel 4", (self.directory / "board.html").read_text("utf8"))
+        self.bad("reserve", "d:dev")
+        self.go("parallel", 4)
+        self.go("reserve", "d:dev")
+        self.assertIn("резерв d", self.go("next")["next"][0])
+        self.bad("bind", "d", "synthetic-a")
+        self.go("bind", "d", "four")
+        self.go("claim", "d", "more")
+        self.bad("claim", "d", "more")
+        self.go("submit", "d", "more", 1, "Тест")
+        self.bad("approve", "d", "more", 1, "Сам")
+        self.assertEqual(self.go("next")["used"], 4)
+
+    def test_environment_full(self):
+        self.assertIn("среда занята", self.occupied("--environment", 3)["next"][0])
+        self.go("parallel", 3, "--environment", 6, "--external", 3)
+        self.assertIn("среда занята", self.go("next")["next"][0])
+        self.bad("parallel", 4)
+
+    def test_unverified_size(self):
+        plan = self.occupied()
+        self.assertIsNone(plan["limits"]["environment_free"])
+        self.assertIn("неизвестна", plan["next"][0])
+        self.go("parallel", 3, "--environment", 6)
+        self.assertIn("parallel 4", self.go("next")["next"][0])
+
+    def test_reuse_without_new_ids(self):
+        self.occupied("--environment", 6, "--limit", 3)
+        self.go("submit", "c", "tc", 1, "Завершено")
+        self.go("idle", "c")
+        self.go("add", "other", "qa", "Другая роль")
+        self.assertIn("wake c", self.go("next")["next"][1])
+        self.assertIn("завершить назначение", self.go("next")["next"][2])
+        self.go("approve", "lead", "tc", 1, "Принято")
+        self.assertIn("role c qa", self.go("next")["next"][1])
+        self.bad("reserve", "d:qa")
+        self.go("wake", "c")
+        self.go("claim", "c", "more")
+        self.assertEqual(self.go("next")["free"], 0)
+
+    def test_role_change_preserves_independent_pair(self):
+        self.go("init", "Роли", "--limit", 2, "--environment", 2)
+        self.go("reserve", "a:qa", "b:qa")
+        for name in "ab":
+            self.go("bind", name, "synthetic-" + name)
+        self.go("add", "X", "dev", "Основа")
+        self.go("claim", "lead", "X")
+        self.go("submit", "lead", "X", 1, "Расчёт")
+        self.go("approve", "a", "X", 1, "Сверено")
+        for name in "ab":
+            self.go("idle", name)
+        self.go("add", "R", "dev", "Повтор", "--checks", "X")
+        self.assertIn("role a dev", self.go("next")["next"][0])
+        self.go("role", "a", "dev")
+        self.assertIn("wake a", self.go("next")["next"][0])
+        self.go("wake", "a")
+        self.go("claim", "a", "R")
+        self.go("submit", "a", "R", 1, "Сверка")
+        self.bad("approve", "lead", "R", 1, "Автор")
+        self.go("wake", "b")
+        self.go("approve", "b", "R", 1, "Сверено")
+
     def test_capacity_and_assignment(self):
         self.start()
         self.bad("parallel", 2)

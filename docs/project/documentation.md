@@ -2,7 +2,7 @@
 
 | Вопрос | Источник истины | Реализация и проверка |
 |---|---|---|
-| I19, I20 · Swarm | [Правила](../../.agents/skills/skynetvs-swarm/SKILL.md) | [CLI](../../.agents/skills/skynetvs-swarm/references/board.md), [проверки и ограничения](swarm-rc1.md) |
+| I19, I20 · Swarm | [Правила](../../.agents/skills/skynetvs-swarm/SKILL.md) | [CLI](../../.agents/skills/skynetvs-swarm/references/board.md), [внешняя проверка и предел очереди](swarm-rc1.md) |
 | I14 · Cognitive Language v4.1 | [Протокол B01](../desktop/cl41/protocol.md) | [Открытый опыт](../desktop/cl41/README.md), [оценка CL4](../desktop/cl41/acceptance.md), [оценка CL4.1](../desktop/cl41/external.md) |
 | I01, I13, I14 · открытое исследование | [Диагностика](../desktop/i14/diagnostic-protocol.md) | [Итог, команды и потоки](../desktop/i14/README.md), [проект проверки CL5](../desktop/i14/proposal.md) |
 | I01, I13, I14 · Cognitive Language v4 | [Приёмка v3 и протоколы](../desktop/cognitive-language-v4.md) | Проверки, [этап 1](../../verification/cl4_read_trials.py), [поток 1](../desktop/evidence/cognitive-v4-1.json), [этап 2](../../verification/cl4_dialogue_trials.py), [поток 2](../desktop/evidence/cognitive-v4-2.json), [этап 3](../../verification/cl4_transfer.py), [поток 3](../desktop/evidence/cognitive-v4-3.json), [этап 4](../../verification/cl4_blind_trials.py), [поток 4](../desktop/evidence/cognitive-v4-4.json) |

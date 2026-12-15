@@ -458,7 +458,10 @@ def overview(data, closed):
          f"Требуют сверки · {affected}" if fresh else f'Устаревшие проверки и задачи · {len(data["outdated"])}'),
         ("Активно / лимит", f'{data["active"]} / {data["parallel"]}',
          f'Свободно мест · {data["capacity"]}'),
-        ("Мест в среде", data["environment"], f'Занято другими · {data["external"]}'),
+        ("Мест в среде", data["environment"] if data.get("environment_source") == "explicit"
+         else "неизвестно", f'Занято другими · {data["external"]} · ' +
+         ("задано явно" if data.get("environment_source") == "explicit"
+          else f'оценка {data["environment"]} из {data.get("environment_source", "старой записи")}')),
         ("Свободных исполнителей", idle, "Уже имеют ID"),
         ("Неиспользованных ID", data["free"],
          f'Выдано {data["used"]} из {data["limit"]} · резерв {data["reserved"]}')]

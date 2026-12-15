@@ -3,6 +3,45 @@ from collections import Counter
 from datetime import datetime
 
 
+def limits(run, stats):
+    s = run.s
+    source = s.get("environment_source", "unknown")
+    occupied = stats["active"] + stats["reserved"]
+    return dict(limit=s["limit"], parallel=s["parallel"], environment=s["environment"],
+                source=source, external=s["external"], local_free=s["parallel"] - occupied,
+                environment_free=(s["environment"] - s["external"] - occupied
+                                  if source == "explicit" else None))
+
+
+def action(run, stats, t, allowed):
+    bounds = limits(run, stats)
+    role = t["role"]
+    waiting = [n for n, w in run.workers.items() if w["state"] == "reserved"]
+    if waiting:
+        return "сверить резерв " + ", ".join(waiting) + " и привязать запущенные ID"
+    if role == "lead":
+        return "дождаться освобождения координатора"
+    idle = [n for n, w in run.workers.items() if w["state"] == "idle"]
+    reuse = [n for n in idle if n in allowed]
+    if reuse:
+        move = "wake " + reuse[0]
+    elif changes := run.reassignable(t):
+        move = f"role {changes[0]} {role}, затем wake {changes[0]}"
+    elif stats["free"]:
+        move = "зарезервировать исполнителя роли " + role
+    else:
+        return f"нет новых ID, завершить назначение и проверить смену роли на {role}"
+    if bounds["environment_free"] is None:
+        return "ёмкость неизвестна, сверить --environment и --external перед действием " + move
+    if not bounds["environment_free"]:
+        return f"среда занята, сверить внешние ходы и освободить место для роли {role}"
+    if not bounds["local_free"]:
+        if bounds["parallel"] == bounds["limit"]:
+            return f"достигнут предел цели, дождаться освобождения для роли {role}"
+        return f"локальный предел, можно parallel {bounds['parallel'] + 1}, затем " + move
+    return move
+
+
 def agenda(run, stats):
     notes, queue = [], []
     if run.s["status"] != "open":
@@ -47,14 +86,11 @@ def agenda(run, stats):
                 why.append("пересечение записи с " + ", ".join(conflict))
             notes.append(f"{key} · " + ", ".join(why))
         elif not reason:
-            if available:
-                notes.append(f"{key} · готовы к назначению " + ", ".join(available))
-            elif not stats["capacity"]:
-                notes.append(f"{key} · все места заняты, проверьте реальные ходы")
-            elif not stats["free"]:
-                notes.append(f"{key} · нет новых ID, нужна смена роли или освобождение участника")
+            current = [n for n in available if n == "lead" or run.workers[n]["state"] == "active"]
+            if current:
+                notes.append(f"{key} · готовы к назначению " + ", ".join(current))
             else:
-                notes.append(f"{key} · нужен свободный {t['role']}")
+                notes.append(f"{key} · " + action(run, stats, t, allowed))
     return dict(next=notes or ["Сверить активные ходы и условия закрытия"], queue=queue)
 
 

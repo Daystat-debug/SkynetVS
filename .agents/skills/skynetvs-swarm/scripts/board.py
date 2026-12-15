@@ -145,7 +145,9 @@ def setup(conn, a):
     messages.setup(conn)
     data = dict(format=FORMAT, goal=a.goal, status="open", limit=a.limit,
                 parallel=parallel, workers={}, tasks={}, html=not a.no_html,
-                stage="Старт", environment=a.environment if a.environment is not None else parallel,
+                stage="Старт", environment_source=("explicit" if a.environment is not None
+                                                   else "parallel" if a.parallel is not None else "limit"),
+                environment=a.environment if a.environment is not None else parallel,
                 external=a.external if a.external is not None else 0, audit_at=None, root=a.root)
     data.update(a.roster)
     conn.execute("INSERT INTO state VALUES(1,?)", (json.dumps(data),))
@@ -426,7 +428,7 @@ class Run:
     def excluded(self, t):
         return {author for key in t["checks"] for author in self.tasks[key]["authors"]}
 
-    def assignments(self, t, *, fresh=False):
+    def assignments(self, t, *, fresh=False, role_change=None):
         """For each eligible owner retain a possible distinct reviewer."""
         excluded = self.excluded(t)
         inherited = set() if fresh else set(t["authors"])
@@ -437,14 +439,21 @@ class Run:
         judges = eligible - inherited
         if t["review"]:
             judges.discard(LEAD)
-        return {n for n in eligible if (n == LEAD or self.workers[n]["role"] == t["role"])
+        return {n for n in eligible if (n in {LEAD, role_change} or self.workers[n]["role"] == t["role"])
                 and judges - {n}}
+
+    def reassignable(self, t):
+        if t["role"] == LEAD:
+            return []
+        held = {job["owner"] for job in self.tasks.values() if job["state"] in LOCKING}
+        return [n for n, w in self.workers.items() if w["state"] == "idle"
+                and n not in held and n in self.assignments(t, role_change=n)]
 
     def independence(self, t):
         if t["state"] in {"accepted", "cancelled"}:
             return None
         if t["state"] in {"queued", "ready"}:
-            if self.assignments(t):
+            if self.assignments(t) or self.reassignable(t):
                 return None
             fresh = self.assignments(t, fresh=True)
             if t["prior"] and fresh:
@@ -612,7 +621,7 @@ class Run:
         if cmd == "next":
             self.ready()
             stats = self.stats()
-            return dict(**stats, **progress.agenda(self, stats))
+            return dict(**stats, limits=progress.limits(self, stats), **progress.agenda(self, stats))
         if cmd == "fingerprint":
             return self.fingerprint(a)
         if cmd == "status":
@@ -647,6 +656,8 @@ class Run:
                 {"resume", "idle", "retire", "failed", "bind", "block", "submit", "ack", "answer", "decline", "requeue"}),
                 "run is paused or closed")
         if cmd == "parallel":
+            if a.environment is not None:
+                self.s["environment_source"] = "explicit"
             for k in ("environment", "external"):
                 if getattr(a, k) is not None:
                     self.s[k] = getattr(a, k)
