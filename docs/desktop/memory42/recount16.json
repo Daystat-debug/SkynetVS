@@ -1,0 +1,90 @@
+{
+  "audit": {
+    "counts": {
+      "deletions": 28002,
+      "essential": 4040,
+      "redundant": 6286,
+      "restored": 3488,
+      "unsafe_extension": 225,
+      "unseen": 551543,
+      "worlds": 570048
+    },
+    "example": {
+      "answers": [
+        1,
+        0,
+        0
+      ],
+      "leaf": 3,
+      "narrow": 24,
+      "questions": [
+        28,
+        12,
+        20
+      ],
+      "triples": [
+        28
+      ]
+    },
+    "minimal_sha256": "37f4fd0a0b586842dff356735255cceda29c0530853e0d72379178822bf6c181"
+  },
+  "leaves": 6346,
+  "plans": 2858,
+  "results": {
+    "F": {
+      "L": 73177,
+      "M": 74631,
+      "N": 66126,
+      "delta": 0.06488800048828125,
+      "fixed": [
+        4936,
+        3482
+      ],
+      "gate": true,
+      "losses": 19303,
+      "lower": 0.05634099360624519,
+      "unseen": 4572262,
+      "upper": 0.0734350073703173,
+      "verified_assignments": 9961472,
+      "wins": 27808,
+      "worlds": 4776384
+    },
+    "R": {
+      "L": 72967,
+      "M": 74400,
+      "N": 66756,
+      "delta": 0.058319091796875,
+      "fixed": [
+        4768,
+        3335
+      ],
+      "gate": true,
+      "losses": 19550,
+      "lower": 0.04977208491483894,
+      "unseen": 4558233,
+      "upper": 0.06686609867891105,
+      "verified_assignments": 9961472,
+      "wins": 27194,
+      "worlds": 4761600
+    },
+    "S": {
+      "L": 72941,
+      "M": 74457,
+      "N": 66443,
+      "delta": 0.0611419677734375,
+      "fixed": [
+        4721,
+        3205
+      ],
+      "gate": true,
+      "losses": 19593,
+      "lower": 0.05259496089140144,
+      "unseen": 4561600,
+      "upper": 0.06968897465547355,
+      "verified_assignments": 9961472,
+      "wins": 27607,
+      "worlds": 4765248
+    }
+  },
+  "routes": 15346
+}

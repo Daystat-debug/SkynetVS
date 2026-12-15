@@ -1,0 +1,34 @@
+{
+  "channel": {
+    "cover_cases": 219000,
+    "flips": 43800,
+    "noise_cases": 219000,
+    "tickets": 2190
+  },
+  "groups": {
+    "F": {
+      "assigned": 131072,
+      "changes": 131072,
+      "flips": 25931,
+      "sha256_14B": "553c51a35ac927e9dfe0a72296c4bc614fe208930edd3df51d95e9d860002902",
+      "sha256_alternate_9B": "b51c9dd162f8ec5ab6370b5bc79f56b16f4c664d6593faf736d5e0806bfb5318"
+    },
+    "R": {
+      "assigned": 131072,
+      "changes": 65473,
+      "flips": 26292,
+      "sha256_14B": "0e85abb6abcadbfa39f2cc00a7c8c25c6466f17e8d7149c0f3fdd1caf36becc5",
+      "sha256_alternate_9B": "7e3ac01c54236f5599fb25cdf52cbe117c2b3698e3a9e466cabfdf2257460556"
+    },
+    "S": {
+      "assigned": 131072,
+      "changes": 0,
+      "flips": 26243,
+      "sha256_14B": "b09a6871be8d4251896ec84c711c068b9a6de0756b4c778745a1cd97841d9a8f",
+      "sha256_alternate_9B": "c866f020155ab6a34d839255f0b022ddb6aa7342ddbfa3cc4f21f76a78821d22"
+    }
+  },
+  "hypotheses": 15,
+  "permutations": 720,
+  "schema": "i16.truth.v1"
+}
