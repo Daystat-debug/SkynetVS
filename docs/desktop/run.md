@@ -320,6 +320,7 @@ $pin = 'b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69'
 | cognitive | [Cognitive Language](cognitive-language.md). Открытая проверка конкурирующих чтений без модели, профиля и действий |
 | cognitive-v4-read | [Cognitive Language v4](cognitive-language-v4.md) · проверить чтения объяснений |
 | cognitive-v4-dialogue | [Cognitive Language v4](cognitive-language-v4.md) · сверить диалоги и основания |
+| cognitive-v4-transfer | [Cognitive Language v4](cognitive-language-v4.md) · сравнить перенос и пересмотр правил |
 | cognitive-v3-blind | [Cognitive Language v3](cognitive-language-v3.md). Проверка двух внешних вызовов на открытой синтетике |
 | cognitive-v3-teach | [Внешнее испытание v3](cognitive-language-v3.md#внешний-запуск). Курсы учителя, закрепление сеансов вне Git |
 | cognitive-v3-review | [Внешнее испытание v3](cognitive-language-v3.md#внешний-запуск). Сеансы и новые пары рецензента, без повторного обучения |

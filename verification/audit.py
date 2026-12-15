@@ -2142,6 +2142,94 @@ def cl4_2():
     print("Cognitive Language v4 acquisition", stats)
 
 
+def cl4_proof(node, expected, context, source):
+    pin = node["source"]
+    check(node["atom"] == expected, "CL4 conclusion")
+    if pin.startswith("context:"):
+        check(context[int(pin.split(":")[1])] == expected and not node["children"], "CL4 context")
+        return 0
+    tree = source[pin]
+    subst = node.get("binding", {})
+    def instantiate(atom):
+        return atom[:2]+[subst.get(x,x) for x in atom[2:]]
+    check(instantiate(tree["head"]) == expected and
+          all(v.startswith(k[1:]+":") for k,v in subst.items()), "CL4 binding")
+    requirements = tree["body"].copy()
+    if tree["unless"]:
+        sign,*rest = tree["unless"]
+        requirements.append(["-" if sign=="+" else "+",*rest])
+    depths = [cl4_proof(child, instantiate(atom), context, source)
+              for child,atom in zip(node["children"],requirements,strict=True)]
+    return 1+max(depths) if depths else 0
+
+
+def cl4_3():
+    d = cognitive_data("v4-3")
+    check(len(d["rows"]) >= 8, "CL4 courses")
+    arms = {k:[0]*5 for k in ("memory","static","exact","scratch","empty","structured","oracle")}
+    errors = dict(lesson_language=0, question_language=0, acquisition=0, reasoning=0, disagreements=0)
+    for row in d["rows"]:
+        c = row["course"]
+        check(all(row["scratch"]["session"][k] == row["book"][-1]["session"][k]
+                  for k in ("tree","usable","cost")), "CL4 scratch")
+        for lesson,r,s in zip(c["lessons"],row["book"],row["reference"],strict=True):
+            actual = r["session"]
+            check(cl2_pin(actual) == r["pin"], "CL4 lesson pin")
+            errors["lesson_language"] += any(actual.get(k) != s.get(k) for k in ("options","tree","yes","no"))
+            errors["acquisition"] += any(s[k] != v for k,v in lesson["expected"].items())
+        groups = [q["group"] for q in c["queries"]]
+        check(groups.count("transfer") >= 4 and {"join","conflict","withdrawal","literal","paraphrase",
+              "exception","unknown_exception"} <= set(groups), "CL4 groups")
+        for q,a in zip(c["queries"], row["answers"],strict=True):
+            y = q["answer"]
+            errors["question_language"] += (a["goal"], a["context"]) != (q["goal"], q["atoms"])
+            errors["reasoning"] += a["oracle"] != y
+            errors["disagreements"] += a["static"] != a["memory"]
+            check(a["revoked"] == [row["book"][i]["pin"] for i in q["withdraw"]], "CL4 revoke")
+            if a["memory"] is not None:
+                source = {r["pin"]:r["session"]["tree"] for r in row["book"]
+                          if r["session"]["usable"] and r["pin"] not in a["revoked"]+a["suspended"]}
+                target = a["goal"].copy()
+                if not a["memory"]:
+                    target[0] = "-" if target[0]=="+" else "+"
+                depth = cl4_proof(a["proof"], target, a["context"], source)
+                check(q["group"] != "transfer" or depth>=2, "CL4 composition")
+            for arm,x in arms.items():
+                z = a[arm]
+                x[0] += y is not None and z == y
+                x[1] += z is not None and z != y
+                x[2] += z is None and y is not None
+                x[3] += y is None and z is None
+                x[4] += q["group"] == "transfer" and z == y
+    growth = {}
+    for mode in ("narrow","adaptive","full"):
+        solved = wrong = retained = questions = 0
+        for change in d["changes"]:
+            r = change["runs"][mode]
+            s = r["book"][1]["session"]
+            check(s["cost"] == len(s["history"]) <= 6 and
+                  all(x["pin"]==cl2_pin(x["session"]) for x in r["book"]), "CL4 revision")
+            check(s["search"]["challenged"] and all(a["memory"] is True for a in r["before"])
+                  and all(a["suspended"] == [r["book"][0]["pin"]] and a["memory"] == a["static"]
+                          for a in r["after"]), "CL4 suspension")
+            if s["usable"]:
+                turn = s["history"][-1]
+                check(turn["question"]["kind"] == "approve" and turn["question"]["choices"] == s["tree"]
+                      and turn["reply"]["value"] is True, "CL4 revision consent")
+            questions += s["cost"]
+            expected = change["expected"]
+            wrong += s["usable"] and s["tree"] != expected
+            results = [a["memory"] for a in r["after"]]
+            if expected:
+                solved += s["usable"] and s["tree"]==expected and results==[True,True,None]
+                retained += results[0] is True
+            else:
+                check(results==[None]*3, "CL4 unsupported extension")
+        growth[mode] = dict(solved=solved,wrong=wrong,retained=retained,questions=questions)
+    check(dict(arms=arms, errors=errors, growth=growth)==d["summary"], "CL4 score")
+    print("Cognitive Language v4 transfer", d["summary"])
+
+
 def cl3_1():
     d = cognitive_data("v3-1")
     found = set()
@@ -3564,6 +3652,7 @@ if __name__=="__main__":
     cl3_2()
     cl3_3()
     cl3_4()
+    cl4_3()
     cl4_2()
     cl4_1()
     passage()
