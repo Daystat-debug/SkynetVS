@@ -2230,6 +2230,42 @@ def cl4_3():
     print("Cognitive Language v4 transfer", d["summary"])
 
 
+def cl4_4():
+    d = cognitive_data("v4-4")
+    base = cognitive_data("v4-3")
+    for key in ("sessions", "result", "control", "extra_sessions", "extended"):
+        artifact = d[key]
+        check(artifact["pin"] == cl2_pin({k:v for k,v in artifact.items() if k != "pin"})
+              and all(h==d["files"][p] for p,h in artifact["files"].items()), "CL4 artifact")
+        if artifact["stage"] == "teach":
+            for c in artifact["rows"]:
+                for book in c["books"].values():
+                    check(all(cl2_pin(r["session"]) == r["pin"] for r in book), "CL4 blind sessions")
+    for key,prior in (("result","sessions"), ("control","result"), ("extended","extra_sessions")):
+        raw = json.dumps(d[prior],ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n"
+        check(sha256(raw.encode()).hexdigest() == d[key]["inputs"][1], "CL4 prior file")
+    matched = 0
+    for ref, row, gold in zip(base["rows"],d["result"]["rows"],d["control"]["rows"],strict=True):
+        check(ref["course"]["id"] == row["id"] == gold["id"], "CL4 course")
+        for answers in row["modes"].values():
+            for a,b,g in zip(ref["answers"],answers,gold["answers"],strict=True):
+                check(all(a[k] == b[k] for k in ("memory","static","exact","scratch","empty")) and
+                      all(a[k] == g[k]["answer"] for k in ("structured","oracle")), "CL4 blind replay")
+                matched += 1
+    extra = d["extended"]["rows"]
+    for row,ref in zip(extra[:-4],base["changes"],strict=True):
+        for m,answers in row["modes"].items():
+            check([a["memory"] for a in answers] == [b["memory"] for b in ref["runs"][m]["after"]],
+                  "CL4 revision replay")
+    check(all(a["memory"] is None and a["static"] is None for row in extra[-4:]
+              for answers in row["modes"].values() for a in answers), "CL4 denials")
+    check(all(d["failures"].values()) and len(d["failures"])==11 and
+          d["summary"] == dict(matched=matched,negative=len(d["failures"]),revisions=len(extra)-4,
+          original_wrong=sum(a[0]["memory"] is True for a in d["old"]),
+          blocked=sum(map(len,extra[-2]["modes"].values()))), "CL4 blind summary")
+    print("Cognitive Language v4 blind",d["summary"])
+
+
 def cl3_1():
     d = cognitive_data("v3-1")
     found = set()
@@ -3652,6 +3688,7 @@ if __name__=="__main__":
     cl3_2()
     cl3_3()
     cl3_4()
+    cl4_4()
     cl4_3()
     cl4_2()
     cl4_1()

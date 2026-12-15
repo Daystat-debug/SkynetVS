@@ -13,6 +13,10 @@ LAB = Path("D:/SkynetVS-Lab")
 DEFAULT = LAB/"B16-afe96736"
 PYTHON = LAB/"desktop-089/env/Scripts/python.exe"
 COMMANDS = {
+    "cognitive-v4-blind":"Cognitive Language v4 · проверить раздельные входы на открытом стенде",
+    "cognitive-v4-teach":"Cognitive Language v4 · закрепить уроки учителя",
+    "cognitive-v4-review":"Cognitive Language v4 · получить ответы без эталонов",
+    "cognitive-v4-reference":"Cognitive Language v4 · структурированный контроль после ответов",
     "cognitive-v4-transfer":"Cognitive Language v4 · сравнить перенос и пересмотр правил",
     "cognitive-v4-dialogue":"Cognitive Language v4 · сверить диалоги и основания",
     "cognitive-v4-read":"Cognitive Language v4 · проверить чтения объяснений",
@@ -112,12 +116,17 @@ def main():
     sub = parser.add_subparsers(dest="cmd",required=True)
     for name,description in COMMANDS.items():
         p = sub.add_parser(name,help=description,description=description)
-        if name in ("cognitive-v2-teach","cognitive-v2-review","cognitive-v3-teach","cognitive-v3-review"):
+        if name in ("cognitive-v4-teach","cognitive-v4-review","cognitive-v2-teach","cognitive-v2-review","cognitive-v3-teach","cognitive-v3-review"):
             p.add_argument("--teacher" if name.endswith("teach") else "--review",type=Path,required=True)
             p.add_argument("--sha256",required=True)
             if name.endswith("review"):
                 p.add_argument("--sessions",type=Path,required=True)
                 p.add_argument("--sessions-sha256",required=True)
+        if name=="cognitive-v4-reference":
+            p.add_argument("--reference",type=Path,required=True)
+            p.add_argument("--sha256",required=True)
+            p.add_argument("--predictions",type=Path,required=True)
+            p.add_argument("--predictions-sha256",required=True)
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
@@ -209,6 +218,15 @@ def main():
         run(py+["-S","verification/cl4_dialogue_trials.py",d,uid])
     elif cmd=="cognitive-v4-transfer":
         run(py+["-S","verification/cl4_transfer.py",d,uid])
+    elif cmd=="cognitive-v4-teach":
+        run(py+["-S","verification/cl4_blind.py",d,uid,"teach",a.teacher,a.sha256])
+    elif cmd=="cognitive-v4-review":
+        run(py+["-S","verification/cl4_blind.py",d,uid,"review",a.review,a.sha256,a.sessions,a.sessions_sha256])
+    elif cmd=="cognitive-v4-reference":
+        run(py+["-S","verification/cl4_blind.py",d,uid,"reference",a.reference,a.sha256,
+                a.predictions,a.predictions_sha256])
+    elif cmd=="cognitive-v4-blind":
+        run(py+["-S","verification/cl4_blind_trials.py",d,uid])
     elif cmd=="cognitive-v3-teach":
         run(py+["-S","verification/cl3_blind.py",d,uid,"teach",a.teacher,a.sha256])
     elif cmd=="cognitive-v3-review":
