@@ -1,6 +1,7 @@
 interface:
   display_name: "SkynetVS Swarm"
-  short_description: "Координация до 10 субагентов Swarm на цель в SkynetVS"
-  default_prompt: "Используй $skynetvs-swarm для текущего задания, распредели независимые участки и проверь результаты."
+  short_description: "Динамические команды, общая доска и проверка результатов"
+  default_prompt: "Используй $skynetvs-swarm для текущего задания, пересматривай состав по ходу работы и проверь все результаты."
+
 policy:
   allow_implicit_invocation: true
