@@ -1,0 +1,116 @@
+{
+  "preview": {
+    "steps": [
+      {
+        "text": "Напомни завтра в девять утра позвонить Сергею",
+        "status": "preview",
+        "code": "host",
+        "plan": {
+          "local": "2026-12-17 09:00",
+          "topic": "позвонить Сергею"
+        },
+        "state": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      {
+        "text": "Нет, давай в десять",
+        "status": "preview",
+        "code": "calendar",
+        "plan": {
+          "local": "2026-12-17 10:00",
+          "topic": "позвонить Сергею"
+        },
+        "state": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      {
+        "text": "И лучше послезавтра",
+        "status": "preview",
+        "code": "calendar",
+        "plan": {
+          "local": "2026-12-18 10:00",
+          "topic": "позвонить Сергею"
+        },
+        "state": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      }
+    ],
+    "approval": "stale",
+    "reopened": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    }
+  },
+  "text": {
+    "steps": [
+      {
+        "text": "Напомни завтра в девять утра позвонить Сергею",
+        "status": "ASK",
+        "code": "action",
+        "plan": {
+          "local": "2026-12-17 09:00",
+          "topic": "позвонить сергею"
+        },
+        "state": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": true
+        }
+      },
+      {
+        "text": "Нет, давай в десять",
+        "status": "DENIED",
+        "code": "expired_or_untrusted",
+        "plan": null,
+        "state": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      {
+        "text": "И лучше послезавтра",
+        "status": "DENIED",
+        "code": "expired_or_untrusted",
+        "plan": null,
+        "state": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      }
+    ],
+    "approval": "stale",
+    "reopened": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    }
+  }
+}

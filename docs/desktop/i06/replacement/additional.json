@@ -1,0 +1,518 @@
+{
+  "combinations": [
+    {
+      "old": "approve",
+      "new": "same",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          68400,
+          "купить молоко"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "approve",
+      "new": "same_reject",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [],
+      "timer_generation": 0
+    },
+    {
+      "old": "approve",
+      "new": "choice",
+      "stale_replies": [
+        "stale",
+        "expired_or_untrusted",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "approve",
+      "new": "choice_reject",
+      "stale_replies": [
+        "stale",
+        "expired_or_untrusted",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ],
+        [
+          93600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "approve",
+      "new": "unit",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 1
+    },
+    {
+      "old": "approve",
+      "new": "replace",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 2
+    },
+    {
+      "old": "reject",
+      "new": "same",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          68400,
+          "купить молоко"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "reject",
+      "new": "same_reject",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [],
+      "timer_generation": 0
+    },
+    {
+      "old": "reject",
+      "new": "choice",
+      "stale_replies": [
+        "stale",
+        "expired_or_untrusted",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "reject",
+      "new": "choice_reject",
+      "stale_replies": [
+        "stale",
+        "expired_or_untrusted",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ],
+        [
+          93600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "reject",
+      "new": "unit",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 1
+    },
+    {
+      "old": "reject",
+      "new": "replace",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 2
+    },
+    {
+      "old": "dismiss",
+      "new": "same",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          68400,
+          "купить молоко"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "dismiss",
+      "new": "same_reject",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [],
+      "timer_generation": 0
+    },
+    {
+      "old": "dismiss",
+      "new": "choice",
+      "stale_replies": [
+        "stale",
+        "expired_or_untrusted",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "dismiss",
+      "new": "choice_reject",
+      "stale_replies": [
+        "stale",
+        "expired_or_untrusted",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ],
+        [
+          93600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "dismiss",
+      "new": "unit",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 1
+    },
+    {
+      "old": "dismiss",
+      "new": "replace",
+      "stale_replies": [
+        "stale",
+        "stale"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 2
+    },
+    {
+      "old": "answer",
+      "new": "same",
+      "stale_replies": [
+        "expired_or_untrusted",
+        "expired_or_untrusted"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          68400,
+          "купить молоко"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "answer",
+      "new": "same_reject",
+      "stale_replies": [
+        "expired_or_untrusted",
+        "expired_or_untrusted"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [],
+      "timer_generation": 0
+    },
+    {
+      "old": "answer",
+      "new": "choice",
+      "stale_replies": [
+        "expired_or_untrusted",
+        "expired_or_untrusted",
+        "expired_or_untrusted"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "answer",
+      "new": "choice_reject",
+      "stale_replies": [
+        "expired_or_untrusted",
+        "expired_or_untrusted",
+        "expired_or_untrusted"
+      ],
+      "kept_until_last_second": true,
+      "final": "CANCELLED",
+      "reopened_rows": [
+        [
+          75600,
+          "купить хлеб"
+        ],
+        [
+          93600,
+          "купить хлеб"
+        ]
+      ],
+      "timer_generation": 0
+    },
+    {
+      "old": "answer",
+      "new": "unit",
+      "stale_replies": [
+        "expired_or_untrusted",
+        "expired_or_untrusted"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 1
+    },
+    {
+      "old": "answer",
+      "new": "replace",
+      "stale_replies": [
+        "expired_or_untrusted",
+        "expired_or_untrusted"
+      ],
+      "kept_until_last_second": true,
+      "final": "SUCCEEDED",
+      "reopened_rows": [],
+      "timer_generation": 2
+    }
+  ],
+  "decision_order": [
+    {
+      "index": 0,
+      "concurrent": false,
+      "attempts": 2,
+      "winner": "approve",
+      "stale": 1,
+      "reopened": {
+        "writes": 1,
+        "rows": 1,
+        "permits": 1,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 1,
+      "concurrent": false,
+      "attempts": 2,
+      "winner": "reject",
+      "stale": 1,
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 2,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "reject",
+      "stale": 7,
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 3,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "approve",
+      "stale": 7,
+      "reopened": {
+        "writes": 1,
+        "rows": 1,
+        "permits": 1,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 4,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "reject",
+      "stale": 7,
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 5,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "approve",
+      "stale": 7,
+      "reopened": {
+        "writes": 1,
+        "rows": 1,
+        "permits": 1,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 6,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "reject",
+      "stale": 7,
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 7,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "approve",
+      "stale": 7,
+      "reopened": {
+        "writes": 1,
+        "rows": 1,
+        "permits": 1,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 8,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "reject",
+      "stale": 7,
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "index": 9,
+      "concurrent": true,
+      "attempts": 8,
+      "winner": "approve",
+      "stale": 7,
+      "reopened": {
+        "writes": 1,
+        "rows": 1,
+        "permits": 1,
+        "timer": 0,
+        "pending": false
+      }
+    }
+  ]
+}
