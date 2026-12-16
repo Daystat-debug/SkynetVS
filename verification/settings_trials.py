@@ -21,7 +21,7 @@ def exercise(view, stand):
     controls["capture"].setChecked(True)
     controls["quality"].setCurrentIndex(1)
     results = {}
-    for page, title, label in ((3,"Сохранить",view.saved), (1,"Применить",view.state)):
+    for page, title, label in ((3,"Сохранить",view.saved), (1,"Применить",view.recording_saved)):
         view.select(page)
         button = next(b for b in view.findChildren(QPushButton) if b.text()==title and b.isVisible())
         rows = results[title] = {}

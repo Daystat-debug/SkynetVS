@@ -1,0 +1,39 @@
+{
+  "base": "d1b8065a6c4c918406e1f9542bef24506d91415d",
+  "desk": ["495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81", "819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96"],
+  "driver": "84c25c6507a62f39b19badc4294606ed8b670ca0e47d9409eb833ccd5ad1e509",
+  "before": {
+    "address": "Настройки записи применены",
+    "invalid": "Проверьте качество и битрейт записи. Настройки не изменены.",
+    "write": "Ошибка сохранения. Настройки не изменены.",
+    "devices": "Микрофон недоступен",
+    "poll": "Ошибка чтения",
+    "revoking": "Настройки записи применены",
+    "stop_save": "Настройки сохранены",
+    "command": "Настройки записи применены",
+    "closing": "Настройки записи применены",
+    "unknown_apply": "Настройки записи применены",
+    "unknown_save": "Настройки сохранены",
+    "prepare": "Настройки записи применены",
+    "later_input": "Настройки записи применены",
+    "later_close": "Настройки записи применены",
+    "restart": "Требуется перезапуск"
+  },
+  "after": {
+    "address": ["standby", "address", "Микрофон · жду «Скайнет»", true, true],
+    "invalid": ["standby", "address", "Микрофон · жду «Скайнет»", true, true],
+    "write": ["standby", "address", "Микрофон · жду «Скайнет»", true, true],
+    "devices": ["standby", "address", "Микрофон · жду «Скайнет»", true, true],
+    "poll": ["standby", "address", "Микрофон · жду «Скайнет»", true, true],
+    "revoking": ["stopping", "revoking", "Отключаю микрофон…", true, true],
+    "stop_save": ["stopping", "revoking", "Отключаю микрофон…", true, true],
+    "command": ["receiving", "command", "Микрофон включён", true, true],
+    "closing": ["processing", "closing", "Закрываю микрофон…", true, true],
+    "unknown_apply": ["error", "unknown", "Микрофон · статус неизвестен", true, true],
+    "unknown_save": ["error", "unknown", "Микрофон · статус неизвестен", true, true],
+    "prepare": ["processing", "unknown", "Микрофон · статус неизвестен", true, true],
+    "later_input": ["receiving", "command", "Микрофон включён\nПрежний вход · закрытие не подтверждено", true, true],
+    "later_close": ["error", "unknown", "Микрофон · статус неизвестен", true, true],
+    "restart": ["error", "unknown", "Микрофон · статус неизвестен", true, true]
+  }
+}

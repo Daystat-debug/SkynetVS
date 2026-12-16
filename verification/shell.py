@@ -22,6 +22,8 @@ from skynet.profile import check,LAB,home
 from package import verify
 import chat_context
 import settings_trials
+import voice_display
+from audit import check_display
 
 
 def check_drafts(path):
@@ -128,6 +130,10 @@ def check_ui(stand,name):
                     trace["privileges_reset"] = True
                     check(not port.uncertain(),"journal recovery")
                     check(view.client.invoke("text","открой режим разработки")["status"]=="DENIED","developer")
+                    with tempfile.TemporaryDirectory(dir=stand) as tmp, patch.object(h.profile,"path",Path(tmp)):
+                        view.resize(view.minimumSize())
+                        trace["voice_display"] = voice_display.exercise(view)
+                        check_display(trace["voice_display"])
                     trace["settings_cleanup"] = settings_trials.exercise(view,stand)
                     settings_trials.verify(trace["settings_cleanup"])
             finally:

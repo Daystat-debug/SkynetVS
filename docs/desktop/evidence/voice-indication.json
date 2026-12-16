@@ -2,7 +2,7 @@
   "cycle": "58ee232f1b31678b33e6f3f4cc2c362476f73e057569901a88c99d43e7549797",
   "driver": "31fcc36b20e14f4ec37f422b1602bb164e8b471b2edde69e7b873d35e882a50f",
   "sources": {
-    "desk.py": "495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81",
+    "desk.py": "819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96",
     "indication.py": "52924135a7fd55ba2586eee1ac659938bc0fe4e3cb6a8bba5157cc2df9f6e80e",
     "sound.py": "e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca"
   },

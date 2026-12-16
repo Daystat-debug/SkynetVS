@@ -203,6 +203,13 @@ class Desktop(QMainWindow):
         self.stop_request = button("Не ждать ответ",self.cancel_background)
         self.stop_request.hide()
         side.addWidget(self.stop_request)
+        # Only refresh_audio writes the voice status, including between workers.
+        self.input_warning = label("Не удалось получить список микрофонов")
+        self.host_note = label("")
+        for warning in (self.input_warning,self.host_note):
+            warning.setFixedWidth(185)
+            warning.hide()
+            side.addWidget(warning)
         self.state = label("Готов","active")
         self.state.setFixedWidth(185)
         side.addWidget(self.state)
@@ -245,6 +252,9 @@ class Desktop(QMainWindow):
         window_panel = QWidget()
         window_scroll.setWidget(window_panel)
         devices.addWidget(window_scroll)
+        # Keep feedback below the viewport, just like the general settings page.
+        self.recording_saved = label("")
+        devices.addWidget(self.recording_saved)
         devices = QVBoxLayout(window_panel)
         devices.addWidget(label("Выберите окно для снимка окна, закрытия или ввода. Для диктовки выберите поле Edit или RichEdit. «Буквально» перед фразой позволяет напечатать команду."))
         self.targets = QComboBox()
@@ -289,6 +299,10 @@ class Desktop(QMainWindow):
         devices.addLayout(row(combo("quality",[("720p · 15 FPS",0),("1080p · 30 FPS",1)]),
                               combo("bitrate",[(str(v)+" kbps",v*1000) for v in (96,128,192)]),
                               button("Применить",lambda:self.save(recording=True))))
+        for key in RECORDING_OPTIONS:
+            control = self.widgets[key]
+            changed = control.toggled if isinstance(control,QCheckBox) else control.currentIndexChanged
+            changed.connect(self.recording_saved.clear)
         devices.addLayout(row(button("Запись экрана",lambda:self.send("начни запись экрана")),
                               button("Запись звука",lambda:self.send("начни запись звука")),
                               button("Остановить запись",self.stop_recording)))
@@ -520,7 +534,9 @@ class Desktop(QMainWindow):
             for index,name in input_devices():
                 self.microphones.addItem(str(index)+" · "+name,name)
         except Exception:
-            self.state.setText("Микрофон недоступен")
+            self.input_warning.show()
+        else:
+            self.input_warning.hide()
         value = self.options["device"]
         index = self.microphones.findData(value)
         if index==-1:
@@ -601,7 +617,7 @@ class Desktop(QMainWindow):
             updated[key] = v
         if recording:
             if updated["quality"] not in (0,1) or updated["bitrate"] not in (96000,128000,192000):
-                self.state.setText("Проверьте качество и битрейт записи. Настройки не изменены.")
+                self.recording_saved.setText("Проверьте качество и битрейт записи. Настройки не изменены.")
                 return
         else:
             if updated["headphones"] and updated["headphones"]==updated["speakers"]:
@@ -630,7 +646,7 @@ class Desktop(QMainWindow):
             message = "Ошибка сохранения. Настройки не изменены."
             if f is not None and not _discard_settings_temp(tmp,owner):
                 message += " Не удалось подтвердить удаление временного файла."
-            (self.state if recording else self.saved).setText(message)
+            (self.recording_saved if recording else self.saved).setText(message)
             return
         if recording:
             if updated!=self.options:
@@ -639,7 +655,7 @@ class Desktop(QMainWindow):
                 if self.starting_capture():
                     self.cancel_background()
                 self.options.update(updated)
-            self.state.setText("Настройки записи применены")
+            self.recording_saved.setText("Настройки записи применены")
             return
         if self.starting_capture():
             # Reset voice approvals without cancelling the recorder's independent start.
@@ -656,7 +672,6 @@ class Desktop(QMainWindow):
             self.speech.secondary.close()
             self.speech.name = "small" if self.speech.model else None
         self.saved.setText("Сохранено. Чувствительные разрешения сбросятся при перезапуске.")
-        self.state.setText("Настройки сохранены")
 
     def refresh_facts(self):
         self.facts.clear()
@@ -1077,7 +1092,8 @@ class Desktop(QMainWindow):
             self.stop_request.hide()
             self.poller.stop()
             self.stop_audio()
-            self.state.setText("Требуется перезапуск")
+            self.host_note.setText("Требуется перезапуск")
+            self.host_note.show()
             if self.port.recorder.proc or self.port.finalizing or self.starting_capture():
                 self.exit()
             return
@@ -1103,7 +1119,10 @@ class Desktop(QMainWindow):
                         self.announcements.append(uid)
             self.announce()
         except Exception:
-            self.state.setText("Ошибка чтения")
+            self.host_note.setText("Ошибка чтения")
+            self.host_note.show()
+        else:
+            self.host_note.hide()
 
     def announce(self):
         if not self.announcements or self.exiting or self.stopping() or QApplication.activeModalWidget():
@@ -1237,8 +1256,6 @@ class Desktop(QMainWindow):
     def refresh_audio(self):
         # Sample only the current run. A delayed Qt tick cannot replay an old start.
         state = self.voice_state()
-        if self.last_indication==state:
-            return
         self.last_indication = state
         mic,core = state.mic,state.core
         text = {Mic.OPENING:"Открываю микрофон…",Mic.CLOSING:"Закрываю микрофон…",
@@ -1248,15 +1265,17 @@ class Desktop(QMainWindow):
         if mic==Mic.COMMAND:
             text = {"example":"Микрофон · пример","sample":"Микрофон · обучение"}.get(
                 self.stop_event.kind,"Микрофон включён")
-        if core==Core.PROCESSING and self.stop_event.kind=="prepare":
+        if not text and core==Core.PROCESSING and self.stop_event.kind=="prepare":
             text = "Загрузка модели"
-        if core==Core.WAKING and not self.worker and not self.standby:
+        if not text and core==Core.WAKING and not self.worker and not self.standby:
             text = "Нажмите микрофон для команды"
         if not text:
             text = {Core.STOPPING:"Останавливаю звук…",Core.ERROR:"Ошибка аудио",
                     Core.PROCESSING:"Обработка…",Core.SPEAKING:"Озвучивание",
                     Core.WAKING:"Пробуждение…",Core.CONFIRMING:"Ожидаю решения",
                     Core.STANDBY:"Дежурный режим"}.get(core,"Готов")
+        if self.uncertain_input and mic!=Mic.UNKNOWN:
+            text += "\nПрежний вход · закрытие не подтверждено"
         if self.state.text()!=text:
             self.state.setText(text)
 
@@ -1643,8 +1662,8 @@ class Desktop(QMainWindow):
                 self.write("Скайнет","Слушаю.")
                 if self.options["spoken"]:
                     self.say("Слушаю.",ack=True)
-                if not self.worker and not self.standby:
-                    self.state.setText("Нажмите микрофон для команды")
+                if not self.worker:
+                    self.refresh_audio()
             elif r.get("status")=="CORRECTION":
                 self.offer()
                 self.correct_transcript(r)

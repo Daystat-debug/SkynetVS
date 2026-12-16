@@ -14,7 +14,8 @@ PIN = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
 R38_REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b"
 R23_SOUND = "f8e5f22aae341a11e2ece045daa95b5f7b906e93270a8c75bac2d3ef30d7529e"
 R39_DESK = "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"
-R40 = {"desk.py":"495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81",
+R40_INITIAL = "495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81"
+R40 = {"desk.py":"819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96",
        "sound.py":"e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca",
        "indication.py":"52924135a7fd55ba2586eee1ac659938bc0fe4e3cb6a8bba5157cc2df9f6e80e"}
 
@@ -109,10 +110,13 @@ def desktop_state(changes):
     check(context["base"]=="f12154557b5e561eee7e53a94ca74d773336d914" and context["chat"]==[previous,current]
           and context["driver"]==driver
           and context["regression"]=={"F05":35,"F06":33},"F05 context inputs")
+    # R39 read the recording feedback from the shared label.
+    trials = (ROOT/"verification/settings_trials.py").read_bytes()
     check(cleanup["base"]=="31172d639272b78d151e1e1a974dc1ac77487697" and cleanup["qt"]=="6.8.3"
           and cleanup["desk"]==[desk,R39_DESK]
           and cleanup["driver"]==[driver,sha(ROOT/"verification/chat_context.py")]
-          and cleanup["trials"]==sha(ROOT/"verification/settings_trials.py")
+          and trials.count(b"view.recording_saved")==1
+          and cleanup["trials"]==sha256(trials.replace(b"view.recording_saved",b"view.state")).hexdigest()
           and cleanup["regression"]==context["regression"],"R39 inputs")
     failed = dict(create="clean",collision="preserved",write="left",flush="left",fsync="left",
                   replace="left",locked="left",substitute="left")
@@ -714,9 +718,41 @@ def voice_indication(data):
     print("R40:",len(states),"Qt voice states. ACK without monitor, failed close remains unknown")
 
 
+def check_display(rows):
+    unknown = "Микрофон · статус неизвестен"
+    expected = {
+        "command":["receiving","command","Микрофон включён"],
+        "closing":["processing","closing","Закрываю микрофон…"],
+        "prepare":["processing","unknown",unknown],
+        "later_input":["receiving","command","Микрофон включён\nПрежний вход · закрытие не подтверждено"]}
+    for key in ("address","invalid","write","devices","poll"):
+        expected[key] = ["standby","address","Микрофон · жду «Скайнет»"]
+    for key in ("revoking","stop_save"):
+        expected[key] = ["stopping","revoking","Отключаю микрофон…"]
+    for key in ("unknown_apply","unknown_save","later_close","restart"):
+        expected[key] = ["error","unknown",unknown]
+    check(rows=={k:v+[True,True] for k,v in expected.items()},"R40 visible labels")
+    print("R40:",len(rows),"voice captions preserved with separate feedback across pages")
+
+
+def display_evidence():
+    data = read(E/"voice-display.json")
+    check(data["base"]=="d1b8065a6c4c918406e1f9542bef24506d91415d"
+          and data["desk"]==[R40_INITIAL,R40["desk.py"]]
+          and data["driver"]==sha(ROOT/"verification/voice_display.py"),"R40 display sources")
+    check_display(data["after"])
+    old = dict.fromkeys(data["after"],"Настройки записи применены")
+    old.update(invalid="Проверьте качество и битрейт записи. Настройки не изменены.",
+               write="Ошибка сохранения. Настройки не изменены.",devices="Микрофон недоступен",
+               poll="Ошибка чтения",restart="Требуется перезапуск",
+               stop_save="Настройки сохранены",unknown_save="Настройки сохранены")
+    check(data["before"]==old,"R40 overwritten captions")
+
+
 def interruptions():
     voice_cycle(read(E/"voice-cycle.json"))
     voice_indication(read(E/"voice-indication.json"))
+    display_evidence()
     records = read(E/"interruptions.json")
     failure = E/"monitor-failed-46.json"
     first = read(failure)
