@@ -20,9 +20,10 @@ R40 = {"desk.py":"036f6d9a86e5093e00b863255ded1b0384549ec8225f74f8a87fac8ec67b73
        "sound.py":"e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca",
        "indication.py":"e80ace64a9c7a2a0b0aebc7ead4e3b9c5d01d53fa611db4ba5abe0cae32581f7"}
 DESKTOP31 = {
+    "skynet/ui/card_events.py":"572ad32e523d9eec9eeab4759aac34f3b8877c9d5436e77fe7d1641e4011c5cf",
     "skynet/ui/__init__.py":"e506a72177acdd32cf9193ff8636040bc41f21fbebe18996369c3520d113b01b",
-    "skynet/ui/compact.py":"076b287b2c4059b2f2b7b54e507f983731499a41672102e1e9382b18aeb86091",
-    "skynet/ui/coordinator.py":"a57f203f8534073bfb49a4a7ed9989145a05cc9a5e95aaa7c0c43cc53bb9207b",
+    "skynet/ui/compact.py":"403cedeadd78f8f4566210b2fe5f95b9cd96af4c478ea828a84fbc3f524b67b0",
+    "skynet/ui/coordinator.py":"7a7ed1e1ff59e596f25abcb4009f277c6d26d675694176fbe77020ddac7ffa4b",
     "skynet/ui/orb/__init__.py":"aaab12247b452aac5bbe162d6b5383d9f1f09855ef1c57b458c9194f3472db8d",
     "skynet/ui/orb/compact.frag":"b2fb664fe79716de7ad3208c359d84116939e441e41479d494066b1238d61133",
     "skynet/ui/orb/large.frag":"6fa741142c459ab45e469325e699395605ad9a49a8813e15d6a3de84daeba04e",
@@ -30,10 +31,10 @@ DESKTOP31 = {
     "skynet/ui/orb/motion.py":"c3681c252f02ee312719fd538b3377251e7e898f16d9495350ab8c60848317d8",
     "skynet/ui/orb/orb.py":"06216cb8cb98f1a8c623bb39be56d6aa2c02e89a83d805f197b7f24da0d8e8b4",
     "skynet/ui/orb/volume.py":"4070968bf6fab0bb7f6ef3fc62111704006e36279973098342628f4e2d0ac7c3",
-    "skynet/ui/service.py":"615938afdde43a9346964419578eaf47c5e03d7938d40f652840caf2d32f8be7",
-    "skynet/ui/state.py":"dee8a60fa360b033fa2e0ba9dc875d781c746c2008e10ebe51bfef7b60a1a839",
+    "skynet/ui/service.py":"2d820e296b121adb53856ec6e0a7c8734ed70260a664ab7f2a3427ff91f10218",
+    "skynet/ui/state.py":"34907cfedda914f53726c1a9d0bb3fc1bfba1f1317b32180c4cacbe554dcf097",
     "skynet/ui/theme.py":"220733c01b0f733809bf5c8fb25cbc1388dfa885f4533f910a3c37938bee04e5",
-    "skynet/ui/window.py":"9185d494dbdebfe8395c947d54fbb4f2a16f8ae5eed570a0303ed3d0a4da2e4d",
+    "skynet/ui/window.py":"48f893fc2479fdadcf61bb9a7c25c59e61c6f8ecde260a3d05ea0b39ec9335b3",
     "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
 }
 
@@ -104,6 +105,8 @@ def package():
                           "b7279d92adec504c17d35a79d451a4114d8c1c2286472da523380e0e4305977d"),
         "skynet/interface.py":("0f778eb2d5be7520291ebb8a0e3766562912e8d9dc4c3cc7b056312714113218",
                                "420bd08aaa7f02c095a23b254561f874938e9519845fc38c539fe384899a513a"),
+        "skynet/voice.py":("5f6b031fd2d5a557580e4c0b7acce6f133ff05363db84be5456acaae43412a30",
+                          "fba351fd30e6f7ca799b2194fa98b6b67c7a6cb2014cea8c22828bacfc318976"),
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
                           "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",

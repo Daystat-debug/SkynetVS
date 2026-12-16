@@ -94,6 +94,13 @@ class UIState:
         if len(self.journal) > 60:
             del self.journal[60:]
 
+    def card_id(self) -> str:
+        if self.pending_decision and not self.pending_decision.resolved:
+            return self.pending_decision.nonce
+        if self.pending_clarification:
+            return self.pending_clarification.nonce
+        return ""
+
     def has_active_decision(self) -> bool:
         return bool(self.pending_decision and not self.pending_decision.resolved)
 

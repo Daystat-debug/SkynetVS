@@ -32,6 +32,7 @@ from .state import (
     format_voice_warning,
 )
 from .theme import DESKTOP_QSS
+from .card_events import bind_card
 
 ORB_COLLAPSED_SIDE = 74
 CARD_WIDTH = 324
@@ -42,14 +43,14 @@ class CompactCompanion(QWidget):
     expand_requested = Signal()
     collapse_requested = Signal()
     open_card_requested = Signal()
-    submit_requested = Signal(str)
+    submit_requested = Signal(str, str)
     draft_changed = Signal(str)
-    approve_requested = Signal()
-    reject_requested = Signal()
-    clarify_option_requested = Signal(str)
-    dismiss_clarify_requested = Signal()
+    approve_requested = Signal(str)
+    reject_requested = Signal(str)
+    clarify_option_requested = Signal(str, str)
+    dismiss_clarify_requested = Signal(str)
     return_to_plan_requested = Signal()
-    cancel_first_plan_requested = Signal()
+    cancel_first_plan_requested = Signal(str)
     interrupt_requested = Signal()
     toggle_voice_requested = Signal()
     stop_recording_requested = Signal()
@@ -71,7 +72,8 @@ class CompactCompanion(QWidget):
         self._moved = False
         self._approve_blocked = False
         self._rendered_decision_key: tuple[str, str, str] | None = None
-        self._rendered_clarify_key: tuple[str, str] | None = None
+        self.card_id = ""
+        self._rendered_clarify_key: tuple | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -271,11 +273,11 @@ class CompactCompanion(QWidget):
         self.btn_send.clicked.connect(self._emit_submit)
         self.cmd_input.returnPressed.connect(self._emit_submit)
         self.cmd_input.textEdited.connect(self.draft_changed)
-        self.btn_approve.clicked.connect(self.approve_requested)
-        self.btn_reject.clicked.connect(self.reject_requested)
-        self.btn_dismiss_clarify.clicked.connect(self.dismiss_clarify_requested)
+        bind_card(self.btn_approve, self, self.approve_requested)
+        bind_card(self.btn_reject, self, self.reject_requested)
+        bind_card(self.btn_dismiss_clarify, self, self.dismiss_clarify_requested)
         self.btn_return_plan.clicked.connect(self.return_to_plan_requested)
-        self.btn_cancel_first.clicked.connect(self.cancel_first_plan_requested)
+        bind_card(self.btn_cancel_first, self, self.cancel_first_plan_requested)
         self.btn_interrupt.clicked.connect(self.interrupt_requested)
         self.btn_voice.clicked.connect(self.toggle_voice_requested)
         self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
@@ -283,7 +285,7 @@ class CompactCompanion(QWidget):
     def _emit_submit(self) -> None:
         txt = self.cmd_input.text().strip()
         if txt:
-            self.submit_requested.emit(txt)
+            self.submit_requested.emit(txt, self.card_id)
 
     def set_workarea(self, rect: QRect) -> None:
         self._workarea = QRect(rect)
@@ -307,6 +309,7 @@ class CompactCompanion(QWidget):
         return 78 if self._workarea.height() <= 560 else 96
 
     def apply_state(self, state: UIState, anchor: tuple[int, int]) -> None:
+        self.card_id = state.card_id()
         vs = state.voice_state
         expanded = state.compact_expanded
         self._collapsed = not expanded
@@ -392,7 +395,7 @@ class CompactCompanion(QWidget):
                     btn = QPushButton(label, self.clarify_opts_box)
                     btn.setObjectName("PrimaryBtn")
                     btn.setStyleSheet("padding: 4px 8px;")
-                    btn.clicked.connect(lambda _c=False, v=val: self.clarify_option_requested.emit(v))
+                    btn.clicked.connect(lambda _c=False, v=val, uid=clar.nonce: self.clarify_option_requested.emit(v, uid))
                     btns.append(btn)
                 avail_w = min(CARD_WIDTH, self._workarea.width() - EDGE_PAD * 2) - 40
                 sp = self.clarify_opts_layout.spacing()
@@ -542,7 +545,7 @@ class CompactCompanion(QWidget):
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key_Escape and self.decision_card.isVisible() and self.btn_reject.isVisible() and self.btn_reject.isEnabled():
-            self.reject_requested.emit()
+            self.reject_requested.emit(self.card_id)
             event.accept()
             return
         super().keyPressEvent(event)

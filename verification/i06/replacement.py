@@ -98,6 +98,12 @@ class ReminderHost(Host):
 
     def begin_reminder(self, text, uid=None):
         with self.lock:
+            # No click is required to expire our own abandoned offer. Never take
+            # another client's current proposal, even if its deadline has passed.
+            r = self._revision
+            if (not self.closed and r is not None and self.pending is r.offer
+                    and self.ready() >= r.offer[1]):
+                self.decline(r.offer[0], question=False)
             if self.closed or self.pending or self.dictating() or self.blocked("CREATE_REMINDER"):
                 return refuse("busy")
             if (type(text) is not str or len(text) > 256 or not text.isprintable()

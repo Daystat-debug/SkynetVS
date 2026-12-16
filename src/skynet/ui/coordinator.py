@@ -39,6 +39,7 @@ class DesktopShellCoordinator(QObject):
         self.voice = voice_source
         self._clock: Callable[[], float] = clock or command_service.clock
         self.state = UIState()
+        self._draft_after_expiry = ""
         self._workarea = QRect(workarea) if workarea is not None else QRect(0, 0, 1536, 816)
         self.state.compact_pos = (
             self._workarea.right() - ORB_COLLAPSED_SIDE - 16,
@@ -120,6 +121,11 @@ class DesktopShellCoordinator(QObject):
         self.set_behavior(nxt)
 
     def set_draft(self, text: str) -> None:
+        # A newly edited command after a decision expired can be sent.
+        # An answer begun under a question stays bound until cleared or reviewed.
+        if not text.strip() or (self._draft_after_expiry == "decision" and
+                               text.strip() != self.state.draft_text.strip()):
+            self._draft_after_expiry = ""
         self.state.draft_text = text
         if self.compact.cmd_input.text() != text:
             self.compact.cmd_input.setText(text)
@@ -136,6 +142,7 @@ class DesktopShellCoordinator(QObject):
         """
         now = float(self._clock())
         expired_any = False
+        was_question = self.state.pending_clarification is not None
         if self.state.is_decision_expired(now):
             dec = self.state.pending_decision
             assert dec is not None
@@ -163,6 +170,9 @@ class DesktopShellCoordinator(QObject):
                 "Срок уточняющего вопроса истёк. Действие не выполнялось.",
             )
             expired_any = True
+        # A poll can retire the card just before the submit event arrives.
+        if expired_any and self.state.draft_text.strip():
+            self._draft_after_expiry = "question" if was_question else "decision"
         return expired_any
 
     def _refresh_clarification_hint(self) -> bool:
@@ -170,7 +180,7 @@ class DesktopShellCoordinator(QObject):
         clar = self.state.pending_clarification
         if clar is None or clar.code != "ask_unit":
             return False
-        new_hint = self.commands.unit_clarification_hint()
+        new_hint = self.commands.unit_clarification_hint(clar.nonce)
         if new_hint != clar.hint:
             clar.hint = new_hint
             return True
@@ -228,11 +238,18 @@ class DesktopShellCoordinator(QObject):
         self.state.blocked_second_request = None
         self._apply_all()
 
-    def submit_command(self, text: str) -> None:
+    def submit_command(self, text: str, card_id: str | None = None) -> None:
         clean = text.strip()
         if not clean:
             return
-        self._expire_stale_pending()
+        if card_id is not None and card_id != self.state.card_id():
+            return
+        if self._expire_stale_pending() or self._draft_after_expiry:
+            self._draft_after_expiry = ""
+            self.state.draft_text = text
+            self.state.last_result_text += " Черновик сохранён. Проверьте его перед новой отправкой."
+            self._apply_all()
+            return
         # Guard: NEVER drop an active pending decision or wipe draft on a second request!
         if self.state.has_active_decision():
             self.state.draft_text = text
@@ -247,6 +264,11 @@ class DesktopShellCoordinator(QObject):
         if had_clarification:
             reply_nonce = self.state.pending_clarification.nonce
 
+        if had_clarification and not reply_nonce:
+            self.state.draft_text = text
+            self.state.last_result_text = "У вопроса нет идентификатора. Текст сохранён."
+            self._apply_all()
+            return
         self.state.draft_text = ""
         self.state.last_user_text = clean
         self.state.blocked_second_request = None
@@ -260,7 +282,9 @@ class DesktopShellCoordinator(QObject):
             )
         self._consume_outcome(clean, outcome)
 
-    def answer_clarification(self, reply_text: str) -> None:
+    def answer_clarification(self, reply_text: str, card_id: str) -> None:
+        if not card_id or card_id != self.state.card_id():
+            return
         if self._expire_stale_pending():
             self._apply_all()
             return
@@ -268,22 +292,32 @@ class DesktopShellCoordinator(QObject):
         if clar is None:
             return
         outcome = self.commands.submit_text(reply_text, reply_nonce=clar.nonce)
+        if self.state.pending_clarification is not clar:
+            return
         self._consume_outcome(f"{clar.command} → {reply_text}", outcome)
 
-    def dismiss_clarification(self) -> None:
+    def dismiss_clarification(self, card_id: str) -> None:
+        if not card_id or card_id != self.state.card_id():
+            return
         if self._expire_stale_pending():
             self._apply_all()
             return
         if self.state.pending_clarification is None:
             return
-        prompt = self.state.pending_clarification.prompt
-        self.commands.cancel()
+        clar = self.state.pending_clarification
+        outcome = self.commands.decline(clar)
+        if self.state.pending_clarification is not clar:
+            return
         self.state.pending_clarification = None
-        self.state.last_result_text = "Уточняющий вопрос сброшен. Никакое действие не выполнялось."
-        self.state.add_journal(self.state.last_user_text or "Уточнение", "Вопрос сброшен", "warn", prompt)
+        self.state.last_result_text = outcome.message
+        ok = outcome.kind == "completed"
+        self.state.add_journal(clar.command, "Вопрос сброшен" if ok else "Сброс отклонён",
+                               "warn" if ok else "err", outcome.message)
         self._apply_all()
 
-    def approve_decision(self) -> None:
+    def approve_decision(self, card_id: str) -> None:
+        if not card_id or card_id != self.state.card_id():
+            return
         if self._expire_stale_pending():
             self._apply_all()
             return
@@ -293,6 +327,8 @@ class DesktopShellCoordinator(QObject):
         if self.state.surface == SurfaceMode.COMPACT and self.compact.approve_blocked_in_compact:
             return
         outcome = self.commands.approve(dec)
+        if self.state.pending_decision is not dec:
+            return
         self.state.pending_decision = None
         self.state.blocked_second_request = None
         self.state.last_result_text = outcome.message
@@ -301,18 +337,24 @@ class DesktopShellCoordinator(QObject):
         self.state.add_journal(dec.command, status, tone, outcome.message)
         self.poll_voice(force=True)
 
-    def reject_decision(self) -> None:
+    def reject_decision(self, card_id: str) -> None:
+        if not card_id or card_id != self.state.card_id():
+            return
         if self._expire_stale_pending():
             self._apply_all()
             return
         dec = self.state.pending_decision
         if dec is None:
             return
-        self.commands.cancel(dec)
+        outcome = self.commands.decline(dec)
+        if self.state.pending_decision is not dec:
+            return
         self.state.pending_decision = None
         self.state.blocked_second_request = None
-        self.state.last_result_text = f"Отменено владельцем: «{dec.target_full}»."
-        self.state.add_journal(dec.command, "Отменено владельцем", "warn", self.state.last_result_text)
+        self.state.last_result_text = outcome.message
+        ok = outcome.kind == "completed"
+        self.state.add_journal(dec.command, "Отменено владельцем" if ok else "Отмена отклонена",
+                               "warn" if ok else "err", outcome.message)
         self.poll_voice(force=True)
 
     def inject_pending_decision(self, decision: PendingDecision) -> None:
@@ -415,7 +457,7 @@ class DesktopShellCoordinator(QObject):
     def save_settings_isolated(self) -> None:
         """R40: service message stays on Settings page and NEVER overwrites header voice status/warning."""
         self.expanded.show_settings_feedback(
-            "Настройки сохранены локально. Статус микрофона и предупреждения в шапке не затронуты."
+            "В демонстрационном окне настройки доступны только для просмотра. Изменений нет."
         )
 
     def show_initial(self) -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import time
+import sqlite3
 from typing import Callable, Protocol
 
 from skynet.clockwork import Reader as TimerReader
@@ -153,8 +154,9 @@ def _ru_plural(n: int, one: str, few: str, many: str) -> str:
 
 _DENIAL_EXPLANATIONS: dict[str, str] = {
     "ack_timer_first": (
-        "Прежний таймер уже завершился. Сначала подтвердите его завершение или повторите установку нового таймера."
+        "Прежний таймер завершился. Сначала отметьте его уведомление прочитанным. Новый таймер не запущен."
     ),
+    "duration_range": "Выберите время от 1 секунды до 24 часов.",
     "stale": "Состояние изменилось или срок предыдущего решения истёк. Действие не выполнялось.",
     "changed": "Состояние изменилось или срок подтверждения истёк. Действие не выполнялось.",
     "expired_or_untrusted": "Срок уточняющего вопроса истёк или состояние изменилось. Действие не выполнялось.",
@@ -193,24 +195,17 @@ class HostCommandService:
         return float(time.time())
 
     def timer_lifecycle_state(self) -> str:
-        """Read-only SQLite check of timer state: 'active' | 'expired' | 'idle' (zero Host side effects)."""
+        """A delivered alert no longer blocks a new timer, even before the next write."""
         host = getattr(self.client, "host", None)
-        prof = getattr(host, "profile", None)
-        if prof is None:
-            return "idle"
         try:
-            snap = TimerReader(prof).read()
-            now = int(self.clock())
-            if snap.active(now):
+            snap = TimerReader(host.profile).read()
+            if snap.active(int(self.clock())):
                 return "active"
-            if snap.state == "active":
+            if snap.state == "active" and snap.operation in dict(host.world.alerts()):
                 return "expired"
             return "idle"
-        except Exception:
-            return "idle"
-
-    def _has_active_timer(self) -> bool:
-        return self.timer_lifecycle_state() == "active"
+        except (AttributeError, OSError, ValueError, sqlite3.Error):
+            return "unknown"
 
     def _linked_ask_unit_number(self, nonce: str) -> int | None:
         """Read the pending timer number directly from Host.answer_slot(nonce) without re-parsing."""
@@ -230,12 +225,17 @@ class HostCommandService:
                 return int(val)
         return None
 
-    def unit_clarification_hint(self) -> str:
+    def unit_clarification_hint(self, nonce: str) -> str:
         state = self.timer_lifecycle_state()
+        if state == "unknown":
+            return "Состояние таймера недоступно. Проверьте его перед выбором."
+        if state == "expired":
+            return "Прежний таймер завершился. Сначала отметьте уведомление прочитанным."
+        n = self._linked_ask_unit_number(nonce)
+        if n is None:
+            return "Проверьте актуальность вопроса. Выбор может сразу запустить таймер."
         if state == "active":
             return "Сейчас уже идёт таймер: выбор подготовит замену (потребуется подтверждение)."
-        if state == "expired":
-            return "Прежний таймер уже завершился: сначала подтвердите его завершение или повторите запрос."
         return "Выбор варианта сразу запустит таймер без дополнительного подтверждения."
 
     def submit_text(self, text: str, reply_nonce: str = "") -> ActionOutcome:
@@ -258,11 +258,19 @@ class HostCommandService:
             return ActionOutcome("completed", msg, raw=result)
         return ActionOutcome("denied", _friendly_denial(code, msg), raw=result)
 
-    def cancel(self, decision: PendingDecision | None = None) -> ActionOutcome:
-        if decision is not None:
-            decision.resolved = True
-        result = self.client.invoke("cancel")
-        return ActionOutcome("completed", "Отменено владельцем.", raw=result)
+    def decline(self, card: PendingDecision | PendingClarification) -> ActionOutcome:
+        """Card actions never invoke session-wide cancel."""
+        question = isinstance(card, PendingClarification)
+        if not card.nonce:
+            return ActionOutcome("denied", _DENIAL_EXPLANATIONS["stale"])
+        reply = self.client.invoke("dismiss" if question else "reject", card.nonce)
+        if reply.get("status") != "CANCELLED":
+            code = str(reply.get("code") or "")
+            return ActionOutcome("denied", _DENIAL_EXPLANATIONS.get(code, "Отмена не подтверждена."), raw=reply)
+        if question:
+            return ActionOutcome("completed", "Уточняющий вопрос сброшен. Действие не выполнялось.", raw=reply)
+        card.resolved = True
+        return ActionOutcome("completed", f"Отменено владельцем: «{card.target_full}».", raw=reply)
 
     def _make_clarification(self, command: str, payload: dict, fallback_msg: str) -> ActionOutcome:
         code = str(payload.get("code") or "")
@@ -273,7 +281,7 @@ class HostCommandService:
         hint = "Ответьте на уточнение или сбросьте вопрос без запуска."
         if code == "ask_unit":
             number = self._linked_ask_unit_number(nonce)
-            hint = self.unit_clarification_hint()
+            hint = self.unit_clarification_hint(nonce)
             if number is not None:
                 specs = (
                     ("минут", f"{number} {_ru_plural(number, 'минута', 'минуты', 'минут')}"),
@@ -288,8 +296,12 @@ class HostCommandService:
                 )
                 if command and command not in prompt:
                     prompt = f"{prompt} (фраза: «{command}»)"
+            if number is not None and number > 24:
+                prompt += " Максимум — 24 часа."
+            from skynet.kernel.language import UNITS
             for unit_word, label in specs:
-                options.append((label, unit_word))
+                if number is None or 1 <= number * UNITS[unit_word] <= 86400:
+                    options.append((label, unit_word))
         clar = PendingClarification(
             nonce=nonce,
             code=code,

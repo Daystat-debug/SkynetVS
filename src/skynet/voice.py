@@ -371,6 +371,9 @@ class Voice:
         """One local selection in the same dictation turn. No command fallback."""
         from .language import FIELD_ACTIONS,dictated
         with self.host.lock:
+            # A late callback must not consume a newer transcript.
+            if type(uid) is not str or not self.preview or self.preview[0]!=uid:
+                return None
             event = self._review(uid)
             self.preview = None
             if (not event or not self.field_input or event.reply or self.host.pending
@@ -387,6 +390,9 @@ class Voice:
 
     def accept_local(self,uid,*,answer=None):
         with self.host.lock:
+            # A late callback must not consume a newer transcript.
+            if type(uid) is not str or not self.preview or self.preview[0]!=uid:
+                return None
             event = self._review(uid)
             focus = self.preview[3] if event else None
             self.preview = None

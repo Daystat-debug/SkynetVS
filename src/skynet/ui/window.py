@@ -36,18 +36,19 @@ from .state import (
     format_voice_warning,
 )
 from .theme import DESKTOP_QSS
+from .card_events import bind_card
 
 
 class ExpandedWindow(QWidget):
     to_compact_requested = Signal()
-    submit_requested = Signal(str)
+    submit_requested = Signal(str, str)
     draft_changed = Signal(str)
-    approve_requested = Signal()
-    reject_requested = Signal()
-    clarify_option_requested = Signal(str)
-    dismiss_clarify_requested = Signal()
+    approve_requested = Signal(str)
+    reject_requested = Signal(str)
+    clarify_option_requested = Signal(str, str)
+    dismiss_clarify_requested = Signal(str)
     return_to_plan_requested = Signal()
-    cancel_first_plan_requested = Signal()
+    cancel_first_plan_requested = Signal(str)
     interrupt_requested = Signal()
     toggle_voice_requested = Signal()
     stop_recording_requested = Signal()
@@ -61,7 +62,8 @@ class ExpandedWindow(QWidget):
         self.setStyleSheet(DESKTOP_QSS)
         self._workarea = QRect(0, 0, 1536, 816)
         self._rendered_decision_key: tuple[str, str, str] | None = None
-        self._rendered_clarify_key: tuple[str, str] | None = None
+        self.card_id = ""
+        self._rendered_clarify_key: tuple | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -440,11 +442,11 @@ class ExpandedWindow(QWidget):
         self.btn_send.clicked.connect(self._emit_submit)
         self.cmd_input.returnPressed.connect(self._emit_submit)
         self.cmd_input.textEdited.connect(self.draft_changed)
-        self.btn_approve.clicked.connect(self.approve_requested)
-        self.btn_reject.clicked.connect(self.reject_requested)
-        self.btn_dismiss_clarify.clicked.connect(self.dismiss_clarify_requested)
+        bind_card(self.btn_approve, self, self.approve_requested)
+        bind_card(self.btn_reject, self, self.reject_requested)
+        bind_card(self.btn_dismiss_clarify, self, self.dismiss_clarify_requested)
         self.btn_return_plan.clicked.connect(self.return_to_plan_requested)
-        self.btn_cancel_first.clicked.connect(self.cancel_first_plan_requested)
+        bind_card(self.btn_cancel_first, self, self.cancel_first_plan_requested)
 
     def _build_staged_page(self, key: str, title: str, explanation: str) -> None:
         page = QWidget(self.stack)
@@ -483,13 +485,12 @@ class ExpandedWindow(QWidget):
         cl.setContentsMargins(14, 12, 14, 12)
         cl.setSpacing(8)
         note = QLabel(
-            "Полная форма настроек переносится отдельным этапом. Сообщение о сохранении "
-            "выводится только на этой странице и не стирает статус микрофона в шапке.",
+            "Настройки в этом окне недоступны. Используйте обычное окно Desktop.",
             card,
         )
         note.setWordWrap(True)
         note.setObjectName("MutedNote")
-        self.btn_save_settings = QPushButton("Сохранить настройки", card)
+        self.btn_save_settings = QPushButton("О настройках", card)
         self.btn_save_settings.setObjectName("PrimaryBtn")
         self.settings_feedback = QLabel("", card)
         self.settings_feedback.setStyleSheet("color:#8df5e5;font-size:12px;")
@@ -539,7 +540,7 @@ class ExpandedWindow(QWidget):
     def _emit_submit(self) -> None:
         txt = self.cmd_input.text().strip()
         if txt:
-            self.submit_requested.emit(txt)
+            self.submit_requested.emit(txt, self.card_id)
 
     def select_page(self, key: str) -> None:
         idx = self._page_indices.get(key)
@@ -583,6 +584,7 @@ class ExpandedWindow(QWidget):
             orb_widget.show()
 
     def apply_state(self, state: UIState) -> None:
+        self.card_id = state.card_id()
         vs = state.voice_state
         self.voice_title.setText(CORE_LABELS[vs.core])
         self.mic_pill.setText(MIC_LABELS[vs.mic])
@@ -641,7 +643,7 @@ class ExpandedWindow(QWidget):
                     btn = QPushButton(label, self.clarify_opts_box)
                     btn.setObjectName("PrimaryBtn")
                     btn.setStyleSheet("padding: 5px 12px;")
-                    btn.clicked.connect(lambda _c=False, v=val: self.clarify_option_requested.emit(v))
+                    btn.clicked.connect(lambda _c=False, v=val, uid=clar.nonce: self.clarify_option_requested.emit(v, uid))
                     self.clarify_opts_layout.addWidget(btn)
                 self.clarify_opts_layout.addStretch(1)
         if clar is not None:
@@ -723,7 +725,7 @@ class ExpandedWindow(QWidget):
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key_Escape and self.decision_card.isVisible() and self.btn_reject.isEnabled():
-            self.reject_requested.emit()
+            self.reject_requested.emit(self.card_id)
             event.accept()
             return
         super().keyPressEvent(event)
