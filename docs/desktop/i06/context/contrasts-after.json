@@ -1,0 +1,3968 @@
+{
+  "inputs": "5b3b659d6bc19875afc00395b6b872a7c07e71d296b554caf92b632895248ab6",
+  "total": 76,
+  "passed": 76,
+  "statuses": {
+    "cancel": 12,
+    "clarify": 20,
+    "reject": 14,
+    "switch": 10,
+    "preview": 20
+  },
+  "correct": {
+    "cancel": 12,
+    "clarify": 20,
+    "reject": 14,
+    "switch": 10,
+    "preview": 20
+  },
+  "failed": [],
+  "rows": [
+    {
+      "id": "cancel-1",
+      "text": "Скайнет, давайте отменим эту заявку",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-2",
+      "text": "Скайнет, давайте не будем отменять эту заявку",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Скайнет, давайте не будем отменять эту заявку"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-3",
+      "text": "Отмените, пожалуйста, создание моего напоминания, Скайнет!",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-4",
+      "text": "Отмените, пожалуйста, создание моего напоминания, Скайнет?",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-5",
+      "text": "Давай его отменим, пожалуйста",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-6",
+      "text": "Он предложил его отменить",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-7",
+      "text": "Всё отмени, Скайнет, спасибо.",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-8",
+      "text": "«Всё отмени, Скайнет», повторил он",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-9",
+      "text": "Пожалуйста, отмени его, Скайнет",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-10",
+      "text": "Пожалуйста, не отменяй его, Скайнет",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Пожалуйста, не отменяй его, Скайнет"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-11",
+      "text": "Скайнет, я отменяю свою просьбу",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-12",
+      "text": "Скайнет, я говорил про отмену своей просьбы",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-13",
+      "text": "Давай отменим создание этого напоминания, спасибо",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-14",
+      "text": "Можно отменить создание этого напоминания?",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-15",
+      "text": "Не напоминайте мне об этом, пожалуйста",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-16",
+      "text": "Не нужно отменять создание напоминания",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Не нужно отменять создание напоминания"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-17",
+      "text": "Скайнет, отмени, пожалуйста, эту задачу",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-18",
+      "text": "Отмени эту задачу или перенеси на 12:00",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Отмени эту задачу или перенеси на 12:00"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-19",
+      "text": "Я передумала, спасибо, Скайнет!",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-20",
+      "text": "Она передумала, спасибо, Скайнет!",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-21",
+      "text": "Это напоминание отмени, пожалуйста",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-22",
+      "text": "Это напоминание отменили вчера",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-23",
+      "text": "Давай, пожалуйста, отменим всё это",
+      "expected": "cancel",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "cancel",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-24",
+      "text": "Не надо ничего отменять, пожалуйста",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Не надо ничего отменять, пожалуйста"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-1",
+      "text": "Скайнет, заведи нам таймер на полчаса",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-2",
+      "text": "Скайнет, не заводи нам таймер на полчаса",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Скайнет, не заводи нам таймер на полчаса"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-3",
+      "text": "Установите мне, пожалуйста, таймер на 50 секунд",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-4",
+      "text": "Установите мне таймер на 50 секунд?",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-5",
+      "text": "Запусти, Скайнет, мне таймер на 6 минут",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-6",
+      "text": "Он попросил запустить мне таймер на 6 минут",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-7",
+      "text": "Поставь, пожалуйста, мне таймер на час, Скайнет!",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-8",
+      "text": "Поставь мне не таймер, а напоминание",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Поставь мне не таймер, а напоминание"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-9",
+      "text": "Давай поставим таймер на четверть часа",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-10",
+      "text": "«Давай поставим таймер на четверть часа»",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-11",
+      "text": "А теперь поставь мне напоминание на пятницу",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-12",
+      "text": "В 15:10 и поставь мне напоминание на пятницу",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-13",
+      "text": "Вместо этого откройте мне календарь, пожалуйста",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-14",
+      "text": "Вместо этого не открывайте мне календарь",
+      "expected": "clarify",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115,
+        "utterance": "Вместо этого не открывайте мне календарь"
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-15",
+      "text": "Скайнет, покажите мне список напоминаний",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-16",
+      "text": "Она сказала показать список напоминаний",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-17",
+      "text": "Включи мне таймер на 25 минут, спасибо",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-18",
+      "text": "Если я скажу поставь мне таймер на 25 минут",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-19",
+      "text": "Таймер на пять минут поставь мне, пожалуйста",
+      "expected": "switch",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "switch",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "queued": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "fresh": {
+        "status": "inactive",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-20",
+      "text": "Слово таймер встречалось в тексте",
+      "expected": "reject",
+      "source": "host",
+      "start": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 17:20",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "edit": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:25",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "fresh": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 21:35",
+          "topic": "взять пропуск № 31"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-1",
+      "text": "Напомни завтра в шесть, точнее в семь с четвертью утра, встретить Иру",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 07:15",
+          "topic": "встретить Иру"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 07:15",
+        "topic": "встретить Иру"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-2",
+      "text": "Напомни завтра в шесть проверить, состоится ли встреча в семь с четвертью утра",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 06:00",
+          "topic": "проверить, состоится ли встреча в семь с четвертью утра"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 06:00",
+        "topic": "проверить, состоится ли встреча в семь с четвертью утра"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-3",
+      "text": "Напомни завтра в 11:10, нет, лучше в 12:05 привезти 7 кг яблок",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 12:05",
+          "topic": "привезти 7 кг яблок"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 12:05",
+        "topic": "привезти 7 кг яблок"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-4",
+      "text": "Напомни завтра в 11:10 нет ли свободных мест в 12:05",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 11:10",
+          "topic": "нет ли свободных мест в 12:05"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 11:10",
+        "topic": "нет ли свободных мест в 12:05"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-5",
+      "text": "Поставь напоминание завтра в семь утра — а лучше в восемь вечера вернуть ключ",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 20:00",
+          "topic": "вернуть ключ"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 20:00",
+        "topic": "вернуть ключ"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-6",
+      "text": "Поставь напоминание завтра в семь утра — лучше проверить возврат в восемь вечера",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 07:00",
+          "topic": "лучше проверить возврат в восемь вечера"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 07:00",
+        "topic": "лучше проверить возврат в восемь вечера"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-7",
+      "text": "Напомни мне завтра в 06:00 вернее, в 06:45 30 минут на сборы",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 06:45",
+          "topic": "30 минут на сборы"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 06:45",
+        "topic": "30 минут на сборы"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-8",
+      "text": "Напомни мне завтра в 06:00 30 минут на сборы перед автобусом в 06:45",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 06:00",
+          "topic": "30 минут на сборы перед автобусом в 06:45"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 06:00",
+        "topic": "30 минут на сборы перед автобусом в 06:45"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-9",
+      "text": "Напомни завтра в 14:15 примерно в 15:20 проверить рейс",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 14:15 примерно в 15:20 проверить рейс"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-10",
+      "text": "Напомни завтра в 14:15 примерно 20 кг груза взвесить",
+      "expected": "preview",
+      "source": "host",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 14:15",
+          "topic": "примерно 20 кг груза взвесить"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 14:15",
+        "topic": "примерно 20 кг груза взвесить"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-11",
+      "text": "Напомни завтра в девять не позже десяти утра зайти в офис",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в девять не позже десяти утра зайти в офис"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-12",
+      "text": "Напомни завтра в девять не забыть зайти в офис в десять",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 09:00",
+          "topic": "не забыть зайти в офис в десять"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 09:00",
+        "topic": "не забыть зайти в офис в десять"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-13",
+      "text": "Создай напоминание завтра в 09:00, но не раньше чем в 10:30 забрать вещи",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Создай напоминание завтра в 09:00, но не раньше чем в 10:30 забрать вещи"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-14",
+      "text": "Создай напоминание завтра в 09:00 проверить, можно ли забрать вещи не раньше 10:30",
+      "expected": "preview",
+      "source": "local-disagreement",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 09:00",
+          "topic": "проверить, можно ли забрать вещи не раньше 10:30"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 09:00",
+        "topic": "проверить, можно ли забрать вещи не раньше 10:30"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-15",
+      "text": "Напомни завтра в 15:00 где-то около 16:00 открыть кассу",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 15:00 где-то около 16:00 открыть кассу"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-16",
+      "text": "Напомни завтра в 15:00 около 16 коробок пересчитать",
+      "expected": "preview",
+      "source": "host",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 15:00",
+          "topic": "около 16 коробок пересчитать"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 15:00",
+        "topic": "около 16 коробок пересчитать"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-17",
+      "text": "Напомни завтра в 12:00, скорее в 13:20 выехать",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 12:00, скорее в 13:20 выехать"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-18",
+      "text": "Напомни завтра в 12:00 скорее выехать к поезду в 13:20",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 12:00",
+          "topic": "скорее выехать к поезду в 13:20"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 12:00",
+        "topic": "скорее выехать к поезду в 13:20"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-19",
+      "text": "Напомни завтра в 18:20, точнее в 25:05 сдать отчёт",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 18:20, точнее в 25:05 сдать отчёт"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-20",
+      "text": "Напомни завтра в 18:20 точнее измерить расход за 25 минут",
+      "expected": "preview",
+      "source": "host",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:20",
+          "topic": "точнее измерить расход за 25 минут"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 18:20",
+        "topic": "точнее измерить расход за 25 минут"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-21",
+      "text": "Напомни завтра в 08:15, нет, в 09:15 или в 10:15 отвезти товар",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 08:15, нет, в 09:15 или в 10:15 отвезти товар"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-22",
+      "text": "Напомни завтра в 08:15 узнать, когда встреча — в 09:15 или в 10:15",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 08:15",
+          "topic": "узнать, когда встреча — в 09:15 или в 10:15"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 08:15",
+        "topic": "узнать, когда встреча — в 09:15 или в 10:15"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-23",
+      "text": "Напомни завтра в 20:30, а лучше послезавтра в 07:10 вернуть книгу",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 20:30, а лучше послезавтра в 07:10 вернуть книгу"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-24",
+      "text": "Напомни завтра в 20:30 спросить про возврат послезавтра в 07:10",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 20:30",
+          "topic": "спросить про возврат послезавтра в 07:10"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 20:30",
+        "topic": "спросить про возврат послезавтра в 07:10"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-25",
+      "text": "Напомни завтра в 11:10, нет, в 12:10, точнее в 13:10 отвезти посылку",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 11:10, нет, в 12:10, точнее в 13:10 отвезти посылку"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-26",
+      "text": "Напомни завтра в 11:10 прочитать «нет, в 12:10» вслух",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 11:10",
+          "topic": "прочитать «нет, в 12:10» вслух"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 11:10",
+        "topic": "прочитать «нет, в 12:10» вслух"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-27",
+      "text": "Напомни завтра в 12:30, лучше в 13:30",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 12:30, лучше в 13:30"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-28",
+      "text": "Напомни завтра в 12:30 лучше в офис привезти 5 папок",
+      "expected": "preview",
+      "source": "host",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 12:30",
+          "topic": "лучше в офис привезти 5 папок"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 12:30",
+        "topic": "лучше в офис привезти 5 папок"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-29",
+      "text": "Напомни завтра в 18:00 не в 19:00 выехать",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 18:00 не в 19:00 выехать"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-30",
+      "text": "Напомни завтра в 18:00 не опоздать к электричке в 19:00",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 18:00",
+          "topic": "не опоздать к электричке в 19:00"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 18:00",
+        "topic": "не опоздать к электричке в 19:00"
+      },
+      "ok": true
+    },
+    {
+      "id": "initial-31",
+      "text": "Напомни завтра в 16:00, нет, в пять 6 мест проверить",
+      "expected": "clarify",
+      "source": null,
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "utterance": "Напомни завтра в 16:00, нет, в пять 6 мест проверить"
+      },
+      "target": null,
+      "ok": true
+    },
+    {
+      "id": "initial-32",
+      "text": "Напомни завтра в 16:00, нет, в пять — 6 мест проверить",
+      "expected": "preview",
+      "source": "local-unsupported",
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 05:00",
+          "topic": "6 мест проверить"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "until": 1798712115
+      },
+      "target": {
+        "local": "2027-01-01 05:00",
+        "topic": "6 мест проверить"
+      },
+      "ok": true
+    }
+  ]
+}

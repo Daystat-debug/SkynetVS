@@ -1,0 +1,846 @@
+{
+  "summary": {
+    "edits": [
+      8,
+      8
+    ],
+    "initial": [
+      4,
+      4
+    ],
+    "terminal": [
+      6,
+      10
+    ],
+    "preserve": [
+      6,
+      6
+    ],
+    "ambiguous": [
+      3,
+      8
+    ]
+  },
+  "groups": {
+    "edits": [
+      {
+        "id": "edits1",
+        "text": "Сдвинь на сто пять минут",
+        "status": "preview",
+        "result": [
+          "2026-12-31 21:10",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 21:10",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits2",
+        "text": "Отложи на пять часов и десять минут",
+        "status": "preview",
+        "result": [
+          "2027-01-01 00:35",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2027-01-01 00:35",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits3",
+        "text": "На две минуты раньше",
+        "status": "preview",
+        "result": [
+          "2026-12-31 19:23",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:23",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits4",
+        "text": "Лучше в 04:15 послезавтра",
+        "status": "preview",
+        "result": [
+          "2027-01-01 04:15",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2027-01-01 04:15",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits5",
+        "text": "А теперь исправь минуты на двадцать две",
+        "status": "preview",
+        "result": [
+          "2026-12-31 19:22",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:22",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits6",
+        "text": "Перенеси на день",
+        "status": "preview",
+        "result": [
+          "2027-01-01 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2027-01-01 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits7",
+        "text": "В одиннадцать с четвертью вечера",
+        "status": "preview",
+        "result": [
+          "2026-12-31 23:15",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 23:15",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "edits8",
+        "text": "Перенеси на 06:40",
+        "status": "preview",
+        "result": [
+          "2026-12-31 06:40",
+          "сверить остаток 18 коробок"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 06:40",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      }
+    ],
+    "initial": [
+      {
+        "id": "initial1",
+        "text": "Напомни послезавтра в 06:50 75 минут на пересадку",
+        "status": "preview",
+        "result": [
+          "2027-01-01 06:50",
+          "75 минут на пересадку"
+        ],
+        "source": "local-disagreement",
+        "remaining": [
+          "2027-01-01 06:50",
+          "75 минут на пересадку"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "initial2",
+        "text": "Поставь напоминание завтра в семь утра 4 места у окна",
+        "status": "preview",
+        "result": [
+          "2026-12-31 07:00",
+          "4 места у окна"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 07:00",
+          "4 места у окна"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "initial3",
+        "text": "Напомни завтра в девять — 6 папок вернуть в архив",
+        "status": "preview",
+        "result": [
+          "2026-12-31 09:00",
+          "6 папок вернуть в архив"
+        ],
+        "source": "local-disagreement",
+        "remaining": [
+          "2026-12-31 09:00",
+          "6 папок вернуть в архив"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "initial4",
+        "text": "Напомни завтра в десять с половиной утра вернуть 30 книг",
+        "status": "preview",
+        "result": [
+          "2026-12-31 10:30",
+          "вернуть 30 книг"
+        ],
+        "source": "local-disagreement",
+        "remaining": [
+          "2026-12-31 10:30",
+          "вернуть 30 книг"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      }
+    ],
+    "terminal": [
+      {
+        "id": "terminal1",
+        "text": "Скайнет, отмени эту просьбу, спасибо!",
+        "status": "cancel",
+        "result": null,
+        "source": "host",
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "inactive",
+        "following_plan": null,
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "terminal2",
+        "text": "Я передумал, пожалуйста",
+        "status": "cancel",
+        "result": null,
+        "source": "host",
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "inactive",
+        "following_plan": null,
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "terminal3",
+        "text": "Нет, не нужно напоминать!",
+        "status": "cancel",
+        "result": null,
+        "source": "host",
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "inactive",
+        "following_plan": null,
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "terminal4",
+        "text": "Отмени всё, Скайнет",
+        "status": "reject",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "preview",
+        "following_plan": [
+          "2026-12-31 13:15",
+          "сверить остаток 18 коробок"
+        ],
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "terminal5",
+        "text": "Давай отменим это напоминание",
+        "status": "reject",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "preview",
+        "following_plan": [
+          "2026-12-31 13:15",
+          "сверить остаток 18 коробок"
+        ],
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "terminal6",
+        "text": "Отмени создание этого напоминания",
+        "status": "reject",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "preview",
+        "following_plan": [
+          "2026-12-31 13:15",
+          "сверить остаток 18 коробок"
+        ],
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "terminal7",
+        "text": "Скайнет, вместо этого покажи список напоминаний",
+        "status": "switch",
+        "result": null,
+        "source": "host",
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "inactive",
+        "following_plan": null,
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "terminal8",
+        "text": "Пожалуйста, открой калькулятор",
+        "status": "switch",
+        "result": null,
+        "source": "host",
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "inactive",
+        "following_plan": null,
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "terminal9",
+        "text": "Вместо этого заведи таймер на четыре минуты",
+        "status": "switch",
+        "result": null,
+        "source": "host",
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "inactive",
+        "following_plan": null,
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "terminal10",
+        "text": "Поставь мне таймер на три минуты",
+        "status": "reject",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "following": "preview",
+        "following_plan": [
+          "2026-12-31 13:15",
+          "сверить остаток 18 коробок"
+        ],
+        "db2": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      }
+    ],
+    "preserve": [
+      {
+        "id": "preserve1",
+        "text": "Он сказал «Сдвинь на сорок минут»",
+        "status": "reject",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "preserve2",
+        "text": "Не надо отменять напоминание",
+        "status": "clarify",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "preserve3",
+        "text": "Отмени этот запрос?",
+        "status": "reject",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "preserve4",
+        "text": "Часом раньше или на пять минут позже",
+        "status": "clarify",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "preserve5",
+        "text": "Сдвинь на 4 часа 90 минут",
+        "status": "clarify",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "preserve6",
+        "text": "На час позже и запусти таймер",
+        "status": "clarify",
+        "result": null,
+        "source": "host",
+        "remaining": [
+          "2026-12-31 19:25",
+          "сверить остаток 18 коробок"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      }
+    ],
+    "ambiguous": [
+      {
+        "id": "ambiguous1",
+        "text": "Напомни завтра в восемь 4 книги вернуть в библиотеку",
+        "status": "clarify",
+        "result": null,
+        "source": null,
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "ambiguous2",
+        "text": "Напомни завтра в восемь двадцать пять коробок передать",
+        "status": "clarify",
+        "result": null,
+        "source": null,
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "ambiguous3",
+        "text": "Напомни завтра в 08:00 или в 09:00 отправить письмо",
+        "status": "clarify",
+        "result": null,
+        "source": null,
+        "remaining": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": true
+      },
+      {
+        "id": "ambiguous4",
+        "text": "Напомни завтра в восемь, нет, в девять отправить письмо",
+        "status": "preview",
+        "result": [
+          "2026-12-31 08:00",
+          "нет, в девять отправить письмо"
+        ],
+        "source": "local-unsupported",
+        "remaining": [
+          "2026-12-31 08:00",
+          "нет, в девять отправить письмо"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "ambiguous5",
+        "text": "Напомни завтра в 08:00, а лучше в 09:00 отправить письмо",
+        "status": "preview",
+        "result": [
+          "2026-12-31 08:00",
+          "а лучше в 09:00 отправить письмо"
+        ],
+        "source": "local-unsupported",
+        "remaining": [
+          "2026-12-31 08:00",
+          "а лучше в 09:00 отправить письмо"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "ambiguous6",
+        "text": "Напомни завтра в девять примерно в десять проверить отчёт",
+        "status": "preview",
+        "result": [
+          "2026-12-31 09:00",
+          "примерно в десять проверить отчёт"
+        ],
+        "source": "local-unsupported",
+        "remaining": [
+          "2026-12-31 09:00",
+          "примерно в десять проверить отчёт"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "ambiguous7",
+        "text": "Напомни завтра в 09:00, точнее в 10:00, позвонить Лене",
+        "status": "preview",
+        "result": [
+          "2026-12-31 09:00",
+          "точнее в 10:00, позвонить Лене"
+        ],
+        "source": "local-unsupported",
+        "remaining": [
+          "2026-12-31 09:00",
+          "точнее в 10:00, позвонить Лене"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      },
+      {
+        "id": "ambiguous8",
+        "text": "Напомни завтра в 10:00 не раньше 11:00 забрать заказ",
+        "status": "preview",
+        "result": [
+          "2026-12-31 10:00",
+          "не раньше 11:00 забрать заказ"
+        ],
+        "source": "host",
+        "remaining": [
+          "2026-12-31 10:00",
+          "не раньше 11:00 забрать заказ"
+        ],
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "ok": false
+      }
+    ]
+  }
+}

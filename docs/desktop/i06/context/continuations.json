@@ -1,0 +1,13 @@
+{
+  "clocks": {
+    "correction": 1728,
+    "conflict": 2885,
+    "literal": 1157
+  },
+  "replies": {
+    "cancel": 16,
+    "reject": 152,
+    "switch": 16,
+    "clarify": 16
+  }
+}
