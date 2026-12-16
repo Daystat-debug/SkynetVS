@@ -8,7 +8,7 @@ import time
 from PySide6.QtCore import Qt,QTimer,Signal,QObject
 from PySide6.QtGui import QIcon,QPixmap,QPainter,QColor
 from PySide6.QtWidgets import (QApplication,QDialog,QCheckBox,QComboBox,QFormLayout,QFrame,QHBoxLayout,QLabel,
-    QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSpinBox,QInputDialog,QFileDialog,
+    QLineEdit,QListWidget,QMainWindow,QMessageBox,QPlainTextEdit,QPushButton,QScrollArea,QSizePolicy,QSpinBox,QInputDialog,QFileDialog,
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
 from . import win32,recording,output,teaching
@@ -24,7 +24,8 @@ from .inbox import Inbox
 
 DEFAULTS = dict(network=False,capture=False,system=False,recycle=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
-                model="small",finish_phrase=False,wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False)
+                model="small",finish_phrase=False,wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False,
+                ui_mode="classic",compact_mode="B")
 RECORDING_OPTIONS = {"capture","record_mic","loopback","quality","bitrate"}
 SESSION_OPTIONS = ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase")
 
@@ -38,6 +39,7 @@ def settings(path):
                 d[key] = value
     d.update(dict.fromkeys(SESSION_OPTIONS,False))
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
+          and d["ui_mode"] in ("classic","modern") and d["compact_mode"] in ("B","A")
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
     return d
 
@@ -135,6 +137,9 @@ class Desktop(QMainWindow):
         self.last_indication = None
         self.indicator.timeout.connect(self.refresh_audio)
         self.chat = None
+        self.modern_shell = None
+        self.modern_active = False
+        self.options_pending_ui = None
         self.listening_generation = 0
         self.shown = set()
         self.announcements = []
@@ -160,6 +165,7 @@ class Desktop(QMainWindow):
         self.tray = QSystemTrayIcon(self.windowIcon(),self)
         menu = QMenu(self)
         menu.addAction("Открыть",self.reveal)
+        menu.addAction("Переключить интерфейс (Новый / Прежний)",self.toggle_ui_mode)
         menu.addAction("Выключить микрофон и озвучивание",self.stop_audio)
         self.stop_capture = menu.addAction("Остановить запись",self.stop_recording)
         self.stop_capture.setEnabled(False)
@@ -194,6 +200,7 @@ class Desktop(QMainWindow):
             pages.append(box)
             self.stack.addWidget(page)
         side.addWidget(button("Чат Core  ↗",self.open_chat))
+        side.addWidget(button("Новый интерфейс (3.2)",self.open_modern_ui,"primary"))
         side.addStretch()
         self.capture_badge = button("●  Остановить запись",self.stop_recording)
         self.capture_badge.setStyleSheet("background:#8c263d;color:white")
@@ -378,9 +385,13 @@ class Desktop(QMainWindow):
         self.pack = PackView(self.port.assets.pack)
         form.addRow("Пакет речи",self.pack)
         self.microphones = combo("device",[("Системный вход","")])
+        self.microphones.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.microphones.setMinimumContentsLength(24)
         self.enumerate_inputs()
         form.addRow("Микрофон",self.microphones)
-        form.addRow(button("Перечислить входы",self.enumerate_inputs))
+        enum_inputs_btn = button("Перечислить входы",self.enumerate_inputs)
+        enum_inputs_btn.setSizePolicy(QSizePolicy.Maximum,QSizePolicy.Fixed)
+        form.addRow(enum_inputs_btn)
         for key,text,lo,hi in (("gain","Громкость речи, %",0,100),("volume_step","Шаг громкости Windows, п. п.",1,100),
                                 ("speed","Темп, %",70,150),("seconds","Одиночный ввод и ответ, с",2,9)):
             spin = QSpinBox()
@@ -396,7 +407,9 @@ class Desktop(QMainWindow):
             form.addRow(text,box)
         self.outputs_note = label("")
         form.addRow(self.outputs_note)
-        form.addRow(button("Обновить выходы",self.enumerate_outputs))
+        enum_outputs_btn = button("Обновить выходы",self.enumerate_outputs)
+        enum_outputs_btn.setSizePolicy(QSizePolicy.Maximum,QSizePolicy.Fixed)
+        form.addRow(enum_outputs_btn)
         self.enumerate_outputs()
         self.widgets["city"] = QLineEdit(self.options["city"])
         form.addRow("Город для погоды",self.widgets["city"])
@@ -415,7 +428,9 @@ class Desktop(QMainWindow):
             b.setChecked(self.options[key])
             self.widgets[key] = b
             form.addRow(b)
-        form.addRow(button("Перенести копию Desktop 0.8.9 в новый профиль",self.import_copy))
+        import_btn = button("Перенести копию Desktop 0.8.9 в новый профиль",self.import_copy)
+        import_btn.setSizePolicy(QSizePolicy.Maximum,QSizePolicy.Fixed)
+        form.addRow(import_btn)
         self.saved = label("")
         config.addWidget(self.saved)
         self.preview_button = button("Проверить голос",self.preview_voice)
@@ -615,6 +630,13 @@ class Desktop(QMainWindow):
             else:
                 v = w.text().strip()
             updated[key] = v
+        if not recording and self.options_pending_ui:
+            for k,v in self.options_pending_ui.items():
+                if k=="ui_mode" and v in ("classic","modern"):
+                    updated[k] = v
+                elif k=="compact_mode" and v in ("B","A"):
+                    updated[k] = v
+            self.options_pending_ui = None
         if recording:
             if updated["quality"] not in (0,1) or updated["bitrate"] not in (96000,128000,192000):
                 self.recording_saved.setText("Проверьте качество и битрейт записи. Настройки не изменены.")
@@ -1835,6 +1857,9 @@ class Desktop(QMainWindow):
         if skill=="OPEN_DEVELOPER_TASK":
             raise ValueError("developer_ui_unavailable")
         if skill=="START_LEARNING":
+            if self.modern_active and self.modern_shell is not None:
+                return Plan(skill,"Обучение",["modern","learning"],lambda:self.modern_active,
+                            lambda:self.modern_shell.open_expanded("learning"),lambda:self.modern_active)
             page = 2
             previous = self.stack.currentIndex()
             check(previous!=page,"unchanged")
@@ -1847,7 +1872,57 @@ class Desktop(QMainWindow):
             QTimer.singleShot(0,self.exit)
         return Plan(skill,skill,skill,lambda:True,schedule,lambda:False,handoff=True)
 
+    def open_modern_ui(self,*,orb_backend="auto",animated=True):
+        """Switch explicitly into the Desktop 3.2 shell using the same Host/Console/profile."""
+        if self.exiting or self.host.closed:
+            return False
+        try:
+            if self.modern_shell is None:
+                from .ui.desktop_shell import ProductionDesktopShell
+                self.modern_shell = ProductionDesktopShell(self,orb_backend=orb_backend,animated=animated)
+            self.modern_active = True
+            self.hide()
+            self.modern_shell.activate()
+            return True
+        except Exception as exc:
+            self.modern_active = False
+            if self.modern_shell is not None:
+                try:
+                    self.modern_shell.shutdown()
+                except Exception:
+                    pass
+                self.modern_shell = None
+            self.options["ui_mode"] = "classic"
+            self.showNormal()
+            self.raise_()
+            self.write("Интерфейс",f"Не удалось открыть новый интерфейс ({type(exc).__name__}). Возврат к прежнему окну.")
+            return False
+
+    def open_classic_ui(self):
+        """Return to the verified classic Desktop window without closing Host or losing data."""
+        self.modern_active = False
+        if self.modern_shell is not None:
+            self.modern_shell.deactivate_to_classic()
+        if not self.host.closed:
+            self.refresh_facts()
+            try:
+                self.inbox.refresh(self.host.world.notices())
+            except Exception:
+                pass
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def toggle_ui_mode(self):
+        if self.modern_active:
+            self.open_classic_ui()
+        else:
+            self.open_modern_ui()
+
     def reveal(self):
+        if self.modern_active and self.modern_shell is not None:
+            self.modern_shell.reveal()
+            return
         self.showNormal()
         self.raise_()
         self.activateWindow()
@@ -1932,6 +2007,10 @@ class Desktop(QMainWindow):
             self.tray.hide()
             event.ignore()
             return
+        if self.modern_shell is not None:
+            self.modern_shell.shutdown()
+            self.modern_shell = None
+            self.modern_active = False
         self.pack.shutdown()
         self.speech.secondary.shutdown()
         if self.chat:

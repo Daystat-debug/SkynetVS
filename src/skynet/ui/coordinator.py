@@ -32,12 +32,14 @@ class DesktopShellCoordinator(QObject):
         animated: bool = True,
         workarea: QRect | None = None,
         clock: Callable[[], float] | None = None,
+        enable_calendar_edits: bool = False,
         parent=None,
     ):
         super().__init__(parent)
         self.commands = command_service
         self.voice = voice_source
         self._clock: Callable[[], float] = clock or command_service.clock
+        self._enable_calendar_edits = bool(enable_calendar_edits)
         self.state = UIState()
         self._draft_after_expiry = ""
         self._workarea = QRect(workarea) if workarea is not None else QRect(0, 0, 1536, 816)
@@ -252,6 +254,15 @@ class DesktopShellCoordinator(QObject):
             return
         # Guard: NEVER drop an active pending decision or wipe draft on a second request!
         if self.state.has_active_decision():
+            dec = self.state.pending_decision
+            if (
+                self._enable_calendar_edits
+                and dec is not None
+                and dec.skill == "CREATE_REMINDER"
+                and dec.version > 0
+                and self._handle_calendar_edit(dec, text, clean)
+            ):
+                return
             self.state.draft_text = text
             self.state.blocked_second_request = clean
             if self.state.surface == SurfaceMode.COMPACT:
@@ -273,6 +284,12 @@ class DesktopShellCoordinator(QObject):
         self.state.last_user_text = clean
         self.state.blocked_second_request = None
         outcome = self.commands.submit_text(clean, reply_nonce=reply_nonce)
+        if outcome.kind == "clarify_draft":
+            self.state.draft_text = text
+            self.state.last_result_text = outcome.message
+            self.state.add_journal(clean, "Уточните запрос", "warn", outcome.message)
+            self._apply_all()
+            return
         if had_clarification and outcome.kind == "denied":
             # Host cleared the pending clarification; preserve typed text as draft without auto-resending!
             self.state.draft_text = text
@@ -324,6 +341,18 @@ class DesktopShellCoordinator(QObject):
         dec = self.state.pending_decision
         if dec is None or dec.resolved:
             return
+        # I06 guard: an unsubmitted or unclear edit in the input box must never confirm the old time.
+        if (
+            self._enable_calendar_edits
+            and dec.skill == "CREATE_REMINDER"
+            and dec.version > 0
+            and self.state.draft_text.strip()
+        ):
+            self.state.last_result_text = (
+                "Сначала отправьте поправку или очистите строку ввода и проверьте прежнее время."
+            )
+            self._apply_all()
+            return
         if self.state.surface == SurfaceMode.COMPACT and self.compact.approve_blocked_in_compact:
             return
         outcome = self.commands.approve(dec)
@@ -332,10 +361,80 @@ class DesktopShellCoordinator(QObject):
         self.state.pending_decision = None
         self.state.blocked_second_request = None
         self.state.last_result_text = outcome.message
-        tone = "ok" if outcome.kind == "completed" else "err"
-        status = "Подтверждено" if outcome.kind == "completed" else "Отклонено"
+        if outcome.kind == "completed":
+            tone, status = "ok", "Подтверждено"
+        elif outcome.kind == "waiting":
+            tone, status = "warn", "Ожидание ответа"
+        elif outcome.kind == "submitted":
+            tone, status = "warn", "Передано Windows"
+        elif outcome.kind == "unknown":
+            tone, status = "err", "Результат не подтверждён"
+        else:
+            tone, status = "err", "Отклонено"
         self.state.add_journal(dec.command, status, tone, outcome.message)
         self.poll_voice(force=True)
+
+    def _handle_calendar_edit(self, dec: PendingDecision, raw_text: str, clean: str) -> bool:
+        """Route a follow-up text for an active I06 reminder card through Host capture_edit/apply_edit."""
+        try:
+            result = self.commands.submit_calendar_edit(dec.nonce, dec.version, clean)
+        except (ValueError, KeyError):
+            return False
+        if self.state.pending_decision is not dec:
+            return True
+        status = result.get("status", "")
+        if (
+            status == "ASK"
+            and result.get("version")
+            and (result.get("preview") or {}).get("skill") == "CREATE_REMINDER"
+        ):
+            out = self.commands._interpret(clean, result)
+            if out.decision is not None:
+                dec.resolved = True
+                self.state.last_user_text = clean
+                self.state.draft_text = ""
+                self.state.blocked_second_request = None
+                self._consume_outcome(clean, out)
+                return True
+        if status == "SAME":
+            self.state.draft_text = ""
+            self.state.last_result_text = "Время осталось прежним. Проверьте карточку."
+            self.state.add_journal(clean, "Без изменений", "warn", self.state.last_result_text)
+            self._apply_all()
+            return True
+        if status == "CANCELLED":
+            dec.resolved = True
+            self.state.pending_decision = None
+            self.state.blocked_second_request = None
+            if result.get("reason") == "switch":
+                self.state.draft_text = raw_text
+                self.state.last_result_text = (
+                    "Предложение отменено. Другая задача не запущена. Отправьте её отдельно."
+                )
+            else:
+                self.state.draft_text = ""
+                self.state.last_result_text = "Предложение отменено. Напоминание не создано."
+            self.state.add_journal(clean, "Отменено", "warn", self.state.last_result_text)
+            self.poll_voice(force=True)
+            return True
+        if status == "CLARIFY" or result.get("code") == "not_edit":
+            self.state.draft_text = raw_text
+            self.state.last_result_text = (
+                str(result.get("message") or "") or "Уточните поправку. Время в карточке не менялось."
+            )
+            if "не менялось" not in self.state.last_result_text:
+                self.state.last_result_text += " Время в карточке не менялось."
+            self.state.add_journal(clean, "Уточните поправку", "warn", self.state.last_result_text)
+            self._apply_all()
+            return True
+        if result.get("code") in ("stale", "changed"):
+            dec.resolved = True
+            self.state.pending_decision = None
+            self.state.blocked_second_request = None
+        self.state.draft_text = raw_text
+        self.state.last_result_text = "Проверьте состояние и срок предложения. Текст сохранён."
+        self._apply_all()
+        return True
 
     def reject_decision(self, card_id: str) -> None:
         if not card_id or card_id != self.state.card_id():
@@ -396,6 +495,24 @@ class DesktopShellCoordinator(QObject):
                 f"status={raw.get('status', 'OK')} · skill={raw.get('skill', '-')}"
             )
             self.state.add_journal(command, "Выполнено", "ok", outcome.message)
+        elif outcome.kind == "waiting":
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"status=WAITING · code={raw.get('code', '-')}"
+            )
+            self.state.add_journal(command, "Ожидание ответа", "warn", outcome.message)
+        elif outcome.kind == "submitted":
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"status=SUBMITTED · skill={raw.get('skill', '-')}"
+            )
+            self.state.add_journal(command, "Передано Windows", "warn", outcome.message)
+        elif outcome.kind == "unknown":
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"status=UNKNOWN · code={raw.get('code', '-')}"
+            )
+            self.state.add_journal(command, "Результат не подтверждён", "err", outcome.message)
         else:
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (

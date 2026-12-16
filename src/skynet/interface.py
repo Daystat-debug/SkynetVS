@@ -49,6 +49,14 @@ def describe(r):
         return "Событие уже принято."
     if status=="UNKNOWN":
         return "Результат не подтверждён. Повтор не выполнялся."
+    if status=="CLARIFY":
+        return r.get("message") or "Уточните дату, время или поправку."
+    if status=="SAME":
+        return "Время осталось прежним. Проверьте карточку."
+    if status=="CANCELLED":
+        return "Предложение отменено."
+    if status=="CAPTURED":
+        return "Поправка принята на проверку."
     return "Отклонено · "+r["code"]
 
 
@@ -60,7 +68,15 @@ class Console:
     def invoke(self,verb,*args):
         h = self.host
         if verb=="text" and 1<=len(args)<=3:
+            if len(args)==1 or not args[1]:
+                h.expire_own_reminder()
             r = h.submit(h.event(*args))
+        elif verb=="capture_edit" and len(args)==3:
+            return h.capture_edit(*args)
+        elif verb=="apply_edit" and len(args)==1:
+            r = h.apply_edit(*args)
+            if r.get("status") in ("SAME","CANCELLED","CLARIFY"):
+                return dict(r,message=r.get("message") or describe(r))
         elif verb=="approve" and len(args)==1:
             r = h.confirm(*args)
         elif verb in ("reject","dismiss") and len(args)==1:

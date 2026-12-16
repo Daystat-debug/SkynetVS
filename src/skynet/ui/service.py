@@ -246,6 +246,13 @@ class HostCommandService:
         result = self.client.invoke("text", *args)
         return self._interpret(clean, result)
 
+    def submit_calendar_edit(self, nonce: str, version: int, text: str) -> dict:
+        """Capture and atomically apply a pre-consent calendar edit under Host.lock."""
+        captured = self.client.invoke("capture_edit", nonce, version, text)
+        if captured.get("status") != "CAPTURED":
+            return captured
+        return self.client.invoke("apply_edit", captured["ticket"])
+
     def approve(self, decision: PendingDecision) -> ActionOutcome:
         if decision.resolved:
             return ActionOutcome("denied", "Решение уже обработано (повтор заблокирован).")
@@ -256,6 +263,12 @@ class HostCommandService:
         msg = str(result.get("message") or status)
         if status == "SUCCEEDED":
             return ActionOutcome("completed", msg, raw=result)
+        if status == "WAITING":
+            return ActionOutcome("waiting", msg, raw=result)
+        if status == "SUBMITTED":
+            return ActionOutcome("submitted", msg, raw=result)
+        if status == "UNKNOWN":
+            return ActionOutcome("unknown", msg, raw=result)
         return ActionOutcome("denied", _friendly_denial(code, msg), raw=result)
 
     def decline(self, card: PendingDecision | PendingClarification) -> ActionOutcome:
@@ -328,6 +341,12 @@ class HostCommandService:
 
         if status == "ASK":
             action_label, target_full, params_text = _extract_target_and_action(result)
+            version = int(result.get("version") or 0)
+            literal = str(result.get("literal") or "")
+            if version and (result.get("preview") or {}).get("skill") == "CREATE_REMINDER":
+                params_text = f"Вариант {version}. Можно уточнить день или время до подтверждения."
+                if literal:
+                    msg = f"Вы ввели «{literal}». Проверьте дату и время на карточке."
             dec = PendingDecision(
                 nonce=str(result.get("nonce") or ""),
                 code=code,
@@ -339,8 +358,22 @@ class HostCommandService:
                 preview_text=format_host_preview(result),
                 params_text=params_text,
                 resolved=False,
+                version=version,
+                literal=literal,
             )
             return ActionOutcome("decision", msg, raw=result, decision=dec)
+
+        if status == "CLARIFY":
+            return ActionOutcome("clarify_draft", msg, raw=result)
+
+        if status == "WAITING":
+            return ActionOutcome("waiting", msg, raw=result)
+
+        if status == "SUBMITTED":
+            return ActionOutcome("submitted", msg, raw=result)
+
+        if status == "UNKNOWN":
+            return ActionOutcome("unknown", msg, raw=result)
 
         if status in ("SUCCEEDED", "ANSWER", "LEARNED", "QUEUED", "WITHDRAWN"):
             if self._recording_status_fn and result.get("skill") == "SYSTEM_STATUS":

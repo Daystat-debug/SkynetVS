@@ -217,4 +217,50 @@ QPlainTextEdit#TargetView {
     color: #fff6e3;
     font-weight: 600;
 }
+QListWidget, QComboBox, QSpinBox {
+    background-color: #080e15;
+    color: #eaf4f2;
+    border: 1px solid rgba(136, 196, 188, 62);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+QListWidget::item {
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+QListWidget::item:selected {
+    background-color: rgba(46, 198, 174, 52);
+    color: #ffffff;
+}
+QComboBox QAbstractItemView {
+    background-color: #0c1520;
+    color: #eaf4f2;
+    selection-background-color: rgba(46, 198, 174, 60);
+    border: 1px solid rgba(136, 196, 188, 72);
+}
+QCheckBox {
+    color: #dcebe8;
+    spacing: 7px;
+    background: transparent;
+}
+QScrollArea, QScrollArea > QWidget > QWidget {
+    background-color: transparent;
+}
+QTabWidget::pane {
+    background-color: #0b131d;
+    border: 1px solid rgba(136, 196, 188, 48);
+    border-radius: 8px;
+}
+QTabBar::tab {
+    background-color: #0f1926;
+    color: #9ab3ae;
+    padding: 5px 10px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+QTabBar::tab:selected {
+    background-color: #152636;
+    color: #9af8e8;
+}
 """

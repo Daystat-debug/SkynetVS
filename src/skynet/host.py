@@ -13,10 +13,31 @@ from .kernel.journal import Journal
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, PHRASE_ACTIONS, phrase_key,phrase_label
 from .memory import Memory
 from .profile import Profile, token, transaction, check
+from . import reminder_edit
 from .workspace import matching, reminders, select_reminder
 
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
 READS = {"GREET","TIMER_STATUS","LIST_REMINDERS"}
+
+
+@dataclass(frozen=True)
+class _ReminderRevision:
+    offer: tuple
+    origin: object
+    context: str
+    scope: str
+    generation: int
+    plan: reminder_edit.Plan
+    literal: str
+    number: int = 1
+    offset: int | None = None
+
+
+@dataclass(frozen=True)
+class _ReminderInput:
+    event: object
+    version: int
+    spoken: int
 
 
 @dataclass(frozen=True)
@@ -48,6 +69,8 @@ class Host:
         self.epoch = 0
         self.context = "home"
         self.pending = self._review = self._recovered = self._lookup = None
+        self._reminder_rev = None
+        self._reminder_inputs = {}
         self.profile = p = Profile(name,create,desktop=True)
         try:
             platform.attach(p)
@@ -82,6 +105,8 @@ class Host:
         with self.lock:
             self.epoch += 1
             self.pending = self._review = None
+            self._reminder_rev = None
+            self._reminder_inputs.clear()
 
     def stop_background(self):
         with self.lock:
@@ -301,8 +326,150 @@ class Host:
         until = self.clock()+15
         if expires is not None:
             until = min(expires,until)
+        self._reminder_rev = None
+        self._reminder_inputs.clear()
         self.pending = (nonce,until,kind,payload,self.profile.version,stamp or self.stamp())
         return dict(status="ASK",code=kind,nonce=nonce,until=until,preview=preview)
+
+    def _reminder_intent(self,plan):
+        return Intent("CREATE_REMINDER",f"@{int(plan.due.timestamp())} {plan.topic}")
+
+    def _current_reminder(self,nonce,version):
+        r = self._reminder_rev
+        if (r and not self.closed and self.pending is r.offer and type(nonce) is str
+                and nonce==r.offer[0] and type(version) is int and version==r.number):
+            return r
+
+    def _valid_reminder(self,r,now):
+        _,until,kind,payload,revision,stamp = r.offer
+        event,intent,fact,question = payload
+        return (self.pending is r.offer and kind=="action" and event is r.origin
+                and event.session==self.session and event.epoch+1==self.epoch
+                and not event.reply and not fact and not question and intent==self._reminder_intent(r.plan)
+                and event.expires-15<=now<until==event.expires and self.context==r.context
+                and self.platform.generation==r.generation and not self.dictating()
+                and self.profile.scope==r.scope and self.profile.version==revision
+                and self.stamp()==stamp and not self.blocked("CREATE_REMINDER"))
+
+    def _checked_reminder(self,r):
+        """Retire an invalid current reminder offer, never a different offer."""
+        try:
+            now = self.ready()
+            if self._valid_reminder(r,now):
+                return now
+        except ValueError:
+            pass
+        except (OSError,sqlite3.Error):
+            self.close()
+            return None
+        if self.pending is r.offer:
+            self.cancel()
+        return None
+
+    def expire_own_reminder(self):
+        """Expire ONLY our own abandoned calendar reminder offer without touching another client's proposal."""
+        with self.lock:
+            r = self._reminder_rev
+            if (not self.closed and r is not None and self.pending is r.offer
+                    and self.ready()>=r.offer[1]):
+                self.decline(r.offer[0],question=False)
+                return True
+            return False
+
+    def _bind_reminder_edit(self,event,intent,offer):
+        if (event.reply or self.dictating() or offer.get("status")!="ASK"
+                or offer.get("code")!="action" or intent.skill!="CREATE_REMINDER"):
+            return offer
+        if not reminder_edit.PREFIX.match(event.text.strip()):
+            return offer
+        at = event.expires-15
+        try:
+            now_dt = reminder_edit.local_datetime(at)
+        except (OSError,OverflowError,ValueError):
+            return offer
+        parsed = reminder_edit.initial(event.text,now_dt)
+        if parsed.plan is not None:
+            literal = parsed.plan.topic
+            plan = replace(parsed.plan,topic=literal.lower().replace("ё","е"))
+            expected = self._reminder_intent(plan)
+            target = offer["preview"]["target"]
+            if (intent==expected and target["body"]==plan.topic
+                    and target["deadline"]==int(plan.due.timestamp())):
+                r = _ReminderRevision(self.pending,event,self.context,self.profile.scope,
+                                      self.platform.generation,plan,literal)
+                if self._checked_reminder(r) is None:
+                    return refuse("changed")
+                self._reminder_rev = r
+                return dict(offer,version=1,literal=literal)
+            self.decline(offer["nonce"],question=False)
+            return dict(status="CLARIFY",code="no_agreement",utterance=event.text,
+                        message="Уточните точную дату, время и тему напоминания.")
+        if parsed.status=="clarify" and reminder_edit.PREFIX.match(event.text.strip()):
+            self.decline(offer["nonce"],question=False)
+            return dict(status="CLARIFY",code="calendar",utterance=event.text,
+                        message=parsed.reason)
+        return offer
+
+    def capture_edit(self,nonce,version,text):
+        """Issue an opaque one-use ticket for a pending calendar reminder edit."""
+        with self.lock:
+            r = self._current_reminder(nonce,version)
+            if not r:
+                return refuse("stale")
+            if type(text) is not str or not text.isprintable() or not 1<=len(text)<=256:
+                return refuse("invalid")
+            now = self._checked_reminder(r)
+            if now is None:
+                return refuse("changed")
+            event = Event(self.session,self.epoch,token(),r.offer[1],text,nonce)
+            self._reminder_inputs[event.id] = _ReminderInput(event,version,now)
+            return dict(status="CAPTURED",ticket=event.id)
+
+    def apply_edit(self,ticket):
+        """Atomically revise only the calendar deadline of the bound reminder offer before local consent."""
+        with self.lock:
+            item = self._reminder_inputs.pop(ticket,None) if type(ticket) is str else None
+            if item is None:
+                return refuse("stale")
+            event = item.event
+            r = self._current_reminder(event.reply,item.version)
+            if (not r or event.session!=self.session or event.epoch!=self.epoch
+                    or event.expires!=r.offer[1]):
+                return refuse("stale")
+            now = self._checked_reminder(r)
+            if now is None or now<item.spoken:
+                return refuse("changed")
+            result = reminder_edit.revise(r.plan,event.text,reminder_edit.local_datetime(item.spoken))
+            if result.status in ("switch","cancel"):
+                return dict(self.decline(event.reply,question=False),reason=result.status)
+            if result.status=="clarify":
+                return dict(status="CLARIFY",code="calendar",utterance=event.text,message=result.reason)
+            if not result.plan or result.plan.topic!=r.plan.topic:
+                return dict(refuse("not_edit"),utterance=event.text)
+            offset = result.change.offset_minutes
+            if result.plan==r.plan or (offset is not None and offset==r.offset):
+                return dict(status="SAME",version=r.number)
+            due = result.plan.due
+            at = self._checked_reminder(r)
+            if at is None or at<now:
+                return refuse("changed")
+            if not reminder_edit.future(result.plan,reminder_edit.local_datetime(at)):
+                return dict(status="CLARIFY",code="past",utterance=event.text,
+                            message="Указанное время уже в прошлом или вне допустимого горизонта.")
+            payload = (r.origin,self._reminder_intent(result.plan),None,"")
+            target = dict(deadline=int(due.timestamp()),body=r.plan.topic,
+                          local=due.strftime("%d.%m.%Y %H:%M:%S"))
+            preview = dict(skill="CREATE_REMINDER",target=target,context=r.context,evidence=())
+            try:
+                offer = self.ask("action",payload,preview,r.offer[1],r.offer[5])
+            except (OSError,sqlite3.Error):
+                self.close()
+                return refuse("storage")
+            current = replace(r,offer=self.pending,plan=result.plan,number=r.number+1,offset=offset)
+            if self._checked_reminder(current) is None:
+                return refuse("changed")
+            self._reminder_rev = current
+            return dict(offer,version=current.number,literal=current.literal)
 
     def answer_slot(self,nonce):
         """Return only the current missing argument for a local review, never a permit."""
@@ -345,6 +512,9 @@ class Host:
 
     def confirm(self,nonce):
         with self.lock:
+            r = self._reminder_rev
+            if r and self._current_reminder(nonce,r.number) and self._checked_reminder(r) is None:
+                return refuse("changed")
             current = self._take_pending(nonce)
             if not current:
                 return refuse("stale")
@@ -650,7 +820,10 @@ class Host:
                 target = dict(target,local=time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(target["deadline"])))
             preview = dict(skill=intent.skill,target=target,context=self.context,
                            evidence=fact.ids if fact else ())
-            return self.ask("action",payload,preview,event.expires,stamp)
+            offer = self.ask("action",payload,preview,event.expires,stamp)
+            if intent.skill=="CREATE_REMINDER" and not fact and not reminder and not event.reply:
+                return self._bind_reminder_edit(event,intent,offer)
+            return offer
         return self._perform(*payload,confirmed=False)
 
     def read(self,skill,query=None):

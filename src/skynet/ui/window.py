@@ -54,6 +54,8 @@ class ExpandedWindow(QWidget):
     stop_recording_requested = Signal()
     behavior_toggle_requested = Signal()
     settings_save_requested = Signal()
+    switch_to_classic_requested = Signal()
+    page_selected = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -64,6 +66,8 @@ class ExpandedWindow(QWidget):
         self._rendered_decision_key: tuple[str, str, str] | None = None
         self.card_id = ""
         self._rendered_clarify_key: tuple | None = None
+        self._close_handler = None
+        self._production_mode = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -202,9 +206,15 @@ class ExpandedWindow(QWidget):
             self._nav_buttons[key] = self._add_nav_btn(sbl, key, title)
 
         sbl.addStretch(1)
-        foot = QLabel("SkynetVS Desktop 3.1\nЛокальный профиль · без сети", self.sidebar)
-        foot.setObjectName("MutedNote")
-        sbl.addWidget(foot)
+        self.btn_classic_ui = QPushButton("Прежний интерфейс", self.sidebar)
+        self.btn_classic_ui.setToolTip("Вернуться к проверенному прежнему окну без потери данных")
+        self.btn_classic_ui.clicked.connect(self.switch_to_classic_requested)
+        self.btn_classic_ui.hide()
+        sbl.addWidget(self.btn_classic_ui)
+        self.sidebar_footer = QLabel("SkynetVS Desktop 3.1\nЛокальный профиль · без сети", self.sidebar)
+        self.sidebar_footer.setObjectName("MutedNote")
+        self.sidebar_footer.setWordWrap(True)
+        sbl.addWidget(self.sidebar_footer)
 
         bl.addWidget(self.sidebar)
         bl.addWidget(self.stack, 1)
@@ -551,6 +561,44 @@ class ExpandedWindow(QWidget):
             btn.setProperty("active", k == key)
             btn.style().unpolish(btn)
             btn.style().polish(btn)
+        self.page_selected.emit(key)
+
+    def install_production_pages(self, pages: dict[str, QWidget], *, app_version: str, profile_label: str) -> None:
+        """Replace staged 3.1 placeholders with real production 3.2 pages."""
+        self._production_mode = True
+        titles = {
+            "commands": "Команды",
+            "chat": "Спросить Core",
+            "learning": "Обучение",
+            "reminders": "Напоминания",
+            "capture": "Окна и запись",
+            "settings": "Настройки",
+            "diagnostics": "Диагностика",
+        }
+        for key, title in titles.items():
+            if key in self._nav_buttons:
+                self._nav_buttons[key].setText(title)
+        for key, widget in pages.items():
+            old_idx = self._page_indices.get(key)
+            if old_idx is not None:
+                old_widget = self.stack.widget(old_idx)
+                self.stack.removeWidget(old_widget)
+                old_widget.deleteLater()
+                self._page_indices = {
+                    k: (i - 1 if i > old_idx else i)
+                    for k, i in self._page_indices.items()
+                    if k != key
+                }
+            self._page_indices[key] = self.stack.addWidget(widget)
+        self.btn_classic_ui.show()
+        self.sidebar_footer.setText(f"{app_version}\nПрофиль: {profile_label}")
+        self.setWindowTitle(f"{app_version} · {profile_label}")
+
+    def closeEvent(self, event) -> None:
+        if callable(self._close_handler):
+            self._close_handler(event)
+            return
+        super().closeEvent(event)
 
     def set_workarea(self, rect: QRect) -> None:
         self._workarea = QRect(rect)
@@ -612,7 +660,11 @@ class ExpandedWindow(QWidget):
         self.rec_bar.setVisible(state.recording_active)
         if state.recording_active:
             mm, ss = divmod(state.recording_seconds, 60)
-            self.rec_label.setText(f"● Имитация записи · {mm:02d}:{ss:02d}")
+            prefix = "● Идёт запись" if state.is_production else "● Имитация записи"
+            self.rec_label.setText(f"{prefix} · {mm:02d}:{ss:02d}")
+        if self._production_mode and "reminders" in self._nav_buttons:
+            n = state.unread_count
+            self._nav_buttons["reminders"].setText(f"Напоминания · {n}" if n else "Напоминания")
 
         # Persistent mic warning banner (R40 635f185b)
         warn = format_voice_warning(vs)

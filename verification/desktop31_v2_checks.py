@@ -514,12 +514,16 @@ def run_v2_suite(repo: Path, lab: Path) -> dict:
             assert proc.returncode == 0, f"CLI failed (rc={proc.returncode}): {proc.stderr}"
 
             # 7b: Pack restriction NOT weakened (outside LAB must raise pack_stand!)
+            from skynet import vosk_pack
+            lab_root = vosk_pack.LAB.resolve()
+            outside_candidate = ext_temp.resolve()
+            if outside_candidate == lab_root or lab_root in outside_candidate.parents:
+                outside_candidate = lab_root.parent / "_skynet_outside_pack_probe"
             outside_rejected = False
             try:
-                with tempfile.TemporaryDirectory(dir=str(ext_temp)) as ext_d:
-                    h_bad, _, c_bad, _ = create_lab_session(profile_root=Path(ext_d), backend="cpu")
-                    c_bad.close_all()
-                    h_bad.close()
+                h_bad, _, c_bad, _ = create_lab_session(profile_root=outside_candidate, backend="cpu")
+                c_bad.close_all()
+                h_bad.close()
             except ValueError as exc:
                 outside_rejected = "pack_stand" in str(exc)
             assert outside_rejected, "Pack stand restriction was weakened!"

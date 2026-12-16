@@ -1842,6 +1842,7 @@ def main():
     parser.add_argument("--import-copy",help="Имя копии внутри imports стенда")
     parser.add_argument("--probe",type=Path,help="Fresh D: stand containing test audio/")
     parser.add_argument("--no-classifier",action="store_true")
+    parser.add_argument("--ui",choices=["classic","modern"],default=None,help="Выбор интерфейса при запуске")
     parser.add_argument("--cycle",choices=["first","successor"])
     args = parser.parse_args()
     base = Path(sys.executable).parent if getattr(sys,"frozen",False) else LAB/"B16-afe96736"
@@ -1911,7 +1912,11 @@ def main():
                 window.exit()
             return
         else:
-            window.show()
+            want_ui = args.ui or platform.options.get("ui_mode","classic")
+            if want_ui=="modern":
+                window.open_modern_ui()
+            else:
+                window.show()
             app.exec()
     finally:
         h.close()

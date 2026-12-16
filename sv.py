@@ -133,6 +133,7 @@ def main():
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
+            p.add_argument("--ui",choices=["classic","modern"],default=None,help="Выбор интерфейса (classic или modern)")
         if name in ("build","restore","probe","verify","launch","cycle","rollback","contents","retire","packaged-apps"):
             p.add_argument("folder",help="Имя каталога сборки внутри стенда")
         if name=="migrate":
@@ -331,6 +332,8 @@ def main():
             args.extend(["--profile",a.profile])
             if a.no_classifier:
                 args.append("--no-classifier")
+            if a.ui:
+                args.extend(["--ui",a.ui])
         run(py+["-c",BOOT,d/"deps","src/skynet/main.py",*args])
         if cmd=="diagnose":
             print(d/("desk-"+uid+".json"))
@@ -345,7 +348,8 @@ def main():
     elif cmd in ("build","verify","restore","probe","launch","cycle","rollback","contents"):
         run(py+["ops/package.py",cmd,d,work]+([] if cmd=="build" else [a.pin])+
             ([a.from_slot] if cmd=="rollback" else [a.revision] if hasattr(a,"revision") else [])+
-            (["--profile",a.profile]+(["--no-classifier"] if a.no_classifier else []) if cmd=="launch" else []))
+            (["--profile",a.profile]+(["--no-classifier"] if a.no_classifier else [])
+             +(["--ui",a.ui] if a.ui else []) if cmd=="launch" else []))
     elif cmd=="evaluate":
         run(py+["verification/evaluate.py",d,"grouped-"+uid+".json.gz"])
         print(d/("grouped-"+uid+".json.gz"))

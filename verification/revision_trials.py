@@ -156,6 +156,7 @@ def guards(assets):
             elif case=="next":
                 c.invoke("listen")
             elif case=="forged":
+                orig_uid = uid
                 uid += "x"
             elif case=="standalone":
                 c.invoke("cancel")
@@ -175,7 +176,9 @@ def guards(assets):
             else:
                 h.ask("ask_duration","other",{})
             r = c.invoke("review_answer",uid,text)
-            check(r["status"]=="DENIED" and not c.voice.preview and not h.world.reader.read().generation
+            # R41: a forged review id must not consume or clear a newer preview.
+            preview_ok = (bool(c.voice.preview) and c.voice.preview[0]==orig_uid) if case=="forged" else (not c.voice.preview)
+            check(r["status"]=="DENIED" and preview_ok and not h.world.reader.read().generation
                   and not h.profile.db.execute("SELECT 1 FROM external").fetchone(),case)
             results.append([case,r["code"]])
     return results

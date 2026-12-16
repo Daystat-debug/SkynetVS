@@ -56,8 +56,10 @@ def assemble(stand,work,folder):
     src = folder/"src"
     shutil.copytree(ROOT/"src/skynet",src/"skynet",ignore=shutil.ignore_patterns("__pycache__"))
     sources = inventory(src)
-    check(all(k.endswith((".py",".json",".cpp")) for k in sources),"unexpected source")
+    check(all(k.endswith((".py",".json",".cpp",".frag",".vert")) for k in sources),"unexpected source")
     dep = stand/"deps"
+    import PySide6 as _pyside
+    sw_gl = Path(_pyside.__file__).with_name("opengl32sw.dll")
     args = [sys.executable,"-I","-B","-X","utf8","-c",
             "import sys;sys.path.insert(0,sys.argv.pop(1));import PyInstaller.__main__ as p;p.run()",
             str(dep),"--onedir","--windowed","--noupx","--name","SkynetVS","--paths",str(src),
@@ -65,10 +67,16 @@ def assemble(stand,work,folder):
             "--collect-all","_sounddevice_data","--hidden-import","winrt.windows.foundation",
             "--hidden-import","winrt.windows.foundation.collections","--hidden-import","winrt.windows.media",
             "--hidden-import","winrt.windows.storage.streams","--hidden-import","winrt.runtime._internals",
+            "--hidden-import","skynet.ui.desktop_shell","--hidden-import","skynet.ui.pages",
+            "--exclude-module","skynet.ui_lab",
             "--exclude-module","scipy","--exclude-module","sklearn","--exclude-module","torch",
             "--exclude-module","numpy","--exclude-module","tkinter","--exclude-module","PyQt6"]
     for f in (src/"skynet").glob("*.json"):
         args.extend(["--add-data",str(f)+";skynet"])
+    for f in (src/"skynet/ui/orb").glob("*.frag"):
+        args.extend(["--add-data",str(f)+";skynet/ui/orb"])
+    if sw_gl.is_file():
+        args.extend(["--add-binary",str(sw_gl)+";PySide6"])
     with (work/"build.log").open("xb") as log:
         subprocess.run(args+[str(src/"skynet/main.py")],cwd=folder,stdout=log,stderr=log,timeout=420,check=True)
     dist = folder/"dist/SkynetVS"
@@ -150,9 +158,10 @@ def contents(stand,work,pin):
         archive = CArchiveReader(str(exe))
         pyz = archive.open_embedded_archive("PYZ.pyz")
         modules = {f[:-3].replace("/",".").removesuffix(".__init__"):f
-                   for f in doc["sources"] if f.endswith(".py")}
+                   for f in doc["sources"] if f.endswith(".py") and f!="skynet/ui_lab.py"}
         embedded = {k for k in pyz.toc if k=="skynet" or k.startswith("skynet.")}
         check(embedded==set(modules)-{"skynet.main"} and "main" in archive.toc,"module list")
+        check("skynet.ui_lab" not in embedded,"lab module in EXE")
         check(not any(k.partition(".")[0] in {"simulator","verification","scenarios","target_trials","application_trials"}
                       for k in [*pyz.toc,*archive.toc]),"test module in EXE")
         for key,path in modules.items():

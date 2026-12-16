@@ -36,6 +36,8 @@ class PendingDecision:
     preview_text: str
     params_text: str = ""
     resolved: bool = False
+    version: int = 0
+    literal: str = ""
 
 
 @dataclass
@@ -81,12 +83,18 @@ class UIState:
     )
     journal: list[JournalEntry] = field(default_factory=list)
 
-    # Independent screen recording simulation status (separate from VoiceState and real capture)
+    # Independent screen recording status (lab simulation when not attached to Desktop; real capture in production)
     recording_allowed: bool = False
     recording_active: bool = False
     recording_seconds: int = 0
     last_recording_duration: str | None = None
     last_diagnostic_summary: str = ""
+    # Production shell metadata (empty in isolated lab mode)
+    app_version: str = ""
+    profile_label: str = ""
+    is_production: bool = False
+    waiting_label: str = ""
+    unread_count: int = 0
 
     def add_journal(self, command: str, status: str, tone: str, detail: str) -> None:
         stamp = time.strftime("%H:%M:%S")
