@@ -7,7 +7,7 @@ import tempfile
 import time
 from unittest.mock import patch
 
-from PySide6.QtCore import QProcess
+from PySide6.QtCore import QCoreApplication, QEvent, QProcess
 from skynet import chat
 from skynet.profile import check
 
@@ -28,6 +28,17 @@ class Child(QProcess):
         super().start(sys.executable, [*args[:-1], "-c", WORKER])
 
 
+def dispose(view):
+    view.close()
+    view.db.close()
+    # processEvents can return with the last worker's deleteLater still queued.
+    # Release its signal callbacks while the Python owner is still in scope.
+    for worker in view.findChildren(QProcess):
+        QCoreApplication.sendPostedEvents(worker, QEvent.DeferredDelete)
+    view.deleteLater()
+    QCoreApplication.sendPostedEvents(view, QEvent.DeferredDelete)
+
+
 def exercise(app, stand):
     with tempfile.TemporaryDirectory(dir=stand) as folder, patch.object(chat, "QProcess", Child):
         path = Path(folder)
@@ -36,8 +47,7 @@ def exercise(app, stand):
             view.show()
             return scenarios(app, view, path)
         finally:
-            view.close()
-            view.db.close()
+            dispose(view)
 
 
 def scenarios(app, view, path):
@@ -135,8 +145,7 @@ def scenarios(app, view, path):
     try:
         result["fresh"] = fresh.pending is None and not fresh.input.toPlainText()
     finally:
-        fresh.close()
-        fresh.db.close()
+        dispose(fresh)
     return result
 
 

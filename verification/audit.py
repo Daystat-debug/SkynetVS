@@ -91,10 +91,10 @@ def package():
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
                           "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
-                          "3b4bb91c81d6ccc57e7e9fdec877d95b6acfc854129a0266a2a7186e852f6981"),
+                          "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"),
     },"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
-    print("build49 signed inventory",len(sources),"sources (before R38, R23, F05 and F06 fixes),",
+    print("build49 signed inventory",len(sources),"sources (before R38, R23, F05, F06 and R39 fixes),",
           len(m["files"]),"members. Current source differs from EXE")
     desktop_state(changes)
 
@@ -102,14 +102,31 @@ def package():
 def desktop_state(changes):
     data = read(E/"desktop-state.json")
     context = read(E/"chat-context.json")
+    cleanup = read(E/"settings-cleanup.json")
+    desk = "3b4bb91c81d6ccc57e7e9fdec877d95b6acfc854129a0266a2a7186e852f6981"
+    driver = "c284b5570364d26eca9b12af164be1c24e46cf85443e6d250b34e34cf2649585"
     previous = "94ffb2b24434ddb20ed291a9795956516af66f7947088d84ba837b2729b40004"
     original,current = changes["skynet/chat.py"]
     check(data["base"]=="737c5f0b745a586d09331b66f694f3f858a5d999" and
           data["sources"]=={"src/skynet/chat.py":[original,previous],
-                            "src/skynet/desk.py":list(changes["skynet/desk.py"])},"Qt source identity")
+                            "src/skynet/desk.py":[changes["skynet/desk.py"][0],desk]},"Qt source identity")
     check(context["base"]=="f12154557b5e561eee7e53a94ca74d773336d914" and context["chat"]==[previous,current]
-          and context["driver"]==sha(ROOT/"verification/chat_context.py")
+          and context["driver"]==driver
           and context["regression"]=={"F05":35,"F06":33},"F05 context inputs")
+    check(cleanup["base"]=="31172d639272b78d151e1e1a974dc1ac77487697" and cleanup["qt"]=="6.8.3"
+          and cleanup["desk"]==[desk,changes["skynet/desk.py"][1]]
+          and cleanup["driver"]==[driver,sha(ROOT/"verification/chat_context.py")]
+          and cleanup["trials"]==sha(ROOT/"verification/settings_trials.py")
+          and cleanup["regression"]==context["regression"],"R39 inputs")
+    failed = dict(create="clean",collision="preserved",write="left",flush="left",fsync="left",
+                  replace="left",locked="left",substitute="left")
+    fixed = dict(failed,write="clean",flush="clean",fsync="clean",replace="clean",locked="reported",substitute="reported")
+    for phase,row in (("before",failed),("after",fixed)):
+        check(cleanup[phase]=={"Сохранить":row,"Применить":row},"R39 "+phase)
+    repeat = dict(raw=dict(exit=3,completed=1),observe=dict(exit=3,completed=1,workers=[[1,1]]),
+                  target=dict(exit=0,completed=4,workers=[[1,0]]*4),fixed=dict(exit=0,completed=4,views=[0]*4))
+    check(cleanup["exercise"]=={"f1215455":repeat,"31172d63":repeat},"F05 repeated exercise")
+    print("R39: 8 injected failures on each page. F05: four Qt runs per revision, no views retained")
     before,after = context["before"],context["after"]
     check(before.keys()==after.keys() and len(after)==19 and sum(before[k]==v for k,v in after.items())==8
           and before["after_cancel"]==after["after_cancel"]==["standalone",None],"F05 cancellation")

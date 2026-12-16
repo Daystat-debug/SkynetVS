@@ -41,6 +41,38 @@ def settings(path):
     return d
 
 
+def _discard_settings_temp(path, owner):
+    """Check and delete through the same Windows handle, even if the name was reused."""
+    import _winapi
+    import ctypes
+    import msvcrt
+
+    if owner is None or not owner.st_ino:
+        return False
+    try:
+        # DELETE | FILE_READ_ATTRIBUTES, exclusive, OPEN_EXISTING, OPEN_REPARSE_POINT.
+        handle = _winapi.CreateFile(str(path),0x10080,0,0,_winapi.OPEN_EXISTING,0x00200000,0)
+        try:
+            fd = msvcrt.open_osfhandle(handle,os.O_RDONLY)
+        except OSError:
+            _winapi.CloseHandle(handle)
+            raise
+        try:
+            current = os.fstat(fd)
+            if (not os.path.samestat(owner,current) or current.st_birthtime_ns!=owner.st_birthtime_ns
+                    or current.st_nlink!=1):
+                return False
+            delete = ctypes.c_int(1)
+            return bool(ctypes.windll.kernel32.SetFileInformationByHandle(
+                ctypes.c_void_p(handle),4,ctypes.byref(delete),ctypes.sizeof(delete)))  # FileDispositionInfo
+        finally:
+            os.close(fd)  # owns handle
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+
+
 STYLE = """
 QWidget {background:#0d1621;color:#e4edf5;font:10pt 'Segoe UI'}
 QLabel#brand {font:600 16pt 'Segoe UI';color:#6fe0c0}
@@ -581,14 +613,19 @@ class Desktop(QMainWindow):
                 return
         path = self.host.profile.path/"settings.json"
         tmp = path.with_suffix("."+token()+".tmp")
+        f = owner = None
         try:
             with tmp.open("x",encoding="utf-8") as f:
+                owner = os.fstat(f.fileno())
                 json.dump(updated | dict.fromkeys(SESSION_OPTIONS,False),f)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp,path)
-        except OSError:
-            (self.state if recording else self.saved).setText("Ошибка сохранения. Настройки не изменены.")
+        except (OSError,TypeError,ValueError):
+            message = "Ошибка сохранения. Настройки не изменены."
+            if f is not None and not _discard_settings_temp(tmp,owner):
+                message += " Не удалось подтвердить удаление временного файла."
+            (self.state if recording else self.saved).setText(message)
             return
         if recording:
             if updated!=self.options:

@@ -1,0 +1,20 @@
+{
+  "base": "31172d639272b78d151e1e1a974dc1ac77487697",
+  "qt": "6.8.3",
+  "desk": ["3b4bb91c81d6ccc57e7e9fdec877d95b6acfc854129a0266a2a7186e852f6981", "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"],
+  "driver": ["c284b5570364d26eca9b12af164be1c24e46cf85443e6d250b34e34cf2649585", "596e7911a3895dc3664001a0c8d94f56db1b933b574e11284a30084b388db877"],
+  "trials": "4df8deea69bc414b756feda3f3d692ec799fc3eda0b075f766c9c4a6955d52af",
+  "before": {
+    "Сохранить": {"create": "clean", "collision": "preserved", "write": "left", "flush": "left", "fsync": "left", "replace": "left", "locked": "left", "substitute": "left"},
+    "Применить": {"create": "clean", "collision": "preserved", "write": "left", "flush": "left", "fsync": "left", "replace": "left", "locked": "left", "substitute": "left"}
+  },
+  "after": {
+    "Сохранить": {"create": "clean", "collision": "preserved", "write": "clean", "flush": "clean", "fsync": "clean", "replace": "clean", "locked": "reported", "substitute": "reported"},
+    "Применить": {"create": "clean", "collision": "preserved", "write": "clean", "flush": "clean", "fsync": "clean", "replace": "clean", "locked": "reported", "substitute": "reported"}
+  },
+  "exercise": {
+    "f1215455": {"raw": {"exit": 3, "completed": 1}, "observe": {"exit": 3, "completed": 1, "workers": [[1, 1]]}, "target": {"exit": 0, "completed": 4, "workers": [[1, 0], [1, 0], [1, 0], [1, 0]]}, "fixed": {"exit": 0, "completed": 4, "views": [0, 0, 0, 0]}},
+    "31172d63": {"raw": {"exit": 3, "completed": 1}, "observe": {"exit": 3, "completed": 1, "workers": [[1, 1]]}, "target": {"exit": 0, "completed": 4, "workers": [[1, 0], [1, 0], [1, 0], [1, 0]]}, "fixed": {"exit": 0, "completed": 4, "views": [0, 0, 0, 0]}}
+  },
+  "regression": {"F05": 35, "F06": 33}
+}

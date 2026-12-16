@@ -21,6 +21,7 @@ from skynet.native import Windows
 from skynet.profile import check,LAB,home
 from package import verify
 import chat_context
+import settings_trials
 
 
 def check_drafts(path):
@@ -49,8 +50,7 @@ def check_drafts(path):
         check(not chat.input.toPlainText() and chat.db.execute("SELECT dialog,question FROM turns").fetchall()
               ==[(chat.dialogs.currentData(),"sent")],"sent draft")
     finally:
-        chat.close()
-        chat.db.close()
+        chat_context.dispose(chat)
     check(b"draft-" not in (path/"chat.sqlite3").read_bytes(),"draft on disk")
 
 
@@ -128,6 +128,8 @@ def check_ui(stand,name):
                     trace["privileges_reset"] = True
                     check(not port.uncertain(),"journal recovery")
                     check(view.client.invoke("text","открой режим разработки")["status"]=="DENIED","developer")
+                    trace["settings_cleanup"] = settings_trials.exercise(view,stand)
+                    settings_trials.verify(trace["settings_cleanup"])
             finally:
                 view.exit()
                 app.processEvents()
@@ -136,6 +138,8 @@ def check_ui(stand,name):
             h.close()
     trace["chat_context"] = chat_context.exercise(app,stand)
     chat_context.verify(trace["chat_context"])
+    check(chat_context.exercise(app,stand)==trace["chat_context"] and
+          not any(isinstance(w,Chat) for w in app.topLevelWidgets()),"repeat chat in one Qt application")
     return trace
 
 
