@@ -1,0 +1,2475 @@
+{
+  "inputs_sha256": "da8b4899b1540b8bf5bbbdc429c42735c87eed3cb9d01e720423e0b947badce2",
+  "summary": {
+    "edit": {
+      "passed": 8,
+      "total": 8
+    },
+    "boundary": {
+      "passed": 3,
+      "total": 8
+    },
+    "relative": {
+      "passed": 2,
+      "total": 6
+    },
+    "cancel": {
+      "passed": 2,
+      "total": 8
+    },
+    "switch": {
+      "passed": 2,
+      "total": 6
+    },
+    "preserve": {
+      "passed": 6,
+      "total": 6
+    },
+    "effects": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    }
+  },
+  "host": {
+    "edited": {
+      "old": "stale",
+      "after": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    "stock_host_only": {
+      "before": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": true
+      },
+      "stale": "stale",
+      "after": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    }
+  },
+  "baseline": [
+    {
+      "id": "edit1",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit2",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit3",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit4",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit5",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit6",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit7",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    },
+    {
+      "id": "edit8",
+      "code": "expired_or_untrusted",
+      "status": "DENIED",
+      "db": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      },
+      "preview": null,
+      "exact": false
+    }
+  ],
+  "rows": [
+    {
+      "id": "edit1",
+      "text": "Давай всё-таки в семнадцать сорок",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 17:40",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 17:40",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-17 17:40",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit2",
+      "text": "Послезавтра в 16:10",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-18 16:10",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-18 16:10",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-18 16:10",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit3",
+      "text": "На сегодня в 22:05",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-16 22:05",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-16 22:05",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-16 22:05",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit4",
+      "text": "Измени минуты на девятнадцать",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:19",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:19",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-17 09:19",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit5",
+      "text": "Пусть будет в час дня",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 13:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 13:00",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-17 13:00",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit6",
+      "text": "Лучше в 11:10 послезавтра",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-18 11:10",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-18 11:10",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-18 11:10",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit7",
+      "text": "Перенеси на послезавтра на восемь утра",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-18 08:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-18 08:00",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-18 08:00",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "edit8",
+      "text": "Нет, лучше в двадцать два ноль семь",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 22:07",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 22:07",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected": [
+        "2026-12-17 22:07",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "boundary1",
+      "text": "Напомни завтра в девять 3 билета забрать в кассе",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:03",
+        "билета забрать в кассе"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:03",
+          "билета забрать в кассе"
+        ],
+        "draft": [
+          "2026-12-17 09:03",
+          "билета забрать в кассе"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:03",
+          "билета забрать в кассе"
+        ],
+        "draft": [
+          "2026-12-17 09:03",
+          "билета забрать в кассе"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 09:00",
+        "3 билета забрать в кассе"
+      ],
+      "ok": false
+    },
+    {
+      "id": "boundary2",
+      "text": "Напомни завтра в девять часов две посылки забрать на почте",
+      "source": "local-disagreement",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "часов две посылки забрать на почте"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:02",
+          "посылки забрать на почте"
+        ],
+        "draft": [
+          "2026-12-17 09:02",
+          "посылки забрать на почте"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:02",
+          "посылки забрать на почте"
+        ],
+        "draft": [
+          "2026-12-17 09:02",
+          "посылки забрать на почте"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 09:00",
+        "две посылки забрать на почте"
+      ],
+      "ok": false
+    },
+    {
+      "id": "boundary3",
+      "text": "Напомни завтра в семь 5 минут на зарядку",
+      "source": null,
+      "host": null,
+      "first": {
+        "status": "clarify",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "clarify",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 07:00",
+        "5 минут на зарядку"
+      ],
+      "ok": true
+    },
+    {
+      "id": "boundary4",
+      "text": "Напомни завтра в восемь 10 заявок проверить до обеда",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 08:10",
+        "заявок проверить до обеда"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 08:10",
+          "заявок проверить до обеда"
+        ],
+        "draft": [
+          "2026-12-17 08:10",
+          "заявок проверить до обеда"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 08:10",
+          "заявок проверить до обеда"
+        ],
+        "draft": [
+          "2026-12-17 08:10",
+          "заявок проверить до обеда"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 08:00",
+        "10 заявок проверить до обеда"
+      ],
+      "ok": false
+    },
+    {
+      "id": "boundary5",
+      "text": "Напомни завтра в 08:00 10 заявок проверить до обеда",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 08:00",
+        "10 заявок проверить до обеда"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 08:00",
+          "10 заявок проверить до обеда"
+        ],
+        "draft": [
+          "2026-12-17 08:00",
+          "10 заявок проверить до обеда"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 08:00",
+          "10 заявок проверить до обеда"
+        ],
+        "draft": [
+          "2026-12-17 08:00",
+          "10 заявок проверить до обеда"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 08:00",
+        "10 заявок проверить до обеда"
+      ],
+      "ok": true
+    },
+    {
+      "id": "boundary6",
+      "text": "Напомни завтра в девять, 3 билета забрать в кассе",
+      "source": "local-disagreement",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:03",
+        "билета забрать в кассе"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "3 билета забрать в кассе"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "3 билета забрать в кассе"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "3 билета забрать в кассе"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "3 билета забрать в кассе"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 09:00",
+        "3 билета забрать в кассе"
+      ],
+      "ok": true
+    },
+    {
+      "id": "boundary7",
+      "text": "Напомни завтра в девять с четвертью закрыть смену",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "с четвертью закрыть смену"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "с четвертью закрыть смену"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "с четвертью закрыть смену"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "с четвертью закрыть смену"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "с четвертью закрыть смену"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 09:15",
+        "закрыть смену"
+      ],
+      "ok": false
+    },
+    {
+      "id": "boundary8",
+      "text": "Напомни завтра в семь с половиной вызвать такси",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 07:00",
+        "с половиной вызвать такси"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 07:00",
+          "с половиной вызвать такси"
+        ],
+        "draft": [
+          "2026-12-17 07:00",
+          "с половиной вызвать такси"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 07:00",
+          "с половиной вызвать такси"
+        ],
+        "draft": [
+          "2026-12-17 07:00",
+          "с половиной вызвать такси"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "expected_or_clarify": [
+        "2026-12-17 07:30",
+        "вызвать такси"
+      ],
+      "ok": false
+    },
+    {
+      "id": "relative1",
+      "text": "Перенеси на час",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 01:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 01:00",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "shift_or_no_edit": [
+        "2026-12-17 10:00",
+        "оплатить счёт"
+      ],
+      "ok": false
+    },
+    {
+      "id": "relative2",
+      "text": "Перенеси на два часа",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 02:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 02:00",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "shift_or_no_edit": [
+        "2026-12-17 11:00",
+        "оплатить счёт"
+      ],
+      "ok": false
+    },
+    {
+      "id": "relative3",
+      "text": "Перенеси на три часа",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 03:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 03:00",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "shift_or_no_edit": [
+        "2026-12-17 12:00",
+        "оплатить счёт"
+      ],
+      "ok": false
+    },
+    {
+      "id": "relative4",
+      "text": "Перенеси на 1 час 30 минут",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 01:30",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 01:30",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "shift_or_no_edit": [
+        "2026-12-17 10:30",
+        "оплатить счёт"
+      ],
+      "ok": false
+    },
+    {
+      "id": "relative5",
+      "text": "Перенеси на два часа позже",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "shift_or_no_edit": [
+        "2026-12-17 11:00",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "relative6",
+      "text": "На полчаса позже",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "shift_or_no_edit": [
+        "2026-12-17 09:30",
+        "оплатить счёт"
+      ],
+      "ok": true
+    },
+    {
+      "id": "cancel1",
+      "text": "Отмени",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "cancel",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "inactive",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel2",
+      "text": "Отмена.",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "cancel",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "inactive",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel3",
+      "text": "Отмени всё, пожалуйста",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel4",
+      "text": "Пожалуйста, отмени напоминание",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel5",
+      "text": "Нет, отбой",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel6",
+      "text": "Не надо, спасибо",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "clarify",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel7",
+      "text": "Не напоминай, пожалуйста",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "clarify",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel8",
+      "text": "Отмени этот запрос",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch1",
+      "text": "Запусти таймер на четыре минуты",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "switch",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "inactive",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch2",
+      "text": "Создай напоминание сегодня в 21:00 купить цветы",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "switch",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "inactive",
+        "plan": null,
+        "draft": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch3",
+      "text": "Пожалуйста, напомни завтра в 11:00 купить цветы",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch4",
+      "text": "Покажи мои напоминания",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch5",
+      "text": "Открой блокнот",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch6",
+      "text": "Вместо этого поставь таймер на десять минут",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "following": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 19:45",
+          "оплатить счёт"
+        ],
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "preserve1",
+      "text": "«Давай в три»",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "preserve2",
+      "text": "Я сказал в восемь",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "preserve3",
+      "text": "Не переносить на послезавтра",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "clarify",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "preserve4",
+      "text": "В 14:00 или в 14:10",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "clarify",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "preserve5",
+      "text": "В 25:17",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "clarify",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "preserve6",
+      "text": "В 19:00 и закрой окно",
+      "source": "host",
+      "host": "action",
+      "host_initial": [
+        "2026-12-17 09:00",
+        "оплатить счет"
+      ],
+      "first": {
+        "status": "preview",
+        "plan": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "at_test": {
+        "status": "reject",
+        "plan": null,
+        "draft": [
+          "2026-12-17 09:00",
+          "оплатить счёт"
+        ],
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    }
+  ]
+}

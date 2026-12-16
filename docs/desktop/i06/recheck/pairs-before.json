@@ -1,0 +1,1985 @@
+{
+  "inputs": "38512b4df618b963211fa226e216cebb2eb67ce3066408d50222573f96339531",
+  "total": 52,
+  "passed": 23,
+  "statuses": {
+    "reject": 28,
+    "clarify": 10,
+    "preview": 13,
+    "same": 1
+  },
+  "correct": {
+    "clarify": 5,
+    "reject": 9,
+    "preview": 8,
+    "same": 1
+  },
+  "wrong_previews": [
+    "shift-12",
+    "boundary-1",
+    "boundary-7",
+    "boundary-8",
+    "boundary-10"
+  ],
+  "sequence": {
+    "frames": [
+      {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 23:40",
+          "topic": "сдать отчёт"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "text": "На полчаса позже"
+      },
+      {
+        "status": "same",
+        "plan": {
+          "local": "2026-12-31 23:40",
+          "topic": "сдать отчёт"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "text": "Завтра"
+      },
+      {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 01:40",
+          "topic": "сдать отчёт"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        },
+        "text": "Перенеси на час"
+      }
+    ],
+    "expected": [
+      "2026-12-31 23:40",
+      "2027-01-01 00:10",
+      "2026-12-31 00:10",
+      "2026-12-31 01:10"
+    ],
+    "exact": false,
+    "expired": true
+  },
+  "rows": [
+    {
+      "id": "cancel-1",
+      "text": "Спасибо, отмени это напоминание!",
+      "expected": {
+        "status": "cancel",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel-2",
+      "text": "Спасибо, не отменяй это напоминание!",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-3",
+      "text": "Отмени, пожалуйста, эту просьбу.",
+      "expected": {
+        "status": "cancel",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel-4",
+      "text": "«Отмени, пожалуйста, эту просьбу»",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-5",
+      "text": "Нет, не нужно, спасибо!",
+      "expected": {
+        "status": "cancel",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel-6",
+      "text": "Не нужно менять время",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-7",
+      "text": "Я передумала.",
+      "expected": {
+        "status": "cancel",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel-8",
+      "text": "Она сказала, что передумала.",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-9",
+      "text": "Пожалуйста, не напоминай об этом.",
+      "expected": {
+        "status": "cancel",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel-10",
+      "text": "Он сказал: «Не напоминай об этом»",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "cancel-11",
+      "text": "Отмена!",
+      "expected": {
+        "status": "cancel",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "cancel-12",
+      "text": "Отмена?",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-1",
+      "text": "А теперь покажи напоминания на завтра.",
+      "expected": {
+        "status": "switch",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch-2",
+      "text": "Она попросила показать напоминания на завтра",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-3",
+      "text": "Вместо этого, пожалуйста, запусти таймер на 45 секунд!",
+      "expected": {
+        "status": "switch",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch-4",
+      "text": "Не запускай таймер на 45 секунд",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-5",
+      "text": "Скайнет, открой калькулятор.",
+      "expected": {
+        "status": "switch",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch-6",
+      "text": "«Открой калькулятор».",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-7",
+      "text": "Тогда создай напоминание на завтра в восемь купить кофе",
+      "expected": {
+        "status": "switch",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch-8",
+      "text": "В 16:10 и создай напоминание завтра в восемь купить кофе",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-9",
+      "text": "Найди напоминание про рейс",
+      "expected": {
+        "status": "switch",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch-10",
+      "text": "Я сказал: найди напоминание про рейс",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "switch-11",
+      "text": "Отмени последний таймер",
+      "expected": {
+        "status": "switch",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "delayed": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 16:22",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "next": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:45",
+          "topic": "проверить договор № 7"
+        },
+        "version": 3,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "switch-12",
+      "text": "Отменить последний таймер?",
+      "expected": {
+        "status": "reject",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "shift-1",
+      "text": "Сдвинь на 2 часа 40 минут",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 01:15",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-2",
+      "text": "Перенеси на 02:40",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 02:40",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 02:40",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "shift-3",
+      "text": "Пожалуйста, перенеси на полтора часа",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 00:05",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-4",
+      "text": "Перенеси на час ночи",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 01:35",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 01:35",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "shift-5",
+      "text": "На сорок минут раньше",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 21:55",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-6",
+      "text": "Не переноси на сорок минут раньше",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "shift-7",
+      "text": "Отложи на четверть часа",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 22:50",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-8",
+      "text": "В десять с четвертью вечера",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 22:15",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-9",
+      "text": "На час и пять минут позже",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 23:40",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-10",
+      "text": "На один час или на два часа",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "shift-11",
+      "text": "На полчаса раньше, пожалуйста!",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 22:05",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-12",
+      "text": "На три часа",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 03:35",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-13",
+      "text": "Перенеси на 0 минут",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-14",
+      "text": "Перенеси на 1 час 75 минут",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "shift-15",
+      "text": "На послезавтра, пожалуйста",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 22:35",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2027-01-01 22:35",
+          "topic": "проверить договор № 7"
+        },
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 2,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "shift-16",
+      "text": "В 22:35",
+      "expected": {
+        "status": "same",
+        "plan": {
+          "local": "2026-12-31 22:35",
+          "topic": "проверить договор № 7"
+        }
+      },
+      "actual": {
+        "status": "same",
+        "plan": {
+          "local": "2026-12-31 22:35",
+          "topic": "проверить договор № 7"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "replay": {
+        "status": "reject",
+        "plan": null,
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "boundary-1",
+      "text": "Напомни завтра в шесть 4 коробки принести в офис",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 06:04",
+          "topic": "коробки принести в офис"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "boundary-2",
+      "text": "Напомни завтра в шесть, 4 коробки принести в офис",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 06:00",
+          "topic": "4 коробки принести в офис"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 06:00",
+          "topic": "4 коробки принести в офис"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "boundary-3",
+      "text": "Напомни завтра в десять часов пять минут на разминку",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "kept_input": false,
+      "ok": false
+    },
+    {
+      "id": "boundary-4",
+      "text": "Напомни завтра в десять утра пять минут на разминку",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 10:00",
+          "topic": "пять минут на разминку"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 10:00",
+          "topic": "пять минут на разминку"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "boundary-5",
+      "text": "Напомни завтра в 12:05 15 минут на сборы",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 12:05",
+          "topic": "15 минут на сборы"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 12:05",
+          "topic": "15 минут на сборы"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "boundary-6",
+      "text": "Напомни завтра в двенадцать 15 минут на сборы",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "kept_input": false,
+      "ok": false
+    },
+    {
+      "id": "boundary-7",
+      "text": "Напомни завтра в семь с четвертью утра забрать 2 кг яблок",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 07:15",
+          "topic": "забрать 2 кг яблок"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 07:00",
+          "topic": "с четвертью утра забрать 2 кг яблок"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "boundary-8",
+      "text": "Напомни завтра в семь с половиной вечера забрать 2 кг яблок",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 19:30",
+          "topic": "забрать 2 кг яблок"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 07:00",
+          "topic": "с половиной вечера забрать 2 кг яблок"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "boundary-9",
+      "text": "Напомни завтра в 17:20 две смены сверить с графиком",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 17:20",
+          "topic": "две смены сверить с графиком"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 17:20",
+          "topic": "две смены сверить с графиком"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "boundary-10",
+      "text": "Напомни завтра в семнадцать две смены сверить с графиком",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 17:02",
+          "topic": "смены сверить с графиком"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": false
+    },
+    {
+      "id": "boundary-11",
+      "text": "Напомни завтра в двадцать три сорок пять, позвонить в офис",
+      "expected": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 23:45",
+          "topic": "позвонить в офис"
+        }
+      },
+      "actual": {
+        "status": "preview",
+        "plan": {
+          "local": "2026-12-31 23:45",
+          "topic": "позвонить в офис"
+        },
+        "version": 1,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "ok": true
+    },
+    {
+      "id": "boundary-12",
+      "text": "Напомни завтра в 08:65 проверить счёт",
+      "expected": {
+        "status": "clarify",
+        "plan": null
+      },
+      "actual": {
+        "status": "clarify",
+        "plan": null,
+        "version": null,
+        "db": {
+          "writes": 0,
+          "rows": 0,
+          "permits": 0,
+          "timer": 0,
+          "pending": false
+        }
+      },
+      "kept_input": false,
+      "ok": false
+    }
+  ]
+}

@@ -22,6 +22,7 @@ class Draft:
     until: int
     version: Version
     plan: Plan
+    last_offset: int | None = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +116,10 @@ class Preview:
             self._issued.setdefault(reply.event.id, reply)
             return reply
 
+    def _retire(self):
+        self.draft = None
+        self._issued.clear()
+
     def apply(self, reply):
         h = self.client.host
         with h.lock:
@@ -122,11 +127,11 @@ class Preview:
             if draft is None:
                 return Result("inactive", "no project")
             if h.closed or h.pending or self._state() != self._guard or h.blocked("CREATE_REMINDER"):
-                self.draft = None
+                self._retire()
                 return Result("inactive", "changed")
             at = h.ready()
             if at >= draft.until:
-                self.draft = None
+                self._retire()
                 return Result("inactive", "expired")
             if type(reply) is not Reply or type(reply.event) is not Event:
                 return Result("reject", "unbound")
@@ -144,10 +149,16 @@ class Preview:
             self._seen.add(e.id)
             result = revise(draft.plan, e.text, datetime.fromtimestamp(reply.spoken_at, self.zone))
             if result.plan and result.plan.due.timestamp() <= at:
-                return Result("clarify", "Время уже прошло.")
+                return Result("clarify", "Время уже прошло.", utterance=e.text)
             if result.status in {"switch", "cancel"}:
-                self.draft = None
+                self._retire()
             elif result.status == "preview":
+                offset = result.change.offset_minutes
+                if offset is not None and offset == draft.last_offset:
+                    return Result("same", "Этот сдвиг уже учтён.", draft.plan)
                 version = Version(draft.version.proposal, draft.version.number + 1)
-                self.draft = Draft(draft.original, draft.context, draft.until, version, result.plan)
+                self.draft = replace(draft, version=version, plan=result.plan, last_offset=offset)
+                # A delayed ID cannot be rebound to the new revision through reply().
+                self._seen.update(self._issued)
+                self._issued.clear()
             return result
