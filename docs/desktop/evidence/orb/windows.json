@@ -1,0 +1,34 @@
+{
+  "dpr": 1.25,
+  "platform": "windows",
+  "auto": {
+    "driver": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 / 4.6.0 NVIDIA 610.88",
+    "widths": [
+      48,
+      70,
+      105,
+      128,
+      338
+    ]
+  },
+  "cpu": {
+    "driver": "Gallium 0.4 on llvmpipe (LLVM 3.6, 128 bits) / 3.0 Mesa 11.2.2",
+    "widths": [
+      48,
+      70,
+      105,
+      128,
+      338
+    ]
+  },
+  "failure": {
+    "driver": "Gallium 0.4 on llvmpipe (LLVM 3.6, 128 bits) / 3.0 Mesa 11.2.2",
+    "widths": [
+      48,
+      70,
+      105,
+      128,
+      338
+    ]
+  }
+}

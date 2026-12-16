@@ -1,0 +1,10 @@
+{
+  "width": 1120,
+  "height": 700,
+  "fps": 30,
+  "frames": 1020,
+  "scenes": 18,
+  "source": "Qt QWidget.render, GPU, fixed step",
+  "encoder": "ffmpeg-win-x86_64-v9.0.2.exe",
+  "sha256": "8e9559a83f457daa05f75e1aad1756152f7ea29572c1dfe3b588fc1e805daaf6"
+}

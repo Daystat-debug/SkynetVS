@@ -2,7 +2,7 @@
 
 ## Контракт для компактного окна
 
-Архитектор принял R40 на [fcc58773](https://github.com/Daystat-debug/SkynetVS/commit/fcc587739963d8fac5ff937b0c4b18dc6a413400) со статусом **PASS WITH LIMITATIONS**. Новый признак в снимке ожидает отдельной приёмки.
+Архитектор принял R40 на [fcc58773](https://github.com/Daystat-debug/SkynetVS/commit/fcc587739963d8fac5ff937b0c4b18dc6a413400) со статусом **PASS WITH LIMITATIONS**. Расширенный снимок VoiceState принят на [635f185b](https://github.com/Daystat-debug/SkynetVS/commit/635f185b82c8df468c354a3da4923f6de5fa8e68) с тем же статусом. Граница проверки — исходники с подменой устройств. [Визуализация](orb.md) проверяется отдельно.
 
 В потоке Qt вызовите [`Desktop.voice_state()`](../../src/skynet/desk.py) один раз на обновление. Из неизменяемого [`VoiceState`](../../src/skynet/indication.py) берите `core` для ядра, `mic` для кольца и `input_release_unconfirmed` для предупреждения. При сравнении снимков учитывайте все три поля.
 

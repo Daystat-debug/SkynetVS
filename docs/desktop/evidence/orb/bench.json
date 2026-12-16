@@ -1,0 +1,140 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "qt": "6.8.3",
+  "platform": "offscreen",
+  "dpr": 1.0,
+  "frames": 90,
+  "warmup": 30,
+  "sha256": {
+    "indication.py": "e80ace64a9c7a2a0b0aebc7ead4e3b9c5d01d53fa611db4ba5abe0cae32581f7",
+    "skynetvs-stage1-v3.html": "77319bd94cf08e65db0a839de875719a4619963a73025cb44a5c8d87787dc6c7",
+    "skynetvs-stage2-v2.html": "1fdbbf72eec9c8afb492b8c776d890fd437ab7a18a7f3f9232822e625ab88b5b",
+    "demo.py": "4a37c843e25af7919cd878f2f7a4ec75ea3257aebfba5e08938967f4b5ef599a",
+    "orb.py": "1c31f04616cff908c74df84ebc89a4960aa5406fe71666b1ee3ddbb21b994e66",
+    "layers.py": "d795268a7c09cb4a099fe12236b20e128394cb39c8322dcec55344763be32964",
+    "motion.py": "79088793e6a8bf1cd4b2d6d83efb8c38f9f73279c85a6b41561c7154afc80b09",
+    "volume.py": "762c4a4fa1eb9872f79ac4f8ae85e93dd3c7a3c31c3cf1d1a258b8cb49f6161e",
+    "large.frag": "6fa741142c459ab45e469325e699395605ad9a49a8813e15d6a3de84daeba04e",
+    "compact.frag": "b2fb664fe79716de7ad3208c359d84116939e441e41479d494066b1238d61133",
+    "launch.cmd": "250939ae8286ad9838e3b36380a28c910e39e4a14452394215f564e64125adf2"
+  },
+  "gpu": {
+    "driver": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 / 4.6.0 NVIDIA 610.88",
+    "first_270_ms": 108.57,
+    "pairs": 405,
+    "paused_paints_300ms": 0,
+    "timer_270_speaking_fps": 62.7,
+    "median_p95_ms": {
+      "38": {
+        "processing": [
+          0.564,
+          0.804
+        ],
+        "speaking": [
+          0.404,
+          0.613
+        ]
+      },
+      "56": {
+        "processing": [
+          0.653,
+          0.941
+        ],
+        "speaking": [
+          0.656,
+          1.049
+        ]
+      },
+      "84": {
+        "processing": [
+          1.171,
+          1.631
+        ],
+        "speaking": [
+          0.956,
+          1.595
+        ]
+      },
+      "102": {
+        "processing": [
+          1.23,
+          1.811
+        ],
+        "speaking": [
+          0.961,
+          1.67
+        ]
+      },
+      "270": {
+        "processing": [
+          2.365,
+          3.086
+        ],
+        "speaking": [
+          1.635,
+          3.142
+        ]
+      }
+    }
+  },
+  "cpu": {
+    "driver": "Gallium 0.4 on llvmpipe (LLVM 3.6, 128 bits) / 3.0 Mesa 11.2.2",
+    "first_270_ms": 284.07,
+    "pairs": 405,
+    "paused_paints_300ms": 0,
+    "timer_270_speaking_fps": 30.3,
+    "median_p95_ms": {
+      "38": {
+        "processing": [
+          13.163,
+          14.254
+        ],
+        "speaking": [
+          13.567,
+          14.734
+        ]
+      },
+      "56": {
+        "processing": [
+          10.965,
+          11.664
+        ],
+        "speaking": [
+          11.632,
+          12.48
+        ]
+      },
+      "84": {
+        "processing": [
+          11.603,
+          12.23
+        ],
+        "speaking": [
+          11.986,
+          13.151
+        ]
+      },
+      "102": {
+        "processing": [
+          11.861,
+          12.987
+        ],
+        "speaking": [
+          11.96,
+          13.417
+        ]
+      },
+      "270": {
+        "processing": [
+          27.887,
+          29.779
+        ],
+        "speaking": [
+          27.682,
+          30.315
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "firefox": "162.0",
+  "270/standby/address": {
+    "gpu": 0.269,
+    "cpu": 0.274
+  },
+  "270/processing/off": {
+    "gpu": 0.452,
+    "cpu": 0.457
+  },
+  "270/speaking/interrupt": {
+    "gpu": 1.016,
+    "cpu": 1.013
+  },
+  "270/confirming/off": {
+    "gpu": 0.44,
+    "cpu": 0.444
+  },
+  "38/speaking/interrupt": {
+    "gpu": 3.914,
+    "cpu": 3.907
+  },
+  "56/processing/off": {
+    "gpu": 0.603,
+    "cpu": 0.605
+  },
+  "84/receiving/command": {
+    "gpu": 1.166,
+    "cpu": 1.166
+  },
+  "102/speaking/interrupt": {
+    "gpu": 1.164,
+    "cpu": 1.158
+  },
+  "102/error/unknown": {
+    "gpu": 1.342,
+    "cpu": 1.34
+  }
+}
