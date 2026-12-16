@@ -1895,7 +1895,12 @@ def main():
         model = Classifier(assets.get("nlu").read_bytes())
     # Profile verifies all paths and takes the write lock before reading any settings.
     platform = Windows(assets,Understanding(model),{})
-    h = Host(args.profile,not folder.exists(),platform=platform)
+    try:
+        h = Host(args.profile,not folder.exists(),platform=platform)
+    except PermissionError:
+        if not args.probe and not args.cycle:
+            sys.exit(2)
+        raise
     try:
         platform.options.update(settings(folder/"settings.json"))
         window = Desktop(Console(h),bool(args.probe))

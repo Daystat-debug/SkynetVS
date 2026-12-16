@@ -115,7 +115,7 @@ def package():
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
                           "e7bbb4f36515084ba2745f1f1b856ac2ff6af33d776b202aec9927b33e646f6a"),
         "skynet/main.py":("bd610c21f369692e427cece913b0407ac978e755c5fa1188a730ca157bd06e37",
-                          "7a9082f44ba3ebda0a847e8c173b6e0f187d4143ccdb4120e55cb55d236a142d"),
+                          "f79e91e95d23eca93add7b496300f6b2b94418cc04dd8de577318d9c1acada8d"),
         "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
                            R40["sound.py"]),
         "skynet/indication.py":(None,R40["indication.py"]),

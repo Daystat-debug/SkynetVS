@@ -95,3 +95,52 @@ $env:QT_QPA_PLATFORM = 'offscreen'; $env:QT_SCALE_FACTOR = '1'
 1. **Парный запуск `voice_display.exercise` (старый `desk.py` из базы `677bf519` vs кандидат)** при одинаковом шрифте (`Sans Serif 9.0pt`), Qt 6.8.3, размерах `900×620` и `1060×730` и масштабах `1` и `1.25` показал **идентичный сбой** на базе и на кандидате: `ValueError: button outside viewport` для кнопки «Перечислить входы» на странице 3 (`wh=[874, 31]`, `contentsRect=[0, 0, 874, 31]`, при ширине области прокрутки `viewport_wh=[579, 453]` на `900×620` и `[713, 563]` на `1060×730`, `visibleRegion=[147, 0, 579, 31]` / `[80, 0, 713, 31]`). Сбой относится к неизменённому `desk.py` и в рамках данной задачи не исправляется.
 2. **Масштаб `100%`** проверялся через `QT_SCALE_FACTOR=1` в `offscreen`, так как на текущем хосте Windows задан реальный системный масштаб `125%` (`DPR=1.25`).
 3. **Разделы этапа 3.2** («Спросить Core», «Обучение», «Напоминания», «Окна и запись») отмечены как `этап 3.2`; реальные микрофон, озвучивание, системные действия Windows, сборка EXE и выпуск не выполнялись.
+
+---
+
+## 6. Desktop RC 3.2 · продуктовая интеграция, I06 и Windows-сборка (`build50-rc32-final`)
+
+**Статус:** самопроверка Antigravity завершена, локальный Windows-кандидат передан владельцу для личной проверки. Независимая приёмка, `main` и сервер обновлений не объявлялись и не затрагивались.
+
+### Что реализовано сверх 3.1
+
+- **Штатный I06 (`src/skynet/reminder_edit.py` + `host.py` + `interface.py`):** календарная правка ожидающего `CREATE_REMINDER` до локального согласия через `capture_edit` / `apply_edit` под блокировкой `Host` с сохранением 15-секундного срока, автоснятием собственного просроченного предложения без клика (`expire_own_reminder`), защитой от случайного подтверждения прежнего времени при непустом черновике и отменой без запуска новой задачи при переключении темы.
+- **Все 7 разделов Desktop 3.2 (`src/skynet/ui/pages.py`, `src/skynet/ui/desktop_shell.py`):**
+  1. *Команды и история* — реальный `Host`/`Console`, I06-поправки, уточнения, `WAITING`/`SUBMITTED`/`UNKNOWN`, перенос единой сферы между компактным и развёрнутым окнами.
+  2. *Напоминания и таймер* — реальный счётчик таймера, список `host.world.notices()`, явное прочтение (`Прочитано` / `Все прочитаны`), отмена через `draft_removal` + подтверждение Host.
+  3. *Спросить Core* — реальный `chat.sqlite3`, архив `0.8.9`, отдельный worker Core 0.53, сохранение черновиков по диалогам, 4 вкладки подробностей; ответы чата не исполняются как команды.
+  4. *Обучение и память* — контексты `Дома`/`На работе`, короткие имена, личные фразы, очередь примеров, отзыв (`erase`), локальные копии; веса NLU не меняются.
+  5. *Окна и запись* — реальный выбор окна/поля, привязка программы, сеансовые разрешения снимков и записи с жёсткой изоляцией F06/R39.
+  6. *Настройки* — сохранение в `settings.json` с атомарной заменой и очисткой `.tmp` (R39), сбросом сеансовых флагов на диске, индикацией неприменённых правок, выбором `ui_mode` (`modern`/`classic`) и `compact_mode` (`B`/`A`), без перезаписи статуса микрофона в шапке (R40).
+  7. *Голос и диагностика* — единый `VoiceState`, версии компонентов, живой `Host.health()`, сверка спорных операций без утечки текстов и IP.
+- **Единый жизненный цикл и безопасный возврат (`desk.py`, `main.py`, `sv.py`, `ops/package.py`):**
+  - Один `Host`, один профиль, один `Orb` (останавливает отрисовку в скрытом состоянии), переключение «Новый интерфейс (3.2)» ⇄ «Прежний интерфейс» и пункт в трее, автоматический возврат к прежнему окну при сбое инициализации.
+  - Исправлен сбой `sv.py shell` («Перечислить входы» за пределами viewport в `desk.py`), обновлён `revision_trials.py` под R41 (`forged`), исправлен `desktop31_v2_checks.py` при `TEMP` внутри стенда, добавлен чистый выход второго экземпляра (`rc=2`) без окна исключения PyInstaller.
+  - Эталон HTML v2 сохранён в Git: `docs/project/prototypes/skynetvs-stage3.1-v2-desktop.html` (SHA-256 `ffb0c55f70c1e267671f363581897b2e5304357d92183d5e5812eb4e9ef923c6`).
+  - В упаковку `ops/package.py` включены GLSL-шейдеры (`compact.frag`, `large.frag`) и `PySide6/opengl32sw.dll` (CPU-резерв); `skynet.ui_lab` явно исключён из продуктового EXE (`sv.py contents`).
+
+### Локальная Windows-сборка `build50-rc32-final` и команды повтора
+
+- **Архив:** `SkynetVS.zip`, 190 415 989 байт, SHA-256 `f5aaa98195a9e0ed177dead42aa6ebcd91ab2f8112368df1597e0efba0c329c0` (713 файлов)
+- **EXE:** `SkynetVS.exe`, SHA-256 `9331826f2489131dcaf53ac480dcda62ff7193fb86705f54654948ee16eb2f9f`
+- **Отпечаток тестового ключа (`--pin`):** `516d100edff4921ae7aa67abfa1b3f32459dbbfb86a1f26e4fcfaeb9979f0472`
+
+```powershell
+$py = 'D:\SkynetVS-Lab\desktop-089\env\Scripts\python.exe'
+$stand = 'D:\SkynetVS-Lab\DesktopRC-20261217'
+$pin = '516d100edff4921ae7aa67abfa1b3f32459dbbfb86a1f26e4fcfaeb9979f0472'
+
+# Запуск проверенного RC 3.2 с отдельным тестовым профилем:
+& $py -I -B -X utf8 sv.py --stand $stand --python $py launch build50-rc32-final --pin $pin --profile desk-sergey-rc32 --ui modern
+
+# Повтор всех продуктовых проверок Desktop 3.2 (Windows QPA + скриншоты):
+$env:QT_QPA_PLATFORM = 'windows'
+& $py -I -B -X utf8 verification\desktop32_checks.py $stand --out "$stand\out\d32.json" --screenshots "$stand\out\d32-shots"
+
+# Повтор штатных проверок стенда:
+& $py -I -B -X utf8 sv.py --stand $stand --python $py evidence
+& $py -I -B -X utf8 sv.py --stand $stand --python $py test
+& $py -I -B -X utf8 sv.py --stand $stand --python $py shell
+& $py -I -B -X utf8 sv.py --stand $stand --python $py verify build50-rc32-final --pin $pin
+& $py -I -B -X utf8 sv.py --stand $stand --python $py contents build50-rc32-final --pin $pin
+```
