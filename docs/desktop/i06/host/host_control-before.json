@@ -1,0 +1,98 @@
+{
+  "control": {
+    "first": "action",
+    "before": true,
+    "reply": null,
+    "code": null,
+    "after": true,
+    "state_after_old": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": true
+    },
+    "decision_B": "SUCCEEDED",
+    "rows_after_B": 1
+  },
+  "approve": {
+    "first": "action",
+    "before": true,
+    "reply": "DENIED",
+    "code": "stale",
+    "after": false,
+    "state_after_old": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    "decision_B": "DENIED",
+    "rows_after_B": 0
+  },
+  "reject": {
+    "first": "action",
+    "before": true,
+    "reply": "CANCELLED",
+    "code": null,
+    "after": false,
+    "state_after_old": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    "decision_B": "DENIED",
+    "rows_after_B": 0
+  },
+  "dismiss": {
+    "first": "ask_unit",
+    "before": true,
+    "reply": "CANCELLED",
+    "code": null,
+    "after": false,
+    "state_after_old": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    "decision_B": "DENIED",
+    "rows_after_B": 0
+  },
+  "answer_unit": {
+    "first": "ask_unit",
+    "before": true,
+    "reply": "DENIED",
+    "code": "expired_or_untrusted",
+    "after": false,
+    "state_after_old": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    "decision_B": "DENIED",
+    "rows_after_B": 0
+  },
+  "queued_unit": {
+    "first": "ask_unit",
+    "before": true,
+    "reply": "DENIED",
+    "code": "late",
+    "after": true,
+    "state_after_old": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": true
+    },
+    "decision_B": "SUCCEEDED",
+    "rows_after_B": 1
+  }
+}

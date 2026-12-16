@@ -99,9 +99,13 @@ def versions(c, now):
     check(final.plan.due.isoformat() == "2026-12-18T10:00:00+03:00"
           and final.plan.topic == MAIN["topic"] and p.draft.original == v1.original
           and p.draft.version.number == 3 and p.draft.until == v1.until, "final")
-    # Use the actual withdrawn token. Host consumes even a stale decision and advances its epoch.
+    # The withdrawn token has no authority, even to revoke the current local preview.
+    latest = p.draft
     approval = c.invoke("approve", p.base["nonce"])
-    check(approval["code"] == "stale" and p.apply(p.reply(DAY)).status == "inactive", "old decision")
+    check(approval["code"] == "stale" and p.apply(p.reply(DAY)).status == "same"
+          and p.draft == latest, "old decision")
+    c.invoke("cancel")
+    check(p.apply(p.reply(DAY)).status == "inactive", "explicit withdrawal")
     return dict(case="version", rejected=[r.reason for r in denied], repeat=same.status, old=approval["code"],
                 final=target(final.plan.due.timestamp(), final.plan.topic), **empty(c))
 
@@ -116,7 +120,9 @@ def terminal(c, now, kind):
         c.host.close()
     else:
         old = p.base["nonce"]
-        check(c.invoke("approve", old)["code"] == "stale", "revoked")
+        epoch = c.host.epoch
+        check(c.invoke("approve", old)["code"] == "stale" and c.host.epoch == epoch, "revoked")
+        c.invoke("cancel")
     check(p.apply(reply).status == "inactive", "late")
     c.host.close()
     with client(now, name) as reopened:

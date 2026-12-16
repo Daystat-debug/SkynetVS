@@ -321,11 +321,32 @@ class Host:
             if self.platform.generation==slot.generation:
                 return kind,slot
 
+    def _take_pending(self,nonce,*,question=None):
+        """Caller holds lock through the decision. A foreign ticket cannot advance the epoch."""
+        current = self.pending
+        if self.closed or not current or type(nonce) is not str or nonce!=current[0]:
+            return None
+        if question is not None and (current[2] in QUESTIONS)!=question:
+            return None
+        self.cancel()
+        return current
+
+    def decline(self,nonce,*,question):
+        """Withdraw only the displayed offer or question. Never stop unrelated work."""
+        with self.lock:
+            if type(question) is not bool:
+                return refuse("invalid")
+            current = self._take_pending(nonce,question=question)
+            if not current:
+                return refuse("stale")
+            if self.clock()>=current[1]:
+                return refuse("changed")
+            return dict(status="CANCELLED")
+
     def confirm(self,nonce):
         with self.lock:
-            current = self.pending
-            self.cancel()
-            if not current or current[0]!=nonce or self.closed:
+            current = self._take_pending(nonce)
+            if not current:
                 return refuse("stale")
             _,expires,kind,payload,revision,generation = current
             try:
@@ -441,12 +462,16 @@ class Host:
                 return dict(status="REPLAY" if prior[0]==binding else "DENIED",code="consumed")
             if event.epoch!=self.epoch or not now<event.expires<=now+15:
                 return refuse("late")
+            # A fresh event may still answer an old card. Reject it before reserving
+            # its id, advancing the watermark/revision or revoking the current turn.
+            if event.reply and (not pending or event.reply!=pending[0]):
+                return refuse("expired_or_untrusted")
             db.execute("INSERT INTO events VALUES(?,?,'consumed')",(op,binding))
             db.execute("UPDATE meta SET watermark=?",(now,))
             p.bump()
         self.cancel()
         if event.reply:
-            if (not pending or pending[0]!=event.reply or now>=pending[1]
+            if (now>=pending[1]
                     or pending[4]+1!=p.version or pending[5]!=self.stamp()
                     or pending[2] not in QUESTIONS|{"replace"}
                     or (pending[2]=="replace" and not owner)):

@@ -63,6 +63,10 @@ class Console:
             r = h.submit(h.event(*args))
         elif verb=="approve" and len(args)==1:
             r = h.confirm(*args)
+        elif verb in ("reject","dismiss") and len(args)==1:
+            r = h.decline(args[0],question=verb=="dismiss")
+            if r["status"]=="CANCELLED":
+                return r
         elif verb=="teach" and len(args)==3:
             r = h.draft(*args)
         elif verb in ("use_example","withdraw_example") and len(args)==1:

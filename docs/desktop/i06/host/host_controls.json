@@ -1,0 +1,121 @@
+{
+  "race": {
+    "громче": [
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "SUCCEEDED"
+    ],
+    "поставь таймер на пять минут": [
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "REPLAY",
+      "SUCCEEDED"
+    ],
+    "alerts": [
+      "Таймер истёк",
+      "кофе"
+    ],
+    "changed": {
+      "status": "DENIED",
+      "code": "changed"
+    },
+    "before_call": [
+      "UNKNOWN",
+      "UNKNOWN",
+      0
+    ],
+    "receipt_before_commit": [
+      "UNKNOWN",
+      "SUCCEEDED",
+      1
+    ]
+  },
+  "voice": {
+    "partial": [
+      false,
+      null,
+      0
+    ],
+    "stop": [
+      false,
+      null,
+      0
+    ],
+    "device": [
+      false,
+      null,
+      0
+    ],
+    "echo": [
+      false,
+      null,
+      0
+    ],
+    "timeout": [
+      false,
+      null,
+      0
+    ],
+    "variants": [
+      false,
+      null,
+      0
+    ],
+    "interruption": [
+      true,
+      null,
+      0
+    ],
+    "negative": [
+      false,
+      null,
+      0
+    ],
+    "confirmed": [
+      true,
+      "SUCCEEDED",
+      1
+    ]
+  },
+  "console": {
+    "minutes": 300,
+    "stale_review": "late_voice",
+    "typed_yes": "expired_or_untrusted",
+    "old_approval": "stale",
+    "replacement": 120,
+    "repeat": "stale",
+    "reset": "late_voice",
+    "state": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 3,
+      "pending": false
+    }
+  }
+}

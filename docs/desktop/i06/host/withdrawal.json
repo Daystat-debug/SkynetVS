@@ -1,0 +1,201 @@
+{
+  "cards": [
+    {
+      "verb": "reject",
+      "second": 1,
+      "result": "CANCELLED",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "reject",
+      "second": 14,
+      "result": "CANCELLED",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "reject",
+      "second": 15,
+      "result": "changed",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "reject",
+      "second": 16,
+      "result": "changed",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "dismiss",
+      "second": 1,
+      "result": "CANCELLED",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "dismiss",
+      "second": 14,
+      "result": "CANCELLED",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "dismiss",
+      "second": 15,
+      "result": "changed",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    },
+    {
+      "verb": "dismiss",
+      "second": 16,
+      "result": "changed",
+      "wrong_kind": "stale",
+      "old_as_command": false,
+      "before_b": 0,
+      "reopened": [
+        {
+          "body": "забрать письмо",
+          "deadline": 1798701900
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "kind": "ask_unit",
+      "action": "answer",
+      "outcome": "SUCCEEDED",
+      "state": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 1,
+        "pending": false
+      }
+    },
+    {
+      "kind": "ask_unit",
+      "action": "dismiss",
+      "outcome": "CANCELLED",
+      "state": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "kind": "ask_unit",
+      "action": "approve",
+      "outcome": "not_confirmation",
+      "state": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "kind": "ask_duration",
+      "action": "answer",
+      "outcome": "SUCCEEDED",
+      "state": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 1,
+        "pending": false
+      }
+    },
+    {
+      "kind": "ask_duration",
+      "action": "dismiss",
+      "outcome": "CANCELLED",
+      "state": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "kind": "ask_duration",
+      "action": "approve",
+      "outcome": "not_confirmation",
+      "state": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    }
+  ],
+  "replace": {
+    "rejected": true,
+    "seconds": 300,
+    "state": {
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 1,
+      "pending": false
+    }
+  }
+}
