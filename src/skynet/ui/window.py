@@ -1,0 +1,729 @@
+"""Expanded SkynetVS Desktop 3.1 window with single left navigation and working 'Команды'.
+
+Design & honesty rules:
+- Hosts the SINGLE shared Orb (44 logical px) inside the persistent top header.
+- One left navigation without duplicate top tabs.
+- 'Команды' is fully wired to real Host/Console and VoiceState.
+- Secondary sections not yet ported in Stage 3.1 ('Спросить Core', 'Обучение',
+  'Напоминания', 'Окна и запись', 'Диагностика') are explicitly marked as staged
+  for the next iteration rather than pretending to execute fake actions.
+- 'Настройки' includes a minimal isolated save-feedback demonstration proving R40:
+  saving settings never overwrites the header voice status or microphone warning.
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import QRect, Qt, Signal
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from skynet.indication import Core, Mic
+from .state import (
+    CORE_LABELS,
+    MIC_LABELS,
+    UIState,
+    format_placeholder,
+    format_voice_warning,
+)
+from .theme import DESKTOP_QSS
+
+
+class ExpandedWindow(QWidget):
+    to_compact_requested = Signal()
+    submit_requested = Signal(str)
+    draft_changed = Signal(str)
+    approve_requested = Signal()
+    reject_requested = Signal()
+    clarify_option_requested = Signal(str)
+    dismiss_clarify_requested = Signal()
+    return_to_plan_requested = Signal()
+    cancel_first_plan_requested = Signal()
+    interrupt_requested = Signal()
+    toggle_voice_requested = Signal()
+    stop_recording_requested = Signal()
+    behavior_toggle_requested = Signal()
+    settings_save_requested = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("SkynetExpandedWindow")
+        self.setWindowTitle("SkynetVS · Desktop 3.1 (Лабораторный вход)")
+        self.setStyleSheet(DESKTOP_QSS)
+        self._workarea = QRect(0, 0, 1536, 816)
+        self._rendered_decision_key: tuple[str, str, str] | None = None
+        self._rendered_clarify_key: tuple[str, str] | None = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        # 1. Persistent Top Header (visible on ALL pages)
+        self.header = QFrame(self)
+        self.header.setObjectName("DeskHeader")
+        hl = QHBoxLayout(self.header)
+        hl.setContentsMargins(12, 6, 12, 6)
+        hl.setSpacing(10)
+
+        self.orb_slot = QWidget(self.header)
+        self.orb_slot.setFixedSize(48, 48)
+        self.orb_slot_layout = QHBoxLayout(self.orb_slot)
+        self.orb_slot_layout.setContentsMargins(0, 0, 0, 0)
+        self.orb_slot_layout.setAlignment(Qt.AlignCenter)
+        hl.addWidget(self.orb_slot)
+
+        voice_col = QVBoxLayout()
+        voice_col.setContentsMargins(0, 0, 0, 0)
+        voice_col.setSpacing(2)
+        top_status_row = QHBoxLayout()
+        top_status_row.setSpacing(8)
+        self.voice_title = QLabel("Покой", self.header)
+        self.voice_title.setStyleSheet("font-size:13.5px;font-weight:600;")
+        self.mic_pill = QLabel("Микрофон выключен", self.header)
+        self.mic_pill.setObjectName("StatusPill")
+        self.perm_pill = QLabel("Голос выключен", self.header)
+        self.perm_pill.setObjectName("StatusPill")
+        self.decision_pill = QLabel("Ожидает решения", self.header)
+        self.decision_pill.setObjectName("StatusPill")
+        self.decision_pill.setStyleSheet(
+            "background-color: rgba(240, 179, 71, 40); border: 1px solid rgba(240, 179, 71, 150); color: #ffe0a3;"
+        )
+        self.decision_pill.hide()
+        top_status_row.addWidget(self.voice_title)
+        top_status_row.addWidget(self.mic_pill)
+        top_status_row.addWidget(self.perm_pill)
+        top_status_row.addWidget(self.decision_pill)
+        top_status_row.addStretch(1)
+
+        self.voice_sub = QLabel(
+            "Текстовый ввод доступен всегда",
+            self.header,
+        )
+        self.voice_sub.setObjectName("MutedNote")
+        self.voice_sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        voice_col.addLayout(top_status_row)
+        voice_col.addWidget(self.voice_sub)
+        hl.addLayout(voice_col, 1)
+
+        # Independent Recording status & Stop button in header
+        self.rec_bar = QFrame(self.header)
+        self.rec_bar.setObjectName("RecBar")
+        rbl = QHBoxLayout(self.rec_bar)
+        rbl.setContentsMargins(9, 3, 6, 3)
+        rbl.setSpacing(7)
+        self.rec_label = QLabel("● Имитация записи · 00:00", self.rec_bar)
+        self.rec_label.setStyleSheet("color:#ffdce0;font-weight:600;font-size:11.5px;")
+        self.btn_stop_rec = QPushButton("Остановить запись", self.rec_bar)
+        self.btn_stop_rec.setObjectName("DangerBtn")
+        rbl.addWidget(self.rec_label)
+        rbl.addWidget(self.btn_stop_rec)
+        hl.addWidget(self.rec_bar)
+
+        self.btn_interrupt = QPushButton("⏹ Прервать", self.header)
+        self.btn_interrupt.setObjectName("DangerBtn")
+        self.btn_voice = QPushButton("🔇 Голос выкл.", self.header)
+        self.btn_mode = QPushButton("Режим Б", self.header)
+        self.btn_mode.setToolTip("Переключить поведение компактного спутника (Б · тихий / А · автораскрытие)")
+        self.btn_to_compact = QPushButton("↙ Компактно", self.header)
+        self.btn_to_compact.setToolTip("Свернуть в компактную сферу на рабочем столе")
+        hl.addWidget(self.btn_interrupt)
+        hl.addWidget(self.btn_voice)
+        hl.addWidget(self.btn_mode)
+        hl.addWidget(self.btn_to_compact)
+        root.addWidget(self.header)
+
+        # 2. Persistent Independent Mic Warning Banner (NEVER overwritten by service notes!)
+        self.warning_banner = QFrame(self)
+        self.warning_banner.setObjectName("WarningBanner")
+        wbl = QHBoxLayout(self.warning_banner)
+        wbl.setContentsMargins(14, 5, 14, 5)
+        self.warning_label = QLabel("", self.warning_banner)
+        self.warning_label.setObjectName("WarningText")
+        self.warning_label.setWordWrap(True)
+        wbl.addWidget(self.warning_label, 1)
+        root.addWidget(self.warning_banner)
+
+        # 3. Body: Single Left Navigation + Page Stack
+        body = QWidget(self)
+        bl = QHBoxLayout(body)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+
+        self.sidebar = QFrame(body)
+        self.sidebar.setObjectName("DeskSidebar")
+        self.sidebar.setFixedWidth(182)
+        sbl = QVBoxLayout(self.sidebar)
+        sbl.setContentsMargins(8, 10, 8, 10)
+        sbl.setSpacing(4)
+
+        cap1 = QLabel("ОСНОВНОЕ", self.sidebar)
+        cap1.setObjectName("SectionCap")
+        sbl.addWidget(cap1)
+
+        self._nav_buttons: dict[str, QPushButton] = {}
+        self._page_indices: dict[str, int] = {}
+        self.stack = QStackedWidget(body)
+
+        nav_spec = [
+            ("commands", "Команды", True),
+            ("chat", "Спросить Core · этап 3.2", False),
+            ("learning", "Обучение · этап 3.2", False),
+        ]
+        for key, title, _ready in nav_spec:
+            btn = self._add_nav_btn(sbl, key, title)
+            self._nav_buttons[key] = btn
+
+        sep = QFrame(self.sidebar)
+        sep.setFixedHeight(1)
+        sep.setStyleSheet("background-color: rgba(136, 196, 188, 34); margin: 4px 2px;")
+        sbl.addWidget(sep)
+
+        cap2 = QLabel("РАБОЧИЕ РАЗДЕЛЫ", self.sidebar)
+        cap2.setObjectName("SectionCap")
+        sbl.addWidget(cap2)
+
+        for key, title in (
+            ("reminders", "Напоминания · этап 3.2"),
+            ("capture", "Окна и запись · этап 3.2"),
+            ("settings", "Настройки"),
+            ("diagnostics", "Диагностика"),
+        ):
+            self._nav_buttons[key] = self._add_nav_btn(sbl, key, title)
+
+        sbl.addStretch(1)
+        foot = QLabel("SkynetVS Desktop 3.1\nЛокальный профиль · без сети", self.sidebar)
+        foot.setObjectName("MutedNote")
+        sbl.addWidget(foot)
+
+        bl.addWidget(self.sidebar)
+        bl.addWidget(self.stack, 1)
+        root.addWidget(body, 1)
+
+        # Build working Page 0: Команды
+        self._build_commands_page()
+        # Build honest staged placeholders (never fake-working!) + Settings R40 isolation check
+        self._build_staged_page(
+            "chat",
+            "Спросить Core",
+            "Перенос чата в PySide6 запланирован отдельным этапом (3.2). В текущем этапе 3.1 раздел недоступен для исполнения; эталон поведения зафиксирован в skynetvs-stage3.1-desktop.html.",
+        )
+        self._build_staged_page(
+            "learning",
+            "Обучение",
+            "Перенос страницы обучения в PySide6 запланирован отдельным этапом (3.2). Правила валидации (1–180 мин.) и обязательной повторной проверки зафиксированы в HTML-эталоне 3.1.",
+        )
+        self._build_staged_page(
+            "reminders",
+            "Напоминания",
+            "Отдельная вкладка очереди напоминаний подключается на следующем этапе. Создание и проверка напоминаний через Host уже работают на странице «Команды».",
+        )
+        self._build_staged_page(
+            "capture",
+            "Окна и запись",
+            "Перенос управления записью и окнами выполняется отдельным этапом. Индикатор и кнопка остановки активной записи в шапке уже независимы от статуса микрофона.",
+        )
+        self._build_settings_r40_page()
+        self._build_diagnostics_page()
+
+        self.select_page("commands")
+
+        # Wire signals
+        self.btn_to_compact.clicked.connect(self.to_compact_requested)
+        self.btn_interrupt.clicked.connect(self.interrupt_requested)
+        self.btn_voice.clicked.connect(self.toggle_voice_requested)
+        self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
+        self.btn_mode.clicked.connect(self.behavior_toggle_requested)
+
+    def _add_nav_btn(self, layout: QVBoxLayout, key: str, title: str) -> QPushButton:
+        btn = QPushButton(title, self.sidebar)
+        btn.setObjectName("NavBtn")
+        btn.clicked.connect(lambda _c=False, k=key: self.select_page(k))
+        layout.addWidget(btn)
+        return btn
+
+    def _build_commands_page(self) -> None:
+        page = QWidget(self.stack)
+        pl = QVBoxLayout(page)
+        pl.setContentsMargins(14, 10, 14, 10)
+        pl.setSpacing(8)
+        self._cmd_page_layout = pl
+
+        head_row = QHBoxLayout()
+        title = QLabel("Команды", page)
+        title.setObjectName("PageTitle")
+        sub = QLabel(
+            "Локальное выполнение и подтверждение действий",
+            page,
+        )
+        sub.setObjectName("MutedNote")
+        sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        head_row.addWidget(title)
+        head_row.addWidget(sub, 1)
+        pl.addLayout(head_row)
+
+        # Command input panel
+        inp_panel = QFrame(page)
+        inp_panel.setObjectName("PanelCard")
+        il = QHBoxLayout(inp_panel)
+        il.setContentsMargins(10, 8, 10, 8)
+        il.setSpacing(8)
+        self.cmd_input = QLineEdit(inp_panel)
+        self.cmd_input.setPlaceholderText("Введите команду текстом…")
+        self.btn_send = QPushButton("Отправить", inp_panel)
+        self.btn_send.setObjectName("PrimaryBtn")
+        il.addWidget(self.cmd_input, 1)
+        il.addWidget(self.btn_send)
+        pl.addWidget(inp_panel)
+
+        # Main 2-column content area
+        cols = QHBoxLayout()
+        cols.setSpacing(10)
+
+        # Left column inside scroll area so low 552px windows NEVER clip buttons!
+        left_scroll = QScrollArea(page)
+        left_scroll.setWidgetResizable(True)
+        left_scroll.setFrameShape(QFrame.NoFrame)
+        left_host = QWidget(left_scroll)
+        ll = QVBoxLayout(left_host)
+        ll.setContentsMargins(0, 0, 2, 0)
+        ll.setSpacing(8)
+        left_scroll.setWidget(left_host)
+
+        # Active Clarification Card
+        self.clarify_card = QFrame(left_host)
+        self.clarify_card.setObjectName("ClarifyCard")
+        cl = QVBoxLayout(self.clarify_card)
+        cl.setContentsMargins(10, 8, 10, 8)
+        cl.setSpacing(6)
+        c_head = QHBoxLayout()
+        c_title = QLabel("Активное уточнение", self.clarify_card)
+        c_title.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        c_title.setStyleSheet("color:#8be6f5;font-weight:600;font-size:12px;")
+        self.btn_dismiss_clarify = QPushButton("Сбросить вопрос", self.clarify_card)
+        self.btn_dismiss_clarify.setStyleSheet("padding: 4px 10px;")
+        c_head.addWidget(c_title, 1)
+        c_head.addWidget(self.btn_dismiss_clarify)
+        self.clarify_prompt = QLabel("", self.clarify_card)
+        self.clarify_prompt.setWordWrap(True)
+        self.clarify_prompt.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.clarify_prompt.setStyleSheet("font-weight:600;")
+        self.clarify_hint = QLabel("", self.clarify_card)
+        self.clarify_hint.setWordWrap(True)
+        self.clarify_hint.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.clarify_hint.setStyleSheet("color:#f3d8a4;font-size:11.5px;")
+        self.clarify_opts_box = QWidget(self.clarify_card)
+        self.clarify_opts_layout = QHBoxLayout(self.clarify_opts_box)
+        self.clarify_opts_layout.setContentsMargins(0, 0, 0, 0)
+        self.clarify_opts_layout.setSpacing(6)
+        cl.addLayout(c_head)
+        cl.addWidget(self.clarify_prompt)
+        cl.addWidget(self.clarify_hint)
+        cl.addWidget(self.clarify_opts_box)
+        ll.addWidget(self.clarify_card)
+
+        # Active Host Confirmation Card
+        self.decision_card = QFrame(left_host)
+        self.decision_card.setObjectName("DecisionCard")
+        dl = QVBoxLayout(self.decision_card)
+        dl.setContentsMargins(10, 8, 10, 9)
+        dl.setSpacing(6)
+
+        d_head = QHBoxLayout()
+        d_title = QLabel("Требуется подтверждение владельца", self.decision_card)
+        d_title.setStyleSheet("color:#ffd27a;font-weight:600;font-size:12px;")
+        d_note = QLabel("Одноразовое подтверждение", self.decision_card)
+        d_note.setObjectName("MutedNote")
+        d_head.addWidget(d_title, 1)
+        d_head.addWidget(d_note)
+        dl.addLayout(d_head)
+
+        # Blocked second request notice
+        self.blocked_notice = QFrame(self.decision_card)
+        self.blocked_notice.setObjectName("BlockedNotice")
+        bnl = QVBoxLayout(self.blocked_notice)
+        bnl.setContentsMargins(8, 6, 8, 6)
+        bnl.setSpacing(5)
+        self.blocked_label = QLabel("", self.blocked_notice)
+        self.blocked_label.setWordWrap(True)
+        self.blocked_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.blocked_label.setStyleSheet("color:#ffe9c2;font-size:11.5px;")
+        bn_btns = QHBoxLayout()
+        self.btn_return_plan = QPushButton("Вернуться к плану", self.blocked_notice)
+        self.btn_cancel_first = QPushButton("Отменить прежний", self.blocked_notice)
+        self.btn_cancel_first.setObjectName("DangerBtn")
+        bn_btns.addWidget(self.btn_return_plan)
+        bn_btns.addWidget(self.btn_cancel_first)
+        bn_btns.addStretch(1)
+        bnl.addWidget(self.blocked_label)
+        bnl.addLayout(bn_btns)
+        dl.addWidget(self.blocked_notice)
+
+        self.target_view = QPlainTextEdit(self.decision_card)
+        self.target_view.setObjectName("TargetView")
+        self.target_view.setReadOnly(True)
+        self.target_view.setMinimumHeight(54)
+        self.target_view.setMaximumHeight(96)
+        dl.addWidget(self.target_view)
+
+        self.tail_chip = QLabel("", self.decision_card)
+        self.tail_chip.setObjectName("TailChip")
+        self.tail_chip.setWordWrap(True)
+        self.tail_chip.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        dl.addWidget(self.tail_chip)
+
+        self.params_label = QLabel("", self.decision_card)
+        self.params_label.setWordWrap(True)
+        self.params_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.params_label.setStyleSheet("color:#f3d8a4;font-size:11.5px;")
+        dl.addWidget(self.params_label)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+        self.btn_approve = QPushButton("Принять", self.decision_card)
+        self.btn_approve.setObjectName("ApproveBtn")
+        self.btn_reject = QPushButton("Отменить", self.decision_card)
+        btn_row.addWidget(self.btn_approve)
+        btn_row.addWidget(self.btn_reject)
+        btn_row.addStretch(1)
+        dl.addLayout(btn_row)
+        ll.addWidget(self.decision_card)
+
+        # Latest Result Card
+        res_panel = QFrame(left_host)
+        res_panel.setObjectName("PanelCard")
+        rl = QVBoxLayout(res_panel)
+        rl.setContentsMargins(10, 8, 10, 8)
+        rl.setSpacing(4)
+        res_cap = QLabel("ПОСЛЕДНИЙ РЕЗУЛЬТАТ", res_panel)
+        res_cap.setObjectName("SectionCap")
+        self.last_result_view = QPlainTextEdit(res_panel)
+        self.last_result_view.setReadOnly(True)
+        self.last_result_view.setMinimumHeight(70)
+        rl.addWidget(res_cap)
+        rl.addWidget(self.last_result_view, 1)
+        ll.addWidget(res_panel, 1)
+
+        # Right column: Journal
+        journal_panel = QFrame(page)
+        journal_panel.setObjectName("PanelCard")
+        jl = QVBoxLayout(journal_panel)
+        jl.setContentsMargins(10, 8, 10, 8)
+        jl.setSpacing(5)
+        j_head = QHBoxLayout()
+        j_cap = QLabel("ЖУРНАЛ КОМАНД И РЕШЕНИЙ", journal_panel)
+        j_cap.setObjectName("SectionCap")
+        self.journal_count = QLabel("0 записей", journal_panel)
+        self.journal_count.setObjectName("MutedNote")
+        j_head.addWidget(j_cap, 1)
+        j_head.addWidget(self.journal_count)
+        self.journal_view = QPlainTextEdit(journal_panel)
+        self.journal_view.setReadOnly(True)
+        jl.addLayout(j_head)
+        jl.addWidget(self.journal_view, 1)
+
+        cols.addWidget(left_scroll, 3)
+        cols.addWidget(journal_panel, 2)
+        pl.addLayout(cols, 1)
+
+        self._page_indices["commands"] = self.stack.addWidget(page)
+
+        # Wire Commands controls
+        self.btn_send.clicked.connect(self._emit_submit)
+        self.cmd_input.returnPressed.connect(self._emit_submit)
+        self.cmd_input.textEdited.connect(self.draft_changed)
+        self.btn_approve.clicked.connect(self.approve_requested)
+        self.btn_reject.clicked.connect(self.reject_requested)
+        self.btn_dismiss_clarify.clicked.connect(self.dismiss_clarify_requested)
+        self.btn_return_plan.clicked.connect(self.return_to_plan_requested)
+        self.btn_cancel_first.clicked.connect(self.cancel_first_plan_requested)
+
+    def _build_staged_page(self, key: str, title: str, explanation: str) -> None:
+        page = QWidget(self.stack)
+        pl = QVBoxLayout(page)
+        pl.setContentsMargins(16, 14, 16, 14)
+        pl.setSpacing(10)
+        h = QLabel(title, page)
+        h.setObjectName("PageTitle")
+        card = QFrame(page)
+        card.setObjectName("PanelCard")
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(14, 12, 14, 12)
+        cl.setSpacing(6)
+        badge = QLabel("Раздел не подключён в этапе 3.1 (недостоверная имитация отключена)", card)
+        badge.setStyleSheet("color:#ffd27a;font-weight:600;font-size:12px;")
+        body = QLabel(explanation, card)
+        body.setWordWrap(True)
+        body.setObjectName("MutedNote")
+        cl.addWidget(badge)
+        cl.addWidget(body)
+        pl.addWidget(h)
+        pl.addWidget(card)
+        pl.addStretch(1)
+        self._page_indices[key] = self.stack.addWidget(page)
+
+    def _build_settings_r40_page(self) -> None:
+        page = QWidget(self.stack)
+        pl = QVBoxLayout(page)
+        pl.setContentsMargins(16, 14, 16, 14)
+        pl.setSpacing(10)
+        h = QLabel("Настройки", page)
+        h.setObjectName("PageTitle")
+        card = QFrame(page)
+        card.setObjectName("PanelCard")
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(14, 12, 14, 12)
+        cl.setSpacing(8)
+        note = QLabel(
+            "Полная форма настроек переносится отдельным этапом. Сообщение о сохранении "
+            "выводится только на этой странице и не стирает статус микрофона в шапке.",
+            card,
+        )
+        note.setWordWrap(True)
+        note.setObjectName("MutedNote")
+        self.btn_save_settings = QPushButton("Сохранить настройки", card)
+        self.btn_save_settings.setObjectName("PrimaryBtn")
+        self.settings_feedback = QLabel("", card)
+        self.settings_feedback.setStyleSheet("color:#8df5e5;font-size:12px;")
+        self.settings_feedback.setWordWrap(True)
+        self.settings_feedback.hide()
+        cl.addWidget(note)
+        cl.addWidget(self.btn_save_settings, 0, Qt.AlignLeft)
+        cl.addWidget(self.settings_feedback)
+        pl.addWidget(h)
+        pl.addWidget(card)
+        pl.addStretch(1)
+        self.btn_save_settings.clicked.connect(self.settings_save_requested)
+        self._page_indices["settings"] = self.stack.addWidget(page)
+
+    def _build_diagnostics_page(self) -> None:
+        page = QWidget(self.stack)
+        pl = QVBoxLayout(page)
+        pl.setContentsMargins(16, 14, 16, 14)
+        pl.setSpacing(10)
+        h = QLabel("Диагностика", page)
+        h.setObjectName("PageTitle")
+        card = QFrame(page)
+        card.setObjectName("PanelCard")
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(14, 12, 14, 12)
+        cl.setSpacing(8)
+        note = QLabel(
+            "Служебные коды операций, состояние VoiceState и отметка лабораторного режима вынесены сюда, "
+            "чтобы не перегружать основной экран «Команды». Полная сверка спорных операций переносится в этапе 3.2.",
+            card,
+        )
+        note.setWordWrap(True)
+        note.setObjectName("MutedNote")
+        self.diag_view = QPlainTextEdit(card)
+        self.diag_view.setReadOnly(True)
+        self.diag_view.setMinimumHeight(140)
+        cl.addWidget(note)
+        cl.addWidget(self.diag_view, 1)
+        pl.addWidget(h)
+        pl.addWidget(card, 1)
+        self._page_indices["diagnostics"] = self.stack.addWidget(page)
+
+    def show_settings_feedback(self, text: str) -> None:
+        self.settings_feedback.setText(text)
+        self.settings_feedback.show()
+
+    def _emit_submit(self) -> None:
+        txt = self.cmd_input.text().strip()
+        if txt:
+            self.submit_requested.emit(txt)
+
+    def select_page(self, key: str) -> None:
+        idx = self._page_indices.get(key)
+        if idx is None:
+            return
+        self.stack.setCurrentIndex(idx)
+        for k, btn in self._nav_buttons.items():
+            btn.setProperty("active", k == key)
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+
+    def set_workarea(self, rect: QRect) -> None:
+        self._workarea = QRect(rect)
+        pad = 10
+        frame_dw = max(0, self.frameGeometry().width() - self.geometry().width())
+        frame_dh = max(0, self.frameGeometry().height() - self.geometry().height())
+        # Reserve standard Win32 titlebar/border overhead before first show on Windows QPA
+        if frame_dh == 0 and not (self.windowFlags() & Qt.FramelessWindowHint):
+            frame_dw, frame_dh = 16, 38
+        max_client_w = max(620, rect.width() - pad * 2 - frame_dw)
+        max_client_h = max(420, rect.height() - pad * 2 - frame_dh)
+        w = min(1040, max_client_w)
+        h = min(660, max_client_h)
+        self.setMinimumSize(min(620, w), min(420, h))
+        self.setMaximumSize(max_client_w, max_client_h)
+        self.resize(w, h)
+        total_w = w + frame_dw
+        total_h = h + frame_dh
+        x = rect.left() + max(pad, (rect.width() - total_w) // 2)
+        y = rect.top() + max(pad, (rect.height() - total_h) // 2)
+        self.move(x, y)
+        low = rect.height() <= 560
+        self.target_view.setMaximumHeight(60 if low else 92)
+        self._cmd_page_layout.setContentsMargins(12, 6 if low else 10, 12, 6 if low else 10)
+        self._cmd_page_layout.setSpacing(5 if low else 8)
+
+    def mount_orb(self, orb_widget: QWidget) -> None:
+        if orb_widget.parent() is not self.orb_slot:
+            orb_widget.setParent(self.orb_slot)
+            self.orb_slot_layout.addWidget(orb_widget, 0, Qt.AlignCenter)
+            orb_widget.show()
+
+    def apply_state(self, state: UIState) -> None:
+        vs = state.voice_state
+        self.voice_title.setText(CORE_LABELS[vs.core])
+        self.mic_pill.setText(MIC_LABELS[vs.mic])
+        mic_tone = (
+            "unknown"
+            if vs.mic == Mic.UNKNOWN
+            else "error"
+            if vs.mic == Mic.ERROR
+            else "active"
+            if vs.mic in (Mic.COMMAND, Mic.INTERRUPT, Mic.ADDRESS)
+            else "normal"
+        )
+        self.mic_pill.setProperty("micTone", mic_tone)
+        self.mic_pill.style().unpolish(self.mic_pill)
+        self.mic_pill.style().polish(self.mic_pill)
+
+        self.perm_pill.setText("Голос разрешён" if state.voice_allowed else "Голос выключен")
+        self.decision_pill.setVisible(state.has_active_decision())
+        self.btn_interrupt.setVisible(vs.core == Core.SPEAKING)
+        self.btn_interrupt.setEnabled(vs.core == Core.SPEAKING)
+        self.btn_voice.setText("🎙 Голос вкл." if state.voice_allowed else "🔇 Голос выкл.")
+        self.btn_mode.setText("Режим Б" if state.behavior.value == "B" else "Режим А")
+
+        # Independent Recording simulation indicator
+        self.rec_bar.setVisible(state.recording_active)
+        if state.recording_active:
+            mm, ss = divmod(state.recording_seconds, 60)
+            self.rec_label.setText(f"● Имитация записи · {mm:02d}:{ss:02d}")
+
+        # Persistent mic warning banner (R40 635f185b)
+        warn = format_voice_warning(vs)
+        self.warning_banner.setVisible(bool(warn))
+        self.warning_label.setText(warn)
+
+        # Sync command draft & placeholder
+        self.cmd_input.setPlaceholderText(format_placeholder(vs, state.voice_allowed))
+        if self.cmd_input.text() != state.draft_text:
+            self.cmd_input.setText(state.draft_text)
+
+        # Clarification card (rebuild option buttons only when clarification changes; detach old immediately!)
+        clar = state.pending_clarification if not state.has_active_decision() else None
+        self.clarify_card.setVisible(clar is not None)
+        clar_key = (clar.nonce, clar.prompt, clar.options) if clar is not None else None
+        if clar_key != self._rendered_clarify_key:
+            self._rendered_clarify_key = clar_key
+            while self.clarify_opts_layout.count():
+                item = self.clarify_opts_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+            if clar is not None:
+                self.clarify_prompt.setText(clar.prompt)
+                for label, val in clar.options:
+                    btn = QPushButton(label, self.clarify_opts_box)
+                    btn.setObjectName("PrimaryBtn")
+                    btn.setStyleSheet("padding: 5px 12px;")
+                    btn.clicked.connect(lambda _c=False, v=val: self.clarify_option_requested.emit(v))
+                    self.clarify_opts_layout.addWidget(btn)
+                self.clarify_opts_layout.addStretch(1)
+        if clar is not None:
+            self.clarify_hint.setText(clar.hint or "Ответьте на уточнение или сбросьте вопрос без запуска.")
+            self.clarify_hint.setVisible(True)
+        else:
+            self.clarify_hint.setText("")
+            self.clarify_hint.setVisible(False)
+
+        # Host Decision card (preserve target_view scroll position while SAME decision stays active!)
+        dec = state.pending_decision if state.has_active_decision() else None
+        self.decision_card.setVisible(dec is not None)
+        if dec is not None:
+            full_text = (
+                dec.target_full
+                if dec.target_full.startswith(("Сохранить ", "Отменить ", "Заменить "))
+                else f"{dec.action_label}: {dec.target_full}"
+            )
+            dec_key = (dec.nonce, dec.action_label, dec.target_full)
+            if dec_key != self._rendered_decision_key or self.target_view.toPlainText() != full_text:
+                self._rendered_decision_key = dec_key
+                self.target_view.setPlainText(full_text)
+            bar = self.target_view.verticalScrollBar()
+            long_target = len(dec.target_full) > 90 or (bar is not None and bar.maximum() > 0)
+            self.tail_chip.setVisible(long_target)
+            if long_target:
+                self.tail_chip.setText(
+                    f"Полная длина цели: {len(dec.target_full)} симв. (прокрутите поле выше для сверки) · "
+                    f"окончание: «…{dec.target_full[-40:]}»"
+                )
+            self.params_label.setText(dec.params_text)
+            self.btn_approve.setEnabled(not dec.resolved)
+            self.btn_reject.setEnabled(not dec.resolved)
+            self.blocked_notice.setVisible(bool(state.blocked_second_request))
+            if state.blocked_second_request:
+                short_req = state.blocked_second_request[:72]
+                if len(state.blocked_second_request) > 72:
+                    short_req += "…"
+                self.blocked_label.setText(
+                    f"Второй запрос «{short_req}» не отправлен: сначала завершите или отмените текущее решение. "
+                    "Черновик в строке ввода сохранён."
+                )
+        else:
+            self._rendered_decision_key = None
+            self.btn_approve.setEnabled(False)
+            self.btn_reject.setEnabled(False)
+            self.blocked_notice.setVisible(False)
+
+        # Diagnostics technical details (isolated off main Commands screen)
+        diag_lines = [
+            f"VoiceState: core={vs.core.value}, mic={vs.mic.value}, input_release_unconfirmed={vs.input_release_unconfirmed}",
+            f"Голосовое дежурство разрешено: {state.voice_allowed}",
+            f"Имитация записи (лабораторный UI): active={state.recording_active}, allowed={state.recording_allowed}",
+            f"Последняя операция: {state.last_diagnostic_summary or '—'}",
+        ]
+        if dec is not None:
+            diag_lines.append(f"Активное решение: skill={dec.skill}, code={dec.code}, until={int(dec.until)}")
+        if clar is not None:
+            diag_lines.append(f"Активное уточнение: code={clar.code}, until={int(clar.until)}")
+        diag_txt = "\n".join(diag_lines)
+        if self.diag_view.toPlainText() != diag_txt:
+            self.diag_view.setPlainText(diag_txt)
+
+        # Latest result & immutable journal
+        res_txt = (
+            f"Запрос: {state.last_user_text}\nОтвет: {state.last_result_text}"
+            if state.last_user_text
+            else state.last_result_text
+        )
+        if self.last_result_view.toPlainText() != res_txt:
+            self.last_result_view.setPlainText(res_txt)
+
+        self.journal_count.setText(f"Записей: {len(state.journal)}")
+        journal_txt = "\n\n".join(
+            f"[{e.timestamp}] {e.command} — {e.status}\n{e.detail}" for e in state.journal
+        )
+        if self.journal_view.toPlainText() != journal_txt:
+            self.journal_view.setPlainText(journal_txt)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape and self.decision_card.isVisible() and self.btn_reject.isEnabled():
+            self.reject_requested.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)

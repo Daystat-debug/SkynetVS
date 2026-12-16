@@ -1,0 +1,581 @@
+"""Compact SkynetVS Companion widget (74x74 sphere <-> 324px card).
+
+Key invariants:
+- Hosts the SINGLE shared Orb instance when in compact surface mode.
+- Uses Qt.WA_ShowWithoutActivating so automatic expansion NEVER steals focus
+  from a background editor or active application.
+- Places final geometry strictly inside available workarea BEFORE reveal.
+- Guards Approve if a very long target cannot be displayed cleanly in compact mode,
+  offering 'Полный вид ↗' while keeping 'Отменить' always visible & keyboard-accessible.
+"""
+from __future__ import annotations
+
+from PySide6.QtCore import QPoint, QRect, Qt, Signal
+from PySide6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from skynet.indication import Core, Mic
+from .state import (
+    CORE_LABELS,
+    MIC_LABELS,
+    UIState,
+    format_placeholder,
+    format_voice_warning,
+)
+from .theme import DESKTOP_QSS
+
+ORB_COLLAPSED_SIDE = 74
+CARD_WIDTH = 324
+EDGE_PAD = 10
+
+
+class CompactCompanion(QWidget):
+    expand_requested = Signal()
+    collapse_requested = Signal()
+    open_card_requested = Signal()
+    submit_requested = Signal(str)
+    draft_changed = Signal(str)
+    approve_requested = Signal()
+    reject_requested = Signal()
+    clarify_option_requested = Signal(str)
+    dismiss_clarify_requested = Signal()
+    return_to_plan_requested = Signal()
+    cancel_first_plan_requested = Signal()
+    interrupt_requested = Signal()
+    toggle_voice_requested = Signal()
+    stop_recording_requested = Signal()
+    position_changed = Signal(int, int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("SkynetCompactCompanion")
+        self.setWindowTitle("SkynetVS · Спутник")
+        self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        self.setStyleSheet(DESKTOP_QSS)
+
+        self._workarea = QRect(0, 0, 1536, 816)
+        self._collapsed = True
+        self._dragging = False
+        self._drag_origin = QPoint()
+        self._win_origin = QPoint()
+        self._moved = False
+        self._approve_blocked = False
+        self._rendered_decision_key: tuple[str, str, str] | None = None
+        self._rendered_clarify_key: tuple[str, str] | None = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(6)
+        self._root_layout = root
+
+        # Card header (hidden when collapsed)
+        self.head_bar = QWidget(self)
+        hl = QHBoxLayout(self.head_bar)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.setSpacing(6)
+        self.brand_label = QLabel("SkynetVS · Тихий режим", self.head_bar)
+        self.brand_label.setStyleSheet("color:#82eedc;font-weight:600;font-size:12px;")
+        self.btn_collapse = QPushButton("▾", self.head_bar)
+        self.btn_collapse.setObjectName("IconBtn")
+        self.btn_collapse.setFixedSize(28, 26)
+        self.btn_collapse.setToolTip("Свернуть в сферу (сохраняет черновик и план)")
+        self.btn_expand = QPushButton("↗", self.head_bar)
+        self.btn_expand.setObjectName("IconBtn")
+        self.btn_expand.setFixedSize(28, 26)
+        self.btn_expand.setToolTip("Открыть развёрнутое окно SkynetVS")
+        hl.addWidget(self.brand_label, 1)
+        hl.addWidget(self.btn_collapse)
+        hl.addWidget(self.btn_expand)
+        root.addWidget(self.head_bar)
+
+        # Orb stage (switches vertical <-> horizontal tight on short screens!)
+        self.orb_stage = QWidget(self)
+        self.orb_stage_layout = QVBoxLayout(self.orb_stage)
+        self.orb_stage_layout.setContentsMargins(0, 0, 0, 0)
+        self.orb_stage_layout.setSpacing(4)
+        self.orb_stage_layout.setAlignment(Qt.AlignCenter)
+
+        self.orb_slot = QWidget(self.orb_stage)
+        self.orb_slot_layout = QHBoxLayout(self.orb_slot)
+        self.orb_slot_layout.setContentsMargins(0, 0, 0, 0)
+        self.orb_slot_layout.setAlignment(Qt.AlignCenter)
+
+        self.state_meta = QWidget(self.orb_stage)
+        ml = QVBoxLayout(self.state_meta)
+        ml.setContentsMargins(0, 0, 0, 0)
+        ml.setSpacing(3)
+        self.core_label = QLabel("Покой", self.state_meta)
+        self.core_label.setAlignment(Qt.AlignCenter)
+        self.core_label.setStyleSheet("font-weight:600;font-size:13px;")
+        self.mic_pill = QLabel("Микрофон выключен", self.state_meta)
+        self.mic_pill.setObjectName("StatusPill")
+        self.mic_pill.setAlignment(Qt.AlignCenter)
+        # Decision badge (independent of actual VoiceState / speech!)
+        self.decision_pill = QLabel("Ожидает решения", self.state_meta)
+        self.decision_pill.setObjectName("StatusPill")
+        self.decision_pill.setAlignment(Qt.AlignCenter)
+        self.decision_pill.setStyleSheet(
+            "background-color: rgba(240, 179, 71, 40); border: 1px solid rgba(240, 179, 71, 150); color: #ffe0a3;"
+        )
+        self.decision_pill.hide()
+        ml.addWidget(self.core_label)
+        ml.addWidget(self.mic_pill)
+        ml.addWidget(self.decision_pill)
+
+        self.orb_stage_layout.addWidget(self.orb_slot, 0, Qt.AlignCenter)
+        self.orb_stage_layout.addWidget(self.state_meta)
+        root.addWidget(self.orb_stage)
+
+        # Independent Recording indicator pill (when active)
+        self.rec_bar = QFrame(self)
+        self.rec_bar.setObjectName("RecBar")
+        rbl = QHBoxLayout(self.rec_bar)
+        rbl.setContentsMargins(8, 3, 6, 3)
+        rbl.setSpacing(6)
+        self.rec_label = QLabel("● Запись экрана", self.rec_bar)
+        self.rec_label.setStyleSheet("color:#ffdce0;font-weight:600;font-size:11px;")
+        self.btn_stop_rec = QPushButton("Стоп", self.rec_bar)
+        self.btn_stop_rec.setObjectName("DangerBtn")
+        self.btn_stop_rec.setFixedHeight(22)
+        rbl.addWidget(self.rec_label, 1)
+        rbl.addWidget(self.btn_stop_rec)
+        root.addWidget(self.rec_bar)
+
+        # Persistent mic warning banner
+        self.warning_banner = QFrame(self)
+        self.warning_banner.setObjectName("WarningBanner")
+        wbl = QVBoxLayout(self.warning_banner)
+        wbl.setContentsMargins(8, 5, 8, 5)
+        self.warning_label = QLabel("", self.warning_banner)
+        self.warning_label.setObjectName("WarningText")
+        self.warning_label.setWordWrap(True)
+        wbl.addWidget(self.warning_label)
+        root.addWidget(self.warning_banner)
+
+        # Latest result preview (compact, scrollable)
+        self.result_view = QPlainTextEdit(self)
+        self.result_view.setReadOnly(True)
+        self.result_view.setMinimumHeight(44)
+        self.result_view.setMaximumHeight(92)
+        root.addWidget(self.result_view, 1)
+
+        # Decision / Clarification Card
+        self.decision_card = QFrame(self)
+        self.decision_card.setObjectName("DecisionCard")
+        dcl = QVBoxLayout(self.decision_card)
+        dcl.setContentsMargins(8, 6, 8, 7)
+        dcl.setSpacing(5)
+
+        d_head = QHBoxLayout()
+        self.decision_title = QLabel("Подтверждение действия", self.decision_card)
+        self.decision_title.setStyleSheet("color:#ffd27a;font-weight:600;font-size:11px;")
+        self.btn_full_decision = QPushButton("Полный вид ↗", self.decision_card)
+        self.btn_full_decision.setFixedHeight(24)
+        d_head.addWidget(self.decision_title, 1)
+        d_head.addWidget(self.btn_full_decision)
+        dcl.addLayout(d_head)
+
+        # Blocked second request notice inside compact decision
+        self.blocked_notice = QFrame(self.decision_card)
+        self.blocked_notice.setObjectName("BlockedNotice")
+        bnl = QVBoxLayout(self.blocked_notice)
+        bnl.setContentsMargins(7, 5, 7, 5)
+        bnl.setSpacing(4)
+        self.blocked_label = QLabel("", self.blocked_notice)
+        self.blocked_label.setWordWrap(True)
+        self.blocked_label.setStyleSheet("color:#ffe9c2;font-size:11px;")
+        bn_row = QHBoxLayout()
+        self.btn_return_plan = QPushButton("Вернуться к плану", self.blocked_notice)
+        self.btn_cancel_first = QPushButton("Отменить прежний", self.blocked_notice)
+        self.btn_cancel_first.setObjectName("DangerBtn")
+        bn_row.addWidget(self.btn_return_plan)
+        bn_row.addWidget(self.btn_cancel_first)
+        bnl.addWidget(self.blocked_label)
+        bnl.addLayout(bn_row)
+        dcl.addWidget(self.blocked_notice)
+
+        self.target_view = QPlainTextEdit(self.decision_card)
+        self.target_view.setObjectName("TargetView")
+        self.target_view.setReadOnly(True)
+        self.target_view.setMaximumHeight(68)
+        dcl.addWidget(self.target_view)
+
+        self.tail_chip = QLabel("", self.decision_card)
+        self.tail_chip.setObjectName("TailChip")
+        self.tail_chip.setWordWrap(True)
+        dcl.addWidget(self.tail_chip)
+
+        self.params_label = QLabel("", self.decision_card)
+        self.params_label.setWordWrap(True)
+        self.params_label.setStyleSheet("color:#f3d8a4;font-size:11px;")
+        dcl.addWidget(self.params_label)
+
+        # Clarification quick-option buttons container (adaptive grid: 1 row when fits, 2-col wrap on wide fonts!)
+        self.clarify_opts_box = QWidget(self.decision_card)
+        self.clarify_opts_layout = QGridLayout(self.clarify_opts_box)
+        self.clarify_opts_layout.setContentsMargins(0, 0, 0, 0)
+        self.clarify_opts_layout.setSpacing(5)
+        dcl.addWidget(self.clarify_opts_box)
+
+        act_row = QHBoxLayout()
+        act_row.setSpacing(6)
+        self.btn_approve = QPushButton("Принять", self.decision_card)
+        self.btn_approve.setObjectName("ApproveBtn")
+        self.btn_reject = QPushButton("Отменить", self.decision_card)
+        self.btn_dismiss_clarify = QPushButton("Сбросить вопрос", self.decision_card)
+        act_row.addWidget(self.btn_approve, 1)
+        act_row.addWidget(self.btn_reject, 1)
+        act_row.addWidget(self.btn_dismiss_clarify, 1)
+        dcl.addLayout(act_row)
+        root.addWidget(self.decision_card)
+
+        # Footer: Command input + Interrupt + Voice toggle
+        self.footer_box = QWidget(self)
+        fl = QHBoxLayout(self.footer_box)
+        fl.setContentsMargins(0, 2, 0, 0)
+        fl.setSpacing(5)
+        self.cmd_input = QLineEdit(self.footer_box)
+        self.btn_send = QPushButton("→", self.footer_box)
+        self.btn_send.setObjectName("PrimaryBtn")
+        self.btn_send.setStyleSheet("padding: 0px; font-size: 14px;")
+        self.btn_send.setFixedSize(30, 29)
+        self.btn_interrupt = QPushButton("⏹", self.footer_box)
+        self.btn_interrupt.setObjectName("DangerBtn")
+        self.btn_interrupt.setStyleSheet("padding: 0px; font-size: 13px;")
+        self.btn_interrupt.setFixedSize(30, 29)
+        self.btn_interrupt.setToolTip("Прервать озвучивание")
+        self.btn_voice = QPushButton("🎙", self.footer_box)
+        self.btn_voice.setObjectName("IconBtn")
+        self.btn_voice.setFixedSize(30, 29)
+        self.btn_voice.setToolTip("Включить / выключить голосовой режим")
+        fl.addWidget(self.cmd_input, 1)
+        fl.addWidget(self.btn_send)
+        fl.addWidget(self.btn_interrupt)
+        fl.addWidget(self.btn_voice)
+        root.addWidget(self.footer_box)
+
+        # Wire signals
+        self.btn_expand.clicked.connect(self.expand_requested)
+        self.btn_full_decision.clicked.connect(self.expand_requested)
+        self.btn_collapse.clicked.connect(self.collapse_requested)
+        self.btn_send.clicked.connect(self._emit_submit)
+        self.cmd_input.returnPressed.connect(self._emit_submit)
+        self.cmd_input.textEdited.connect(self.draft_changed)
+        self.btn_approve.clicked.connect(self.approve_requested)
+        self.btn_reject.clicked.connect(self.reject_requested)
+        self.btn_dismiss_clarify.clicked.connect(self.dismiss_clarify_requested)
+        self.btn_return_plan.clicked.connect(self.return_to_plan_requested)
+        self.btn_cancel_first.clicked.connect(self.cancel_first_plan_requested)
+        self.btn_interrupt.clicked.connect(self.interrupt_requested)
+        self.btn_voice.clicked.connect(self.toggle_voice_requested)
+        self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
+
+    def _emit_submit(self) -> None:
+        txt = self.cmd_input.text().strip()
+        if txt:
+            self.submit_requested.emit(txt)
+
+    def set_workarea(self, rect: QRect) -> None:
+        self._workarea = QRect(rect)
+
+    def mount_orb(self, orb_widget: QWidget) -> None:
+        if orb_widget.parent() is not self.orb_slot:
+            orb_widget.setParent(self.orb_slot)
+            self.orb_slot_layout.addWidget(orb_widget, 0, Qt.AlignCenter)
+            orb_widget.show()
+
+    def target_orb_size(self, state: UIState) -> int:
+        if not state.compact_expanded:
+            return 56
+        tight = self._workarea.height() <= 560 and (
+            state.has_active_decision()
+            or state.pending_clarification is not None
+            or state.has_mic_warning()
+        )
+        if tight:
+            return 42
+        return 78 if self._workarea.height() <= 560 else 96
+
+    def apply_state(self, state: UIState, anchor: tuple[int, int]) -> None:
+        vs = state.voice_state
+        expanded = state.compact_expanded
+        self._collapsed = not expanded
+
+        tone = (
+            "unknown"
+            if state.has_mic_warning()
+            else "confirm"
+            if (vs.core == Core.CONFIRMING or (state.has_active_decision() and vs.core in (Core.IDLE, Core.STANDBY)))
+            else "error"
+            if vs.core == Core.ERROR or vs.mic == Mic.ERROR
+            else "normal"
+        )
+        self.setProperty("collapsed", not expanded)
+        self.setProperty("tone", tone)
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+        self.brand_label.setText(
+            "SkynetVS · Тихий режим" if state.behavior.value == "B" else "SkynetVS · Автораскрытие"
+        )
+        tight = self._workarea.height() <= 560
+        self.core_label.setText(CORE_LABELS[vs.core])
+        self.decision_pill.setVisible(expanded and state.has_active_decision() and not tight)
+        self.result_view.setMaximumHeight(52 if tight else 88)
+        self.target_view.setMaximumHeight(54 if tight else 68)
+        self.mic_pill.setText(MIC_LABELS[vs.mic])
+        mic_tone = (
+            "unknown"
+            if vs.mic == Mic.UNKNOWN
+            else "error"
+            if vs.mic == Mic.ERROR
+            else "active"
+            if vs.mic in (Mic.COMMAND, Mic.INTERRUPT, Mic.ADDRESS)
+            else "normal"
+        )
+        self.mic_pill.setProperty("micTone", mic_tone)
+        self.mic_pill.style().unpolish(self.mic_pill)
+        self.mic_pill.style().polish(self.mic_pill)
+
+        # Toggle compact card sections (Recording bar stays visible even when collapsed!)
+        self.head_bar.setVisible(expanded)
+        self.state_meta.setVisible(expanded)
+        self.rec_bar.setVisible(state.recording_active)
+        if state.recording_active:
+            mm, ss = divmod(state.recording_seconds, 60)
+            self.rec_label.setText(
+                f"● Запись · {mm:02d}:{ss:02d}" if not expanded else f"● Имитация записи · {mm:02d}:{ss:02d}"
+            )
+
+        warn_text = format_voice_warning(vs)
+        self.warning_banner.setVisible(expanded and bool(warn_text))
+        self.warning_label.setText(warn_text)
+
+        self.result_view.setVisible(expanded)
+        res_txt = (
+            f"Вы: {state.last_user_text}\nСкайнет: {state.last_result_text}"
+            if state.last_user_text
+            else state.last_result_text
+        )
+        if self.result_view.toPlainText() != res_txt:
+            self.result_view.setPlainText(res_txt)
+
+        # Decision or Clarification block
+        dec = state.pending_decision if state.has_active_decision() else None
+        clar = state.pending_clarification if dec is None else None
+        self.decision_card.setVisible(expanded and (dec is not None or clar is not None))
+
+        # Rebuild clarification option buttons only when clarification changes (detach old immediately!)
+        clar_key = (clar.nonce, clar.prompt, clar.options) if clar is not None else None
+        if clar_key != self._rendered_clarify_key:
+            self._rendered_clarify_key = clar_key
+            while self.clarify_opts_layout.count():
+                item = self.clarify_opts_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+            if clar is not None and clar.options:
+                btns: list[QPushButton] = []
+                for label, val in clar.options:
+                    btn = QPushButton(label, self.clarify_opts_box)
+                    btn.setObjectName("PrimaryBtn")
+                    btn.setStyleSheet("padding: 4px 8px;")
+                    btn.clicked.connect(lambda _c=False, v=val: self.clarify_option_requested.emit(v))
+                    btns.append(btn)
+                avail_w = min(CARD_WIDTH, self._workarea.width() - EDGE_PAD * 2) - 40
+                sp = self.clarify_opts_layout.spacing()
+                hints = [b.sizeHint().width() for b in btns]
+                if sum(hints) + sp * max(0, len(btns) - 1) <= avail_w:
+                    cols = len(btns)
+                elif max(hints) * 2 + sp <= avail_w:
+                    cols = 2
+                else:
+                    cols = 1
+                for idx, btn in enumerate(btns):
+                    self.clarify_opts_layout.addWidget(btn, idx // cols, idx % cols)
+
+        self._approve_blocked = False
+        if dec is not None:
+            self.decision_card.setObjectName("DecisionCard")
+            self.decision_title.setText("Подтверждение действия")
+            full_text = (
+                dec.target_full
+                if dec.target_full.startswith(("Сохранить ", "Отменить ", "Заменить "))
+                else f"{dec.action_label}: {dec.target_full}"
+            )
+            dec_key = (dec.nonce, dec.action_label, dec.target_full)
+            if dec_key != self._rendered_decision_key or self.target_view.toPlainText() != full_text:
+                self._rendered_decision_key = dec_key
+                self.target_view.setPlainText(full_text)
+            self.blocked_notice.setVisible(bool(state.blocked_second_request))
+            if state.blocked_second_request:
+                self.blocked_label.setText(
+                    "Второй запрос не отправлен: сначала завершите или отмените текущее решение. Черновик сохранён."
+                )
+            self.clarify_opts_box.setVisible(False)
+            self.btn_approve.setVisible(True)
+            self.btn_reject.setVisible(True)
+            self.btn_dismiss_clarify.setVisible(False)
+            self.btn_reject.setEnabled(not dec.resolved)
+            self.tail_chip.setVisible(False)
+            self.params_label.setText(dec.params_text)
+        elif clar is not None:
+            self._rendered_decision_key = None
+            self.decision_card.setObjectName("ClarifyCard")
+            self.decision_title.setText("Уточнение команды")
+            if self.target_view.toPlainText() != clar.prompt:
+                self.target_view.setPlainText(clar.prompt)
+            self.tail_chip.setVisible(False)
+            self.blocked_notice.setVisible(False)
+            self.params_label.setText(clar.hint or "Ответьте на уточнение или сбросьте вопрос без запуска.")
+            self.btn_approve.setVisible(False)
+            self.btn_reject.setVisible(False)
+            self.btn_dismiss_clarify.setVisible(True)
+            self.clarify_opts_box.setVisible(bool(clar.options))
+        else:
+            self._rendered_decision_key = None
+
+        self.footer_box.setVisible(expanded)
+        self.btn_interrupt.setVisible(vs.core == Core.SPEAKING)
+        self.btn_interrupt.setEnabled(vs.core == Core.SPEAKING)
+        self.btn_voice.setText("🎙" if state.voice_allowed else "🔇")
+        self.cmd_input.setPlaceholderText(format_placeholder(vs, state.voice_allowed))
+        if self.cmd_input.text() != state.draft_text:
+            self.cmd_input.setText(state.draft_text)
+
+        # Geometry strictly inside available workarea BEFORE reveal!
+        wa = self._workarea
+        if not expanded:
+            if state.recording_active:
+                self._root_layout.setContentsMargins(8, 6, 8, 6)
+                rec_w, rec_h = 196, 108
+                self.setFixedSize(rec_w, rec_h)
+                x = max(wa.left() + EDGE_PAD, min(anchor[0] + ORB_COLLAPSED_SIDE - rec_w, wa.right() - rec_w - EDGE_PAD + 1))
+                y = max(wa.top() + EDGE_PAD, min(anchor[1] + ORB_COLLAPSED_SIDE - rec_h, wa.bottom() - rec_h - EDGE_PAD + 1))
+                self.move(x, y)
+            else:
+                self._root_layout.setContentsMargins(0, 0, 0, 0)
+                self.setFixedSize(ORB_COLLAPSED_SIDE, ORB_COLLAPSED_SIDE)
+                x = max(wa.left() + EDGE_PAD, min(anchor[0], wa.right() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1))
+                y = max(wa.top() + EDGE_PAD, min(anchor[1], wa.bottom() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1))
+                self.move(x, y)
+        else:
+            tight = wa.height() <= 560
+            self._root_layout.setContentsMargins(10, 8 if tight else 10, 10, 8 if tight else 10)
+            max_h = max(260, wa.height() - EDGE_PAD * 2)
+            card_w = min(CARD_WIDTH, wa.width() - EDGE_PAD * 2)
+            self.setMinimumSize(card_w, 160)
+            self.setMaximumSize(card_w, max_h)
+            self.adjustSize()
+            h = min(max_h, max(self.sizeHint().height(), 240))
+            self.resize(card_w, h)
+            self._root_layout.activate()
+
+            # Check ACTUAL visual overflow in target_view (font- and DPI-independent!)
+            if dec is not None:
+                overflow = self._is_target_overflowing(card_w)
+                self._approve_blocked = overflow
+                self.btn_approve.setEnabled(not overflow and not dec.resolved)
+                self.tail_chip.setVisible(overflow)
+                if overflow:
+                    self.tail_chip.setText(
+                        f"Цель не помещается ({len(dec.target_full)} симв.) · окончание: «…{dec.target_full[-34:]}»"
+                    )
+                    self.params_label.setText(
+                        "Полная цель обрезана в компактной карточке: откройте «Полный вид ↗» для проверки перед подтверждением. Отмена доступна сразу."
+                    )
+                    self.btn_full_decision.setObjectName("PrimaryBtn")
+                else:
+                    self.params_label.setText(dec.params_text)
+                    self.btn_full_decision.setObjectName("")
+                self.btn_full_decision.style().unpolish(self.btn_full_decision)
+                self.btn_full_decision.style().polish(self.btn_full_decision)
+                self.adjustSize()
+                h = min(max_h, max(self.sizeHint().height(), 240))
+                self.resize(card_w, h)
+                self._root_layout.activate()
+
+            anchor_cx = anchor[0] + ORB_COLLAPSED_SIDE // 2
+            anchor_cy = anchor[1] + ORB_COLLAPSED_SIDE // 2
+            pref_x = (
+                anchor[0] + ORB_COLLAPSED_SIDE - card_w
+                if anchor_cx > wa.left() + wa.width() * 0.5
+                else anchor[0]
+            )
+            pref_y = (
+                anchor[1] + ORB_COLLAPSED_SIDE - h
+                if anchor_cy > wa.top() + wa.height() * 0.55
+                else anchor[1]
+            )
+            x = max(wa.left() + EDGE_PAD, min(pref_x, wa.right() - card_w - EDGE_PAD + 1))
+            y = max(wa.top() + EDGE_PAD, min(pref_y, wa.bottom() - h - EDGE_PAD + 1))
+            self.move(x, y)
+
+    def _is_target_overflowing(self, card_w: int) -> bool:
+        """True if ANY line of target_view overflows its visible viewport (real scrollbar/layout check)."""
+        tv = self.target_view
+        bar = tv.verticalScrollBar()
+        if bar is not None and bar.maximum() > 0:
+            return True
+        doc = tv.document()
+        vw = tv.viewport().width() if tv.viewport().width() > 40 else max(120, card_w - 44)
+        doc.setTextWidth(vw)
+        vh = tv.viewport().height() if tv.viewport().height() > 16 else tv.maximumHeight()
+        line_h = max(12, tv.fontMetrics().lineSpacing())
+        # QPlainTextEdit document().size().height() returns visual line count
+        est_height = doc.size().height() * line_h
+        if est_height > vh - 2:
+            return True
+        return bool(bar is not None and bar.maximum() > 0)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape and self.decision_card.isVisible() and self.btn_reject.isVisible() and self.btn_reject.isEnabled():
+            self.reject_requested.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    @property
+    def approve_blocked_in_compact(self) -> bool:
+        return self._approve_blocked
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton:
+            self._dragging = True
+            self._moved = False
+            self._drag_origin = event.globalPosition().toPoint()
+            self._win_origin = self.pos()
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        if self._dragging:
+            delta = event.globalPosition().toPoint() - self._drag_origin
+            if delta.manhattanLength() > 4:
+                self._moved = True
+            if self._moved:
+                wa = self._workarea
+                nx = max(wa.left() + EDGE_PAD, min(self._win_origin.x() + delta.x(), wa.right() - self.width() - EDGE_PAD + 1))
+                ny = max(wa.top() + EDGE_PAD, min(self._win_origin.y() + delta.y(), wa.bottom() - self.height() - EDGE_PAD + 1))
+                self.move(nx, ny)
+                if self._collapsed:
+                    self.position_changed.emit(nx, ny)
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if self._dragging and event.button() == Qt.LeftButton:
+            self._dragging = False
+            if not self._moved and self._collapsed:
+                self.open_card_requested.emit()
+        super().mouseReleaseEvent(event)

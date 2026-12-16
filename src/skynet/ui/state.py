@@ -1,0 +1,194 @@
+"""Pure UI state model for SkynetVS Desktop 3.1 (no Qt widget dependencies).
+
+Separates presentation state from PySide6 widgets and Host/Console service calls.
+VoiceState from skynet.indication is the single semantic source of truth for voice/mic.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+import time
+
+from skynet.indication import Core, Mic, VoiceState
+
+
+class BehaviorMode(StrEnum):
+    SILENT = "B"
+    AUTO_EXPAND = "A"
+
+
+class SurfaceMode(StrEnum):
+    COMPACT = "compact"
+    EXPANDED = "expanded"
+
+
+@dataclass
+class PendingDecision:
+    """One-time owner approval request returned by Host (never fabricated for first timer)."""
+
+    nonce: str
+    code: str
+    until: float
+    skill: str
+    command: str
+    action_label: str
+    target_full: str
+    preview_text: str
+    params_text: str = ""
+    resolved: bool = False
+
+
+@dataclass
+class PendingClarification:
+    """Active Host question waiting for owner reply or explicit dismissal."""
+
+    nonce: str
+    code: str
+    until: float
+    prompt: str
+    command: str
+    options: tuple[tuple[str, str], ...] = ()
+    hint: str = ""
+
+
+@dataclass(frozen=True)
+class JournalEntry:
+    timestamp: str
+    command: str
+    status: str
+    tone: str  # "ok" | "warn" | "err"
+    detail: str
+
+
+@dataclass
+class UIState:
+    voice_state: VoiceState = field(default_factory=lambda: VoiceState(Core.IDLE, Mic.OFF, False))
+    voice_allowed: bool = False
+    surface: SurfaceMode = SurfaceMode.COMPACT
+    behavior: BehaviorMode = BehaviorMode.SILENT
+    compact_expanded: bool = False
+    manual_pinned: bool = False
+    manual_collapsed: bool = False
+    compact_pos: tuple[int, int] | None = None
+
+    draft_text: str = ""
+    pending_decision: PendingDecision | None = None
+    pending_clarification: PendingClarification | None = None
+    blocked_second_request: str | None = None
+    last_user_text: str = ""
+    last_result_text: str = (
+        "Попробуйте «напомни завтра в девять утра купить хлеб» или «поставь таймер на пять минут»."
+    )
+    journal: list[JournalEntry] = field(default_factory=list)
+
+    # Independent screen recording simulation status (separate from VoiceState and real capture)
+    recording_allowed: bool = False
+    recording_active: bool = False
+    recording_seconds: int = 0
+    last_recording_duration: str | None = None
+    last_diagnostic_summary: str = ""
+
+    def add_journal(self, command: str, status: str, tone: str, detail: str) -> None:
+        stamp = time.strftime("%H:%M:%S")
+        self.journal.insert(0, JournalEntry(stamp, command, status, tone, detail))
+        if len(self.journal) > 60:
+            del self.journal[60:]
+
+    def has_active_decision(self) -> bool:
+        return bool(self.pending_decision and not self.pending_decision.resolved)
+
+    def has_active_clarification(self) -> bool:
+        return self.pending_clarification is not None
+
+    def is_decision_expired(self, now: float) -> bool:
+        dec = self.pending_decision
+        return bool(dec and not dec.resolved and dec.until > 0 and now >= dec.until)
+
+    def is_clarification_expired(self, now: float) -> bool:
+        clar = self.pending_clarification
+        return bool(clar and clar.until > 0 and now >= clar.until)
+
+    def has_mic_warning(self) -> bool:
+        vs = self.voice_state
+        return bool(vs.input_release_unconfirmed or vs.mic == Mic.UNKNOWN)
+
+    def should_auto_expand_compact(self) -> bool:
+        vs = self.voice_state
+        urgent = (
+            self.has_active_decision()
+            or self.pending_clarification is not None
+            or vs.core in (Core.CONFIRMING, Core.ERROR)
+            or vs.mic in (Mic.ERROR, Mic.UNKNOWN)
+        )
+        if urgent:
+            return True
+        if self.behavior == BehaviorMode.AUTO_EXPAND:
+            return vs.core in (
+                Core.WAKING,
+                Core.RECEIVING,
+                Core.PROCESSING,
+                Core.SPEAKING,
+                Core.STOPPING,
+            )
+        return False
+
+    def recompute_compact_expanded(self) -> bool:
+        if self.manual_pinned:
+            self.compact_expanded = True
+        elif self.manual_collapsed:
+            self.compact_expanded = self.has_active_decision() or (
+                self.pending_clarification is not None
+            )
+        else:
+            self.compact_expanded = self.should_auto_expand_compact()
+        return self.compact_expanded
+
+
+CORE_LABELS: dict[Core, str] = {
+    Core.IDLE: "Покой",
+    Core.STANDBY: "Дежурство",
+    Core.WAKING: "Пробуждение",
+    Core.RECEIVING: "Приём команды",
+    Core.PROCESSING: "Обработка запроса",
+    Core.SPEAKING: "Озвучивание",
+    Core.CONFIRMING: "Ожидает подтверждения",
+    Core.STOPPING: "Остановка…",
+    Core.ERROR: "Ошибка операции",
+}
+
+MIC_LABELS: dict[Mic, str] = {
+    Mic.OFF: "Микрофон выключен",
+    Mic.OPENING: "Открываю микрофон…",
+    Mic.ADDRESS: "Ждёт «Скайнет»",
+    Mic.COMMAND: "Слушает команду",
+    Mic.INTERRUPT: "Доступно прерывание речи",
+    Mic.REVOKING: "Освобождаю вход…",
+    Mic.CLOSING: "Закрываю вход…",
+    Mic.ERROR: "Ошибка аудиовхода",
+    Mic.UNKNOWN: "Статус входа неизвестен",
+}
+
+
+def format_voice_warning(vs: VoiceState) -> str:
+    """Single canonical warning string matching R40 635f185b."""
+    if vs.mic == Mic.UNKNOWN:
+        return "Статус микрофона неизвестен. Закрытие аудиовхода не подтверждено."
+    if vs.input_release_unconfirmed:
+        return "Прежний вход · закрытие не подтверждено. Предупреждение сохраняется при новом входе."
+    return ""
+
+
+def format_placeholder(vs: VoiceState, voice_allowed: bool) -> str:
+    if vs.mic in (Mic.UNKNOWN, Mic.ERROR):
+        return "Введите команду текстом (проверьте микрофон)…"
+    if voice_allowed and vs.core == Core.STANDBY and vs.mic == Mic.ADDRESS:
+        return "Введите команду или скажите «Скайнет»…"
+    if vs.core == Core.RECEIVING and vs.mic == Mic.COMMAND:
+        return "Говорите команду или введите текстом…"
+    if vs.core == Core.SPEAKING and vs.mic == Mic.INTERRUPT:
+        return "Введите команду или скажите «Скайнет, замолчи»…"
+    if vs.mic == Mic.OPENING:
+        return "Введите команду текстом (открываю микрофон…)"
+    if vs.mic in (Mic.REVOKING, Mic.CLOSING):
+        return "Введите команду текстом (освобождаю вход…)"
+    return "Введите команду текстом…"

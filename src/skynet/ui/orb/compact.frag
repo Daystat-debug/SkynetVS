@@ -1,0 +1,140 @@
+#version 120
+    varying vec2 vUv;
+
+    uniform float uTime;
+    uniform float uFlowPhase;
+    uniform float uThinkSpin;
+    uniform vec3  uCol1;
+    uniform vec3  uCol2;
+    uniform float uEnergy;
+    uniform float uSkynetAmp;
+    uniform float uUserAmp;
+    uniform float uWakePinch;
+    uniform float uWakeBloom;
+    uniform float uThinkAmt;
+    uniform float uWavePresence;
+    uniform float uConfirmAmt;
+    uniform float uErrorAmt;
+    uniform float uSmall;
+
+    float hash31(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.yzx + 33.33);
+      return fract((p.x + p.y) * p.z);
+    }
+    float noise3(vec3 p) {
+      vec3 i = floor(p);
+      vec3 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+      float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+      float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+      float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+      float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+      float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+      float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+      float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+      float nx00 = mix(n000, n100, f.x);
+      float nx10 = mix(n010, n110, f.x);
+      float nx01 = mix(n001, n101, f.x);
+      float nx11 = mix(n011, n111, f.x);
+      return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+    }
+    float fbm3(vec3 p) {
+      float sum = 0.0, amp = 0.52;
+      mat3 rot = mat3(0.80, 0.60, 0.00, -0.60, 0.80, 0.00, 0.00, 0.00, 1.00);
+      for (int i = 0; i < 4; i++) {
+        sum += amp * noise3(p);
+        p = rot * p * 2.03 + vec3(1.7, 3.1, 2.3);
+        amp *= 0.5;
+      }
+      return sum;
+    }
+    mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+
+    void main() {
+      vec2 uv = vUv;
+      float d2 = length(uv);
+      float breath = sin(uTime * 1.30) * 0.012 * uEnergy;
+      float radius = 0.72 * (1.0 + breath + uSkynetAmp * 0.055 + uWakeBloom * 0.04 - uWakePinch * 0.055);
+
+      float auraFalloff = exp(-max(0.0, d2 - radius * 0.85) * 4.5);
+      vec3 auraCol = mix(uCol2, uCol1, 0.55) * auraFalloff * (0.14 * uEnergy + uSkynetAmp * 0.16 + uWakeBloom * 0.14);
+      float auraAlpha = clamp(auraFalloff * (0.28 * uEnergy + uSkynetAmp * 0.22 + uWakeBloom * 0.18), 0.0, 0.52);
+
+      vec3 ro = vec3(0.0, 0.0, 2.4);
+      vec3 rd = normalize(vec3(uv / radius, -2.4));
+      float b = dot(ro, rd);
+      float c = dot(ro, ro) - 1.0;
+      float disc = b * b - c;
+      if (disc < 0.0) { gl_FragColor = vec4(auraCol, auraAlpha); return; }
+
+      float h = sqrt(disc);
+      float tNear = -b - h, tFar = -b + h;
+      vec3 N = normalize(ro + rd * tNear);
+      float fresnel = pow(1.0 - max(dot(N, -rd), 0.0), 2.75);
+
+      vec3 accum = vec3(0.0);
+      float trans = 1.0;
+      const int STEPS = 18;
+      float stepLen = (tFar - tNear) / float(STEPS);
+      float hybridGain = 0.88 - uThinkAmt * 0.18 - uWavePresence * 0.09;
+
+      for (int i = 0; i < STEPS; i++) {
+        float t = tNear + (float(i) + 0.5) * stepLen;
+        vec3 p = ro + rd * t;
+        float pr = length(p);
+
+        vec3 sp = p * (1.0 + uWakePinch * 0.65);
+        sp.xz = rot2(uFlowPhase * 0.42 + uThinkSpin + uThinkAmt * 2.1 * sp.y) * sp.xz;
+        sp.xy = rot2(uFlowPhase * 0.20 - uThinkAmt * 0.30) * sp.xy;
+
+        vec3 drift = vec3(sin(uFlowPhase * 0.50) * 0.36, -uFlowPhase * 0.48, cos(uFlowPhase * 0.40) * 0.36);
+        float w1 = fbm3(sp * 1.75 + drift);
+        float w2 = fbm3(sp * 2.30 + vec3(w1 * 1.32, -w1 * 1.12, w1 * 0.88) - drift * 0.55);
+        float ridge = pow(clamp(1.0 - abs(w2 * 2.0 - 1.0), 0.0, 1.0), 2.30 - uSmall * 0.40);
+        float coreFalloff = exp(-pr * pr * (2.5 + uWakePinch * 3.6 - uSkynetAmp * 0.6));
+        float shellMask = 1.0 - smoothstep(0.12, 1.0, pr);
+
+        float vocalPulse = 0.0;
+        if (uSkynetAmp > 0.01) {
+          vocalPulse = (0.5 + 0.5 * sin(pr * 10.5 - uTime * 6.4)) * uSkynetAmp * (1.0 - smoothstep(0.16, 1.0, pr)) * 0.46;
+        }
+        float waveHalo = 0.0;
+        if (uWavePresence > 0.005) {
+          float xNorm = clamp(p.x, -0.92, 0.92);
+          float env = pow(max(0.0, cos(xNorm * 1.65)), 1.55);
+          float amp = (0.04 + uSkynetAmp * (0.40 + uSmall * 0.14)) * env;
+          float wy = sin(p.x * 7.8 + uTime * 7.0) * 0.66 + cos(p.x * 13.4 - uTime * 9.2) * 0.34;
+          float dy = abs(p.y - wy * amp);
+          waveHalo = exp(-dy * mix(18.0, 10.5, uSmall)) * exp(-p.z * p.z * 8.5) * env * uWavePresence * 0.70;
+        }
+
+        float dens = (ridge * 0.66 * shellMask + coreFalloff * (0.55 + uEnergy * 0.52 + uSkynetAmp * 0.40)) * (0.38 + uEnergy * 0.62) * hybridGain;
+        dens *= (1.0 - uErrorAmt * 0.44);
+
+        vec3 col = mix(uCol2, uCol1, clamp(ridge * 0.85 + coreFalloff * 0.58 + vocalPulse, 0.0, 1.0));
+        col = mix(col, vec3(0.86, 1.0, 0.97), clamp(coreFalloff * (0.30 + uSkynetAmp * 0.42 + uWakePinch * 0.52), 0.0, 0.82));
+        if (uConfirmAmt > 0.01) col = mix(col, vec3(1.0, 0.86, 0.54), coreFalloff * 0.48 * uConfirmAmt);
+
+        if (waveHalo > 0.008) {
+          vec3 wCol = mix(uCol1, vec3(0.92, 1.0, 0.98), clamp(waveHalo * 0.72, 0.0, 1.0));
+          accum += trans * wCol * waveHalo * stepLen * (2.3 + uSmall * 0.8);
+        }
+        accum += trans * col * (dens + vocalPulse * 0.50) * stepLen * (1.72 + uSmall * 0.28);
+        trans *= exp(-dens * stepLen * 1.38);
+      }
+
+      vec3 baseGlass = mix(vec3(0.020, 0.042, 0.056), uCol2 * 0.14, 0.44);
+      vec3 finalCol = baseGlass * trans + accum;
+      vec3 lightDir = normalize(vec3(-0.55, 0.68, 0.9));
+      float spec = pow(max(dot(reflect(-lightDir, N), -rd), 0.0), 32.0);
+      finalCol += mix(uCol1, vec3(0.84, 0.98, 0.96), 0.42) * fresnel * (0.28 + uEnergy * 0.22 + uSkynetAmp * 0.20);
+      finalCol += vec3(0.82, 0.96, 0.95) * spec * (0.16 + uEnergy * 0.07);
+
+      float edgeAA = 1.0 - smoothstep(radius - 0.022, radius, d2);
+      vec3 outCol = mix(auraCol, finalCol, edgeAA);
+      float outAlpha = clamp(max(auraAlpha, edgeAA), 0.0, 1.0);
+      outCol = outCol / (1.0 + outCol * 0.30);
+      gl_FragColor = vec4(outCol, outAlpha);
+    }

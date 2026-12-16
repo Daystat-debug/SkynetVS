@@ -1,0 +1,347 @@
+"""Service adapters connecting Desktop 3.1 Qt UI to real Console/Host and Desktop.voice_state().
+
+Boundaries:
+- Never modifies Host/A2, VoiceState, NLU, models, or execution permissions.
+- Reads Desktop.voice_state() strictly once per Qt update tick.
+- Does not extend Host decision deadlines and does not fabricate confirmations
+  when Host executes a command directly (e.g. first timer).
+- External Windows actions, audio devices, and screen recording stay behind injectable boundaries.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import time
+from typing import Callable, Protocol
+
+from skynet.clockwork import Reader as TimerReader
+from skynet.indication import Core, Mic, VoiceState
+from skynet.intents import QUESTIONS
+from skynet.responses import preview as format_host_preview
+from .state import PendingClarification, PendingDecision
+
+
+class CommandClient(Protocol):
+    """Minimal protocol satisfied by skynet.interface.Console."""
+
+    def invoke(self, verb: str, *args): ...
+
+
+@dataclass
+class ActionOutcome:
+    kind: str  # "decision" | "clarification" | "completed" | "denied" | "blocked"
+    message: str
+    raw: dict | None = None
+    decision: PendingDecision | None = None
+    clarification: PendingClarification | None = None
+
+
+_USER_SKILL_LABELS: dict[str, str] = {
+    "CREATE_REMINDER": "Создать напоминание",
+    "CANCEL_REMINDER": "Отменить напоминание",
+    "SET_TIMER": "Установить таймер",
+    "CANCEL_TIMER": "Отменить таймер",
+    "CLOSE_APP": "Закрыть окно",
+    "CLOSE_ACTIVE_WINDOW": "Закрыть активное окно",
+    "OPEN_APP": "Открыть приложение",
+    "OPEN_FOLDER": "Открыть папку",
+    "OPEN_URL": "Открыть страницу",
+    "SEARCH_WEB": "Выполнить поиск",
+    "SEARCH_YOUTUBE": "Поиск на YouTube",
+    "EMPTY_RECYCLE_BIN": "Очистить корзину",
+    "LOCK_SCREEN": "Заблокировать экран",
+}
+
+
+def _extract_target_and_action(result: dict) -> tuple[str, str, str]:
+    """Extract untruncated human-readable action label, full target, and parameters from Host ASK."""
+    code = result.get("code", "")
+    prev = result.get("preview") or {}
+    skill = str(prev.get("skill") or result.get("skill") or code or "ACTION")
+    preview_txt = format_host_preview(result)
+    human_action = _USER_SKILL_LABELS.get(skill, "Подтвердить действие")
+
+    if skill == "CREATE_REMINDER":
+        return "Создать напоминание", preview_txt, "Одноразовое подтверждение создания напоминания"
+    if skill == "CANCEL_REMINDER":
+        return "Отменить напоминание", preview_txt, "Одноразовое подтверждение отмены напоминания"
+    if code == "replace":
+        return "Заменить текущий таймер", preview_txt, "Подтверждение замены активного таймера"
+    if code == "windows":
+        target = prev.get("target")
+        if isinstance(target, dict) and target.get("title"):
+            title = str(target["title"])
+            return human_action, f"«{title}»", "Одноразовое подтверждение без автоповтора"
+        return human_action, preview_txt, "Одноразовое подтверждение без автоповтора"
+    return human_action, preview_txt, "Одноразовое подтверждение действия"
+
+
+class VoiceSourceAdapter:
+    """Single-snapshot bridge to Desktop.voice_state() (or synthetic VoiceState provider in lab)."""
+
+    def __init__(
+        self,
+        snapshot_fn: Callable[[], VoiceState],
+        *,
+        interrupt_fn: Callable[[], bool] | None = None,
+        toggle_voice_fn: Callable[[], bool] | None = None,
+        voice_allowed_fn: Callable[[], bool] | None = None,
+    ):
+        self._snapshot_fn = snapshot_fn
+        self._interrupt_fn = interrupt_fn
+        self._toggle_voice_fn = toggle_voice_fn
+        self._voice_allowed_fn = voice_allowed_fn
+        self.last_snapshot: VoiceState | None = None
+        self.poll_reads: int = 0
+        self.interrupt_deliveries: int = 0
+
+    @classmethod
+    def from_desktop(cls, desktop) -> "VoiceSourceAdapter":
+        """Attach cleanly to an existing skynet.desk.Desktop instance without altering its startup."""
+
+        def _interrupt() -> bool:
+            before_worker = desktop.worker
+            desktop.interrupt_reply()
+            return bool(before_worker and desktop.stop_event and desktop.stop_event.is_set())
+
+        def _toggle() -> bool:
+            desktop.toggle_standby()
+            return bool(desktop.standby)
+
+        return cls(
+            snapshot_fn=desktop.voice_state,
+            interrupt_fn=_interrupt,
+            toggle_voice_fn=_toggle,
+            voice_allowed_fn=lambda: bool(desktop.standby),
+        )
+
+    def poll_once(self) -> tuple[VoiceState, bool]:
+        """Read VoiceState strictly ONCE per Qt update. Returns (snapshot, changed)."""
+        self.poll_reads += 1
+        snap = self._snapshot_fn()
+        if not isinstance(snap, VoiceState):
+            raise TypeError("Expected skynet.indication.VoiceState")
+        changed = snap != self.last_snapshot
+        self.last_snapshot = snap
+        return snap, changed
+
+    def is_voice_allowed(self) -> bool:
+        return bool(self._voice_allowed_fn()) if self._voice_allowed_fn else False
+
+    def request_interrupt(self) -> bool:
+        self.interrupt_deliveries += 1
+        if self._interrupt_fn:
+            return bool(self._interrupt_fn())
+        return False
+
+    def request_toggle_voice(self) -> bool | None:
+        if self._toggle_voice_fn:
+            return bool(self._toggle_voice_fn())
+        return None
+
+
+def _ru_plural(n: int, one: str, few: str, many: str) -> str:
+    n_abs = abs(n) % 100
+    if 11 <= n_abs <= 19:
+        return many
+    last = n_abs % 10
+    if last == 1:
+        return one
+    if 2 <= last <= 4:
+        return few
+    return many
+
+
+_DENIAL_EXPLANATIONS: dict[str, str] = {
+    "ack_timer_first": (
+        "Прежний таймер уже завершился. Сначала подтвердите его завершение или повторите установку нового таймера."
+    ),
+    "stale": "Состояние изменилось или срок предыдущего решения истёк. Действие не выполнялось.",
+    "changed": "Состояние изменилось или срок подтверждения истёк. Действие не выполнялось.",
+    "expired_or_untrusted": "Срок уточняющего вопроса истёк или состояние изменилось. Действие не выполнялось.",
+}
+
+
+def _friendly_denial(code: str, raw_msg: str) -> str:
+    if code in _DENIAL_EXPLANATIONS:
+        return _DENIAL_EXPLANATIONS[code]
+    if raw_msg.startswith("Действие отклонено. Код "):
+        suffix = raw_msg.removeprefix("Действие отклонено. Код ").strip()
+        if suffix in _DENIAL_EXPLANATIONS:
+            return _DENIAL_EXPLANATIONS[suffix]
+        return "Действие отклонено текущими правилами безопасности (подробности в разделе «Диагностика»)."
+    return raw_msg
+
+
+class HostCommandService:
+    """Thin facade over real skynet.interface.Console / Host without altering Host semantics."""
+
+    def __init__(
+        self,
+        client: CommandClient,
+        *,
+        recording_status_fn: Callable[[], str] | None = None,
+    ):
+        self.client = client
+        self._recording_status_fn = recording_status_fn
+
+    def clock(self) -> float:
+        """Read the exact same clock as Host when attached to Console(host)."""
+        host = getattr(self.client, "host", None)
+        clk = getattr(host, "clock", None)
+        if callable(clk):
+            return float(clk())
+        return float(time.time())
+
+    def timer_lifecycle_state(self) -> str:
+        """Read-only SQLite check of timer state: 'active' | 'expired' | 'idle' (zero Host side effects)."""
+        host = getattr(self.client, "host", None)
+        prof = getattr(host, "profile", None)
+        if prof is None:
+            return "idle"
+        try:
+            snap = TimerReader(prof).read()
+            now = int(self.clock())
+            if snap.active(now):
+                return "active"
+            if snap.state == "active":
+                return "expired"
+            return "idle"
+        except Exception:
+            return "idle"
+
+    def _has_active_timer(self) -> bool:
+        return self.timer_lifecycle_state() == "active"
+
+    def _linked_ask_unit_number(self, nonce: str) -> int | None:
+        """Read the pending timer number directly from Host.answer_slot(nonce) without re-parsing."""
+        host = getattr(self.client, "host", None)
+        answer_slot = getattr(host, "answer_slot", None)
+        if not callable(answer_slot) or not nonce:
+            return None
+        try:
+            slot = answer_slot(nonce)
+        except Exception:
+            return None
+        if isinstance(slot, tuple) and len(slot) == 2 and slot[0] == "ask_unit":
+            val = slot[1]
+            if isinstance(val, int) and val > 0:
+                return val
+            if isinstance(val, str) and val.isdecimal() and int(val) > 0:
+                return int(val)
+        return None
+
+    def unit_clarification_hint(self) -> str:
+        state = self.timer_lifecycle_state()
+        if state == "active":
+            return "Сейчас уже идёт таймер: выбор подготовит замену (потребуется подтверждение)."
+        if state == "expired":
+            return "Прежний таймер уже завершился: сначала подтвердите его завершение или повторите запрос."
+        return "Выбор варианта сразу запустит таймер без дополнительного подтверждения."
+
+    def submit_text(self, text: str, reply_nonce: str = "") -> ActionOutcome:
+        clean = text.strip()
+        if not clean:
+            return ActionOutcome("denied", "Пустая команда.")
+        args = (clean, reply_nonce) if reply_nonce else (clean,)
+        result = self.client.invoke("text", *args)
+        return self._interpret(clean, result)
+
+    def approve(self, decision: PendingDecision) -> ActionOutcome:
+        if decision.resolved:
+            return ActionOutcome("denied", "Решение уже обработано (повтор заблокирован).")
+        result = self.client.invoke("approve", decision.nonce)
+        decision.resolved = True
+        status = result.get("status", "")
+        code = str(result.get("code") or "")
+        msg = str(result.get("message") or status)
+        if status == "SUCCEEDED":
+            return ActionOutcome("completed", msg, raw=result)
+        return ActionOutcome("denied", _friendly_denial(code, msg), raw=result)
+
+    def cancel(self, decision: PendingDecision | None = None) -> ActionOutcome:
+        if decision is not None:
+            decision.resolved = True
+        result = self.client.invoke("cancel")
+        return ActionOutcome("completed", "Отменено владельцем.", raw=result)
+
+    def _make_clarification(self, command: str, payload: dict, fallback_msg: str) -> ActionOutcome:
+        code = str(payload.get("code") or "")
+        nonce = str(payload.get("nonce") or "")
+        inner_msg = str(payload.get("message") or "")
+        prompt = fallback_msg if (fallback_msg and len(fallback_msg) >= len(inner_msg)) else (inner_msg or fallback_msg)
+        options: list[tuple[str, str]] = []
+        hint = "Ответьте на уточнение или сбросьте вопрос без запуска."
+        if code == "ask_unit":
+            number = self._linked_ask_unit_number(nonce)
+            hint = self.unit_clarification_hint()
+            if number is not None:
+                specs = (
+                    ("минут", f"{number} {_ru_plural(number, 'минута', 'минуты', 'минут')}"),
+                    ("секунд", f"{number} {_ru_plural(number, 'секунда', 'секунды', 'секунд')}"),
+                    ("часов", f"{number} {_ru_plural(number, 'час', 'часа', 'часов')}"),
+                )
+            else:
+                specs = (
+                    ("минут", "Минуты"),
+                    ("секунд", "Секунды"),
+                    ("часов", "Часы"),
+                )
+                if command and command not in prompt:
+                    prompt = f"{prompt} (фраза: «{command}»)"
+            for unit_word, label in specs:
+                options.append((label, unit_word))
+        clar = PendingClarification(
+            nonce=nonce,
+            code=code,
+            until=float(payload.get("until") or 0.0),
+            prompt=prompt,
+            command=command,
+            options=tuple(options),
+            hint=hint,
+        )
+        return ActionOutcome("clarification", prompt, raw=payload, clarification=clar)
+
+    def _interpret(self, command: str, result: dict) -> ActionOutcome:
+        status = result.get("status", "")
+        code = result.get("code", "")
+        msg = str(result.get("message") or status)
+
+        if status == "ASK" and code in QUESTIONS:
+            return self._make_clarification(command, result, msg)
+
+        if status == "DENIED":
+            followup = result.get("followup")
+            if isinstance(followup, dict) and followup.get("status") == "ASK" and followup.get("code") in QUESTIONS:
+                return self._make_clarification(command, followup, msg)
+
+        if status == "ASK":
+            action_label, target_full, params_text = _extract_target_and_action(result)
+            dec = PendingDecision(
+                nonce=str(result.get("nonce") or ""),
+                code=code,
+                until=float(result.get("until") or 0.0),
+                skill=str((result.get("preview") or {}).get("skill") or code),
+                command=command,
+                action_label=action_label,
+                target_full=target_full,
+                preview_text=format_host_preview(result),
+                params_text=params_text,
+                resolved=False,
+            )
+            return ActionOutcome("decision", msg, raw=result, decision=dec)
+
+        if status in ("SUCCEEDED", "ANSWER", "LEARNED", "QUEUED", "WITHDRAWN"):
+            if self._recording_status_fn and result.get("skill") == "SYSTEM_STATUS":
+                extra = self._recording_status_fn()
+                if extra:
+                    # Keep real system capture strictly distinct from laboratory UI simulation
+                    lines = msg.splitlines()
+                    cleaned = [
+                        "Реальный захват Windows: остановлен." if ln.strip() == "Запись остановлена." else ln
+                        for ln in lines
+                    ]
+                    cleaned.append(f"Имитация записи (лабораторный UI, без реального захвата): {extra}")
+                    msg = "\n".join(cleaned)
+            return ActionOutcome("completed", msg, raw=result)
+
+        return ActionOutcome("denied", _friendly_denial(code, msg), raw=result)

@@ -19,6 +19,23 @@ R40_ACCEPTED_DESK = "819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5
 R40 = {"desk.py":"036f6d9a86e5093e00b863255ded1b0384549ec8225f74f8a87fac8ec67b73f5",
        "sound.py":"e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca",
        "indication.py":"e80ace64a9c7a2a0b0aebc7ead4e3b9c5d01d53fa611db4ba5abe0cae32581f7"}
+DESKTOP31 = {
+    "skynet/ui/__init__.py":"e506a72177acdd32cf9193ff8636040bc41f21fbebe18996369c3520d113b01b",
+    "skynet/ui/compact.py":"076b287b2c4059b2f2b7b54e507f983731499a41672102e1e9382b18aeb86091",
+    "skynet/ui/coordinator.py":"a57f203f8534073bfb49a4a7ed9989145a05cc9a5e95aaa7c0c43cc53bb9207b",
+    "skynet/ui/orb/__init__.py":"aaab12247b452aac5bbe162d6b5383d9f1f09855ef1c57b458c9194f3472db8d",
+    "skynet/ui/orb/compact.frag":"b2fb664fe79716de7ad3208c359d84116939e441e41479d494066b1238d61133",
+    "skynet/ui/orb/large.frag":"6fa741142c459ab45e469325e699395605ad9a49a8813e15d6a3de84daeba04e",
+    "skynet/ui/orb/layers.py":"3b5ad20d17f44bf01ba4d38fdd39c7f42ae8c097293611421ec75dc9af5e3fae",
+    "skynet/ui/orb/motion.py":"c3681c252f02ee312719fd538b3377251e7e898f16d9495350ab8c60848317d8",
+    "skynet/ui/orb/orb.py":"06216cb8cb98f1a8c623bb39be56d6aa2c02e89a83d805f197b7f24da0d8e8b4",
+    "skynet/ui/orb/volume.py":"4070968bf6fab0bb7f6ef3fc62111704006e36279973098342628f4e2d0ac7c3",
+    "skynet/ui/service.py":"615938afdde43a9346964419578eaf47c5e03d7938d40f652840caf2d32f8be7",
+    "skynet/ui/state.py":"dee8a60fa360b033fa2e0ba9dc875d781c746c2008e10ebe51bfef7b60a1a839",
+    "skynet/ui/theme.py":"220733c01b0f733809bf5c8fb25cbc1388dfa885f4533f910a3c37938bee04e5",
+    "skynet/ui/window.py":"9185d494dbdebfe8395c947d54fbb4f2a16f8ae5eed570a0303ed3d0a4da2e4d",
+    "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
+}
 
 
 def check(ok,reason):
@@ -94,6 +111,7 @@ def package():
         "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
                            R40["sound.py"]),
         "skynet/indication.py":(None,R40["indication.py"]),
+        **{name:(None,digest) for name,digest in DESKTOP31.items()},
     },"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
     print("build49 signed inventory",len(signed),"sources (before R38, R23, F05, F06, R39, R40 and I06),",

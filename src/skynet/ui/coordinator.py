@@ -1,0 +1,463 @@
+"""Single-assistant Desktop 3.1 Qt coordinator.
+
+Owns ONE native Orb instance and reparents it seamlessly between CompactCompanion
+and ExpandedWindow so there is NEVER more than one visible Skynet assistant.
+Preserves anchor position, focus, draft text, clarification, pending Host decision,
+and journal across every surface and mode switch.
+"""
+from __future__ import annotations
+
+from typing import Callable
+
+from PySide6.QtCore import QObject, QRect, QTimer, Signal
+from PySide6.QtWidgets import QApplication
+
+from skynet.indication import Core, Mic, VoiceState
+from .compact import CompactCompanion, EDGE_PAD, ORB_COLLAPSED_SIDE
+from .orb import Orb
+from .service import HostCommandService, VoiceSourceAdapter
+from .state import BehaviorMode, PendingDecision, SurfaceMode, UIState
+from .window import ExpandedWindow
+
+
+class DesktopShellCoordinator(QObject):
+    state_changed = Signal(object)
+
+    def __init__(
+        self,
+        command_service: HostCommandService,
+        voice_source: VoiceSourceAdapter,
+        *,
+        orb_backend: str = "auto",
+        animated: bool = True,
+        workarea: QRect | None = None,
+        clock: Callable[[], float] | None = None,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self.commands = command_service
+        self.voice = voice_source
+        self._clock: Callable[[], float] = clock or command_service.clock
+        self.state = UIState()
+        self._workarea = QRect(workarea) if workarea is not None else QRect(0, 0, 1536, 816)
+        self.state.compact_pos = (
+            self._workarea.right() - ORB_COLLAPSED_SIDE - 16,
+            self._workarea.bottom() - ORB_COLLAPSED_SIDE - 16,
+        )
+
+        # Strictly ONE native Orb widget shared across compact & expanded views!
+        self.orb = Orb(side=56, state=self.state.voice_state, backend=orb_backend, animated=animated)
+        self.compact = CompactCompanion()
+        self.expanded = ExpandedWindow()
+        self.compact.set_workarea(self._workarea)
+        self.expanded.set_workarea(self._workarea)
+
+        self._poll_timer = QTimer(self)
+        self._poll_timer.setInterval(40)
+        self._poll_timer.timeout.connect(self.poll_voice)
+
+        self._rec_timer = QTimer(self)
+        self._rec_timer.setInterval(1000)
+        self._rec_timer.timeout.connect(self._tick_recording)
+
+        self._wire_signals()
+        self.poll_voice(force=True)
+        self._apply_all()
+
+    def _wire_signals(self) -> None:
+        for view in (self.compact, self.expanded):
+            view.submit_requested.connect(self.submit_command)
+            view.draft_changed.connect(self.set_draft)
+            view.approve_requested.connect(self.approve_decision)
+            view.reject_requested.connect(self.reject_decision)
+            view.clarify_option_requested.connect(self.answer_clarification)
+            view.dismiss_clarify_requested.connect(self.dismiss_clarification)
+            view.return_to_plan_requested.connect(self.clear_blocked_notice)
+            view.cancel_first_plan_requested.connect(self.reject_decision)
+            view.interrupt_requested.connect(self.request_interrupt)
+            view.toggle_voice_requested.connect(self.request_toggle_voice)
+            view.stop_recording_requested.connect(self.stop_recording)
+
+        self.compact.expand_requested.connect(self.open_expanded)
+        self.compact.collapse_requested.connect(self.collapse_compact)
+        self.compact.open_card_requested.connect(self.open_compact_card)
+        self.compact.position_changed.connect(self._on_compact_moved)
+        self.expanded.to_compact_requested.connect(self.return_to_compact)
+        self.expanded.behavior_toggle_requested.connect(self.toggle_behavior)
+        self.expanded.settings_save_requested.connect(self.save_settings_isolated)
+
+    def start_polling(self) -> None:
+        if not self._poll_timer.isActive():
+            self._poll_timer.start()
+
+    def stop_polling(self) -> None:
+        self._poll_timer.stop()
+
+    def set_workarea(self, rect: QRect) -> None:
+        self._workarea = QRect(rect)
+        self.compact.set_workarea(self._workarea)
+        self.expanded.set_workarea(self._workarea)
+        if self.state.compact_pos is None:
+            self.state.compact_pos = (
+                rect.right() - ORB_COLLAPSED_SIDE - 16,
+                rect.bottom() - ORB_COLLAPSED_SIDE - 16,
+            )
+        else:
+            x, y = self.state.compact_pos
+            x = max(rect.left() + EDGE_PAD, min(x, rect.right() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1))
+            y = max(rect.top() + EDGE_PAD, min(y, rect.bottom() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1))
+            self.state.compact_pos = (x, y)
+        self._apply_all()
+
+    def set_behavior(self, mode: BehaviorMode) -> None:
+        self.state.behavior = mode
+        self.state.manual_pinned = False
+        self.state.manual_collapsed = False
+        self._apply_all()
+
+    def toggle_behavior(self) -> None:
+        nxt = BehaviorMode.AUTO_EXPAND if self.state.behavior == BehaviorMode.SILENT else BehaviorMode.SILENT
+        self.set_behavior(nxt)
+
+    def set_draft(self, text: str) -> None:
+        self.state.draft_text = text
+        if self.compact.cmd_input.text() != text:
+            self.compact.cmd_input.setText(text)
+        if self.expanded.cmd_input.text() != text:
+            self.expanded.cmd_input.setText(text)
+
+    def _on_compact_moved(self, x: int, y: int) -> None:
+        self.state.compact_pos = (x, y)
+
+    def _expire_stale_pending(self) -> bool:
+        """Expire pending decision/clarification at the exact Host clock boundary (now >= until).
+
+        Preserves user draft, never auto-submits it, and never invokes stale approve or global cancel.
+        """
+        now = float(self._clock())
+        expired_any = False
+        if self.state.is_decision_expired(now):
+            dec = self.state.pending_decision
+            assert dec is not None
+            dec.resolved = True
+            self.state.pending_decision = None
+            self.state.blocked_second_request = None
+            self.state.last_result_text = "Срок подтверждения истёк. Действие не выполнялось."
+            self.state.add_journal(
+                dec.command,
+                "Срок истёк",
+                "warn",
+                "Срок подтверждения истёк. Действие не выполнялось.",
+            )
+            expired_any = True
+        if self.state.is_clarification_expired(now):
+            clar = self.state.pending_clarification
+            assert clar is not None
+            self.state.pending_clarification = None
+            self.state.blocked_second_request = None
+            self.state.last_result_text = "Срок уточняющего вопроса истёк. Действие не выполнялось."
+            self.state.add_journal(
+                clar.command,
+                "Вопрос истёк",
+                "warn",
+                "Срок уточняющего вопроса истёк. Действие не выполнялось.",
+            )
+            expired_any = True
+        return expired_any
+
+    def _refresh_clarification_hint(self) -> bool:
+        """Keep ask_unit consequence text synchronized with real timer state (e.g. if prior timer expired)."""
+        clar = self.state.pending_clarification
+        if clar is None or clar.code != "ask_unit":
+            return False
+        new_hint = self.commands.unit_clarification_hint()
+        if new_hint != clar.hint:
+            clar.hint = new_hint
+            return True
+        return False
+
+    def poll_voice(self, *, force: bool = False) -> bool:
+        """Read Desktop.voice_state() strictly ONCE and update Orb + labels atomically."""
+        expired = self._expire_stale_pending()
+        hint_changed = self._refresh_clarification_hint()
+        snap, changed = self.voice.poll_once()
+        allowed = self.voice.is_voice_allowed()
+        if not force and not changed and not expired and not hint_changed and allowed == self.state.voice_allowed:
+            return False
+        prev_vs = self.state.voice_state
+        self.state.voice_state = snap
+        self.state.voice_allowed = allowed
+        entered_urgent = (
+            (snap.core == Core.ERROR and prev_vs.core != Core.ERROR)
+            or (snap.mic in (Mic.ERROR, Mic.UNKNOWN) and prev_vs.mic not in (Mic.ERROR, Mic.UNKNOWN))
+        )
+        if entered_urgent or (
+            snap.core in (Core.STANDBY, Core.IDLE)
+            and not self.state.has_active_decision()
+            and not self.state.pending_clarification
+        ):
+            self.state.manual_collapsed = False
+        self._apply_all()
+        return True
+
+    def open_expanded(self, page: str = "commands") -> None:
+        self.state.surface = SurfaceMode.EXPANDED
+        self.expanded.select_page(page)
+        self._apply_all()
+
+    def return_to_compact(self, *, collapse_to_orb: bool = True) -> None:
+        self.state.surface = SurfaceMode.COMPACT
+        self.state.manual_pinned = False
+        self.state.manual_collapsed = collapse_to_orb
+        self._apply_all()
+
+    def open_compact_card(self) -> None:
+        self.state.surface = SurfaceMode.COMPACT
+        self.state.manual_collapsed = False
+        self.state.manual_pinned = True
+        self._apply_all()
+
+    def collapse_compact(self) -> None:
+        self.state.surface = SurfaceMode.COMPACT
+        self.state.manual_pinned = False
+        self.state.manual_collapsed = True
+        self.state.compact_expanded = False
+        self._apply_all()
+
+    def clear_blocked_notice(self) -> None:
+        self.state.blocked_second_request = None
+        self._apply_all()
+
+    def submit_command(self, text: str) -> None:
+        clean = text.strip()
+        if not clean:
+            return
+        self._expire_stale_pending()
+        # Guard: NEVER drop an active pending decision or wipe draft on a second request!
+        if self.state.has_active_decision():
+            self.state.draft_text = text
+            self.state.blocked_second_request = clean
+            if self.state.surface == SurfaceMode.COMPACT:
+                self.state.manual_pinned = True
+            self._apply_all()
+            return
+
+        reply_nonce = ""
+        had_clarification = self.state.pending_clarification is not None
+        if had_clarification:
+            reply_nonce = self.state.pending_clarification.nonce
+
+        self.state.draft_text = ""
+        self.state.last_user_text = clean
+        self.state.blocked_second_request = None
+        outcome = self.commands.submit_text(clean, reply_nonce=reply_nonce)
+        if had_clarification and outcome.kind == "denied":
+            # Host cleared the pending clarification; preserve typed text as draft without auto-resending!
+            self.state.draft_text = text
+            outcome.message = (
+                f"{outcome.message} Предыдущий вопрос закрыт. "
+                "Ваш текст сохранён в строке ввода — отправьте его повторно или измените."
+            )
+        self._consume_outcome(clean, outcome)
+
+    def answer_clarification(self, reply_text: str) -> None:
+        if self._expire_stale_pending():
+            self._apply_all()
+            return
+        clar = self.state.pending_clarification
+        if clar is None:
+            return
+        outcome = self.commands.submit_text(reply_text, reply_nonce=clar.nonce)
+        self._consume_outcome(f"{clar.command} → {reply_text}", outcome)
+
+    def dismiss_clarification(self) -> None:
+        if self._expire_stale_pending():
+            self._apply_all()
+            return
+        if self.state.pending_clarification is None:
+            return
+        prompt = self.state.pending_clarification.prompt
+        self.commands.cancel()
+        self.state.pending_clarification = None
+        self.state.last_result_text = "Уточняющий вопрос сброшен. Никакое действие не выполнялось."
+        self.state.add_journal(self.state.last_user_text or "Уточнение", "Вопрос сброшен", "warn", prompt)
+        self._apply_all()
+
+    def approve_decision(self) -> None:
+        if self._expire_stale_pending():
+            self._apply_all()
+            return
+        dec = self.state.pending_decision
+        if dec is None or dec.resolved:
+            return
+        if self.state.surface == SurfaceMode.COMPACT and self.compact.approve_blocked_in_compact:
+            return
+        outcome = self.commands.approve(dec)
+        self.state.pending_decision = None
+        self.state.blocked_second_request = None
+        self.state.last_result_text = outcome.message
+        tone = "ok" if outcome.kind == "completed" else "err"
+        status = "Подтверждено" if outcome.kind == "completed" else "Отклонено"
+        self.state.add_journal(dec.command, status, tone, outcome.message)
+        self.poll_voice(force=True)
+
+    def reject_decision(self) -> None:
+        if self._expire_stale_pending():
+            self._apply_all()
+            return
+        dec = self.state.pending_decision
+        if dec is None:
+            return
+        self.commands.cancel(dec)
+        self.state.pending_decision = None
+        self.state.blocked_second_request = None
+        self.state.last_result_text = f"Отменено владельцем: «{dec.target_full}»."
+        self.state.add_journal(dec.command, "Отменено владельцем", "warn", self.state.last_result_text)
+        self.poll_voice(force=True)
+
+    def inject_pending_decision(self, decision: PendingDecision) -> None:
+        """Laboratory helper for boundary-mocked Windows window-close review scenarios."""
+        self._expire_stale_pending()
+        if self.state.has_active_decision():
+            self.state.blocked_second_request = decision.command
+            self._apply_all()
+            return
+        self.state.pending_decision = decision
+        self.state.pending_clarification = None
+        self.state.blocked_second_request = None
+        self.state.last_user_text = decision.command
+        self.state.last_result_text = "План подготовлен — проверьте точную цель и примите решение."
+        self.state.add_journal(decision.command, "Ожидает решения", "warn", decision.target_full)
+        self._apply_all()
+
+    def _consume_outcome(self, command: str, outcome) -> None:
+        self.state.pending_clarification = None
+        raw = outcome.raw or {}
+        if outcome.kind == "decision" and outcome.decision is not None:
+            self.state.pending_decision = outcome.decision
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"skill={outcome.decision.skill} · code={outcome.decision.code} · "
+                f"until={int(outcome.decision.until)}"
+            )
+            self.state.add_journal(command, "Ожидает решения", "warn", outcome.decision.target_full)
+        elif outcome.kind == "clarification" and outcome.clarification is not None:
+            self.state.pending_clarification = outcome.clarification
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"clarification={outcome.clarification.code} · until={int(outcome.clarification.until)}"
+            )
+            self.state.add_journal(command, "Уточнение", "warn", outcome.message)
+        elif outcome.kind == "completed":
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"status={raw.get('status', 'OK')} · skill={raw.get('skill', '-')}"
+            )
+            self.state.add_journal(command, "Выполнено", "ok", outcome.message)
+        else:
+            self.state.last_result_text = outcome.message
+            self.state.last_diagnostic_summary = (
+                f"status={raw.get('status', 'DENIED')} · code={raw.get('code', '-')}"
+            )
+            self.state.add_journal(command, "Отклонено", "err", outcome.message)
+        self.poll_voice(force=True)
+
+    def request_interrupt(self) -> None:
+        self.voice.request_interrupt()
+        self.poll_voice(force=True)
+
+    def request_toggle_voice(self) -> None:
+        self.voice.request_toggle_voice()
+        self.poll_voice(force=True)
+
+    # Independent screen recording simulation boundary
+    def set_recording_allowed(self, allowed: bool) -> None:
+        self.state.recording_allowed = bool(allowed)
+        if not allowed and self.state.recording_active:
+            self.stop_recording()
+        else:
+            self._apply_all()
+
+    def start_recording(self) -> bool:
+        if not self.state.recording_allowed or self.state.recording_active:
+            return False
+        self.state.recording_active = True
+        self.state.recording_seconds = 0
+        self._rec_timer.start()
+        self._apply_all()
+        return True
+
+    def stop_recording(self) -> None:
+        if not self.state.recording_active:
+            return
+        mm, ss = divmod(self.state.recording_seconds, 60)
+        self.state.last_recording_duration = f"{mm:02d}:{ss:02d}"
+        self.state.recording_active = False
+        self._rec_timer.stop()
+        self._apply_all()
+
+    def _tick_recording(self) -> None:
+        self._expire_stale_pending()
+        self._refresh_clarification_hint()
+        self.state.recording_seconds += 1
+        self._apply_all()
+
+    def recording_status_summary(self) -> str:
+        if self.state.recording_active:
+            mm, ss = divmod(self.state.recording_seconds, 60)
+            return f"активна ({mm:02d}:{ss:02d})"
+        if self.state.last_recording_duration:
+            return f"остановлена (последняя длительность {self.state.last_recording_duration})"
+        if self.state.recording_allowed:
+            return "разрешена на сеанс, не запущена"
+        return "разрешение выключено, не активна"
+
+    def save_settings_isolated(self) -> None:
+        """R40: service message stays on Settings page and NEVER overwrites header voice status/warning."""
+        self.expanded.show_settings_feedback(
+            "Настройки сохранены локально. Статус микрофона и предупреждения в шапке не затронуты."
+        )
+
+    def show_initial(self) -> None:
+        self._apply_all(show_windows=True)
+
+    def _apply_all(self, *, show_windows: bool = False) -> None:
+        # VoiceState from Desktop is NEVER overwritten by pending_decision!
+        vs = self.state.voice_state
+        self.orb.set_state(vs)
+        self.state.recompute_compact_expanded()
+
+        if self.state.surface == SurfaceMode.EXPANDED:
+            self.compact.hide()
+            self.expanded.mount_orb(self.orb)
+            self.orb.set_side(44)
+            self.expanded.apply_state(self.state)
+            if show_windows or not self.expanded.isVisible():
+                self.expanded.show()
+        else:
+            self.expanded.hide()
+            self.compact.mount_orb(self.orb)
+            self.orb.set_side(self.compact.target_orb_size(self.state))
+            anchor = self.state.compact_pos or (
+                self._workarea.right() - ORB_COLLAPSED_SIDE - 16,
+                self._workarea.bottom() - ORB_COLLAPSED_SIDE - 16,
+            )
+            self.compact.apply_state(self.state, anchor)
+            if show_windows or not self.compact.isVisible():
+                # WA_ShowWithoutActivating ensures automatic show NEVER steals focus from background editor!
+                self.compact.show()
+        self.state_changed.emit(self.state)
+
+    def close_all(self) -> None:
+        self.stop_polling()
+        self._rec_timer.stop()
+        self.compact.hide()
+        self.expanded.hide()
+        self.orb.set_animated(False)
+        self.compact.close()
+        self.expanded.close()
+        self.orb.close()
+        self.orb.deleteLater()
+        app = QApplication.instance()
+        if app is not None:
+            app.processEvents()
