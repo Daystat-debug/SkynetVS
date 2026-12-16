@@ -162,7 +162,6 @@ class Chat(QDialog):
         self.input.setFocus()
 
     def new_dialog(self):
-        self.cancel_request()
         now = datetime.now().strftime("%d.%m %H:%M")
         with self.db:
             ident = self.db.execute("INSERT INTO dialogs(created) VALUES (?)", (now,)).lastrowid
@@ -175,16 +174,19 @@ class Chat(QDialog):
         current = model.index(self.dialogs.currentIndex(), 0)
         if self.dialog.isValid() and self.dialog == current:
             return
-        self.cancel_request()
-        # A draft lives on its Qt row. Removing the row invalidates its index even if SQLite reuses the id.
+        self.stop_worker()
+        # Keep the question even with an empty draft. Removing this row invalidates both.
         if self.dialog.isValid() and self.dialog.data(Qt.UserRole) not in self.archive:
-            model.setData(self.dialog, self.input.toPlainText(), DRAFT)
+            model.setData(self.dialog, (self.input.toPlainText(), self.pending), DRAFT)
         self.dialog = QPersistentModelIndex(current)
         self.messages.clear()
-        self.input.setPlainText(current.data(DRAFT) or "")
-        if current.data(DRAFT):
+        saved = current.data(DRAFT)
+        text, self.pending = saved or ("", None)
+        self.input.setPlainText(text)
+        if saved:
             model.setData(current, None, DRAFT)
         self.input.moveCursor(QTextCursor.End)
+        self.busy(False)
         if not current.isValid():
             return
         if self.archived():
@@ -342,17 +344,21 @@ class Chat(QDialog):
         self.busy(False)
         self.status.setText(answer)
 
+    def stop_worker(self):
+        if self.active:
+            self.abort(self.active[0], "Запрос отменён.")
+
     def cancel_request(self):
         self.pending = None
         if self.active:
-            self.abort(self.active[0], "Запрос отменён.")
+            self.stop_worker()
         else:
             self.busy(False)
 
     def reject(self):
-        self.cancel_request()
+        self.stop_worker()
         super().reject()
 
     def closeEvent(self, event):
-        self.cancel_request()
+        self.stop_worker()
         super().closeEvent(event)

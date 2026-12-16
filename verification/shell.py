@@ -1,4 +1,4 @@
-"""Exercise the actual Qt shell offscreen, without opening apps, devices or the network."""
+"""Exercise Qt offscreen. The chat test runs an isolated synthetic Python child."""
 import json
 import os
 from pathlib import Path
@@ -7,7 +7,7 @@ import tempfile
 from unittest.mock import Mock,patch
 
 root = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(root/"src"),str(root/"ops")]
+sys.path[:0] = [str(root/"src"),str(root/"ops"),str(root/"verification")]
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6.QtCore import QProcess
 from PySide6.QtWidgets import QApplication,QPushButton
@@ -20,6 +20,7 @@ from skynet.language import Understanding
 from skynet.native import Windows
 from skynet.profile import check,LAB,home
 from package import verify
+import chat_context
 
 
 def check_drafts(path):
@@ -133,6 +134,8 @@ def check_ui(stand,name):
                 check(not view.isVisible(),"exit")
         finally:
             h.close()
+    trace["chat_context"] = chat_context.exercise(app,stand)
+    chat_context.verify(trace["chat_context"])
     return trace
 
 

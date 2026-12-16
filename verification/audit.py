@@ -89,7 +89,7 @@ def package():
                if signed.get(name)!=sources.get(name)}
     check(changes=={
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
-                          "94ffb2b24434ddb20ed291a9795956516af66f7947088d84ba837b2729b40004"),
+                          "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
                           "3b4bb91c81d6ccc57e7e9fdec877d95b6acfc854129a0266a2a7186e852f6981"),
     },"build49 sources")
@@ -101,8 +101,22 @@ def package():
 
 def desktop_state(changes):
     data = read(E/"desktop-state.json")
+    context = read(E/"chat-context.json")
+    previous = "94ffb2b24434ddb20ed291a9795956516af66f7947088d84ba837b2729b40004"
+    original,current = changes["skynet/chat.py"]
     check(data["base"]=="737c5f0b745a586d09331b66f694f3f858a5d999" and
-          data["sources"]=={"src/"+name:list(pair) for name,pair in changes.items()},"Qt source identity")
+          data["sources"]=={"src/skynet/chat.py":[original,previous],
+                            "src/skynet/desk.py":list(changes["skynet/desk.py"])},"Qt source identity")
+    check(context["base"]=="f12154557b5e561eee7e53a94ca74d773336d914" and context["chat"]==[previous,current]
+          and context["driver"]==sha(ROOT/"verification/chat_context.py")
+          and context["regression"]=={"F05":35,"F06":33},"F05 context inputs")
+    before,after = context["before"],context["after"]
+    check(before.keys()==after.keys() and len(after)==19 and sum(before[k]==v for k,v in after.items())==8
+          and before["after_cancel"]==after["after_cancel"]==["standalone",None],"F05 cancellation")
+    for key,suffix in (("first_reply","A"),("second_reply","B"),("new_reply","C"),("after_close","close"),("retry","D")):
+        check(before[key]==["answer-"+suffix,None] and after[key]==["ask-"+suffix,"answer-"+suffix],"F05 "+key)
+    check(sum(v is True for v in after.values())==13,"F05 draft isolation")
+    print("Qt F05 clarification 8/19 -> 19/19, regression F05 35/35, F06 33/33")
     for key,prior,total in (("F05",9,35),("F06",14,33)):
         rows = data["checks"][key]
         check(len(rows)==total and sum(pair[0] for pair in rows.values())==prior and
@@ -120,7 +134,7 @@ def desktop_state(changes):
     def outcomes(rows):
         return [{k:v for k,v in row.items() if k not in ("elapsed","signal")} for row in rows]
     check(outcomes(data["capture_start"])==outcomes(read(E/"capture-start.json")["after"]),"F06 capture regression")
-    print("Qt F05 9/35 -> 35/35, F06 14/33 -> 33/33. 28 synthetic capture outcomes unchanged")
+    print("Qt f1215455: F05 9/35 -> 35/35, F06 14/33 -> 33/33. 28 synthetic capture outcomes unchanged")
 
 
 def continuity():

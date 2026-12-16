@@ -1,0 +1,52 @@
+{
+  "base": "f12154557b5e561eee7e53a94ca74d773336d914",
+  "qt": "6.8.3",
+  "chat": ["94ffb2b24434ddb20ed291a9795956516af66f7947088d84ba837b2729b40004", "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"],
+  "driver": "c284b5570364d26eca9b12af164be1c24e46cf85443e6d250b34e34cf2649585",
+  "before": {
+    "other_empty": true,
+    "existing": false,
+    "first_reply": ["answer-A", null],
+    "completed": true,
+    "independent": false,
+    "second_reply": ["answer-B", null],
+    "new_empty": true,
+    "after_new": false,
+    "new_reply": ["answer-C", null],
+    "reopened": false,
+    "after_close": ["answer-close", null],
+    "cancelled": true,
+    "after_cancel": ["standalone", null],
+    "failed_draft": false,
+    "retry": ["answer-D", null],
+    "reused_id": true,
+    "empty_draft": false,
+    "memory_only": true,
+    "fresh": true
+  },
+  "after": {
+    "other_empty": true,
+    "existing": true,
+    "first_reply": ["ask-A", "answer-A"],
+    "completed": true,
+    "independent": true,
+    "second_reply": ["ask-B", "answer-B"],
+    "new_empty": true,
+    "after_new": true,
+    "new_reply": ["ask-C", "answer-C"],
+    "reopened": true,
+    "after_close": ["ask-close", "answer-close"],
+    "cancelled": true,
+    "after_cancel": ["standalone", null],
+    "failed_draft": true,
+    "retry": ["ask-D", "answer-D"],
+    "reused_id": true,
+    "empty_draft": true,
+    "memory_only": true,
+    "fresh": true
+  },
+  "regression": {
+    "F05": 35,
+    "F06": 33
+  }
+}
