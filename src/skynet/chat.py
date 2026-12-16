@@ -5,8 +5,8 @@ import sqlite3
 import tempfile
 from datetime import datetime
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtCore import QPersistentModelIndex, QProcess, QProcessEnvironment, Qt, QTimer
+from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget,
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton,
                                QTabWidget, QVBoxLayout)
@@ -16,6 +16,7 @@ IMPLEMENTATION = "ce802a464bc41929b9256efd7c18ab61a9383c1c"
 SNAPSHOT = "30516bb093f3775066a381fbace5c5a6544d65f7"
 TIMEOUT_MS = 30000
 ARCHIVE = "chat-089.json"
+DRAFT = Qt.UserRole + 1
 
 
 def old_dialogs(profile):
@@ -74,6 +75,7 @@ class Chat(QDialog):
         super().__init__(parent)
         self.runtime = runtime
         self.pending = self.active = None
+        self.dialog = QPersistentModelIndex()
         damaged = False
         try:
             self.archive = old_dialogs(profile)
@@ -169,10 +171,22 @@ class Chat(QDialog):
         self.input.setFocus()
 
     def select_dialog(self):
+        model = self.dialogs.model()
+        current = model.index(self.dialogs.currentIndex(), 0)
+        if self.dialog.isValid() and self.dialog == current:
+            return
         self.cancel_request()
+        # A draft lives on its Qt row. Removing the row invalidates its index even if SQLite reuses the id.
+        if self.dialog.isValid() and self.dialog.data(Qt.UserRole) not in self.archive:
+            model.setData(self.dialog, self.input.toPlainText(), DRAFT)
+        self.dialog = QPersistentModelIndex(current)
         self.messages.clear()
-        self.input.clear()
-        self.busy(False)
+        self.input.setPlainText(current.data(DRAFT) or "")
+        if current.data(DRAFT):
+            model.setData(current, None, DRAFT)
+        self.input.moveCursor(QTextCursor.End)
+        if not current.isValid():
+            return
         if self.archived():
             for key, question, reply, state, answer, public in self.archive[self.dialogs.currentData()][1]:
                 body = "Вы\n"+question+("" if reply is None else "\nУточнение\n"+reply)
@@ -219,15 +233,18 @@ class Chat(QDialog):
                                       (self.dialogs.currentData(), VERSION, IMPLEMENTATION, SNAPSHOT, question,
                                        reply, state, answer, json.dumps(record, ensure_ascii=False)))
             self.add_message(row.lastrowid, question, reply, answer)
+            return True
         except sqlite3.Error as error:
             QMessageBox.warning(self, "История", f"{answer}\n\nНе удалось сохранить ответ: {error}")
+            return False
 
     def archived(self):
         return self.dialogs.currentData() in self.archive
 
     def busy(self, active):
-        self.input.setEnabled(not self.archived())
-        self.send.setEnabled(not active and not self.archived())
+        writable = self.dialogs.currentIndex() >= 0 and not self.archived()
+        self.input.setEnabled(writable)
+        self.send.setEnabled(not active and writable)
         self.cancel.setEnabled(active or self.pending is not None)
         self.dialogs.setEnabled(not active)
         self.status.setText("Архив только для чтения. Ответы не проверялись повторно." if self.archived() else
@@ -236,23 +253,19 @@ class Chat(QDialog):
 
     def submit(self):
         text = self.input.toPlainText()
-        if self.active or self.archived() or not text.strip():
+        if self.active or not self.dialog.isValid() or self.archived() or not text.strip():
             return
         if len(text) > 8000 or "\0" in text:
             self.status.setText("Допустимо до 8000 символов без нулевого символа.")
             return
         question, reply = (self.pending, text) if self.pending is not None else (text, None)
-        self.input.clear()
-        self.pending = None
-        process = QProcess(self)
         try:
             folder = tempfile.TemporaryDirectory(prefix="SkynetVS-Core-")
         except OSError as error:
-            self.remember(question, reply, "technical_error", "Техническая ошибка. " + str(error),
-                          {"error": str(error)})
-            self.busy(False)
+            self.status.setText("Ошибка отправки: " + str(error))
             return
-        self.active = process, folder, question, reply
+        process = QProcess(self)
+        self.active = process, folder, question, reply, self.input.document().revision()
         self.busy(True)
         env = QProcessEnvironment.systemEnvironment()
         for name in ("TMP", "TEMP", "TMPDIR"):
@@ -263,65 +276,76 @@ class Chat(QDialog):
 
         def feed():
             if self.active and self.active[0] is process:
-                process.write(payload)
-                process.closeWriteChannel()
+                try:
+                    if process.write(payload) == len(payload):
+                        process.closeWriteChannel()
+                        return
+                except OSError:
+                    pass
+                self.abort(process, "Не удалось передать запрос Core.")
 
         process.started.connect(feed)
         process.finished.connect(lambda code, status: self.complete(process, code))
-        process.errorOccurred.connect(lambda error: self.complete(process, -1) if
-                                      error == QProcess.FailedToStart else None)
+        process.errorOccurred.connect(lambda error: self.abort(process, "Ошибка отправки запроса Core."))
         timer = QTimer(process)
         timer.setSingleShot(True)
-        timer.timeout.connect(lambda: self.abort(process, "timeout", "Время ожидания Core истекло."))
+        timer.timeout.connect(lambda: self.abort(process, "Время ожидания Core истекло."))
         timer.start(TIMEOUT_MS)
-        process.start(str(self.runtime / "py/python.exe"),
-                      ["-I", "-S", "-B", "-X", "utf8", str(self.runtime / "worker.py")])
+        try:
+            process.start(str(self.runtime / "py/python.exe"),
+                          ["-I", "-S", "-B", "-X", "utf8", str(self.runtime / "worker.py")])
+        except OSError:
+            self.abort(process, "Не удалось запустить Core.")
 
     def complete(self, process, code):
         if not self.active or self.active[0] is not process:
             return
-        _, folder, question, reply = self.active
+        _, folder, question, reply, revision = self.active
         self.active = None
         out = bytes(process.readAllStandardOutput())
-        err = bytes(process.readAllStandardError()).decode("utf8", "replace")
         try:
             if code:
-                raise ValueError(err.strip() or process.errorString())
+                raise ValueError("Core завершился с ошибкой.")
             record = json.loads(out)
             if (record["mode"] != "independent" or record["reading"]["question"] != question or
                     record["reading"]["reply"] != reply):
                 raise ValueError("Несовпадение ответа и запроса")
             state, answer = describe(record)
-            if state == "missing" and not record["reading"].get("clarification"):
-                self.pending = question
-            elif state == "missing":
+            if state == "technical_error":
+                raise ValueError(answer)
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            self.busy(False)
+            self.status.setText("Ошибка отправки: " + str(error))
+        else:
+            pending = state == "missing" and not record["reading"].get("clarification")
+            if state == "missing" and not pending:
                 answer += " Укажите оставшееся условие в полном вопросе."
-        except (ValueError, KeyError, TypeError) as error:
-            state, answer = "technical_error", "Техническая ошибка. " + str(error)
-            record = dict(error=str(error), exit_code=code, stderr=err, stdout=out.decode("utf8", "replace"))
+            if self.remember(question, reply, state, answer, record):
+                self.pending = question if pending else None
+                if self.input.document().revision() == revision:
+                    self.input.clear()
+            self.busy(False)
         folder.cleanup()
         process.deleteLater()
-        self.remember(question, reply, state, answer, record)
-        self.busy(False)
         self.input.setFocus()
 
-    def abort(self, process, state, answer):
+    def abort(self, process, answer):
         if not self.active or self.active[0] is not process:
             return
-        _, folder, question, reply = self.active
-        self.active = self.pending = None
+        folder = self.active[1]
+        self.active = None
         # Ignore finished/error signals from the cancelled generation before terminating it.
         process.kill()
         process.waitForFinished(2000)
         folder.cleanup()
         process.deleteLater()
-        self.remember(question, reply, state, answer, dict(state=state, detail=answer))
         self.busy(False)
+        self.status.setText(answer)
 
     def cancel_request(self):
         self.pending = None
         if self.active:
-            self.abort(self.active[0], "cancelled", "Запрос отменён.")
+            self.abort(self.active[0], "Запрос отменён.")
         else:
             self.busy(False)
 

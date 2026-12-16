@@ -4,12 +4,15 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from unittest.mock import Mock,patch
 
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root/"src"),str(root/"ops")]
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QProcess
+from PySide6.QtWidgets import QApplication,QPushButton
 from skynet.assets import Assets
+from skynet.chat import Chat
 from skynet.desk import Desktop,settings
 from skynet.host import Host
 from skynet.interface import Console
@@ -19,6 +22,41 @@ from skynet.profile import check,LAB,home
 from package import verify
 
 
+def check_drafts(path):
+    chat = Chat(None,path,path)
+    try:
+        chat.input.setPlainText("draft-A\n ")
+        chat.new_dialog()
+        check(not chat.input.toPlainText(),"new dialog")
+        chat.input.setPlainText("draft-B")
+        chat.dialogs.setCurrentIndex(0)
+        check(chat.input.toPlainText()=="draft-A\n ","first draft")
+        with patch.object(QProcess,"start"):
+            chat.send.click()
+            chat.active[0].errorOccurred.emit(QProcess.FailedToStart)
+            check(chat.input.toPlainText()=="draft-A\n " and not chat.db.execute("SELECT 1 FROM turns").fetchone(),
+                  "failed send")
+            chat.input.setPlainText("sent")
+            chat.send.click()
+            worker = chat.active[0]
+            reply = dict(mode="independent",reading=dict(question="sent",reply=None,state="unsupported"),proof={})
+            with patch.object(worker,"readAllStandardOutput",return_value=json.dumps(reply).encode()):
+                worker.finished.emit(0,QProcess.NormalExit)
+        chat.dialogs.setCurrentIndex(1)
+        check(chat.input.toPlainText()=="draft-B","second draft")
+        chat.dialogs.removeItem(1)
+        check(not chat.input.toPlainText() and chat.db.execute("SELECT dialog,question FROM turns").fetchall()
+              ==[(chat.dialogs.currentData(),"sent")],"sent draft")
+    finally:
+        chat.close()
+        chat.db.close()
+    check(b"draft-" not in (path/"chat.sqlite3").read_bytes(),"draft on disk")
+
+
+@patch("skynet.desk.input_devices",lambda:[])
+@patch("skynet.win32.foreground",lambda:())
+@patch("skynet.output.snapshot",Mock(side_effect=OSError))
+@patch("skynet.win32.volume",Mock(side_effect=OSError))
 def check_ui(stand,name):
     app = QApplication([])
     trace = {}
@@ -36,8 +74,24 @@ def check_ui(stand,name):
                     view.widgets["speed"].setValue(96)
                     for key in ("capture","network","system","recycle","record_mic","loopback","interrupt"):
                         view.widgets[key].setChecked(True)
-                    view.save()
-                    check(port.options["capture"],"toggle")
+                    def click(title):
+                        next(b for b in view.findChildren(QPushButton) if b.text()==title and b.isVisible()).click()
+                    view.sites.setText("test.example.org")
+                    click("Сохранить")
+                    check(not port.options["capture"] and view.widgets["capture"].isChecked(),"unconfirmed capture")
+                    view.widgets["speed"].setValue(120)
+                    view.sites.setText("https://invalid/")
+                    view.select(1)
+                    click("Применить")
+                    plan = port.plan("START_SCREEN_RECORDING","","test")
+                    saved = json.loads((h.profile.path/"settings.json").read_bytes())
+                    check(plan.state[:3]==[True,True,True] and port.sites=={"test.example.org"} and
+                          saved["speed"]==port.options["speed"]==96 and not saved["capture"] and
+                          view.widgets["speed"].value()==120 and view.sites.text()=="https://invalid/","page isolation")
+                    view.widgets["capture"].setChecked(False)
+                    check(not plan.fresh() and not port.options["capture"],"immediate revocation")
+                    check_drafts(h.profile.path)
+                    trace["isolated_pages"] = trace["session_drafts"] = True
                     view.send("привет")
                     check("Здравствуйте" in view.log.toPlainText(),"offline")
                     r = view.client.invoke("text","начни обучение")

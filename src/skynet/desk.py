@@ -24,6 +24,8 @@ from .inbox import Inbox
 DEFAULTS = dict(network=False,capture=False,system=False,recycle=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
                 model="small",finish_phrase=False,wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False)
+RECORDING_OPTIONS = {"capture","record_mic","loopback","quality","bitrate"}
+SESSION_OPTIONS = ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase")
 
 
 def settings(path):
@@ -33,8 +35,7 @@ def settings(path):
         for key,value in saved.items():
             if key in d and type(value)==type(d[key]):
                 d[key] = value
-    for name in ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase"):
-        d[name] = False
+    d.update(dict.fromkeys(SESSION_OPTIONS,False))
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
     return d
@@ -250,7 +251,7 @@ class Desktop(QMainWindow):
             return obj
         devices.addLayout(row(combo("quality",[("720p · 15 FPS",0),("1080p · 30 FPS",1)]),
                               combo("bitrate",[(str(v)+" kbps",v*1000) for v in (96,128,192)]),
-                              button("Применить",self.save)))
+                              button("Применить",lambda:self.save(recording=True))))
         devices.addLayout(row(button("Запись экрана",lambda:self.send("начни запись экрана")),
                               button("Запись звука",lambda:self.send("начни запись звука")),
                               button("Остановить запись",self.stop_recording)))
@@ -546,9 +547,12 @@ class Desktop(QMainWindow):
         self.saved.setText("Перенос отменён." if result is None else
                            "Создан профиль "+result+". Для запуска используйте sv.py start --profile "+result)
 
-    def save(self):
+    def save(self,*,recording=False):
+        # The other page may contain unconfirmed grants or invalid drafts.
         updated = self.options.copy()
         for key,w in self.widgets.items():
+            if (key in RECORDING_OPTIONS)!=recording:
+                continue
             if isinstance(w,QCheckBox):
                 v = w.isChecked()
             elif isinstance(w,QSpinBox):
@@ -558,35 +562,55 @@ class Desktop(QMainWindow):
             else:
                 v = w.text().strip()
             updated[key] = v
-        if updated["headphones"] and updated["headphones"]==updated["speakers"]:
-            self.saved.setText("Выберите разные выходы для наушников и колонок. Настройки не изменены.")
-            return
-        from .targets import sites
-        try:
-            allowed = sites(self.sites.text())
-        except ValueError:
-            self.saved.setText("Проверьте список доменов. Настройки не изменены.")
-            return
-        if updated["model"]=="large" and not self.port.assets.pack.present():
-            self.saved.setText("Сначала импортируйте большую модель. Настройки не изменены.")
-            return
-        self.cancel()
+        if recording:
+            if updated["quality"] not in (0,1) or updated["bitrate"] not in (96000,128000,192000):
+                self.state.setText("Проверьте качество и битрейт записи. Настройки не изменены.")
+                return
+        else:
+            if updated["headphones"] and updated["headphones"]==updated["speakers"]:
+                self.saved.setText("Выберите разные выходы для наушников и колонок. Настройки не изменены.")
+                return
+            from .targets import sites
+            try:
+                allowed = sites(self.sites.text())
+            except ValueError:
+                self.saved.setText("Проверьте список доменов. Настройки не изменены.")
+                return
+            if updated["model"]=="large" and not self.port.assets.pack.present():
+                self.saved.setText("Сначала импортируйте большую модель. Настройки не изменены.")
+                return
         path = self.host.profile.path/"settings.json"
         tmp = path.with_suffix("."+token()+".tmp")
         try:
             with tmp.open("x",encoding="utf-8") as f:
-                json.dump(dict(updated,include_calls=False,finish_phrase=False,recycle=False),f)
+                json.dump(updated | dict.fromkeys(SESSION_OPTIONS,False),f)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp,path)
         except OSError:
-            self.saved.setText("Ошибка сохранения. Настройки не изменены.")
+            (self.state if recording else self.saved).setText("Ошибка сохранения. Настройки не изменены.")
             return
+        if recording:
+            if updated!=self.options:
+                if self.host.pending:
+                    self.host.cancel()
+                if self.starting_capture():
+                    self.cancel_background()
+                self.options.update(updated)
+            self.state.setText("Настройки записи применены")
+            return
+        if self.starting_capture():
+            # Reset voice approvals without cancelling the recorder's independent start.
+            self.quiet()
+            self.client.voice.reset()
+        else:
+            self.cancel()
+        model_changed = updated["model"]!=self.options["model"]
+        self.options.update(updated)
         self.port.sites = allowed if updated["network"] else frozenset()
         if not updated["network"]:
             self.sites.clear()
-        self.options.update(updated)
-        if not self.worker and (updated["model"]!="large" or self.speech.secondary.state!="ready"):
+        if model_changed and not self.worker and (updated["model"]!="large" or self.speech.secondary.state!="ready"):
             self.speech.secondary.close()
             self.speech.name = "small" if self.speech.model else None
         self.saved.setText("Сохранено. Чувствительные разрешения сбросятся при перезапуске.")

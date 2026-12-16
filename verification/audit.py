@@ -83,10 +83,44 @@ def package():
         check(original.count(new)==1,"R23 change")
         original = original.replace(new,old,1)
     sources[audio] = sha256(original).hexdigest()
-    check(sources==m["sources"],"build49 sources")
+    # Pin both sides of the remaining differences. These Qt changes are source-only.
+    signed = m["sources"]
+    changes = {name:(signed.get(name),sources.get(name)) for name in signed.keys() | sources.keys()
+               if signed.get(name)!=sources.get(name)}
+    check(changes=={
+        "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
+                          "94ffb2b24434ddb20ed291a9795956516af66f7947088d84ba837b2729b40004"),
+        "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
+                          "3b4bb91c81d6ccc57e7e9fdec877d95b6acfc854129a0266a2a7186e852f6981"),
+    },"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
-    print("build49 signed inventory",len(sources),"sources (win32.py before R38, sound.py before R23),",
+    print("build49 signed inventory",len(sources),"sources (before R38, R23, F05 and F06 fixes),",
           len(m["files"]),"members. Current source differs from EXE")
+    desktop_state(changes)
+
+
+def desktop_state(changes):
+    data = read(E/"desktop-state.json")
+    check(data["base"]=="737c5f0b745a586d09331b66f694f3f858a5d999" and
+          data["sources"]=={"src/"+name:list(pair) for name,pair in changes.items()},"Qt source identity")
+    for key,prior,total in (("F05",9,35),("F06",14,33)):
+        rows = data["checks"][key]
+        check(len(rows)==total and sum(pair[0] for pair in rows.values())==prior and
+              all(type(a) is bool and b is True for a,b in rows.values()),key+" Qt comparison")
+    before,after = data["before"],data["after"]
+    plan = [True,True,True,1,192000]
+    check(before["failed_turns"]==[[1,"technical_error"]]*3+[[1,"cancelled"]] and not after["failed_turns"]
+          and data["checks"]["F05"]["restore_a"]==[False,True],"F05 failed sends and draft")
+    check(before["save_settings"]["plan"]==after["apply_recording"]["plan"]==plan
+          and after["save_settings"]["plan"]=="recording_disabled_or_busy"
+          and before["apply_recording"]["sites"]==["test.example.org"] and not after["apply_recording"]["sites"]
+          and after["apply_recording"]["disk"]["speed"]==100 and after["save_settings"]["disk"]["speed"]==96,
+          "F06 independent settings")
+    check(all(data["shell"][key] is True for key in ("isolated_pages","session_drafts","privileges_reset")),"Qt shell")
+    def outcomes(rows):
+        return [{k:v for k,v in row.items() if k not in ("elapsed","signal")} for row in rows]
+    check(outcomes(data["capture_start"])==outcomes(read(E/"capture-start.json")["after"]),"F06 capture regression")
+    print("Qt F05 9/35 -> 35/35, F06 14/33 -> 33/33. 28 synthetic capture outcomes unchanged")
 
 
 def continuity():

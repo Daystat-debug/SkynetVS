@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QPushButton
 from skynet import services,recording
 from skynet.assets import sha
 from skynet.desk import Desktop,DEFAULTS
@@ -36,7 +37,7 @@ def trial(app,assets,case="prior"):
     w.poller.stop()
     w.widgets["capture"].setChecked(True)
     w.widgets["loopback"].setChecked(case!="screen")
-    w.save()
+    next(b for b in w.findChildren(QPushButton) if b.text()=="Применить").click()
     w.confirm = lambda text:True
     children = []
     calls = []
