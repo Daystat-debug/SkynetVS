@@ -11,6 +11,7 @@ import time
 import wave
 
 from .profile import check
+from .indication import Activity,Mic
 from .voice import address,interruption,Endpoint
 from .decoder import Decoder
 from .winvoice import command,edge_text,ssml
@@ -21,6 +22,7 @@ class AudioRun(threading.Event):
     def __init__(self,kind,monitor=False):
         super().__init__()
         self.kind = kind
+        self.activity = Activity()
         self.monitor = AudioRun("monitor") if monitor else None
         self.gate = threading.Lock()
         self.released = threading.Event()
@@ -160,13 +162,39 @@ class CaptureLimit:
 def device_stream(stream,*,cancel=None):
     # sounddevice's context manager ignores errors from Pa_CloseStream.
     # Closing discards remaining input. Output must drain or abort explicitly.
+    activity = getattr(cancel,"activity",None)
+    started = False
     try:
         # Opening the input can block while the owner revokes listening.
         check(cancel is None or not cancel.is_set(),"cancelled")
         stream.start()
+        started = True
+        if activity:
+            activity.mic = {"address":Mic.ADDRESS,"monitor":Mic.INTERRUPT}.get(cancel.kind,Mic.COMMAND)
         yield stream
     finally:
-        stream.close(ignore_errors=False)
+        if activity:
+            activity.mic = Mic.CLOSING
+        try:
+            stream.close(ignore_errors=False)
+        except BaseException:
+            if activity:
+                activity.mic = Mic.UNKNOWN
+            raise
+        if activity:
+            activity.mic = Mic.OFF if started or cancel.is_set() else Mic.ERROR
+
+
+@contextmanager
+def playback(cancel):
+    activity = getattr(cancel,"activity",None)
+    if activity:
+        activity.playing = True
+    try:
+        yield
+    finally:
+        if activity:
+            activity.playing = False
 
 
 def blocks(seconds,cancel,device=None,*,extend=False):
@@ -190,8 +218,16 @@ def blocks(seconds,cancel,device=None,*,extend=False):
             raise sd.CallbackStop()
     check(not cancel.is_set(),"cancelled")
     size = 0
-    source = sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
-                               blocksize=800,callback=feed)
+    activity = getattr(cancel,"activity",None)
+    if activity:
+        activity.mic = Mic.OPENING
+    try:
+        source = sd.RawInputStream(device=device,samplerate=16000,channels=1,dtype="int16",
+                                   blocksize=800,callback=feed)
+    except Exception:
+        if activity:
+            activity.mic = Mic.ERROR
+        raise
     started = last = time.monotonic()
     with device_stream(source,cancel=cancel):
         try:
@@ -383,6 +419,9 @@ class Speech:
         errors = []
         reader_stop = getattr(cancel,"monitor",None)
         class Stop:
+            kind = "monitor"
+            activity = getattr(cancel,"activity",None)
+
             @staticmethod
             def is_set():
                 return finished.is_set() or cancel.is_set() or bool(reader_stop and reader_stop.is_set())
@@ -485,13 +524,14 @@ class Speech:
                 if cancel.is_set():
                     return False
                 check(send("play "+name,None,0,None)==0,"play")
-                end = time.monotonic()+60
-                while not cancel.wait(0.1) and time.monotonic()<end:
-                    state = ctypes.create_unicode_buffer(50)
-                    check(send(f"status {name} mode",state,len(state),None)==0,"playback")
-                    if state.value=="stopped":
-                        return True
-                return False
+                with playback(cancel):
+                    end = time.monotonic()+60
+                    while not cancel.wait(0.1) and time.monotonic()<end:
+                        state = ctypes.create_unicode_buffer(50)
+                        check(send(f"status {name} mode",state,len(state),None)==0,"playback")
+                        if state.value=="stopped":
+                            return True
+                    return False
             finally:
                 check(send("close "+name,None,0,None)==0,"playback_close")
 
@@ -518,7 +558,7 @@ class Speech:
             rate = wav.getframerate()
             if cancel.is_set():
                 return False
-            with device_stream(sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16")) as out:
+            with device_stream(sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16")) as out, playback(cancel):
                 while not cancel.is_set() and (raw:=wav.readframes(rate//20)):
                     samples = array.array("h",raw)
                     chunk = array.array("h",(int(s*options["gain"]/100) for s in samples))

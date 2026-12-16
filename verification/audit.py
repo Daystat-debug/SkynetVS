@@ -13,6 +13,10 @@ INDEX = E/"sha256.json"
 PIN = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
 R38_REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b"
 R23_SOUND = "f8e5f22aae341a11e2ece045daa95b5f7b906e93270a8c75bac2d3ef30d7529e"
+R39_DESK = "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"
+R40 = {"desk.py":"495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81",
+       "sound.py":"e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca",
+       "indication.py":"52924135a7fd55ba2586eee1ac659938bc0fe4e3cb6a8bba5157cc2df9f6e80e"}
 
 
 def check(ok,reason):
@@ -72,18 +76,7 @@ def package():
                 b'        check(same(target),"window_changed")\n')
     check(reviewed.count(addition)==1 and sha256(reviewed).hexdigest()==R38_REVIEW_ADAPTER,"R38 review")
     sources[adapter] = sha256(reviewed.replace(addition,b"",1)).hexdigest()
-    audio = "skynet/sound.py"
-    check(sources[audio]==R23_SOUND,"R23 sound")
-    original = (root/audio).read_bytes()
-    for new,old in (
-        (b"def device_stream(stream,*,cancel=None):",b"def device_stream(stream):"),
-        (b"        # Opening the input can block while the owner revokes listening.\n"
-         b'        check(cancel is None or not cancel.is_set(),"cancelled")\n',b""),
-        (b"with device_stream(source,cancel=cancel):",b"with device_stream(source):")):
-        check(original.count(new)==1,"R23 change")
-        original = original.replace(new,old,1)
-    sources[audio] = sha256(original).hexdigest()
-    # Pin both sides of the remaining differences. These Qt changes are source-only.
+    # Pin both sides of each source-only change. R23 and R39 retain their own inputs.
     signed = m["sources"]
     changes = {name:(signed.get(name),sources.get(name)) for name in signed.keys() | sources.keys()
                if signed.get(name)!=sources.get(name)}
@@ -91,10 +84,13 @@ def package():
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
                           "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
-                          "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"),
+                          R40["desk.py"]),
+        "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
+                           R40["sound.py"]),
+        "skynet/indication.py":(None,R40["indication.py"]),
     },"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
-    print("build49 signed inventory",len(sources),"sources (before R38, R23, F05, F06 and R39 fixes),",
+    print("build49 signed inventory",len(signed),"sources (before R38, R23, F05, F06, R39 and R40),",
           len(m["files"]),"members. Current source differs from EXE")
     desktop_state(changes)
 
@@ -114,7 +110,7 @@ def desktop_state(changes):
           and context["driver"]==driver
           and context["regression"]=={"F05":35,"F06":33},"F05 context inputs")
     check(cleanup["base"]=="31172d639272b78d151e1e1a974dc1ac77487697" and cleanup["qt"]=="6.8.3"
-          and cleanup["desk"]==[desk,changes["skynet/desk.py"][1]]
+          and cleanup["desk"]==[desk,R39_DESK]
           and cleanup["driver"]==[driver,sha(ROOT/"verification/chat_context.py")]
           and cleanup["trials"]==sha(ROOT/"verification/settings_trials.py")
           and cleanup["regression"]==context["regression"],"R39 inputs")
@@ -647,10 +643,10 @@ def overlap():
     print("build26 vs 11 Qt overlaps, two reminders, timer checked in source and EXE")
 
 
-def voice_cycle(data):
+def voice_cycle(data,*,live=False):
     check(data["base"]=="2a7e85ceaeea3c83a426e285f1a2db2a0cef05d8" and
           data["prior"]==read(E/"package/manifest.json")["sources"]["skynet/sound.py"] and
-          data["current"]==sha(ROOT/"src/skynet/sound.py")==R23_SOUND,"R23 sources")
+          data["current"]==(sha(ROOT/"src/skynet/sound.py") if live else R23_SOUND),"R23 sources")
     wake = ["arm","open","start","скайнет","close"]
     play = ["write","drain","released"]
     follow = wake+play+["open"]
@@ -696,8 +692,31 @@ def voice_cycle(data):
     print("R23: 2 prior starts after revocation, 18 synthetic Qt trials, 0 current starts after revocation")
 
 
+def voice_indication(data):
+    states = {
+        "idle":["idle","off"],"open":["processing","opening"],"awake":["waking","off"],
+        "command":["receiving","command"],"stale":["standby","address"],
+        "review":["confirming","off"],"approve":["confirming","off"],
+        "ack":["speaking","off"],"monitor_start":["speaking","opening"],
+        "duplex":["speaking","interrupt"],"revoke_monitor":["speaking","revoking"],
+        "output_only":["speaking","off"],"synthesis_error":["error","off"],
+        "open_error":["error","error"],"start_error":["error","error"],
+        "closing":["processing","closing"],"close_fault":["error","unknown"],
+        "speech_after_fault":["speaking","unknown"],"after_fault":["error","unknown"],
+        "exited":["idle","off"]}
+    for point in ("cancel_start","cancel_close","a2_wait","exit_pending"):
+        states[point] = ["stopping","revoking"]
+    check(data["states"]==states,"voice indication")
+    check(data["sources"]==R40 and data["driver"]==sha(ROOT/"verification/voice_cycle.py"),"R40 sources")
+    replay = dict(read(E/"voice-cycle.json"),current=R40["sound.py"])
+    raw = json.dumps(replay,ensure_ascii=False,indent=2,sort_keys=True)+"\n"
+    check(data["cycle"]==sha256(raw.encode()).hexdigest(),"R40 changed R23 outcomes")
+    print("R40:",len(states),"Qt voice states. ACK without monitor, failed close remains unknown")
+
+
 def interruptions():
     voice_cycle(read(E/"voice-cycle.json"))
+    voice_indication(read(E/"voice-indication.json"))
     records = read(E/"interruptions.json")
     failure = E/"monitor-failed-46.json"
     first = read(failure)

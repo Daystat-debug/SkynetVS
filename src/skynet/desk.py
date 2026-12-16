@@ -16,6 +16,7 @@ from .chat import Chat
 from .native import Plan
 from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
 from .intents import QUESTIONS
+from .indication import Core,Mic,snapshot
 from .profile import check,token
 from .sound import Speech,input_devices,AudioRun
 from .pack_ui import PackView
@@ -129,6 +130,10 @@ class Desktop(QMainWindow):
         self.bridge = Bridge()
         self.bridge.done.connect(self.completed)
         self.worker = self.ticket = self.stop_event = self.audio_id = None
+        self.confirming = self.uncertain_input = False
+        self.indicator = QTimer(self)
+        self.last_indication = None
+        self.indicator.timeout.connect(self.refresh_audio)
         self.chat = None
         self.listening_generation = 0
         self.shown = set()
@@ -731,7 +736,17 @@ class Desktop(QMainWindow):
         dialog.setText(text)
         dialog.setStandardButtons(QMessageBox.Yes|QMessageBox.No)
         dialog.setDefaultButton(QMessageBox.No)
-        return dialog.exec()==QMessageBox.Yes
+        return self.decision(dialog)==QMessageBox.Yes
+
+    def decision(self,dialog):
+        previous,self.confirming = self.confirming,True
+        try:
+            return dialog.exec()
+        finally:
+            self.confirming = previous
+            # The worker may have finished inside the nested Qt event loop.
+            if self.last_indication and self.last_indication.core==Core.CONFIRMING:
+                self.refresh_audio()
 
     def show_correction(self,text=""):
         from .search import protected
@@ -1211,13 +1226,46 @@ class Desktop(QMainWindow):
         if self.worker and self.ticket and self.ticket==self.client.voice.output:
             self.stop_event.set()
             self.skip_reply.setEnabled(False)
-            self.state.setText("Прерываю реплику…")
+            self.refresh_audio()
+
+    def voice_state(self):
+        follow = self.client.voice.awaiting
+        waking = bool(follow and follow[0]==self.host.epoch and self.host.clock()<follow[1])
+        return snapshot(self.stop_event,active=bool(self.worker),standby=self.standby,
+                        waking=waking,confirming=self.confirming,uncertain=self.uncertain_input)
+
+    def refresh_audio(self):
+        # Sample only the current run. A delayed Qt tick cannot replay an old start.
+        state = self.voice_state()
+        if self.last_indication==state:
+            return
+        self.last_indication = state
+        mic,core = state.mic,state.core
+        text = {Mic.OPENING:"Открываю микрофон…",Mic.CLOSING:"Закрываю микрофон…",
+                Mic.REVOKING:"Отключаю микрофон…",Mic.UNKNOWN:"Микрофон · статус неизвестен",
+                Mic.ERROR:"Ошибка микрофона",Mic.ADDRESS:"Микрофон · жду «Скайнет»",
+                Mic.INTERRUPT:"Озвучивание и микрофон" if core==Core.SPEAKING else "Микрофон · прерывание"}.get(mic)
+        if mic==Mic.COMMAND:
+            text = {"example":"Микрофон · пример","sample":"Микрофон · обучение"}.get(
+                self.stop_event.kind,"Микрофон включён")
+        if core==Core.PROCESSING and self.stop_event.kind=="prepare":
+            text = "Загрузка модели"
+        if core==Core.WAKING and not self.worker and not self.standby:
+            text = "Нажмите микрофон для команды"
+        if not text:
+            text = {Core.STOPPING:"Останавливаю звук…",Core.ERROR:"Ошибка аудио",
+                    Core.PROCESSING:"Обработка…",Core.SPEAKING:"Озвучивание",
+                    Core.WAKING:"Пробуждение…",Core.CONFIRMING:"Ожидаю решения",
+                    Core.STANDBY:"Дежурный режим"}.get(core,"Готов")
+        if self.state.text()!=text:
+            self.state.setText(text)
 
     def audio(self,kind,fn,*,wake=False,ack=False,monitor=False):
         if self.exiting or self.worker or self.stopping():
             return
         self.stop_event = AudioRun(kind,monitor)
         cancel = self.stop_event
+        cancel.activity.ack = ack
         if kind=="prepare":
             self.ticket = token()
         elif kind in ("sample","example"):
@@ -1236,16 +1284,19 @@ class Desktop(QMainWindow):
             try:
                 result = fn(cancel)
                 stopped = result is False
+                cancel.activity.failed = stopped and not cancel.is_set()
             except Exception as exc:
                 result = None
-                stopped = kind in ("listen","address") and isinstance(exc,ValueError) and str(exc)=="cancelled"
+                cancelled = isinstance(exc,ValueError) and str(exc)=="cancelled"
+                stopped = kind in ("listen","address") and cancelled
+                cancel.activity.failed = not (cancel.is_set() and cancelled)
             finally:
                 cancel.finish(stopped)
             self.bridge.done.emit(kind,ticket,result)
-        self.state.setText({"example":"Микрофон · пример","sample":"Микрофон · обучение","address":"Микрофон · жду «Скайнет»","listen":"Микрофон включён","prepare":"Загрузка модели",
-                            "preview":"Проверка голоса","speak":"Озвучивание и микрофон" if self.standby and self.options["interrupt"]
-                            else "Озвучивание"}[kind])
         self.worker = threading.Thread(target=run,daemon=True)
+        self.last_indication = None
+        self.refresh_audio()
+        self.indicator.start(40)
         self.worker.start()
 
     def toggle_standby(self):
@@ -1256,7 +1307,7 @@ class Desktop(QMainWindow):
                 self.end_listening()
                 if current.monitor:
                     current.monitor.set()
-                    self.monitor_release(current)
+                self.refresh_audio()
                 return
             self.stop_audio()
         elif not self.worker and not self.stopping() and self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
@@ -1267,16 +1318,6 @@ class Desktop(QMainWindow):
             self.standby = True
             self.monitor.setText("Отключить микрофон")
             self.resume_audio()
-
-    def monitor_release(self,speaker):
-        if self.exiting or not self.worker or not self.ticket or self.stop_event is not speaker:
-            return
-        monitor = speaker.monitor
-        if not monitor.released.is_set():
-            self.state.setText("Отключаю микрофон…")
-            QTimer.singleShot(60,lambda:self.monitor_release(speaker))
-        elif not monitor.fault:
-            self.state.setText("Озвучивание")
 
     def schedule_resume(self,ms):
         generation = self.listening_generation
@@ -1343,7 +1384,7 @@ class Desktop(QMainWindow):
         refuse = dialog.addButton("Отмена",QMessageBox.RejectRole)
         dialog.setDefaultButton(refuse)
         dialog.setEscapeButton(refuse)
-        dialog.exec()
+        self.decision(dialog)
         picked = dialog.clickedButton()
         value = self.client.voice.take_correction(proposal["edit"])
         if picked not in (raw,other):
@@ -1405,7 +1446,7 @@ class Desktop(QMainWindow):
         timer = QTimer(dialog)
         timer.timeout.connect(expire)
         timer.start(500)
-        approved = dialog.exec()==QDialog.Accepted
+        approved = self.decision(dialog)==QDialog.Accepted
         timer.stop()
         reply = field.text()
         dialog.deleteLater()
@@ -1464,7 +1505,7 @@ class Desktop(QMainWindow):
         timer = QTimer(dialog)
         timer.timeout.connect(expire)
         timer.start(300)
-        approved = dialog.exec()==QDialog.Accepted and accept.isEnabled()
+        approved = self.decision(dialog)==QDialog.Accepted and accept.isEnabled()
         timer.stop()
         skill = action.currentData()
         value = field.text() if skill=="APPEND_DRAFT" else ""
@@ -1504,7 +1545,7 @@ class Desktop(QMainWindow):
         refuse = dialog.addButton("Отмена",QMessageBox.RejectRole)
         dialog.setDefaultButton(refuse)
         dialog.setEscapeButton(refuse)
-        dialog.exec()
+        self.decision(dialog)
         picked = dialog.clickedButton()
         dialog.deleteLater()
         if picked==accept:
@@ -1525,8 +1566,11 @@ class Desktop(QMainWindow):
         if not ticket or ticket!=(self.audio_id or self.ticket):
             return
         self.worker = self.audio_id = None
+        self.indicator.stop()
+        if self.stop_event and self.stop_event.activity.mic==Mic.UNKNOWN:
+            self.uncertain_input = True
         self.skip_reply.hide()
-        self.state.setText("Готов")
+        self.refresh_audio()
         if self.exiting:
             self.close()
             return
@@ -1599,7 +1643,7 @@ class Desktop(QMainWindow):
                 self.write("Скайнет","Слушаю.")
                 if self.options["spoken"]:
                     self.say("Слушаю.",ack=True)
-                if not self.standby:
+                if not self.worker and not self.standby:
                     self.state.setText("Нажмите микрофон для команды")
             elif r.get("status")=="CORRECTION":
                 self.offer()
@@ -1632,6 +1676,7 @@ class Desktop(QMainWindow):
             self.client.voice.reset()
 
     def quiet(self):
+        listening = self.standby or self.client.voice.awaiting
         if self.client.voice.sample and self.worker:
             self.lesson_note.setText("Ввод остановлен. Новая фраза не сохранена.")
         self.deferred_reply = None
@@ -1643,9 +1688,10 @@ class Desktop(QMainWindow):
         self.monitor.setText("Дежурный режим")
         if self.worker:
             self.skip_reply.setEnabled(False)
-            self.state.setText("Останавливаю звук…")
             self.stop_event.set()
             self.ticket = None
+        if self.worker or listening:
+            self.refresh_audio()
 
     def export_recording(self,choose=False):
         if self.port.background:
@@ -1719,8 +1765,7 @@ class Desktop(QMainWindow):
         voice = self.client.voice
         voice.awaiting = voice.listener = voice.window = None
         self.monitor.setText("Дежурный режим")
-        if run and run.kind=="monitor" and self.worker and self.ticket:
-            self.monitor_release(current)
+        self.refresh_audio()
         return not self.standby and not (voice.awaiting or voice.listener or voice.window)
 
     def stop_target(self):

@@ -25,7 +25,7 @@ from skynet.interface import Console
 from skynet.language import Understanding
 from skynet.native import Windows
 from skynet.profile import check
-from audit import voice_cycle
+from audit import voice_cycle,voice_indication,sha
 from versions import previous
 
 BASE = "2a7e85ceaeea3c83a426e285f1a2db2a0cef05d8"
@@ -148,15 +148,114 @@ class Audio:
         self.level = 30
 
 
-def trial(app,case,prior=None):
-    a = Audio(case)
-    opts = dict(desk.DEFAULTS,spoken=True,seconds=2)
+def indication(v,sd,pump,mark):
+    """Block inside the device calls. Only the Qt thread samples the display."""
+    opening,started,closing,closed,writing,drain = (Event() for _ in range(6))
+    class Input:
+        def __init__(self,**kwargs):
+            pass
+        def start(self):
+            opening.set()
+            check(started.wait(5),"start gate")
+        def close(self,ignore_errors):
+            closing.set()
+            check(closed.wait(5),"close gate")
+    class Output:
+        def __init__(self,**kwargs):
+            pass
+        def start(self):
+            pass
+        def write(self,data):
+            writing.set()
+            check(drain.wait(5),"output gate")
+        def stop(self,ignore_errors):
+            pass
+        def close(self,ignore_errors):
+            pass
+    sd.RawInputStream,sd.RawOutputStream = Input,Output
+    try:
+        mark("idle")
+        v.standby = True
+        v.say("Ответ.")
+        pump(lambda:opening.is_set() and writing.is_set())
+        mark("monitor_start")
+        started.set()
+        pump(lambda:v.state.text()=="Озвучивание и микрофон")
+        mark("duplex")
+        v.monitor.click()
+        pump(closing.is_set)
+        mark("revoke_monitor")
+        check(not v.stop_event.is_set() and not v.stop_event.monitor.released.is_set(),"split stop")
+        closed.set()
+        pump(lambda:v.stop_event.monitor.released.is_set() and v.state.text()=="Озвучивание")
+        mark("output_only")
+        class DuringDecision(QMessageBox):
+            def exec(self):
+                drain.set()
+                pump(lambda:not v.worker)
+                check(v.state.text()=="Ожидаю решения","nested completion")
+                return QMessageBox.No
+        v.decision(DuringDecision(v))
+        check(not v.standby and not v.indicator.isActive() and v.state.text()=="Готов","unexpected rearm")
+        with patch.object(v.speech,"render",side_effect=ValueError("synthesis_failed")):
+            v.say("Сбой.")
+            pump(lambda:not v.worker)
+            mark("synthesis_error")
+        with patch.object(sd,"RawInputStream",side_effect=OSError("open")):
+            v.listen()
+            pump(lambda:not v.worker)
+            mark("open_error")
+        closing.clear()
+        closed.clear()
+        with patch.object(Input,"start",side_effect=OSError("start")):
+            v.listen()
+            pump(closing.is_set)
+            mark("closing")
+            closed.set()
+            pump(lambda:not v.worker)
+            mark("start_error")
+        opening.clear()
+        started.clear()
+        closing.clear()
+        closed.clear()
+        v.listen()
+        pump(opening.is_set)
+        v.stop_audio()
+        mark("cancel_start")
+        started.set()
+        pump(closing.is_set)
+        mark("cancel_close")
+        closed.set()
+        pump(lambda:not v.worker)
+        closing.clear()
+        closed.clear()
+        v.listen()
+        pump(lambda:v.voice_state().mic=="command")
+        mark("command")
+        v.exit()
+        pump(closing.is_set)
+        check(v.worker and v.port.ui is v,"early exit")
+        mark("exit_pending")
+        closed.set()
+        pump(lambda:not v.worker and v.port.ui is None)
+        mark("exited")
+    finally:
+        for gate in (started,closed,drain):
+            gate.set()
+
+
+def trial(app,case,prior=None,states=None):
+    a = Audio("stop_ack" if case=="ack" else case)
+    opts = dict(desk.DEFAULTS,spoken=True,seconds=2,interrupt=case in ("ack","indication"))
     assets = SimpleNamespace(pack=SimpleNamespace(present=lambda:False))
     port = Windows(assets,Understanding(),opts)
     routes = output.Outputs((output.OutputDevice("fake","Стенд"),),("fake",)*3)
     sd = SimpleNamespace(RawInputStream=a.input,RawOutputStream=a.output,CallbackStop=CallbackStop)
     recognizer = SimpleNamespace(KaldiRecognizer=a.decoder)
     errors = []
+    def mark(name):
+        state = v.voice_state()
+        states[name] = [state.core,state.mic]
     def pump(predicate):
         end = time.monotonic()+4
         while not predicate() and not errors and time.monotonic()<end:
@@ -169,6 +268,8 @@ def trial(app,case,prior=None):
     class Dialog(QMessageBox):
         def exec(self):
             if self.windowTitle()=="Проверка распознавания":
+                if states is not None and case=="split":
+                    mark("review")
                 check(self.text().endswith("\n"+COMMAND) and not a.calls and not host.pending,"preview")
                 accept = case!="deny_text"
                 a.trace.append("review" if accept else "deny text")
@@ -182,6 +283,8 @@ def trial(app,case,prior=None):
                 return QMessageBox.Yes
             check(host.pending and host.pending[2]=="windows" and "20% → 30%" in self.text()
                   and not a.calls,"unexpected action")
+            if states is not None and case=="split":
+                mark("approve")
             accept = case in ("joined","split","stop_reply")
             a.trace.append("approve" if accept else "deny action")
             return QMessageBox.Yes if accept else QMessageBox.No
@@ -208,6 +311,8 @@ def trial(app,case,prior=None):
         v.speech.model,v.speech.name = object(),"small"
         replace(v.speech,"render",a.render)
         try:
+            if case=="indication":
+                return indication(v,sd,pump,mark)
             endpoints = []
             wait = v.speech.wait_address
             def observe(options,cancel):
@@ -216,6 +321,17 @@ def trial(app,case,prior=None):
                 return result
             replace(v.speech,"wait_address",observe)
             v.monitor.click()
+            if case=="ack":
+                pump(a.entered.is_set)
+                check(v.standby and v.options["interrupt"] and v.client.voice.awaiting
+                      and v.stop_event.monitor is None and a.replies==[ACK],"ACK routing")
+                pump(lambda:v.state.text()=="Озвучивание")
+                mark("ack")
+                v.monitor.click()
+                a.release.set()
+                pump(lambda:not v.worker)
+                check(a.index==1 and not v.standby and not a.calls,"ACK rearm")
+                return
             if case in ("late_queue","replace"):
                 old = v.audio_id
                 v.worker.join(3)  # Keep the real queued completion outside the Qt loop.
@@ -233,6 +349,9 @@ def trial(app,case,prior=None):
                     current = v.ticket
                     check(current and current!=old and v.listening_generation==3,"listener reuse")
                     v.bridge.done.emit("address",old,endpoints[0])
+                    if states is not None:
+                        pump(lambda:v.voice_state().mic=="address")
+                        mark("stale")
                     check(client.voice.endpoint(old,endpoints[0]) is None and v.ticket==current
                           and client.voice.listener[0]==current,"old listener")
                     a.trace.append("stale ignored")
@@ -244,12 +363,16 @@ def trial(app,case,prior=None):
                 check(client.invoke("approve",q["nonce"])["status"]=="WAITING" and run.wait(2)
                       and not run.released.is_set() and client.invoke("collect_background") is None,"early receipt")
                 a.trace.append("revoke")
+                if states is not None and case=="stop_plan":
+                    mark("a2_wait")
                 a.release.set()
                 check(port.background.done.wait(3) and run.released.is_set(),"missing receipt")
                 a.trace.append(client.invoke("collect_background")["status"])
                 check(client.invoke("approve",q["nonce"])["status"]=="DENIED","stop replay")
             if case in ("opening","stop_ack","stop_reply","expired","wake_expired","stop_decode"):
                 pump(a.entered.is_set)
+                if states is not None and case=="opening":
+                    mark("open")
                 if case in ("expired","wake_expired"):
                     a.now += 16
                     a.trace.append("expired")
@@ -259,6 +382,8 @@ def trial(app,case,prior=None):
                 a.release.set()
             if case=="gap":
                 pump(lambda:not v.worker and a.replies==[ACK])
+                if states is not None:
+                    mark("awake")
                 a.trace.append("revoke")
                 v.monitor.click()
             if case in PLAN or case in ("opening","stop_ack","stop_reply","gap","stop_decode","lost","deny_action","deny_text"):
@@ -273,6 +398,17 @@ def trial(app,case,prior=None):
                 v.monitor.click()
                 pump(lambda:not v.worker)
             check(a.active==("unknown" if case=="close_fault" else None),"stream state")
+            if states is not None and case=="close_fault":
+                mark("close_fault")
+                other = Audio("stop_reply")
+                replace(v.speech,"render",other.render)
+                sd.RawOutputStream = other.output
+                v.say("Ответ.")
+                pump(other.entered.is_set)
+                mark("speech_after_fault")
+                other.release.set()
+                pump(lambda:not v.worker)
+                mark("after_fault")
             check(not v.standby and not host.pending and not client.voice.preview and not client.voice.awaiting
                   and not client.voice.window and not client.voice.listener and not client.voice.output,"unfinished")
             events = host.profile.db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
@@ -285,7 +421,8 @@ def trial(app,case,prior=None):
             if v.worker:
                 v.worker.join(3)
                 app.processEvents()
-            v.exit()
+            if not v.exiting:
+                v.exit()
             v.deleteLater()
             app.processEvents()
 
@@ -304,14 +441,26 @@ def main(stand,uid):
             prior = previous(Path(tmp),BASE,"sound")
             check(sha256(Path(prior.__file__).read_bytes()).hexdigest()==OLD,"baseline")
             before = [trial(app,case,prior) for case in ("opening","stop_plan")]
-        rows = [trial(app,case) for case in CASES]
+        states = {}
+        rows = [trial(app,case,states=states) for case in CASES]
+        for case in ("ack","indication"):
+            trial(app,case,states=states)
     result = dict(base=BASE,prior=OLD,current=sha256(Path(sound.__file__).read_bytes()).hexdigest(),
                   before=before,rows=rows)
-    voice_cycle(result)
+    voice_cycle(result,live=True)
     path = root/"voice-cycle.json"
     with path.open("x",encoding="utf8",newline="\n") as f:
         json.dump(result,f,ensure_ascii=False,indent=2,sort_keys=True)
         f.write("\n")
+    data = dict(states=states,cycle=sha(path),driver=sha(Path(__file__)),
+                sources={name:sha(HERE.parent/"src/skynet"/name) for name in
+                         ("desk.py","sound.py","indication.py")})
+    voice_indication(data)
+    report = root/"voice-indication.json"
+    with report.open("x",encoding="utf8",newline="\n") as f:
+        json.dump(data,f,ensure_ascii=False,indent=2,sort_keys=True)
+        f.write("\n")
+    print(report)
     print(path)
 
 
