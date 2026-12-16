@@ -1,9 +1,51 @@
 {
   "cycle": "58ee232f1b31678b33e6f3f4cc2c362476f73e057569901a88c99d43e7549797",
-  "driver": "31fcc36b20e14f4ec37f422b1602bb164e8b471b2edde69e7b873d35e882a50f",
+  "driver": "638f8ee673749c54afb7035489dc6d16f34cf18ea74ca5e6c9fa1824fed14d8e",
+  "release": {
+    "after_speech": [
+      "error",
+      "unknown",
+      true
+    ],
+    "before_delivery": [
+      "error",
+      "unknown",
+      true
+    ],
+    "failed_close": [
+      "error",
+      "unknown",
+      true
+    ],
+    "new_session": [
+      "idle",
+      "off",
+      false
+    ],
+    "next_closed": [
+      "error",
+      "unknown",
+      true
+    ],
+    "next_input": [
+      "receiving",
+      "command",
+      true
+    ],
+    "ordinary": [
+      "receiving",
+      "command",
+      false
+    ],
+    "speaking": [
+      "speaking",
+      "unknown",
+      true
+    ]
+  },
   "sources": {
-    "desk.py": "819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96",
-    "indication.py": "52924135a7fd55ba2586eee1ac659938bc0fe4e3cb6a8bba5157cc2df9f6e80e",
+    "desk.py": "036f6d9a86e5093e00b863255ded1b0384549ec8225f74f8a87fac8ec67b73f5",
+    "indication.py": "e80ace64a9c7a2a0b0aebc7ead4e3b9c5d01d53fa611db4ba5abe0cae32581f7",
     "sound.py": "e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca"
   },
   "states": {

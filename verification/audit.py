@@ -15,9 +15,10 @@ R38_REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77
 R23_SOUND = "f8e5f22aae341a11e2ece045daa95b5f7b906e93270a8c75bac2d3ef30d7529e"
 R39_DESK = "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"
 R40_INITIAL = "495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81"
-R40 = {"desk.py":"819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96",
+R40_ACCEPTED_DESK = "819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96"
+R40 = {"desk.py":"036f6d9a86e5093e00b863255ded1b0384549ec8225f74f8a87fac8ec67b73f5",
        "sound.py":"e7d498d3ab039501d54ee3d56ac8da92672ac9cc68a46755a4131bcc160f49ca",
-       "indication.py":"52924135a7fd55ba2586eee1ac659938bc0fe4e3cb6a8bba5157cc2df9f6e80e"}
+       "indication.py":"e80ace64a9c7a2a0b0aebc7ead4e3b9c5d01d53fa611db4ba5abe0cae32581f7"}
 
 
 def check(ok,reason):
@@ -711,6 +712,12 @@ def voice_indication(data):
     for point in ("cancel_start","cancel_close","a2_wait","exit_pending"):
         states[point] = ["stopping","revoking"]
     check(data["states"]==states,"voice indication")
+    fault = ["error","unknown",True]
+    release = dict(ordinary=["receiving","command",False],before_delivery=fault,failed_close=fault,
+                   next_input=["receiving","command",True],next_closed=fault,
+                   speaking=["speaking","unknown",True],after_speech=fault,new_session=["idle","off",False])
+    check(data["release"]==release and all(type(row[2]) is bool for row in data["release"].values()),
+          "input release across sessions")
     check(data["sources"]==R40 and data["driver"]==sha(ROOT/"verification/voice_cycle.py"),"R40 sources")
     replay = dict(read(E/"voice-cycle.json"),current=R40["sound.py"])
     raw = json.dumps(replay,ensure_ascii=False,indent=2,sort_keys=True)+"\n"
@@ -738,7 +745,7 @@ def check_display(rows):
 def display_evidence():
     data = read(E/"voice-display.json")
     check(data["base"]=="d1b8065a6c4c918406e1f9542bef24506d91415d"
-          and data["desk"]==[R40_INITIAL,R40["desk.py"]]
+          and data["desk"]==[R40_INITIAL,R40_ACCEPTED_DESK]
           and data["driver"]==sha(ROOT/"verification/voice_display.py"),"R40 display sources")
     check_display(data["after"])
     old = dict.fromkeys(data["after"],"Настройки записи применены")

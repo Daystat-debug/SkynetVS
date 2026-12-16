@@ -1,6 +1,6 @@
 # Передача работы · SkynetVS Desktop B1–B6
 
-**[R40 · подпись голоса](../desktop/voice-cycle.md) готова к повторной приёмке в исходниках.** Архитектор принял механизм индикации на `d1b8065a`. В `sv.py shell` сверить [15 подписей и сообщений](../desktop/evidence/voice-display.json) при переходах между страницами, затем `voice-cycle` и `evidence`. Проверка Qt вне экрана, без устройств и новой сборки. [R39 и стенд F05](../desktop/desktop-state.md) приняты на `ba4ae9c3` с ограничениями.
+**Архитектор принял R40 на `fcc58773` со статусом PASS WITH LIMITATIONS.** [Контракт VoiceState](../desktop/voice-cycle.md) для компактного окна готов к отдельной проверке. Сверить [восемь снимков](../desktop/evidence/voice-indication.json) в `sv.py voice-cycle`, затем подписи в `shell` и ведомость в `evidence`. Проверены исходники Qt с подменой устройств. Компактное окно и новая сборка вне этапа.
 
 **I14 · [safe-learning](../desktop/safe-learning/decision.md) · заморозка перед независимой приёмкой.** После [дополнения](../desktop/safe-learning/scope-protocol.md) `1d107db1` исправлена [смена периода](../desktop/safe-learning/scope-report.md). Доступны [повтор](../desktop/safe-learning/repeat.md), [первичные данные и восстановление](../desktop/safe-learning/cycle-pins.json) и [изолированный вход](../desktop/safe-learning/entry.md). Гарантия требует неизменной пары и максимум одной инверсии. Польза истории не прошла критерий после смены закона. Реальный источник сигнала не установлен. Внешнюю приёмку не запускали. Изменения продукта и CL5 не входят в работу.
 

@@ -31,6 +31,7 @@ class Mic(StrEnum):
 class VoiceState:
     core: Core
     mic: Mic
+    input_release_unconfirmed: bool = False
 
 
 @dataclass
@@ -72,4 +73,5 @@ def snapshot(run,*,active,standby,waking,confirming,uncertain):
     # A new output or successful close on another handle cannot clear an old fault.
     if uncertain and mic in (Mic.OFF,Mic.ERROR):
         mic = Mic.UNKNOWN
-    return VoiceState(core,mic)
+    # A failed close is visible even before Qt records it for subsequent runs.
+    return VoiceState(core,mic,input_release_unconfirmed=uncertain or mic==Mic.UNKNOWN)

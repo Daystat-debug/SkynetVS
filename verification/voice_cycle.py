@@ -129,7 +129,7 @@ class Audio:
         def write(data):
             check(self.active=="output" and bytes(data)==b"\x04\x00"*800,"output PCM")
             self.trace.append("write")
-            if self.case in ("stop_ack","stop_reply","wake_expired"):
+            if self.case in ("stop_ack","stop_reply","wake_expired","release"):
                 self.gate()
         def stop(ignore_errors):
             self.trace.append("drain")
@@ -244,6 +244,52 @@ def indication(v,sd,pump,mark):
             gate.set()
 
 
+def release_contract(v,a,pump):
+    """Keep the original command snapshot while a later input uses a new handle."""
+    snapshots = {}
+    def command(name,fail):
+        finish = Event()
+        def close(ignore_errors):
+            check(not ignore_errors,"ignored close")
+            if fail:
+                raise OSError("no receipt")
+        def listen(cancel):
+            with sound.device_stream(SimpleNamespace(start=lambda:None,close=close),cancel=cancel):
+                check(finish.wait(5),"command gate")
+            return ""
+        v.audio("listen",listen)
+        try:
+            pump(lambda:v.voice_state().mic=="command")
+            snapshots[name] = v.voice_state()
+            if not fail:
+                # Same window and active command. Only the supplied snapshot changes.
+                with patch.object(v,"voice_state",return_value=snapshots["ordinary"]):
+                    v.refresh_audio()
+                    check(v.state.text()=="Микрофон включён","warning outside snapshot")
+                v.refresh_audio()
+                check("закрытие не подтверждено" in v.state.text(),"missing previous input warning")
+        finally:
+            finish.set()
+        # Sample after close, before the queued completion updates the session.
+        check(v.stop_event.released.wait(3),"missing completion")
+        check(v.stop_event.activity.failed is fail and
+              v.stop_event.activity.mic==("unknown" if fail else "off"),"individual input close")
+        if fail:
+            snapshots["before_delivery"] = v.voice_state()
+        pump(lambda:not v.worker)
+    command("ordinary",True)
+    snapshots["failed_close"] = v.voice_state()
+    command("next_input",False)
+    snapshots["next_closed"] = v.voice_state()
+    v.say("Ответ.")
+    pump(a.entered.is_set)
+    snapshots["speaking"] = v.voice_state()
+    a.release.set()
+    pump(lambda:not v.worker)
+    snapshots["after_speech"] = v.voice_state()
+    return snapshots
+
+
 def trial(app,case,prior=None,states=None):
     a = Audio("stop_ack" if case=="ack" else case)
     opts = dict(desk.DEFAULTS,spoken=True,seconds=2,interrupt=case in ("ack","indication"))
@@ -303,14 +349,19 @@ def trial(app,case,prior=None,states=None):
         replace(sound,"input_binding",a.binding)
         if prior:
             replace(sound,"blocks",prior.blocks)
-        name = ("old-" if prior else "new-")+case
-        host = stack.enter_context(closing(Host(name,True,platform=port,clock=lambda:a.now)))
+        reopen = case=="reopen"
+        name = ("old-" if prior else "new-")+("release" if reopen else case)
+        host = stack.enter_context(closing(Host(name,not reopen,platform=port,clock=lambda:a.now)))
         client = Console(host)
         v = desk.Desktop(client,True)
         v.poller.stop()
         v.speech.model,v.speech.name = object(),"small"
         replace(v.speech,"render",a.render)
         try:
+            if case=="release":
+                return release_contract(v,a,pump)
+            if reopen:
+                return v.voice_state()
             if case=="indication":
                 return indication(v,sd,pump,mark)
             endpoints = []
@@ -445,6 +496,8 @@ def main(stand,uid):
         rows = [trial(app,case,states=states) for case in CASES]
         for case in ("ack","indication"):
             trial(app,case,states=states)
+        release = trial(app,"release")
+        release["new_session"] = trial(app,"reopen")
     result = dict(base=BASE,prior=OLD,current=sha256(Path(sound.__file__).read_bytes()).hexdigest(),
                   before=before,rows=rows)
     voice_cycle(result,live=True)
@@ -453,6 +506,7 @@ def main(stand,uid):
         json.dump(result,f,ensure_ascii=False,indent=2,sort_keys=True)
         f.write("\n")
     data = dict(states=states,cycle=sha(path),driver=sha(Path(__file__)),
+                release={k:[s.core,s.mic,s.input_release_unconfirmed] for k,s in release.items()},
                 sources={name:sha(HERE.parent/"src/skynet"/name) for name in
                          ("desk.py","sound.py","indication.py")})
     voice_indication(data)

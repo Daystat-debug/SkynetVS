@@ -1274,7 +1274,7 @@ class Desktop(QMainWindow):
                     Core.PROCESSING:"Обработка…",Core.SPEAKING:"Озвучивание",
                     Core.WAKING:"Пробуждение…",Core.CONFIRMING:"Ожидаю решения",
                     Core.STANDBY:"Дежурный режим"}.get(core,"Готов")
-        if self.uncertain_input and mic!=Mic.UNKNOWN:
+        if state.input_release_unconfirmed and mic!=Mic.UNKNOWN:
             text += "\nПрежний вход · закрытие не подтверждено"
         if self.state.text()!=text:
             self.state.setText(text)
