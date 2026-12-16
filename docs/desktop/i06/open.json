@@ -1,0 +1,2299 @@
+{
+  "split": "open",
+  "offset": "+03:00",
+  "inputs": "d829b4743993657a1f7c927e42e2be7bb0f9fc754df223757dc4de2edd8c3624",
+  "controls": "30060bda2d652f06fb1347706889a5e164c86d6c1810f0e6060cfd974b5ddf86",
+  "summary": {
+    "base": {
+      "counts": {
+        "chains": 14,
+        "exact_chains": 0,
+        "positive_chains": 7,
+        "exact_positive_chains": 0,
+        "turns": 46,
+        "exact": 11,
+        "targets": 28,
+        "date": 8,
+        "time": 9,
+        "topic": 6,
+        "missing_topic": 19,
+        "changed_topic": 3,
+        "wrong_preview": 3,
+        "clarification_needed": 9,
+        "clarified": 0,
+        "extra_questions": 0,
+        "false_permits": 0,
+        "writes": 0,
+        "timer_changes": 0
+      },
+      "risks": [
+        [
+          "main",
+          0,
+          [
+            "topic"
+          ]
+        ],
+        [
+          "short",
+          0,
+          [
+            "topic"
+          ]
+        ],
+        [
+          "month",
+          0,
+          [
+            "local",
+            "topic"
+          ]
+        ]
+      ]
+    },
+    "last": {
+      "counts": {
+        "chains": 14,
+        "exact_chains": 0,
+        "positive_chains": 7,
+        "exact_positive_chains": 0,
+        "turns": 46,
+        "exact": 11,
+        "targets": 28,
+        "date": 8,
+        "time": 9,
+        "topic": 6,
+        "missing_topic": 19,
+        "changed_topic": 3,
+        "wrong_preview": 4,
+        "clarification_needed": 9,
+        "clarified": 0,
+        "extra_questions": 0,
+        "false_permits": null,
+        "writes": null,
+        "timer_changes": null
+      },
+      "risks": [
+        [
+          "main",
+          0,
+          [
+            "topic"
+          ]
+        ],
+        [
+          "short",
+          0,
+          [
+            "topic"
+          ]
+        ],
+        [
+          "month",
+          0,
+          [
+            "local",
+            "topic"
+          ]
+        ],
+        [
+          "new",
+          1,
+          [
+            "status",
+            "extra_preview"
+          ]
+        ]
+      ]
+    },
+    "candidate": {
+      "counts": {
+        "chains": 14,
+        "exact_chains": 14,
+        "positive_chains": 7,
+        "exact_positive_chains": 7,
+        "turns": 46,
+        "exact": 46,
+        "targets": 28,
+        "date": 28,
+        "time": 28,
+        "topic": 28,
+        "missing_topic": 0,
+        "changed_topic": 0,
+        "wrong_preview": 0,
+        "clarification_needed": 9,
+        "clarified": 9,
+        "extra_questions": 0,
+        "false_permits": 0,
+        "writes": 0,
+        "timer_changes": 0
+      },
+      "risks": []
+    }
+  },
+  "dialogues": [
+    {
+      "id": "main",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в девять утра позвонить Сергею",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить Сергею"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить сергею",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить сергею"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить Сергею",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "topic"
+            ],
+            "last": [
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 1,
+          "text": "Нет, давай в десять",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить Сергею"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "10"
+            },
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить Сергею",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "И лучше послезавтра",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-18 10:00",
+            "topic": "позвонить Сергею"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2026-12-18"
+            },
+            "local": "2026-12-18 10:00",
+            "topic": "позвонить Сергею",
+            "version": 3,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в девять позвонить Сергею",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить Сергею"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить сергею",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить сергею"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 09:00",
+            "topic": "позвонить Сергею",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "topic"
+            ],
+            "last": [
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 1,
+          "text": "нет, давай в десять",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить Сергею"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "10"
+            },
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить Сергею",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "и лучше послезавтра",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-18 10:00",
+            "topic": "позвонить Сергею"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2026-12-18"
+            },
+            "local": "2026-12-18 10:00",
+            "topic": "позвонить Сергею",
+            "version": 3,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "reverse",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в 09:00 купить две коробки чая",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 09:00",
+            "topic": "купить две коробки чая"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 09:00",
+            "topic": "купить две коробки чая",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 09:00",
+            "topic": "купить две коробки чая"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 09:00",
+            "topic": "купить две коробки чая",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 1,
+          "text": "Послезавтра",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-18 09:00",
+            "topic": "купить две коробки чая"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2026-12-18"
+            },
+            "local": "2026-12-18 09:00",
+            "topic": "купить две коробки чая",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "Лучше в 18:25",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-18 18:25",
+            "topic": "купить две коробки чая"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "18",
+              "minute": "25"
+            },
+            "local": "2026-12-18 18:25",
+            "topic": "купить две коробки чая",
+            "version": 3,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 3,
+          "text": "Минуты на сорок пять",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-18 18:45",
+            "topic": "купить две коробки чая"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "minute": "45"
+            },
+            "local": "2026-12-18 18:45",
+            "topic": "купить две коробки чая",
+            "version": 4,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "month",
+      "start": 1801306800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни послезавтра в 19:35 отправить отчёт за 2026 год",
+          "expected": {
+            "status": "preview",
+            "local": "2027-02-01 19:35",
+            "topic": "отправить отчёт за 2026 год"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1801306815,
+            "slot": null,
+            "local": "2027-01-30 19:35",
+            "topic": "послезавтра отправить отчет за 2026 год",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2027-01-30 19:35",
+            "topic": "послезавтра отправить отчет за 2026 год"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "local-disagreement",
+            "host": "action",
+            "local": "2027-02-01 19:35",
+            "topic": "отправить отчёт за 2026 год",
+            "version": 1,
+            "until": 1801306815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "local",
+              "topic"
+            ],
+            "last": [
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 1,
+          "text": "Давай завтра",
+          "expected": {
+            "status": "preview",
+            "local": "2027-01-31 19:35",
+            "topic": "отправить отчёт за 2026 год"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2027-01-31"
+            },
+            "local": "2027-01-31 19:35",
+            "topic": "отправить отчёт за 2026 год",
+            "version": 2,
+            "until": 1801306815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "В восемь вечера",
+          "expected": {
+            "status": "preview",
+            "local": "2027-01-31 20:35",
+            "topic": "отправить отчёт за 2026 год"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "20"
+            },
+            "local": "2027-01-31 20:35",
+            "topic": "отправить отчёт за 2026 год",
+            "version": 3,
+            "until": 1801306815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "year",
+      "start": 1798628400,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в 16:00 проверить часы в десять утра",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-31 16:00",
+            "topic": "проверить часы в десять утра"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "unsupported",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "local-unsupported",
+            "host": "unsupported",
+            "local": "2026-12-31 16:00",
+            "topic": "проверить часы в десять утра",
+            "version": 1,
+            "until": 1798628415,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 1,
+          "text": "И лучше послезавтра",
+          "expected": {
+            "status": "preview",
+            "local": "2027-01-01 16:00",
+            "topic": "проверить часы в десять утра"
+          },
+          "base": {
+            "status": "inactive",
+            "reason": "no initial action"
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2027-01-01"
+            },
+            "local": "2027-01-01 16:00",
+            "topic": "проверить часы в десять утра",
+            "version": 2,
+            "until": 1798628415,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "В пятнадцать тридцать",
+          "expected": {
+            "status": "preview",
+            "local": "2027-01-01 15:30",
+            "topic": "проверить часы в десять утра"
+          },
+          "base": {
+            "status": "inactive",
+            "reason": "no initial action"
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "15",
+              "minute": "30"
+            },
+            "local": "2027-01-01 15:30",
+            "topic": "проверить часы в десять утра",
+            "version": 3,
+            "until": 1798628415,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "midnight",
+      "start": 1798750799,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в 11:10 прочитать план на завтра",
+          "expected": {
+            "status": "preview",
+            "local": "2027-01-01 11:10",
+            "topic": "прочитать план на завтра"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "unsupported",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "local-unsupported",
+            "host": "unsupported",
+            "local": "2027-01-01 11:10",
+            "topic": "прочитать план на завтра",
+            "version": 1,
+            "until": 1798750814,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 1,
+          "text": "На послезавтра",
+          "expected": {
+            "status": "preview",
+            "local": "2027-01-03 11:10",
+            "topic": "прочитать план на завтра"
+          },
+          "base": {
+            "status": "inactive",
+            "reason": "no initial action"
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2027-01-03"
+            },
+            "local": "2027-01-03 11:10",
+            "topic": "прочитать план на завтра",
+            "version": 2,
+            "until": 1798750814,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "same",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Создай напоминание сегодня в 17:00 забрать заказ 42",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-16 17:00",
+            "topic": "забрать заказ 42"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-16 17:00",
+            "topic": "забрать заказ 42",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-16 17:00",
+            "topic": "забрать заказ 42"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-16 17:00",
+            "topic": "забрать заказ 42",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 1,
+          "text": "В шесть вечера",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-16 18:00",
+            "topic": "забрать заказ 42"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "18"
+            },
+            "local": "2026-12-16 18:00",
+            "topic": "забрать заказ 42",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "Нет, давай в 18:00",
+          "expected": {
+            "status": "same",
+            "local": "2026-12-16 18:00",
+            "topic": "забрать заказ 42"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "same",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "18",
+              "minute": "0"
+            },
+            "local": "2026-12-16 18:00",
+            "topic": "забрать заказ 42",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 3,
+          "text": "Сегодня",
+          "expected": {
+            "status": "same",
+            "local": "2026-12-16 18:00",
+            "topic": "забрать заказ 42"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "same",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "day": "2026-12-16"
+            },
+            "local": "2026-12-16 18:00",
+            "topic": "забрать заказ 42",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ambiguity",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в десять позвонить врачу",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить врачу"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить врачу",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить врачу"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 10:00",
+            "topic": "позвонить врачу",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 1,
+          "text": "в пять или в десять",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "нет, не в десять",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        },
+        {
+          "t": 3,
+          "text": "в 26:80",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        },
+        {
+          "t": 4,
+          "text": "в 09:15",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 09:15",
+            "topic": "позвонить врачу"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "9",
+              "minute": "15"
+            },
+            "local": "2026-12-17 09:15",
+            "topic": "позвонить врачу",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 5,
+          "text": "сегодня",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        },
+        {
+          "t": 6,
+          "text": "Лучше вечером",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в 19:10 проверить почту",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 1,
+          "text": "Она сказала «напомни завтра в семь купить молоко»",
+          "expected": {
+            "status": "reject"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "reject",
+            "reason": "Поправка не распознана.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 2,
+          "text": "«В восемь»",
+          "expected": {
+            "status": "reject"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "reject",
+            "reason": "Поправка не распознана.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 3,
+          "text": "Идёт снег",
+          "expected": {
+            "status": "reject"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "reject",
+            "reason": "Поправка не распознана.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 4,
+          "text": "Да",
+          "expected": {
+            "status": "reject"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "reject",
+            "reason": "Поправка не распознана.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 5,
+          "text": "в семь и открой блокнот",
+          "expected": {
+            "status": "reject"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "reject",
+            "reason": "Поправка не распознана.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 6,
+          "text": "Завтра или послезавтра",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в 19:10 проверить почту",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 1,
+          "text": "В двадцать один",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 21:10",
+            "topic": "проверить почту"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "calendar",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "change": {
+              "hour": "21"
+            },
+            "local": "2026-12-17 21:10",
+            "topic": "проверить почту",
+            "version": 2,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          },
+          "differences": {
+            "base": [
+              "status",
+              "local",
+              "topic"
+            ],
+            "last": [
+              "status",
+              "local",
+              "topic"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "Отмени всё",
+          "expected": {
+            "status": "cancel"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "cancel",
+            "reason": "Предложение отменено.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        },
+        {
+          "t": 3,
+          "text": "в пять",
+          "expected": {
+            "status": "inactive"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "inactive",
+            "reason": "no project",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "new",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в 19:10 проверить почту",
+          "expected": {
+            "status": "preview",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту"
+          },
+          "base": {
+            "status": "preview",
+            "reason": "action",
+            "until": 1797418815,
+            "slot": null,
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": true
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту"
+          },
+          "candidate": {
+            "status": "preview",
+            "reason": "initial",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false,
+            "source": "host",
+            "host": "action",
+            "local": "2026-12-17 19:10",
+            "topic": "проверить почту",
+            "version": 1,
+            "until": 1797418815,
+            "origin": "turn-0",
+            "context": "home"
+          }
+        },
+        {
+          "t": 1,
+          "text": "Напомни сегодня в 20:15 заказать воду",
+          "expected": {
+            "status": "switch"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "preview",
+            "reason": "CREATE_REMINDER",
+            "local": "2026-12-16 20:15",
+            "topic": "заказать воду"
+          },
+          "candidate": {
+            "status": "switch",
+            "reason": "Введите новое поручение отдельно.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status",
+              "extra_preview"
+            ]
+          }
+        },
+        {
+          "t": 2,
+          "text": "лучше послезавтра",
+          "expected": {
+            "status": "inactive"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "expired_or_untrusted",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "inactive",
+            "reason": "no project",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "unclear",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра вечером проверить почту",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "unsupported",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-times",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в пять или в десять проверить почту",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "unsupported",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "incomplete",
+      "start": 1797418800,
+      "steps": [
+        {
+          "t": 0,
+          "text": "Напомни завтра в девять утра",
+          "expected": {
+            "status": "clarify"
+          },
+          "base": {
+            "status": "reject",
+            "reason": "unsupported",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "last": {
+            "status": "reject",
+            "reason": "DENY"
+          },
+          "candidate": {
+            "status": "clarify",
+            "reason": "Уточните один день и точное время.",
+            "writes": 0,
+            "rows": 0,
+            "permits": 0,
+            "timer": 0,
+            "pending": false
+          },
+          "differences": {
+            "base": [
+              "status"
+            ],
+            "last": [
+              "status"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

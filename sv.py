@@ -127,6 +127,9 @@ def main():
             p.add_argument("--sha256",required=True)
             p.add_argument("--predictions",type=Path,required=True)
             p.add_argument("--predictions-sha256",required=True)
+        if name in ("experience","diagnose"):
+            p.add_argument("--reminder-text",action="store_true",
+                           help="Только изолированные проверки напоминаний без устройств и распознавания")
         if name in ("start","launch"):
             p.add_argument("--profile",default="desk-b",help="Имя с префиксом desk-")
             p.add_argument("--no-classifier",action="store_true")
@@ -182,6 +185,9 @@ def main():
     os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(d/"isolated")
     py = [a.python,"-I","-B","-X","utf8"]
     uid = uuid.uuid4().hex[:12]
+    if getattr(a,"reminder_text",False):
+        run(py+["verification/i06/regression.py",cmd,d])
+        return
     required = []
     runtime = ["PySide6","psutil","pycaw","comtypes","sounddevice","winrt.windows.media.control","vosk"]
     if cmd in ("doctor","start","migrate","migration","continuity","disputes","build","diagnose","test","clock","shell","experience","cadence","interruptions","alternatives","repair","dictation","acoustics","speech","targets","apps","forms","levels","packaged-apps","latency","playback","snapshots","recycle","finalize"):

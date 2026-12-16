@@ -1,0 +1,474 @@
+{
+  "subset": "experience",
+  "devices": false,
+  "dispatch": false,
+  "agenda": {
+    "base": "a47321b90712e8c2d2256fffcd9fcf66c7b78a5a",
+    "previous": [
+      [
+        "отмени напоминание про чай",
+        "DENIED",
+        "no_reminder"
+      ],
+      [
+        "отмени напоминание про купить чай",
+        "preview",
+        7200
+      ],
+      [
+        "отмени напоминание про хлеб",
+        "DENIED",
+        "no_reminder"
+      ],
+      [
+        "отмени напоминание про купить хлеб",
+        "DENIED",
+        "ambiguous_reminder"
+      ],
+      [
+        "найди напоминание про чай",
+        "DENIED",
+        "unsupported"
+      ],
+      [
+        "какие напоминания на завтра",
+        "DENIED",
+        "unsupported"
+      ],
+      [
+        "покажи напоминания про хлеб",
+        "DENIED",
+        "unsupported"
+      ],
+      [
+        "покажи напоминания",
+        "list",
+        [
+          3600,
+          7200,
+          82800
+        ]
+      ],
+      [
+        "выбери второе",
+        "DENIED",
+        "unsupported"
+      ],
+      [
+        "отмени напоминание про ай",
+        "DENIED",
+        "no_reminder"
+      ],
+      [
+        "отмени напоминание на завтра про хлеб",
+        "DENIED",
+        "no_reminder"
+      ],
+      [
+        "покажи напоминания на сегодня про хлеб",
+        "DENIED",
+        "unsupported"
+      ],
+      [
+        "покажи напоминания на послезавтра",
+        "DENIED",
+        "unsupported"
+      ]
+    ],
+    "current": [
+      [
+        "отмени напоминание про чай",
+        "preview",
+        7200
+      ],
+      [
+        "отмени напоминание про купить чай",
+        "preview",
+        7200
+      ],
+      [
+        "отмени напоминание про хлеб",
+        "choice",
+        [
+          3600,
+          82800
+        ]
+      ],
+      [
+        "отмени напоминание про купить хлеб",
+        "choice",
+        [
+          3600,
+          82800
+        ]
+      ],
+      [
+        "найди напоминание про чай",
+        "list",
+        [
+          7200
+        ]
+      ],
+      [
+        "какие напоминания на завтра",
+        "list",
+        [
+          82800
+        ]
+      ],
+      [
+        "покажи напоминания про хлеб",
+        "list",
+        [
+          3600,
+          82800
+        ]
+      ],
+      [
+        "покажи напоминания",
+        "list",
+        [
+          3600,
+          7200,
+          82800
+        ]
+      ],
+      [
+        "выбери второе",
+        "DENIED",
+        "unsupported"
+      ],
+      [
+        "отмени напоминание про ай",
+        "DENIED",
+        "no_reminder"
+      ],
+      [
+        "отмени напоминание на завтра про хлеб",
+        "preview",
+        82800
+      ],
+      [
+        "покажи напоминания на сегодня про хлеб",
+        "list",
+        [
+          3600
+        ]
+      ],
+      [
+        "покажи напоминания на послезавтра",
+        "list",
+        []
+      ]
+    ],
+    "old": {
+      "revision": "069cee293c37faeda4fa42c37f3ef8ba0aa9b9ba",
+      "writer": "9b12c0355c116524b796ae74d22d9a5f3cd53ff12b73ff653926d8c73e371f39",
+      "rows": [
+        [
+          "чай",
+          [
+            7200
+          ]
+        ],
+        [
+          "купить чай",
+          [
+            7200
+          ]
+        ],
+        [
+          "хлеб",
+          [
+            3600,
+            82800
+          ]
+        ],
+        [
+          "купить хлеб",
+          [
+            3600,
+            82800
+          ]
+        ],
+        [
+          "ай",
+          [
+            7200
+          ]
+        ],
+        [
+          "купить",
+          [
+            3600,
+            7200,
+            82800
+          ]
+        ],
+        [
+          "кофе",
+          []
+        ]
+      ]
+    },
+    "guards": [
+      [
+        "expiry",
+        "expired_or_untrusted"
+      ],
+      [
+        "explicit",
+        "expired_or_untrusted"
+      ],
+      [
+        "context",
+        "expired_or_untrusted"
+      ],
+      [
+        "generation",
+        "stale_target"
+      ],
+      [
+        "snapshot",
+        "expired_or_untrusted"
+      ],
+      [
+        "approval",
+        "not_confirmation"
+      ],
+      [
+        "timer",
+        "expired_or_untrusted"
+      ],
+      [
+        "disabled",
+        "expired_or_untrusted"
+      ],
+      [
+        "after",
+        "changed"
+      ]
+    ],
+    "selection": {
+      "positive": [
+        [
+          "номер один",
+          3600
+        ],
+        [
+          "2",
+          82800
+        ],
+        [
+          "второе",
+          82800
+        ],
+        [
+          "сегодня",
+          3600
+        ],
+        [
+          "завтра",
+          82800
+        ]
+      ],
+      "rejected": [
+        [
+          "да",
+          "reminder_reply"
+        ],
+        [
+          "нет",
+          "reminder_reply"
+        ],
+        [
+          "не второе",
+          "reminder_reply"
+        ],
+        [
+          "второе или первое",
+          "reminder_reply"
+        ],
+        [
+          "номер два и три",
+          "reminder_reply"
+        ],
+        [
+          "открой сайт",
+          "reminder_reply"
+        ],
+        [
+          "отмени таймер",
+          "reminder_reply"
+        ],
+        [
+          "все",
+          "reminder_reply"
+        ],
+        [
+          "вместо первого второе",
+          "reminder_reply"
+        ],
+        [
+          "номер три",
+          "reminder_reply"
+        ],
+        [
+          "пример номер два",
+          "reminder_reply"
+        ],
+        [
+          "номер ноль",
+          "reminder_reply"
+        ],
+        [
+          "номер 02",
+          "reminder_reply"
+        ],
+        [
+          "он сказал второе",
+          "reminder_reply"
+        ],
+        [
+          "если можно второе",
+          "reminder_reply"
+        ],
+        [
+          "id:2",
+          "reminder_reply"
+        ]
+      ],
+      "limit": 4
+    },
+    "audio": "SKIPPED: no decoder, synthesis or devices"
+  },
+  "revision": {
+    "base": "eac72bf069841d024fc8ea57c0a48cc29912f1bb",
+    "previous": [
+      [
+        "composer"
+      ],
+      0,
+      0,
+      "late_voice",
+      false
+    ],
+    "current": [
+      [
+        "bound"
+      ],
+      1,
+      300,
+      "late_voice",
+      false
+    ],
+    "cases": {
+      "dialogs": [
+        [
+          "ask_reminder",
+          "номер один",
+          "номер два",
+          "Отмена напоминания № 1 · сегодня",
+          false,
+          "Отмена напоминания № 2 · завтра",
+          true
+        ],
+        [
+          "ask_search",
+          "запрос окна",
+          "запрос двери",
+          "Поиск в Google · «окна»",
+          false,
+          "Поиск в Google · «двери»",
+          true
+        ],
+        [
+          "ask_search",
+          "запрос звуки",
+          "запрос волны",
+          "Поиск в YouTube · «звуки»",
+          false,
+          "Поиск в YouTube · «волны»",
+          true
+        ],
+        [
+          "ask_target",
+          "блокнот",
+          "калькулятор",
+          "Открыть · блокнот",
+          false,
+          "Открыть · калькулятор",
+          true
+        ]
+      ],
+      "duration": 120,
+      "replace": 10800,
+      "volume": "Громкость · 5%"
+    },
+    "guards": [
+      [
+        "expiry",
+        "late_voice"
+      ],
+      [
+        "cancel",
+        "late_voice"
+      ],
+      [
+        "epoch",
+        "late_voice"
+      ],
+      [
+        "device",
+        "late_voice"
+      ],
+      [
+        "generation",
+        "late_voice"
+      ],
+      [
+        "playback",
+        "late_voice"
+      ],
+      [
+        "next",
+        "late_voice"
+      ],
+      [
+        "forged",
+        "late_voice"
+      ],
+      [
+        "standalone",
+        "late_voice"
+      ],
+      [
+        "command",
+        "unsupported"
+      ],
+      [
+        "empty",
+        "late_voice"
+      ],
+      [
+        "overflow",
+        "late_voice"
+      ],
+      [
+        "control",
+        "late_voice"
+      ],
+      [
+        "disable",
+        "late_voice"
+      ],
+      [
+        "question",
+        "late_voice"
+      ]
+    ],
+    "audio": "SKIPPED: no decoder, synthesis or devices"
+  },
+  "winrt": "apartment stub, no window inventory",
+  "matched_non_audio": true
+}

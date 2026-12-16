@@ -1,0 +1,166 @@
+{
+  "subset": "diagnose",
+  "devices": false,
+  "dispatch": false,
+  "agenda": {
+    "heard": [
+      [
+        "отмени напоминание про хлеб",
+        "586a083f2302ba2cb8650f38e7b88f359ec715e23615214740377ced2e586560"
+      ],
+      [
+        "номер два",
+        "586a083f2302ba2cb8650f38e7b88f359ec715e23615214740377ced2e586560"
+      ]
+    ],
+    "prompt": "Какое отменить? Первое сегодня, второе завтра.",
+    "pcm": {
+      "frames": 3200,
+      "rate": 16000,
+      "peak": 1
+    },
+    "dialogs": [
+      true
+    ],
+    "late": "stale",
+    "left": 3600
+  },
+  "revision": {
+    "wav": "586a083f2302ba2cb8650f38e7b88f359ec715e23615214740377ced2e586560",
+    "heard": "отмени напоминание про чай",
+    "injected": true,
+    "dialogs": [
+      "Отмена напоминания · полный текст «врачей»",
+      "Отменить напоминание?\n01.01.2026 11:00:00\nкупить чай",
+      [
+        "секунд",
+        "Установка таймера · 5 с",
+        true
+      ],
+      false,
+      "Установка таймера · 300 с"
+    ],
+    "seconds": 300,
+    "reminders": 2,
+    "late": "late_voice"
+  },
+  "owners": {
+    "groups": {
+      "windows": [
+        "APPEND_DRAFT",
+        "AUDIO_OUTPUT_HEADPHONES",
+        "AUDIO_OUTPUT_SPEAKERS",
+        "AUDIO_OUTPUT_TOGGLE",
+        "CLOSE_ACTIVE_WINDOW",
+        "CLOSE_APP",
+        "DICTATION_MODE_OFF",
+        "DICTATION_MODE_ON",
+        "EMPTY_RECYCLE_BIN",
+        "EXIT_SKYNETVS",
+        "EXPORT_RECORDING",
+        "LOCK_SCREEN",
+        "MUSIC_NEXT",
+        "MUSIC_PAUSE",
+        "MUSIC_PLAY",
+        "MUSIC_PREV",
+        "MUSIC_RESTART",
+        "MUTE",
+        "OPEN_APP",
+        "OPEN_DEVELOPER_TASK",
+        "OPEN_FOLDER",
+        "OPEN_SETTINGS",
+        "OPEN_TASK_MANAGER",
+        "OPEN_URL",
+        "PRESS_BACKSPACE",
+        "PRESS_ENTER",
+        "PRESS_TAB",
+        "RESTART_SKYNETVS",
+        "SCREENSHOT",
+        "SEARCH_WEB",
+        "SEARCH_YOUTUBE",
+        "SET_VOLUME",
+        "SHOW_IP",
+        "START_AUDIO_RECORDING",
+        "START_LEARNING",
+        "START_SCREEN_RECORDING",
+        "STOP_LISTEN",
+        "STOP_RECORDING",
+        "STOP_TALKING",
+        "UNMUTE",
+        "VOLUME_DOWN",
+        "VOLUME_UP",
+        "WEATHER"
+      ],
+      "observe": [
+        "ACTIVE_WINDOW_INFO",
+        "RECORDING_MENTION",
+        "SYSTEM_STATUS"
+      ],
+      "local": [
+        "CANCEL_REMINDER",
+        "CREATE_REMINDER"
+      ],
+      "timers": [
+        "CANCEL_TIMER",
+        "SET_TIMER"
+      ],
+      "read": [
+        "GREET",
+        "LIST_REMINDERS",
+        "TIMER_STATUS"
+      ]
+    },
+    "rejected": [
+      "APPEND_DRAFT",
+      "AUDIO_OUTPUT_HEADPHONES",
+      "AUDIO_OUTPUT_SPEAKERS",
+      "AUDIO_OUTPUT_TOGGLE",
+      "CLOSE_ACTIVE_WINDOW",
+      "CLOSE_APP",
+      "DICTATION_MODE_OFF",
+      "DICTATION_MODE_ON",
+      "EMPTY_RECYCLE_BIN",
+      "EXIT_SKYNETVS",
+      "EXPORT_RECORDING",
+      "LOCK_SCREEN",
+      "MUSIC_NEXT",
+      "MUSIC_PAUSE",
+      "MUSIC_PLAY",
+      "MUSIC_PREV",
+      "MUSIC_RESTART",
+      "MUTE",
+      "OPEN_APP",
+      "OPEN_DEVELOPER_TASK",
+      "OPEN_FOLDER",
+      "OPEN_SETTINGS",
+      "OPEN_TASK_MANAGER",
+      "OPEN_URL",
+      "PRESS_BACKSPACE",
+      "PRESS_ENTER",
+      "PRESS_TAB",
+      "RESTART_SKYNETVS",
+      "SCREENSHOT",
+      "SEARCH_WEB",
+      "SEARCH_YOUTUBE",
+      "SET_VOLUME",
+      "SHOW_IP",
+      "START_AUDIO_RECORDING",
+      "START_LEARNING",
+      "START_SCREEN_RECORDING",
+      "STOP_LISTEN",
+      "STOP_RECORDING",
+      "STOP_TALKING",
+      "UNMUTE",
+      "VOLUME_DOWN",
+      "VOLUME_UP",
+      "WEATHER"
+    ],
+    "revision": 0
+  },
+  "injected_text": [
+    "отмени напоминание про хлеб",
+    "номер два",
+    "отмени напоминание про чай"
+  ],
+  "audio": "Synthetic 200 ms PCM placeholder. ALL transcripts injected. No ASR or TTS."
+}

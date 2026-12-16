@@ -1,0 +1,313 @@
+{
+  "summary": {
+    "passed": 17,
+    "standalone_writes": 1,
+    "selection_fixtures": 2
+  },
+  "rows": [
+    {
+      "case": "calendar",
+      "commuting_pairs": 1440,
+      "probes": [
+        [
+          "в пять часов сорок минут вечера",
+          "17 17:40",
+          "preview",
+          "17 17:40"
+        ],
+        [
+          "в 00:01 послезавтра",
+          "18 00:01",
+          "preview",
+          "18 00:01"
+        ],
+        [
+          "на сегодня в 14:01",
+          "16 14:01",
+          "preview",
+          "16 14:01"
+        ],
+        [
+          "в 10:60",
+          null,
+          "clarify",
+          null
+        ],
+        [
+          "в 24:00",
+          null,
+          "clarify",
+          null
+        ],
+        [
+          "на сегодня в 14:00",
+          null,
+          "clarify",
+          null
+        ],
+        [
+          "в пять и в семь",
+          null,
+          "reject",
+          null
+        ],
+        [
+          "измени 5",
+          null,
+          "clarify",
+          null
+        ],
+        [
+          "в десять?",
+          null,
+          "reject",
+          null
+        ],
+        [
+          "в 12:00. Отмени все",
+          null,
+          "reject",
+          null
+        ],
+        [
+          "не в девять, а в пять",
+          null,
+          "clarify",
+          null
+        ],
+        [
+          "он сказал в семь",
+          null,
+          "reject",
+          null
+        ],
+        [
+          "в пять\\nотмена",
+          null,
+          "reject",
+          null
+        ],
+        [
+          "3 билета на сегодня",
+          "3 билета на сегодня",
+          "preview",
+          "3 билета на сегодня"
+        ],
+        [
+          "купить два батона, сыр и чай",
+          "купить два батона, сыр и чай",
+          "preview",
+          "купить два батона, сыр и чай"
+        ],
+        [
+          "обсудить «в пять или в десять»",
+          "обсудить «в пять или в десять»",
+          "preview",
+          "обсудить «в пять или в десять»"
+        ]
+      ]
+    },
+    {
+      "case": "boundary",
+      "status": "inactive",
+      "reason": "expired",
+      "at": 1797418815,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "before",
+      "status": "preview",
+      "reason": "calendar",
+      "at": 1797418814,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "context",
+      "status": "inactive",
+      "reason": "changed",
+      "at": 1797418800,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "return",
+      "status": "inactive",
+      "reason": "changed",
+      "at": 1797418800,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "epoch",
+      "status": "inactive",
+      "reason": "changed",
+      "at": 1797418800,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "generation",
+      "status": "inactive",
+      "reason": "changed",
+      "at": 1797418800,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "other",
+      "status": "inactive",
+      "reason": "changed",
+      "at": 1797418800,
+      "until": 1797418815,
+      "other_intact": true,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "disabled",
+      "status": "inactive",
+      "reason": "changed",
+      "at": 1797418800,
+      "until": 1797418815,
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "cancel",
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "case": "new_session",
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "case": "revoked",
+      "reopened": {
+        "writes": 0,
+        "rows": 0,
+        "permits": 0,
+        "timer": 0,
+        "pending": false
+      }
+    },
+    {
+      "case": "version",
+      "rejected": [
+        "stale",
+        "stale",
+        "consumed",
+        "consumed",
+        "stale"
+      ],
+      "repeat": "same",
+      "old": "stale",
+      "final": {
+        "local": "2026-12-18 10:00",
+        "topic": "позвонить Сергею"
+      },
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "standalone_control",
+      "text": "Напомни через сорок четыре часа позвонить Сергею",
+      "preview": {
+        "deadline": 1797577200,
+        "body": "позвонить сергею",
+        "local": "18.12.2026 10:00:00"
+      },
+      "decision": "SUCCEEDED",
+      "repeat": "stale",
+      "reopened": {
+        "writes": 1,
+        "rows": 1,
+        "permits": 1,
+        "timer": 0,
+        "pending": false,
+        "local": "2026-12-18 10:00",
+        "topic": "позвонить сергею"
+      }
+    },
+    {
+      "case": "concurrent",
+      "outcomes": [
+        "preview",
+        "reject"
+      ],
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "agenda",
+      "matched": 2,
+      "choice": "ask_reminder",
+      "selected": 2,
+      "writes": 2,
+      "rows": 2,
+      "permits": 2,
+      "timer": 0,
+      "pending": false
+    },
+    {
+      "case": "delayed",
+      "spoken": 1798750799,
+      "received": 1798750802,
+      "due": "2027-01-02T09:00:00+03:00",
+      "writes": 0,
+      "rows": 0,
+      "permits": 0,
+      "timer": 0,
+      "pending": false
+    }
+  ]
+}
