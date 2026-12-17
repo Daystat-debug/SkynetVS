@@ -1,12 +1,12 @@
 {
-  "stage": "Desktop 0.9.2 (build56-lab-092) · WinRT SMTC root fix, Music vs Video/Browser separation, music_target preference, and CommandFeed media subtitle",
+  "stage": "Desktop 0.9.2 (build56-lab-092) · WinRT SMTC root fix, Music vs Video/Browser separation, reliable Svetlana Edge TTS, soft reply preemption, and CommandFeed media subtitle",
   "date": "2026-12-17",
   "branch": "codex/architecture-v2",
   "base_commit": "ed5bbcb74ca0a91e9c7bb2b558a73be0650dd496",
-  "source_commit": "e7d271e78a6a11c22b393e85f154643cc2d99f2f",
-  "source_tree": "c1491dc9cd7a0a07fbc8bc0d8e6d9acec5e86a27",
-  "stand": "D:/SkynetVS-Lab/Desktop092-Lab-20261217",
-  "active_slot": "slot-4b22feac7846",
+  "source_commit": "f2c557143bfe0470dc2f2fe0b001230e905641dc",
+  "source_tree": "1c17a0d488b7553216b03325fceeed2eaaa04b8c",
+  "stand": "D:/SkynetVS-Lab/Desktop092-Lab-20261217-r2",
+  "active_slot": "slot-380b72f79aba",
   "isolation": {
     "live_owner_localappdata_untouched": true,
     "live_port_38742_untouched": true,
@@ -14,7 +14,8 @@
     "b16_slots_untouched": true,
     "desktop091_stand_untouched": true,
     "live_media_sessions_or_devices_accessed": false,
-    "synthetic_winrt_fresh_wrapper_doubles": true
+    "synthetic_winrt_fresh_wrapper_doubles": true,
+    "synthetic_edge_tts_and_mediaplayer_doubles": true
   },
   "package": {
     "build_folder": "build56-lab-092",
@@ -23,13 +24,13 @@
     "channel": "lab",
     "install_protocol": 2,
     "profile_schema": 1,
-    "zip_bytes": 190907348,
-    "zip_sha256": "27b2958b8a6395ee6819e73d86cc17eff80ef006547e65e490fa5f8e4938cc94",
-    "exe_bytes": 5565472,
-    "exe_sha256": "d0c8be7f05da2d2c0b8ab1e42308e3bfde399174ce3c1fc30ae625e98a6dbb80",
+    "zip_bytes": 190910753,
+    "zip_sha256": "cd95570d22e3e38797797e775c7628713bb3c13e5858b3562516f44f4ebca3af",
+    "exe_bytes": 5570326,
+    "exe_sha256": "d5b75568cbe4c848c1f0c4dce2d3a861859a5fdf01918eb402f481233ba2aebb",
     "manifest_bytes": 94751,
-    "manifest_sha256": "44f555265f13c706291123f3a1010a838c940efd8aa348ba4ca3a535249306a7",
-    "test_key_pin": "853300bfaee05d5f004dd6e965af83887a98d1912dd7af6e60cf9d1169623fe1",
+    "manifest_sha256": "ae51eb172c87526f657c937583a598077cf78c96b0846436bbc1460b6cfd4e81",
+    "test_key_pin": "849f74ad2d7bb76e91fbc65d24999a593532ffd972e01e8d15ae7bd28a0bdced",
     "files_count": 687,
     "sources_count": 80,
     "pyz_modules_count": 651,
@@ -42,13 +43,15 @@
     "windows_skills": 43,
     "new_skill_names_added": 0,
     "forms_089_preserved": 86,
+    "defaults_gain_preserved": 25,
+    "installed_fresh_profile_gain": 85,
     "frames_transfer_reversible_pin_verified": true
   },
   "verification": {
     "desktop092_checks": {
       "pass": true,
-      "groups_passed": 3,
-      "groups_total": 3,
+      "groups_passed": 4,
+      "groups_total": 4,
       "browsers_checked": 17,
       "yandex_music_checked": 8,
       "music_phrases": 39,
@@ -63,7 +66,14 @@
       "ergonomic_music_unknown_non_blocking": true,
       "ergonomic_music_unknown_visible_and_reviewable_in_diagnostics": true,
       "ergonomic_close_app_unknown_still_blocks": true,
-      "strict_lab_music_unknown_still_blocks": true
+      "strict_lab_music_unknown_still_blocks": true,
+      "edge_without_network_say_and_preview": true,
+      "edge_dlp_ip_redacted": true,
+      "soft_reply_preemption_speak_and_prepare": true,
+      "edge_network_retry_succeeded": true,
+      "mediaplayer_fallback_open_play_and_cancel_kill": true,
+      "offline_silent_ruslan_fallback": true,
+      "voice_gain_speed_user_prefs_and_installed_gain_85": true
     },
     "desktop091a_checks": {
       "pass": true,
@@ -134,8 +144,8 @@
     }
   },
   "open_boundaries": [
-    "Independent Architect acceptance of source commit e7d271e78a6a11c22b393e85f154643cc2d99f2f and build56-lab-092 SkynetVS.zip",
-    "Live Windows verification against real Yandex Music and browser SMTC sessions by owner",
+    "Independent Architect acceptance of source commit f2c557143bfe0470dc2f2fe0b001230e905641dc and build56-lab-092 SkynetVS.zip",
+    "Live Windows verification against real Yandex Music, browser SMTC sessions, and Edge TTS audible playback by owner",
     "Explicit owner confirmation of version 0.9.2, channel Lab, and ZIP SHA-256 before any Lab server publication or git push"
   ]
 }
