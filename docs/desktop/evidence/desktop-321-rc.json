@@ -1,0 +1,152 @@
+{
+  "stage": "SkynetVS Desktop 3.2.1 RC",
+  "date": "2026-12-17",
+  "branch": "codex/architecture-v2",
+  "base_commit": "74c41d6c2dcb00a32e1592b996e99b58dd7195dd",
+  "source_commit": "b7e8114919927e9685a22f7876eb7e2c88a80bab",
+  "source_tree": "6f05735e7ad41396fd28ea6319d9c2d817f64094",
+  "pre_read_antigravity_observation": {
+    "auto_loaded_skills_count": 20,
+    "skynetvs_swarm_auto_loaded": false,
+    "agents_md_complete_to_end": true,
+    "agents_md_end_section": "## Публикация обновлений",
+    "agents_md_matches_disk": true,
+    "codex_client_check_and_i20": "open (not observed in Antigravity)"
+  },
+  "core_resource_verification": {
+    "resource_key": "chat",
+    "path": "cognitive",
+    "files": 144,
+    "sha256": "40b1e4adb09c2eae4aaf6f4e656052df6aa1884a0a9d83a4dedc2d0960a58541",
+    "interpreter": "py/python.exe",
+    "worker_requires_explicit_reply_key": true,
+    "matches_git_manifest": true,
+    "matches_build50_manifest": true,
+    "matches_build51_manifest": true,
+    "matches_stand_assets": true
+  },
+  "before_after_check_modern_windows": {
+    "qt": "6.8.3",
+    "platform": "win32",
+    "qpa": "windows",
+    "baseline_74c41d6c": {
+      "synthetic": {"passed": 4, "total": 12, "exit_code": 1},
+      "verified_assets": {"passed": 0, "total": 1, "exit_code": 1, "failed": ["live_missing"]}
+    },
+    "after_b7e81149": {
+      "synthetic": {"passed": 12, "total": 12, "exit_code": 0},
+      "verified_assets": {"passed": 3, "total": 3, "exit_code": 0, "checks": ["live_missing", "live_proved", "live_durable"]}
+    }
+  },
+  "source_checks": {
+    "sv_evidence": "PASS",
+    "sv_history": "PASS",
+    "sv_test": "PASS (ok 161980, p95 9.2537 ms)",
+    "sv_shell": "PASS (F05 chat_context, F06, R39 settings_trials, R40 voice_display 15 captions, tamper rejection)",
+    "sv_experience_reminder_text": "PASS",
+    "sv_diagnose_reminder_text": "PASS",
+    "desktop31_v2_checks": "6/6 PASS",
+    "desktop31_v3_timer_checks": "5/5 PASS",
+    "desktop32_checks": "6/6 PASS",
+    "desktop321_checks": {
+      "f05_core_drafts_and_edges": true,
+      "launch_errors_and_ui_mode": {"pass": true, "busy_rc": 2, "denied_rc": 3, "real_readonly_lock_rc": 3, "auto_ui": "modern"},
+      "i06_both_window_sizes": {"pass": true, "expanded_1280x720": true, "compact_1280x552": true}
+    },
+    "astra_i06_series": {
+      "replacement_trials": "PASS",
+      "replacement_trials_race": "PASS",
+      "trials_guards": "17/17 PASS (d6e3b2d1...)",
+      "host_controls": "PASS",
+      "continuations": "PASS",
+      "withdrawal": "PASS"
+    },
+    "r41_voice_boundary": "PASS"
+  },
+  "package_build51_rc321": {
+    "stand": "D:/SkynetVS-Lab/DesktopRC321-20261217",
+    "build_folder": "build51-rc321",
+    "archive_bytes": 190430701,
+    "archive_sha256": "ca38dfcae911d8339896cdb720721cc228d3d9ad3a415c5805af5d419894aeaf",
+    "files_count": 713,
+    "exe_sha256": "b092401730ddd2c9652f22aa481df3497a25da23da129bb0f38d17e007183c12",
+    "manifest_sha256": "f7b49837444d6a812caec3656b2a283a9cfb464c4ef3e42dd10c5880c4230d26",
+    "test_key_pin": "d5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f",
+    "previous_build50_pin": "516d100edff4921ae7aa67abfa1b3f32459dbbfb86a1f26e4fcfaeb9979f0472",
+    "active_slot": "slot-a3e9b0681cbf",
+    "previous_slot": "slot-06111d6ca19f",
+    "sv_verify": "PASS (713 files)",
+    "sv_contents": "PASS (ui_lab and verification excluded; all skynet modules match b7e81149)",
+    "sv_cycle": "PASS (RESTART_SKYNETVS -> EXIT_SKYNETVS, exit 0)",
+    "sv_probe": "PASS"
+  },
+  "real_exe_verification": {
+    "mocked_qprocess_or_ui": false,
+    "pythonpath_removed": true,
+    "standalone_modern": {
+      "pass": true,
+      "exe_sha256": "b092401730ddd2c9652f22aa481df3497a25da23da129bb0f38d17e007183c12",
+      "states": ["missing", "proved"],
+      "same_dialog": true,
+      "proof_visible": true,
+      "reopen_visible_messages": 2,
+      "reopen_rows_db": 2,
+      "second_copy_exit": 2,
+      "perm_denied_readonly_lock_exit": 3
+    },
+    "installed_slot_modern": {
+      "pass": true,
+      "states": ["missing", "proved"],
+      "same_dialog": true,
+      "proof_visible": true,
+      "reopen_visible_messages": 2,
+      "reopen_rows_db": 2
+    },
+    "installed_slot_classic": {
+      "pass": true,
+      "states": ["missing", "proved"],
+      "same_dialog": true,
+      "proof_visible": true,
+      "reopen_visible_messages": 2,
+      "reopen_rows_db": 2
+    },
+    "upgrade_rollback_reinstall_continuity": {
+      "pass": true,
+      "sequence": "build50-rc32-final -> build51-rc321 -> rollback build50-rc32-final -> restore build51-rc321",
+      "launched_without_ui_flag": true,
+      "preserved": {"ui_mode": "modern", "speed": 107, "reminders": 1, "personal_phrase_skill": "GREET", "chat_states": ["missing", "proved"]},
+      "original_stands_untouched": {"DesktopRC-20261217": ["slot-c649c4aa1e90", "slot-ad672d969316"], "B16-afe96736": ["slot-313507a12468", "slot-cb651611a285"]}
+    }
+  },
+  "visible_dpi_verification": {
+    "real_windows_qpa": {
+      "qpa": "windows",
+      "dpr": 1.25,
+      "system_settings_modified": false,
+      "workareas_checked": ["1280x720", "1280x552"],
+      "scenes": [
+        "i06_expanded_1280x720 (1040x660)",
+        "i06_compact_1280x552 (324x473)",
+        "core_reply_details_1280x720 (1040x660)",
+        "core_draft_two_texts_1280x720 (1040x660)",
+        "core_sqlite_refused_1280x552 (1040x502)"
+      ]
+    },
+    "synthetic_100pct_dpi": {
+      "qpa": "offscreen",
+      "qt_scale_factor": 1,
+      "dpr": 1.0,
+      "workareas_checked": ["1280x720", "1280x552"],
+      "scenes": [
+        "i06_compact_1280x552 (324x387)",
+        "core_reply_details_1280x720 (1040x660)"
+      ]
+    }
+  },
+  "open_items": [
+    "Независимая приёмка владельцем / архитектором коммита и пакета build51-rc321",
+    "Живые устройства (микрофон, аудиовыходы, реальная запись, закрытие/диктовка чужих окон) — вне однократных разрешений",
+    "Проверка свежего клиента Codex и I20",
+    "Публикация в main и сервер обновлений (строго по отдельному разрешению владельца)"
+  ]
+}

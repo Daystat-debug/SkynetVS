@@ -147,9 +147,9 @@ $env:QT_QPA_PLATFORM = 'windows'
 
 ---
 
-## 7. Desktop RC 3.2.1 · исправление Modern Core (F05), запуска и регрессий (база `74c41d6c`)
+## 7. Desktop RC 3.2.1 · исправление Modern Core (F05), запуска и Windows-кандидат (`build51-rc321`)
 
-**Статус (этап исходников):** исправления в исходниках и регрессионный набор `verification/desktop321_checks.py` пройдены на Windows QPA. Сборка `build51-rc321` и проверка точного EXE выполняются следующим шагом.
+**Статус:** локальный Windows-кандидат `build51-rc321` собран из `b7e8114919927e9685a22f7876eb7e2c88a80bab` (дерево `6f05735e7ad41396fd28ea6319d9c2d817f64094`, база `74c41d6c`), прошёл самопроверку исходников, `verify`/`contents`/`cycle`/`probe`, обязательные испытания точного `SkynetVS.exe` без подмен (`standalone modern`, `slot modern`, `slot classic`), цикл обновления/отката/повторной установки и видимые проверки Windows QPA. Готов к личной проверке владельцем и независимой приёмке архитектором. Публикация обновления и `main` не затрагивались. [Обезличенные доказательства](evidence/desktop-321-rc.json).
 
 ### Исправленные дефекты (до/после базы `74c41d6c`)
 
@@ -165,11 +165,56 @@ $env:QT_QPA_PLATFORM = 'windows'
   - Отказ доступа ОС (`PermissionError`, например read-only `owner.lock` или запрет на каталог/файл) завершается отличимым кодом `3` с чистой диагностикой без секретов, без автосброса и без создания обходного профиля.
 - **Переключение интерфейса и I06:**
   - Кнопки ручного переключения («Новый интерфейс (3.2)» ⇄ «Прежний интерфейс», трей) меняют окно только на текущий сеанс без автосохранения посторонних настроек и прав записи; режим запуска (`ui_mode`) сохраняется явно кнопкой «Сохранить» в «Настройки» и применяется при запуске без `--ui`. При ошибке инициализации Modern открывается рабочий Classic в том же профиле.
-  - I06 проверен в обоих размерах окна (`1280×720` Expanded и `1280×552` Compact): «напомни завтра в 10 проверить сборку» → ввод «послезавтра в 11:00» через обычное поле до истечения 15 с → 0 записей до согласия → старый `card_id`/`nonce` отклонён → 1 запись после согласия и переоткрытия; отказ и просрочка оставляют 0 записей; «на пятницу в 11» не поддерживается (грамматика не расширялась).
+  - I06 проверен в обоих размерах окна (`1280×720` Expanded и `1280×552` Compact): «напомни завтра в 10 проверить сборку» → ввод «послезавтра в 11:00» через обычное поле (без отдельной кнопки «Изменить») до истечения 15 с → 0 записей до согласия → старый `card_id`/`nonce` отклонён → 1 запись после согласия и переоткрытия; отказ и просрочка оставляют 0 записей; «на пятницу в 11» не поддерживается (грамматика не расширялась).
 
-### Результаты проверок исходников (Windows, Qt 6.8.3)
+### Результаты проверок (Windows, Qt 6.8.3)
 
-- `check_modern.py` (без `--assets`): база `74c41d6c` **4/12** (`exit=1`) → после исправления **12/12** (`exit=0`).
-- `check_modern.py --assets` (реальный Core 0.53): база `74c41d6c` **0/1** (`exit=1`) → после исправления **3/3** (`live_missing`, `live_proved`, `live_durable`, `exit=0`).
-- `sv.py test`, `sv.py shell`, `sv.py experience --reminder-text`, `sv.py diagnose --reminder-text`, `desktop31_v2_checks.py` (6/6), `desktop31_v3_timer_checks.py` (5/5), `desktop32_checks.py` (6/6), `desktop321_checks.py` (3/3), серии Астры `i06/{replacement_trials,trials --split guards,host_controls,continuations,withdrawal}` и R41: **PASS**.
+- `check_modern.py` (без `--assets`): база `74c41d6c` **4/12** (`exit=1`) → `b7e81149` **12/12** (`exit=0`).
+- `check_modern.py --assets` (реальный Core 0.53): база `74c41d6c` **0/1** (`exit=1`) → `b7e81149` **3/3** (`live_missing`, `live_proved`, `live_durable`, `exit=0`).
+- Исходники: `sv.py evidence`, `history`, `test`, `shell`, `experience --reminder-text`, `diagnose --reminder-text`, `desktop31_v2_checks.py` (6/6), `desktop31_v3_timer_checks.py` (5/5), `desktop32_checks.py` (6/6), `desktop321_checks.py` (3/3), серии Астры `i06/{replacement_trials,replacement_trials --race,trials --split guards,host_controls,continuations,withdrawal}` и R41: **PASS**.
+- Поставка `build51-rc321`: `verify` (713 файлов), `contents` (совпадение всех модулей с `b7e81149`, без `ui_lab`/`verification`), `cycle`, `probe`: **PASS**.
+- **Точный EXE (без подмен `QProcess`/UI/таблиц, без `PYTHONPATH` и репозитория):**
+  - Автономная распаковка Modern: `missing → proved`, 2 строки одного диалога, видимое доказательство, 2 строки после переоткрытия, вторая копия `rc=2`, read-only `owner.lock` `rc=3`.
+  - Установленный слот Modern (`slot-9173aa07e718` / `slot-a3e9b0681cbf`): `missing → proved`, видимое доказательство, история после переоткрытия.
+  - Установленный слот Classic: `missing → proved`, видимое доказательство, история после переоткрытия.
+  - Цикл обновления и возврата на одном профиле (`build50-rc32-final → build51-rc321 → rollback build50-rc32-final → restore build51-rc321`, запуск без `--ui`): сохранены `ui_mode="modern"`, `speed=107`, подтверждённое напоминание, личная фраза (`GREET`) и 2 хода чата Core; исходные стенды `DesktopRC-20261217` и `B16-afe96736` не затронуты.
+- **Видимая Windows QPA и DPI:**
+  - Фактический системный DPI `125%` (`DPR=1.25`, `QT_QPA_PLATFORM=windows`, системные параметры не менялись): проверены `1280×720` и `1280×552` (ответ и доказательство Core, два неотправленных текста после возврата, отказ записи SQLite, исправленное напоминание I06 в полном и компактном видах).
+  - Синтетический DPI `100%` (`QT_QPA_PLATFORM=offscreen`, `QT_SCALE_FACTOR=1`, `DPR=1.0`, подписан отдельно): проверены `1280×720` и `1280×552`.
+
+### Памятка владельца · запуск и безопасный откат `build51-rc321` (проверено из чистого PowerShell)
+
+- **Архив:** `D:\SkynetVS-Lab\DesktopRC321-20261217\build51-rc321\SkynetVS.zip` (`190 430 701` байт, SHA-256 `ca38dfcae911d8339896cdb720721cc228d3d9ad3a415c5805af5d419894aeaf`, 713 файлов)
+- **EXE:** `SkynetVS.exe`, SHA-256 `b092401730ddd2c9652f22aa481df3497a25da23da129bb0f38d17e007183c12`
+- **Подписанная опись (`manifest.json`):** SHA-256 `f7b49837444d6a812caec3656b2a283a9cfb464c4ef3e42dd10c5880c4230d26`
+- **Отпечаток нового ключа `build51-rc321` (`--pin`):** `d5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f`
+- **Отпечаток предыдущей сборки `build50-rc32-final` (`--pin`):** `516d100edff4921ae7aa67abfa1b3f32459dbbfb86a1f26e4fcfaeb9979f0472`
+- **Слоты стенда `D:\SkynetVS-Lab\DesktopRC321-20261217`:** активный `slot-a3e9b0681cbf` (`build51-rc321`), предыдущий `slot-06111d6ca19f` (`build50-rc32-final`).
+
+```powershell
+# Вариант 1: запуск из установленного проверенного слота через sv.py
+Set-Location 'C:\Project\SkynetVS'
+$py = 'D:\SkynetVS-Lab\desktop-089\env\Scripts\python.exe'
+$stand = 'D:\SkynetVS-Lab\DesktopRC321-20261217'
+$pin51 = 'd5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f'
+
+& $py -I -B -X utf8 sv.py --stand $stand --python $py verify build51-rc321 --pin $pin51
+& $py -I -B -X utf8 sv.py --stand $stand --python $py launch build51-rc321 --pin $pin51 --profile desk-sergey-rc321 --ui modern
+
+# Вариант 2: автономный запуск из распакованной папки (без репозитория и PYTHONPATH)
+Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+& 'D:\SkynetVS-Lab\DesktopRC321-20261217\standalone-rc321\SkynetVS.exe' --profile desk-sergey-rc321 --ui modern
+
+# Безопасный откат на предыдущую сборку build50-rc32-final (сверьте --from-slot по свежему выводу slots!)
+$pin50 = '516d100edff4921ae7aa67abfa1b3f32459dbbfb86a1f26e4fcfaeb9979f0472'
+& $py -I -B -X utf8 sv.py --stand $stand --python $py slots
+& $py -I -B -X utf8 sv.py --stand $stand --python $py rollback build50-rc32-final --pin $pin50 --from-slot slot-a3e9b0681cbf
+```
+
+### Примечания по интерфейсу и ограничениям
+
+- Кнопки переключения («Новый интерфейс (3.2)» ⇄ «Прежний интерфейс» и пункт трея) меняют окно только в текущем сеансе без автосохранения настроек или прав записи. Чтобы открывать новый интерфейс по умолчанию без `--ui`, выберите «Новый интерфейс (3.2)» в «Настройки» и нажмите «Сохранить».
+- В карточке напоминания I06 поправки (например, `послезавтра в 11:00`) вводятся прямо в обычное поле команды до истечения исходных 15 секунд; отдельной кнопки «Изменить» нет. Дни недели вроде «на пятницу в 11» в текущей грамматике не поддерживаются.
+- **Открытые пункты:** независимая приёмка архитектором/владельцем, живые устройства (микрофон/аудио/реальная запись/чужие окна), проверка свежего клиента Codex/I20, публикация в `main` и на сервер обновлений.
+
 
