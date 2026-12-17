@@ -144,3 +144,32 @@ $env:QT_QPA_PLATFORM = 'windows'
 & $py -I -B -X utf8 sv.py --stand $stand --python $py verify build50-rc32-final --pin $pin
 & $py -I -B -X utf8 sv.py --stand $stand --python $py contents build50-rc32-final --pin $pin
 ```
+
+---
+
+## 7. Desktop RC 3.2.1 · исправление Modern Core (F05), запуска и регрессий (база `74c41d6c`)
+
+**Статус (этап исходников):** исправления в исходниках и регрессионный набор `verification/desktop321_checks.py` пройдены на Windows QPA. Сборка `build51-rc321` и проверка точного EXE выполняются следующим шагом.
+
+### Исправленные дефекты (до/после базы `74c41d6c`)
+
+- **Единый запуск Core 0.53 (`src/skynet/chat.py`, `src/skynet/ui/pages.py`, `src/skynet/desk.py`):**
+  - Classic `Chat` и Modern `CoreChatPage` переведены на единый запускатель `start_core_request` / `core_command` / `core_payload` / `core_environment` / `feed_core_payload` / `verify_core_record`, строго использующий проверенный `Assets.get("chat")` (`py/python.exe -I -S -B -X utf8 worker.py`, без поиска Python в `PATH`, внешней установке или репозитории, с удалением `PYTHONPATH`/`PYTHONHOME`, `cwd=runtime` и отдельным временным каталогом `TMP/TEMP/TMPDIR` на запрос).
+  - Контракт `worker.py` подтверждён на стенде: строка `set(payload) != {"question", "reply"}` строго требует явного `"reply": null` на первом запросе.
+  - Ответ сопоставляется с активным `req_id`, `process`, `profile_path`, `dialog_id`, `mode == "independent"`, точным `question` и `reply`; отклоняются `technical_error`, неверный JSON/UTF-8, поздние сигналы/таймеры предыдущих запросов и отказ записи SQLite.
+  - Введён чисто оперативный `ChatSessionState` (в памяти процесса, без записи черновиков на диск) для передачи черновиков, ожидающих уточнений и отдельно сохранённых неотправленных текстов (`unsent_bar` + «Поменять с полем ввода» без склейки и автоотправки) между диалогами, страницами, Compact ⇄ Expanded, Modern ⇄ Classic и треем при строго одном активном владельце `chat.sqlite3`.
+  - Сохранены ограничения Classic (≤ 8000 символов, запрет `\0`, многострочный текст без обрезки) и режим чтения архива `0.8.9`.
+- **Разделение занятого профиля и отказа доступа ОС (`src/skynet/profile.py`, `src/skynet/main.py`):**
+  - Введён подкласс `ProfileBusyError(PermissionError)`, поднимаемый строго при отказе `msvcrt.locking` на `owner.lock`.
+  - Вторая копия на занятом профиле по-прежнему завершается чисто с кодом `2` без окна PyInstaller.
+  - Отказ доступа ОС (`PermissionError`, например read-only `owner.lock` или запрет на каталог/файл) завершается отличимым кодом `3` с чистой диагностикой без секретов, без автосброса и без создания обходного профиля.
+- **Переключение интерфейса и I06:**
+  - Кнопки ручного переключения («Новый интерфейс (3.2)» ⇄ «Прежний интерфейс», трей) меняют окно только на текущий сеанс без автосохранения посторонних настроек и прав записи; режим запуска (`ui_mode`) сохраняется явно кнопкой «Сохранить» в «Настройки» и применяется при запуске без `--ui`. При ошибке инициализации Modern открывается рабочий Classic в том же профиле.
+  - I06 проверен в обоих размерах окна (`1280×720` Expanded и `1280×552` Compact): «напомни завтра в 10 проверить сборку» → ввод «послезавтра в 11:00» через обычное поле до истечения 15 с → 0 записей до согласия → старый `card_id`/`nonce` отклонён → 1 запись после согласия и переоткрытия; отказ и просрочка оставляют 0 записей; «на пятницу в 11» не поддерживается (грамматика не расширялась).
+
+### Результаты проверок исходников (Windows, Qt 6.8.3)
+
+- `check_modern.py` (без `--assets`): база `74c41d6c` **4/12** (`exit=1`) → после исправления **12/12** (`exit=0`).
+- `check_modern.py --assets` (реальный Core 0.53): база `74c41d6c` **0/1** (`exit=1`) → после исправления **3/3** (`live_missing`, `live_proved`, `live_durable`, `exit=0`).
+- `sv.py test`, `sv.py shell`, `sv.py experience --reminder-text`, `sv.py diagnose --reminder-text`, `desktop31_v2_checks.py` (6/6), `desktop31_v3_timer_checks.py` (5/5), `desktop32_checks.py` (6/6), `desktop321_checks.py` (3/3), серии Астры `i06/{replacement_trials,trials --split guards,host_controls,continuations,withdrawal}` и R41: **PASS**.
+

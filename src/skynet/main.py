@@ -14,7 +14,7 @@ if __name__=="__main__":
 if not getattr(sys,"frozen",False):
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
-from skynet.profile import LAB,home,check,token
+from skynet.profile import LAB,ProfileBusyError,home,check,token
 from skynet.assets import Assets
 from skynet.classifier import Classifier
 from skynet.language import Understanding
@@ -1893,16 +1893,35 @@ def main():
     model = None
     if not args.no_classifier:
         model = Classifier(assets.get("nlu").read_bytes())
+    def _report_access_denied(exc):
+        msg = (f"Ошибка доступа к профилю «{args.profile}»: отказано в доступе к каталогу или файлу "
+               f"({type(exc).__name__}). Автоматический сброс и создание обходного профиля отключены.")
+        if sys.stderr is not None:
+            print(msg,file=sys.stderr,flush=True)
+        if os.environ.get("QT_QPA_PLATFORM")!="offscreen" and (sys.stderr is None or sys.stderr.isatty()):
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.critical(None,"SkynetVS · Ошибка доступа к профилю",msg)
+        sys.exit(3)
+
     # Profile verifies all paths and takes the write lock before reading any settings.
     platform = Windows(assets,Understanding(model),{})
     try:
         h = Host(args.profile,not folder.exists(),platform=platform)
-    except PermissionError:
+    except ProfileBusyError:
         if not args.probe and not args.cycle:
             sys.exit(2)
         raise
+    except PermissionError as exc:
+        if not args.probe and not args.cycle:
+            _report_access_denied(exc)
+        raise
     try:
-        platform.options.update(settings(folder/"settings.json"))
+        try:
+            platform.options.update(settings(folder/"settings.json"))
+        except PermissionError as exc:
+            if not args.probe and not args.cycle:
+                _report_access_denied(exc)
+            raise
         window = Desktop(Console(h),bool(args.probe))
         if args.cycle:
             window.show()

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication,QDialog,QCheckBox,QComboBox,QFormLay
     QStackedWidget,QVBoxLayout,QWidget,QSystemTrayIcon,QMenu)
 
 from . import win32,recording,output,teaching
-from .chat import Chat
+from .chat import Chat,ChatSessionState
 from .native import Plan
 from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
 from .intents import QUESTIONS
@@ -137,6 +137,7 @@ class Desktop(QMainWindow):
         self.last_indication = None
         self.indicator.timeout.connect(self.refresh_audio)
         self.chat = None
+        self.chat_session = ChatSessionState(self.host.profile.path)
         self.modern_shell = None
         self.modern_active = False
         self.options_pending_ui = None
@@ -200,7 +201,9 @@ class Desktop(QMainWindow):
             pages.append(box)
             self.stack.addWidget(page)
         side.addWidget(button("Чат Core  ↗",self.open_chat))
-        side.addWidget(button("Новый интерфейс (3.2)",self.open_modern_ui,"primary"))
+        modern_btn = button("Новый интерфейс (3.2)",self.open_modern_ui,"primary")
+        modern_btn.setToolTip("Переключает окно на текущий сеанс без сохранения настроек. Режим запуска сохраняется в «Настройки».")
+        side.addWidget(modern_btn)
         side.addStretch()
         self.capture_badge = button("●  Остановить запись",self.stop_recording)
         self.capture_badge.setStyleSheet("background:#8c263d;color:white")
@@ -475,8 +478,11 @@ class Desktop(QMainWindow):
 
     def open_chat(self):
         try:
+            if self.modern_shell is not None:
+                self.modern_shell.chat_page.shutdown()
             if self.chat is None:
-                self.chat = Chat(self,self.host.profile.path,self.port.assets.get("chat"))
+                self.chat = Chat(self,self.host.profile.path,self.port.assets.get("chat"),
+                                 session=self.chat_session)
             self.stop_audio()
             self.chat.showNormal()
             self.chat.raise_()
@@ -1876,6 +1882,13 @@ class Desktop(QMainWindow):
         """Switch explicitly into the Desktop 3.2 shell using the same Host/Console/profile."""
         if self.exiting or self.host.closed:
             return False
+        if self.chat is not None:
+            try:
+                self.chat.close()
+                self.chat.db.close()
+            except Exception:
+                pass
+            self.chat = None
         try:
             if self.modern_shell is None:
                 from .ui.desktop_shell import ProductionDesktopShell

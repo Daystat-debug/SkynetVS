@@ -12,6 +12,10 @@ LAB = Path("D:/SkynetVS-Lab")
 SCHEMA = 2
 
 
+class ProfileBusyError(PermissionError):
+    """Raised strictly when owner.lock is already held by another active owner."""
+
+
 def check(ok, reason):
     if not ok:
         raise ValueError(reason)
@@ -61,7 +65,10 @@ class Profile:
                   and p.stat().st_nlink==1,"unexpected_link")
         self.lock = (self.path/"owner.lock").open("xb+" if create else "rb+")
         try:
-            msvcrt.locking(self.lock.fileno(),msvcrt.LK_NBLCK,1)
+            try:
+                msvcrt.locking(self.lock.fileno(),msvcrt.LK_NBLCK,1)
+            except PermissionError as exc:
+                raise ProfileBusyError(exc.errno,"profile_busy","owner.lock") from exc
             if create:
                 self.initialize()
             self.upgrade()

@@ -14,6 +14,7 @@ PIN = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
 R38_REVIEW_ADAPTER = "939969528d029173ec4f37d0c5c9563ea0f1abc40586cf4f8b92553e77116f9b"
 R23_SOUND = "f8e5f22aae341a11e2ece045daa95b5f7b906e93270a8c75bac2d3ef30d7529e"
 R39_DESK = "a5649a6473caf67e16af96be379083090236bbb2191c825378418980677ca23e"
+F05_CHAT = "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"
 R40_INITIAL = "495ca9c5a4937ff5ac592d4785bc5ab38b4c8e38a3ba2e4c4fb90c7cb63f8c81"
 R40_ACCEPTED_DESK = "819b18eaad4c9dd7bcea339a2a01ab5d3337215ddd99a3c9fe69ce3f6b5a6f96"
 R40 = {"desk.py":"036f6d9a86e5093e00b863255ded1b0384549ec8225f74f8a87fac8ec67b73f5",
@@ -33,7 +34,7 @@ DESKTOP31 = {
     "skynet/ui/orb/motion.py":"c3681c252f02ee312719fd538b3377251e7e898f16d9495350ab8c60848317d8",
     "skynet/ui/orb/orb.py":"06216cb8cb98f1a8c623bb39be56d6aa2c02e89a83d805f197b7f24da0d8e8b4",
     "skynet/ui/orb/volume.py":"4070968bf6fab0bb7f6ef3fc62111704006e36279973098342628f4e2d0ac7c3",
-    "skynet/ui/pages.py":"98ad66b0eff344e552731b922d1f9fb067268a58c28bef38ed4051a81d8402ee",
+    "skynet/ui/pages.py":"9b8e876fb9fb449a9034b4b1dc9ef23c8878501c53e3a9c40dbf676b2e22eecc",
     "skynet/ui/service.py":"33e5203b708b0c3a280a1dd6c75c01648745a75bf9307b4d00e6994b8116afd8",
     "skynet/ui/state.py":"8eff7e5ed6260aa5831b96bd25f594d286d1abd74ca9db309f8b18785feb71a2",
     "skynet/ui/theme.py":"722801f41ad40901bad6dc1ea941accaf79ae130f7445ccc1e5d068e664b6eaa",
@@ -111,11 +112,13 @@ def package():
         "skynet/voice.py":("5f6b031fd2d5a557580e4c0b7acce6f133ff05363db84be5456acaae43412a30",
                           "fba351fd30e6f7ca799b2194fa98b6b67c7a6cb2014cea8c22828bacfc318976"),
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
-                          "1b4862e656e6af1a62c44d42e633c3defa47002b0e84166418c092dff87751cc"),
+                          "28fa5c9040ecd82f84aaa056b77ae1a8b24177eac02aa8f15742d9758020bed0"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
-                          "e7bbb4f36515084ba2745f1f1b856ac2ff6af33d776b202aec9927b33e646f6a"),
+                          "4d773ab8c34a04c538b819a2389e3441efa0d285f2e792200125447f3fb47138"),
         "skynet/main.py":("bd610c21f369692e427cece913b0407ac978e755c5fa1188a730ca157bd06e37",
-                          "f79e91e95d23eca93add7b496300f6b2b94418cc04dd8de577318d9c1acada8d"),
+                          "564ef0830bf2d60d130ae27a1d7653a9c9628d9d863733b46c4b46d4ddddf147"),
+        "skynet/profile.py":("35999e4cb059c465be7f21fdf5f283a9695f03519699e6e14c4293a7ccb9c263",
+                             "1ac94b783e90290f747d32ca068c9ef63c88d12cfdc7280ebc70e69be313ee29"),
         "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
                            R40["sound.py"]),
         "skynet/indication.py":(None,R40["indication.py"]),
@@ -134,11 +137,11 @@ def desktop_state(changes):
     desk = "3b4bb91c81d6ccc57e7e9fdec877d95b6acfc854129a0266a2a7186e852f6981"
     driver = "c284b5570364d26eca9b12af164be1c24e46cf85443e6d250b34e34cf2649585"
     previous = "94ffb2b24434ddb20ed291a9795956516af66f7947088d84ba837b2729b40004"
-    original,current = changes["skynet/chat.py"]
+    original,_ = changes["skynet/chat.py"]
     check(data["base"]=="737c5f0b745a586d09331b66f694f3f858a5d999" and
           data["sources"]=={"src/skynet/chat.py":[original,previous],
                             "src/skynet/desk.py":[changes["skynet/desk.py"][0],desk]},"Qt source identity")
-    check(context["base"]=="f12154557b5e561eee7e53a94ca74d773336d914" and context["chat"]==[previous,current]
+    check(context["base"]=="f12154557b5e561eee7e53a94ca74d773336d914" and context["chat"]==[previous,F05_CHAT]
           and context["driver"]==driver
           and context["regression"]=={"F05":35,"F06":33},"F05 context inputs")
     # R39 read the recording feedback from the shared label.

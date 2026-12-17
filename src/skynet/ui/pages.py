@@ -7,14 +7,14 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+from pathlib import Path
 import sqlite3
 import sys
-import tempfile
 import time
 from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
-from PySide6.QtCore import QPersistentModelIndex, QProcess, QProcessEnvironment, Qt, QTimer, Signal
+from PySide6.QtCore import QPersistentModelIndex, QProcess, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -40,7 +40,24 @@ from PySide6.QtWidgets import (
 
 from skynet import output as audio_output
 from skynet import win32
-from skynet.chat import ARCHIVE, DRAFT, IMPLEMENTATION, SNAPSHOT, TIMEOUT_MS, VERSION as CHAT_VERSION, describe as chat_describe, old_dialogs
+from skynet.chat import (
+    ARCHIVE,
+    DRAFT,
+    IMPLEMENTATION,
+    SNAPSHOT,
+    TIMEOUT_MS,
+    VERSION as CHAT_VERSION,
+    ChatSessionState,
+    describe as chat_describe,
+    feed_core_payload,
+    format_unsent_preview,
+    merge_unsent,
+    old_dialogs,
+    start_core_request,
+    swap_unsent,
+    validate_message,
+    verify_core_record,
+)
 from skynet.clockwork import Reader as TimerReader
 from skynet.indication import VoiceState
 from skynet.knowledge import APPS, PHRASE_ACTIONS, PHRASE_READS, phrase_label
@@ -48,7 +65,7 @@ from skynet.pack_ui import PackView
 from skynet.sound import input_devices
 from .state import CORE_LABELS, MIC_LABELS, UIState, format_voice_warning
 
-APP_VERSION = "SkynetVS Desktop RC 3.2"
+APP_VERSION = "SkynetVS Desktop RC 3.2.1"
 
 
 def _card(parent: QWidget, *, spacing: int = 8) -> tuple[QFrame, QVBoxLayout]:
@@ -282,18 +299,23 @@ class RemindersPage(QWidget):
 class CoreChatPage(QWidget):
     """Embedded Core 0.53 chat page sharing the single profile chat.sqlite3 and 0.8.9 archive.
 
-    Answers are strictly informational and NEVER dispatched to Host.
+    Uses the single shared Core launcher from skynet.chat. Answers are strictly informational
+    and NEVER dispatched to Host.
     """
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
         self.desktop = desktop
-        self.profile_path = desktop.host.profile.path
+        self.profile_path = Path(desktop.host.profile.path).resolve()
+        self._session = ChatSessionState.for_desktop(desktop, self.profile_path)
         self.db: sqlite3.Connection | None = None
         self.runtime = None
         self.runtime_error = ""
         self.pending = None
         self.active = None
+        self._req_seq = 0
+        self._reloading_dialogs = False
+        self.unsent_texts: tuple[str, ...] = ()
         self.dialog = QPersistentModelIndex()
         self.archive: dict = {}
         self._initialized = False
@@ -348,6 +370,26 @@ class CoreChatPage(QWidget):
         self.toggle_details.toggled.connect(self.tabs.setVisible)
         root.addWidget(self.tabs, 2)
 
+        self.unsent_bar = QFrame(self)
+        self.unsent_bar.setStyleSheet(
+            "QFrame {background:#2b2314;border:1px solid #8a6420;border-radius:6px;padding:4px}"
+        )
+        unsent_lay = QHBoxLayout(self.unsent_bar)
+        unsent_lay.setContentsMargins(8, 4, 8, 4)
+        self.unsent_label = QLabel("", self.unsent_bar)
+        self.unsent_label.setTextFormat(Qt.PlainText)
+        self.unsent_label.setWordWrap(True)
+        self.unsent_label.setStyleSheet("color:#ffd88c;font-size:11.5px;border:none;background:transparent;")
+        self.btn_swap_unsent = QPushButton("Поменять с полем ввода", self.unsent_bar)
+        self.btn_swap_unsent.clicked.connect(self.swap_unsent_draft)
+        self.btn_discard_unsent = QPushButton("Убрать", self.unsent_bar)
+        self.btn_discard_unsent.clicked.connect(self.discard_unsent_draft)
+        unsent_lay.addWidget(self.unsent_label, 1)
+        unsent_lay.addWidget(self.btn_swap_unsent)
+        unsent_lay.addWidget(self.btn_discard_unsent)
+        self.unsent_bar.hide()
+        root.addWidget(self.unsent_bar)
+
         self.input = QPlainTextEdit(self)
         self.input.setPlaceholderText("Введите вопрос для Core (Ctrl+Enter — отправить)…")
         self.input.setMaximumHeight(88)
@@ -356,6 +398,7 @@ class CoreChatPage(QWidget):
         bottom = QHBoxLayout()
         self.status_label = QLabel("Готов к вопросу", self)
         self.status_label.setObjectName("MutedNote")
+        self.status_label.setWordWrap(True)
         self.btn_cancel = QPushButton("Отменить", self)
         self.btn_cancel.setEnabled(False)
         self.btn_send = QPushButton("Отправить", self)
@@ -368,12 +411,70 @@ class CoreChatPage(QWidget):
         self.btn_new.clicked.connect(self.new_dialog)
         self.btn_send.clicked.connect(self.submit)
         self.btn_cancel.clicked.connect(self.cancel_request)
+        self.dialogs.model().rowsAboutToBeRemoved.connect(self._on_rows_removed)
         self.dialogs.currentIndexChanged.connect(self._select_dialog)
         self._shortcut = QShortcut(QKeySequence("Ctrl+Return"), self.input)
         self._shortcut.activated.connect(self.submit)
 
+    def _on_rows_removed(self, _parent, first: int, last: int) -> None:
+        if self._reloading_dialogs:
+            return
+        for row in range(first, last + 1):
+            ident = self.dialogs.itemData(row)
+            if isinstance(ident, int) and ident >= 0:
+                self._session.drop(ident)
+
+    def _refresh_unsent_bar(self) -> None:
+        if self.unsent_texts and not self._archived():
+            self.unsent_label.setText(format_unsent_preview(self.unsent_texts))
+            self.unsent_label.setToolTip(self.unsent_texts[0])
+            self.unsent_bar.show()
+        else:
+            self.unsent_label.clear()
+            self.unsent_label.setToolTip("")
+            self.unsent_bar.hide()
+
+    def _preserve_failed_text(self, failed_text: str) -> None:
+        new_input, new_unsent = merge_unsent(self.input.toPlainText(), failed_text, self.unsent_texts)
+        self.unsent_texts = new_unsent
+        if new_input != self.input.toPlainText():
+            self.input.setPlainText(new_input)
+            self.input.moveCursor(QTextCursor.End)
+        self._refresh_unsent_bar()
+
+    def swap_unsent_draft(self) -> None:
+        if not self.unsent_texts or self._archived():
+            return
+        new_input, new_unsent = swap_unsent(self.input.toPlainText(), self.unsent_texts)
+        self.unsent_texts = new_unsent
+        self.input.setPlainText(new_input)
+        self.input.moveCursor(QTextCursor.End)
+        self._refresh_unsent_bar()
+        self.save_session_state()
+        self.input.setFocus()
+
+    def discard_unsent_draft(self) -> None:
+        if not self.unsent_texts:
+            return
+        self.unsent_texts = self.unsent_texts[1:]
+        self._refresh_unsent_bar()
+        self.save_session_state()
+
+    def save_session_state(self) -> None:
+        if self.dialog.isValid():
+            ident = self.dialog.data(Qt.UserRole)
+            if isinstance(ident, int) and ident not in self.archive:
+                self._session.save(ident, self.input.toPlainText(), self.pending, self.unsent_texts)
+            if isinstance(ident, int):
+                self._session.current_dialog_id = ident
+
     def ensure_open(self) -> None:
         """Lazily open chat.sqlite3 and archive once the page is visited (closing any classic Chat dialog)."""
+        current_profile = Path(self.desktop.host.profile.path).resolve()
+        if current_profile != self.profile_path:
+            self.shutdown()
+            self.profile_path = current_profile
+            self._session = ChatSessionState.for_desktop(self.desktop, self.profile_path)
         if self._initialized and self.db is not None:
             return
         if getattr(self.desktop, "chat", None) is not None:
@@ -383,6 +484,7 @@ class CoreChatPage(QWidget):
             except Exception:
                 pass
             self.desktop.chat = None
+        self._session = ChatSessionState.for_desktop(self.desktop, self.profile_path)
         try:
             self.runtime = self.desktop.port.assets.get("chat")
             self.runtime_error = ""
@@ -405,17 +507,35 @@ class CoreChatPage(QWidget):
                 state TEXT, answer TEXT, diagnostic TEXT);
             """
         )
+        self._reloading_dialogs = True
         self.dialogs.blockSignals(True)
-        self.dialogs.clear()
-        self.dialog = QPersistentModelIndex()
-        for ident, (created, _) in self.archive.items():
-            self.dialogs.addItem(f"Архив 0.8.9 · {-ident} · {created}", ident)
-        for ident, created in self.db.execute("SELECT id, created FROM dialogs ORDER BY id"):
-            self.dialogs.addItem(f"Диалог {ident} · {created}", ident)
-        self.dialogs.blockSignals(False)
+        try:
+            self.dialogs.clear()
+            self.dialog = QPersistentModelIndex()
+            for ident, (created, _) in self.archive.items():
+                self.dialogs.addItem(f"Архив 0.8.9 · {-ident} · {created}", ident)
+            live_ids = []
+            model = self.dialogs.model()
+            for ident, created in self.db.execute("SELECT id, created FROM dialogs ORDER BY id"):
+                self.dialogs.addItem(f"Диалог {ident} · {created}", ident)
+                live_ids.append(ident)
+            self._session.prune(live_ids)
+            for row in range(self.dialogs.count()):
+                ident = self.dialogs.itemData(row)
+                if ident in self._session.drafts:
+                    saved = self._session.load(ident)
+                    model.setData(model.index(row, 0), (saved.text, saved.pending, saved.unsent), DRAFT)
+        finally:
+            self.dialogs.blockSignals(False)
+            self._reloading_dialogs = False
         self._initialized = True
         if self.dialogs.count() > len(self.archive):
-            self.dialogs.setCurrentIndex(self.dialogs.count() - 1)
+            target = self.dialogs.count() - 1
+            if self._session.current_dialog_id is not None:
+                idx = self.dialogs.findData(self._session.current_dialog_id)
+                if idx >= 0:
+                    target = idx
+            self.dialogs.setCurrentIndex(target)
             self._select_dialog()
         else:
             self.new_dialog()
@@ -430,14 +550,20 @@ class CoreChatPage(QWidget):
         self.input.setEnabled(writable)
         self.btn_send.setEnabled(not active and writable)
         self.btn_cancel.setEnabled(active or self.pending is not None)
+        self.dialogs.setEnabled(not active)
 
     def new_dialog(self) -> None:
         self.ensure_open()
         if self.db is None:
             return
         now = datetime.now().strftime("%d.%m %H:%M")
-        with self.db:
-            ident = self.db.execute("INSERT INTO dialogs(created) VALUES (?)", (now,)).lastrowid
+        try:
+            with self.db:
+                ident = self.db.execute("INSERT INTO dialogs(created) VALUES (?)", (now,)).lastrowid
+        except sqlite3.Error as exc:
+            self.status_label.setText(f"Не удалось создать диалог: {exc}")
+            return
+        self._session.drop(ident)
         self.dialogs.addItem(f"Диалог {ident} · {now}", ident)
         self.dialogs.setCurrentIndex(self.dialogs.count() - 1)
         self.input.setFocus()
@@ -451,34 +577,51 @@ class CoreChatPage(QWidget):
             return
         self.stop_worker()
         if self.dialog.isValid() and self.dialog.data(Qt.UserRole) not in self.archive:
-            model.setData(self.dialog, (self.input.toPlainText(), self.pending), DRAFT)
+            prev_id = self.dialog.data(Qt.UserRole)
+            model.setData(self.dialog, (self.input.toPlainText(), self.pending, self.unsent_texts), DRAFT)
+            self._session.save(prev_id, self.input.toPlainText(), self.pending, self.unsent_texts)
         self.dialog = QPersistentModelIndex(current)
         self.messages.clear()
         saved = current.data(DRAFT)
-        text, self.pending = saved or ("", None)
+        if saved is None and current.isValid():
+            cur_id = current.data(Qt.UserRole)
+            if isinstance(cur_id, int) and cur_id in self._session.drafts:
+                loaded = self._session.load(cur_id)
+                saved = (loaded.text, loaded.pending, loaded.unsent)
+        if saved and len(saved) == 3:
+            text, self.pending, self.unsent_texts = saved
+        elif saved:
+            text, self.pending = saved
+            self.unsent_texts = ()
+        else:
+            text, self.pending, self.unsent_texts = "", None, ()
         self.input.setPlainText(text)
         if saved:
             model.setData(current, None, DRAFT)
         self.input.moveCursor(QTextCursor.End)
+        self._refresh_unsent_bar()
         self._set_busy(False)
         if not current.isValid():
             return
+        cur_id = self.dialogs.currentData()
+        if isinstance(cur_id, int):
+            self._session.current_dialog_id = cur_id
         if self._archived():
-            for key, question, reply, state, answer, public in self.archive[self.dialogs.currentData()][1]:
+            for key, question, reply, state, answer, public in self.archive[cur_id][1]:
                 body = "Вы\n" + question + ("" if reply is None else "\nУточнение\n" + reply)
                 item = QListWidgetItem(body + "\n\nАрхив Core 0.53 · " + state + "\n" + answer)
                 item.setData(Qt.UserRole, (key, public))
                 self.messages.addItem(item)
             self.messages.setCurrentRow(self.messages.count() - 1)
-            self.status_label.setText("Архивный диалог (только чтение)")
+            self.status_label.setText("Архив только для чтения. Ответы не проверялись повторно.")
             return
         for row in self.db.execute(
             "SELECT id,question,reply,answer FROM turns WHERE dialog=? ORDER BY id",
-            (self.dialogs.currentData(),),
+            (cur_id,),
         ):
             self._add_message(*row)
         self.status_label.setText(
-            self.runtime_error or ("Введите уточнение для Core" if self.pending else "Готов к вопросу")
+            self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
 
     def _add_message(self, ident, question, reply, answer) -> None:
@@ -510,134 +653,166 @@ class CoreChatPage(QWidget):
                 else json.dumps(value, ensure_ascii=False, indent=2)
             )
 
+    def _matches_active(self, process, req_id=None) -> bool:
+        if not self.active or self.active[0] is not process or self.db is None:
+            return False
+        meta = self.active[5]
+        if req_id is not None and meta["req_id"] != req_id:
+            return False
+        return meta["profile"] == self.profile_path and meta["dialog_id"] == self.dialogs.currentData()
+
     def submit(self) -> None:
         self.ensure_open()
-        if self.active or self._archived() or self.db is None:
+        if self.active or not self.dialog.isValid() or self._archived() or self.db is None:
             return
-        text = self.input.toPlainText().strip()
-        if not text:
+        text = self.input.toPlainText()
+        err = validate_message(text)
+        if err is not None:
+            if err:
+                self.status_label.setText(err)
             return
         if self.runtime is None:
             self.status_label.setText(self.runtime_error or "Ресурсы Core недоступны. Текст сохранён.")
             return
-        draft = self.input.toPlainText()
         question, reply = (self.pending, text) if self.pending is not None else (text, None)
-        self.input.clear()
+        self._req_seq += 1
+        req_id = self._req_seq
+        dialog_id = self.dialogs.currentData()
+        revision = self.input.document().revision()
+        box = [None]
+
+        def on_started() -> None:
+            proc = box[0]
+            if self._matches_active(proc, req_id):
+                if not feed_core_payload(proc, payload):
+                    self._abort(proc, "Не удалось передать запрос Core.", req_id=req_id)
+
+        def on_finished(code, status) -> None:
+            self._on_finished(box[0], code, status, req_id=req_id)
+
+        def on_error(error) -> None:
+            self._abort(box[0], f"Не удалось запустить процесс Core ({error}).", req_id=req_id)
+
+        def on_timeout() -> None:
+            self._abort(box[0], "Превышено время ожидания ответа Core.", req_id=req_id)
+
+        try:
+            process, timer, folder, payload, launch = start_core_request(
+                self,
+                self.runtime,
+                question,
+                reply,
+                on_started=on_started,
+                on_finished=on_finished,
+                on_error=on_error,
+                on_timeout=on_timeout,
+            )
+        except (OSError, ValueError) as exc:
+            self.status_label.setText(f"Ошибка Core: {exc} Черновик сохранён.")
+            return
+        box[0] = process
+        meta = {
+            "req_id": req_id,
+            "profile": self.profile_path,
+            "dialog_id": dialog_id,
+            "sent_text": text,
+            "timer": timer,
+        }
+        self.active = (process, folder, question, reply, revision, meta)
         self._set_busy(True)
-        self.status_label.setText("Обрабатываю запрос в Core…")
-        payload = {"question": question} if reply is None else {"question": question, "reply": reply}
-        process = QProcess(self)
-        env = QProcessEnvironment.systemEnvironment()
-        env.insert("PYTHONPATH", str(self.runtime / "core"))
-        env.insert("PYTHONUTF8", "1")
-        env.insert("SKYNETVS_CORE_SNAPSHOT", str(self.runtime / "snapshot.json"))
-        process.setProcessEnvironment(env)
-        process.setWorkingDirectory(tempfile.gettempdir())
-        timer = QTimer(self)
-        timer.setSingleShot(True)
-        timer.timeout.connect(self._on_timeout)
-        process.finished.connect(self._on_finished)
-        process.errorOccurred.connect(self._on_error)
-        self.active = (process, timer, question, reply, draft)
-        timer.start(TIMEOUT_MS)
-        process.start(str(self.runtime / "python" / "python.exe"), ["-I", "-B", "-S", str(self.runtime / "worker.py")])
-        process.write(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
-        process.closeWriteChannel()
+        self.status_label.setText("Core обрабатывает вопрос…")
+        try:
+            launch()
+        except OSError:
+            self._abort(process, "Не удалось запустить Core.", req_id=req_id)
 
-    def _on_finished(self, code, status) -> None:
-        if not self.active or self.sender() is not self.active[0]:
+    def _on_finished(self, process, code, status, req_id=None) -> None:
+        if not self._matches_active(process, req_id):
             return
-        process, timer, question, reply, draft = self.active
+        _, folder, question, reply, revision, meta = self.active
         self.active = None
-        timer.stop()
-        out = bytes(process.readAllStandardOutput()).decode("utf-8", errors="replace").strip()
+        meta["timer"].stop()
+        out = bytes(process.readAllStandardOutput())
         err = bytes(process.readAllStandardError()).decode("utf-8", errors="replace").strip()
-        process.deleteLater()
-        if status != QProcess.NormalExit or code != 0 or not out:
-            self._fail_send(draft, err or f"Worker завершился с кодом {code}.")
-            return
         try:
-            record = json.loads(out)
-            state, answer = chat_describe(record)
-        except Exception as exc:
-            self._fail_send(draft, f"Неверный ответ ядра: {exc}")
-            return
-        self.pending = question if state == "missing" else None
-        try:
-            with self.db:
-                row = self.db.execute(
-                    "INSERT INTO turns(dialog,version,implementation,snapshot,question,"
-                    "reply,state,answer,diagnostic) VALUES (?,?,?,?,?,?,?,?,?)",
-                    (
-                        self.dialogs.currentData(),
-                        CHAT_VERSION,
-                        IMPLEMENTATION,
-                        SNAPSHOT,
-                        question,
-                        reply,
-                        state,
-                        answer,
-                        json.dumps(record, ensure_ascii=False),
-                    ),
-                )
-            self._add_message(row.lastrowid, question, reply, answer)
-        except sqlite3.Error as exc:
-            self.status_label.setText(f"Ответ получен, но не сохранён в историю: {exc}")
+            if status != QProcess.NormalExit or code != 0:
+                raise ValueError(err or f"Core завершился с кодом {code}.")
+            record, state, answer, pending = verify_core_record(out, question, reply)
+        except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError) as exc:
+            self._preserve_failed_text(meta["sent_text"])
+            self.status_label.setText(f"Ошибка Core: {exc} Черновик сохранён.")
         else:
-            self.status_label.setText("Введите уточнение" if self.pending else "Ответ получен")
+            try:
+                if self._archived() or self.dialogs.currentData() != meta["dialog_id"]:
+                    raise ValueError("read-only archive")
+                with self.db:
+                    row = self.db.execute(
+                        "INSERT INTO turns(dialog,version,implementation,snapshot,question,"
+                        "reply,state,answer,diagnostic) VALUES (?,?,?,?,?,?,?,?,?)",
+                        (
+                            meta["dialog_id"],
+                            CHAT_VERSION,
+                            IMPLEMENTATION,
+                            SNAPSHOT,
+                            question,
+                            reply,
+                            state,
+                            answer,
+                            json.dumps(record, ensure_ascii=False),
+                        ),
+                    )
+                self._add_message(row.lastrowid, question, reply, answer)
+            except (sqlite3.Error, ValueError) as exc:
+                self._preserve_failed_text(meta["sent_text"])
+                self.status_label.setText(
+                    f"Запись ответа в историю не состоялась ({exc}). Текст сохранён для повтора."
+                )
+            else:
+                self.pending = question if pending else None
+                if self.input.document().revision() == revision:
+                    self.input.clear()
+                self.status_label.setText("Ожидается ответ на уточнение" if self.pending else "Ответ получен")
+        self.save_session_state()
         self._set_busy(False)
-
-    def _fail_send(self, draft: str, reason: str) -> None:
-        if not self.input.toPlainText():
-            self.input.setPlainText(draft)
-            self.input.moveCursor(QTextCursor.End)
-        self.status_label.setText(f"Ошибка Core: {reason} Черновик сохранён.")
-        self._set_busy(False)
-
-    def _on_error(self, error) -> None:
-        if not self.active or self.sender() is not self.active[0]:
-            return
-        process, timer, _q, _r, draft = self.active
-        self.active = None
-        timer.stop()
+        folder.cleanup()
         process.deleteLater()
-        self._fail_send(draft, f"Не удалось запустить процесс Core ({error}).")
 
-    def _on_timeout(self) -> None:
-        if not self.active:
+    def _abort(self, process, reason: str, req_id=None) -> None:
+        if not self.active or self.active[0] is not process:
             return
-        process, timer, _q, _r, draft = self.active
+        meta = self.active[5]
+        if req_id is not None and meta["req_id"] != req_id:
+            return
+        folder = self.active[1]
         self.active = None
-        timer.stop()
+        meta["timer"].stop()
         process.kill()
-        process.waitForFinished(1000)
+        process.waitForFinished(2000)
+        folder.cleanup()
         process.deleteLater()
-        self._fail_send(draft, "Превышено время ожидания ответа Core.")
+        if meta["profile"] == self.profile_path and meta["dialog_id"] == self.dialogs.currentData():
+            self._preserve_failed_text(meta["sent_text"])
+        self.save_session_state()
+        self._set_busy(False)
+        self.status_label.setText(f"Ошибка Core: {reason} Черновик сохранён.")
 
     def cancel_request(self) -> None:
         if self.active:
-            _p, _t, _q, _r, draft = self.active
             self.stop_worker()
-            if not self.input.toPlainText():
-                self.input.setPlainText(draft)
             self.status_label.setText("Запрос отменён. Черновик сохранён.")
         elif self.pending is not None:
             self.pending = None
+            self.save_session_state()
             self.status_label.setText("Уточнение сброшено.")
         self._set_busy(False)
 
     def stop_worker(self) -> None:
-        if not self.active:
-            return
-        process, timer, *_ = self.active
-        self.active = None
-        timer.stop()
-        process.kill()
-        process.waitForFinished(1000)
-        process.deleteLater()
+        if self.active:
+            self._abort(self.active[0], "Запрос отменён.")
 
     def shutdown(self) -> None:
         self.stop_worker()
+        self.save_session_state()
         if self.db is not None:
             try:
                 self.db.close()
@@ -1241,6 +1416,10 @@ class SettingsPage(QWidget):
         )
         self.dirty_badge.hide()
         self.btn_classic = QPushButton("Переключиться в прежний интерфейс", self)
+        self.btn_classic.setToolTip(
+            "Переключает окно на текущий сеанс без сохранения настроек и прав записи. "
+            "Режим при запуске сохраняется кнопкой «Сохранить»."
+        )
         self.btn_classic.clicked.connect(self.switch_to_classic_requested)
         head.addWidget(title, 1)
         head.addWidget(self.dirty_badge)
