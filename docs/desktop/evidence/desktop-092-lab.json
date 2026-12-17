@@ -1,0 +1,141 @@
+{
+  "stage": "Desktop 0.9.2 (build56-lab-092) · WinRT SMTC root fix, Music vs Video/Browser separation, music_target preference, and CommandFeed media subtitle",
+  "date": "2026-12-17",
+  "branch": "codex/architecture-v2",
+  "base_commit": "ed5bbcb74ca0a91e9c7bb2b558a73be0650dd496",
+  "source_commit": "e7d271e78a6a11c22b393e85f154643cc2d99f2f",
+  "source_tree": "c1491dc9cd7a0a07fbc8bc0d8e6d9acec5e86a27",
+  "stand": "D:/SkynetVS-Lab/Desktop092-Lab-20261217",
+  "active_slot": "slot-4b22feac7846",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop091_stand_untouched": true,
+    "live_media_sessions_or_devices_accessed": false,
+    "synthetic_winrt_fresh_wrapper_doubles": true
+  },
+  "package": {
+    "build_folder": "build56-lab-092",
+    "version": "0.9.2",
+    "desktop_build_version": "Desktop Preview 0.9.2",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 190907348,
+    "zip_sha256": "27b2958b8a6395ee6819e73d86cc17eff80ef006547e65e490fa5f8e4938cc94",
+    "exe_bytes": 5565472,
+    "exe_sha256": "d0c8be7f05da2d2c0b8ab1e42308e3bfde399174ce3c1fc30ae625e98a6dbb80",
+    "manifest_bytes": 94751,
+    "manifest_sha256": "44f555265f13c706291123f3a1010a838c940efd8aa348ba4ca3a535249306a7",
+    "test_key_pin": "853300bfaee05d5f004dd6e965af83887a98d1912dd7af6e60cf9d1169623fe1",
+    "files_count": 687,
+    "sources_count": 80,
+    "pyz_modules_count": 651,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "total_routes": 53,
+    "windows_skills": 43,
+    "new_skill_names_added": 0,
+    "forms_089_preserved": 86,
+    "frames_transfer_reversible_pin_verified": true
+  },
+  "verification": {
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 3,
+      "groups_total": 3,
+      "browsers_checked": 17,
+      "yandex_music_checked": 8,
+      "music_phrases": 39,
+      "browser_phrases": 68,
+      "forms_089_preserved": 86,
+      "cross_thread_apartments_verified": true,
+      "yandex_music_vs_chrome": true,
+      "yandex_music_vs_yandex_browser": true,
+      "unavailable_refusals": true,
+      "all_5_ops_both_contours_r17": true,
+      "music_target_persisted_restart": true,
+      "ergonomic_music_unknown_non_blocking": true,
+      "ergonomic_music_unknown_visible_and_reviewable_in_diagnostics": true,
+      "ergonomic_close_app_unknown_still_blocks": true,
+      "strict_lab_music_unknown_still_blocks": true
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "qpa": "windows",
+      "dpi_scales_checked": [100, 125],
+      "viewports_checked": ["1280x720", "1280x552"],
+      "clipping_issues": 0
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true
+    },
+    "sv_playback": {
+      "pass": true,
+      "scenarios": 48
+    },
+    "sv_forms": {
+      "pass": true
+    },
+    "sv_targets": {
+      "pass": true
+    },
+    "sv_test": {
+      "pass": true
+    },
+    "sv_shell": {
+      "pass": true
+    },
+    "sv_repair": {
+      "pass": true
+    },
+    "sv_experience_reminder_text": {
+      "pass": true
+    },
+    "player_wait_trials": {
+      "pass": true,
+      "rows": 22,
+      "retired": 2
+    },
+    "sv_history": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of source commit e7d271e78a6a11c22b393e85f154643cc2d99f2f and build56-lab-092 SkynetVS.zip",
+    "Live Windows verification against real Yandex Music and browser SMTC sessions by owner",
+    "Explicit owner confirmation of version 0.9.2, channel Lab, and ZIP SHA-256 before any Lab server publication or git push"
+  ]
+}
