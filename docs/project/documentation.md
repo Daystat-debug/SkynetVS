@@ -44,7 +44,7 @@
 | Варианты распознавания речи | [Ограничения](../desktop/README.md), [повтор](../desktop/run.md) | [Лабораторное сравнение](../../verification/alternatives.py), [первичные ряды](../desktop/evidence/alternatives.json) |
 | Область IP и согласие на сетевой запрос | [Использование](../desktop/run.md), [аудит](../desktop/README.md) | [Обработчик](../../src/skynet/native.py), [транспорт](../../src/skynet/services.py), [автономная проверка](../../verification/addresses.py), [разовый результат](../desktop/evidence/live/public-ip.json) |
 | Статус, ограничения и полномочия | [Передача](README.md), [правила](../../AGENTS.md) | HEAD, git status, поручение владельца |
-| Критерии и последовательность | [План](transition.md) | [Контракты](../../verification/contracts.py) |
+| Критерии, последовательность и дорожная карта | [Дорожная карта развития](roadmap.md), [план проверок](transition.md) | [Контракты](../../verification/contracts.py), [единый реестр](backlog.md) |
 | Архитектура, решения, ограничения и очистка | [Аудит B](../desktop/README.md) | [Host](../../src/skynet/host.py), [порт Windows](../../src/skynet/native.py) |
 | Сопоставление с 0.8.9 | [Паритет](../desktop/parity.md) | [Корпус](../../verification/intents.json), [живые наблюдения](../desktop/evidence/live) |
 | Владельцы действий и изоляция тестов | [Отчёт B](../desktop/README.md), [модули EXE](../desktop/evidence/contents.json) | [Координатор](../../src/skynet/host.py), [хранилище](../../src/skynet/effects.py), [модель стенда A](../../verification/simulator.py), [повтор](../../verification/runtime.py) |
