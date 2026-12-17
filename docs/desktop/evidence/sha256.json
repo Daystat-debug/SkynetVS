@@ -572,7 +572,7 @@
   "verification/memory42/truth16.py": "40f443c0e02dce1416991e31138ee86f5ebe7d3cb3027c237eb43961d6865d78",
   "verification/mic_release_live.py": "fbcb9ff574594b7236a7606327735161c50a973800c42f32994d33b17ee53101",
   "verification/migration.py": "51597aa4f0705d2bc26d7efa28b6691606d6f04cc5ce7fbc3531b58b07819c5b",
-  "verification/modern_release_checks.py": "a0d7e6d50847cff217cbc7aae529aaed2275f8835e9e63e54bcda5dcb74119c5",
+  "verification/modern_release_checks.py": "2f55d58dbde4f924ed83f416a2bf32bc1adf2487b4ff29df9acafd7d2f797419",
   "verification/music_trials.py": "ef07634f6a889739dc56c47b1e4b5577081b4ae137a1b5c0a5a618bf7d60fd00",
   "verification/nlu_recipe.json": "c31cc456904796a50767111f1cbc4d33910bebc7fbaf9f57a921ea278bfa9584",
   "verification/orb_review.py": "0666ad5b7eb3e57d93acb2e2d868f836394918a93ce21b683936d8d82c29ed88",

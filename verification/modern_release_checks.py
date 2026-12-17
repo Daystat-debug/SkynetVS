@@ -59,7 +59,7 @@ from skynet.ui.service import HostCommandService, VoiceSourceAdapter
 from skynet.ui.state import SurfaceMode
 
 ZONE = timezone(timedelta(hours=3))
-START_CLOCK = int(datetime(2026, 12, 17, 14, 0, tzinfo=ZONE).timestamp())
+START_CLOCK = int(time.time())
 
 
 def _pump(app: QApplication, rounds: int = 3) -> None:
