@@ -118,6 +118,12 @@ class DesktopShellCoordinator(QObject):
         self.compact.collapse_requested.connect(self.collapse_compact)
         self.compact.open_card_requested.connect(self.open_compact_card)
         self.compact.position_changed.connect(self._on_compact_moved)
+        self.compact.position_committed.connect(self._on_compact_pos_committed)
+        self.compact.spoken_mode_selected.connect(self.set_spoken_mode)
+        self.compact.behavior_selected.connect(self.set_behavior_code)
+        self.compact.open_page_requested.connect(self.open_expanded)
+        self.compact.hide_to_tray_requested.connect(self.hide_to_tray)
+        self.compact.exit_requested.connect(self.request_exit)
         self.expanded.to_compact_requested.connect(self.return_to_compact)
         self.expanded.behavior_toggle_requested.connect(self.toggle_behavior)
         self.expanded.settings_save_requested.connect(self.save_settings_isolated)
@@ -152,9 +158,24 @@ class DesktopShellCoordinator(QObject):
         self.state.manual_collapsed = False
         self._apply_all()
 
+    def set_behavior_code(self, code: str) -> None:
+        self.set_behavior(BehaviorMode.AUTO_EXPAND if code == "A" else BehaviorMode.SILENT)
+
     def toggle_behavior(self) -> None:
         nxt = BehaviorMode.AUTO_EXPAND if self.state.behavior == BehaviorMode.SILENT else BehaviorMode.SILENT
         self.set_behavior(nxt)
+
+    def set_spoken_mode(self, mode: str) -> None:
+        norm = mode if mode in ("always", "voice_only", "off") else "off"
+        if self.state.spoken_mode != norm:
+            self.state.spoken_mode = norm
+            self._apply_all()
+
+    def hide_to_tray(self) -> None:
+        self.return_to_compact(collapse_to_orb=True)
+
+    def request_exit(self) -> None:
+        self.close_all()
 
     def set_draft(self, text: str) -> None:
         # A newly edited command after a decision expired can be sent.
@@ -186,6 +207,9 @@ class DesktopShellCoordinator(QObject):
 
     def _on_compact_moved(self, x: int, y: int) -> None:
         self.state.compact_pos = (x, y)
+
+    def _on_compact_pos_committed(self, x: int, y: int) -> None:
+        self.state.compact_pos = (int(x), int(y))
 
     def _expire_stale_pending(self) -> bool:
         """Expire pending decision/clarification at the exact Host clock boundary (now >= until).
@@ -232,6 +256,7 @@ class DesktopShellCoordinator(QObject):
                 "Диктовка истекла",
                 "warn",
                 self.state.last_result_text,
+                source="voice",
             )
             expired_any = True
         # A poll can retire the card just before the submit event arrives.
@@ -513,7 +538,7 @@ class DesktopShellCoordinator(QObject):
             tone, status = "err", "Результат не подтверждён"
         else:
             tone, status = "err", "Отклонено"
-        self.state.add_journal(dec.command, status, tone, outcome.message)
+        self.state.add_journal(dec.command, status, tone, outcome.message, source=source)
         self.poll_voice(force=True)
 
     def _handle_calendar_edit(self, dec: PendingDecision, raw_text: str, clean: str) -> bool:
@@ -722,44 +747,48 @@ class DesktopShellCoordinator(QObject):
                 f"skill={outcome.decision.skill} · code={outcome.decision.code} · "
                 f"until={int(outcome.decision.until)}"
             )
-            self.state.add_journal(command, "Ожидает решения", "warn", outcome.decision.target_full)
+            self.state.add_journal(
+                command, "Ожидает решения", "warn", outcome.decision.target_full, source=source
+            )
         elif outcome.kind == "clarification" and outcome.clarification is not None:
             self.state.pending_clarification = outcome.clarification
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"clarification={outcome.clarification.code} · until={int(outcome.clarification.until)}"
             )
-            self.state.add_journal(command, "Уточнение", "warn", outcome.message)
+            self.state.add_journal(command, "Уточнение", "warn", outcome.message, source=source)
         elif outcome.kind == "completed":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status={raw.get('status', 'OK')} · skill={raw.get('skill', '-')}"
             )
-            self.state.add_journal(command, "Выполнено", "ok", outcome.message)
+            self.state.add_journal(command, "Выполнено", "ok", outcome.message, source=source)
         elif outcome.kind == "waiting":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status=WAITING · code={raw.get('code', '-')}"
             )
-            self.state.add_journal(command, "Ожидание ответа", "warn", outcome.message)
+            self.state.add_journal(command, "Ожидание ответа", "warn", outcome.message, source=source)
         elif outcome.kind == "submitted":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status=SUBMITTED · skill={raw.get('skill', '-')}"
             )
-            self.state.add_journal(command, "Передано Windows", "warn", outcome.message)
+            self.state.add_journal(command, "Передано Windows", "warn", outcome.message, source=source)
         elif outcome.kind == "unknown":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status=UNKNOWN · code={raw.get('code', '-')}"
             )
-            self.state.add_journal(command, "Результат не подтверждён", "err", outcome.message)
+            self.state.add_journal(
+                command, "Результат не подтверждён", "err", outcome.message, source=source
+            )
         else:
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status={raw.get('status', 'DENIED')} · code={raw.get('code', '-')}"
             )
-            self.state.add_journal(command, "Отклонено", "err", outcome.message)
+            self.state.add_journal(command, "Отклонено", "err", outcome.message, source=source)
             if independent and raw.get("status") == "DENIED" and raw.get("code") == "unsupported":
                 self.state.teachable_phrase = self._is_phrase_teachable(command)
         self._on_outcome_consumed(command, outcome, source=source)

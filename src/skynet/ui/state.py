@@ -92,6 +92,7 @@ class JournalEntry:
     status: str
     tone: str  # "ok" | "warn" | "err"
     detail: str
+    source: str = "text"
 
 
 @dataclass
@@ -135,10 +136,20 @@ class UIState:
     voice_suggestion: VoiceSuggestion | None = None
     quick_actions: list[QuickAction] = field(default_factory=list)
     unread_count: int = 0
+    global_hotkey: bool = True
 
-    def add_journal(self, command: str, status: str, tone: str, detail: str) -> None:
+    def add_journal(
+        self,
+        command: str,
+        status: str,
+        tone: str,
+        detail: str,
+        *,
+        source: str = "text",
+    ) -> None:
         stamp = time.strftime("%H:%M:%S")
-        self.journal.insert(0, JournalEntry(stamp, command, status, tone, detail))
+        src = "voice" if source == "voice" else "text"
+        self.journal.insert(0, JournalEntry(stamp, command, status, tone, detail, source=src))
         if len(self.journal) > 60:
             del self.journal[60:]
 

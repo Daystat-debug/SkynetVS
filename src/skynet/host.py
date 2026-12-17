@@ -331,19 +331,22 @@ class Host:
             self._recovered = None
             return True
 
-    def draft(self,kind,name,value):
+    def draft(self,kind,name,value,*,direct_owner=False):
         with self.lock:
-            self.ready()
+            now = self.ready()
             self.cancel()
             if kind=="phrase":
                 from .language import interpret_request
                 from .search import protected
                 name = phrase_key(name)
-                check(not self.dictating() and not protected(name) and interpret_request(name,self.ready()).skill=="DENY",
+                check(not self.dictating() and not protected(name) and interpret_request(name,now).skill=="DENY",
                       "reserved_phrase")
                 check(self.memory.resolve("phrase",self.context,name).state=="missing","already_bound")
             lesson = Lesson(kind,self.context,name.lower().replace("ё","е"),value)
             check(lesson.valid(),"invalid_lesson")
+            if direct_owner and self.policy=="ergonomic":
+                uid = self.memory.activate(lesson,token(),now)
+                return dict(status="LEARNED",id=uid,lesson=asdict(lesson))
             return self.ask("learn",lesson,asdict(lesson))
 
     def _example_ready(self,item):

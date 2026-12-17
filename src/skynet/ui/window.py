@@ -12,10 +12,11 @@ Design & honesty rules:
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, Qt, Signal
+from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -39,6 +40,41 @@ from .state import (
 from .theme import DESKTOP_QSS
 from .card_events import bind_card
 from .compact import MicLevelMeter
+
+
+class _AttentionScrollArea(QScrollArea):
+    """Bounded auto-sizing scroll container for active attention cards (never clips on 1280x552)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
+        self._max_cap = 340
+        self.setMaximumHeight(self._max_cap)
+
+    def set_max_cap(self, cap: int) -> None:
+        self._max_cap = max(80, int(cap))
+        self.setMaximumHeight(self._max_cap)
+        self.updateGeometry()
+
+    def minimumSizeHint(self) -> QSize:
+        sh = super().minimumSizeHint()
+        return QSize(sh.width(), min(sh.height(), 60))
+
+    def sizeHint(self) -> QSize:
+        w = self.widget()
+        if w is not None and w.layout() is not None:
+            w.layout().activate()
+            vp_w = self.viewport().width()
+            if vp_w > 100 and w.hasHeightForWidth():
+                content_h = w.heightForWidth(vp_w)
+            else:
+                content_h = w.sizeHint().height()
+            h = min(self._max_cap, max(36, content_h + 4))
+            return QSize(w.sizeHint().width(), h)
+        return super().sizeHint()
 
 
 class ExpandedWindow(QWidget):
@@ -84,6 +120,10 @@ class ExpandedWindow(QWidget):
         self._dictation_skill = ""
         self._rendered_quick_actions_key: tuple[tuple[str, str], ...] = ()
         self.quick_action_buttons: dict[str, QPushButton] = {}
+        self._rendered_journal_sig: tuple | None = None
+        self._rendered_attention_sig: tuple | None = None
+        self.feed_cards: list[QFrame] = []
+        self.example_buttons: list[QPushButton] = []
         self._ptt_active: bool | None = None
         self._close_handler = None
         self._production_mode = False
@@ -157,18 +197,20 @@ class ExpandedWindow(QWidget):
 
         self.btn_interrupt = QPushButton("⏹ Прервать", self.header)
         self.btn_interrupt.setObjectName("DangerBtn")
+        self.btn_interrupt.setEnabled(False)
+        self.btn_interrupt.hide()
         self.btn_voice = QPushButton("🔇 Голос выкл.", self.header)
         self.btn_spoken_mode = QPushButton("🔇 Тихо", self.header)
         self.btn_spoken_mode.setToolTip("Озвучивание выключено")
         self.btn_spoken_mode.setStyleSheet("padding: 5px 8px; font-size: 11.5px;")
         self.btn_mode = QPushButton("Режим Б", self.header)
         self.btn_mode.setToolTip("Переключить поведение компактного спутника (Б · тихий / А · автораскрытие)")
+        self.btn_mode.hide()
         self.btn_to_compact = QPushButton("↙ Компактно", self.header)
         self.btn_to_compact.setToolTip("Свернуть в компактную сферу на рабочем столе")
         hl.addWidget(self.btn_interrupt)
         hl.addWidget(self.btn_voice)
         hl.addWidget(self.btn_spoken_mode)
-        hl.addWidget(self.btn_mode)
         hl.addWidget(self.btn_to_compact)
         root.addWidget(self.header)
 
@@ -307,8 +349,11 @@ class ExpandedWindow(QWidget):
         )
         sub.setObjectName("MutedNote")
         sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.journal_count = QLabel("Записей: 0", page)
+        self.journal_count.setObjectName("MutedNote")
         head_row.addWidget(title)
         head_row.addWidget(sub, 1)
+        head_row.addWidget(self.journal_count)
         pl.addLayout(head_row)
 
         # Command input panel
@@ -331,22 +376,16 @@ class ExpandedWindow(QWidget):
         il.addWidget(self.btn_send)
         pl.addWidget(inp_panel)
 
-        # Main 2-column content area
-        cols = QHBoxLayout()
-        cols.setSpacing(10)
-
-        # Left column inside scroll area so low 552px windows NEVER clip buttons!
-        left_scroll = QScrollArea(page)
-        left_scroll.setWidgetResizable(True)
-        left_scroll.setFrameShape(QFrame.NoFrame)
-        left_host = QWidget(left_scroll)
-        ll = QVBoxLayout(left_host)
-        ll.setContentsMargins(0, 0, 2, 0)
-        ll.setSpacing(8)
-        left_scroll.setWidget(left_host)
+        # Dynamic Active Attention Zone (visible ONLY when waiting/clarify/decision/dictation/suggestion is active)
+        self.attention_zone = _AttentionScrollArea(page)
+        att_host = QWidget(self.attention_zone)
+        al = QVBoxLayout(att_host)
+        al.setContentsMargins(0, 0, 2, 0)
+        al.setSpacing(6)
+        self.attention_zone.setWidget(att_host)
 
         # Inline Background Operation Waiting Bar (hidden by default)
-        self.waiting_bar = QFrame(left_host)
+        self.waiting_bar = QFrame(att_host)
         self.waiting_bar.setObjectName("ClarifyCard")
         wgl = QHBoxLayout(self.waiting_bar)
         wgl.setContentsMargins(10, 7, 10, 7)
@@ -361,10 +400,10 @@ class ExpandedWindow(QWidget):
         wgl.addWidget(self.waiting_label_widget, 1)
         wgl.addWidget(self.btn_cancel_background)
         self.waiting_bar.hide()
-        ll.addWidget(self.waiting_bar)
+        al.addWidget(self.waiting_bar)
 
         # Active Clarification Card
-        self.clarify_card = QFrame(left_host)
+        self.clarify_card = QFrame(att_host)
         self.clarify_card.setObjectName("ClarifyCard")
         cl = QVBoxLayout(self.clarify_card)
         cl.setContentsMargins(10, 8, 10, 8)
@@ -393,10 +432,11 @@ class ExpandedWindow(QWidget):
         cl.addWidget(self.clarify_prompt)
         cl.addWidget(self.clarify_hint)
         cl.addWidget(self.clarify_opts_box)
-        ll.addWidget(self.clarify_card)
+        self.clarify_card.hide()
+        al.addWidget(self.clarify_card)
 
         # Active Host Confirmation Card
-        self.decision_card = QFrame(left_host)
+        self.decision_card = QFrame(att_host)
         self.decision_card.setObjectName("DecisionCard")
         dl = QVBoxLayout(self.decision_card)
         dl.setContentsMargins(10, 8, 10, 9)
@@ -466,10 +506,11 @@ class ExpandedWindow(QWidget):
         btn_row.addWidget(self.btn_edit_in_input)
         btn_row.addStretch(1)
         dl.addLayout(btn_row)
-        ll.addWidget(self.decision_card)
+        self.decision_card.hide()
+        al.addWidget(self.decision_card)
 
         # Inline Dictation Preview Card (hidden by default)
-        self.dictation_card = QFrame(left_host)
+        self.dictation_card = QFrame(att_host)
         self.dictation_card.setObjectName("ClarifyCard")
         dkl = QVBoxLayout(self.dictation_card)
         dkl.setContentsMargins(10, 8, 10, 8)
@@ -493,27 +534,10 @@ class ExpandedWindow(QWidget):
         dkl.addWidget(self.dictation_edit)
         dkl.addLayout(dk_btns)
         self.dictation_card.hide()
-        ll.addWidget(self.dictation_card)
+        al.addWidget(self.dictation_card)
 
-        # Latest Result Card
-        res_panel = QFrame(left_host)
-        res_panel.setObjectName("PanelCard")
-        rl = QVBoxLayout(res_panel)
-        rl.setContentsMargins(10, 8, 10, 8)
-        rl.setSpacing(4)
-        res_cap = QLabel("ПОСЛЕДНИЙ РЕЗУЛЬТАТ", res_panel)
-        res_cap.setObjectName("SectionCap")
-        self.last_result_view = QPlainTextEdit(res_panel)
-        self.last_result_view.setReadOnly(True)
-        self.last_result_view.setMinimumHeight(70)
-        self.quick_actions_bar = QFrame(res_panel)
-        self.quick_actions_bar.setStyleSheet("QFrame {background: transparent; border: none;}")
-        self.quick_actions_layout = QHBoxLayout(self.quick_actions_bar)
-        self.quick_actions_layout.setContentsMargins(0, 2, 0, 2)
-        self.quick_actions_layout.setSpacing(6)
-        self.quick_actions_bar.hide()
-
-        self.suggestion_bar = QFrame(res_panel)
+        # Inline Voice Suggestion Bar (hidden by default)
+        self.suggestion_bar = QFrame(att_host)
         self.suggestion_bar.setStyleSheet(
             "QFrame {background-color: rgba(240, 179, 71, 22); border: 1px solid rgba(245, 179, 66, 115); border-radius: 8px;}"
         )
@@ -549,8 +573,73 @@ class ExpandedWindow(QWidget):
         sgl.addLayout(sg_top)
         sgl.addLayout(sg_btns)
         self.suggestion_bar.hide()
+        al.addWidget(self.suggestion_bar)
 
-        self.teach_bar = QFrame(res_panel)
+        self.attention_zone.hide()
+        pl.addWidget(self.attention_zone)
+
+        # Single-column Scrollable UI 2.0 Dialogue Feed
+        self.feed_scroll = QScrollArea(page)
+        self.feed_scroll.setWidgetResizable(True)
+        self.feed_scroll.setFrameShape(QFrame.NoFrame)
+        self.feed_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.feed_scroll.setMinimumHeight(80)
+        self.command_feed = QWidget(self.feed_scroll)
+        self.feed_host = self.command_feed
+        self.feed_layout = QVBoxLayout(self.command_feed)
+        self.feed_layout.setContentsMargins(0, 0, 4, 0)
+        self.feed_layout.setSpacing(8)
+        self.feed_scroll.setWidget(self.command_feed)
+
+        # Friendly Welcome Card (shown when journal is empty)
+        self.welcome_card = QFrame(self.command_feed)
+        self.welcome_card.setObjectName("WelcomeCard")
+        wl = QVBoxLayout(self.welcome_card)
+        wl.setContentsMargins(14, 12, 14, 12)
+        wl.setSpacing(8)
+        w_title = QLabel("Добро пожаловать в SkynetVS", self.welcome_card)
+        w_title.setStyleSheet("font-size:15px;font-weight:600;color:#eff8f6;")
+        w_hint = QLabel(
+            "Введите команду выше, нажмите 🎤 для голосового ввода или выберите готовый пример:",
+            self.welcome_card,
+        )
+        w_hint.setObjectName("MutedNote")
+        w_hint.setWordWrap(True)
+        wl.addWidget(w_title)
+        wl.addWidget(w_hint)
+
+        ex_grid = QGridLayout()
+        ex_grid.setContentsMargins(0, 2, 0, 0)
+        ex_grid.setSpacing(7)
+        examples = (
+            ("👋 Привет", "привет"),
+            ("⏱ Таймер на 5 минут", "поставь таймер на 5 минут"),
+            ("🌤 Погода", "какая погода"),
+            ("📋 Список напоминаний", "список напоминаний"),
+        )
+        for idx, (label, cmd) in enumerate(examples):
+            chip = QPushButton(label, self.welcome_card)
+            chip.setObjectName("ExampleChip")
+            chip.clicked.connect(lambda _c=False, c=cmd: self.submit_requested.emit(c, self.card_id))
+            ex_grid.addWidget(chip, idx // 2, idx % 2)
+            self.example_buttons.append(chip)
+        wl.addLayout(ex_grid)
+        self.feed_layout.addWidget(self.welcome_card)
+
+        self._cards_layout = QVBoxLayout()
+        self._cards_layout.setContentsMargins(0, 0, 0, 0)
+        self._cards_layout.setSpacing(8)
+        self.feed_layout.addLayout(self._cards_layout)
+
+        # Persistent bars mounted dynamically into the newest FeedCard (never deleted on rebuild)
+        self.quick_actions_bar = QFrame(self.command_feed)
+        self.quick_actions_bar.setStyleSheet("QFrame {background: transparent; border: none;}")
+        self.quick_actions_layout = QHBoxLayout(self.quick_actions_bar)
+        self.quick_actions_layout.setContentsMargins(0, 4, 0, 0)
+        self.quick_actions_layout.setSpacing(6)
+        self.quick_actions_bar.hide()
+
+        self.teach_bar = QFrame(self.command_feed)
         self.teach_bar.setStyleSheet(
             "QFrame {background-color: rgba(38, 184, 160, 26); border: 1px solid rgba(62, 224, 198, 110); border-radius: 8px;}"
         )
@@ -569,34 +658,19 @@ class ExpandedWindow(QWidget):
         tbl.addWidget(self.teach_label, 1)
         tbl.addWidget(self.btn_teach_phrase)
         self.teach_bar.hide()
-        rl.addWidget(res_cap)
-        rl.addWidget(self.last_result_view, 1)
-        rl.addWidget(self.quick_actions_bar)
-        rl.addWidget(self.suggestion_bar)
-        rl.addWidget(self.teach_bar)
-        ll.addWidget(res_panel, 1)
 
-        # Right column: Journal
-        journal_panel = QFrame(page)
-        journal_panel.setObjectName("PanelCard")
-        jl = QVBoxLayout(journal_panel)
-        jl.setContentsMargins(10, 8, 10, 8)
-        jl.setSpacing(5)
-        j_head = QHBoxLayout()
-        j_cap = QLabel("ЖУРНАЛ КОМАНД И РЕШЕНИЙ", journal_panel)
-        j_cap.setObjectName("SectionCap")
-        self.journal_count = QLabel("0 записей", journal_panel)
-        self.journal_count.setObjectName("MutedNote")
-        j_head.addWidget(j_cap, 1)
-        j_head.addWidget(self.journal_count)
-        self.journal_view = QPlainTextEdit(journal_panel)
+        self._cards_layout.addWidget(self.quick_actions_bar)
+        self._cards_layout.addWidget(self.teach_bar)
+        self.feed_layout.addStretch(1)
+        pl.addWidget(self.feed_scroll, 1)
+
+        # Hidden compatibility mirrors synced with latest result & full journal text
+        self.last_result_view = QPlainTextEdit(page)
+        self.last_result_view.setReadOnly(True)
+        self.last_result_view.hide()
+        self.journal_view = QPlainTextEdit(page)
         self.journal_view.setReadOnly(True)
-        jl.addLayout(j_head)
-        jl.addWidget(self.journal_view, 1)
-
-        cols.addWidget(left_scroll, 3)
-        cols.addWidget(journal_panel, 2)
-        pl.addLayout(cols, 1)
+        self.journal_view.hide()
 
         self._page_indices["commands"] = self.stack.addWidget(page)
 
@@ -772,7 +846,7 @@ class ExpandedWindow(QWidget):
                     if k != key
                 }
             self._page_indices[key] = self.stack.addWidget(widget)
-        self.btn_classic_ui.show()
+        self.btn_classic_ui.hide()
         self.sidebar_footer.setText(f"{app_version}\nПрофиль: {profile_label}")
         self.setWindowTitle(f"{app_version} · {profile_label}")
 
@@ -803,7 +877,9 @@ class ExpandedWindow(QWidget):
         y = rect.top() + max(pad, (rect.height() - total_h) // 2)
         self.move(x, y)
         low = rect.height() <= 560
-        self.target_view.setMaximumHeight(60 if low else 92)
+        self.attention_zone.set_max_cap(215 if low else 340)
+        self.target_view.setMinimumHeight(44 if low else 54)
+        self.target_view.setMaximumHeight(54 if low else 88)
         self._cmd_page_layout.setContentsMargins(12, 6 if low else 10, 12, 6 if low else 10)
         self._cmd_page_layout.setSpacing(5 if low else 8)
 
@@ -1018,7 +1094,7 @@ class ExpandedWindow(QWidget):
             if self.diag_view.toPlainText() != diag_txt:
                 self.diag_view.setPlainText(diag_txt)
 
-        # Latest result & immutable journal
+        # Latest result & immutable journal compatibility mirrors
         res_txt = (
             f"Запрос: {state.last_user_text}\nОтвет: {state.last_result_text}"
             if state.last_user_text
@@ -1027,30 +1103,7 @@ class ExpandedWindow(QWidget):
         if self.last_result_view.toPlainText() != res_txt:
             self.last_result_view.setPlainText(res_txt)
 
-        # Tier 1 inline quick actions (rebuild buttons only when action tuple changes!)
-        raw_actions = list(getattr(state, "quick_actions", None) or ())
-        qa_key = tuple((str(a.action_id), str(a.label)) for a in raw_actions)
-        if qa_key != self._rendered_quick_actions_key:
-            self._rendered_quick_actions_key = qa_key
-            self.quick_action_buttons.clear()
-            while self.quick_actions_layout.count():
-                item = self.quick_actions_layout.takeAt(0)
-                w = item.widget()
-                if w is not None:
-                    w.hide()
-                    w.setParent(None)
-                    w.deleteLater()
-            if qa_key:
-                for aid, label in qa_key:
-                    btn = QPushButton(label, self.quick_actions_bar)
-                    btn.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
-                    btn.clicked.connect(lambda _c=False, a=aid: self.quick_action_requested.emit(a))
-                    self.quick_actions_layout.addWidget(btn)
-                    self.quick_action_buttons[aid] = btn
-                self.quick_actions_layout.addStretch(1)
-        self.quick_actions_bar.setVisible(bool(qa_key))
-
-        # Inline voice suggestion bar (DRAFT / CORRECTION / DISAGREEMENT)
+        # Inline voice suggestion bar (DRAFT / CORRECTION / DISAGREEMENT) in Active Attention Zone
         sug = getattr(state, "voice_suggestion", None)
         show_sug = (
             sug is not None
@@ -1083,6 +1136,57 @@ class ExpandedWindow(QWidget):
             self.btn_suggestion_run.setVisible(False)
             self.btn_suggestion_teach.setVisible(False)
 
+        # Toggle Active Attention Zone only when at least one active card is visible
+        any_attention = (
+            bool(waiting_text)
+            or (clar is not None)
+            or (dec is not None)
+            or (dict_item is not None)
+            or show_sug
+        )
+        self.attention_zone.setVisible(any_attention)
+        att_sig = (
+            any_attention,
+            waiting_text,
+            waiting_cancel,
+            clar_key,
+            dec.nonce if dec is not None else None,
+            bool(state.blocked_second_request) if dec is not None else False,
+            bool(self.tail_chip.isVisible()) if dec is not None else False,
+            dict_item.uid if dict_item is not None else None,
+            show_sug,
+            self.suggestion_label.text() if show_sug else "",
+        )
+        if att_sig != self._rendered_attention_sig:
+            self._rendered_attention_sig = att_sig
+            self.attention_zone.updateGeometry()
+
+        # Rebuild Dialogue Feed cards ONLY when journal entries actually change (zero 40ms flicker!)
+        self._rebuild_feed_cards(state)
+
+        # Tier 1 inline quick actions (rebuild buttons only when action tuple changes!)
+        raw_actions = list(getattr(state, "quick_actions", None) or ())
+        qa_key = tuple((str(a.action_id), str(a.label)) for a in raw_actions)
+        if qa_key != self._rendered_quick_actions_key:
+            self._rendered_quick_actions_key = qa_key
+            self.quick_action_buttons.clear()
+            while self.quick_actions_layout.count():
+                item = self.quick_actions_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+            if qa_key:
+                for aid, label in qa_key:
+                    btn = QPushButton(label, self.quick_actions_bar)
+                    btn.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
+                    btn.clicked.connect(lambda _c=False, a=aid: self.quick_action_requested.emit(a))
+                    self.quick_actions_layout.addWidget(btn)
+                    self.quick_action_buttons[aid] = btn
+                self.quick_actions_layout.addStretch(1)
+        self.quick_actions_bar.setVisible(bool(qa_key))
+
         show_teach = (
             state.teachable_phrase is not None
             and not state.has_active_decision()
@@ -1094,6 +1198,12 @@ class ExpandedWindow(QWidget):
             self.teach_label.setText(
                 f"Фраза «{ph_txt}» не распознана как команда — привяжите её к действию:"
             )
+        if self.feed_cards and (show_teach or bool(qa_key)):
+            top_card = self.feed_cards[0]
+            if top_card.layout() is not None:
+                top_card.layout().activate()
+            self._cards_layout.activate()
+            self.command_feed.adjustSize()
 
         self.journal_count.setText(f"Записей: {len(state.journal)}")
         journal_txt = "\n\n".join(
@@ -1101,6 +1211,92 @@ class ExpandedWindow(QWidget):
         )
         if self.journal_view.toPlainText() != journal_txt:
             self.journal_view.setPlainText(journal_txt)
+
+    def _rebuild_feed_cards(self, state: UIState) -> None:
+        journal_sig = tuple(
+            (e.timestamp, e.command, e.status, e.tone, e.detail, getattr(e, "source", "text"))
+            for e in state.journal
+        )
+        if journal_sig == self._rendered_journal_sig:
+            return
+        self._rendered_journal_sig = journal_sig
+
+        # Detach persistent bars BEFORE deleting old FeedCard frames
+        self.quick_actions_bar.hide()
+        self.teach_bar.hide()
+        self.quick_actions_bar.setParent(self.command_feed)
+        self.teach_bar.setParent(self.command_feed)
+
+        self.feed_cards.clear()
+        while self._cards_layout.count():
+            item = self._cards_layout.takeAt(0)
+            w = item.widget()
+            if w is not None and w is not self.quick_actions_bar and w is not self.teach_bar:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+
+        has_entries = len(state.journal) > 0
+        self.welcome_card.setVisible(not has_entries)
+
+        if has_entries:
+            for entry in state.journal:
+                card = QFrame(self.command_feed)
+                card.setObjectName("FeedCard")
+                cl = QVBoxLayout(card)
+                cl.setContentsMargins(12, 9, 12, 9)
+                cl.setSpacing(5)
+
+                top_row = QHBoxLayout()
+                top_row.setContentsMargins(0, 0, 0, 0)
+                top_row.setSpacing(8)
+                icon = "🎤" if getattr(entry, "source", "text") == "voice" else "⌨"
+                cmd_lbl = QLabel(f"{icon}  {entry.command}", card)
+                cmd_lbl.setObjectName("FeedCommand")
+                cmd_lbl.setTextFormat(Qt.PlainText)
+                cmd_lbl.setWordWrap(True)
+                cmd_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+                cmd_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+
+                ts_lbl = QLabel(entry.timestamp, card)
+                ts_lbl.setObjectName("MutedNote")
+                ts_lbl.setTextFormat(Qt.PlainText)
+
+                tone = entry.tone if entry.tone in ("ok", "warn", "err") else "ok"
+                badge = QLabel(entry.status, card)
+                badge.setObjectName("FeedBadge")
+                badge.setTextFormat(Qt.PlainText)
+                badge.setProperty("tone", tone)
+
+                top_row.addWidget(cmd_lbl, 1)
+                top_row.addWidget(ts_lbl, 0, Qt.AlignTop)
+                top_row.addWidget(badge, 0, Qt.AlignTop)
+
+                detail_lbl = QLabel(entry.detail, card)
+                detail_lbl.setObjectName("FeedDetail")
+                detail_lbl.setTextFormat(Qt.PlainText)
+                detail_lbl.setWordWrap(True)
+                detail_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+                detail_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+
+                cl.addLayout(top_row)
+                cl.addWidget(detail_lbl)
+                self._cards_layout.addWidget(card)
+                card.show()
+                self.feed_cards.append(card)
+
+            top_card = self.feed_cards[0]
+            top_lay = top_card.layout()
+            self.quick_actions_bar.setParent(top_card)
+            self.teach_bar.setParent(top_card)
+            top_lay.addWidget(self.quick_actions_bar)
+            top_lay.addWidget(self.teach_bar)
+            self.feed_scroll.verticalScrollBar().setValue(0)
+        else:
+            self.quick_actions_bar.setParent(self.command_feed)
+            self.teach_bar.setParent(self.command_feed)
+            self._cards_layout.addWidget(self.quick_actions_bar)
+            self._cards_layout.addWidget(self.teach_bar)
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key_Escape and self.decision_card.isVisible() and self.btn_reject.isEnabled():

@@ -11,13 +11,14 @@ Key invariants:
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QKeySequence, QPainter, QPen, QShortcut
+from PySide6.QtGui import QActionGroup, QColor, QFont, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMenu,
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
@@ -168,6 +169,12 @@ class CompactCompanion(QWidget):
     toggle_voice_requested = Signal()
     stop_recording_requested = Signal()
     position_changed = Signal(int, int)
+    position_committed = Signal(int, int)
+    spoken_mode_selected = Signal(str)
+    behavior_selected = Signal(str)
+    open_page_requested = Signal(str)
+    hide_to_tray_requested = Signal()
+    exit_requested = Signal()
     push_to_talk_requested = Signal()
     spoken_mode_cycle_requested = Signal()
     edit_decision_in_input_requested = Signal(str)
@@ -203,6 +210,7 @@ class CompactCompanion(QWidget):
         self._rendered_quick_actions_key: tuple[tuple[str, str], ...] = ()
         self.quick_action_buttons: dict[str, QPushButton] = {}
         self._ptt_active: bool | None = None
+        self._last_state: UIState | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -589,6 +597,7 @@ class CompactCompanion(QWidget):
         self.mic_meter.set_reading(level, db_fs, active=active)
 
     def apply_state(self, state: UIState, anchor: tuple[int, int]) -> None:
+        self._last_state = state
         self.card_id = state.card_id()
         vs = state.voice_state
         expanded = state.compact_expanded
@@ -992,9 +1001,88 @@ class CompactCompanion(QWidget):
                     self.position_changed.emit(nx, ny)
         super().mouseMoveEvent(event)
 
+    def build_context_menu(self) -> QMenu:
+        """Build the styled context menu for the compact sphere and card header."""
+        menu = QMenu(self)
+        menu.setStyleSheet(DESKTOP_QSS)
+        state = self._last_state
+
+        act_ptt = menu.addAction("🎤 Сказать команду (Push-to-Talk)")
+        act_ptt.triggered.connect(lambda _c=False: self.push_to_talk_requested.emit())
+
+        act_mic = menu.addAction("Дежурный микрофон")
+        act_mic.setCheckable(True)
+        act_mic.setChecked(bool(state.voice_allowed) if state is not None else False)
+        act_mic.triggered.connect(lambda _c=False: self.toggle_voice_requested.emit())
+
+        spoken_menu = menu.addMenu("Озвучивание ответов")
+        spoken_menu.setStyleSheet(DESKTOP_QSS)
+        spoken_group = QActionGroup(spoken_menu)
+        spoken_group.setExclusive(True)
+        cur_spoken = str(getattr(state, "spoken_mode", "off") or "off") if state is not None else "off"
+        for label, mode in (
+            ("Всегда", "always"),
+            ("Только на голос", "voice_only"),
+            ("Выключено", "off"),
+        ):
+            act = spoken_menu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(cur_spoken == mode)
+            act.setData(mode)
+            spoken_group.addAction(act)
+            act.triggered.connect(lambda _c=False, m=mode: self.spoken_mode_selected.emit(m))
+
+        behavior_menu = menu.addMenu("Режим спутника")
+        behavior_menu.setStyleSheet(DESKTOP_QSS)
+        behavior_group = QActionGroup(behavior_menu)
+        behavior_group.setExclusive(True)
+        cur_behavior = state.behavior.value if state is not None else "B"
+        for label, code in (
+            ("Тихий · Режим Б", "B"),
+            ("Автораскрытие · Режим А", "A"),
+        ):
+            act = behavior_menu.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(cur_behavior == code)
+            act.setData(code)
+            behavior_group.addAction(act)
+            act.triggered.connect(lambda _c=False, c=code: self.behavior_selected.emit(c))
+
+        act_rem = menu.addAction("Напоминания и таймер")
+        act_rem.triggered.connect(lambda _c=False: self.open_page_requested.emit("reminders"))
+
+        act_expand = menu.addAction("Открыть полное окно")
+        act_expand.triggered.connect(lambda _c=False: self.expand_requested.emit())
+
+        menu.addSeparator()
+
+        act_hide = menu.addAction("Скрыть в трей")
+        act_hide.triggered.connect(lambda _c=False: self.hide_to_tray_requested.emit())
+
+        act_exit = menu.addAction("Выход")
+        act_exit.triggered.connect(lambda _c=False: self.exit_requested.emit())
+
+        return menu
+
+    def contextMenuEvent(self, event) -> None:
+        if not self._collapsed:
+            if not (self.head_bar.isVisible() and self.head_bar.geometry().contains(event.pos())):
+                super().contextMenuEvent(event)
+                return
+        menu = self.build_context_menu()
+        try:
+            menu.exec(event.globalPos())
+        finally:
+            menu.deleteLater()
+        event.accept()
+
     def mouseReleaseEvent(self, event) -> None:
         if self._dragging and event.button() == Qt.LeftButton:
             self._dragging = False
-            if not self._moved and self._collapsed:
-                self.open_card_requested.emit()
+            if self._collapsed:
+                if self._moved:
+                    self.position_committed.emit(self.x(), self.y())
+                else:
+                    self.open_card_requested.emit()
+            self._moved = False
         super().mouseReleaseEvent(event)

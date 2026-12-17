@@ -1931,7 +1931,7 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
 
         from PySide6.QtCore import QTimer
         from PySide6.QtWidgets import QApplication
-        from skynet.desk import Desktop,settings
+        from skynet.desk import Desktop,has_explicit_spoken_mode,settings
         from skynet.native import Windows
 
         app = QApplication.instance() or QApplication([])
@@ -1947,16 +1947,21 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
 
         clean_loop = False
         try:
+            want_ui = "modern"
             try:
                 cfg_file = folder/"settings.json"
-                explicit_ui_mode = False
+                explicit_ui_mode = None
                 if cfg_file.exists():
                     raw_cfg = json.loads(cfg_file.read_bytes())
                     if isinstance(raw_cfg,dict) and raw_cfg.get("ui_mode") in ("classic","modern"):
-                        explicit_ui_mode = True
-                platform.options.update(settings(cfg_file))
-                if not explicit_ui_mode:
+                        explicit_ui_mode = raw_cfg["ui_mode"]
+                want_ui = args.ui or explicit_ui_mode or "modern"
+                platform.options.update(settings(cfg_file,ergonomic=(want_ui=="modern")))
+                if explicit_ui_mode is None:
                     platform.options["ui_mode"] = "modern"
+                if want_ui=="modern" and not has_explicit_spoken_mode(cfg_file):
+                    platform.options["spoken_mode"] = "always"
+                    platform.options["spoken"] = True
             except PermissionError as exc:
                 _report_access_denied(b_profile,exc)
 
@@ -1975,7 +1980,6 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
                 window.lab_install_dir = base
                 window.handoff_exit = False
 
-            want_ui = args.ui or platform.options.get("ui_mode","modern")
             if want_ui=="modern":
                 h.set_policy("ergonomic")
                 window.open_modern_ui()
@@ -2204,7 +2208,7 @@ def main():
         check(any(r in deps.parents for r in allowed_lab) and deps.resolve()==deps,"dependencies")
         sys.path.insert(0,str(deps))
     from PySide6.QtWidgets import QApplication
-    from skynet.desk import Desktop,settings
+    from skynet.desk import Desktop,load_ergonomic_prefs,settings
     from skynet.native import Windows
     app = QApplication([])
     # Packages share their stand's content-addressed model store across slot changes.
@@ -2241,8 +2245,14 @@ def main():
             _report_access_denied(args.profile,exc)
         raise
     try:
+        cfg_file = folder/"settings.json"
+        want_ui = "classic"
         try:
-            platform.options.update(settings(folder/"settings.json"))
+            platform.options.update(settings(cfg_file))
+            if not probe_path and not args.cycle:
+                want_ui = args.ui or platform.options.get("ui_mode","classic")
+                if want_ui=="modern":
+                    load_ergonomic_prefs(cfg_file,platform.options)
         except PermissionError as exc:
             if not probe_path and not args.cycle:
                 _report_access_denied(args.profile,exc)
@@ -2261,7 +2271,6 @@ def main():
                 window.exit()
             return
         else:
-            want_ui = args.ui or platform.options.get("ui_mode","classic")
             if want_ui=="modern":
                 h.set_policy("ergonomic")
                 window.open_modern_ui()

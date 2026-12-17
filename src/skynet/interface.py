@@ -105,6 +105,8 @@ class Console:
                 return r
         elif verb=="teach" and len(args)==3:
             r = h.draft(*args)
+        elif verb=="teach_direct" and len(args)==3:
+            r = h.draft(*args,direct_owner=True)
         elif verb in ("use_example","withdraw_example") and len(args)==1:
             r = h.review_example(args[0],withdraw=verb=="withdraw_example")
         elif verb=="inspect" and not args:

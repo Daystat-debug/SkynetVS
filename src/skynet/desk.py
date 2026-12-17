@@ -29,9 +29,95 @@ DEFAULTS = dict(network=False,capture=False,system=False,recycle=False,city="",r
                 ui_mode="classic",compact_mode="B")
 RECORDING_OPTIONS = {"capture","record_mic","loopback","quality","bitrate"}
 SESSION_OPTIONS = ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase")
+ERGONOMIC_BOOL_PREF_KEYS = (
+    "spoken",
+    "network",
+    "interrupt",
+    "finish_phrase",
+    "system",
+    "capture",
+    "record_mic",
+    "loopback",
+    "tray",
+    "global_hotkey",
+    "imported_089",
+)
+ERGONOMIC_PREF_KEYS = (
+    "spoken_mode",
+    "spoken",
+    "network",
+    "interrupt",
+    "finish_phrase",
+    "system",
+    "capture",
+    "record_mic",
+    "loopback",
+    "tray",
+    "compact_mode",
+    "compact_pos",
+    "global_hotkey",
+    "imported_089",
+)
 
 
-def settings(path):
+def _validate_ergonomic_prefs(raw) -> dict:
+    if not isinstance(raw,dict):
+        return {}
+    loaded = {}
+    for key in ERGONOMIC_BOOL_PREF_KEYS:
+        if key in raw and type(raw[key]) is bool:
+            loaded[key] = raw[key]
+    if "spoken_mode" in raw and raw["spoken_mode"] in ("always","voice_only","off"):
+        loaded["spoken_mode"] = raw["spoken_mode"]
+        loaded["spoken"] = raw["spoken_mode"]!="off"
+    if "compact_mode" in raw and raw["compact_mode"] in ("B","A"):
+        loaded["compact_mode"] = raw["compact_mode"]
+    if "compact_pos" in raw:
+        pos = raw["compact_pos"]
+        if isinstance(pos,(list,tuple)) and len(pos)==2 and type(pos[0]) is int and type(pos[1]) is int:
+            loaded["compact_pos"] = [pos[0],pos[1]]
+    return loaded
+
+
+def load_ergonomic_prefs(path,options=None) -> dict:
+    path = Path(path)
+    loaded = {}
+    if path.exists():
+        saved = json.loads(path.read_bytes())
+        if isinstance(saved,dict) and isinstance(saved.get("user_prefs"),dict):
+            loaded = _validate_ergonomic_prefs(saved["user_prefs"])
+    if "spoken_mode" in loaded:
+        loaded["spoken"] = loaded["spoken_mode"]!="off"
+    if options is not None:
+        options.update(loaded)
+        options["recycle"] = False
+        if "spoken_mode" in loaded:
+            options["spoken"] = loaded["spoken_mode"]!="off"
+        elif "spoken" in loaded:
+            if not loaded["spoken"]:
+                options["spoken_mode"] = "off"
+            elif options.get("spoken_mode","off")=="off":
+                options["spoken_mode"] = "always"
+        options.setdefault("global_hotkey",True)
+        options.setdefault("imported_089",False)
+    return loaded
+
+
+def has_explicit_spoken_mode(path) -> bool:
+    path = Path(path)
+    if not path.exists():
+        return False
+    raw = json.loads(path.read_bytes())
+    if not isinstance(raw,dict):
+        return False
+    if isinstance(raw.get("spoken_mode"),str):
+        return True
+    prefs = raw.get("user_prefs")
+    return isinstance(prefs,dict) and isinstance(prefs.get("spoken_mode"),str)
+
+
+def settings(path,*,ergonomic: bool = False):
+    path = Path(path)
     d = DEFAULTS.copy()
     has_spoken_mode = False
     if path.exists():
@@ -49,6 +135,8 @@ def settings(path):
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
     if has_spoken_mode:
         d["spoken"] = d["spoken_mode"]!="off"
+    if ergonomic:
+        load_ergonomic_prefs(path,d)
     return d
 
 
@@ -640,7 +728,97 @@ class Desktop(QMainWindow):
         self.saved.setText("Перенос отменён." if result is None else
                            "Создан профиль "+result+". Для запуска используйте sv.py start --profile "+result)
 
-    def save(self,*,recording=False):
+    def _atomic_write_settings(self,payload: dict) -> tuple[bool,bool]:
+        path = self.host.profile.path/"settings.json"
+        tmp = path.with_suffix("."+token()+".tmp")
+        f = owner = None
+        try:
+            with tmp.open("x",encoding="utf-8") as f:
+                owner = os.fstat(f.fileno())
+                json.dump(payload,f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp,path)
+            return True,True
+        except (OSError,TypeError,ValueError):
+            cleaned = True if f is None else _discard_settings_temp(tmp,owner)
+            return False,cleaned
+
+    def _sync_widgets_from_options(self,keys=None):
+        target_keys = self.widgets.keys() if keys is None else keys
+        for key in target_keys:
+            w = self.widgets.get(key)
+            if w is None or key not in self.options:
+                continue
+            val = self.options[key]
+            w.blockSignals(True)
+            try:
+                if isinstance(w,QCheckBox):
+                    w.setChecked(bool(val))
+                elif isinstance(w,QSpinBox):
+                    w.setValue(int(val))
+                elif isinstance(w,QComboBox):
+                    idx = w.findData(val)
+                    if idx>=0:
+                        w.setCurrentIndex(idx)
+                elif isinstance(w,QLineEdit):
+                    w.setText(str(val or ""))
+            finally:
+                w.blockSignals(False)
+
+    def save_user_prefs(self,updates: dict) -> bool:
+        if self.host.closed or not isinstance(updates,dict):
+            return False
+        if not (self.modern_active or self.lab_installed or self.options.get("ui_mode")=="modern"):
+            return False
+        clean = _validate_ergonomic_prefs(updates)
+        if not clean:
+            return False
+        path = self.host.profile.path/"settings.json"
+        doc = None
+        if path.exists():
+            try:
+                loaded = json.loads(path.read_bytes())
+                if isinstance(loaded,dict):
+                    doc = dict(loaded)
+            except OSError:
+                return False
+            except ValueError:
+                doc = None
+        if doc is None:
+            doc = {k:self.options.get(k,DEFAULTS[k]) for k in DEFAULTS}
+        for k in SESSION_OPTIONS:
+            doc[k] = False
+        existing_prefs = _validate_ergonomic_prefs(doc.get("user_prefs")) if isinstance(doc.get("user_prefs"),dict) else {}
+        existing_prefs.update(clean)
+        if "spoken_mode" in clean:
+            existing_prefs["spoken"] = clean["spoken_mode"]!="off"
+        elif "spoken" in clean:
+            if not clean["spoken"]:
+                existing_prefs["spoken_mode"] = "off"
+            elif existing_prefs.get("spoken_mode","off")=="off":
+                existing_prefs["spoken_mode"] = "always"
+        existing_prefs.pop("recycle",None)
+        doc["user_prefs"] = existing_prefs
+        for k in ("spoken_mode","spoken","compact_mode","tray"):
+            if k in clean and k in DEFAULTS:
+                doc[k] = existing_prefs[k]
+        if "spoken_mode" in clean and "spoken" in DEFAULTS:
+            doc["spoken"] = existing_prefs["spoken"]
+        ok,_ = self._atomic_write_settings(doc)
+        if not ok:
+            return False
+        self.options.update(clean)
+        if "spoken_mode" in clean:
+            self.options["spoken"] = clean["spoken_mode"]!="off"
+        elif "spoken" in clean:
+            if not clean["spoken"]:
+                self.options["spoken_mode"] = "off"
+            elif self.options.get("spoken_mode","off")=="off":
+                self.options["spoken_mode"] = "always"
+        return True
+
+    def save(self,recording=False):
         # The other page may contain unconfirmed grants or invalid drafts.
         updated = self.options.copy()
         for key,w in self.widgets.items():
@@ -656,6 +834,7 @@ class Desktop(QMainWindow):
                 v = w.text().strip()
             updated[key] = v
         pending_spoken_mode = False
+        pending_global_hotkey = None
         if not recording and self.options_pending_ui:
             for k,v in self.options_pending_ui.items():
                 if k=="ui_mode" and v in ("classic","modern"):
@@ -666,6 +845,8 @@ class Desktop(QMainWindow):
                     updated["spoken_mode"] = v
                     updated["spoken"] = v!="off"
                     pending_spoken_mode = True
+                elif k=="global_hotkey":
+                    pending_global_hotkey = bool(v)
             self.options_pending_ui = None
         if not recording and not pending_spoken_mode:
             if not updated["spoken"]:
@@ -690,18 +871,40 @@ class Desktop(QMainWindow):
                 self.saved.setText("Сначала импортируйте большую модель. Настройки не изменены.")
                 return
         path = self.host.profile.path/"settings.json"
-        tmp = path.with_suffix("."+token()+".tmp")
-        f = owner = None
-        try:
-            with tmp.open("x",encoding="utf-8") as f:
-                owner = os.fstat(f.fileno())
-                json.dump(updated | dict.fromkeys(SESSION_OPTIONS,False),f)
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(tmp,path)
-        except (OSError,TypeError,ValueError):
+        existing_has_prefs = False
+        existing_prefs = {}
+        if path.exists():
+            try:
+                raw_disk = json.loads(path.read_bytes())
+                if isinstance(raw_disk,dict) and isinstance(raw_disk.get("user_prefs"),dict):
+                    existing_has_prefs = True
+                    existing_prefs = _validate_ergonomic_prefs(raw_disk["user_prefs"])
+            except (OSError,ValueError):
+                pass
+        payload = {k:updated.get(k,DEFAULTS[k]) for k in DEFAULTS} | dict.fromkeys(SESSION_OPTIONS,False)
+        if self.modern_active or self.lab_installed or updated.get("ui_mode")=="modern" or existing_has_prefs:
+            user_prefs = dict(existing_prefs)
+            if recording:
+                for k in ("capture","record_mic","loopback"):
+                    user_prefs[k] = bool(updated.get(k,False))
+            else:
+                for k in ("spoken","network","interrupt","finish_phrase","system","tray"):
+                    user_prefs[k] = bool(updated.get(k,False))
+                if updated.get("spoken_mode") in ("always","voice_only","off"):
+                    user_prefs["spoken_mode"] = updated["spoken_mode"]
+                    user_prefs["spoken"] = updated["spoken_mode"]!="off"
+                if updated.get("compact_mode") in ("B","A"):
+                    user_prefs["compact_mode"] = updated["compact_mode"]
+                if pending_global_hotkey is not None:
+                    user_prefs["global_hotkey"] = bool(pending_global_hotkey)
+                elif "global_hotkey" in self.options and type(self.options["global_hotkey"]) is bool:
+                    user_prefs["global_hotkey"] = self.options["global_hotkey"]
+            user_prefs.pop("recycle",None)
+            payload["user_prefs"] = user_prefs
+        ok,cleaned = self._atomic_write_settings(payload)
+        if not ok:
             message = "Ошибка сохранения. Настройки не изменены."
-            if f is not None and not _discard_settings_temp(tmp,owner):
+            if not cleaned:
                 message += " Не удалось подтвердить удаление временного файла."
             (self.recording_saved if recording else self.saved).setText(message)
             return
@@ -722,6 +925,8 @@ class Desktop(QMainWindow):
             self.cancel()
         model_changed = updated["model"]!=self.options["model"]
         self.options.update(updated)
+        if pending_global_hotkey is not None:
+            self.options["global_hotkey"] = bool(pending_global_hotkey)
         spoken_w = self.widgets.get("spoken")
         if isinstance(spoken_w,QCheckBox) and spoken_w.isChecked()!=bool(self.options["spoken"]):
             spoken_w.blockSignals(True)
@@ -737,7 +942,10 @@ class Desktop(QMainWindow):
         if model_changed and not self.worker and (updated["model"]!="large" or self.speech.secondary.state!="ready"):
             self.speech.secondary.close()
             self.speech.name = "small" if self.speech.model else None
-        self.saved.setText("Сохранено. Чувствительные разрешения сбросятся при перезапуске.")
+        if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
+            self.saved.setText("Сохранено. Ваши настройки запомнены (очистка корзины сбрасывается при перезапуске).")
+        else:
+            self.saved.setText("Сохранено. Чувствительные разрешения сбросятся при перезапуске.")
 
     def refresh_facts(self):
         self.facts.clear()
@@ -973,10 +1181,12 @@ class Desktop(QMainWindow):
             return "off"
         return "always" if mode=="off" else mode
 
-    def set_spoken_mode(self,mode: str) -> str:
+    def set_spoken_mode(self,mode: str,*,persist: bool = True) -> str:
         check(mode in ("always","voice_only","off"),"spoken_mode")
         self.options["spoken_mode"] = mode
         self.options["spoken"] = mode!="off"
+        if persist and (self.modern_active or self.lab_installed):
+            self.save_user_prefs({"spoken_mode":mode,"spoken":mode!="off"})
         spoken_w = self.widgets.get("spoken")
         if isinstance(spoken_w,QCheckBox) and spoken_w.isChecked()!=(mode!="off"):
             spoken_w.blockSignals(True)
@@ -1002,6 +1212,61 @@ class Desktop(QMainWindow):
                 finally:
                     sp._syncing = prev_sync
         return mode
+
+    def set_compact_mode(self,mode: str,*,persist: bool = True) -> str:
+        check(mode in ("B","A"),"compact_mode")
+        self.options["compact_mode"] = mode
+        if persist and (self.modern_active or self.lab_installed or self.options.get("ui_mode")=="modern"):
+            self.save_user_prefs({"compact_mode":mode})
+        if self.modern_shell is not None:
+            sp = getattr(self.modern_shell,"settings_page",None)
+            controls = getattr(sp,"_controls",None)
+            if sp is not None and isinstance(controls,dict) and "compact_mode" in controls:
+                cb = controls["compact_mode"]
+                if isinstance(cb,QComboBox):
+                    idx = cb.findData(mode)
+                    if idx>=0 and cb.currentIndex()!=idx:
+                        prev_sync = getattr(sp,"_syncing",False)
+                        sp._syncing = True
+                        try:
+                            cb.setCurrentIndex(idx)
+                        finally:
+                            sp._syncing = prev_sync
+        return mode
+
+    def save_compact_pos(self,x: int,y: int) -> None:
+        if type(x) is bool or type(y) is bool:
+            return
+        try:
+            pos = [int(x),int(y)]
+        except (TypeError,ValueError):
+            return
+        self.options["compact_pos"] = pos
+        if self.modern_active or self.lab_installed or self.options.get("ui_mode")=="modern":
+            self.save_user_prefs({"compact_pos":pos})
+
+    def set_global_hotkey(self,enabled: bool,*,persist: bool = False) -> bool:
+        val = bool(enabled)
+        self.options["global_hotkey"] = val
+        if persist and (self.modern_active or self.lab_installed or self.options.get("ui_mode")=="modern"):
+            self.save_user_prefs({"global_hotkey":val})
+        if self.modern_shell is not None:
+            sp = getattr(self.modern_shell,"settings_page",None)
+            controls = getattr(sp,"_controls",None)
+            if sp is not None and isinstance(controls,dict) and "global_hotkey" in controls:
+                chk = controls["global_hotkey"]
+                if isinstance(chk,QCheckBox) and chk.isChecked()!=val:
+                    prev_sync = getattr(sp,"_syncing",False)
+                    sp._syncing = True
+                    try:
+                        chk.setChecked(val)
+                    finally:
+                        sp._syncing = prev_sync
+            if hasattr(self.modern_shell,"set_global_hotkey_enabled") and getattr(
+                getattr(self.modern_shell,"state",None),"global_hotkey",None
+            )!=val:
+                self.modern_shell.set_global_hotkey_enabled(val)
+        return val
 
     def cycle_spoken_mode(self) -> str:
         cur = self.get_spoken_mode()
@@ -1115,21 +1380,25 @@ class Desktop(QMainWindow):
         if checked or not self.options[key]:
             return
         self.options[key] = False
-        self.host.cancel()
-        if self.starting_capture():
-            self.cancel_background()
-        rec = self.port.recorder
-        if rec.proc and rec.sources and not rec.closing:
-            _,mic,loop = rec.sources
-            if key=="capture" or (key=="record_mic" and mic) or (key=="loopback" and loop):
-                # Revocation cannot depend on a queued command retaining its grant.
-                # Reserve the pipe for shutdown unless the stop already owns it.
-                job = self.port.finalizing
-                if job and not job.stop() and (not job.done.is_set() or job.finalization.sent):
-                    return
-                rec.shutdown()
-                self.write("Запись","Разрешение отозвано. Завершаю запись.")
-                self.capture_state()
+        try:
+            self.host.cancel()
+            if self.starting_capture():
+                self.cancel_background()
+            rec = self.port.recorder
+            if rec.proc and rec.sources and not rec.closing:
+                _,mic,loop = rec.sources
+                if key=="capture" or (key=="record_mic" and mic) or (key=="loopback" and loop):
+                    # Revocation cannot depend on a queued command retaining its grant.
+                    # Reserve the pipe for shutdown unless the stop already owns it.
+                    job = self.port.finalizing
+                    if job and not job.stop() and (not job.done.is_set() or job.finalization.sent):
+                        return
+                    rec.shutdown()
+                    self.write("Запись","Разрешение отозвано. Завершаю запись.")
+                    self.capture_state()
+        finally:
+            if (self.modern_active or self.lab_installed) and (self.host.profile.path/"settings.json").exists():
+                self.save_user_prefs({key:False})
 
     def receive_recording(self):
         if self.port.finalizing and not self.host.closed:
@@ -2160,9 +2429,18 @@ class Desktop(QMainWindow):
             except Exception:
                 pass
             self.chat = None
+        prev_options = self.options.copy()
         try:
             if hasattr(self.host,"set_policy"):
                 self.host.set_policy("ergonomic")
+            cfg_file = self.host.profile.path/"settings.json"
+            if cfg_file.exists():
+                loaded = load_ergonomic_prefs(cfg_file,self.options)
+                if loaded:
+                    self._sync_widgets_from_options(loaded.keys())
+            self.options["recycle"] = False
+            self.options.setdefault("global_hotkey",True)
+            self.options.setdefault("imported_089",False)
             if self.options.get("spoken") and self.options.get("spoken_mode","off")=="off":
                 self.options["spoken_mode"] = "always"
             if self.modern_shell is None:
@@ -2182,7 +2460,10 @@ class Desktop(QMainWindow):
                 except Exception:
                     pass
                 self.modern_shell = None
+            self.options.clear()
+            self.options.update(prev_options)
             self.options["ui_mode"] = "classic"
+            self._sync_widgets_from_options()
             self.showNormal()
             self.raise_()
             self.write("Интерфейс",f"Не удалось открыть новый интерфейс ({type(exc).__name__}). Возврат к прежнему окну.")

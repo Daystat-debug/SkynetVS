@@ -15,7 +15,9 @@ from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QApplication
 
 from skynet.indication import Mic
+from .compact import EDGE_PAD, ORB_COLLAPSED_SIDE
 from .coordinator import DesktopShellCoordinator
+from .hotkey import GlobalHotkeyManager
 from .pages import (
     APP_VERSION,
     CoreChatPage,
@@ -63,6 +65,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._shut_down = False
         self._waiting_source: str = "text"
         self._waiting_command: str = ""
+        self._last_action_page: str | None = None
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
         if workarea is None:
@@ -87,6 +90,24 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.spoken_mode = desktop.get_spoken_mode()
         mode_opt = str(desktop.options.get("compact_mode", "B"))
         self.state.behavior = BehaviorMode.AUTO_EXPAND if mode_opt == "A" else BehaviorMode.SILENT
+        self.state.global_hotkey = bool(desktop.options.get("global_hotkey", True))
+        saved_pos = desktop.options.get("compact_pos")
+        if (
+            isinstance(saved_pos, (list, tuple))
+            and len(saved_pos) == 2
+            and type(saved_pos[0]) is int
+            and type(saved_pos[1]) is int
+        ):
+            cx = max(
+                self._workarea.left() + EDGE_PAD,
+                min(saved_pos[0], self._workarea.right() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1),
+            )
+            cy = max(
+                self._workarea.top() + EDGE_PAD,
+                min(saved_pos[1], self._workarea.bottom() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1),
+            )
+            self.state.compact_pos = (cx, cy)
+        self.hotkey_manager = GlobalHotkeyManager(self._on_global_hotkey)
 
         # Build and install all 6 real Desktop 3.2 pages
         self.reminders_page = RemindersPage(desktop, self.expanded)
@@ -115,18 +136,34 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         # Wire real page signals
         self.expanded.switch_to_classic_requested.connect(desktop.open_classic_ui)
         self.expanded.page_selected.connect(self._on_page_selected)
-        self.reminders_page.command_requested.connect(self._run_page_command)
+        self.reminders_page.command_requested.connect(
+            lambda txt: self._run_page_command(txt, stay_on_page=True, source_page="reminders")
+        )
         self.reminders_page.decision_proposed.connect(self._present_external_proposal)
         self.reminders_page.state_refreshed.connect(self._after_page_mutation)
         self.learning_page.decision_proposed.connect(self._present_external_proposal)
         self.learning_page.state_refreshed.connect(self._after_page_mutation)
-        self.windows_page.command_requested.connect(self._run_page_command)
+        self.windows_page.command_requested.connect(
+            lambda txt: self._run_page_command(txt, stay_on_page=True, source_page="capture")
+        )
         rec_direct_sig = getattr(self.windows_page, "start_recording_direct_requested", None)
         if rec_direct_sig is not None:
             rec_direct_sig.connect(self.start_recording_direct)
+        export_sig = getattr(self.windows_page, "export_requested", None)
+        if export_sig is not None:
+            export_sig.connect(self.export_recording_inline)
+        cancel_bg_sig = getattr(self.windows_page, "cancel_background_requested", None)
+        if cancel_bg_sig is not None:
+            cancel_bg_sig.connect(self.cancel_background)
         self.settings_page.switch_to_classic_requested.connect(desktop.open_classic_ui)
         self.settings_page.compact_mode_changed.connect(self._on_compact_mode_saved)
         self.settings_page.open_updates_requested.connect(lambda: self.open_expanded("diagnostics"))
+        hotkey_sig = getattr(self.settings_page, "global_hotkey_changed", None)
+        if hotkey_sig is not None:
+            hotkey_sig.connect(self._on_settings_global_hotkey_changed)
+        diag_classic_sig = getattr(self.diagnostics_page, "switch_to_classic_requested", None)
+        if diag_classic_sig is not None:
+            diag_classic_sig.connect(desktop.open_classic_ui)
 
         # In production, Stop Recording button stops the REAL recorder through Desktop!
         for view in (self.compact, self.expanded):
@@ -143,9 +180,157 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return "CPU резерв (llvmpipe)" if self.orb.fallback else "CPU резерв"
         return "GPU OpenGL"
 
-    def _run_page_command(self, text: str) -> None:
+    def _sync_settings_control(self, key: str, value) -> None:
+        sp = getattr(self, "settings_page", None)
+        if sp is None or not hasattr(sp, "_controls"):
+            return
+        prev_sync = getattr(sp, "_syncing", False)
+        sp._syncing = True
+        try:
+            w = sp._controls.get(key)
+            if w is not None:
+                if hasattr(w, "findData") and hasattr(w, "setCurrentIndex"):
+                    idx = w.findData(value)
+                    if idx >= 0:
+                        w.setCurrentIndex(idx)
+                elif hasattr(w, "setChecked"):
+                    w.setChecked(bool(value))
+            if key == "spoken_mode":
+                chk = sp._controls.get("spoken")
+                if chk is not None and hasattr(chk, "setChecked"):
+                    chk.setChecked(value != "off")
+        finally:
+            sp._syncing = prev_sync
+
+    def _sync_windows_waiting(self) -> None:
+        wp = getattr(self, "windows_page", None)
+        if wp is not None and hasattr(wp, "set_export_waiting"):
+            wp.set_export_waiting(self.state.waiting_label, self.state.waiting_cancellable)
+
+    def _on_compact_pos_committed(self, x: int, y: int) -> None:
+        super()._on_compact_pos_committed(x, y)
+        save_pos = getattr(self.desktop, "save_compact_pos", None)
+        if callable(save_pos):
+            save_pos(int(x), int(y))
+
+    def _run_page_command(
+        self,
+        text: str,
+        *,
+        stay_on_page: bool = False,
+        source_page: str = "",
+    ) -> None:
+        clean = str(text or "").strip()
+        if not clean:
+            return
+        if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic" and stay_on_page:
+            self._last_action_page = source_page or None
+            if self._expire_stale_pending():
+                self._apply_all()
+            if self.state.has_active_decision():
+                self.state.blocked_second_request = clean
+                note = "Сначала примите или отмените текущее решение."
+                if source_page == "reminders" and hasattr(self, "reminders_page"):
+                    self.reminders_page.note_label.setText(note)
+                elif source_page == "capture" and hasattr(self, "windows_page"):
+                    self.windows_page.recording_feedback.setText(note)
+                self._apply_all()
+                return
+            self.state.last_user_text = clean
+            self.state.blocked_second_request = None
+            self.state.teachable_phrase = None
+            self.state.voice_suggestion = None
+            outcome = self.commands.submit_text(clean)
+            if outcome.kind == "clarify_draft":
+                self.state.last_result_text = outcome.message
+                self.state.add_journal(clean, "Уточните запрос", "warn", outcome.message, source="text")
+                if source_page == "reminders" and hasattr(self, "reminders_page"):
+                    cb = getattr(self.reminders_page, "on_command_outcome", None)
+                    if callable(cb):
+                        cb(clean, outcome)
+                    else:
+                        self.reminders_page.note_label.setText(outcome.message)
+                elif source_page == "capture" and hasattr(self, "windows_page"):
+                    cb = getattr(self.windows_page, "on_command_outcome", None)
+                    if callable(cb):
+                        cb(clean, outcome)
+                    else:
+                        self.windows_page.recording_feedback.setText(outcome.message)
+                self._apply_all()
+                return
+            handled_locally = (
+                source_page == "reminders"
+                and outcome.kind == "decision"
+                and outcome.decision is not None
+                and outcome.decision.code == "replace"
+                and hasattr(self, "reminders_page")
+                and callable(getattr(self.reminders_page, "on_command_outcome", None))
+            )
+            self._consume_outcome(clean, outcome, independent=True, source="text")
+            if source_page == "reminders" and hasattr(self, "reminders_page"):
+                cb = getattr(self.reminders_page, "on_command_outcome", None)
+                if callable(cb):
+                    cb(clean, outcome)
+                else:
+                    self.reminders_page.note_label.setText(outcome.message)
+            elif source_page == "capture" and hasattr(self, "windows_page"):
+                cb = getattr(self.windows_page, "on_command_outcome", None)
+                if callable(cb):
+                    cb(clean, outcome)
+                else:
+                    self.windows_page.recording_feedback.setText(outcome.message)
+            if outcome.kind in ("decision", "clarification") and not handled_locally:
+                self.open_expanded("commands")
+            return
+        self._last_action_page = "commands"
         self.open_expanded("commands")
-        self.submit_command(text, self.state.card_id())
+        self.submit_command(clean, self.state.card_id())
+
+    def export_recording_inline(self, item: str, dest, folder) -> None:
+        """Modalless inline recording copy flow staying on WindowsRecordingPage."""
+        wp = getattr(self, "windows_page", None)
+        if self.desktop.port.background:
+            msg = "Дождитесь завершения текущей операции."
+            if wp is not None:
+                wp.recording_feedback.setText(msg)
+            return
+        if self.state.has_active_decision():
+            msg = "Сначала примите или отмените текущее решение."
+            if wp is not None:
+                wp.recording_feedback.setText(msg)
+            return
+        port = self.desktop.port
+        port.export_item, port.export_destination, port.export_folder = item, dest, folder
+        res: dict = {}
+        keep_selection = False
+        try:
+            res = self.desktop.client.invoke("text", "сохрани копию записи")
+            if (
+                getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+                and res.get("status") == "ASK"
+                and (res.get("preview") or {}).get("skill") == "EXPORT_RECORDING"
+            ):
+                res = self.desktop.client.invoke("approve", res["nonce"])
+            elif res.get("status") == "ASK":
+                keep_selection = True
+        finally:
+            if not keep_selection:
+                port.export_item = port.export_destination = port.export_folder = None
+        outcome = self.commands.interpret_raw(res, fallback_command="Сохранить копию записи")
+        self._last_action_page = "capture"
+        self.state.last_user_text = "Сохранить копию записи"
+        self._consume_outcome("Сохранить копию записи", outcome, independent=False, source="text")
+        self._sync_windows_waiting()
+        if wp is not None:
+            cb = getattr(wp, "on_command_outcome", None)
+            if callable(cb):
+                cb("Сохранить копию записи", outcome)
+            else:
+                wp.recording_feedback.setText(outcome.message)
+            if outcome.kind == "completed":
+                ref = getattr(wp, "refresh_recordings", None)
+                if callable(ref):
+                    ref()
 
     def _present_external_proposal(self, label: str, raw: dict) -> None:
         """Display a Host ASK proposal prepared by Reminders/Learning on the real Commands card."""
@@ -159,15 +344,74 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if self.state.spoken_mode != mode:
             self.state.spoken_mode = mode
             self._apply_all()
+        self._sync_settings_control("spoken_mode", self.state.spoken_mode)
+
+    def set_spoken_mode(self, mode: str) -> None:
+        self.desktop.set_spoken_mode(mode)
+        self.sync_spoken_mode_from_desktop()
 
     def cycle_spoken_mode(self) -> None:
         self.desktop.cycle_spoken_mode()
+
+    def set_behavior_code(self, code: str) -> None:
+        norm = "A" if code == "A" else "B"
+        self.set_behavior(BehaviorMode.AUTO_EXPAND if norm == "A" else BehaviorMode.SILENT)
+        setter = getattr(self.desktop, "set_compact_mode", None)
+        if callable(setter):
+            setter(norm)
+        else:
+            self.desktop.options["compact_mode"] = norm
+        self._sync_settings_control("compact_mode", norm)
+
+    def toggle_behavior(self) -> None:
+        nxt = "A" if self.state.behavior == BehaviorMode.SILENT else "B"
+        self.set_behavior_code(nxt)
+
+    def hide_to_tray(self) -> None:
+        if getattr(self.desktop, "tray", None) is not None and self.desktop.tray.isVisible():
+            if self.desktop.client.voice.sample:
+                self.desktop.stop_audio()
+            self.hide_surfaces()
+        else:
+            self.return_to_compact(collapse_to_orb=True)
+
+    def request_exit(self) -> None:
+        self.desktop.exit()
+
+    def set_global_hotkey_enabled(self, enabled: bool) -> bool:
+        want = bool(enabled)
+        self.state.global_hotkey = want
+        if want:
+            ok = self.hotkey_manager.register(QApplication.instance())
+            if not ok and self.hotkey_manager.last_error:
+                self.state.last_result_text = self.hotkey_manager.last_error
+            return ok
+        self.hotkey_manager.unregister(QApplication.instance())
+        return True
+
+    def _on_settings_global_hotkey_changed(self, enabled: bool) -> None:
+        want = bool(enabled)
+        if self.desktop.smoke and want == self.state.global_hotkey and not self.hotkey_manager.is_registered:
+            return
+        self.set_global_hotkey_enabled(want)
+
+    def _on_global_hotkey(self) -> None:
+        if not self._active or self.desktop.exiting:
+            return
+        if not self.expanded.isVisible() and not self.compact.isVisible():
+            self.orb.set_animated(self._want_animated)
+            self.start_polling()
+            self.return_to_compact(collapse_to_orb=False)
+            if not self.compact.isVisible():
+                self.compact.show()
+        self.trigger_push_to_talk()
 
     def start_recording_direct(self, skill: str) -> None:
         if skill not in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING"):
             return
         label = "Запись экрана" if skill == "START_SCREEN_RECORDING" else "Запись звука"
         outcome = self.commands.start_recording_direct(skill)
+        self._last_action_page = "capture"
         self.state.last_user_text = label
         self._consume_outcome(label, outcome, independent=True, source="text")
         if hasattr(self, "windows_page"):
@@ -185,6 +429,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop.capture_state()
         self.state.waiting_label = _WAITING_LABELS.get(code, "Ожидаю ответ службы…")
         self.state.waiting_cancellable = code not in ("recording_busy", "audio_busy")
+        self._sync_windows_waiting()
 
     def update_background_progress(self, job) -> None:
         if job is None:
@@ -224,6 +469,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if label != self.state.waiting_label or cancellable != self.state.waiting_cancellable:
             self.state.waiting_label = label
             self.state.waiting_cancellable = cancellable
+            self._sync_windows_waiting()
             self._apply_all()
 
     def clear_waiting(self) -> None:
@@ -232,6 +478,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.waiting_cancellable = False
         self._waiting_source = "text"
         self._waiting_command = ""
+        self._sync_windows_waiting()
         if changed:
             self._apply_all()
 
@@ -241,6 +488,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.cancel_background()
             self.state.waiting_cancellable = False
             self.state.waiting_label = "Отменяю операцию…"
+            self._sync_windows_waiting()
             self._apply_all()
         else:
             self.clear_waiting()
@@ -252,10 +500,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.waiting_cancellable = False
         self._waiting_source = "text"
         self._waiting_command = ""
+        self._sync_windows_waiting()
         outcome = self.commands.interpret_raw(result, fallback_command=cmd)
         self._consume_outcome(cmd, outcome, independent=False, source=src)
-        if hasattr(self, "windows_page"):
-            self.windows_page.recording_feedback.setText(outcome.message)
+        wp = getattr(self, "windows_page", None)
+        if wp is not None:
+            cb = getattr(wp, "on_command_outcome", None)
+            if callable(cb):
+                cb(cmd, outcome)
+            else:
+                wp.recording_feedback.setText(outcome.message)
+            ref = getattr(wp, "refresh_recordings", None)
+            if callable(ref):
+                ref()
 
     def on_background_result(self, result: dict, *, epoch_matches: bool = True) -> None:
         status = result.get("status", "")
@@ -270,12 +527,36 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.waiting_cancellable = False
         self._waiting_source = "text"
         self._waiting_command = ""
+        self._sync_windows_waiting()
         if not epoch_matches and status in ("ASK", "ANSWER"):
             self._apply_all()
             return
         outcome = self.commands.interpret_raw(result, fallback_command=cmd)
         speak_source = src if epoch_matches else ""
         self._consume_outcome(cmd, outcome, independent=False, source=speak_source)
+        wp = getattr(self, "windows_page", None)
+        if wp is not None:
+            skill = str((outcome.raw or {}).get("skill") or (outcome.raw or {}).get("action") or "")
+            capture_related = self._last_action_page == "capture" or skill in (
+                "START_SCREEN_RECORDING",
+                "START_AUDIO_RECORDING",
+                "STOP_RECORDING",
+                "EXPORT_RECORDING",
+                "TAKE_SCREENSHOT",
+                "OPEN_FOLDER",
+                "DICTATION_ON",
+                "DICTATION_OFF",
+            )
+            if capture_related:
+                cb = getattr(wp, "on_command_outcome", None)
+                if callable(cb):
+                    cb(cmd, outcome)
+                else:
+                    wp.recording_feedback.setText(outcome.message)
+            if skill in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING", "STOP_RECORDING", "EXPORT_RECORDING"):
+                ref = getattr(wp, "refresh_recordings", None)
+                if callable(ref):
+                    ref()
 
     def _on_reminders_mutated(self) -> None:
         if not self.desktop.host.closed:
@@ -303,6 +584,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if self.state.waiting_label:
             self.state.waiting_label = ""
             self.state.waiting_cancellable = False
+            self._sync_windows_waiting()
         skill = str(raw.get("skill") or raw.get("action") or "")
         status = str(raw.get("status") or "")
         if skill.startswith("AUDIO_OUTPUT_"):
@@ -313,8 +595,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if status == "UNKNOWN":
                 return
         if skill in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING", "STOP_RECORDING", "EXPORT_RECORDING"):
-            if hasattr(self, "windows_page"):
-                self.windows_page.recording_feedback.setText(outcome.message)
+            wp = getattr(self, "windows_page", None)
+            if wp is not None:
+                cb = getattr(wp, "on_command_outcome", None)
+                if callable(cb):
+                    cb(command, outcome)
+                else:
+                    wp.recording_feedback.setText(outcome.message)
+                if status == "SUCCEEDED":
+                    ref = getattr(wp, "refresh_recordings", None)
+                    if callable(ref):
+                        ref()
         if status == "LEARNED" or (
             status == "SUCCEEDED"
             and skill in ("CREATE_REMINDER", "CANCEL_REMINDER", "SET_TIMER", "CANCEL_TIMER")
@@ -397,7 +688,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     note += f" Вариант: «{suggestion}»."
                 j_status = "Черновик голоса"
             self.state.last_result_text = note
-            self.state.add_journal(recognized or "Голос", j_status, "warn", note)
+            self.state.add_journal(recognized or "Голос", j_status, "warn", note, source="voice")
             self.poll_voice(force=True)
             return
 
@@ -480,10 +771,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if hasattr(self.desktop.client.voice, "discard_preview"):
             self.desktop.client.voice.discard_preview(cur.uid)
         self.state.last_result_text = "Вставка диктовки отменена."
-        self.state.add_journal(cur.raw_text, "Диктовка отменена", "warn", self.state.last_result_text)
+        self.state.add_journal(
+            cur.raw_text, "Диктовка отменена", "warn", self.state.last_result_text, source="voice"
+        )
         self.poll_voice(force=True)
 
     def _after_page_mutation(self) -> None:
+        if self.state.pending_decision is not None and not self.desktop.host.pending:
+            self.state.pending_decision.resolved = True
+            self.state.pending_decision = None
+            self.state.blocked_second_request = None
+        if self.state.pending_clarification is not None and not self.desktop.host.pending:
+            self.state.pending_clarification = None
+            self.state.blocked_second_request = None
         self._refresh_clarification_hint()
         self.poll_voice(force=True)
         self.desktop.refresh_facts()
@@ -500,6 +800,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.learning_page.refresh()
         elif key == "capture":
             self.windows_page.program_note.setText(self.desktop.program_note.text())
+            ref = getattr(self.windows_page, "refresh_recordings", None)
+            if callable(ref):
+                ref()
         elif key == "settings":
             self.settings_page.pack_view.refresh()
             self.settings_page.refresh_import_sources()
@@ -531,7 +834,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if suggestion:
             note += f" Вариант: «{suggestion}»."
         self.state.last_result_text = note
-        self.state.add_journal(clean, "Черновик голоса", "warn", note)
+        self.state.add_journal(clean, "Черновик голоса", "warn", note, source="voice")
         tp = self._is_phrase_teachable(clean)
         self.state.teachable_phrase = tp
         self.state.voice_suggestion = VoiceSuggestion(
@@ -619,6 +922,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         ):
             self.desktop.stop_audio()
         super().approve_decision(card_id, source=source)
+        if dec_before is not None and dec_before.skill == "EXPORT_RECORDING":
+            self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
         approved = self._last_approved_decision
         self._last_approved_decision = None
         if approved is not None:
@@ -649,6 +954,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.refresh_facts()
             self._apply_all()
 
+    def reject_decision(self, card_id: str) -> None:
+        dec_before = self.state.pending_decision
+        super().reject_decision(card_id)
+        if dec_before is not None and dec_before.skill == "EXPORT_RECORDING" and self.state.pending_decision is None:
+            self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
+
     def _on_expanded_close(self, event) -> None:
         d = self.desktop
         if (
@@ -670,6 +981,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     def activate(self, *, surface: SurfaceMode = SurfaceMode.EXPANDED, page: str = "commands") -> None:
         self._active = True
         self.state.spoken_mode = self.desktop.get_spoken_mode()
+        self.state.global_hotkey = bool(self.desktop.options.get("global_hotkey", True))
         self.orb.set_animated(self._want_animated)
         self.settings_page.sync_from_options()
         self.windows_page.sync_from_options()
@@ -679,6 +991,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.return_to_compact(collapse_to_orb=True)
         else:
             self.open_expanded(page)
+        if (
+            not self.desktop.smoke
+            and self.state.global_hotkey
+            and QApplication.platformName().lower() == "windows"
+        ):
+            self.hotkey_manager.register(QApplication.instance())
+        elif not self.state.global_hotkey:
+            self.hotkey_manager.unregister(QApplication.instance())
         self.start_polling()
         self.poll_voice(force=True)
 
@@ -691,6 +1011,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def deactivate_to_classic(self) -> None:
         self._active = False
+        self.hotkey_manager.unregister(QApplication.instance())
         self.hide_surfaces()
         self.chat_page.shutdown()
 
@@ -714,6 +1035,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         self._shut_down = True
         self._active = False
+        self.hotkey_manager.unregister(QApplication.instance())
+        self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
         if getattr(self.desktop, "modern_shell", None) is self:
             self.desktop.modern_shell = None
         self.stop_polling()

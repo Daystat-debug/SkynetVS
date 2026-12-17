@@ -1,4 +1,4 @@
-"""Cohesive dark-graphite QSS theme for SkynetVS Desktop 3.1 (extends Core & Constellation)."""
+"""Cohesive dark-graphite QSS theme for SkynetVS Desktop UI 2.0."""
 
 DESKTOP_QSS = """
 QWidget#SkynetExpandedWindow, QWidget#SkynetCompactCompanion {
@@ -262,5 +262,132 @@ QTabBar::tab {
 QTabBar::tab:selected {
     background-color: #152636;
     color: #9af8e8;
+}
+
+/* UI 2.0 Dialogue Feed, Welcome Card, Chips, Timer Hero, Chat Bubbles & Context Menu */
+QFrame#FeedCard {
+    background-color: #111b28;
+    border: 1px solid rgba(136, 196, 188, 44);
+    border-radius: 10px;
+}
+QFrame#FeedCard:hover {
+    background-color: #152233;
+    border: 1px solid rgba(136, 196, 188, 92);
+}
+QFrame#WelcomeCard {
+    background-color: #101b29;
+    border: 1px solid rgba(74, 224, 202, 72);
+    border-radius: 12px;
+}
+QLabel#FeedCommand {
+    color: #f0f9f7;
+    font-size: 13px;
+    font-weight: 600;
+}
+QLabel#FeedDetail {
+    color: #cfe3df;
+    font-size: 12.5px;
+}
+QLabel#FeedBadge {
+    border-radius: 9px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+QLabel#FeedBadge[tone="ok"] {
+    background-color: rgba(38, 184, 160, 38);
+    border: 1px solid rgba(74, 224, 202, 120);
+    color: #9af8e8;
+}
+QLabel#FeedBadge[tone="warn"] {
+    background-color: rgba(245, 179, 66, 36);
+    border: 1px solid rgba(245, 179, 66, 130);
+    color: #ffe19e;
+}
+QLabel#FeedBadge[tone="err"] {
+    background-color: rgba(239, 99, 99, 40);
+    border: 1px solid rgba(239, 99, 99, 145);
+    color: #ffc0c5;
+}
+QPushButton#ExampleChip {
+    background-color: #142434;
+    color: #c9ece6;
+    border: 1px solid rgba(74, 224, 202, 78);
+    border-radius: 14px;
+    padding: 5px 12px;
+    font-size: 12px;
+    text-align: left;
+}
+QPushButton#ExampleChip:hover:!disabled {
+    background-color: rgba(46, 198, 174, 48);
+    border-color: #4ae0ca;
+    color: #ffffff;
+}
+QPushButton#QuickChip {
+    background-color: #13202f;
+    color: #b5d1cc;
+    border: 1px solid rgba(136, 196, 188, 56);
+    border-radius: 13px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+}
+QPushButton#QuickChip:hover:!disabled {
+    background-color: #1c3044;
+    border-color: rgba(74, 224, 202, 115);
+    color: #eaf4f2;
+}
+QPushButton#QuickChip:checked, QPushButton#QuickChip[checked="true"] {
+    background-color: rgba(38, 184, 160, 56);
+    border: 1px solid #4ae0ca;
+    color: #a8fff0;
+    font-weight: 600;
+}
+QLabel#TimerHero {
+    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: #9af8e8;
+    letter-spacing: 1px;
+}
+QFrame#ChatBubbleUser {
+    background-color: rgba(38, 184, 160, 26);
+    border: 1px solid rgba(74, 224, 202, 82);
+    border-radius: 10px;
+}
+QFrame#ChatBubbleCore {
+    background-color: #111c2a;
+    border: 1px solid rgba(136, 196, 188, 52);
+    border-radius: 10px;
+}
+QMenu {
+    background-color: #0e1824;
+    color: #eaf4f2;
+    border: 1px solid rgba(126, 194, 186, 95);
+    border-radius: 10px;
+    padding: 5px 4px;
+    font-size: 12px;
+}
+QMenu::item {
+    background-color: transparent;
+    color: #eaf4f2;
+    padding: 6px 24px 6px 14px;
+    border-radius: 6px;
+}
+QMenu::item:selected {
+    background-color: rgba(46, 198, 174, 52);
+    color: #ffffff;
+}
+QMenu::item:disabled {
+    color: #5d706e;
+}
+QMenu::separator {
+    height: 1px;
+    background-color: rgba(136, 196, 188, 42);
+    margin: 4px 10px;
+}
+QMenu::indicator {
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
 }
 """

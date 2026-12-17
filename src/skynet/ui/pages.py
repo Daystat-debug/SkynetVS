@@ -1,7 +1,7 @@
-"""Real production Desktop 3.2 pages wired to a single Desktop/Host/Console owner.
+"""Real production Desktop 3.2 / UI 2.0 pages wired to a single Desktop/Host/Console owner.
 
-No mock timers, no synthetic VoiceState, no verification imports, and zero duplicate
-SQLite writers or background listeners.
+No mock timers, no synthetic VoiceState, no verification imports, zero modal dialogs,
+and zero duplicate SQLite writers or background listeners.
 """
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import sys
 import threading
@@ -16,11 +17,13 @@ import time
 from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
-from PySide6.QtCore import QPersistentModelIndex, QProcess, QTimer, Qt, Signal
+from PySide6.QtCore import QEvent, QPersistentModelIndex, QProcess, QSize, QTimer, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
+    QFileDialog,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -28,7 +31,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
@@ -42,6 +44,7 @@ from PySide6.QtWidgets import (
 )
 
 from skynet import output as audio_output
+from skynet import recording
 from skynet import win32
 from skynet.chat import (
     ARCHIVE,
@@ -108,49 +111,178 @@ def _card(parent: QWidget, *, spacing: int = 8) -> tuple[QFrame, QVBoxLayout]:
     return frame, lay
 
 
+def _parse_timer_input(raw: str) -> str | None:
+    """Convert shorthand or full Russian timer input into a Host SET_TIMER command."""
+    text = " ".join(str(raw or "").strip().lower().replace("ё", "е").split())
+    if not text or text.startswith("-") or re.fullmatch(r"0+", text):
+        return None
+    if text.startswith(("поставь таймер", "установи таймер", "запусти таймер")):
+        return text
+    if text.startswith("таймер на "):
+        return "поставь " + text
+    if re.fullmatch(r"[1-9]\d{0,4}", text):
+        return f"поставь таймер на {text} минут"
+    expanded = re.sub(r"(\d+)\s*(?:мин\.?|м\.?)(?=\s|$)", r"\1 минут", text)
+    expanded = re.sub(r"(\d+)\s*(?:сек\.?|с\.?)(?=\s|$)", r"\1 секунд", expanded)
+    expanded = re.sub(r"(\d+)\s*(?:ч\.?)(?=\s|$)", r"\1 часов", expanded)
+    expanded = re.sub(r"(\d+)(час\w*|минут\w*|секунд\w*)(?=\s|$)", r"\1 \2", expanded)
+    expanded = " ".join(expanded.split()).removesuffix(".")
+    if expanded.startswith("на "):
+        expanded = expanded[3:].strip()
+    if not expanded:
+        return None
+    return f"поставь таймер на {expanded}"
+
+
 class RemindersPage(QWidget):
-    """Real durable reminders & timer inbox. Explicit read receipts and Host-confirmed removal."""
+    """Real durable reminders & timer inbox with UI 2.0 timer hero, quick creator, cards, and undo."""
 
     command_requested = Signal(str)
     decision_proposed = Signal(str, dict)
     state_refreshed = Signal()
+
+    _QUICK_CHIPS = (
+        ("15m", "Через 15 мин", "через 15 минут"),
+        ("1h", "Через 1 час", "через 1 час"),
+        ("tom9", "Завтра в 09:00", "завтра в 09:00"),
+    )
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
         self.desktop = desktop
         self._rows = None
         self._visible_due_at_press: tuple | None = None
+        self._replace_nonce: str | None = None
+        self._last_deleted_reminder: dict | None = None
+        self._last_submitted_source: str = ""
 
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        body = QWidget(scroll)
+        scroll.setWidget(body)
+        outer.addWidget(scroll)
+
+        root = QVBoxLayout(body)
         root.setContentsMargins(16, 12, 16, 12)
         root.setSpacing(10)
 
         head = QHBoxLayout()
-        title = QLabel("Напоминания и таймер", self)
+        title = QLabel("Напоминания и таймер", body)
         title.setObjectName("PageTitle")
-        self.summary_label = QLabel("Новых 0 · Запланировано 0 · Прочитано 0", self)
+        self.summary_label = QLabel("Новых 0 · Запланировано 0 · Прочитано 0", body)
         self.summary_label.setObjectName("MutedNote")
         head.addWidget(title, 1)
         head.addWidget(self.summary_label)
         root.addLayout(head)
 
-        # Real Timer status card
-        t_card, tl = _card(self, spacing=6)
-        t_row = QHBoxLayout()
+        # UI 2.0 Timer Card
+        t_card, tl = _card(body, spacing=8)
+        t_top = QHBoxLayout()
+        t_top.setSpacing(12)
+        hero_col = QVBoxLayout()
+        hero_col.setContentsMargins(0, 0, 0, 0)
+        hero_col.setSpacing(2)
         t_cap = QLabel("ТАЙМЕР", t_card)
         t_cap.setObjectName("SectionCap")
+        self.timer_hero = QLabel("00:00", t_card)
+        self.timer_hero.setObjectName("TimerHero")
+        self.timer_hero.setTextFormat(Qt.PlainText)
+        hero_col.addWidget(t_cap)
+        hero_col.addWidget(self.timer_hero)
+
         self.timer_label = QLabel("Нет активного таймера", t_card)
+        self.timer_label.setTextFormat(Qt.PlainText)
         self.timer_label.setWordWrap(True)
         self.btn_cancel_timer = QPushButton("Отменить таймер", t_card)
-        self.btn_cancel_timer.clicked.connect(lambda: self.command_requested.emit("отмени таймер"))
-        t_row.addWidget(t_cap)
-        t_row.addWidget(self.timer_label, 1)
-        t_row.addWidget(self.btn_cancel_timer)
-        tl.addLayout(t_row)
+        self.btn_cancel_timer.clicked.connect(self._cancel_timer_clicked)
+        t_top.addLayout(hero_col)
+        t_top.addWidget(self.timer_label, 1)
+        t_top.addWidget(self.btn_cancel_timer)
+        tl.addLayout(t_top)
+
+        preset_row = QHBoxLayout()
+        preset_row.setSpacing(6)
+        self.timer_preset_buttons: dict[int, QPushButton] = {}
+        for mins in (1, 5, 10, 15, 30):
+            btn = QPushButton(f"{mins} мин", t_card)
+            btn.setObjectName("QuickChip")
+            btn.clicked.connect(lambda _c=False, m=mins: self._start_timer_preset(m))
+            self.timer_preset_buttons[mins] = btn
+            preset_row.addWidget(btn)
+        self.timer_custom_input = QLineEdit(t_card)
+        self.timer_custom_input.setPlaceholderText("Напр. 7 мин или 90 сек")
+        self.timer_custom_input.setMinimumWidth(140)
+        self.timer_custom_input.returnPressed.connect(self.start_custom_timer)
+        self.btn_start_timer = QPushButton("Старт", t_card)
+        self.btn_start_timer.setObjectName("PrimaryBtn")
+        self.btn_start_timer.clicked.connect(self.start_custom_timer)
+        preset_row.addWidget(self.timer_custom_input, 1)
+        preset_row.addWidget(self.btn_start_timer)
+        tl.addLayout(preset_row)
+
+        # Inline Timer Replacement Bar (hidden by default)
+        self.timer_replace_bar = QFrame(t_card)
+        self.timer_replace_bar.setObjectName("DecisionCard")
+        tr_lay = QHBoxLayout(self.timer_replace_bar)
+        tr_lay.setContentsMargins(10, 7, 10, 7)
+        tr_lay.setSpacing(8)
+        self.timer_replace_label = QLabel("Активный таймер уже идёт. Заменить на новый?", self.timer_replace_bar)
+        self.timer_replace_label.setTextFormat(Qt.PlainText)
+        self.timer_replace_label.setWordWrap(True)
+        self.timer_replace_label.setStyleSheet("color:#ffe3a8;font-weight:600;font-size:12px;")
+        self.btn_replace_timer_confirm = QPushButton("Заменить активный таймер", self.timer_replace_bar)
+        self.btn_replace_timer_confirm.setObjectName("ApproveBtn")
+        self.btn_replace_timer_cancel = QPushButton("Отмена", self.timer_replace_bar)
+        self.btn_replace_timer_confirm.clicked.connect(self._confirm_replace_timer)
+        self.btn_replace_timer_cancel.clicked.connect(self._cancel_replace_timer)
+        tr_lay.addWidget(self.timer_replace_label, 1)
+        tr_lay.addWidget(self.btn_replace_timer_confirm)
+        tr_lay.addWidget(self.btn_replace_timer_cancel)
+        self.timer_replace_bar.hide()
+        tl.addWidget(self.timer_replace_bar)
         root.addWidget(t_card)
 
+        # Quick Reminder Creation Panel
+        c_card, cl = _card(body, spacing=7)
+        c_cap = QLabel("БЫСТРОЕ НАПОМИНАНИЕ", c_card)
+        c_cap.setObjectName("SectionCap")
+        cl.addWidget(c_cap)
+
+        create_row = QHBoxLayout()
+        create_row.setSpacing(8)
+        self.reminder_text_input = QLineEdit(c_card)
+        self.reminder_text_input.setPlaceholderText(
+            "О чём напомнить? (или целиком: «завтра в 14:30 позвонить»)"
+        )
+        self.reminder_text_input.returnPressed.connect(self.create_quick_reminder)
+        self.btn_create_reminder = QPushButton("+ Создать напоминание", c_card)
+        self.btn_create_reminder.setObjectName("PrimaryBtn")
+        self.btn_create_reminder.clicked.connect(self.create_quick_reminder)
+        create_row.addWidget(self.reminder_text_input, 1)
+        create_row.addWidget(self.btn_create_reminder)
+        cl.addLayout(create_row)
+
+        chip_row = QHBoxLayout()
+        chip_row.setSpacing(6)
+        self.reminder_chips: dict[str, QPushButton] = {}
+        for chip_key, chip_title, _phrase_part in self._QUICK_CHIPS:
+            chip = QPushButton(chip_title, c_card)
+            chip.setObjectName("QuickChip")
+            chip.setCheckable(True)
+            chip.setProperty("checked", False)
+            chip.clicked.connect(lambda checked, k=chip_key: self._on_chip_toggled(k, checked))
+            self.reminder_chips[chip_key] = chip
+            chip_row.addWidget(chip)
+        chip_row.addStretch(1)
+        cl.addLayout(chip_row)
+        root.addWidget(c_card)
+
         # Reminders & notifications card
-        r_card, rl = _card(self, spacing=8)
+        r_card, rl = _card(body, spacing=8)
         self.search_input = QLineEdit(r_card)
         self.search_input.setPlaceholderText("Найти напоминание по тексту или дате…")
         self.search_input.setClearButtonEnabled(True)
@@ -159,8 +291,32 @@ class RemindersPage(QWidget):
 
         self.list_widget = QListWidget(r_card)
         self.list_widget.setWordWrap(True)
+        self.list_widget.setSpacing(4)
+        self.list_widget.setMinimumHeight(140)
+        self.list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list_widget.currentRowChanged.connect(self._sync_selection)
+        self.list_widget.viewport().installEventFilter(self)
         rl.addWidget(self.list_widget, 1)
+
+        # Inline Undo bar for in-place deletion
+        self.undo_bar = QFrame(r_card)
+        self.undo_bar.setStyleSheet(
+            "QFrame {background-color: rgba(38, 184, 160, 24); border: 1px solid rgba(62, 224, 198, 105); border-radius: 8px;}"
+        )
+        ul = QHBoxLayout(self.undo_bar)
+        ul.setContentsMargins(10, 6, 10, 6)
+        ul.setSpacing(8)
+        self.undo_label = QLabel("Напоминание отменено.", self.undo_bar)
+        self.undo_label.setTextFormat(Qt.PlainText)
+        self.undo_label.setWordWrap(True)
+        self.undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
+        self.btn_restore_deleted = QPushButton("↩ Восстановить", self.undo_bar)
+        self.btn_restore_deleted.setObjectName("PrimaryBtn")
+        self.btn_restore_deleted.clicked.connect(self.restore_last_deleted)
+        ul.addWidget(self.undo_label, 1)
+        ul.addWidget(self.btn_restore_deleted)
+        self.undo_bar.hide()
+        rl.addWidget(self.undo_bar)
 
         self.note_label = QLabel("", r_card)
         self.note_label.setTextFormat(Qt.PlainText)
@@ -188,7 +344,162 @@ class RemindersPage(QWidget):
         self.btn_mark_all.clicked.connect(self.mark_all_visible_read)
         self.btn_remove.clicked.connect(self.request_remove_selected)
         self.btn_refresh.clicked.connect(lambda: self.refresh(force=True))
+
+        self._tick_timer = QTimer(self)
+        self._tick_timer.setInterval(1000)
+        self._tick_timer.timeout.connect(self._refresh_timer_only)
+
         self._sync_selection()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not getattr(self.desktop, "smoke", False) and not self.desktop.host.closed:
+            if not self._tick_timer.isActive():
+                self._tick_timer.start()
+
+    def hideEvent(self, event) -> None:
+        self._tick_timer.stop()
+        super().hideEvent(event)
+
+    def eventFilter(self, watched, event) -> bool:
+        if watched is self.list_widget.viewport() and event.type() == QEvent.Resize:
+            self._relayout_cards()
+        return super().eventFilter(watched, event)
+
+    def _on_chip_toggled(self, key: str, checked: bool) -> None:
+        for k, btn in self.reminder_chips.items():
+            active = (k == key) and bool(checked)
+            if btn.isChecked() != active:
+                btn.blockSignals(True)
+                try:
+                    btn.setChecked(active)
+                finally:
+                    btn.blockSignals(False)
+            btn.setProperty("checked", active)
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+
+    def _selected_chip_prefix(self) -> str:
+        for chip_key, _title, phrase_part in self._QUICK_CHIPS:
+            btn = self.reminder_chips.get(chip_key)
+            if btn is not None and btn.isChecked():
+                return phrase_part
+        return ""
+
+    def _start_timer_preset(self, mins: int) -> None:
+        self._last_submitted_source = "timer"
+        self.command_requested.emit(f"поставь таймер на {mins} минут")
+
+    def _cancel_timer_clicked(self) -> None:
+        self._last_submitted_source = "timer"
+        self._hide_replace_bar()
+        self.command_requested.emit("отмени таймер")
+
+    def start_custom_timer(self) -> None:
+        cmd = _parse_timer_input(self.timer_custom_input.text())
+        if not cmd:
+            self.note_label.setText("Введите длительность таймера, например: «7 мин» или «90 сек».")
+            return
+        self._last_submitted_source = "timer"
+        self.command_requested.emit(cmd)
+
+    def create_quick_reminder(self) -> None:
+        text = self.reminder_text_input.text().strip()
+        if not text:
+            self.note_label.setText("Введите текст напоминания.")
+            return
+        chip_prefix = self._selected_chip_prefix()
+        if chip_prefix:
+            phrase = f"напомни {chip_prefix} {text}"
+        else:
+            low = text.lower().replace("ё", "е")
+            if low.startswith(("напомни ", "создай напоминание ", "поставь напоминание ")):
+                phrase = text
+            elif low.startswith("напоминание "):
+                phrase = "создай " + text
+            else:
+                phrase = f"напомни {text}"
+        self._last_submitted_source = "reminder"
+        self.command_requested.emit(phrase)
+
+    def _hide_replace_bar(self) -> None:
+        self._replace_nonce = None
+        self.timer_replace_bar.hide()
+
+    def _clear_shell_decision_if_matches(self, nonce: str) -> None:
+        shell = getattr(self.desktop, "modern_shell", None)
+        if shell is not None and getattr(shell.state, "pending_decision", None) is not None:
+            if shell.state.pending_decision.nonce == nonce:
+                shell.state.pending_decision = None
+
+    def _confirm_replace_timer(self) -> None:
+        nonce = self._replace_nonce
+        self._hide_replace_bar()
+        if not nonce or self.desktop.host.closed:
+            return
+        try:
+            res = self.desktop.client.invoke("approve", nonce)
+        except Exception:
+            self.note_label.setText("Не удалось заменить таймер.")
+            return
+        self._clear_shell_decision_if_matches(nonce)
+        self.note_label.setText(str(res.get("message") or "Таймер заменён."))
+        if res.get("status") == "SUCCEEDED":
+            self.timer_custom_input.clear()
+        self.refresh(force=True)
+        self.state_refreshed.emit()
+
+    def _cancel_replace_timer(self) -> None:
+        nonce = self._replace_nonce
+        self._hide_replace_bar()
+        if not nonce or self.desktop.host.closed:
+            return
+        try:
+            res = self.desktop.client.invoke("reject", nonce)
+        except Exception:
+            res = {}
+        self._clear_shell_decision_if_matches(nonce)
+        if res.get("status") == "CANCELLED":
+            self.note_label.setText("Замена таймера отменена. Прежний таймер продолжается.")
+        else:
+            self.note_label.setText(str(res.get("message") or "Замена таймера отменена."))
+        self.refresh(force=True)
+        self.state_refreshed.emit()
+
+    def on_command_outcome(self, command: str, outcome) -> None:
+        """Receive in-place command outcomes routed from ProductionDesktopShell without page switches."""
+        if outcome is None:
+            return
+        kind = str(getattr(outcome, "kind", "") or "")
+        msg = str(getattr(outcome, "message", "") or "").strip()
+        raw = getattr(outcome, "raw", None) or {}
+        dec = getattr(outcome, "decision", None)
+
+        if kind == "decision" and dec is not None and dec.code == "replace":
+            self._replace_nonce = dec.nonce
+            self.timer_replace_label.setText("Активный таймер уже идёт. Заменить на новый?")
+            self.timer_replace_bar.show()
+            if msg:
+                self.note_label.setText(msg)
+            self.refresh(force=True)
+            return
+
+        if kind == "completed":
+            self._hide_replace_bar()
+            if self._last_submitted_source == "reminder" or raw.get("skill") == "CREATE_REMINDER":
+                self.reminder_text_input.clear()
+            if self._last_submitted_source == "timer" or raw.get("action") == "SET_TIMER":
+                self.timer_custom_input.clear()
+            deleted = raw.get("deleted_reminder")
+            if isinstance(deleted, dict):
+                self._last_deleted_reminder = dict(deleted)
+                body_txt = str(deleted.get("body") or "").strip()
+                self.undo_label.setText(f"Напоминание отменено: {body_txt}" if body_txt else "Напоминание отменено.")
+                self.undo_bar.show()
+        if msg:
+            self.note_label.setText(msg)
+        self._last_submitted_source = ""
+        self.refresh(force=True)
 
     def current_row(self):
         item = self.list_widget.currentItem()
@@ -203,7 +514,8 @@ class RemindersPage(QWidget):
         q = self.search_input.text().casefold().strip()
         for i in range(self.list_widget.count()):
             item = self.list_widget.item(i)
-            item.setHidden(q not in item.text().casefold())
+            haystack = str(item.data(Qt.UserRole + 1) or item.text() or "").casefold()
+            item.setHidden(q not in haystack)
         if not self.current_row():
             self.list_widget.setCurrentRow(-1)
         self._sync_selection()
@@ -218,14 +530,149 @@ class RemindersPage(QWidget):
                     rows.append(r)
         self._visible_due_at_press = tuple(rows)
 
+    def _size_row_card(self, item: QListWidgetItem, card: QWidget) -> None:
+        vw = self.list_widget.viewport().width()
+        target_w = max(260, vw - 22) if vw > 60 else 520
+        card.setFixedWidth(target_w)
+        card.adjustSize()
+        lay = card.layout()
+        if lay is not None:
+            lay.activate()
+            h = lay.heightForWidth(target_w)
+            if h <= 0:
+                h = card.sizeHint().height()
+        else:
+            h = card.sizeHint().height()
+        item.setSizeHint(QSize(target_w, max(76, h + 16)))
+
+    def _relayout_cards(self) -> None:
+        for i in range(self.list_widget.count()):
+            item = self.list_widget.item(i)
+            w = self.list_widget.itemWidget(item)
+            if w is not None:
+                self._size_row_card(item, w)
+
+    def _build_reminder_card(self, r, when: str) -> tuple[QFrame, str]:
+        badge_specs = {
+            "due": (
+                "Сработало",
+                "background-color: rgba(245, 179, 66, 46); border: 1px solid #f5b94c; "
+                "border-radius: 6px; padding: 1px 7px; color: #ffe3a8; font-size: 11px; font-weight: 600;",
+            ),
+            "waiting": (
+                "Ожидает",
+                "background-color: rgba(38, 184, 160, 38); border: 1px solid #3ae0c5; "
+                "border-radius: 6px; padding: 1px 7px; color: #9ef5e6; font-size: 11px; font-weight: 600;",
+            ),
+            "read": (
+                "Прочитано",
+                "background-color: rgba(136, 196, 188, 20); border: 1px solid rgba(136, 196, 188, 60); "
+                "border-radius: 6px; padding: 1px 7px; color: #96b0ac; font-size: 11px; font-weight: 600;",
+            ),
+        }
+        badge_text, badge_qss = badge_specs.get(r.status, badge_specs["waiting"])
+
+        card = QFrame(self.list_widget)
+        card.setStyleSheet(
+            "QFrame {background-color: #0e1824; border: 1px solid rgba(136, 196, 188, 42); border-radius: 8px;}"
+        )
+        lay = QVBoxLayout(card)
+        lay.setContentsMargins(10, 7, 10, 7)
+        lay.setSpacing(5)
+
+        top = QHBoxLayout()
+        top.setSpacing(6)
+        status_pill = QLabel(badge_text, card)
+        status_pill.setTextFormat(Qt.PlainText)
+        status_pill.setStyleSheet(badge_qss)
+        top.addWidget(status_pill)
+
+        if r.timer:
+            timer_pill = QLabel("Таймер", card)
+            timer_pill.setTextFormat(Qt.PlainText)
+            timer_pill.setStyleSheet(
+                "background-color: rgba(74, 212, 224, 34); border: 1px solid rgba(74, 212, 224, 130); "
+                "border-radius: 6px; padding: 1px 7px; color: #b6f2fa; font-size: 11px; font-weight: 600;"
+            )
+            top.addWidget(timer_pill)
+
+        when_lbl = QLabel(when, card)
+        when_lbl.setTextFormat(Qt.PlainText)
+        when_lbl.setStyleSheet("color:#96b0ac;font-size:11.5px;border:none;background:transparent;")
+        top.addWidget(when_lbl)
+        top.addStretch(1)
+
+        if r.status == "due":
+            btn_read = QPushButton("✓ Прочитано", card)
+            btn_read.setObjectName("PrimaryBtn")
+            btn_read.setStyleSheet("padding: 3px 9px; font-size: 11.5px;")
+            btn_read.setMinimumHeight(24)
+            btn_read.setFocusPolicy(Qt.NoFocus)
+            btn_read.clicked.connect(lambda _c=False, row_obj=r: self._mark_rows((row_obj,)))
+            top.addWidget(btn_read)
+        if not r.timer:
+            btn_del = QPushButton("✕ Удалить", card)
+            btn_del.setObjectName("DangerBtn")
+            btn_del.setStyleSheet("padding: 3px 9px; font-size: 11.5px;")
+            btn_del.setMinimumHeight(24)
+            btn_del.setFocusPolicy(Qt.NoFocus)
+            btn_del.clicked.connect(lambda _c=False, row_obj=r: self._remove_row(row_obj))
+            top.addWidget(btn_del)
+
+        lay.addLayout(top)
+
+        body_lbl = QLabel(str(r.body), card)
+        body_lbl.setTextFormat(Qt.PlainText)
+        body_lbl.setWordWrap(True)
+        body_lbl.setStyleSheet("color:#eaf4f2;font-size:13px;border:none;background:transparent;")
+        lay.addWidget(body_lbl)
+
+        search_text = f"{badge_text} {'Таймер ' if r.timer else ''}{when} {r.body}"
+        return card, search_text
+
+    def _refresh_timer_only(self) -> None:
+        host = self.desktop.host
+        if host.closed:
+            self._tick_timer.stop()
+            self.timer_hero.setText("--:--")
+            self.timer_label.setText("Сеанс закрыт — требуется перезапуск.")
+            self.btn_cancel_timer.setEnabled(False)
+            return
+        try:
+            now = host.ready()
+            snap = TimerReader(host.profile).read()
+            if snap.active(now):
+                rem = max(0, snap.deadline - now)
+                mm, ss = divmod(rem, 60)
+                hh, mm = divmod(mm, 60)
+                span = f"{hh:02d}:{mm:02d}:{ss:02d}" if hh else f"{mm:02d}:{ss:02d}"
+                self.timer_hero.setText(span)
+                self.timer_label.setText(f"Активен · осталось {span}")
+                self.btn_cancel_timer.setEnabled(True)
+            elif snap.state == "active" and snap.operation in dict(host.world.alerts()):
+                self.timer_hero.setText("00:00")
+                self.timer_label.setText("Таймер завершился — отметьте уведомление прочитанным.")
+                self.btn_cancel_timer.setEnabled(False)
+            else:
+                self.timer_hero.setText("00:00")
+                self.timer_label.setText("Нет активного таймера.")
+                self.btn_cancel_timer.setEnabled(False)
+            if self._replace_nonce is not None:
+                if not host.pending or host.pending[0] != self._replace_nonce:
+                    self._hide_replace_bar()
+        except Exception:
+            pass
+
     def refresh(self, *, force: bool = False) -> int:
         host = self.desktop.host
         if host.closed:
+            self.timer_hero.setText("--:--")
             self.timer_label.setText("Сеанс закрыт — требуется перезапуск.")
             self.btn_cancel_timer.setEnabled(False)
             self.btn_mark_read.setEnabled(False)
             self.btn_mark_all.setEnabled(False)
             self.btn_remove.setEnabled(False)
+            self._hide_replace_bar()
             return 0
         try:
             now = host.ready()
@@ -235,14 +682,21 @@ class RemindersPage(QWidget):
                 mm, ss = divmod(rem, 60)
                 hh, mm = divmod(mm, 60)
                 span = f"{hh:02d}:{mm:02d}:{ss:02d}" if hh else f"{mm:02d}:{ss:02d}"
+                self.timer_hero.setText(span)
                 self.timer_label.setText(f"Активен · осталось {span}")
                 self.btn_cancel_timer.setEnabled(True)
             elif snap.state == "active" and snap.operation in dict(host.world.alerts()):
+                self.timer_hero.setText("00:00")
                 self.timer_label.setText("Таймер завершился — отметьте уведомление прочитанным.")
                 self.btn_cancel_timer.setEnabled(False)
             else:
+                self.timer_hero.setText("00:00")
                 self.timer_label.setText("Нет активного таймера.")
                 self.btn_cancel_timer.setEnabled(False)
+
+            if self._replace_nonce is not None:
+                if not host.pending or host.pending[0] != self._replace_nonce:
+                    self._hide_replace_bar()
 
             rows = host.world.notices()
         except Exception:
@@ -255,7 +709,7 @@ class RemindersPage(QWidget):
         selected = self.current_row()
         self._rows = rows
         self.list_widget.clear()
-        labels = {"due": "Новое", "waiting": "Запланировано", "read": "Прочитано"}
+        labels = ("due", "waiting", "read")
         counts = dict.fromkeys(labels, 0)
         for group in labels:
             for r in rows:
@@ -263,10 +717,13 @@ class RemindersPage(QWidget):
                     continue
                 counts[group] += 1
                 when = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(r.deadline))
-                kind = "Таймер" if r.timer else labels[group]
-                item = QListWidgetItem(f"{kind}  ·  {when}\n{r.body}")
+                card, search_text = self._build_reminder_card(r, when)
+                item = QListWidgetItem("")
                 item.setData(Qt.UserRole, r)
+                item.setData(Qt.UserRole + 1, search_text)
                 self.list_widget.addItem(item)
+                self.list_widget.setItemWidget(item, card)
+                self._size_row_card(item, card)
                 if selected == r:
                     self.list_widget.setCurrentItem(item)
         self._apply_filter()
@@ -307,8 +764,7 @@ class RemindersPage(QWidget):
         self.note_label.setText(msg)
         self.state_refreshed.emit()
 
-    def request_remove_selected(self) -> None:
-        row = self.current_row()
+    def _remove_row(self, row) -> None:
         if not row or row.timer:
             return
         d = self.desktop
@@ -318,13 +774,48 @@ class RemindersPage(QWidget):
             return
         try:
             draft = h.draft_removal(row)
-            if draft.get("status") != "ASK" or draft.get("code") != "action":
-                self.note_label.setText("Не удалось подготовить отмену. Проверьте список и диагностику.")
+            status = draft.get("status")
+            if status == "SUCCEEDED":
+                deleted = draft.get("deleted_reminder")
+                if not isinstance(deleted, dict):
+                    deleted = {"deadline": row.deadline, "body": row.body}
+                self._last_deleted_reminder = dict(deleted)
+                body_txt = str(deleted.get("body") or row.body)
+                self.undo_label.setText(f"Напоминание отменено: {body_txt}")
+                self.undo_bar.show()
+                self.note_label.setText("Напоминание отменено.")
+                self.refresh(force=True)
+                self.state_refreshed.emit()
                 return
-            self.note_label.setText("Подтвердите или отмените удаление на карточке решения.")
-            self.decision_proposed.emit(f"Отменить напоминание: {row.body}", draft)
+            if status == "ASK" and draft.get("code") == "action":
+                self.note_label.setText("Подтвердите или отмените удаление на карточке решения.")
+                self.decision_proposed.emit(f"Отменить напоминание: {row.body}", draft)
+                return
+            self.note_label.setText("Не удалось подготовить отмену. Проверьте список и диагностику.")
         except Exception:
             self.note_label.setText("Не удалось подготовить отмену. Проверьте профиль.")
+
+    def request_remove_selected(self) -> None:
+        self._remove_row(self.current_row())
+
+    def restore_last_deleted(self) -> None:
+        info = self._last_deleted_reminder
+        if not info or self.desktop.host.closed:
+            self.undo_bar.hide()
+            return
+        try:
+            res = self.desktop.client.invoke("restore_reminder", int(info["deadline"]), str(info["body"]))
+        except Exception:
+            self.note_label.setText("Не удалось восстановить напоминание.")
+            return
+        if res.get("status") == "SUCCEEDED":
+            self._last_deleted_reminder = None
+            self.undo_bar.hide()
+            self.refresh(force=True)
+            self.note_label.setText("Напоминание восстановлено.")
+            self.state_refreshed.emit()
+        else:
+            self.note_label.setText(str(res.get("message") or "Не удалось восстановить напоминание."))
 
 
 class CoreChatPage(QWidget):
@@ -383,10 +874,19 @@ class CoreChatPage(QWidget):
         self.messages = QListWidget(self)
         self.messages.setWordWrap(True)
         self.messages.setSpacing(6)
+        self.messages.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.messages.setStyleSheet(
+            "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 48); "
+            "border-radius: 10px; padding: 6px; }"
+            "QListWidget::item { padding: 3px 4px; background: transparent; border: 1px solid transparent; border-radius: 10px; }"
+            "QListWidget::item:selected { background-color: rgba(74, 224, 202, 16); "
+            "border: 1px solid rgba(74, 224, 202, 62); }"
+        )
         self.messages.currentItemChanged.connect(self._show_details)
+        self.messages.viewport().installEventFilter(self)
         root.addWidget(self.messages, 3)
 
-        self.toggle_details = QPushButton("Подробности выбранного ответа", self)
+        self.toggle_details = QPushButton("▸ Доказательство и сертификат", self)
         self.toggle_details.setCheckable(True)
         root.addWidget(self.toggle_details, 0, Qt.AlignLeft)
 
@@ -398,7 +898,7 @@ class CoreChatPage(QWidget):
             self.tabs.addTab(view, tab_title)
             self.pages.append(view)
         self.tabs.hide()
-        self.toggle_details.toggled.connect(self.tabs.setVisible)
+        self.toggle_details.toggled.connect(self._on_details_toggled)
         root.addWidget(self.tabs, 2)
 
         self.unsent_bar = QFrame(self)
@@ -423,6 +923,7 @@ class CoreChatPage(QWidget):
 
         self.input = QPlainTextEdit(self)
         self.input.setPlaceholderText("Введите вопрос для Core (Ctrl+Enter — отправить)…")
+        self.input.setMinimumHeight(56)
         self.input.setMaximumHeight(88)
         root.addWidget(self.input)
 
@@ -641,10 +1142,14 @@ class CoreChatPage(QWidget):
             self._session.current_dialog_id = cur_id
         if self._archived():
             for key, question, reply, state, answer, public in self.archive[cur_id][1]:
-                body = "Вы\n" + question + ("" if reply is None else "\nУточнение\n" + reply)
-                item = QListWidgetItem(body + "\n\nАрхив Core 0.53 · " + state + "\n" + answer)
-                item.setData(Qt.UserRole, (key, public))
-                self.messages.addItem(item)
+                self._append_bubble_item(
+                    (key, public),
+                    question,
+                    answer,
+                    header_core=f"Архив Core 0.53 · {state}",
+                    user_reply=reply,
+                    select=False,
+                )
             self.messages.setCurrentRow(self.messages.count() - 1)
             self.status_label.setText("Архив только для чтения. Ответы не проверялись повторно.")
             return
@@ -657,12 +1162,181 @@ class CoreChatPage(QWidget):
             self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
 
-    def _add_message(self, ident, question, reply, answer) -> None:
-        item = QListWidgetItem("Вы\n" + (question if reply is None else reply) + "\n\nCore 0.53\n" + answer)
-        item.setData(Qt.UserRole, ident)
+    def _on_details_toggled(self, checked: bool) -> None:
+        self.tabs.setVisible(checked)
+        self.toggle_details.setText(
+            "▾ Доказательство и сертификат" if checked else "▸ Доказательство и сертификат"
+        )
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        QTimer.singleShot(0, self._relayout_bubbles)
+
+    def eventFilter(self, watched, event) -> bool:
+        if watched is self.messages.viewport() and event.type() == QEvent.Resize:
+            self._relayout_bubbles()
+        return super().eventFilter(watched, event)
+
+    def _size_bubble_item(self, item: QListWidgetItem, bubble: QWidget) -> None:
+        vw = self.messages.viewport().width()
+        target_w = max(280, vw - 22) if vw > 60 else 560
+        bubble.ensurePolished()
+        for child in bubble.findChildren(QWidget):
+            child.ensurePolished()
+        bubble.setFixedWidth(target_w)
+        lay = bubble.layout()
+        if lay is not None:
+            lay.invalidate()
+            lay.activate()
+            h_w = lay.heightForWidth(target_w)
+            h_min = lay.minimumHeightForWidth(target_w)
+            h = max(h_w, h_min, bubble.sizeHint().height(), bubble.minimumSizeHint().height())
+        else:
+            h = max(bubble.sizeHint().height(), bubble.minimumSizeHint().height())
+        h = max(84, int(h) + 6)
+        bubble.setMinimumHeight(h)
+        bubble.resize(target_w, h)
+        item.setSizeHint(QSize(target_w, h + 14))
+
+    def _relayout_bubbles(self) -> None:
+        for i in range(self.messages.count()):
+            item = self.messages.item(i)
+            w = self.messages.itemWidget(item)
+            if w is not None:
+                self._size_bubble_item(item, w)
+
+    def _build_message_bubble(
+        self,
+        user_text: str,
+        answer_text: str,
+        *,
+        header_core: str = "Core 0.53",
+        user_reply: str | None = None,
+    ) -> QWidget:
+        container = QWidget(self.messages)
+        cl = QVBoxLayout(container)
+        cl.setContentsMargins(2, 2, 2, 2)
+        cl.setSpacing(6)
+
+        user_frame = QFrame(container)
+        user_frame.setObjectName("ChatBubbleUser")
+        user_frame.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        ul = QVBoxLayout(user_frame)
+        ul.setContentsMargins(10, 8, 10, 8)
+        ul.setSpacing(3)
+        u_cap = QLabel("Вы", user_frame)
+        u_cap.setTextFormat(Qt.PlainText)
+        u_cap.setStyleSheet("color:#8df5e5;font-size:11px;font-weight:600;border:none;background:transparent;")
+        u_body = QLabel(str(user_text), user_frame)
+        u_body.setTextFormat(Qt.PlainText)
+        u_body.setWordWrap(True)
+        u_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        u_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        u_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
+        ul.addWidget(u_cap)
+        ul.addWidget(u_body)
+        if user_reply is not None:
+            r_cap = QLabel("Уточнение", user_frame)
+            r_cap.setTextFormat(Qt.PlainText)
+            r_cap.setStyleSheet("color:#ffd27a;font-size:11px;font-weight:600;margin-top:3px;border:none;background:transparent;")
+            r_body = QLabel(str(user_reply), user_frame)
+            r_body.setTextFormat(Qt.PlainText)
+            r_body.setWordWrap(True)
+            r_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+            r_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+            r_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
+            ul.addWidget(r_cap)
+            ul.addWidget(r_body)
+        cl.addWidget(user_frame)
+
+        core_frame = QFrame(container)
+        core_frame.setObjectName("ChatBubbleCore")
+        core_frame.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        kl = QVBoxLayout(core_frame)
+        kl.setContentsMargins(10, 8, 10, 8)
+        kl.setSpacing(5)
+        k_top = QHBoxLayout()
+        k_top.setSpacing(6)
+        k_cap = QLabel(header_core, core_frame)
+        k_cap.setTextFormat(Qt.PlainText)
+        k_cap.setStyleSheet("color:#9ab3ae;font-size:11px;font-weight:600;border:none;background:transparent;")
+        btn_copy = QPushButton("Копировать ответ", core_frame)
+        btn_copy.setFocusPolicy(Qt.NoFocus)
+        btn_copy.setMinimumHeight(24)
+        btn_copy.setStyleSheet("padding: 3px 9px; font-size: 11px;")
+
+        def _copy_answer(_checked=False, txt=str(answer_text), btn=btn_copy) -> None:
+            cb = QApplication.clipboard()
+            if cb is not None:
+                cb.setText(txt)
+            try:
+                btn.setText("Скопировано")
+            except RuntimeError:
+                return
+
+            def _restore(b=btn) -> None:
+                try:
+                    b.setText("Копировать ответ")
+                except RuntimeError:
+                    pass
+
+            QTimer.singleShot(1500, _restore)
+
+        btn_copy.clicked.connect(_copy_answer)
+        k_top.addWidget(k_cap)
+        k_top.addStretch(1)
+        k_top.addWidget(btn_copy)
+        kl.addLayout(k_top)
+
+        k_body = QLabel(str(answer_text), core_frame)
+        k_body.setTextFormat(Qt.PlainText)
+        k_body.setWordWrap(True)
+        k_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        k_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        k_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
+        kl.addWidget(k_body)
+        cl.addWidget(core_frame)
+
+        container.btn_copy = btn_copy  # type: ignore[attr-defined]
+        container.answer_label = k_body  # type: ignore[attr-defined]
+        return container
+
+    def _append_bubble_item(
+        self,
+        data,
+        user_text: str,
+        answer_text: str,
+        *,
+        header_core: str = "Core 0.53",
+        user_reply: str | None = None,
+        select: bool = False,
+    ) -> QListWidgetItem:
+        item = QListWidgetItem("")
+        item.setData(Qt.UserRole, data)
+        bubble = self._build_message_bubble(
+            user_text,
+            answer_text,
+            header_core=header_core,
+            user_reply=user_reply,
+        )
         self.messages.addItem(item)
-        self.messages.setCurrentItem(item)
-        self.messages.scrollToBottom()
+        self.messages.setItemWidget(item, bubble)
+        self._size_bubble_item(item, bubble)
+        QTimer.singleShot(0, self._relayout_bubbles)
+        if select:
+            self.messages.setCurrentItem(item)
+            self.messages.scrollToBottom()
+        return item
+
+    def _add_message(self, ident, question, reply, answer) -> None:
+        self._append_bubble_item(
+            ident,
+            question if reply is None else reply,
+            answer,
+            header_core="Core 0.53",
+            user_reply=None,
+            select=True,
+        )
 
     def _show_details(self, item, previous=None) -> None:
         values = [None] * 4
@@ -873,6 +1547,7 @@ class LearningPage(QWidget):
         super().__init__(parent)
         self.desktop = desktop
         self._queue_items: list = []
+        self._last_erased_fact: dict | None = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -972,11 +1647,19 @@ class LearningPage(QWidget):
         p_row.addWidget(self.phrase_duration)
         p_row.addWidget(self.btn_bind_phrase)
         pl.addLayout(p_row)
+        note_row = QHBoxLayout()
+        note_row.setSpacing(8)
         self.note_label = QLabel("", ph_card)
         self.note_label.setTextFormat(Qt.PlainText)
         self.note_label.setWordWrap(True)
         self.note_label.setStyleSheet("color:#8df5e5;font-size:12px;")
-        pl.addWidget(self.note_label)
+        self.btn_restore_fact = QPushButton("↩ Восстановить", ph_card)
+        self.btn_restore_fact.setObjectName("PrimaryBtn")
+        self.btn_restore_fact.hide()
+        self.btn_restore_fact.clicked.connect(self.restore_last_erased)
+        note_row.addWidget(self.note_label, 1)
+        note_row.addWidget(self.btn_restore_fact)
+        pl.addLayout(note_row)
         root.addWidget(ph_card)
 
         # Examples queue card
@@ -1099,6 +1782,10 @@ class LearningPage(QWidget):
             self.queue_list.addItem(ex.text)
         self._sync_queue_buttons()
 
+    def _hide_restore_fact(self) -> None:
+        self._last_erased_fact = None
+        self.btn_restore_fact.hide()
+
     def submit_short_binding(self) -> None:
         d = self.desktop
         kind = self.kind_combo.currentData()
@@ -1106,6 +1793,25 @@ class LearningPage(QWidget):
         value = self.app_combo.currentData() if kind == "alias" else str(self.short_secs.value())
         if not name:
             self.note_label.setText("Введите короткое русское имя.")
+            return
+        if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+            try:
+                res = d.client.invoke("teach_direct", kind, name, value)
+            except ValueError:
+                self.note_label.setText("Проверьте тип, русское имя и значение.")
+                return
+            if res.get("status") == "LEARNED":
+                self.short_name.clear()
+                self._hide_restore_fact()
+                self.refresh()
+                self.note_label.setText("Короткое имя сохранено в текущем контексте.")
+                self.state_refreshed.emit()
+                return
+            if res.get("status") == "ASK":
+                self.note_label.setText("Подтвердите сохранение на карточке решения.")
+                self.decision_proposed.emit(f"Запомнить «{name}»", res)
+                return
+            self.note_label.setText(str(res.get("message") or "Не удалось сохранить короткое имя."))
             return
         try:
             proposal = d.client.invoke("teach", kind, name, value)
@@ -1122,8 +1828,33 @@ class LearningPage(QWidget):
             self.note_label.setText("Завершите ввод и выберите смысл фразы.")
             return
         value = str(self.phrase_duration.value()) if key == "SET_TIMER" else key
+        phrase_raw = self.phrase_input.text()
+        if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+            try:
+                res = d.client.invoke("teach_direct", "phrase", phrase_raw, value)
+            except ValueError as exc:
+                self.note_label.setText(
+                    {
+                        "already_bound": "Фраза уже занята. Сначала отзовите прежнюю привязку.",
+                        "reserved_phrase": "Это уже команда. Выберите другую фразу.",
+                    }.get(str(exc), "Выберите другую короткую фразу без команд, чисел и отрицания.")
+                )
+                return
+            if res.get("status") == "LEARNED":
+                self.phrase_input.clear()
+                self._hide_restore_fact()
+                self.refresh()
+                self.note_label.setText("Фраза сохранена в текущем контексте.")
+                self.state_refreshed.emit()
+                return
+            if res.get("status") == "ASK":
+                self.note_label.setText("Подтвердите привязку фразы на карточке решения.")
+                self.decision_proposed.emit(f"Личная фраза «{phrase_raw.strip()}»", res)
+                return
+            self.note_label.setText(str(res.get("message") or "Не удалось сохранить фразу."))
+            return
         try:
-            proposal = d.client.invoke("teach", "phrase", self.phrase_input.text(), value)
+            proposal = d.client.invoke("teach", "phrase", phrase_raw, value)
         except ValueError as exc:
             self.note_label.setText(
                 {
@@ -1133,7 +1864,7 @@ class LearningPage(QWidget):
             )
             return
         self.note_label.setText("Подтвердите привязку фразы на карточке решения.")
-        self.decision_proposed.emit(f"Личная фраза «{self.phrase_input.text().strip()}»", proposal)
+        self.decision_proposed.emit(f"Личная фраза «{phrase_raw.strip()}»", proposal)
 
     def _review_queue_item(self, *, withdraw: bool) -> None:
         row_idx = self.queue_list.currentRow()
@@ -1157,17 +1888,63 @@ class LearningPage(QWidget):
         item = self.facts_list.currentItem()
         if not item:
             return
-        box = QMessageBox(self)
-        box.setWindowTitle("Отзыв привязки")
-        box.setTextFormat(Qt.PlainText)
-        box.setText("Удалить выбранную привязку и отозвать разрешение?\n" + item.text())
-        box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
-        box.setDefaultButton(QMessageBox.No)
-        if box.exec() == QMessageBox.Yes:
-            self.desktop.client.invoke("erase", item.data(Qt.UserRole))
+        fact_id = item.data(Qt.UserRole)
+        matched = None
+        for rec in self.desktop.host.memory.records():
+            if rec.get("id") == fact_id:
+                matched = dict(rec)
+                break
+        try:
+            self.desktop.client.invoke("erase", fact_id)
+        except Exception:
+            self.note_label.setText("Не удалось отозвать привязку.")
+            return
+        self._last_erased_fact = matched
+        self.refresh()
+        self.note_label.setText("Привязка отозвана")
+        self.btn_restore_fact.setVisible(self._last_erased_fact is not None)
+        self.state_refreshed.emit()
+
+    def restore_last_erased(self) -> None:
+        rec = self._last_erased_fact
+        if not rec or self.desktop.host.closed:
+            self._hide_restore_fact()
+            return
+        d = self.desktop
+        kind = str(rec.get("kind") or "")
+        target_ctx = str(rec.get("context") or "")
+        name = str(rec.get("name") or "")
+        value = str(rec.get("value") or "")
+        prev_ctx = d.host.context
+        switched = False
+        try:
+            if target_ctx and target_ctx != prev_ctx:
+                d.client.invoke("context", target_ctx)
+                switched = True
+            if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+                res = d.client.invoke("teach_direct", kind, name, value)
+            else:
+                prop = d.client.invoke("teach", kind, name, value)
+                if prop.get("status") == "ASK" and prop.get("nonce"):
+                    res = d.client.invoke("approve", prop["nonce"])
+                else:
+                    res = prop
+        except Exception:
+            self.note_label.setText("Не удалось восстановить привязку.")
+            return
+        finally:
+            if switched and not d.host.closed:
+                try:
+                    d.client.invoke("context", prev_ctx)
+                except Exception:
+                    pass
+        if res.get("status") == "LEARNED":
+            self._hide_restore_fact()
             self.refresh()
-            self.note_label.setText("Привязка отозвана и удалена.")
+            self.note_label.setText("Привязка восстановлена.")
             self.state_refreshed.emit()
+        else:
+            self.note_label.setText(str(res.get("message") or "Не удалось восстановить привязку."))
 
     def _memory_admin(self, cmd: str) -> None:
         try:
@@ -1180,21 +1957,27 @@ class LearningPage(QWidget):
 
 
 class WindowsRecordingPage(QWidget):
-    """Real Windows target/field selection, snapshot consent, and isolated recording controls (F06/R39)."""
+    """Real Windows target/field selection, snapshot consent, recording controls, and profile library."""
 
     command_requested = Signal(str)
     start_recording_direct_requested = Signal(str)
+    export_requested = Signal(str, object, object)
+    cancel_background_requested = Signal()
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
         self.desktop = desktop
         self._syncing = False
+        self._last_auto_export_stem: str = ""
+        self._pending_pin = None
+        self._pending_pin_target = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         body = QWidget(scroll)
         scroll.setWidget(body)
         outer.addWidget(scroll)
@@ -1236,6 +2019,7 @@ class WindowsRecordingPage(QWidget):
 
         self.program_note = QLabel("Дополнительная программа не выбрана.", w_card)
         self.program_note.setObjectName("MutedNote")
+        self.program_note.setTextFormat(Qt.PlainText)
         self.program_note.setWordWrap(True)
         wl.addWidget(self.program_note)
 
@@ -1250,6 +2034,33 @@ class WindowsRecordingPage(QWidget):
         p_row.addWidget(self.btn_dict_off)
         p_row.addStretch(1)
         wl.addLayout(p_row)
+
+        # Inline modalless program binding panel (hidden by default)
+        self.pin_panel = QFrame(w_card)
+        self.pin_panel.setObjectName("DecisionCard")
+        pin_lay = QVBoxLayout(self.pin_panel)
+        pin_lay.setContentsMargins(10, 7, 10, 7)
+        pin_lay.setSpacing(6)
+        pin_in_row = QHBoxLayout()
+        self.pin_name_input = QLineEdit(self.pin_panel)
+        self.pin_name_input.setPlaceholderText("Одно русское слово (3–24 буквы), например «маяк»")
+        self.btn_pin_check = QPushButton("Проверить программу", self.pin_panel)
+        self.btn_pin_confirm = QPushButton("Связать до выхода", self.pin_panel)
+        self.btn_pin_confirm.setObjectName("ApproveBtn")
+        self.btn_pin_confirm.setEnabled(False)
+        self.btn_pin_cancel = QPushButton("Отмена", self.pin_panel)
+        pin_in_row.addWidget(self.pin_name_input, 1)
+        pin_in_row.addWidget(self.btn_pin_check)
+        pin_in_row.addWidget(self.btn_pin_confirm)
+        pin_in_row.addWidget(self.btn_pin_cancel)
+        self.pin_preview_label = QLabel("", self.pin_panel)
+        self.pin_preview_label.setTextFormat(Qt.PlainText)
+        self.pin_preview_label.setWordWrap(True)
+        self.pin_preview_label.setStyleSheet("color:#ffe3a8;font-size:11.5px;")
+        pin_lay.addLayout(pin_in_row)
+        pin_lay.addWidget(self.pin_preview_label)
+        self.pin_panel.hide()
+        wl.addWidget(self.pin_panel)
 
         self.chk_screens = QCheckBox("Разрешить снимки экранов до выхода из помощника", w_card)
         wl.addWidget(self.chk_screens)
@@ -1266,11 +2077,11 @@ class WindowsRecordingPage(QWidget):
 
         # Recording card (strictly isolated from general Settings — F06/R39!)
         r_card, rl = _card(body, spacing=7)
-        r_cap = QLabel("ЗАПИСЬ ЭКРАНА И ЗВУКА (СЕАНСОВЫЕ РАЗРЕШЕНИЯ)", r_card)
+        r_cap = QLabel("ЗАПИСЬ ЭКРАНА И ЗВУКА", r_card)
         r_cap.setObjectName("SectionCap")
         rl.addWidget(r_cap)
         r_note = QLabel(
-            "Запись отключена при запуске. Снятие флажка немедленно останавливает запись с этим источником. "
+            "Снятие флажка немедленно останавливает запись с этим источником. "
             "Для включения нажмите «Применить настройки записи».",
             r_card,
         )
@@ -1316,17 +2127,69 @@ class WindowsRecordingPage(QWidget):
         act_row.addWidget(self.btn_rec_stop)
         act_row.addStretch(1)
         rl.addLayout(act_row)
+        root.addWidget(r_card)
+
+        # Profile Recordings Library & Modalless Export Card
+        lib_card, ll = _card(body, spacing=7)
+        lib_head = QHBoxLayout()
+        lib_cap = QLabel("БИБЛИОТЕКА ЗАПИСЕЙ ПРОФИЛЯ", lib_card)
+        lib_cap.setObjectName("SectionCap")
+        self.btn_refresh_recordings = QPushButton("Обновить список", lib_card)
+        lib_head.addWidget(lib_cap, 1)
+        lib_head.addWidget(self.btn_refresh_recordings)
+        ll.addLayout(lib_head)
+
+        self.recordings_empty_label = QLabel(
+            "Завершённых записей в профиле пока нет. После остановки проверенный файл появится здесь.",
+            lib_card,
+        )
+        self.recordings_empty_label.setObjectName("MutedNote")
+        self.recordings_empty_label.setWordWrap(True)
+        ll.addWidget(self.recordings_empty_label)
+
+        self.recordings_list = QListWidget(lib_card)
+        self.recordings_list.setMinimumHeight(96)
+        self.recordings_list.setMaximumHeight(160)
+        ll.addWidget(self.recordings_list)
+
+        name_row = QHBoxLayout()
+        name_row.setSpacing(8)
+        name_lbl = QLabel("Имя копии:", lib_card)
+        self.export_name_input = QLineEdit(lib_card)
+        self.export_name_input.setPlaceholderText("Имя файла без расширения")
+        name_row.addWidget(name_lbl)
+        name_row.addWidget(self.export_name_input, 1)
+        ll.addLayout(name_row)
 
         exp_row = QHBoxLayout()
-        self.btn_open_folder = QPushButton("Папка профиля", r_card)
-        self.btn_export_stand = QPushButton("Копия на стенде…", r_card)
-        self.btn_export_as = QPushButton("Сохранить как…", r_card)
-        exp_row.addWidget(self.btn_open_folder)
+        exp_row.setSpacing(8)
+        self.btn_export_stand = QPushButton("Сохранить в папку экспорта", lib_card)
+        self.btn_export_stand.setObjectName("PrimaryBtn")
+        self.btn_export_as = QPushButton("Сохранить как…", lib_card)
+        self.btn_open_folder = QPushButton("Папка профиля", lib_card)
         exp_row.addWidget(self.btn_export_stand)
         exp_row.addWidget(self.btn_export_as)
+        exp_row.addWidget(self.btn_open_folder)
         exp_row.addStretch(1)
-        rl.addLayout(exp_row)
-        root.addWidget(r_card)
+        ll.addLayout(exp_row)
+
+        self.export_waiting_bar = QFrame(lib_card)
+        self.export_waiting_bar.setObjectName("ClarifyCard")
+        ew_lay = QHBoxLayout(self.export_waiting_bar)
+        ew_lay.setContentsMargins(10, 6, 10, 6)
+        ew_lay.setSpacing(8)
+        self.export_waiting_label = QLabel("", self.export_waiting_bar)
+        self.export_waiting_label.setTextFormat(Qt.PlainText)
+        self.export_waiting_label.setWordWrap(True)
+        self.export_waiting_label.setStyleSheet("color:#b6f2fa;font-weight:600;font-size:12px;")
+        self.btn_cancel_export = QPushButton("Отменить экспорт", self.export_waiting_bar)
+        self.btn_cancel_export.setObjectName("DangerBtn")
+        ew_lay.addWidget(self.export_waiting_label, 1)
+        ew_lay.addWidget(self.btn_cancel_export)
+        self.export_waiting_bar.hide()
+        ll.addWidget(self.export_waiting_bar)
+
+        root.addWidget(lib_card)
         root.addStretch(1)
 
         # Wire events
@@ -1334,6 +2197,10 @@ class WindowsRecordingPage(QWidget):
         self.targets_combo.currentIndexChanged.connect(self._on_target_changed)
         self.fields_combo.currentIndexChanged.connect(self._on_field_changed)
         self.btn_pin_prog.clicked.connect(self._on_pin_program)
+        self.btn_pin_check.clicked.connect(self._prepare_pin_preview)
+        self.btn_pin_confirm.clicked.connect(self._commit_pin_program)
+        self.btn_pin_cancel.clicked.connect(self._cancel_pin_panel)
+        self.pin_name_input.textChanged.connect(self._reset_pin_preview)
         self.btn_forget_prog.clicked.connect(self._on_forget_program)
         self.btn_dict_on.clicked.connect(lambda: self.command_requested.emit("включи диктовку"))
         self.btn_dict_off.clicked.connect(lambda: self.command_requested.emit("выключи диктовку"))
@@ -1357,10 +2224,14 @@ class WindowsRecordingPage(QWidget):
         )
         self.btn_rec_stop.clicked.connect(self.desktop.stop_recording)
         self.btn_open_folder.clicked.connect(lambda: self.command_requested.emit("открой папку стенда"))
-        self.btn_export_stand.clicked.connect(lambda: self.desktop.export_recording(False))
-        self.btn_export_as.clicked.connect(lambda: self.desktop.export_recording(True))
+        self.btn_refresh_recordings.clicked.connect(self.refresh_recordings)
+        self.recordings_list.currentItemChanged.connect(self._on_recording_selected)
+        self.btn_export_stand.clicked.connect(self.export_to_folder)
+        self.btn_export_as.clicked.connect(self.export_save_as)
+        self.btn_cancel_export.clicked.connect(self.cancel_background_requested)
 
         self.sync_from_options()
+        self.refresh_recordings()
 
     def sync_from_options(self) -> None:
         self._syncing = True
@@ -1392,6 +2263,7 @@ class WindowsRecordingPage(QWidget):
     def _on_target_changed(self) -> None:
         if self._syncing:
             return
+        self._cancel_pin_panel()
         self.desktop.cancel()
         target = self.targets_combo.currentData()
         self.desktop.port.target = target
@@ -1418,11 +2290,82 @@ class WindowsRecordingPage(QWidget):
         self.desktop.cancel()
         self.desktop.port.choose_field(self.fields_combo.currentData())
 
+    def _reset_pin_preview(self) -> None:
+        self._pending_pin = None
+        self._pending_pin_target = None
+        self.btn_pin_confirm.setEnabled(False)
+
+    def _cancel_pin_panel(self) -> None:
+        self._reset_pin_preview()
+        self.pin_name_input.clear()
+        self.pin_preview_label.clear()
+        self.pin_panel.hide()
+
     def _on_pin_program(self) -> None:
-        self.desktop.pin_program()
-        self.program_note.setText(self.desktop.program_note.text())
+        self.desktop.cancel()
+        try:
+            self.desktop.port.window()
+        except Exception:
+            self._cancel_pin_panel()
+            self.program_note.setText("Сначала выберите целевое окно локальной программы в списке выше.")
+            return
+        self._reset_pin_preview()
+        self.pin_preview_label.setText(
+            "Введите одно русское слово (3–24 буквы) и нажмите «Проверить программу»."
+        )
+        self.pin_panel.show()
+        self.pin_name_input.setFocus()
+
+    def _prepare_pin_preview(self) -> None:
+        from skynet.applications import Pin
+
+        self._reset_pin_preview()
+        try:
+            target = self.desktop.port.window()
+            name = self.pin_name_input.text().strip().lower().replace("ё", "е")
+            pin = Pin.from_window(name, target)
+        except Exception:
+            self.pin_preview_label.setText(
+                "Привязка не подготовлена. Проверьте русское имя и выбранное окно локальной программы вне Windows."
+            )
+            return
+        self._pending_pin = pin
+        self._pending_pin_target = target
+        self.pin_preview_label.setText(
+            f"Связать «{pin.name}» с программой до выхода?\n"
+            f"{pin.path}\nSHA-256 · {pin.version[-1]}\n"
+            "Запуск без аргументов. Доверяйте только знакомой программе."
+        )
+        self.btn_pin_confirm.setEnabled(True)
+
+    def _commit_pin_program(self) -> None:
+        from skynet.profile import check
+
+        pin = self._pending_pin
+        target = self._pending_pin_target
+        if pin is None or target is None:
+            return
+        try:
+            check(self.desktop.port.window() == target, "changed")
+            self.desktop.client.invoke("program", pin)
+            self._syncing = True
+            try:
+                self.targets_combo.setCurrentIndex(0)
+            finally:
+                self._syncing = False
+            msg = (
+                f"{pin.path.name} · «Открой программу по имени {pin.name}». "
+                f"Для закрытия её нового окна — «Закрой программу по имени {pin.name}»."
+            )
+            self.desktop.program_note.setText(msg)
+            self.program_note.setText(msg)
+            self._cancel_pin_panel()
+        except Exception:
+            self.program_note.setText("Привязка не изменена. Окно изменилось или недоступно.")
+            self._cancel_pin_panel()
 
     def _on_forget_program(self) -> None:
+        self._cancel_pin_panel()
         self.desktop.forget_program()
         self.program_note.setText(self.desktop.program_note.text())
 
@@ -1456,9 +2399,150 @@ class WindowsRecordingPage(QWidget):
         d.save(recording=True)
         self.recording_feedback.setText(d.recording_saved.text())
 
+    def _on_recording_selected(self, current, previous=None) -> None:
+        if current is None:
+            self.btn_export_stand.setEnabled(False)
+            self.btn_export_as.setEnabled(False)
+            return
+        filename = str(current.data(Qt.UserRole) or "")
+        has_file = bool(filename)
+        self.btn_export_stand.setEnabled(has_file)
+        self.btn_export_as.setEnabled(has_file)
+        if has_file:
+            stem = Path(filename).stem
+            cur_txt = self.export_name_input.text().strip()
+            if not cur_txt or cur_txt == self._last_auto_export_stem:
+                self.export_name_input.setText(stem)
+                self._last_auto_export_stem = stem
+
+    def refresh_recordings(self) -> None:
+        if self.desktop.host.closed:
+            self.recordings_list.clear()
+            self.recordings_empty_label.show()
+            self.btn_export_stand.setEnabled(False)
+            self.btn_export_as.setEnabled(False)
+            return
+        prev_item = self.recordings_list.currentItem()
+        prev_name = str(prev_item.data(Qt.UserRole) or "") if prev_item is not None else ""
+        profile = self.desktop.host.profile
+        try:
+            items = recording.recordings(profile)
+        except Exception:
+            items = []
+
+        self.recordings_list.clear()
+        select_row = -1
+        for filename in items:
+            try:
+                info = (profile.path / filename).stat()
+                stamp = time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(info.st_mtime))
+                mib = info.st_size / 1048576
+            except (OSError, ValueError, OverflowError):
+                continue
+            item = QListWidgetItem(f"{stamp}  ·  {mib:.2f} МиБ  ·  {filename}")
+            item.setData(Qt.UserRole, filename)
+            self.recordings_list.addItem(item)
+            if filename == prev_name:
+                select_row = self.recordings_list.count() - 1
+
+        if self.recordings_list.count() == 0:
+            self.recordings_empty_label.show()
+            self.btn_export_stand.setEnabled(False)
+            self.btn_export_as.setEnabled(False)
+            if self.export_name_input.text().strip() == self._last_auto_export_stem:
+                self.export_name_input.clear()
+                self._last_auto_export_stem = ""
+        else:
+            self.recordings_empty_label.hide()
+            self.recordings_list.setCurrentRow(select_row if select_row >= 0 else 0)
+
+    def _selected_recording_for_export(self) -> str | None:
+        d = self.desktop
+        if d.host.closed:
+            self.recording_feedback.setText("Сеанс закрыт — экспорт недоступен.")
+            return None
+        if d.port.background:
+            self.recording_feedback.setText("Дождитесь завершения текущей фоновой операции.")
+            return None
+        if d.port.recorder.proc or d.starting_capture() or d.port.finalizing:
+            self.recording_feedback.setText("Сначала остановите и завершите текущую запись.")
+            return None
+        cur = self.recordings_list.currentItem()
+        if cur is None or not cur.data(Qt.UserRole):
+            self.recording_feedback.setText("Выберите завершённую запись из списка.")
+            return None
+        return str(cur.data(Qt.UserRole))
+
+    def export_to_folder(self) -> None:
+        item_name = self._selected_recording_for_export()
+        if not item_name:
+            return
+        profile = self.desktop.host.profile
+        suffix = Path(item_name).suffix
+        clean_name = self.export_name_input.text().strip() or Path(item_name).stem
+        if clean_name.lower().endswith(suffix.lower()):
+            clean_name = clean_name[: -len(suffix)].strip()
+        if not clean_name or not re.fullmatch(r"[\w -][\w .()-]{0,119}", clean_name) or clean_name.endswith((" ", ".")):
+            self.recording_feedback.setText(
+                "Проверьте имя копии: используйте буквы, цифры, пробел или дефис без спецсимволов."
+            )
+            return
+        root = profile.path.parent / ("exports-" + profile.path.name)
+        dest = root / (clean_name + suffix)
+        if os.path.lexists(dest):
+            self.recording_feedback.setText(
+                f"Файл «{dest.name}» уже существует в папке экспорта. Укажите другое имя."
+            )
+            return
+        self.recording_feedback.setText("Подготавливаю копию записи…")
+        self.export_requested.emit(item_name, dest, None)
+
+    def export_save_as(self) -> None:
+        item_name = self._selected_recording_for_export()
+        if not item_name:
+            return
+        profile = self.desktop.host.profile
+        suffix = Path(item_name).suffix
+        chosen_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Сохранить копию записи",
+            str(profile.path / item_name),
+            f"{suffix[1:].upper()} (*{suffix})",
+            options=QFileDialog.DontConfirmOverwrite | QFileDialog.DontResolveSymlinks,
+        )
+        if not chosen_path:
+            return
+        dest = Path(chosen_path)
+        self.recording_feedback.setText("Подготавливаю сохранение копии…")
+        self.export_requested.emit(item_name, dest, dest.parent)
+
+    def set_export_waiting(self, label: str, cancellable: bool) -> None:
+        txt = str(label or "").strip()
+        self.export_waiting_bar.setVisible(bool(txt))
+        if txt:
+            self.export_waiting_label.setText(txt)
+            self.btn_cancel_export.setVisible(bool(cancellable))
+            self.btn_cancel_export.setEnabled(bool(cancellable))
+
+    def on_command_outcome(self, command: str, outcome) -> None:
+        """Display in-place feedback for dictation, screenshots, folder open, and export results."""
+        if outcome is None:
+            return
+        msg = str(getattr(outcome, "message", "") or "").strip()
+        if msg:
+            self.recording_feedback.setText(msg)
+        raw = getattr(outcome, "raw", None) or {}
+        if getattr(outcome, "kind", "") != "waiting":
+            self.set_export_waiting("", False)
+        if raw.get("skill") in ("STOP_RECORDING", "EXPORT_RECORDING"):
+            self.refresh_recordings()
+
 
 class Import089Wizard(QFrame):
     """One-click Desktop 0.8.9 import wizard with structured read-only preview and R34 safety guarantees."""
+
+    collapse_requested = Signal()
+    import_completed = Signal(str)
 
     _SETTING_LABELS = {
         "device": "Микрофон",
@@ -1487,13 +2571,16 @@ class Import089Wizard(QFrame):
         cap = QLabel("МАСТЕР ИМПОРТА ДАННЫХ ИЗ 0.8.9", self)
         cap.setObjectName("SectionCap")
         self.source_combo = QComboBox(self)
-        self.source_combo.setMinimumWidth(240)
+        self.source_combo.setMinimumWidth(220)
         self.btn_refresh_sources = QPushButton("Обновить", self)
+        self.btn_collapse_import = QPushButton("Свернуть мастер", self)
+        self.btn_collapse_import.clicked.connect(self.collapse_requested)
         head_row.addWidget(cap)
         head_row.addStretch(1)
         head_row.addWidget(QLabel("Источник:", self))
         head_row.addWidget(self.source_combo)
         head_row.addWidget(self.btn_refresh_sources)
+        head_row.addWidget(self.btn_collapse_import)
         lay.addLayout(head_row)
 
         self.preview_box = QFrame(self)
@@ -1861,6 +2948,12 @@ class Import089Wizard(QFrame):
             except Exception as exc:
                 self._set_status(f"Профиль {profile_name} проверен, но не удалось переключить указатель Lab: {exc}")
                 return
+            if hasattr(self.desktop, "save_user_prefs"):
+                try:
+                    self.desktop.save_user_prefs({"imported_089": True})
+                except Exception:
+                    pass
+            self.import_completed.emit(profile_name)
             self.refresh_preview()
             self.btn_restart_imported.show()
             if created:
@@ -1873,6 +2966,12 @@ class Import089Wizard(QFrame):
                     f"Профиль {profile_name} уже импортирован и проверен (повтор без перезаписи) и назначен активным."
                 )
         else:
+            if hasattr(self.desktop, "save_user_prefs"):
+                try:
+                    self.desktop.save_user_prefs({"imported_089": True})
+                except Exception:
+                    pass
+            self.import_completed.emit(profile_name)
             self.refresh_preview()
             if created:
                 self._set_status(
@@ -1893,17 +2992,19 @@ class Import089Wizard(QFrame):
 
 
 class SettingsPage(QWidget):
-    """Real Desktop settings page with dirty-state notice, atomic R39 save, 0.8.9 import wizard, and UI switch."""
+    """Real Desktop settings page organized into 4 UI 2.0 cards with atomic R39 save and collapsible 0.8.9 wizard."""
 
     switch_to_classic_requested = Signal()
     compact_mode_changed = Signal(str)
     open_updates_requested = Signal()
+    global_hotkey_changed = Signal(bool)
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
         self.desktop = desktop
         self._syncing = False
         self._controls: dict[str, QWidget] = {}
+        self._import_manually_expanded = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 12, 16, 12)
@@ -1941,26 +3042,27 @@ class SettingsPage(QWidget):
         scroll_lay.setContentsMargins(0, 0, 4, 0)
         scroll_lay.setSpacing(10)
 
-        self.import_wizard = Import089Wizard(self.desktop, scroll_body)
-        scroll_lay.addWidget(self.import_wizard)
+        def _make_section_card(caption_text: str) -> tuple[QFrame, QVBoxLayout, QFormLayout]:
+            card, card_lay = _card(scroll_body, spacing=8)
+            cap = QLabel(caption_text, card)
+            cap.setObjectName("SectionCap")
+            card_lay.addWidget(cap)
+            form_host = QWidget(card)
+            form = QFormLayout(form_host)
+            form.setContentsMargins(2, 2, 2, 2)
+            form.setSpacing(8)
+            card_lay.addWidget(form_host)
+            scroll_lay.addWidget(card)
+            return card, card_lay, form
 
-        opts_widget, opts_card_lay = _card(scroll_body, spacing=8)
-        opts_cap = QLabel("ОСНОВНЫЕ НАСТРОЙКИ И РАЗРЕШЕНИЯ СЕАНСА", opts_widget)
-        opts_cap.setObjectName("SectionCap")
-        opts_card_lay.addWidget(opts_cap)
-        form_host = QWidget(opts_widget)
-        form = QFormLayout(form_host)
-        form.setContentsMargins(2, 2, 2, 2)
-        form.setSpacing(8)
-        opts_card_lay.addWidget(form_host)
-        scroll_lay.addWidget(opts_widget)
-        scroll_lay.addStretch(1)
-
-        scroll.setWidget(scroll_body)
-        root.addWidget(scroll, 1)
-
-        def add_combo(key: str, pairs: list[tuple[str, object]], label_text: str) -> QComboBox:
-            cb = QComboBox(opts_widget)
+        def add_combo(
+            parent_card: QFrame,
+            form: QFormLayout,
+            key: str,
+            pairs: list[tuple[str, object]],
+            label_text: str,
+        ) -> QComboBox:
+            cb = QComboBox(parent_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(22)
             for caption, val in pairs:
@@ -1970,17 +3072,33 @@ class SettingsPage(QWidget):
             form.addRow(label_text, cb)
             return cb
 
+        def add_spin(
+            parent_card: QFrame,
+            form: QFormLayout,
+            key: str,
+            label_text: str,
+            lo: int,
+            hi: int,
+        ) -> QSpinBox:
+            spin = QSpinBox(parent_card)
+            spin.setRange(lo, hi)
+            spin.valueChanged.connect(self._mark_dirty)
+            self._controls[key] = spin
+            form.addRow(label_text, spin)
+            return spin
+
+        def add_check(parent_card: QFrame, form: QFormLayout, key: str, text: str) -> QCheckBox:
+            chk = QCheckBox(text, parent_card)
+            chk.toggled.connect(self._mark_dirty)
+            self._controls[key] = chk
+            form.addRow(chk)
+            return chk
+
+        # Card 1: Голос и озвучивание
+        c1_card, _c1_lay, form_voice = _make_section_card("ГОЛОС И ОЗВУЧИВАНИЕ")
         add_combo(
-            "ui_mode",
-            [("Новый интерфейс (3.2)", "modern"), ("Прежний интерфейс", "classic")],
-            "Интерфейс при запуске",
-        )
-        add_combo(
-            "compact_mode",
-            [("Режим Б · тихий (по умолчанию)", "B"), ("Режим А · автораскрытие", "A")],
-            "Компактный спутник",
-        )
-        add_combo(
+            c1_card,
+            form_voice,
             "voice",
             [
                 ("Ирина · Windows", "irina"),
@@ -1991,6 +3109,8 @@ class SettingsPage(QWidget):
             "Озвучивание",
         )
         spoken_cb = add_combo(
+            c1_card,
+            form_voice,
             "spoken_mode",
             [
                 ("Всегда (текст и голос)", "always"),
@@ -2000,81 +3120,129 @@ class SettingsPage(QWidget):
             "Режим озвучивания",
         )
         spoken_cb.currentIndexChanged.connect(self._on_spoken_mode_changed)
-        add_combo("model", [("Малая", "small"), ("Большая · при наличии", "large")], "Модель Vosk")
+        add_spin(c1_card, form_voice, "gain", "Громкость речи, %", 0, 100)
+        add_spin(c1_card, form_voice, "speed", "Темп, %", 70, 150)
 
-        self.pack_view = PackView(self.desktop.port.assets.pack)
-        form.addRow("Пакет речи", self.pack_view)
-
-        self.microphones = QComboBox(opts_widget)
+        self.microphones = QComboBox(c1_card)
         self.microphones.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.microphones.setMinimumContentsLength(22)
         self.microphones.currentIndexChanged.connect(self._mark_dirty)
         self._controls["device"] = self.microphones
         mic_row = QHBoxLayout()
         mic_row.addWidget(self.microphones, 1)
-        btn_enum_in = QPushButton("Перечислить входы", opts_widget)
+        btn_enum_in = QPushButton("Перечислить входы", c1_card)
         btn_enum_in.clicked.connect(self.enumerate_inputs)
         mic_row.addWidget(btn_enum_in)
-        form.addRow("Микрофон", mic_row)
+        form_voice.addRow("Микрофон", mic_row)
 
-        for key, label_text, lo, hi in (
-            ("gain", "Громкость речи, %", 0, 100),
-            ("volume_step", "Шаг громкости Windows, п. п.", 1, 100),
-            ("speed", "Темп, %", 70, 150),
-            ("seconds", "Одиночный ввод и ответ, с", 2, 9),
-        ):
-            spin = QSpinBox(opts_widget)
-            spin.setRange(lo, hi)
-            spin.valueChanged.connect(self._mark_dirty)
-            self._controls[key] = spin
-            form.addRow(label_text, spin)
+        add_spin(c1_card, form_voice, "seconds", "Одиночный ввод и ответ, с", 2, 9)
+        add_check(c1_card, form_voice, "wake", "Ожидать «Скайнет» в начале голосовой команды")
+        add_check(c1_card, form_voice, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
+        add_check(c1_card, form_voice, "interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании")
 
-        for key, label_text in zip(audio_output.OPTIONS, ("Наушники", "Колонки")):
-            cb = QComboBox(opts_widget)
-            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            cb.setMinimumContentsLength(22)
-            cb.currentIndexChanged.connect(self._mark_dirty)
-            self._controls[key] = cb
-            form.addRow(label_text, cb)
-
-        self.outputs_note = QLabel("", opts_widget)
-        self.outputs_note.setObjectName("MutedNote")
-        self.outputs_note.setWordWrap(True)
-        out_btn = QPushButton("Обновить выходы", opts_widget)
-        out_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        out_btn.clicked.connect(self.enumerate_outputs)
-        form.addRow(self.outputs_note)
-        form.addRow(out_btn)
-
-        city_edit = QLineEdit(opts_widget)
-        city_edit.textChanged.connect(self._mark_dirty)
-        self._controls["city"] = city_edit
-        form.addRow("Город для погоды", city_edit)
-
-        self.sites_edit = QLineEdit(opts_widget)
-        self.sites_edit.setPlaceholderText("Например: example.com docs.example.com")
-        self.sites_edit.textChanged.connect(self._mark_dirty)
-        form.addRow("Дополнительные сайты", self.sites_edit)
-
-        spoken_chk = QCheckBox("Озвучивать ответы", opts_widget)
+        spoken_chk = QCheckBox("Озвучивать ответы", c1_card)
         spoken_chk.hide()
         spoken_chk.toggled.connect(self._on_spoken_checkbox_toggled)
         self._controls["spoken"] = spoken_chk
 
-        for key, text in (
-            ("wake", "Ожидать «Скайнет» в начале голосовой команды"),
-            ("finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с на сеанс"),
-            ("interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
-            ("include_calls", "Переключать также выход связи до конца сеанса"),
-            ("tray", "Сворачивать в трей при закрытии"),
-            ("network", "Разрешить веб и погоду на сеанс"),
-            ("system", "Разрешить блокировку компьютера на сеанс"),
-            ("recycle", "Разрешить просмотр состава и очистку корзины на сеанс"),
-        ):
-            chk = QCheckBox(text, opts_widget)
-            chk.toggled.connect(self._mark_dirty)
-            self._controls[key] = chk
-            form.addRow(chk)
+        # Card 2: Интерфейс и компактная сфера
+        c2_card, _c2_lay, form_ui = _make_section_card("ИНТЕРФЕЙС И КОМПАКТНАЯ СФЕРА")
+        add_combo(
+            c2_card,
+            form_ui,
+            "ui_mode",
+            [("Новый интерфейс (3.2)", "modern"), ("Прежний интерфейс", "classic")],
+            "Интерфейс при запуске",
+        )
+        add_combo(
+            c2_card,
+            form_ui,
+            "compact_mode",
+            [("Режим Б · тихий (по умолчанию)", "B"), ("Режим А · автораскрытие", "A")],
+            "Компактный спутник",
+        )
+        add_check(c2_card, form_ui, "tray", "Сворачивать в трей при закрытии")
+        add_check(
+            c2_card,
+            form_ui,
+            "global_hotkey",
+            "Глобальная клавиша Ctrl+Shift+Space для голосового ввода",
+        )
+
+        # Card 3: Сеть, звук и системные разрешения
+        c3_card, _c3_lay, form_sys = _make_section_card("СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ")
+        add_spin(c3_card, form_sys, "volume_step", "Шаг громкости Windows, п. п.", 1, 100)
+        for key, label_text in zip(audio_output.OPTIONS, ("Наушники", "Колонки")):
+            cb = QComboBox(c3_card)
+            cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(22)
+            cb.currentIndexChanged.connect(self._mark_dirty)
+            self._controls[key] = cb
+            form_sys.addRow(label_text, cb)
+
+        self.outputs_note = QLabel("", c3_card)
+        self.outputs_note.setObjectName("MutedNote")
+        self.outputs_note.setWordWrap(True)
+        out_btn = QPushButton("Обновить выходы", c3_card)
+        out_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        out_btn.clicked.connect(self.enumerate_outputs)
+        form_sys.addRow(self.outputs_note)
+        form_sys.addRow(out_btn)
+
+        add_check(c3_card, form_sys, "include_calls", "Переключать также выход связи до конца сеанса")
+
+        city_edit = QLineEdit(c3_card)
+        city_edit.textChanged.connect(self._mark_dirty)
+        self._controls["city"] = city_edit
+        form_sys.addRow("Город для погоды", city_edit)
+
+        self.sites_edit = QLineEdit(c3_card)
+        self.sites_edit.setPlaceholderText("Например: example.com docs.example.com")
+        self.sites_edit.textChanged.connect(self._mark_dirty)
+        form_sys.addRow("Дополнительные сайты", self.sites_edit)
+
+        add_check(c3_card, form_sys, "network", "Разрешить веб и погоду")
+        add_check(c3_card, form_sys, "system", "Разрешить блокировку компьютера")
+        add_check(c3_card, form_sys, "recycle", "Разрешить просмотр состава и очистку корзины на сеанс")
+        recycle_note = QLabel(
+            "Разрешение для корзины действует только до выхода из помощника ради безопасности.",
+            c3_card,
+        )
+        recycle_note.setObjectName("MutedNote")
+        recycle_note.setWordWrap(True)
+        form_sys.addRow(recycle_note)
+
+        # Card 4: Переход с версии 0.8.9 и модели речи
+        c4_card, c4_lay, form_mig = _make_section_card("ПЕРЕХОД С ВЕРСИИ 0.8.9 И МОДЕЛИ РЕЧИ")
+        add_combo(c4_card, form_mig, "model", [("Малая", "small"), ("Большая · при наличии", "large")], "Модель Vosk")
+        self.pack_view = PackView(self.desktop.port.assets.pack)
+        form_mig.addRow("Пакет речи", self.pack_view)
+
+        self.import_collapsed_bar = QFrame(c4_card)
+        self.import_collapsed_bar.setStyleSheet(
+            "QFrame {background-color: rgba(38, 184, 160, 20); border: 1px solid rgba(76, 224, 200, 78); border-radius: 8px;}"
+        )
+        ic_lay = QHBoxLayout(self.import_collapsed_bar)
+        ic_lay.setContentsMargins(10, 7, 10, 7)
+        ic_lay.setSpacing(8)
+        self.import_collapsed_label = QLabel("✓ Данные из 0.8.9 перенесены", self.import_collapsed_bar)
+        self.import_collapsed_label.setTextFormat(Qt.PlainText)
+        self.import_collapsed_label.setStyleSheet("color:#bfece4;font-size:12px;font-weight:600;border:none;background:transparent;")
+        self.btn_expand_import = QPushButton("Открыть мастер импорта", self.import_collapsed_bar)
+        self.btn_expand_import.clicked.connect(self._expand_import_wizard)
+        ic_lay.addWidget(self.import_collapsed_label, 1)
+        ic_lay.addWidget(self.btn_expand_import)
+        self.import_collapsed_bar.hide()
+        c4_lay.addWidget(self.import_collapsed_bar)
+
+        self.import_wizard = Import089Wizard(self.desktop, c4_card)
+        self.import_wizard.collapse_requested.connect(self._collapse_import_wizard)
+        self.import_wizard.import_completed.connect(self._on_import_completed)
+        c4_lay.addWidget(self.import_wizard)
+
+        scroll_lay.addStretch(1)
+        scroll.setWidget(scroll_body)
+        root.addWidget(scroll, 1)
 
         self.settings_feedback = QLabel("", self)
         self.settings_feedback.setTextFormat(Qt.PlainText)
@@ -2097,6 +3265,35 @@ class SettingsPage(QWidget):
         self.enumerate_inputs()
         self.enumerate_outputs()
         self.sync_from_options()
+
+    def _is_089_imported(self) -> bool:
+        if bool(self.desktop.options.get("imported_089", False)):
+            return True
+        if not self.desktop.host.closed:
+            try:
+                return (self.desktop.host.profile.path / "import-089.json").is_file()
+            except OSError:
+                return False
+        return False
+
+    def _collapse_import_wizard(self) -> None:
+        self._import_manually_expanded = False
+        imported = self._is_089_imported()
+        self.import_collapsed_label.setText(
+            "✓ Данные из 0.8.9 перенесены" if imported else "Мастер импорта данных из 0.8.9 свёрнут"
+        )
+        self.import_wizard.hide()
+        self.import_collapsed_bar.show()
+
+    def _expand_import_wizard(self) -> None:
+        self._import_manually_expanded = True
+        self.import_collapsed_bar.hide()
+        self.import_wizard.show()
+        self.import_wizard.refresh_sources()
+
+    def _on_import_completed(self, _profile_name: str) -> None:
+        # Keep the wizard visible during the current session so restart button remains accessible.
+        self._import_manually_expanded = True
 
     def enumerate_inputs(self) -> None:
         self._syncing = True
@@ -2165,11 +3362,13 @@ class SettingsPage(QWidget):
                     val = spoken_mode
                 elif key == "spoken":
                     val = spoken_mode != "off"
+                elif key == "global_hotkey":
+                    val = opts.get("global_hotkey", True)
                 else:
                     val = opts.get(key)
                 if isinstance(w, QCheckBox):
                     w.setChecked(bool(val))
-                elif isinstance(w, QSpinBox):
+                elif isinstance(w, QSpinBox) and val is not None:
                     w.setValue(int(val))
                 elif isinstance(w, QComboBox):
                     idx = w.findData(val)
@@ -2180,6 +3379,13 @@ class SettingsPage(QWidget):
             self.sites_edit.setText(" ".join(sorted(self.desktop.port.sites)))
             self.dirty_badge.hide()
             self.pack_view.refresh()
+            if self._is_089_imported() and not self._import_manually_expanded:
+                self.import_collapsed_label.setText("✓ Данные из 0.8.9 перенесены")
+                self.import_collapsed_bar.show()
+                self.import_wizard.hide()
+            else:
+                self.import_collapsed_bar.hide()
+                self.import_wizard.show()
         finally:
             self._syncing = False
 
@@ -2267,10 +3473,12 @@ class SettingsPage(QWidget):
             mode = "off"
         if "spoken" in d.widgets and isinstance(d.widgets["spoken"], QCheckBox):
             d.widgets["spoken"].setChecked(mode != "off")
+        hotkey_enabled = bool(self._controls["global_hotkey"].isChecked())
         d.options_pending_ui = {
             "ui_mode": self._controls["ui_mode"].currentData(),
             "compact_mode": self._controls["compact_mode"].currentData(),
             "spoken_mode": mode,
+            "global_hotkey": hotkey_enabled,
         }
         d.save(recording=False)
         msg = d.saved.text()
@@ -2281,6 +3489,7 @@ class SettingsPage(QWidget):
                 if hasattr(d.modern_shell.state, "spoken_mode"):
                     d.modern_shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
             self.compact_mode_changed.emit(str(d.options.get("compact_mode", "B")))
+            self.global_hotkey_changed.emit(bool(d.options.get("global_hotkey", hotkey_enabled)))
 
     def _preview_voice(self) -> None:
         self._push_to_desktop_widgets()
@@ -2311,6 +3520,7 @@ class LabUpdatePanel(QFrame):
         self._active_client = None
         self._job_seq = 0
         self._waiting_supervisor = False
+        self._pending_rollback = False
 
         self.setObjectName("PanelCard")
         lay = QVBoxLayout(self)
@@ -2375,6 +3585,31 @@ class LabUpdatePanel(QFrame):
         btn_row.addStretch(1)
         lay.addLayout(btn_row)
 
+        # Inline confirmation bar (zero modals)
+        self.confirm_bar = QFrame(self)
+        self.confirm_bar.setObjectName("DecisionCard")
+        cbl = QVBoxLayout(self.confirm_bar)
+        cbl.setContentsMargins(10, 7, 10, 7)
+        cbl.setSpacing(6)
+        self.confirm_label = QLabel("", self.confirm_bar)
+        self.confirm_label.setTextFormat(Qt.PlainText)
+        self.confirm_label.setWordWrap(True)
+        self.confirm_label.setStyleSheet("color:#ffe3a8;font-weight:600;font-size:12px;")
+        cb_btns = QHBoxLayout()
+        cb_btns.setSpacing(8)
+        self.btn_confirm_apply = QPushButton("Подтвердить и перезапустить", self.confirm_bar)
+        self.btn_confirm_apply.setObjectName("ApproveBtn")
+        self.btn_confirm_cancel = QPushButton("Отмена", self.confirm_bar)
+        self.btn_confirm_apply.clicked.connect(self._on_confirm_apply)
+        self.btn_confirm_cancel.clicked.connect(self._on_confirm_cancel)
+        cb_btns.addWidget(self.btn_confirm_apply)
+        cb_btns.addWidget(self.btn_confirm_cancel)
+        cb_btns.addStretch(1)
+        cbl.addWidget(self.confirm_label)
+        cbl.addLayout(cb_btns)
+        self.confirm_bar.hide()
+        lay.addWidget(self.confirm_bar)
+
         self._link_timer = QTimer(self)
         self._link_timer.setInterval(250)
         self._link_timer.timeout.connect(self.poll_supervisor)
@@ -2409,7 +3644,7 @@ class LabUpdatePanel(QFrame):
             )
         except ImportError:
             return (
-                "0.9.0",
+                LAB_RELEASE_VERSION,
                 "lab",
                 38742,
                 lambda v: tuple(int(p) for p in str(v).split(".") if p.isdigit()),
@@ -2484,6 +3719,7 @@ class LabUpdatePanel(QFrame):
         self.offered_release = None
         self.verified_release = None
         self.verified_path = None
+        self.confirm_bar.hide()
         self.progress_bar.hide()
         self._job_seq += 1
         run_id = self._job_seq
@@ -2543,6 +3779,7 @@ class LabUpdatePanel(QFrame):
         offered = self.offered_release
         self.verified_release = None
         self.verified_path = None
+        self.confirm_bar.hide()
         self._job_seq += 1
         run_id = self._job_seq
         self._active_client = client
@@ -2613,10 +3850,20 @@ class LabUpdatePanel(QFrame):
         self._sync_buttons()
 
     def cancel_active(self) -> None:
+        self.confirm_bar.hide()
         if self._active_client is not None and hasattr(self._active_client, "stop"):
             self._active_client.stop()
             self.btn_cancel.setEnabled(False)
             self.status_label.setText("Останавливаю загрузку…")
+
+    def _on_confirm_apply(self) -> None:
+        rollback = self._pending_rollback
+        self.confirm_bar.hide()
+        self.confirm_and_apply(rollback=rollback, skip_confirm=True)
+
+    def _on_confirm_cancel(self) -> None:
+        self.confirm_bar.hide()
+        self.status_label.setText("Переключение версии отменено владельцем.")
 
     def confirm_and_apply(self, *, rollback: bool = False, skip_confirm: bool = False) -> bool:
         link = getattr(self.desktop, "lab_link", None)
@@ -2645,21 +3892,19 @@ class LabUpdatePanel(QFrame):
             return False
 
         if not (self.auto_confirm or skip_confirm):
-            box = QMessageBox(self)
-            box.setWindowTitle("Подтверждение переключения версии Lab")
-            box.setTextFormat(Qt.PlainText)
+            self._pending_rollback = bool(rollback)
             if rollback:
-                box.setText("Откатить SkynetVS на предыдущую установленную версию и перезапустить помощника?")
+                prompt = "Откатить SkynetVS на предыдущую установленную версию и перезапустить помощника?"
             else:
                 ver = self.verified_release.version
                 dig = self.verified_release.digest[:16]
-                box.setText(f"Установить проверенную версию {ver} (SHA-256: {dig}…) и перезапустить SkynetVS?")
-            box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
-            box.setDefaultButton(QMessageBox.No)
-            if box.exec() != QMessageBox.Yes:
-                self.status_label.setText("Переключение версии отменено владельцем.")
-                return False
+                prompt = f"Установить проверенную версию {ver} (SHA-256: {dig}…) и перезапустить SkynetVS?"
+            self.confirm_label.setText(prompt)
+            self.confirm_bar.show()
+            self.status_label.setText("Подтвердите или отмените переключение версии на панели ниже.")
+            return False
 
+        self.confirm_bar.hide()
         try:
             if rollback:
                 link.send("rollback", None)
@@ -2696,6 +3941,7 @@ class LabUpdatePanel(QFrame):
         self._sync_buttons(info)
 
     def shutdown(self) -> None:
+        self.confirm_bar.hide()
         self._link_timer.stop()
         self._job_seq += 1
         if self._active_client is not None and hasattr(self._active_client, "stop"):
@@ -2711,12 +3957,17 @@ class LabUpdatePanel(QFrame):
 
 
 class DiagnosticsPage(QWidget):
-    """Real VoiceState readout, live mic level meter, Lab updates/rollback, Host.health(), and dispute review."""
+    """Real VoiceState readout, live mic level meter, Lab updates/rollback, Host.health(), and inline dispute review."""
+
+    switch_to_classic_requested = Signal()
 
     def __init__(self, desktop, orb_backend_fn: Callable[[], str], parent=None):
         super().__init__(parent)
         self.desktop = desktop
         self._orb_backend_fn = orb_backend_fn
+        self._review_mode: str = ""
+        self._review_proposal: dict | None = None
+        self._review_uncertain_uid: str | None = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -2742,6 +3993,37 @@ class DiagnosticsPage(QWidget):
         head.addWidget(self.btn_refresh)
         head.addWidget(self.btn_review)
         root.addLayout(head)
+
+        # Inline Dispute Review Card (zero modals)
+        self.review_card = QFrame(body)
+        self.review_card.setObjectName("DecisionCard")
+        rvl = QVBoxLayout(self.review_card)
+        rvl.setContentsMargins(12, 10, 12, 10)
+        rvl.setSpacing(7)
+        self.review_title = QLabel("Сверка спорной операции", self.review_card)
+        self.review_title.setTextFormat(Qt.PlainText)
+        self.review_title.setWordWrap(True)
+        self.review_title.setStyleSheet("color:#ffd27a;font-weight:600;font-size:12.5px;")
+        self.review_body = QPlainTextEdit(self.review_card)
+        self.review_body.setReadOnly(True)
+        self.review_body.setMinimumHeight(90)
+        self.review_body.setMaximumHeight(160)
+        self.review_confirm_chk = QCheckBox("", self.review_card)
+        rv_btns = QHBoxLayout()
+        rv_btns.setSpacing(8)
+        self.btn_close_dispute = QPushButton("Закрыть спор без повтора", self.review_card)
+        self.btn_close_dispute.setObjectName("ApproveBtn")
+        self.btn_close_dispute.setEnabled(False)
+        self.btn_cancel_dispute = QPushButton("Оставить блокировку", self.review_card)
+        rv_btns.addWidget(self.btn_close_dispute)
+        rv_btns.addWidget(self.btn_cancel_dispute)
+        rv_btns.addStretch(1)
+        rvl.addWidget(self.review_title)
+        rvl.addWidget(self.review_body)
+        rvl.addWidget(self.review_confirm_chk)
+        rvl.addLayout(rv_btns)
+        self.review_card.hide()
+        root.addWidget(self.review_card)
 
         meta_card, ml = _card(body, spacing=5)
         ml_cap = QLabel("СОСТОЯНИЕ ГОЛОСА И КОМПОНЕНТОВ", meta_card)
@@ -2776,6 +4058,7 @@ class DiagnosticsPage(QWidget):
         hl_cap.setObjectName("SectionCap")
         self.health_note = QLabel("", h_card)
         self.health_note.setObjectName("MutedNote")
+        self.health_note.setTextFormat(Qt.PlainText)
         self.health_note.setWordWrap(True)
         self.health_view = QPlainTextEdit(h_card)
         self.health_view.setReadOnly(True)
@@ -2785,8 +4068,37 @@ class DiagnosticsPage(QWidget):
         hl.addWidget(self.health_view, 1)
         root.addWidget(h_card, 1)
 
+        # Compact reserve card for debug fallback to Classic UI
+        reserve_card, rl = _card(body, spacing=6)
+        rl_cap = QLabel("РЕЗЕРВНЫЙ ИНТЕРФЕЙС ОТЛАДКИ", reserve_card)
+        rl_cap.setObjectName("SectionCap")
+        rl_note = QLabel(
+            "Резервный переход в прежнее окно для диагностики и отладки без закрытия активного профиля.",
+            reserve_card,
+        )
+        rl_note.setObjectName("MutedNote")
+        rl_note.setWordWrap(True)
+        self.btn_classic_ui = QPushButton("Переключиться в прежний интерфейс", reserve_card)
+        self.btn_classic_ui.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_classic_ui.clicked.connect(self.switch_to_classic_requested)
+        rl.addWidget(rl_cap)
+        rl.addWidget(rl_note)
+        rl.addWidget(self.btn_classic_ui)
+        root.addWidget(reserve_card)
+
         self.btn_refresh.clicked.connect(self.refresh)
         self.btn_review.clicked.connect(self._run_review)
+        self.review_confirm_chk.toggled.connect(self.btn_close_dispute.setEnabled)
+        self.btn_close_dispute.clicked.connect(self._confirm_close_dispute)
+        self.btn_cancel_dispute.clicked.connect(self._cancel_dispute_review)
+
+    def _hide_review_card(self) -> None:
+        self._review_mode = ""
+        self._review_proposal = None
+        self._review_uncertain_uid = None
+        self.review_confirm_chk.setChecked(False)
+        self.btn_close_dispute.setEnabled(False)
+        self.review_card.hide()
 
     def update_from_state(self, state: UIState) -> None:
         vs: VoiceState = state.voice_state
@@ -2813,6 +4125,7 @@ class DiagnosticsPage(QWidget):
         self.update_panel.refresh_context()
         d = self.desktop
         if d.host.closed:
+            self._hide_review_card()
             self.health_view.setPlainText("Сеанс закрыт — требуется перезапуск.")
             return
         try:
@@ -2830,5 +4143,113 @@ class DiagnosticsPage(QWidget):
             self.health_view.setPlainText(f"Не удалось прочитать диагностику ({type(exc).__name__}).")
 
     def _run_review(self) -> None:
-        self.desktop.review()
-        self.refresh()
+        d = self.desktop
+        if d.host.closed:
+            self._hide_review_card()
+            self.refresh()
+            return
+        if d.host.world.pending():
+            if d.worker or d.standby or d.host.pending or d.host.dictating():
+                self._hide_review_card()
+                self.health_note.setText("Завершите ввод и остановите дежурство перед сверкой.")
+                return
+            try:
+                proposal = d.host.review_queue()
+            except Exception:
+                d.host.cancel()
+                self._hide_review_card()
+                self.refresh()
+                self.health_note.setText(
+                    "Не удалось подготовить сверку напоминаний. Перезапустите помощника и проверьте журнал."
+                )
+                return
+            self._review_mode = "queue"
+            self._review_proposal = proposal
+            self._review_uncertain_uid = None
+            operation = "Добавление" if proposal.get("skill") == "CREATE_REMINDER" else "Отмена"
+            self.review_title.setText(f"Сверка напоминаний · {operation} · {proposal.get('operation', '')}")
+            intro = (
+                f"Версия очереди {proposal.get('revision')} совпадает с проверенным состоянием.\n"
+                "Проверьте текущий список. Заявка останется в журнале без отметки об успехе. "
+                "Программа не повторит её. Решение действительно одну минуту.\n\n"
+            )
+            lines = [
+                time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(at)) + "  ·  " + body
+                for at, body in sorted(proposal.get("entries") or ())
+            ]
+            self.review_body.setPlainText(intro + ("\n".join(lines) or "Напоминаний нет."))
+            self.review_confirm_chk.setText("Список проверен. Разрешаю закрыть спор без повторного исполнения.")
+            self.review_confirm_chk.setChecked(False)
+            self.btn_close_dispute.setEnabled(False)
+            self.review_card.show()
+            return
+
+        uncertain = d.port.uncertain()
+        if uncertain:
+            uid, skill = uncertain[0]
+            self._review_mode = "uncertain"
+            self._review_proposal = None
+            self._review_uncertain_uid = uid
+            self.review_title.setText(f"Сверка спорной операции Windows · {skill}")
+            self.review_body.setPlainText(
+                f"Операция: {skill}\nИдентификатор: {uid}\n\n"
+                "Проверьте результат вручную в Windows. "
+                "Снятие блокировки не признаёт операцию успешной и не выполняет повтор."
+            )
+            self.review_confirm_chk.setText(
+                "Результат проверен вручную. Снять блокировку без признания успеха и без повтора."
+            )
+            self.review_confirm_chk.setChecked(False)
+            self.btn_close_dispute.setEnabled(False)
+            self.review_card.show()
+            return
+
+        self._hide_review_card()
+        self.health_note.setText("Спорных операций нет.")
+
+    def _confirm_close_dispute(self) -> None:
+        if not self.review_confirm_chk.isChecked():
+            return
+        d = self.desktop
+        if d.host.closed:
+            self._hide_review_card()
+            self.refresh()
+            return
+        mode = self._review_mode
+        proposal = self._review_proposal
+        uid = self._review_uncertain_uid
+        self._hide_review_card()
+
+        if mode == "queue" and proposal is not None:
+            try:
+                if d.host.close_queue_review(proposal.get("key")):
+                    note = "Спор по напоминанию закрыт. Очередь не менялась. Заявка не повторялась."
+                else:
+                    note = "Срок истёк или состояние изменилось. Повторите сверку."
+            except Exception:
+                d.host.cancel()
+                note = "Закрытие спора не подтверждено. Перезапустите помощника и проверьте журнал."
+            self.refresh()
+            self.health_note.setText(note)
+            return
+
+        if mode == "uncertain" and uid:
+            try:
+                d.host.admin("reviewed", uid)
+                note = "Блокировка спорной операции Windows снята без повтора."
+            except Exception:
+                note = "Не удалось снять блокировку операции Windows."
+            self.refresh()
+            self.health_note.setText(note)
+            if not d.host.closed and d.port.uncertain():
+                self._run_review()
+
+    def _cancel_dispute_review(self) -> None:
+        mode = self._review_mode
+        self._hide_review_card()
+        if mode == "queue" and not self.desktop.host.closed:
+            try:
+                self.desktop.host.cancel()
+            except Exception:
+                pass
+        self.health_note.setText("Сверка отменена. Блокировка сохранена.")
