@@ -1,0 +1,208 @@
+{
+  "stage": "R36 · Dual live-EXE 0.8.9 Lab <-> 0.9.0 update, rollback, and B-container isolation verification",
+  "date": "2026-12-17",
+  "branch": "codex/architecture-v2",
+  "stand": "D:/SkynetVS-Lab/Desktop090-Lab-20261217",
+  "mock_run_root": "D:/SkynetVS-Lab/Desktop090-Lab-20261217/mock-lab-final",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "test_loopback_port": 41863,
+    "fixture_public_key": "0caacf33b9a787f0cc1648b249b6ace45dd6492d0c75fe73b1f1d00aa1213444",
+    "audio_playback_or_live_recognition": false,
+    "pause_markers": [
+      ".listening-paused",
+      ".tray-notice-shown"
+    ],
+    "virtual_silent_input": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS"
+  },
+  "packages": {
+    "slot_089": {
+      "version": "0.8.9",
+      "zip_bytes": 197378442,
+      "zip_sha256": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "exe_sha256": "ee906d1be07d0449beb2452a58c5fbd8e62efc4ee547968a6a492e7228e000d7",
+      "tree": "f8127dcacd811986c32bdce1d7d295c6f514f7cc"
+    },
+    "slot_090": {
+      "build_folder": "build54-lab-090-final",
+      "version": "0.9.0",
+      "desktop_build_version": "Desktop Preview 0.9.0",
+      "channel": "lab",
+      "install_protocol": 2,
+      "profile_schema": 1,
+      "commit": "696fac360260fa31b360609c8c9c0600ac5a3626",
+      "tree": "5fa056869a6a30348ffbdd4619f4f3e41c9eb23c",
+      "zip_bytes": 190787290,
+      "zip_sha256": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1",
+      "manifest_sha256": "d7ae83611d2f00fe4af911a2c088e62c9143dc9439d84473989b807b3db83496",
+      "test_key_pin": "2925986ff2d945a11d9b3d3c4b64ac39d2f703a1e02f4b0c50c6bb672d29de7e",
+      "files_count": 687
+    }
+  },
+  "transport_089_to_090": {
+    "ed25519_verified": true,
+    "sha256_verified": true,
+    "downloaded_file": "SkynetVS-Packages/lab/downloads/SkynetVS-0.9.0-5792d505ab9073d9.zip",
+    "bytes_received": 190787290,
+    "http_requests_count": 4,
+    "http_paths": [
+      "/v1/lab/release.json",
+      "/v1/lab/release.json",
+      "/v1/lab/5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a-8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93.delta",
+      "/v1/lab/5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a.zip"
+    ]
+  },
+  "seeded_089_hashes_count": 22,
+  "seeded_089_profile_hashes": {
+    "SkynetVS-Profiles/lab/qa/.listening-paused": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "SkynetVS-Profiles/lab/qa/.tray-notice-shown": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "SkynetVS-Profiles/lab/qa/cognitive-lab-chat/history.sqlite3": "b06bc4bb18f770325f707d6c549d5ee9cd9d09506acdbedcbd24a513e3e259fb",
+    "SkynetVS-Profiles/lab/qa/data/inbox_labeled.jsonl": "206d3bba3f47c099f61bc61e6ae0bccee2ae55f9a2116dbfa19e7cb05b5d874a",
+    "SkynetVS-Profiles/lab/qa/data/reminders.json": "33d38d30fad57828d7d25d7c5e2e2d87f82d283dd9dac4d2ea74e968da793853",
+    "SkynetVS-Profiles/lab/qa/desktop-input.json": "c4682f311a7e3c89083e54c967f1658953e30d85191e4ff14be6b3704f67aa42",
+    "SkynetVS-Profiles/lab/qa/desktop-voice.json": "39a3fd331d87619f34179e0d9ebbb675be00771895922b409981ae376b907c40",
+    "SkynetVS-Profiles/lab/qa/recording.json": "76ded118c9d7af3ac29b02ac1644115b8d6ba653e57c77a1ceae18d9932ee793"
+  },
+  "import_089_to_b": {
+    "b_container": "SkynetVS-Profiles/lab/qa/desktop-b",
+    "initial_default_profile": "foundation-desk-default",
+    "imported_profile": "foundation-desk-089-f982957fdb90c5a868c9821f",
+    "fingerprint": "f982957fdb90c5a868c9821f78e73e61019447aad5da947dfff000a5592fa65c",
+    "imported_reminders_count": 2,
+    "excluded_reminders": [
+      [
+        "за пределами 30 дней",
+        "архивный горизонт"
+      ]
+    ],
+    "excluded_note": "Out-of-horizon (>30d) reminder exercises R34 exclusion without triggering 0.8.9 startup timer firing/TTS or 0.8.9 self-mutation of data/reminders.json",
+    "archived_dialogs": 2,
+    "archived_turns": 4,
+    "private_error_trace_stripped": true,
+    "idempotent_second_call_created": false
+  },
+  "transitions": [
+    {
+      "phase": "boot_089_initial",
+      "active": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "previous": "base",
+      "worker_pid": 14288,
+      "worker_exe_sha256": "ee906d1be07d0449beb2452a58c5fbd8e62efc4ee547968a6a492e7228e000d7",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "cycle1_upgrade_to_090",
+      "active": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "previous": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "worker_pid": 46992,
+      "worker_exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "cycle1_rollback_to_089",
+      "active": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "previous": null,
+      "worker_pid": 15492,
+      "worker_exe_sha256": "ee906d1be07d0449beb2452a58c5fbd8e62efc4ee547968a6a492e7228e000d7",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "cycle1_reinstall_to_090",
+      "active": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "previous": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "worker_pid": 11892,
+      "worker_exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "cycle2_rollback_to_089",
+      "active": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "previous": null,
+      "worker_pid": 47788,
+      "worker_exe_sha256": "ee906d1be07d0449beb2452a58c5fbd8e62efc4ee547968a6a492e7228e000d7",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "cycle2_reinstall_to_090",
+      "active": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "previous": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93",
+      "worker_pid": 31276,
+      "worker_exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1",
+      "hashes_089_unchanged": true
+    }
+  ],
+  "windows_observed": {
+    "boot_089_initial": {
+      "title": "SkynetVS Desktop",
+      "visible": true,
+      "profile_prop_bound": true
+    },
+    "cycle1_090_default_modern": {
+      "title": "SkynetVS Desktop 0.9.0 Lab · foundation-desk-default",
+      "visible": true,
+      "profile_prop_bound": true
+    },
+    "cycle1_rollback_089": {
+      "title": "SkynetVS Desktop",
+      "visible": true,
+      "profile_prop_bound": true
+    },
+    "cycle1_reinstall_090_imported_b": {
+      "window_title": "SkynetVS Desktop 0.9.0 Lab · foundation-desk-089-f982957fdb90c5a868c9821f",
+      "window_visible": true,
+      "profile_prop_bound": true,
+      "owner_lock_held": true,
+      "reminders": [
+        "проверить сборку",
+        "подготовить отчёт",
+        "новое напоминание версии 090"
+      ],
+      "personal_phrase_retained": true,
+      "live_chat_turns": 1,
+      "archived_089_dialogs": 2,
+      "archived_089_turns": 4,
+      "settings_speed": 112,
+      "settings_voice": "pavel",
+      "hashes_089_unchanged": true
+    },
+    "cycle2_rollback_089": {
+      "title": "SkynetVS Desktop",
+      "visible": true,
+      "profile_prop_bound": true
+    },
+    "cycle2_reinstall_090_imported_b": {
+      "window_title": "SkynetVS Desktop 0.9.0 Lab · foundation-desk-089-f982957fdb90c5a868c9821f",
+      "window_visible": true,
+      "profile_prop_bound": true,
+      "owner_lock_held": true,
+      "reminders": [
+        "проверить сборку",
+        "подготовить отчёт",
+        "новое напоминание версии 090"
+      ],
+      "personal_phrase_retained": true,
+      "live_chat_turns": 1,
+      "archived_089_dialogs": 2,
+      "archived_089_turns": 4,
+      "settings_speed": 112,
+      "settings_voice": "pavel",
+      "hashes_089_unchanged": true
+    }
+  },
+  "supervisor_summary": {
+    "slots_key": "6603bc4ffed4e09f3e9fce93",
+    "final_state": {
+      "active": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "previous": "8659daefff1c6e74e1969688bc50adc8920cbcccbb016a4e81dd3cb64e3d4d93"
+    },
+    "passive_probes_passed": 5,
+    "worker_exits_count": 6,
+    "all_worker_exit_codes_zero": true,
+    "failure_or_revert_events": 0,
+    "supervisor_exit_code": 0,
+    "orphan_skynetvs_processes": 0,
+    "all_089_hashes_identical_at_every_step": true
+  }
+}
