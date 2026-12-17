@@ -26,7 +26,7 @@ from .inbox import Inbox
 DEFAULTS = dict(network=False,capture=False,system=False,recycle=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
                 model="small",finish_phrase=False,wake=False,spoken=False,spoken_mode="off",headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False,
-                ui_mode="classic",compact_mode="B")
+                ui_mode="classic",compact_mode="B",music_target="yandex_music")
 RECORDING_OPTIONS = {"capture","record_mic","loopback","quality","bitrate"}
 SESSION_OPTIONS = ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase")
 ERGONOMIC_BOOL_PREF_KEYS = (
@@ -57,6 +57,7 @@ ERGONOMIC_PREF_KEYS = (
     "compact_pos",
     "global_hotkey",
     "imported_089",
+    "music_target",
 )
 
 
@@ -76,6 +77,8 @@ def _validate_ergonomic_prefs(raw) -> dict:
         pos = raw["compact_pos"]
         if isinstance(pos,(list,tuple)) and len(pos)==2 and type(pos[0]) is int and type(pos[1]) is int:
             loaded["compact_pos"] = [pos[0],pos[1]]
+    if "music_target" in raw and raw["music_target"] in ("yandex_music","non_browser"):
+        loaded["music_target"] = raw["music_target"]
     return loaded
 
 
@@ -100,6 +103,7 @@ def load_ergonomic_prefs(path,options=None) -> dict:
                 options["spoken_mode"] = "always"
         options.setdefault("global_hotkey",True)
         options.setdefault("imported_089",False)
+        options.setdefault("music_target","yandex_music")
     return loaded
 
 
@@ -132,6 +136,7 @@ def settings(path,*,ergonomic: bool = False):
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
           and d["ui_mode"] in ("classic","modern") and d["compact_mode"] in ("B","A")
           and d["spoken_mode"] in ("always","voice_only","off")
+          and d["music_target"] in ("yandex_music","non_browser")
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
     if has_spoken_mode:
         d["spoken"] = d["spoken_mode"]!="off"
@@ -800,7 +805,7 @@ class Desktop(QMainWindow):
                 existing_prefs["spoken_mode"] = "always"
         existing_prefs.pop("recycle",None)
         doc["user_prefs"] = existing_prefs
-        for k in ("spoken_mode","spoken","compact_mode","tray"):
+        for k in ("spoken_mode","spoken","compact_mode","tray","music_target"):
             if k in clean and k in DEFAULTS:
                 doc[k] = existing_prefs[k]
         if "spoken_mode" in clean and "spoken" in DEFAULTS:
@@ -847,6 +852,8 @@ class Desktop(QMainWindow):
                     pending_spoken_mode = True
                 elif k=="global_hotkey":
                     pending_global_hotkey = bool(v)
+                elif k=="music_target" and v in ("yandex_music","non_browser"):
+                    updated["music_target"] = v
             self.options_pending_ui = None
         if not recording and not pending_spoken_mode:
             if not updated["spoken"]:
@@ -895,6 +902,8 @@ class Desktop(QMainWindow):
                     user_prefs["spoken"] = updated["spoken_mode"]!="off"
                 if updated.get("compact_mode") in ("B","A"):
                     user_prefs["compact_mode"] = updated["compact_mode"]
+                if updated.get("music_target") in ("yandex_music","non_browser"):
+                    user_prefs["music_target"] = updated["music_target"]
                 if pending_global_hotkey is not None:
                     user_prefs["global_hotkey"] = bool(pending_global_hotkey)
                 elif "global_hotkey" in self.options and type(self.options["global_hotkey"]) is bool:
@@ -2441,6 +2450,7 @@ class Desktop(QMainWindow):
             self.options["recycle"] = False
             self.options.setdefault("global_hotkey",True)
             self.options.setdefault("imported_089",False)
+            self.options.setdefault("music_target","yandex_music")
             if self.options.get("spoken") and self.options.get("spoken_mode","off")=="off":
                 self.options["spoken_mode"] = "always"
             if self.modern_shell is None:

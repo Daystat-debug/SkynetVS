@@ -1,10 +1,22 @@
 """Read-only preparation and single-use execution for the Windows port."""
 from contextlib import contextmanager
+import inspect
 import threading
 import time
 
 from . import applications
 from .music import MediaAction
+
+
+def _make_media_action(cls,skill,target="strict"):
+    try:
+        sig = inspect.signature(cls)
+        accepts_target = "target" in sig.parameters or any(
+            p.kind==inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+        )
+    except (TypeError,ValueError):
+        accepts_target = True
+    return cls(skill,target=target) if accepts_target else cls(skill)
 
 
 @contextmanager
@@ -25,13 +37,14 @@ class Lookup:
     guarded = True
     transfer = None
 
-    def __init__(self,skill,*,code=None,pin=None,generation=None,inspect=None):
+    def __init__(self,skill,*,code=None,pin=None,generation=None,inspect=None,media_target="strict"):
         self.inspect = inspect
         self.closing = skill=="CLOSE_APP"
         self.observing = skill=="ACTIVE_WINDOW_INFO"
         self.launch = code is not None and not self.closing
         self.window = self.launch or self.closing or self.observing
         self.media = not self.window
+        self.media_target = media_target
         self.code,self.pin,self.generation = code,pin,generation
         self.skill = skill
         self.done = threading.Event()
@@ -54,7 +67,7 @@ class Lookup:
                     elif self.launch:
                         self.result = applications.Launch(self.code,self.pin)
                     else:
-                        self.result = MediaAction(self.skill)
+                        self.result = _make_media_action(MediaAction,self.skill,self.media_target)
         except ValueError as exc:
             self.error = str(exc)
         except Exception:

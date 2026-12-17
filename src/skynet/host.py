@@ -13,12 +13,14 @@ from .kernel.coordinator import Coordinator, Turn, digest
 from .kernel.journal import Journal, encode
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, PHRASE_ACTIONS, phrase_key,phrase_label
 from .memory import Memory
+from .music import ACTIONS as MUSIC_ACTIONS
 from .profile import Profile, token, transaction, check
 from . import reminder_edit
 from .workspace import matching, reminders, select_reminder
 
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
 READS = {"GREET","TIMER_STATUS","LIST_REMINDERS"}
+MUSIC_SKILLS = frozenset(MUSIC_ACTIONS)
 ERGONOMIC_AUTO_PLATFORM = frozenset({
     # Tier 0
     "WEATHER","SHOW_IP","STOP_TALKING","STOP_LISTEN","STOP_RECORDING","START_LEARNING",
@@ -940,13 +942,15 @@ class Host:
                 if intent.lookup=="phrase" and (fact.value!=intent.skill or intent.skill not in PHRASE_ACTIONS):
                     return refuse("evidence")
                 lookup = getattr(platform,"lookup",None)
-                value = fact.value if fact else intent.value
+                value = self._media_target(intent) if intent.skill in MUSIC_SKILLS else (fact.value if fact else intent.value)
                 if lookup and (job:=lookup(intent.skill,value)):
                     self._lookup = (job,payload,p.version,self.epoch,self.context,self.stamp())
                     return dict(status="WAITING",code="close_lookup" if job.closing else
                                 "launch_lookup" if job.launch else "media_lookup",
                                 skill=intent.skill)
-                if intent.lookup=="phrase":
+                if intent.skill in MUSIC_SKILLS:
+                    plan = platform.plan(intent.skill,value,op)
+                elif intent.lookup=="phrase":
                     plan = platform.plan(intent.skill,"",op)
                 elif intent.skill=="CLOSE_ACTIVE_WINDOW" and intent.value=="foreground":
                     plan = platform.plan(intent.skill,intent.value,op,focus=focus)
@@ -1092,8 +1096,11 @@ class Host:
                               "Сохранение копии ещё не завершено." if self.platform.background.transfer
                               else "Сетевой запрос ещё не завершён.")
             if external:
-                issues.append("Сверьте операции Windows в диагностике.")
+                if self._blocking_uncertain():
+                    issues.append("Сверьте операции Windows в диагностике.")
             title = "Новые действия заблокированы. "+" ".join(issues) if issues else "Спорных операций нет."
+            if not issues and external:
+                title = "Есть неподтверждённые медиакоманды (не блокируют работу). Сверьте операции Windows в диагностике."
             if disabled:
                 title += f" Отключено команд — {disabled}."
             state = ("активен" if timer.active(now) else "срок истёк" if timer.state=="active"
@@ -1103,9 +1110,24 @@ class Host:
                        "Непроверенных операций Windows":external}
             return self.platform.health(title,details)
 
+    def _media_target(self,intent):
+        if self.policy=="strict_lab":
+            return "strict"
+        if intent.lookup!="phrase" and intent.value=="browser":
+            return "browser"
+        opts = getattr(self.platform,"options",None)
+        pref = opts.get("music_target","yandex_music") if isinstance(opts,dict) else "yandex_music"
+        return pref if pref in ("yandex_music","non_browser") else "yandex_music"
+
+    def _blocking_uncertain(self):
+        rows = self.platform.uncertain()
+        if self.policy=="ergonomic":
+            return [r for r in rows if r[1] not in MUSIC_SKILLS]
+        return rows
+
     def blocked(self,skill):
         return (self.timer_hold() or self.world.pending() or getattr(self.platform,"finalizing",None)
-                or (getattr(self.platform,"background",None) or self.platform.uncertain()) and skill!="STOP_RECORDING"
+                or (getattr(self.platform,"background",None) or self._blocking_uncertain()) and skill!="STOP_RECORDING"
                 or self.profile.db.execute("SELECT 1 FROM disabled WHERE skill=?",(skill,)).fetchone())
 
     def _perform(self,event,intent,fact,question,*,confirmed,stamp=None,plan=None):
@@ -1136,6 +1158,8 @@ class Host:
                 return refuse("windows_permit")
             op = digest([self.profile.scope,event.id])[:32]
             try:
+                if self.policy=="ergonomic":
+                    return self.platform.execute(plan,op,self.ready,event.expires,wall=self.clock,ignore_music_unknown=True)
                 return self.platform.execute(plan,op,self.ready,event.expires,wall=self.clock)
             except ValueError:
                 return refuse("stale_target")

@@ -5,6 +5,7 @@ from . import targets,search
 from .intents import Intent,interpret
 from .temporal import temporal,quantity
 from .recording import request as capture_request
+from .media_phrases import request as media_request
 
 FORMS = {
     "GREET":"здравствуй|добрый день|ты тут|алло",
@@ -208,6 +209,8 @@ def parse(text,now=None):
 
     if command:=targets.request(s):
         return command
+    if media:=media_request(s):
+        return media
     return interpret(s)
 
 

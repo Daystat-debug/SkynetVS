@@ -316,10 +316,12 @@ class _FakeMediaAction:
     calls: list[str] = []
     gate: threading.Event | None = None
 
-    def __init__(self, skill: str) -> None:
+    def __init__(self, skill: str, *, target: str = "strict") -> None:
         self.skill = skill
+        self.target = target
         self.ticket = f"media-{token()[:8]}"
         self.before = _FakeBefore(_FakeTrack("MockPlayer", "Тестовый трек"))
+        self.after = None
         self.applied = False
         if _FakeMediaAction.gate is not None:
             _FakeMediaAction.gate.wait(5.0)

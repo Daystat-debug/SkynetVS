@@ -1214,7 +1214,15 @@ class ExpandedWindow(QWidget):
 
     def _rebuild_feed_cards(self, state: UIState) -> None:
         journal_sig = tuple(
-            (e.timestamp, e.command, e.status, e.tone, e.detail, getattr(e, "source", "text"))
+            (
+                e.timestamp,
+                e.command,
+                e.status,
+                e.tone,
+                e.detail,
+                getattr(e, "source", "text"),
+                getattr(e, "subtitle", ""),
+            )
             for e in state.journal
         )
         if journal_sig == self._rendered_journal_sig:
@@ -1281,6 +1289,16 @@ class ExpandedWindow(QWidget):
 
                 cl.addLayout(top_row)
                 cl.addWidget(detail_lbl)
+                sub_text = str(getattr(entry, "subtitle", "") or "").strip()
+                if sub_text:
+                    sub_lbl = QLabel(sub_text, card)
+                    sub_lbl.setObjectName("FeedMediaSubtitle")
+                    sub_lbl.setTextFormat(Qt.PlainText)
+                    sub_lbl.setWordWrap(True)
+                    sub_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+                    sub_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+                    sub_lbl.setStyleSheet("color:#8df5e5;font-size:11.5px;border:none;background:transparent;")
+                    cl.addWidget(sub_lbl)
                 self._cards_layout.addWidget(card)
                 card.show()
                 self.feed_cards.append(card)

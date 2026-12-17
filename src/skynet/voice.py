@@ -113,10 +113,11 @@ def correction(first,options,addressed):
     if len(found)!=1:
         return None
     (intent,text), = found.items()
+    music_skills = {"MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT","MUSIC_PREV","MUSIC_RESTART"}
     if intent.lookup or not (
             intent.skill in {"OPEN_APP","OPEN_FOLDER","OPEN_SETTINGS","OPEN_URL"} and intent.value in ITEM
-            or intent.skill in {"SHOW_IP","SYSTEM_STATUS","GREET","VOLUME_UP","VOLUME_DOWN","MUTE",
-                                "UNMUTE","MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT","MUSIC_PREV"}):
+            or intent.skill in music_skills and intent.value in ("","browser")
+            or intent.skill in {"SHOW_IP","SYSTEM_STATUS","GREET","VOLUME_UP","VOLUME_DOWN","MUTE","UNMUTE"}):
         return None
     # Keep the first word and require close agreement on the entire phrase.
     if (raw.split()[0]!=text.split()[0] or len(raw.split())<2
@@ -126,8 +127,18 @@ def correction(first,options,addressed):
         scope = r"\b(?:внешн|публичн|наружн|локальн|внутренн)"
         if re.findall(scope,raw)!=re.findall(scope,text):
             return None
-    elif raw.split()[-1]!=text.split()[-1]:
-        return None
+    else:
+        if intent.skill in music_skills:
+            browser_cue = r"\b(?:видео\w*|ролик\w*|браузер\w*|ютуб\w*)"
+            music_cue = r"\b(?:музык\w*|трек\w*|песн\w*|песен\w*|композиц\w*)"
+            raw_browser = bool(re.search(browser_cue,raw))
+            raw_music = bool(re.search(music_cue,raw))
+            if intent.value=="browser" and (not raw_browser or raw_music):
+                return None
+            if intent.value=="" and raw_browser:
+                return None
+        if raw.split()[-1]!=text.split()[-1]:
+            return None
     return text,intent.skill
 
 

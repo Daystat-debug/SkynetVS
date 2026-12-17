@@ -18,8 +18,8 @@ from .kernel.coordinator import digest
 from .targets import ITEM,url
 from .profile import check,transaction
 from .services import Finalization,Recorder,weather
-from .music import ACTIONS,MediaAction
-from .background import BackgroundAction,Lookup
+from .music import ACTIONS,MEDIA_TARGETS,MediaAction,is_yandex_music_source
+from .background import BackgroundAction,Lookup,_make_media_action
 
 AUDIO = {"VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE"}
 OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS"}
@@ -55,6 +55,7 @@ class Plan:
     capture: Recorder | None = None
     disposal: recycle.Empty | None = None
     closing: int | None = None  # generation of the owner's selection
+    media_action: object | None = None
 
 
 class Windows:
@@ -271,7 +272,8 @@ class Windows:
                 return target,caption,applications.close_allowed(target,code,pin)
             job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect)
         elif skill in MUSIC:
-            job = Lookup(skill)
+            target = value if value in MEDIA_TARGETS else "strict"
+            job = Lookup(skill,media_target=target)
         elif skill=="OPEN_TASK_MANAGER" or skill=="OPEN_APP" and value!="explorer":
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
             job = Lookup(skill,code=code,pin=self.pin,generation=self.generation)
@@ -333,8 +335,10 @@ class Windows:
             caption += "\nПерейти к началу этого трека, сохранив режим воспроизведения."
         # The host may wrap this guard with a SQLite-backed check of a personal phrase.
         # Only the worker samples the player when the desktop is present.
+        timeout = 3 if getattr(action,"target","strict")=="strict" else 5
         return Plan(skill,caption,[action.ticket,asdict(action.before)],(lambda:True) if deferred else action.fresh,
-                    action.apply,lambda:win.wait_until(action.verified,3),media=action if deferred else None)
+                    action.apply,lambda:win.wait_until(action.verified,timeout),
+                    media=action if deferred else None,media_action=action)
 
     def plan(self,skill,value,op,*,focus=None):
         self.response = None
@@ -368,7 +372,8 @@ class Windows:
                         lambda:change.apply(self.options),lambda:change.verified(self.options))
         if skill in MUSIC:
             check(self.ui is None,"media_busy")
-            return self.music_plan(MediaAction(skill),deferred=False)
+            target = value if value in MEDIA_TARGETS else "strict"
+            return self.music_plan(_make_media_action(MediaAction,skill,target),deferred=False)
         if skill=="DICTATION_MODE_OFF":
             old = self.dictation
             check(old is not None,"unchanged")
@@ -710,9 +715,10 @@ class Windows:
         check(db.execute("UPDATE external SET state=? WHERE id=? AND binding=? AND state='ARMED'",
                          (status,op,binding)).rowcount==1,"lost_operation")
 
-    def execute(self,plan,op,clock,expires,*,wall=None):
+    def execute(self,plan,op,clock,expires,*,wall=None,ignore_music_unknown=False):
         skill = plan.skill
-        check(skill in SKILLS and (skill=="STOP_RECORDING" or not self.uncertain()),"review_required")
+        blocking = [r for r in self.uncertain() if not (ignore_music_unknown and r[1] in MUSIC)]
+        check(skill in SKILLS and (skill=="STOP_RECORDING" or not blocking),"review_required")
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         check(not self.finalizing,"recording_busy")
         binding = digest([plan.caption,plan.state,skill,op])
@@ -979,4 +985,23 @@ class Windows:
                     "output": prior_role,
                     "defaults": list(before),
                 }
+        media = plan.media or plan.media_action
+        if media is not None:
+            target = getattr(media,"target","strict")
+            receipt["media_domain"] = target
+            if status=="SUCCEEDED" and target!="strict":
+                sample = getattr(media,"after",None) or getattr(media,"before",None)
+                track = getattr(sample,"track",None)
+                if track is not None:
+                    source_label = (
+                        "Браузер" if target=="browser"
+                        else "Яндекс Музыка" if is_yandex_music_source(track.source)
+                        else "Плеер"
+                    )
+                    receipt["media_info"] = {
+                        "domain": target,
+                        "source_label": source_label,
+                        "title": getattr(track,"title",""),
+                        "artist": getattr(track,"artist",""),
+                    }
         return receipt

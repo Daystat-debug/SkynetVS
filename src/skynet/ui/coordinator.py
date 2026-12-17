@@ -36,6 +36,19 @@ _AUDIO_UNDO_SKILLS = frozenset(
 )
 
 
+def _format_media_subtitle(raw: dict | None) -> str:
+    info = raw.get("media_info") if isinstance(raw, dict) else None
+    if not isinstance(info, dict):
+        return ""
+    source_label = str(info.get("source_label") or "").strip()
+    title = str(info.get("title") or "").strip()
+    artist = str(info.get("artist") or "").strip()
+    if not title:
+        return ""
+    item = f"{artist} — {title}" if artist else title
+    return f"{source_label} · {item}" if source_label else item
+
+
 class DesktopShellCoordinator(QObject):
     state_changed = Signal(object)
 
@@ -538,7 +551,8 @@ class DesktopShellCoordinator(QObject):
             tone, status = "err", "Результат не подтверждён"
         else:
             tone, status = "err", "Отклонено"
-        self.state.add_journal(dec.command, status, tone, outcome.message, source=source)
+        media_sub = _format_media_subtitle(outcome.raw) if outcome.kind == "completed" else ""
+        self.state.add_journal(dec.command, status, tone, outcome.message, source=source, subtitle=media_sub)
         self.poll_voice(force=True)
 
     def _handle_calendar_edit(self, dec: PendingDecision, raw_text: str, clean: str) -> bool:
@@ -762,7 +776,14 @@ class DesktopShellCoordinator(QObject):
             self.state.last_diagnostic_summary = (
                 f"status={raw.get('status', 'OK')} · skill={raw.get('skill', '-')}"
             )
-            self.state.add_journal(command, "Выполнено", "ok", outcome.message, source=source)
+            self.state.add_journal(
+                command,
+                "Выполнено",
+                "ok",
+                outcome.message,
+                source=source,
+                subtitle=_format_media_subtitle(raw),
+            )
         elif outcome.kind == "waiting":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (

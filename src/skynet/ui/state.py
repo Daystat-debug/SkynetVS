@@ -93,6 +93,7 @@ class JournalEntry:
     tone: str  # "ok" | "warn" | "err"
     detail: str
     source: str = "text"
+    subtitle: str = ""
 
 
 @dataclass
@@ -146,10 +147,11 @@ class UIState:
         detail: str,
         *,
         source: str = "text",
+        subtitle: str = "",
     ) -> None:
         stamp = time.strftime("%H:%M:%S")
         src = "voice" if source == "voice" else "text"
-        self.journal.insert(0, JournalEntry(stamp, command, status, tone, detail, source=src))
+        self.journal.insert(0, JournalEntry(stamp, command, status, tone, detail, source=src, subtitle=str(subtitle or "")))
         if len(self.journal) > 60:
             del self.journal[60:]
 

@@ -3120,6 +3120,16 @@ class SettingsPage(QWidget):
             "Режим озвучивания",
         )
         spoken_cb.currentIndexChanged.connect(self._on_spoken_mode_changed)
+        add_combo(
+            c1_card,
+            form_voice,
+            "music_target",
+            [
+                ("Яндекс Музыка (по умолчанию)", "yandex_music"),
+                ("Любой аудиоплеер (кроме браузера)", "non_browser"),
+            ],
+            "Плеер для музыки",
+        )
         add_spin(c1_card, form_voice, "gain", "Громкость речи, %", 0, 100)
         add_spin(c1_card, form_voice, "speed", "Темп, %", 70, 150)
 
@@ -3364,6 +3374,8 @@ class SettingsPage(QWidget):
                     val = spoken_mode != "off"
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
+                elif key == "music_target":
+                    val = opts.get("music_target", "yandex_music")
                 else:
                     val = opts.get(key)
                 if isinstance(w, QCheckBox):
@@ -3479,6 +3491,7 @@ class SettingsPage(QWidget):
             "compact_mode": self._controls["compact_mode"].currentData(),
             "spoken_mode": mode,
             "global_hotkey": hotkey_enabled,
+            "music_target": self._controls["music_target"].currentData(),
         }
         d.save(recording=False)
         msg = d.saved.text()

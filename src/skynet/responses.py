@@ -19,6 +19,13 @@ VERIFIED = {
     "START_SCREEN_RECORDING":"Идёт запись экрана.","START_AUDIO_RECORDING":"Идёт запись звука.",
     "STOP_RECORDING":"Запись завершена. Файл в папке профиля.","EXPORT_RECORDING":"Копия сохранена.",
 }
+VERIFIED_BROWSER_MEDIA = {
+    "MUSIC_PLAY":"Видео запущено.",
+    "MUSIC_PAUSE":"Видео поставлено на паузу.",
+    "MUSIC_NEXT":"Переключила на следующее видео.",
+    "MUSIC_PREV":"Вернула предыдущее видео.",
+    "MUSIC_RESTART":"Видео перемотано в начало.",
+}
 REFUSALS = {
     "console_unavailable":"Не удалось проверить локальный сеанс Windows.",
     "console_locked":"Этот сеанс уже заблокирован.",
@@ -75,6 +82,8 @@ REFUSALS = {
     "disabled_or_unresolved":"Действие заблокировано. Проверьте диагностику.",
     "developer_ui_unavailable":"В этой сборке нет режима разработки.",
     "media_session_unavailable":"Нет активного проигрывателя.",
+    "yandex_music_unavailable":"Яндекс Музыка сейчас не запущена или в ней не выбран трек.",
+    "browser_media_unavailable":"В браузере сейчас нет открытого видео или плеера.",
     "changed_session":"Сеанс проигрывателя изменился. Команда отменена.",
     "media_not_ready":"Не удалось определить трек или состояние проигрывателя.",
     "media_unsupported":"Проигрыватель сейчас не поддерживает эту команду.",
@@ -174,6 +183,8 @@ def message(result,default):
         if result["status"]=="SUCCEEDED" and result.get("value"):
             return VERIFIED["SCREENSHOT"]+" "+result["value"]
     if result["status"]=="SUCCEEDED":
+        if result.get("media_domain")=="browser" and result.get("skill") in VERIFIED_BROWSER_MEDIA:
+            return VERIFIED_BROWSER_MEDIA[result["skill"]]
         return VERIFIED.get(result.get("skill"),default)
     if result.get("followup",{}).get("code")=="ask_reminder":
         import time
@@ -249,6 +260,15 @@ def argument_hint(intent):
                 else "Закрыть выбранное окно")
     if intent.lookup or not value:
         return ""
+    if kind in ("MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT","MUSIC_PREV","MUSIC_RESTART") and value=="browser":
+        labels = {
+            "MUSIC_PLAY":"продолжить",
+            "MUSIC_PAUSE":"пауза",
+            "MUSIC_NEXT":"следующее",
+            "MUSIC_PREV":"предыдущее",
+            "MUSIC_RESTART":"сначала",
+        }
+        return "Видео в браузере · "+labels[kind]
     if isinstance(value,ReminderQuery):
         verb = "Отмена напоминания" if kind=="CANCEL_REMINDER" else "Поиск напоминаний"
         mode = "полный текст" if value.exact else "слова"
