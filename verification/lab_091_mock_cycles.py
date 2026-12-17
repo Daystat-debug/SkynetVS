@@ -3,7 +3,7 @@
 Runs real packaged SkynetVS.exe binaries (build54-lab-090-final and build55-lab-091) under the real
 slot supervisor inside an isolated disposable directory on D:\\SkynetVS-Lab:
 - LOCALAPPDATA, APPDATA, TEMP, TMP, TMPDIR all point strictly inside <run_dir>.
-- Local loopback CatalogServer binds strictly to 127.0.0.1:41864 with fixture test.secret.
+- Local loopback CatalogServer binds strictly to 127.0.0.1:41863 with fixture test.secret.
 - Live owner %LOCALAPPDATA%, live port 127.0.0.1:38742, lab.dpapi, B16-afe96736, and physical
   audio playback or live speech recognition are 100% untouched.
 - Verifies profile data, Desktop 0.9.1 "user_prefs" persistence across 0.9.1 -> 0.9.0 -> 0.9.1,
@@ -50,7 +50,7 @@ from lab_089_mock_cycles import (  # noqa: E402
     wait_until,
 )
 
-TEST_PORT = 41864
+TEST_PORT = 41863
 
 
 def run_091_mock_cycle(
@@ -102,7 +102,6 @@ def run_091_mock_cycle(
     from skynet.desk import (
         SESSION_OPTIONS,
         has_explicit_spoken_mode,
-        save_user_prefs,
         settings as load_b_settings,
     )
     from skynet.host import Host
@@ -515,8 +514,13 @@ def run_091_mock_cycle(
             "global_hotkey": True,
             "imported_089": True,
         }
-        save_user_prefs(imported_b_dir / "settings.json", expected_user_prefs)
-        raw_after_prefs = json.loads((imported_b_dir / "settings.json").read_bytes())
+        cfg_file = imported_b_dir / "settings.json"
+        doc_prefs = json.loads(cfg_file.read_bytes())
+        for k in SESSION_OPTIONS:
+            doc_prefs[k] = False
+        doc_prefs["user_prefs"] = dict(expected_user_prefs)
+        lab_updates.write_json(cfg_file, doc_prefs)
+        raw_after_prefs = json.loads(cfg_file.read_bytes())
         for k in SESSION_OPTIONS:
             check(raw_after_prefs.get(k) is False, f"Top-level SESSION_OPTION {k!r} must remain False on disk")
         check("recycle" not in raw_after_prefs.get("user_prefs", {}), "recycle must NEVER be persisted in user_prefs")

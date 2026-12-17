@@ -1,0 +1,237 @@
+{
+  "stage": "Desktop 0.9.1 Step 1B · Live-EXE Lab update & rollback verification (0.9.0 -> 0.9.1 -> 0.9.0 -> 0.9.1)",
+  "date": "2026-12-17",
+  "branch": "codex/architecture-v2",
+  "stand": "D:/SkynetVS-Lab/Desktop091-Lab-20261217",
+  "mock_run_root": "D:/SkynetVS-Lab/Desktop091-Lab-20261217/mock-lab-091",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "b16_stand_untouched": true,
+    "test_loopback_port": 41863,
+    "fixture_public_key": "0caacf33b9a787f0cc1648b249b6ace45dd6492d0c75fe73b1f1d00aa1213444",
+    "audio_playback_or_live_recognition": false,
+    "virtual_silent_input": "Микрофон (Steam Streaming Microphone Wave) · Windows WDM-KS"
+  },
+  "packages": {
+    "slot_090": {
+      "build_folder": "build54-lab-090-final",
+      "version": "0.9.0",
+      "commit": "696fac360260fa31b360609c8c9c0600ac5a3626",
+      "tree": "5fa056869a6a30348ffbdd4619f4f3e41c9eb23c",
+      "zip_bytes": 190787290,
+      "zip_sha256": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1"
+    },
+    "slot_091": {
+      "build_folder": "build55-lab-091",
+      "version": "0.9.1",
+      "desktop_build_version": "Desktop Preview 0.9.1",
+      "channel": "lab",
+      "install_protocol": 2,
+      "profile_schema": 1,
+      "commit": "306231a773ae48576d38c4467ce27e657ff16496",
+      "tree": "37da1fe8f550a721aae7e4bfc548c00d963b1410",
+      "zip_bytes": 190893057,
+      "zip_sha256": "e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9",
+      "exe_sha256": "11086dac88ae619069e8047eeda8ebf8d57673162d209278676499148a1411b0",
+      "manifest_sha256": "9dcd22e524c16a2f42980b9b50d049d8a4c795421d8efff76a470a9516987d7c",
+      "test_key_pin": "259a3a6212404ee3b32827554c9f56b537b6514b12834694e428edea0847f22c",
+      "files_count": 687
+    }
+  },
+  "transport_090_to_091": {
+    "ed25519_verified": true,
+    "sha256_verified": true,
+    "downloaded_file": "SkynetVS-Packages/lab/downloads/SkynetVS-0.9.1-e11ca2d5000feafa.zip",
+    "bytes_received": 190893057,
+    "http_requests_count": 4,
+    "http_paths": [
+      "/v1/lab/release.json",
+      "/v1/lab/release.json",
+      "/v1/lab/e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9-5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a.delta",
+      "/v1/lab/e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9.zip"
+    ]
+  },
+  "seeded_089_hashes_count": 22,
+  "user_prefs_tested": {
+    "spoken_mode": "voice_only",
+    "spoken": true,
+    "network": true,
+    "interrupt": true,
+    "finish_phrase": true,
+    "system": true,
+    "capture": true,
+    "record_mic": true,
+    "loopback": true,
+    "tray": true,
+    "compact_mode": "A",
+    "compact_pos": [
+      240,
+      180
+    ],
+    "global_hotkey": true,
+    "imported_089": true
+  },
+  "transitions": [
+    {
+      "phase": "boot_090_initial",
+      "active": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "previous": "base",
+      "worker_pid": 35968,
+      "worker_exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "upgrade_090_to_091",
+      "active": "e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9",
+      "previous": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "worker_pid": 23220,
+      "worker_exe_sha256": "11086dac88ae619069e8047eeda8ebf8d57673162d209278676499148a1411b0",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "rollback_091_to_090",
+      "active": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "previous": null,
+      "worker_pid": 49612,
+      "worker_exe_sha256": "584ed0e8742129a56be130854cb1c64fb2b0216a30d942406a9ccbe30e9fd2d1",
+      "hashes_089_unchanged": true
+    },
+    {
+      "phase": "reinstall_090_to_091",
+      "active": "e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9",
+      "previous": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a",
+      "worker_pid": 18640,
+      "worker_exe_sha256": "11086dac88ae619069e8047eeda8ebf8d57673162d209278676499148a1411b0",
+      "hashes_089_unchanged": true
+    }
+  ],
+  "windows_observed": {
+    "boot_090_initial": {
+      "title": "SkynetVS Desktop 0.9.0 Lab · foundation-desk-default",
+      "visible": true,
+      "profile_prop_bound": true
+    },
+    "upgrade_090_to_091": {
+      "window_title": "SkynetVS Desktop 0.9.1 Lab · foundation-desk-089-e864d9751800269ba0370992",
+      "window_visible": true,
+      "profile_prop_bound": true,
+      "owner_lock_held": true,
+      "reminders": [
+        "проверить сборку",
+        "подготовить отчёт",
+        "новое напоминание версии 090 перед 091"
+      ],
+      "personal_phrase_retained": true,
+      "live_chat_turns": 1,
+      "archived_089_dialogs": 2,
+      "archived_089_turns": 4,
+      "settings_speed": 112,
+      "user_prefs_preserved": true,
+      "user_prefs_keys_verified": [
+        "capture",
+        "compact_mode",
+        "compact_pos",
+        "finish_phrase",
+        "global_hotkey",
+        "imported_089",
+        "interrupt",
+        "loopback",
+        "network",
+        "record_mic",
+        "spoken",
+        "spoken_mode",
+        "system",
+        "tray"
+      ],
+      "recycle_remained_false": true,
+      "hashes_089_unchanged": true
+    },
+    "rollback_091_to_090": {
+      "window_title": "SkynetVS Desktop 0.9.0 Lab · foundation-desk-089-e864d9751800269ba0370992",
+      "window_visible": true,
+      "profile_prop_bound": true,
+      "owner_lock_held": true,
+      "reminders": [
+        "проверить сборку",
+        "подготовить отчёт",
+        "новое напоминание версии 090 перед 091"
+      ],
+      "personal_phrase_retained": true,
+      "live_chat_turns": 1,
+      "archived_089_dialogs": 2,
+      "archived_089_turns": 4,
+      "settings_speed": 112,
+      "user_prefs_preserved": true,
+      "user_prefs_keys_verified": [
+        "capture",
+        "compact_mode",
+        "compact_pos",
+        "finish_phrase",
+        "global_hotkey",
+        "imported_089",
+        "interrupt",
+        "loopback",
+        "network",
+        "record_mic",
+        "spoken",
+        "spoken_mode",
+        "system",
+        "tray"
+      ],
+      "recycle_remained_false": true,
+      "hashes_089_unchanged": true
+    },
+    "reinstall_090_to_091": {
+      "window_title": "SkynetVS Desktop 0.9.1 Lab · foundation-desk-089-e864d9751800269ba0370992",
+      "window_visible": true,
+      "profile_prop_bound": true,
+      "owner_lock_held": true,
+      "reminders": [
+        "проверить сборку",
+        "подготовить отчёт",
+        "новое напоминание версии 090 перед 091"
+      ],
+      "personal_phrase_retained": true,
+      "live_chat_turns": 1,
+      "archived_089_dialogs": 2,
+      "archived_089_turns": 4,
+      "settings_speed": 112,
+      "user_prefs_preserved": true,
+      "user_prefs_keys_verified": [
+        "capture",
+        "compact_mode",
+        "compact_pos",
+        "finish_phrase",
+        "global_hotkey",
+        "imported_089",
+        "interrupt",
+        "loopback",
+        "network",
+        "record_mic",
+        "spoken",
+        "spoken_mode",
+        "system",
+        "tray"
+      ],
+      "recycle_remained_false": true,
+      "hashes_089_unchanged": true
+    }
+  },
+  "supervisor_summary": {
+    "slots_key": "4d30682ee45ef954a4e67ba0",
+    "final_state": {
+      "active": "e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9",
+      "previous": "5792d505ab9073d9f12324cc40db3b7253950f9f969422fa2f6cb9faa088037a"
+    },
+    "passive_probes_passed": 3,
+    "worker_exits_count": 4,
+    "all_worker_exit_codes_zero": true,
+    "failure_or_revert_events": 0,
+    "supervisor_exit_code": 0,
+    "orphan_skynetvs_processes": 0,
+    "all_089_hashes_identical_at_every_step": true,
+    "user_prefs_preserved_across_rollback_and_reinstall": true
+  }
+}

@@ -318,6 +318,45 @@ $pin51 = 'd5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f'
 - **Проверки исходников и стенда (`rc=0`):** `r36_unit_checks.py`, `modern_release_checks.py` (5/5), `check_modern.py` (12/12 + 3/3 Core 0.53), `check_f05_sequence.py` (24/24), `check_f05_desktop.py` (3/3), `desktop32_checks.py` (6/6), `desktop321_checks.py` (4/4), `sv.py doctor`, `test` (`ok 161980`), `experience/diagnose --reminder-text`, `shell`, `history`, `migration`, `continuity`, `disputes`, `recovery`, `evidence`, а на `build54-lab-090-final` — `restore`, `verify`, `contents` (`contents-fafc8189da90.json`), `cycle` (`desk-cycle-228e9730e8bf8ad96998d08e.json`), `probe` (`desk-probe-34871358d8.json`), `packaged-apps` (`packaged-apps-2ddf58d4ed5945b0.json`) и `lab_updates.inspect_archive`.
 - **Два полных цикла `0.8.9 Lab ⇄ 0.9.0` на реальных EXE (`verification/lab_089_mock_cycles.py`, макет `mock-lab-final`):** 6 запусков реальных `SkynetVS.exe` (`0.8.9 → 0.9.0 → откат 0.8.9 → 0.9.0 → откат 0.8.9 → 0.9.0`), 5 проверок `--preflight`, `0` откатов/сбоев, `0` осиротевших процессов; в `0.9.0` по умолчанию открывается Modern UI, все 22 файла профиля `0.8.9` и `SkynetVS-Models` побайтно неизменны на всех 6 шагах, импортированные данные `0.8.9` и новые данные B (напоминание, личная фраза, живой ход чата, настройки) полностью сохранены после обоих откатов и повторных обновлений.
 
+---
+
+## 10. Desktop 0.9.1 Lab (Шаги 1А + 1Б · UI 2.0, сохранение `"user_prefs"`, 0 модалок в `pages.py`, контекстное меню и глобальный хоткей, финальный кандидат `build55-lab-091`)
+
+**Статус:** финальный релиз-кандидат канала `Lab` **`build55-lab-091`** (`Desktop Preview 0.9.1`) собран из чистого коммита исходников `306231a773ae48576d38c4467ce27e657ff16496` (дерево `37da1fe8f550a721aae7e4bfc548c00d963b1410`, база Шага 1А `e971e2883c22fec50f872ce421a059a1e5c52e07`) на новом изолированном стенде `D:\SkynetVS-Lab\Desktop091-Lab-20261217`. Пройдены полный набор регрессий исходников (`desktop091a_checks`, `desktop091b_checks`, `desktop32_checks`, `desktop321_checks`, `modern_release_checks`, `r36_unit_checks`, `sv.py test`/`shell`/`history`/`disputes`/`migration`/`continuity`/`recovery`/`evidence`/`experience --reminder-text`), проверки реального EXE (`verify`, `restore`, `contents`, `cycle`, `probe`), визуальный аудит 4 скриншотов UI 2.0 и **полный изолированный цикл обновления и отката `0.9.0 → 0.9.1 → откат 0.9.0 → 0.9.1`** на реальных `SkynetVS.exe` (`verification/lab_091_mock_cycles.py`, макет `mock-lab-091`) с подтверждением сохранности профиля, всех 14 ключей `"user_prefs"` и 100% побайтовой неизменности 22 файлов `0.8.9`. Живая установка владельца, `B16-afe96736`, сервер `127.0.0.1:38742`, ключ `lab.dpapi` и ветка `main` не затрагивались; публикация и `git push` заблокированы до независимой приёмки Архитектором и явного подтверждения SHA-256 владельцем. [Обезличенные доказательства](evidence/desktop-091-lab.json).
+
+### Ключевые изменения Шага 1Б (`0.9.1` UI 2.0)
+
+1. **Сохранение настроек владельца между перезапусками (`"user_prefs"`) и озвучивание из коробки (`src/skynet/desk.py`, `main.py`):**
+   - Вызов `settings(path)` с `ergonomic=False` по умолчанию по-прежнему сбрасывает `SESSION_OPTIONS` в `False` и игнорирует неизвестные ключи JSON (100% обратная совместимость `sv.py probe` / `migration` / `0.9.0`).
+   - В Modern UI / установленном режиме (`settings(path, ergonomic=True)`, `load_ergonomic_prefs`, атомарный `Desktop.save_user_prefs` по R39 с сохранением F06-изоляции страниц) сохраняются и восстанавливаются `spoken_mode`, `spoken`, `network`, `interrupt`, `finish_phrase`, `system`, `capture`, `record_mic`, `loopback`, `tray`, `compact_mode`, `compact_pos` (с клампом в текущую `workarea`), `global_hotkey` и `imported_089`. Единственный флаг, остающийся строго сессионным ради защиты от случайностей (поверх карточки Уровня 2), — `recycle`.
+   - В установленном режиме Modern UI при отсутствии ранее сохранённого `spoken_mode` (`not has_explicit_spoken_mode`) автоматически включается озвучивание из коробки (`spoken_mode = "always"`, `spoken = True`). Быстрые переключатели (`🔊`, режим спутника, перетаскивание сферы) обновляют `"user_prefs"` атомарно без сброса текущих настроек и без отмены активных решений/фоновых операций.
+2. **Работа на вкладках без переброски в «Команды» и 0 модалок в `src/skynet/ui/pages.py`:**
+   - В `policy == "ergonomic"` действия на страницах «Напоминания», «Обучение» и «Окна и запись» выполняются на месте без переключения на `"commands"` (при сохранении `DecisionCard` в `strict_lab`).
+   - Из `src/skynet/ui/pages.py` удалены все `QMessageBox`/`QDialog`/`QInputDialog` (оставлен только явный `QFileDialog.getSaveFileName(self, ...)` по кнопке `[Сохранить как…]`):
+     - `LearningPage`: прямое сохранение уроков (`Host.draft(..., direct_owner=True)` / `Console.invoke("teach_direct", ...)`) без лишнего `ASK` и отзыв в 1 клик с инлайн-кнопкой `[↩ Восстановить]`.
+     - `WindowsRecordingPage`: карточка «Библиотека записей профиля», безмодальный `[Сохранить в папку экспорта]` через штатный `port.export_*` с инлайн-прогрессом `WAITING`, `[Сохранить как…]`, а также диктовка/снимки/открытие папки без ухода со страницы.
+     - `LabUpdatePanel`: заметная инлайн-панель подтверждения установки/отката с `[Подтвердить и перезапустить]` и `[Отмена]`.
+     - `DiagnosticsPage`: встроенная инлайн-сверка `UNKNOWN`-записей очереди напоминаний и спорных эффектов `port.uncertain()` с чекбоксом и `[Закрыть спор без повтора]`.
+3. **Визуальная переработка UI 2.0, контекстное меню и глобальный хоткей (`window.py`, `pages.py`, `theme.py`, `compact.py`, `desktop_shell.py`, `hotkey.py`):**
+   - Чистая шапка (`btn_interrupt` скрыт в покое, `btn_mode` перенесён в «Настройки» и контекстное меню сферы) и сайдбар (резервная кнопка `btn_classic_ui` перенесена в нижнюю карточку «Диагностики»).
+   - Вкладка «Команды»: сфокусированная прокручиваемая лента карточек диалога `CommandFeed` с приветственными примерами, бейджами статуса, выделяемыми `QLabel` без видимых серых `QPlainTextEdit` и быстрыми действиями/обучением на свежей карточке.
+   - Вкладка «Напоминания и таймер»: крупный `TimerHero` (`ММ:СС`/`ЧЧ:ММ:СС`), пресеты `[1/5/10/15/30 мин]`, инлайн-подтверждение замены активного таймера, быстрое создание напоминания с чипами и богатые карточки строк с `[✓ Прочитано]`, `[✕ Удалить]` и `[↩ Восстановить]`.
+   - Вкладка «Спросить Core»: пузыри сообщений (**Вы** / **Core 0.53**) с `[Копировать ответ]` и свёрнутым по умолчанию блоком `▸ Доказательство и сертификат` (полная сохранность F05.1/F05.2/F05.3).
+   - Вкладка «Настройки»: 4 логические карточки и сворачиваемый `Import089Wizard` с сохранением флага `imported_089`.
+   - Компактная сфера: стилизованное контекстное меню (ПКМ по сфере 74×74 и шапке карточки) и безопасный глобальный хоткей Windows `Ctrl+Shift+Space` (`src/skynet/ui/hotkey.py` через `QAbstractNativeEventFilter` + `RegisterHotKey`/`UnregisterHotKey`, управляемый из «Настроек», с мягкой обработкой занятой комбинации и гарантированным освобождением при выходе).
+
+### Паспорт финального пакета `build55-lab-091` и сводка испытаний
+
+- **Стенд:** `D:\SkynetVS-Lab\Desktop091-Lab-20261217` (активный слот `slot-c9f467a186e6`; базовые слоты `B16-afe96736` `slot-313507a12468` / `slot-cb651611a285` неизменны)
+- **Исходники сборки:** коммит `306231a773ae48576d38c4467ce27e657ff16496`, дерево `37da1fe8f550a721aae7e4bfc548c00d963b1410`
+- **Архив `SkynetVS.zip`:** `190 893 057` байт (`687` файлов), SHA-256 `e11ca2d5000feafaf2d4e6318643e019eb7c7cd8d5ce333454115219a34f81d9`
+- **`SkynetVS.exe`:** `5 551 412` байт, SHA-256 `11086dac88ae619069e8047eeda8ebf8d57673162d209278676499148a1411b0`
+- **`manifest.json`:** `94 652` байт, SHA-256 `9dcd22e524c16a2f42980b9b50d049d8a4c795421d8efff76a470a9516987d7c`
+- **Отпечаток тестового ключа стенда (`--pin`):** `259a3a6212404ee3b32827554c9f56b537b6514b12834694e428edea0847f22c`
+- **Проверки исходников и стенда (`rc=0`):** `desktop091b_checks.py` (6/6, 0 модалок, 0 обрезаний на `1280×720`/`1280×552` и DPI `100%`/`125%`, Windows QPA и offscreen), `desktop091a_checks.py` (7/7), `desktop32_checks.py` (6/6), `desktop321_checks.py` (4/4), `modern_release_checks.py` (5/5), `r36_unit_checks.py`, `sv.py test` (`ok 161980`, `p95 7.9154 ms`), `shell` (`R40` 15 подписей), `history`, `disputes`, `migration`, `continuity`, `recovery`, `evidence`, `experience --reminder-text`, а на `build55-lab-091` — `verify`, `restore`, `contents` (`contents-ce9e7d2da61b.json`, `skynet.ui.hotkey` в `PYZ.pyz`, без `ui_lab` и `verification`), `cycle` (`desk-cycle-67534ea6c7f5df56232afc66.json`), `probe` (`desk-probe-0bd4ec46e7.json`).
+- **Полный цикл `0.9.0 → 0.9.1 → откат 0.9.0 → 0.9.1` на реальных EXE (`verification/lab_091_mock_cycles.py`, макет `mock-lab-091`):** 4 чистых запуска `SkynetVS.exe` (`rc=0`), 3 проверки `--preflight`, `0` откатов/сбоев/осиротевших процессов, Ed25519 + SHA-256 загрузка по локальному HTTP, сохранность профиля и всех 14 ключей `"user_prefs"` при `recycle=False` и 100% побайтовая неизменность всех 22 файлов `0.8.9` на каждом шаге.
+
+
 
 
 
