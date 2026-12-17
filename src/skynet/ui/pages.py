@@ -3104,7 +3104,7 @@ class SettingsPage(QWidget):
                 ("Ирина · Windows", "irina"),
                 ("Павел · Windows", "pavel"),
                 ("Руслан · Piper", "ruslan"),
-                ("Светлана · Edge, сеть", "edge"),
+                ("Светлана · Edge (онлайн)", "edge"),
             ],
             "Озвучивание",
         )

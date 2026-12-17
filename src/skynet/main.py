@@ -1931,7 +1931,7 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
 
         from PySide6.QtCore import QTimer
         from PySide6.QtWidgets import QApplication
-        from skynet.desk import Desktop,has_explicit_spoken_mode,settings
+        from skynet.desk import Desktop,has_explicit_gain,has_explicit_spoken_mode,settings
         from skynet.native import Windows
 
         app = QApplication.instance() or QApplication([])
@@ -1962,6 +1962,8 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
                 if want_ui=="modern" and not has_explicit_spoken_mode(cfg_file):
                     platform.options["spoken_mode"] = "always"
                     platform.options["spoken"] = True
+                if not has_explicit_gain(cfg_file):
+                    platform.options["gain"] = 85
             except PermissionError as exc:
                 _report_access_denied(b_profile,exc)
 

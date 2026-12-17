@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import argparse
 import ast
+import base64
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
+import io
 import json
 import os
 from pathlib import Path
@@ -20,21 +22,25 @@ import threading
 import time
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QDialog, QInputDialog, QLabel, QMessageBox
 
 import winrt.windows.media.control as winrt_control
 from skynet import background as skynet_bg
+from skynet import main as skynet_main
 from skynet import output as skynet_output
 from skynet import profile as skynet_profile
+from skynet import services as skynet_services
+from skynet import sound as skynet_sound
 from skynet import win32 as skynet_win32
 from skynet.assets import Assets
-from skynet.desk import DEFAULTS, Desktop, settings
+from skynet.desk import DEFAULTS, Desktop, has_explicit_gain, settings
 from skynet.host import Host
 from skynet.intents import Intent
 from skynet.interface import Console
@@ -50,6 +56,7 @@ from skynet.music import (
 from skynet.native import Windows
 from skynet.profile import check, token
 from skynet.responses import REFUSALS, argument_hint, spoken_reply
+from skynet.sound import AudioRun, Speech, _edge_volume
 from skynet.voice import Readings, correction
 
 ZONE = timezone(timedelta(hours=3))
@@ -811,8 +818,466 @@ def check_scenario_6_unknown_isolation(app: QApplication, assets: Assets, stand:
     }
 
 
+def _make_wav_bytes() -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x01\x00\xff\x7f" * 80)
+    return buf.getvalue()
+
+
+def check_group4_edge_svetlana_and_preemption(app: QApplication, assets: Assets, stand: Path) -> dict:
+    # --- 4.0 Soft prosody volume curve ---
+    assert _edge_volume(0) == "-100%"
+    assert _edge_volume(1) == "-50%"
+    assert _edge_volume(25) == "-36%"
+    assert _edge_volume(85) == "+0%"
+    assert _edge_volume(100) == "+20%"
+    assert DEFAULTS["gain"] == 25, "DEFAULTS['gain'] must remain 25 for stand/audit compatibility"
+
+    now = [START_CLOCK]
+    audio_mock = _FakeAudioState(level=0.50, muted=False)
+
+    def _forbidden_modal(*_a, **_kw):
+        raise AssertionError("Unexpected modal dialog during Modern Edge TTS checks")
+
+    # --- 4A + 4B + 4D: Modern UI Edge TTS with network=False, DLP, soft preemption, and user_prefs restart ---
+    pname = "d092-edge-" + token()[:8]
+    host, desk = _make_desktop(app, assets, pname, now, create=True)
+    cfg_path = host.profile.path / "settings.json"
+    edge_calls: list[dict] = []
+    render_calls: list[str] = []
+    com_events: list[str] = []
+
+    class _FakeCommunicate:
+        def __init__(self, text, **kwargs) -> None:
+            edge_calls.append({"text": text, **kwargs})
+
+        async def save(self, out_path: str) -> None:
+            Path(out_path).write_bytes(b"ID3-svetlana-mp3-payload")
+
+    def _fake_mci(cmd_str, buf, _buf_len, _cb):
+        if cmd_str.startswith("status ") and buf is not None:
+            buf.value = "stopped"
+        return 0
+
+    class _FakeOle32:
+        def CoInitializeEx(self, _reserved, coinit):
+            com_events.append(f"init:{coinit}")
+            return 0
+
+        def CoUninitialize(self):
+            com_events.append("uninit")
+            return 0
+
+    fake_edge_mod = SimpleNamespace(Communicate=_FakeCommunicate)
+    fake_windll = SimpleNamespace(winmm=SimpleNamespace(mciSendStringW=_fake_mci), ole32=_FakeOle32())
+
+    with (
+        closing(host),
+        patch.dict(sys.modules, {"edge_tts": fake_edge_mod}),
+        patch.object(desk.speech, "render", side_effect=lambda txt, v, spd=100, cancel=None: (render_calls.append(v), _make_wav_bytes())[1]),
+        patch.object(skynet_win32, "volume", side_effect=audio_mock.volume),
+        patch.object(skynet_win32, "set_audio", side_effect=audio_mock.set_audio),
+        patch.object(skynet_win32, "audio_matches", side_effect=audio_mock.audio_matches),
+        patch.object(skynet_output, "snapshot", side_effect=audio_mock.snapshot),
+        patch("skynet.ui.pages.audio_output.snapshot", side_effect=audio_mock.snapshot),
+        patch.object(skynet_services, "local_addresses", return_value=("192.168.55.77",)),
+        patch.object(QMessageBox, "exec", side_effect=_forbidden_modal),
+        patch.object(QDialog, "exec", side_effect=_forbidden_modal),
+        patch.object(QInputDialog, "getText", side_effect=_forbidden_modal),
+    ):
+        shell = _open_modern(app, desk)
+        shell.open_expanded("settings")
+        _pump(app)
+        sp = shell.settings_page
+        voice_cb = sp._controls["voice"]
+        edge_idx = voice_cb.findData("edge")
+        assert edge_idx >= 0
+        assert voice_cb.itemText(edge_idx) == "Светлана · Edge (онлайн)", (
+            f"Unexpected SettingsPage Edge label: {voice_cb.itemText(edge_idx)!r}"
+        )
+
+        # Configure voice="edge", gain=88, speed=108, spoken_mode="always", and network=False!
+        voice_cb.setCurrentIndex(edge_idx)
+        sp._controls["gain"].setValue(88)
+        sp._controls["speed"].setValue(108)
+        sp._controls["spoken_mode"].setCurrentIndex(sp._controls["spoken_mode"].findData("always"))
+        sp._controls["network"].setChecked(False)
+        _click(app, sp.btn_save)
+        assert sp.settings_feedback.text().startswith("Сохранено.")
+        assert desk.options["voice"] == "edge" and desk.options["network"] is False
+        assert desk.options["gain"] == 88 and desk.options["speed"] == 108
+
+        disk_cfg = json.loads(cfg_path.read_bytes())
+        up = disk_cfg.get("user_prefs", {})
+        assert up.get("voice") == "edge" and up.get("gain") == 88 and up.get("speed") == 108
+        assert up.get("network") is False
+
+        # 4A-1, 4A-2, 4A-3: Run preview, greet, and SHOW_IP with mocked winmm + ole32 (COM STA)!
+        with patch("ctypes.windll", fake_windll, create=True):
+            # 4A-1: Preview voice button works with network=False and calls Svetlana directly!
+            edge_calls.clear()
+            render_calls.clear()
+            com_events.clear()
+            _click(app, sp.btn_preview_voice)
+            _wait_until(app, lambda: desk.worker is None, label="edge preview idle")
+            assert len(edge_calls) == 1, f"Expected 1 Edge call on preview with network=False, got {edge_calls}"
+            assert edge_calls[0]["voice"] == "ru-RU-SvetlanaNeural"
+            assert edge_calls[0]["rate"] == "+8%" and edge_calls[0]["volume"] == _edge_volume(88)
+            assert render_calls == [], f"Unexpected offline fallback during Edge preview: {render_calls}"
+            assert com_events == ["init:2", "uninit"], f"Expected balanced COM STA around MCI: {com_events}"
+
+            # 4A-2: Command "привет" in Modern UI speaks via Svetlana even with network=False!
+            shell.open_expanded("commands")
+            _pump(app)
+            edge_calls.clear()
+            _enter(app, shell.expanded.cmd_input, "привет")
+            _wait_until(app, lambda: desk.worker is None, label="edge greet idle")
+            assert len(edge_calls) == 1 and edge_calls[0]["voice"] == "ru-RU-SvetlanaNeural"
+            assert render_calls == []
+
+            # 4A-3: DLP IP filter still protects SHOW_IP when network=False & voice="edge"!
+            edge_calls.clear()
+            _enter(app, shell.expanded.cmd_input, "мой локальный ip")
+            _wait_until(app, lambda: desk.worker is None, label="edge dlp ip idle")
+            assert len(edge_calls) == 1
+            assert "192.168.55.77" not in edge_calls[0]["text"]
+            assert edge_calls[0]["text"] == "IP-адрес показан на экране."
+            assert render_calls == []
+
+        # 4B-1: Second command while first speak is still playing preempts first and guarantees second is spoken!
+        first_started = threading.Event()
+        first_cancelled = threading.Event()
+        spoken_sequence: list[str] = []
+
+        def _preemptable_online(text, opts, cancel):
+            assert opts.get("online_once") is True and opts.get("edge_direct") is True
+            spoken_sequence.append(text)
+            if len(spoken_sequence) == 1:
+                first_started.set()
+                while not cancel.is_set():
+                    cancel.wait(0.01)
+                first_cancelled.set()
+                return False
+            return True
+
+        with patch.object(desk.speech, "online", side_effect=_preemptable_online):
+            _enter(app, shell.expanded.cmd_input, "привет")
+            _wait_until(app, first_started.is_set, label="first speak started")
+            assert desk.worker is not None and desk.stop_event is not None and desk.stop_event.kind == "speak"
+            # Send second command while first speak worker is active!
+            _enter(app, shell.expanded.cmd_input, "громче")
+            _wait_until(app, first_cancelled.is_set, label="first speak cancelled by preemption")
+            _wait_until(app, lambda: desk.worker is None and len(spoken_sequence) == 2, label="second reply spoken")
+            assert len(spoken_sequence) == 2, f"Expected both replies queued/preempted, got {spoken_sequence}"
+            assert spoken_sequence[1] == "Сделала громче.", f"Unexpected 2nd reply: {spoken_sequence}"
+            assert render_calls == []
+
+        # 4B-2: speak_reply during kind=="prepare" must NOT cancel Vosk load, and drains reply after prepare completes!
+        prep_started = threading.Event()
+        prep_release = threading.Event()
+        prep_spoken: list[str] = []
+
+        def _fake_prepare(cancel):
+            prep_started.set()
+            assert prep_release.wait(5.0)
+            return not cancel.is_set()
+
+        with (
+            patch.object(desk.speech, "online", side_effect=lambda txt, opts, cancel: (prep_spoken.append(txt), True)[1]),
+            patch.object(desk, "listen", lambda: None),
+        ):
+            desk.audio("prepare", _fake_prepare)
+            _wait_until(app, prep_started.is_set, label="prepare started")
+            assert desk.stop_event is not None and desk.stop_event.kind == "prepare"
+            _enter(app, shell.expanded.cmd_input, "привет")
+            assert not desk.stop_event.is_set(), "prepare MUST NOT be cancelled by speak_reply!"
+            assert desk.deferred_reply is not None
+            prep_release.set()
+            _wait_until(app, lambda: desk.worker is None and len(prep_spoken) == 1, label="deferred reply after prepare")
+            assert len(prep_spoken) == 1
+
+        desk.exit()
+        _pump(app)
+
+    # 4D-1: Restart verifies voice="edge", gain=88, speed=108 persist via user_prefs!
+    host2, desk2 = _make_desktop(app, assets, pname, now, create=False, ergonomic_load=True)
+    with closing(host2):
+        assert desk2.options["voice"] == "edge"
+        assert desk2.options["gain"] == 88
+        assert desk2.options["speed"] == 108
+        assert desk2.options["network"] is False
+        # Classic stand settings(ergonomic=False) still preserves strict_lab contract!
+        classic_opts = settings(cfg_path, ergonomic=False)
+        assert classic_opts["network"] is False
+        # In strict_lab mode (not modern_active), preview_voice with network=False MUST still refuse!
+        desk2.modern_active = False
+        desk2.host.set_policy("strict_lab")
+        edge_idx_classic = desk2.widgets["voice"].findData("edge")
+        desk2.widgets["voice"].setCurrentIndex(edge_idx_classic)
+        desk2.widgets["network"].setChecked(False)
+        desk2.preview_voice()
+        assert desk2.worker is None and "разрешите сеть" in desk2.saved.text()
+        desk2.exit()
+        _pump(app)
+
+    # --- 4C: Network retry (fail #1 + ok #2), MCI failure -> MediaPlayer fallback (and cancel kill), full offline -> ruslan ---
+    speech = Speech(assets)
+    edge_opts = dict(DEFAULTS, voice="edge", gain=85, speed=100, network=False, online_once=True, edge_direct=True)
+
+    # 4C-1: 1st network failure -> immediate retry #2 succeeds -> Svetlana plays, 0 calls to ruslan!
+    attempts_1 = [0]
+    ruslan_calls_1: list[str] = []
+
+    class _RetryCommunicate:
+        def __init__(self, text, **kwargs) -> None:
+            self.text = text
+            self.kwargs = kwargs
+
+        async def save(self, out_path: str) -> None:
+            attempts_1[0] += 1
+            if attempts_1[0] == 1:
+                raise RuntimeError("transient_ws_disconnect")
+            Path(out_path).write_bytes(b"ID3-retry-success-mp3")
+
+    with (
+        patch.dict(sys.modules, {"edge_tts": SimpleNamespace(Communicate=_RetryCommunicate)}),
+        patch("ctypes.windll", fake_windll, create=True),
+        patch.object(speech, "render", side_effect=lambda txt, v, spd=100, cancel=None: (ruslan_calls_1.append(v), _make_wav_bytes())[1]),
+    ):
+        ok_retry = speech.play("Проверка повтора", edge_opts, AudioRun("speak"))
+        assert ok_retry is True
+        assert attempts_1[0] == 2, f"Expected exactly 2 Edge attempts (1 retry), got {attempts_1[0]}"
+        assert ruslan_calls_1 == [], f"Should NOT fall back to ruslan when retry succeeds: {ruslan_calls_1}"
+
+    # 4C-2: MCI open != 0 AND MCI play != 0 -> fallback to supervised PowerShell MediaPlayer (NO ruslan fallback!)
+    for fail_stage in ("open", "play"):
+        mci_log: list[str] = []
+        popen_log: list[dict] = []
+        ruslan_calls_2: list[str] = []
+        cancel_mp = AudioRun("speak")
+
+        def _failing_mci(cmd_str, _buf, _buf_len, _cb, _stage=fail_stage):
+            mci_log.append(cmd_str)
+            if _stage == "open" and cmd_str.startswith("open "):
+                return 266
+            if _stage == "play" and cmd_str.startswith("play "):
+                return 277
+            return 0
+
+        class _FakeMediaPlayerProc:
+            def __init__(self, args, **kwargs) -> None:
+                self.args = list(args)
+                self.returncode = None
+                self.killed = False
+                self._buf = io.BytesIO()
+                self._polls = 0
+                self.stdin = self._make_stdin()
+                self.playing_active_at_launch = bool(cancel_mp.activity.playing)
+                popen_log.append({"args": self.args, "proc": self})
+
+            def _make_stdin(self):
+                proc = self
+
+                class _Stdin:
+                    def write(self, data: bytes) -> int:
+                        proc._buf.write(data)
+                        return len(data)
+
+                    def close(self) -> None:
+                        proc.stdin_payload = proc._buf.getvalue()
+                        parsed = json.loads(proc.stdin_payload.decode("utf-8"))
+                        mp3_path = Path(parsed["path"])
+                        proc.mp3_exists_on_disk = mp3_path.is_file() and mp3_path.stat().st_size > 0
+
+                return _Stdin()
+
+            def poll(self):
+                self._polls += 1
+                if self._polls >= 2 and self.returncode is None:
+                    self.returncode = 0
+                return self.returncode
+
+            def kill(self) -> None:
+                self.killed = True
+                self.returncode = -9
+
+            def wait(self, timeout=None):
+                if self.returncode is None:
+                    self.returncode = 0
+                return self.returncode
+
+        fake_windll_fail = SimpleNamespace(winmm=SimpleNamespace(mciSendStringW=_failing_mci), ole32=_FakeOle32())
+        with (
+            patch.dict(sys.modules, {"edge_tts": fake_edge_mod}),
+            patch("ctypes.windll", fake_windll_fail, create=True),
+            patch.object(skynet_sound.subprocess, "Popen", side_effect=_FakeMediaPlayerProc),
+            patch.object(speech, "render", side_effect=lambda txt, v, spd=100, cancel=None: (ruslan_calls_2.append(v), _make_wav_bytes())[1]),
+        ):
+            ok_mp = speech.play("Светлана через MediaPlayer", edge_opts, cancel_mp)
+            assert ok_mp is True, f"MediaPlayer fallback failed for MCI {fail_stage} error"
+            assert ruslan_calls_2 == [], f"Must NOT fall back to ruslan when MediaPlayer plays MP3: {ruslan_calls_2}"
+            assert len(popen_log) == 1
+            proc = popen_log[0]["proc"]
+            args = popen_log[0]["args"]
+            assert "-STA" in args and "-EncodedCommand" in args
+            decoded_ps = base64.b64decode(args[args.index("-EncodedCommand") + 1]).decode("utf-16le")
+            assert "presentationCore" in decoded_ps
+            assert "System.Windows.Media.MediaPlayer" in decoded_ps
+            assert "$player.Volume = 1.0" in decoded_ps
+            assert proc.mp3_exists_on_disk is True
+            assert proc.playing_active_at_launch is True
+            assert cancel_mp.activity.playing is False
+            if fail_stage == "play":
+                assert any(c.startswith("close ") for c in mci_log), "MCI alias must be closed before MediaPlayer fallback"
+
+    # 4C-2b: Cancelling during MediaPlayer playback kills the child immediately without ruslan fallback!
+    cancel_kill = AudioRun("speak")
+    kill_proc_ref: list = []
+    mp_launched = threading.Event()
+
+    class _HangingMediaPlayerProc:
+        def __init__(self, args, **kwargs) -> None:
+            self.returncode = None
+            self.killed = False
+            self.stdin = SimpleNamespace(write=lambda _b: len(_b), close=lambda: None)
+            kill_proc_ref.append(self)
+            mp_launched.set()
+
+        def poll(self):
+            return self.returncode
+
+        def kill(self) -> None:
+            self.killed = True
+            self.returncode = -9
+
+        def wait(self, timeout=None):
+            return self.returncode
+
+    def _mci_open_err(cmd_str, _b, _l, _c):
+        return 266
+
+    ruslan_calls_kill: list[str] = []
+    with (
+        patch.dict(sys.modules, {"edge_tts": fake_edge_mod}),
+        patch("ctypes.windll", SimpleNamespace(winmm=SimpleNamespace(mciSendStringW=_mci_open_err)), create=True),
+        patch.object(skynet_sound.subprocess, "Popen", side_effect=_HangingMediaPlayerProc),
+        patch.object(speech, "render", side_effect=lambda txt, v, spd=100, cancel=None: (ruslan_calls_kill.append(v), _make_wav_bytes())[1]),
+    ):
+        result_box = []
+
+        def _run_kill():
+            result_box.append(speech.play("Отмена MediaPlayer", edge_opts, cancel_kill))
+
+        t = threading.Thread(target=_run_kill, daemon=True)
+        t.start()
+        assert mp_launched.wait(3.0)
+        cancel_kill.set()
+        t.join(timeout=3.0)
+        assert not t.is_alive()
+        assert result_box == [False]
+        assert kill_proc_ref and kill_proc_ref[0].killed is True
+        assert cancel_kill.activity.playing is False
+        assert ruslan_calls_kill == []
+
+    # 4C-3: Full offline (both Edge attempts fail) -> silent fallback to ruslan!
+    offline_attempts = [0]
+    ruslan_calls_off: list[str] = []
+
+    class _OfflineCommunicate:
+        def __init__(self, text, **kwargs) -> None:
+            pass
+
+        async def save(self, out_path: str) -> None:
+            offline_attempts[0] += 1
+            raise RuntimeError("network_unreachable")
+
+    class _FakeOutStream:
+        def __init__(self, **kwargs) -> None:
+            pass
+
+        def start(self) -> None:
+            pass
+
+        def write(self, chunk) -> None:
+            pass
+
+        def stop(self, ignore_errors=False) -> None:
+            pass
+
+        def abort(self, ignore_errors=False) -> None:
+            pass
+
+        def close(self, ignore_errors=False) -> None:
+            pass
+
+    with (
+        patch.dict(sys.modules, {"edge_tts": SimpleNamespace(Communicate=_OfflineCommunicate), "sounddevice": SimpleNamespace(RawOutputStream=_FakeOutStream)}),
+        patch.object(speech, "render", side_effect=lambda txt, v, spd=100, cancel=None: (ruslan_calls_off.append(v), _make_wav_bytes())[1]),
+    ):
+        ok_off = speech.play("Полный офлайн", edge_opts, AudioRun("speak"))
+        assert ok_off is True
+        assert offline_attempts[0] == 2, f"Expected 2 attempts before offline fallback, got {offline_attempts[0]}"
+        assert ruslan_calls_off == ["ruslan"], f"Expected silent fallback to ruslan, got {ruslan_calls_off}"
+
+    # --- 4D-2: run_installed_worker fresh profile gets gain=85; explicitly saved gain=42 persists ---
+    with tempfile.TemporaryDirectory(prefix="d092-inst-", dir=stand) as td_inst:
+        fake_local = Path(td_inst)
+        outer_prof = fake_local / "SkynetVS-Profiles" / "lab" / "Default"
+        outer_prof.mkdir(parents=True, exist_ok=True)
+        (fake_local / "SkynetVS-Models" / "lab").mkdir(parents=True, exist_ok=True)
+        seen_gains: list[int] = []
+        save_custom_gain = [False]
+        old_lab = skynet_profile.LAB
+        old_models = getattr(skynet_profile, "INSTALLED_MODELS_ROOT", None)
+
+        def _spy_open_modern(self):
+            seen_gains.append(int(self.options.get("gain", -1)))
+            if save_custom_gain[0]:
+                self.modern_active = True
+                self.save_user_prefs({"gain": 42, "voice": "edge", "speed": 112})
+                self.modern_active = False
+            return True
+
+        try:
+            with (
+                patch.dict(os.environ, {"LOCALAPPDATA": str(fake_local)}),
+                patch("PySide6.QtWidgets.QApplication", return_value=app),
+                patch.object(app, "exec", return_value=0),
+                patch.object(Desktop, "open_modern_ui", _spy_open_modern),
+            ):
+                w_args = argparse.Namespace(assets=assets.root, no_classifier=True, ui=None)
+                save_custom_gain[0] = True
+                skynet_main.run_installed_worker(w_args, outer_prof, assets.root.parent, link=None)
+                assert seen_gains == [85], f"Fresh installed profile must default gain to 85, got {seen_gains}"
+                b_cfg = outer_prof / "desktop-b" / "foundation-desk-default" / "settings.json"
+                assert has_explicit_gain(b_cfg) is True
+
+                save_custom_gain[0] = False
+                skynet_main.run_installed_worker(w_args, outer_prof, assets.root.parent, link=None)
+                assert seen_gains == [85, 42], f"Explicit gain=42 must persist across restart, got {seen_gains}"
+        finally:
+            skynet_profile.LAB = old_lab
+            if hasattr(skynet_profile, "INSTALLED_MODELS_ROOT"):
+                skynet_profile.INSTALLED_MODELS_ROOT = old_models
+
+    return {
+        "pass": True,
+        "edge_without_network_say_and_preview": True,
+        "edge_dlp_ip_redacted": True,
+        "soft_reply_preemption_speak_and_prepare": True,
+        "edge_network_retry_succeeded": True,
+        "mediaplayer_fallback_open_play_and_cancel_kill": True,
+        "offline_silent_ruslan_fallback": True,
+        "voice_gain_speed_user_prefs_and_installed_gain_85": True,
+    }
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Desktop 0.9.2 WinRT SMTC & media separation checks")
+    parser = argparse.ArgumentParser(description="Desktop 0.9.2 WinRT SMTC, media separation & Edge TTS checks")
     parser.add_argument("--stand", type=Path, default=Path("D:/SkynetVS-Lab/B16-afe96736"))
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
@@ -828,6 +1293,7 @@ def main() -> int:
         report["group1_classifiers_phrases_089"] = check_classifiers_and_language()
         report["group2_smtc_separation_5ops_prefs"] = check_scenarios_1_to_5_and_prefs(app, assets, stand)
         report["group3_unknown_isolation"] = check_scenario_6_unknown_isolation(app, assets, stand)
+        report["group4_edge_svetlana_and_preemption"] = check_group4_edge_svetlana_and_preemption(app, assets, stand)
 
     summary = {"pass": all(v.get("pass") is True for v in report.values()), "groups": report}
     text = json.dumps(summary, ensure_ascii=False, indent=2)

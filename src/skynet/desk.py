@@ -45,6 +45,9 @@ ERGONOMIC_BOOL_PREF_KEYS = (
 ERGONOMIC_PREF_KEYS = (
     "spoken_mode",
     "spoken",
+    "voice",
+    "gain",
+    "speed",
     "network",
     "interrupt",
     "finish_phrase",
@@ -71,6 +74,12 @@ def _validate_ergonomic_prefs(raw) -> dict:
     if "spoken_mode" in raw and raw["spoken_mode"] in ("always","voice_only","off"):
         loaded["spoken_mode"] = raw["spoken_mode"]
         loaded["spoken"] = raw["spoken_mode"]!="off"
+    if "voice" in raw and raw["voice"] in ("irina","pavel","ruslan","edge"):
+        loaded["voice"] = raw["voice"]
+    if "gain" in raw and type(raw["gain"]) is int and 0<=raw["gain"]<=100:
+        loaded["gain"] = raw["gain"]
+    if "speed" in raw and type(raw["speed"]) is int and 70<=raw["speed"]<=150:
+        loaded["speed"] = raw["speed"]
     if "compact_mode" in raw and raw["compact_mode"] in ("B","A"):
         loaded["compact_mode"] = raw["compact_mode"]
     if "compact_pos" in raw:
@@ -118,6 +127,19 @@ def has_explicit_spoken_mode(path) -> bool:
         return True
     prefs = raw.get("user_prefs")
     return isinstance(prefs,dict) and isinstance(prefs.get("spoken_mode"),str)
+
+
+def has_explicit_gain(path) -> bool:
+    path = Path(path)
+    if not path.exists():
+        return False
+    raw = json.loads(path.read_bytes())
+    if not isinstance(raw,dict):
+        return False
+    if type(raw.get("gain")) is int and 0<=raw["gain"]<=100:
+        return True
+    prefs = raw.get("user_prefs")
+    return isinstance(prefs,dict) and type(prefs.get("gain")) is int and 0<=prefs["gain"]<=100
 
 
 def settings(path,*,ergonomic: bool = False):
@@ -705,13 +727,16 @@ class Desktop(QMainWindow):
         opts = dict(self.options,voice=self.widgets["voice"].currentData(),gain=self.widgets["gain"].value(),
                     speed=self.widgets["speed"].value(),interrupt=False)
         if opts["voice"]=="edge":
-            if not (opts["network"] and self.widgets["network"].isChecked()):
-                self.saved.setText("Для Светланы сначала разрешите сеть и сохраните настройки.")
-                return
-            if not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic"):
+            if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
+                opts["online_once"] = True
+                opts["edge_direct"] = True
+            else:
+                if not (opts["network"] and self.widgets["network"].isChecked()):
+                    self.saved.setText("Для Светланы сначала разрешите сеть и сохраните настройки.")
+                    return
                 if not self.confirm("Передать в Edge TTS только эту фразу?\n"+text):
                     return
-            opts["online_once"] = True
+                opts["online_once"] = True
         self.saved.setText("Проверяю выбранный голос…")
         output = self.speech.online if opts["voice"]=="edge" else self.speech.speak
         self.audio("preview",lambda cancel:output(text,opts,cancel))
@@ -805,7 +830,7 @@ class Desktop(QMainWindow):
                 existing_prefs["spoken_mode"] = "always"
         existing_prefs.pop("recycle",None)
         doc["user_prefs"] = existing_prefs
-        for k in ("spoken_mode","spoken","compact_mode","tray","music_target"):
+        for k in ("spoken_mode","spoken","voice","gain","speed","compact_mode","tray","music_target"):
             if k in clean and k in DEFAULTS:
                 doc[k] = existing_prefs[k]
         if "spoken_mode" in clean and "spoken" in DEFAULTS:
@@ -900,6 +925,12 @@ class Desktop(QMainWindow):
                 if updated.get("spoken_mode") in ("always","voice_only","off"):
                     user_prefs["spoken_mode"] = updated["spoken_mode"]
                     user_prefs["spoken"] = updated["spoken_mode"]!="off"
+                if updated.get("voice") in ("irina","pavel","ruslan","edge"):
+                    user_prefs["voice"] = updated["voice"]
+                if type(updated.get("gain")) is int and 0<=updated["gain"]<=100:
+                    user_prefs["gain"] = updated["gain"]
+                if type(updated.get("speed")) is int and 70<=updated["speed"]<=150:
+                    user_prefs["speed"] = updated["speed"]
                 if updated.get("compact_mode") in ("B","A"):
                     user_prefs["compact_mode"] = updated["compact_mode"]
                 if updated.get("music_target") in ("yandex_music","non_browser"):
@@ -1313,14 +1344,27 @@ class Desktop(QMainWindow):
         if self.worker and self.ticket is None:
             # Only text for playback, never a command, review or approval.
             self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15,skill)
-        elif (self.modern_active and self.worker and self.stop_event is not None
-              and self.stop_event.kind=="address"):
-            # Yield standby address listener cleanly so spoken reply plays without killing standby.
-            self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15,skill)
-            self.ticket = None
-            self.client.voice.listener = None
-            self.stop_event.set()
-            self.refresh_audio()
+        elif self.modern_active and self.worker is not None and self.stop_event is not None:
+            kind = self.stop_event.kind
+            if kind in ("speak","preview","address","listen"):
+                # Preempt active playback or listener cleanly so the latest reply is never dropped.
+                self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15,skill)
+                self.ticket = None
+                if kind=="address":
+                    self.client.voice.listener = None
+                elif kind=="listen":
+                    self.client.voice.window = None
+                    if hasattr(self.client.voice,"discard_preview"):
+                        self.client.voice.discard_preview()
+                elif kind in ("speak","preview"):
+                    self.skip_reply.setEnabled(False)
+                self.stop_event.set()
+                self.refresh_audio()
+            elif kind=="prepare":
+                # Keep Vosk model load running; completed("prepare") will drain deferred_reply first.
+                self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15,skill)
+            else:
+                self.say(phrase,skill=skill)
         else:
             self.say(phrase,skill=skill)
 
@@ -1924,13 +1968,14 @@ class Desktop(QMainWindow):
             return
         opts = self.options.copy()
         opts["interrupt"] = self.standby and opts["interrupt"] and not ack
-        if opts["voice"]=="edge" and opts["network"]:
+        if opts["voice"]=="edge":
             if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
                 from .sound import sanitize_for_cloud_tts
                 text = sanitize_for_cloud_tts(text,skill)
                 opts["online_once"] = True
+                opts["edge_direct"] = True
                 opts["speech_skill"] = skill
-            else:
+            elif opts["network"]:
                 opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
         self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack,monitor=opts["interrupt"])
 
@@ -2182,12 +2227,16 @@ class Desktop(QMainWindow):
                 self.write("Микрофон","Не удалось загрузить модель.")
                 if self.modern_active and self.modern_shell is not None:
                     self.modern_shell.notify_voice_status("Не удалось загрузить модель распознавания речи.")
-            elif pending_ptt:
-                self._start_ptt_listen()
-            elif self.standby:
-                self.resume_audio()
-            elif not QApplication.activeModalWidget():
-                self.listen()
+            else:
+                self.finish_handoff()
+                if self.worker:
+                    return
+                if pending_ptt:
+                    self._start_ptt_listen()
+                elif self.standby:
+                    self.resume_audio()
+                elif not QApplication.activeModalWidget():
+                    self.listen()
             return
         if kind=="example":
             teaching.complete(self,ticket,result)

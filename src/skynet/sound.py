@@ -1,8 +1,10 @@
 """Audio I/O independent of the action layer. No audio persistence for microphone input."""
+import base64
 import io
 import ipaddress
 import json
 import math
+import os
 from pathlib import Path
 import queue
 import re
@@ -54,6 +56,130 @@ def _contains_ipv6(text: str) -> bool:
         except ValueError:
             pass
     return False
+
+
+_MEDIAPLAYER_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName presentationCore
+Add-Type -AssemblyName WindowsBase
+$payload = [Console]::In.ReadToEnd() | ConvertFrom-Json
+$uri = [Uri]::new([string]$payload.path)
+$disp = [System.Windows.Threading.Dispatcher]::CurrentDispatcher
+function Pump-Disp {
+    $frame = New-Object System.Windows.Threading.DispatcherFrame
+    $null = $disp.BeginInvoke(
+        [System.Windows.Threading.DispatcherPriority]::Background,
+        [System.Windows.Threading.DispatcherOperationCallback]{ param($arg) $arg.Continue = $false; $null },
+        $frame
+    )
+    [System.Windows.Threading.Dispatcher]::PushFrame($frame)
+}
+$player = New-Object System.Windows.Media.MediaPlayer
+$script:opened = $false
+$script:ended = $false
+$script:failed = $false
+$player.add_MediaOpened({ $script:opened = $true })
+$player.add_MediaEnded({ $script:ended = $true })
+$player.add_MediaFailed({ $script:failed = $true })
+try {
+    $player.Volume = 1.0
+    $player.Open($uri)
+    $openDeadline = [DateTime]::UtcNow.AddSeconds(10)
+    while (-not $script:opened -and -not $script:failed -and -not $player.NaturalDuration.HasTimeSpan -and [DateTime]::UtcNow -lt $openDeadline) {
+        Pump-Disp
+        Start-Sleep -Milliseconds 25
+    }
+    if ($script:failed) { exit 2 }
+    $player.Play()
+    $limit = [DateTime]::UtcNow.AddSeconds(60)
+    while (-not $script:ended -and -not $script:failed -and [DateTime]::UtcNow -lt $limit) {
+        Pump-Disp
+        if ($player.NaturalDuration.HasTimeSpan) {
+            $dur = $player.NaturalDuration.TimeSpan
+            if ($dur.TotalMilliseconds -gt 0 -and $player.Position -ge $dur) {
+                $script:ended = $true
+                break
+            }
+        }
+        Start-Sleep -Milliseconds 30
+    }
+    if ($script:failed -or -not $script:ended) { exit 2 }
+    exit 0
+} finally {
+    try { $player.Stop() } catch {}
+    try { $player.Close() } catch {}
+}
+"""
+
+
+def _edge_volume(gain: int) -> str:
+    """Softly map 0..100 speech gain to Edge TTS prosody volume (-100%, or -50%..+20%)."""
+    g = max(0, min(100, int(gain)))
+    if g == 0:
+        return "-100%"
+    if g <= 85:
+        pct = round(-50 + (g - 1) * 50 / 84)
+    else:
+        pct = round((g - 85) * 20 / 15)
+    return f"{pct:+d}%"
+
+
+def _play_mp3_mediaplayer(output: Path, cancel) -> bool:
+    """Fallback MP3 playback via supervised WindowsPowerShell + WPF System.Windows.Media.MediaPlayer."""
+    if cancel is not None and cancel.is_set():
+        return False
+    shell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    exe = str(shell) if shell.is_file() else "powershell.exe"
+    encoded = base64.b64encode(_MEDIAPLAYER_SCRIPT.encode("utf-16le")).decode("ascii")
+    args = [exe, "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand", encoded]
+    payload = json.dumps({"path": str(output)}, ensure_ascii=False).encode("utf-8")
+    with playback(cancel):
+        child = subprocess.Popen(
+            args,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        try:
+            if child.stdin is not None:
+                try:
+                    child.stdin.write(payload)
+                except OSError:
+                    pass
+                finally:
+                    try:
+                        child.stdin.close()
+                    except OSError:
+                        pass
+            deadline = time.monotonic() + 62.0
+            while child.poll() is None:
+                if cancel is not None and cancel.is_set():
+                    child.kill()
+                    child.wait()
+                    return False
+                if time.monotonic() >= deadline:
+                    child.kill()
+                    child.wait()
+                    return False
+                if cancel is not None:
+                    cancel.wait(0.05)
+                else:
+                    time.sleep(0.05)
+            if cancel is not None and cancel.is_set():
+                return False
+            check(child.returncode == 0, "mediaplayer_failed")
+            return True
+        finally:
+            if child.poll() is None:
+                try:
+                    child.kill()
+                except OSError:
+                    pass
+                try:
+                    child.wait()
+                except OSError:
+                    pass
 
 
 def sanitize_for_cloud_tts(text: str, skill: str | None = None) -> str:
@@ -604,14 +730,20 @@ class Speech:
         import edge_tts
         import secrets
         text = sanitize_for_cloud_tts(text, options.get("speech_skill"))
-        check(options.get("online_once") and options["network"] and len(text)<=400,"online_consent")
+        check(
+            options.get("online_once")
+            and (options.get("network") or options.get("edge_direct"))
+            and len(text)<=400,
+            "online_consent",
+        )
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)/"reply.mp3"
+            vol = _edge_volume(options["gain"])
             async def generate():
                 if cancel.is_set():
                     return
                 tts = edge_tts.Communicate(edge_text(text),voice="ru-RU-SvetlanaNeural",
-                    rate=f"{options['speed']-100:+d}%",volume=f"{options['gain']-100:+d}%")
+                    rate=f"{options['speed']-100:+d}%",volume=vol)
                 task = asyncio.create_task(tts.save(str(output)))
                 try:
                     async with asyncio.timeout(12):
@@ -624,33 +756,70 @@ class Speech:
                     if not task.done():
                         task.cancel()
                     await asyncio.gather(task,return_exceptions=True)
-            asyncio.run(generate())
-            if cancel.is_set():
-                return False
-            check(0<output.stat().st_size<=5000000 and '"' not in str(output),"speech_file")
-            send = ctypes.windll.winmm.mciSendStringW
-            name = "voice"+secrets.token_hex(5)
-            check(send(f'open "{output}" type mpegvideo alias {name}',None,0,None)==0,"mp3")
-            try:
+            for attempt in range(2):
                 if cancel.is_set():
                     return False
-                check(send("play "+name,None,0,None)==0,"play")
-                with playback(cancel):
-                    end = time.monotonic()+60
-                    while not cancel.wait(0.1) and time.monotonic()<end:
-                        state = ctypes.create_unicode_buffer(50)
-                        check(send(f"status {name} mode",state,len(state),None)==0,"playback")
-                        if state.value=="stopped":
-                            return True
-                    return False
+                try:
+                    output.unlink(missing_ok=True)
+                    asyncio.run(generate())
+                    if cancel.is_set():
+                        return False
+                    check(0<output.stat().st_size<=5000000 and '"' not in str(output),"speech_file")
+                    break
+                except Exception:
+                    if cancel.is_set() or attempt==1:
+                        raise
+            if cancel.is_set():
+                return False
+            use_fallback = False
+            ole32 = getattr(ctypes.windll,"ole32",None)
+            com_inited = False
+            if ole32 is not None:
+                try:
+                    com_inited = int(ole32.CoInitializeEx(None,2)) in (0,1)
+                except Exception:
+                    com_inited = False
+            try:
+                send = ctypes.windll.winmm.mciSendStringW
+                name = "voice"+secrets.token_hex(5)
+                if send(f'open "{output}" type mpegvideo alias {name}',None,0,None)!=0:
+                    use_fallback = True
+                else:
+                    opened = True
+                    try:
+                        if cancel.is_set():
+                            return False
+                        if send("play "+name,None,0,None)!=0:
+                            use_fallback = True
+                        else:
+                            with playback(cancel):
+                                end = time.monotonic()+60
+                                while not cancel.wait(0.1) and time.monotonic()<end:
+                                    state = ctypes.create_unicode_buffer(50)
+                                    check(send(f"status {name} mode",state,len(state),None)==0,"playback")
+                                    if state.value=="stopped":
+                                        return True
+                                return False
+                    finally:
+                        if opened:
+                            rc_close = send("close "+name,None,0,None)
+                            if not use_fallback:
+                                check(rc_close==0,"playback_close")
             finally:
-                check(send("close "+name,None,0,None)==0,"playback_close")
+                if com_inited and ole32 is not None:
+                    try:
+                        ole32.CoUninitialize()
+                    except Exception:
+                        pass
+            if use_fallback:
+                return _play_mp3_mediaplayer(output,cancel)
+            return False
 
     def play(self,text,options,cancel):
         if cancel.is_set():
             return False
         if options["voice"]=="edge":
-            if options.get("online_once") and options.get("network"):
+            if options.get("online_once") and (options.get("network") or options.get("edge_direct")):
                 try:
                     return self.online(text,options,cancel)
                 except Exception as exc:
