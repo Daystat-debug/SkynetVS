@@ -1,5 +1,6 @@
 """One sequencer and explicit, single-use local consent. No external plugins."""
 from dataclasses import dataclass, asdict, replace
+import json
 import re
 import sqlite3
 import threading
@@ -9,7 +10,7 @@ from .clockwork import Reader, TimerWriter
 from .effects import Notice,Workspace
 from .intents import Intent, QUESTIONS, ReminderQuery
 from .kernel.coordinator import Coordinator, Turn, digest
-from .kernel.journal import Journal
+from .kernel.journal import Journal, encode
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, PHRASE_ACTIONS, phrase_key,phrase_label
 from .memory import Memory
 from .profile import Profile, token, transaction, check
@@ -18,6 +19,18 @@ from .workspace import matching, reminders, select_reminder
 
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
 READS = {"GREET","TIMER_STATUS","LIST_REMINDERS"}
+ERGONOMIC_AUTO_PLATFORM = frozenset({
+    # Tier 0
+    "WEATHER","SHOW_IP","STOP_TALKING","STOP_LISTEN","STOP_RECORDING","START_LEARNING",
+    # Tier 1 Audio / Output
+    "VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE",
+    "AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS",
+    # Tier 1 Music
+    "MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT","MUSIC_PREV","MUSIC_RESTART",
+    # Tier 1 Open / Search / Modes
+    "OPEN_APP","OPEN_TASK_MANAGER","OPEN_FOLDER","OPEN_SETTINGS","OPEN_URL",
+    "SEARCH_WEB","SEARCH_YOUTUBE","SCREENSHOT","DICTATION_MODE_ON","DICTATION_MODE_OFF",
+})
 
 
 @dataclass(frozen=True)
@@ -57,11 +70,14 @@ def refuse(reason):
 class Host:
     workspace = Workspace
 
-    def __init__(self,name,create=False,*,platform,clock=lambda:int(time.time()),step=lambda point:None):
+    def __init__(self,name,create=False,*,platform,clock=lambda:int(time.time()),step=lambda point:None,policy="strict_lab"):
+        check(policy in ("strict_lab","ergonomic"),"policy")
         check(platform is not None,"missing_platform")
         groups = [READS,TIMERS,self.workspace.skills,platform.skills,platform.reads]
         check(sum(map(len,groups))==len(set().union(*groups)),"duplicate_owner")
         self.platform = platform
+        self.policy = policy
+        self._pending_started = 0
         self.lock = threading.RLock()
         self.closed = False
         self.clock = clock
@@ -101,10 +117,49 @@ class Host:
                     self.timer.journal.close()
                 self.profile.close()
 
+    def _window(self) -> int:
+        return 60 if self.policy == "ergonomic" else 15
+
+    def set_policy(self, policy: str) -> None:
+        with self.lock:
+            check(policy in ("strict_lab", "ergonomic"), "policy")
+            self.policy = policy
+
+    def _extend_timer_pending_until(self, new_until: int) -> None:
+        with self.timer.gate, self.timer.journal.transaction() as db:
+            state = self.timer.journal.state()
+            if not self.timer._active(state) or not state["pending"]:
+                return
+            pending = json.loads(state["pending"])
+            if pending.get("until", 0) < new_until:
+                pending["until"] = int(new_until)
+                db.execute("UPDATE host SET pending=?", (encode(pending),))
+
+    def extend_pending(self, extra: int = 15, cap: int = 120) -> int | None:
+        with self.lock:
+            if self.policy != "ergonomic" or self.closed or self.pending is None or self._reminder_rev is not None:
+                return None
+            now = self.ready()
+            nonce, until, kind, payload, rev, stamp = self.pending
+            if now >= until:
+                return None
+            max_until = (self._pending_started or now) + cap
+            new_until = min(max_until, now + 60, max(until, now + max(extra, 15)))
+            if new_until <= until:
+                return until
+            if kind in ("ask_duration", "ask_unit", "replace"):
+                self._extend_timer_pending_until(new_until)
+            if (kind in ("windows", "action") and isinstance(payload, tuple)
+                    and len(payload) >= 1 and isinstance(payload[0], Event)):
+                payload = (replace(payload[0], expires=max(payload[0].expires, new_until)), *payload[1:])
+            self.pending = (nonce, new_until, kind, payload, rev, stamp)
+            return new_until
+
     def cancel(self):
         with self.lock:
             self.epoch += 1
             self.pending = self._review = None
+            self._pending_started = 0
             self._reminder_rev = None
             self._reminder_inputs.clear()
 
@@ -159,7 +214,14 @@ class Host:
                     if intent.lookup and not self.memory.verify(fact,intent.lookup,context,intent.value):
                         return refuse("evidence")
                     plan = self.platform.prepared(job)
-                    return self._offer(payload,plan) if plan else refuse("stale_target")
+                    if not plan:
+                        return refuse("stale_target")
+                    if self.policy=="ergonomic" and intent.skill in ERGONOMIC_AUTO_PLATFORM:
+                        wrapped = self._wrap_phrase_plan(payload,plan)
+                        if wrapped is None:
+                            return refuse("stale_target")
+                        return self._perform(*payload,confirmed=True,stamp=stamp,plan=wrapped)
+                    return self._offer(payload,plan)
                 return self.platform.finish_background()
             except Exception:
                 self.close()
@@ -173,7 +235,7 @@ class Host:
 
     def event(self,text,reply="",uid=None):
         with self.lock:
-            return Event(self.session,self.epoch,uid or token(),self.ready()+15,text,reply)
+            return Event(self.session,self.epoch,uid or token(),self.ready()+self._window(),text,reply)
 
     def admin(self,verb,value=None):
         """Owner UI only. Never called by language, speech or memory."""
@@ -323,11 +385,13 @@ class Host:
 
     def ask(self,kind,payload,preview,expires=None,stamp=None):
         nonce = token()
-        until = self.clock()+15
+        started = self.clock()
+        until = started+self._window()
         if expires is not None:
             until = min(expires,until)
         self._reminder_rev = None
         self._reminder_inputs.clear()
+        self._pending_started = started
         self.pending = (nonce,until,kind,payload,self.profile.version,stamp or self.stamp())
         return dict(status="ASK",code=kind,nonce=nonce,until=until,preview=preview)
 
@@ -346,7 +410,7 @@ class Host:
         return (self.pending is r.offer and kind=="action" and event is r.origin
                 and event.session==self.session and event.epoch+1==self.epoch
                 and not event.reply and not fact and not question and intent==self._reminder_intent(r.plan)
-                and event.expires-15<=now<until==event.expires and self.context==r.context
+                and event.expires-self._window()<=now<until==event.expires and self.context==r.context
                 and self.platform.generation==r.generation and not self.dictating()
                 and self.profile.scope==r.scope and self.profile.version==revision
                 and self.stamp()==stamp and not self.blocked("CREATE_REMINDER"))
@@ -382,7 +446,7 @@ class Host:
             return offer
         if not reminder_edit.PREFIX.match(event.text.strip()):
             return offer
-        at = event.expires-15
+        at = event.expires-self._window()
         try:
             now_dt = reminder_edit.local_datetime(at)
         except (OSError,OverflowError,ValueError):
@@ -547,7 +611,7 @@ class Host:
                 if kind=="action":
                     return self._perform(*payload,confirmed=True,stamp=generation)
                 if kind=="replace":
-                    return self._submit(Event(self.session,self.epoch,token(),expires,"да",nonce),current,True)
+                    return self._submit(Event(self.session,self.epoch,token(),min(expires,now+self._window()),"да",nonce),current,True)
                 return refuse("not_confirmation")
             except (OSError,sqlite3.Error):
                 self.close()
@@ -596,10 +660,111 @@ class Host:
                 self.close()
                 return dict(status="UNKNOWN",code="storage")
 
-    def _offer(self,payload,plan):
+    def cancel_reminder_by_id(self,uid: str) -> dict:
+        """Owner UI only: cancel a specific non-timer reminder by uid."""
+        with self.lock:
+            if self.closed:
+                return refuse("retired")
+            if type(uid) is not str or not uid:
+                return refuse("no_reminder")
+            try:
+                self.ready()
+                rows = [r for r in self.world.notices() if not r.timer and r.uid==uid]
+            except ValueError as exc:
+                return refuse(str(exc))
+            except (OSError,sqlite3.Error):
+                self.close()
+                return dict(status="UNKNOWN",code="storage")
+            if not rows:
+                return refuse("no_reminder")
+            return self.draft_removal(rows[0])
+
+    def restore_reminder(self,deadline: int,body: str) -> dict:
+        """Owner UI only: restore a recently cancelled reminder through A2 Workspace."""
+        with self.lock:
+            if self.closed:
+                return refuse("retired")
+            if self.pending or self.dictating():
+                return refuse("busy")
+            try:
+                now = self.ready()
+            except ValueError as exc:
+                return refuse(str(exc))
+            except (OSError,sqlite3.Error):
+                self.close()
+                return dict(status="UNKNOWN",code="storage")
+            if type(deadline) is not int or deadline<=now:
+                return refuse("duration")
+            if type(body) is not str or not body.isprintable() or not 1<=len(body.strip())<=120:
+                return refuse("invalid")
+            clean_body = body.strip()
+            try:
+                event = self.event(f"@{deadline} {clean_body}")
+                return self._submit(event,None,False,restore=True)
+            except ValueError as exc:
+                return refuse(str(exc))
+            except (OSError,sqlite3.Error):
+                self.close()
+                return dict(status="UNKNOWN",code="storage")
+
+    def start_recording_direct(self,skill: str) -> dict:
+        """Owner UI only: launch screen/audio recording directly with full A2 and capture guards."""
+        with self.lock:
+            if self.closed:
+                return refuse("retired")
+            if skill not in ("START_SCREEN_RECORDING","START_AUDIO_RECORDING"):
+                return refuse("invalid")
+            if self.dictating():
+                return refuse("busy")
+            if skill not in self.platform.skills:
+                return refuse("no_native_effect")
+            if getattr(self.platform,"finalizing",None):
+                return refuse("recording_busy")
+            if getattr(getattr(self.platform,"background",None),"capture",None):
+                return refuse("capture_start")
+            if getattr(self.platform,"background",None):
+                bg = self.platform.background
+                return refuse("audio_busy" if bg.audio else
+                              "window_busy" if getattr(bg,"observing",False) else
+                              "close_busy" if bg.closing else
+                              "launch_busy" if bg.launch else
+                              "media_busy" if bg.media else
+                              "copy_busy" if bg.transfer else "network_busy")
+            if self.blocked(skill):
+                return refuse("disabled_or_unresolved")
+            try:
+                now = self.ready()
+                event = Event(self.session,self.epoch,token(),now+self._window(),f"direct:{skill}","")
+                p = self.profile
+                op = digest([p.scope,event.id])[:32]
+                binding = digest(asdict(event))
+                with transaction(p.db) as db:
+                    prior = db.execute("SELECT hash FROM events WHERE id=?",(op,)).fetchone()
+                    if prior:
+                        return dict(status="REPLAY" if prior[0]==binding else "DENIED",code="consumed")
+                    db.execute("INSERT INTO events VALUES(?,?,'consumed')",(op,binding))
+                    db.execute("UPDATE meta SET watermark=?",(now,))
+                    p.bump()
+                self.cancel()
+                intent = Intent(skill,"")
+                try:
+                    plan = self.platform.plan(skill,"",op)
+                except ValueError as exc:
+                    return refuse(str(exc))
+                except Exception:
+                    return refuse("device_unavailable")
+                return self._perform(event,intent,None,"",confirmed=True,plan=plan)
+            except ValueError as exc:
+                self.cancel()
+                return refuse(str(exc))
+            except (OSError,sqlite3.Error):
+                self.close()
+                return dict(status="UNKNOWN",code="storage")
+
+    def _wrap_phrase_plan(self,payload,plan):
         event,intent,fact,_ = payload
         if plan.skill!=intent.skill:
-            return refuse("stale_target")
+            return None
         if intent.lookup=="phrase":
             original,context = plan,self.context
             def fresh():
@@ -607,11 +772,18 @@ class Host:
                         and original.fresh())
             plan = replace(original,fresh=fresh,state=[original.state,context,fact.ids],
                            caption=f"«{intent.value}» → {phrase_label(intent.skill)}\n"+original.caption)
+        return plan
+
+    def _offer(self,payload,plan):
+        plan = self._wrap_phrase_plan(payload,plan)
+        if plan is None:
+            return refuse("stale_target")
+        event,intent,fact,_ = payload
         preview = dict(skill=intent.skill,target=plan.caption,context=self.context,
                        evidence=fact.ids if fact else ())
         return self.ask("windows",(*payload,plan),preview,event.expires)
 
-    def _submit(self,event,pending,owner,*,reminder=False,selection=None,focus=None,field_action=None):
+    def _submit(self,event,pending,owner,*,reminder=False,restore=False,selection=None,focus=None,field_action=None):
         if (type(event) is not Event or type(event.session) is not str
             or event.session!=self.session or type(event.epoch) is not int
             or type(event.expires) is not int or type(event.id) is not str
@@ -632,7 +804,7 @@ class Host:
             prior = db.execute("SELECT hash FROM events WHERE id=?",(op,)).fetchone()
             if prior:
                 return dict(status="REPLAY" if prior[0]==binding else "DENIED",code="consumed")
-            if event.epoch!=self.epoch or not now<event.expires<=now+15:
+            if event.epoch!=self.epoch or not now<event.expires<=now+self._window():
                 return refuse("late")
             # A fresh event may still answer an old card. Reject it before reserving
             # its id, advancing the watermark/revision or revoking the current turn.
@@ -672,7 +844,7 @@ class Host:
                 return refuse("search_reply" if pending[2]=="ask_search" else "target_reply")
         elif selection is not None:
             intent = Intent("CANCEL_REMINDER","id:"+selection.uid)
-        elif reminder:
+        elif reminder or restore:
             intent = Intent("CREATE_REMINDER",event.text)
         elif field_action is not None:
             intent = Intent(field_action,event.text if field_action=="APPEND_DRAFT" else "")
@@ -781,6 +953,11 @@ class Host:
                 return refuse(str(exc))
             except Exception:
                 return refuse("device_unavailable")
+            if self.policy=="ergonomic" and intent.skill in ERGONOMIC_AUTO_PLATFORM:
+                wrapped = self._wrap_phrase_plan(payload,plan)
+                if wrapped is None:
+                    return refuse("stale_target")
+                return self._perform(*payload,confirmed=True,plan=wrapped)
             return self._offer(payload,plan)
         if fact or intent.skill in self.world.consent:
             snapshot = self.world.snapshot()
@@ -791,6 +968,8 @@ class Host:
                 if self.blocked(intent.skill):
                     return refuse("disabled_or_unresolved")
                 target = intent.value+" → "+phrase_label(fact.value)
+            if self.policy=="ergonomic" and intent.skill=="SET_TIMER" and fact:
+                return self._perform(*payload,confirmed=True,stamp=stamp)
             if intent.skill=="CANCEL_REMINDER":
                 if event.reply and pending[5]!=stamp:
                     return refuse("changed")
@@ -820,6 +999,42 @@ class Host:
                     when,body = intent.value.split(" ",1)
                     target = dict(deadline=int(when[1:]),body=body)
                 target = dict(target,local=time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(target["deadline"])))
+            if intent.skill=="CANCEL_REMINDER" and self.policy=="ergonomic":
+                res = self._perform(*payload,confirmed=True,stamp=stamp)
+                if res.get("status")=="SUCCEEDED":
+                    res["deleted_reminder"] = dict(id=target["id"],deadline=target["deadline"],
+                                                   body=target["body"],local=target["local"])
+                return res
+            if intent.skill=="CREATE_REMINDER" and (restore or (self.policy=="ergonomic" and not reminder)):
+                literal = None
+                if not restore and not fact and not event.reply and reminder_edit.PREFIX.match(event.text.strip()):
+                    try:
+                        now_dt = reminder_edit.local_datetime(now)
+                    except (OSError,OverflowError,ValueError):
+                        now_dt = None
+                    if now_dt is not None:
+                        parsed = reminder_edit.initial(event.text,now_dt)
+                        if parsed.status=="clarify":
+                            return dict(status="CLARIFY",code="calendar",utterance=event.text,message=parsed.reason)
+                        if parsed.plan is not None:
+                            literal = parsed.plan.topic
+                            plan = replace(parsed.plan,topic=literal.lower().replace("ё","е"))
+                            expected = self._reminder_intent(plan)
+                            if (intent!=expected or target["body"]!=plan.topic
+                                    or target["deadline"]!=int(plan.due.timestamp())):
+                                return dict(status="CLARIFY",code="no_agreement",utterance=event.text,
+                                            message="Уточните точную дату, время и тему напоминания.")
+                if target["deadline"]<=now:
+                    return dict(status="CLARIFY",code="past",utterance=event.text,
+                                message="Указанное время уже в прошлом или вне допустимого горизонта.")
+                res = self._perform(*payload,confirmed=True,stamp=stamp)
+                if res.get("status")=="SUCCEEDED":
+                    info = dict(id=res["operation"],deadline=target["deadline"],
+                                body=target["body"],local=target["local"])
+                    if literal is not None:
+                        info["literal"] = literal
+                    res["created_reminder"] = info
+                return res
             preview = dict(skill=intent.skill,target=target,context=self.context,
                            evidence=fact.ids if fact else ())
             offer = self.ask("action",payload,preview,event.expires,stamp)
@@ -930,6 +1145,11 @@ class Host:
             t = Turn(event.id,self.session,self.timer.epoch,event.expires,value,question)
             answer = self.timer.handle(t)
             if answer["status"]=="ASK":
+                if self.policy=="ergonomic":
+                    until = min(event.expires,now+self._window())
+                    if until>answer["until"]:
+                        self._extend_timer_pending_until(until)
+                        answer = {**answer,"until":until}
                 return self.ask(answer["code"],answer["question"],answer,answer["until"])
             if answer.get("speech") in ("stale","unavailable"):
                 return dict(status="UNKNOWN",code="stale_result")
@@ -937,4 +1157,17 @@ class Host:
         op = digest([self.profile.scope,event.id])[:32]
         if skill not in self.world.skills:
             return refuse("no_native_effect")
-        return self.world.execute(skill,value,op,before,min(event.expires,now+5))
+        result = self.world.execute(skill,value,op,before,min(event.expires,now+5))
+        if self.policy=="ergonomic" and result.get("status")=="SUCCEEDED":
+            if skill=="CREATE_REMINDER":
+                when,body = value.split(" ",1)
+                deadline = int(when[1:]) if when.startswith("@") else now+int(when)*60
+                result["created_reminder"] = dict(
+                    id=op,deadline=deadline,body=body,
+                    local=time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(deadline)))
+            elif skill=="CANCEL_REMINDER":
+                removed = select_reminder(before[2],value)
+                result["deleted_reminder"] = dict(
+                    id=removed["id"],deadline=removed["deadline"],body=removed["body"],
+                    local=time.strftime("%d.%m.%Y %H:%M:%S",time.localtime(removed["deadline"])))
+        return result

@@ -1183,6 +1183,7 @@ class WindowsRecordingPage(QWidget):
     """Real Windows target/field selection, snapshot consent, and isolated recording controls (F06/R39)."""
 
     command_requested = Signal(str)
+    start_recording_direct_requested = Signal(str)
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
@@ -1348,8 +1349,12 @@ class WindowsRecordingPage(QWidget):
         ):
             chk.toggled.connect(lambda checked, k=key: self._on_capture_toggle(k, checked))
         self.btn_apply_recording.clicked.connect(self.apply_recording_settings)
-        self.btn_rec_screen.clicked.connect(lambda: self.command_requested.emit("начни запись экрана"))
-        self.btn_rec_audio.clicked.connect(lambda: self.command_requested.emit("начни запись звука"))
+        self.btn_rec_screen.clicked.connect(
+            lambda: self.start_recording_direct_requested.emit("START_SCREEN_RECORDING")
+        )
+        self.btn_rec_audio.clicked.connect(
+            lambda: self.start_recording_direct_requested.emit("START_AUDIO_RECORDING")
+        )
         self.btn_rec_stop.clicked.connect(self.desktop.stop_recording)
         self.btn_open_folder.clicked.connect(lambda: self.command_requested.emit("открой папку стенда"))
         self.btn_export_stand.clicked.connect(lambda: self.desktop.export_recording(False))
@@ -1985,6 +1990,16 @@ class SettingsPage(QWidget):
             ],
             "Озвучивание",
         )
+        spoken_cb = add_combo(
+            "spoken_mode",
+            [
+                ("Всегда (текст и голос)", "always"),
+                ("Только на голос и уведомления", "voice_only"),
+                ("Выключено", "off"),
+            ],
+            "Режим озвучивания",
+        )
+        spoken_cb.currentIndexChanged.connect(self._on_spoken_mode_changed)
         add_combo("model", [("Малая", "small"), ("Большая · при наличии", "large")], "Модель Vosk")
 
         self.pack_view = PackView(self.desktop.port.assets.pack)
@@ -2041,8 +2056,12 @@ class SettingsPage(QWidget):
         self.sites_edit.textChanged.connect(self._mark_dirty)
         form.addRow("Дополнительные сайты", self.sites_edit)
 
+        spoken_chk = QCheckBox("Озвучивать ответы", opts_widget)
+        spoken_chk.hide()
+        spoken_chk.toggled.connect(self._on_spoken_checkbox_toggled)
+        self._controls["spoken"] = spoken_chk
+
         for key, text in (
-            ("spoken", "Озвучивать ответы"),
             ("wake", "Ожидать «Скайнет» в начале голосовой команды"),
             ("finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с на сеанс"),
             ("interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании"),
@@ -2127,8 +2146,27 @@ class SettingsPage(QWidget):
         self._syncing = True
         try:
             opts = self.desktop.options
+            if hasattr(self.desktop, "get_spoken_mode"):
+                spoken_mode = str(self.desktop.get_spoken_mode())
+            else:
+                raw_mode = opts.get("spoken_mode")
+                if raw_mode in ("always", "voice_only", "off"):
+                    spoken_mode = raw_mode
+                    if opts.get("spoken") is False:
+                        spoken_mode = "off"
+                    elif opts.get("spoken") is True and spoken_mode == "off":
+                        spoken_mode = "always"
+                else:
+                    spoken_mode = "always" if opts.get("spoken") else "off"
+            if spoken_mode not in ("always", "voice_only", "off"):
+                spoken_mode = "always" if opts.get("spoken") else "off"
             for key, w in self._controls.items():
-                val = opts.get(key)
+                if key == "spoken_mode":
+                    val = spoken_mode
+                elif key == "spoken":
+                    val = spoken_mode != "off"
+                else:
+                    val = opts.get(key)
                 if isinstance(w, QCheckBox):
                     w.setChecked(bool(val))
                 elif isinstance(w, QSpinBox):
@@ -2145,6 +2183,36 @@ class SettingsPage(QWidget):
         finally:
             self._syncing = False
 
+    def _on_spoken_mode_changed(self) -> None:
+        if self._syncing:
+            return
+        cb = self._controls.get("spoken_mode")
+        chk = self._controls.get("spoken")
+        if isinstance(cb, QComboBox) and isinstance(chk, QCheckBox):
+            mode = str(cb.currentData() or "off")
+            self._syncing = True
+            try:
+                chk.setChecked(mode != "off")
+            finally:
+                self._syncing = False
+        self._mark_dirty()
+
+    def _on_spoken_checkbox_toggled(self, checked: bool) -> None:
+        if self._syncing:
+            return
+        cb = self._controls.get("spoken_mode")
+        if isinstance(cb, QComboBox):
+            cur = str(cb.currentData() or "off")
+            target = "off" if not checked else (cur if cur != "off" else "always")
+            idx = cb.findData(target)
+            if idx >= 0:
+                self._syncing = True
+                try:
+                    cb.setCurrentIndex(idx)
+                finally:
+                    self._syncing = False
+        self._mark_dirty()
+
     def _mark_dirty(self) -> None:
         if self._syncing:
             return
@@ -2157,6 +2225,18 @@ class SettingsPage(QWidget):
     def _push_to_desktop_widgets(self) -> None:
         """Copy ONLY general settings into Desktop widgets; NEVER touch RECORDING_OPTIONS (F06)."""
         d = self.desktop
+        spoken_cb = self._controls.get("spoken_mode")
+        mode = str(spoken_cb.currentData() or "off") if isinstance(spoken_cb, QComboBox) else "off"
+        if mode not in ("always", "voice_only", "off"):
+            mode = "off"
+        spoken_chk = self._controls.get("spoken")
+        if isinstance(spoken_chk, QCheckBox):
+            prev_sync = self._syncing
+            self._syncing = True
+            try:
+                spoken_chk.setChecked(mode != "off")
+            finally:
+                self._syncing = prev_sync
         for key, w in self._controls.items():
             if key not in d.widgets:
                 continue
@@ -2174,21 +2254,32 @@ class SettingsPage(QWidget):
                 target.setCurrentIndex(idx)
             elif isinstance(w, QLineEdit) and isinstance(target, QLineEdit):
                 target.setText(w.text())
+        if "spoken" in d.widgets and isinstance(d.widgets["spoken"], QCheckBox):
+            d.widgets["spoken"].setChecked(mode != "off")
         d.sites.setText(self.sites_edit.text())
 
     def save_settings(self) -> None:
         """Atomic R39 save via Desktop.save(recording=False). Header VoiceState is never overwritten."""
         self._push_to_desktop_widgets()
         d = self.desktop
+        mode = str(self._controls["spoken_mode"].currentData() or "off")
+        if mode not in ("always", "voice_only", "off"):
+            mode = "off"
+        if "spoken" in d.widgets and isinstance(d.widgets["spoken"], QCheckBox):
+            d.widgets["spoken"].setChecked(mode != "off")
         d.options_pending_ui = {
             "ui_mode": self._controls["ui_mode"].currentData(),
             "compact_mode": self._controls["compact_mode"].currentData(),
+            "spoken_mode": mode,
         }
         d.save(recording=False)
         msg = d.saved.text()
         self.show_feedback(msg)
         if msg.startswith("Сохранено."):
             self.dirty_badge.hide()
+            if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "state"):
+                if hasattr(d.modern_shell.state, "spoken_mode"):
+                    d.modern_shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
             self.compact_mode_changed.emit(str(d.options.get("compact_mode", "B")))
 
     def _preview_voice(self) -> None:

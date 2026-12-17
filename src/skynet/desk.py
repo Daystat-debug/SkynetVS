@@ -25,7 +25,7 @@ from .inbox import Inbox
 
 DEFAULTS = dict(network=False,capture=False,system=False,recycle=False,city="",record_mic=False,loopback=False,
                 quality=0,bitrate=128000,voice="irina",gain=25,speed=100,seconds=5,device="",
-                model="small",finish_phrase=False,wake=False,spoken=False,headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False,
+                model="small",finish_phrase=False,wake=False,spoken=False,spoken_mode="off",headphones="",speakers="",volume_step=10,include_calls=False,tray=False,interrupt=False,
                 ui_mode="classic",compact_mode="B")
 RECORDING_OPTIONS = {"capture","record_mic","loopback","quality","bitrate"}
 SESSION_OPTIONS = ("network","capture","system","recycle","record_mic","loopback","interrupt","include_calls","finish_phrase")
@@ -33,15 +33,22 @@ SESSION_OPTIONS = ("network","capture","system","recycle","record_mic","loopback
 
 def settings(path):
     d = DEFAULTS.copy()
+    has_spoken_mode = False
     if path.exists():
         saved = json.loads(path.read_bytes())
+        has_spoken_mode = isinstance(saved.get("spoken_mode"),str)
         for key,value in saved.items():
             if key in d and type(value)==type(d[key]):
                 d[key] = value
     d.update(dict.fromkeys(SESSION_OPTIONS,False))
+    if not has_spoken_mode and d["spoken"]:
+        d["spoken_mode"] = "always"
     check(d["voice"] in ("irina","pavel","ruslan","edge") and d["model"] in ("small","large")
           and d["ui_mode"] in ("classic","modern") and d["compact_mode"] in ("B","A")
+          and d["spoken_mode"] in ("always","voice_only","off")
           and 1<=d["volume_step"]<=100 and 0<=d["gain"]<=100 and 70<=d["speed"]<=150 and 2<=d["seconds"]<=9,"settings")
+    if has_spoken_mode:
+        d["spoken"] = d["spoken_mode"]!="off"
     return d
 
 
@@ -142,6 +149,8 @@ class Desktop(QMainWindow):
         self.modern_shell = None
         self.modern_active = False
         self.options_pending_ui = None
+        self._pending_ptt = False
+        self._ptt_cancelled = False
         self.listening_generation = 0
         self.shown = set()
         self.announcements = []
@@ -606,8 +615,9 @@ class Desktop(QMainWindow):
             if not (opts["network"] and self.widgets["network"].isChecked()):
                 self.saved.setText("Для Светланы сначала разрешите сеть и сохраните настройки.")
                 return
-            if not self.confirm("Передать в Edge TTS только эту фразу?\n"+text):
-                return
+            if not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic"):
+                if not self.confirm("Передать в Edge TTS только эту фразу?\n"+text):
+                    return
             opts["online_once"] = True
         self.saved.setText("Проверяю выбранный голос…")
         output = self.speech.online if opts["voice"]=="edge" else self.speech.speak
@@ -645,13 +655,23 @@ class Desktop(QMainWindow):
             else:
                 v = w.text().strip()
             updated[key] = v
+        pending_spoken_mode = False
         if not recording and self.options_pending_ui:
             for k,v in self.options_pending_ui.items():
                 if k=="ui_mode" and v in ("classic","modern"):
                     updated[k] = v
                 elif k=="compact_mode" and v in ("B","A"):
                     updated[k] = v
+                elif k=="spoken_mode" and v in ("always","voice_only","off"):
+                    updated["spoken_mode"] = v
+                    updated["spoken"] = v!="off"
+                    pending_spoken_mode = True
             self.options_pending_ui = None
+        if not recording and not pending_spoken_mode:
+            if not updated["spoken"]:
+                updated["spoken_mode"] = "off"
+            elif updated.get("spoken_mode","off")=="off":
+                updated["spoken_mode"] = "always"
         if recording:
             if updated["quality"] not in (0,1) or updated["bitrate"] not in (96000,128000,192000):
                 self.recording_saved.setText("Проверьте качество и битрейт записи. Настройки не изменены.")
@@ -702,6 +722,15 @@ class Desktop(QMainWindow):
             self.cancel()
         model_changed = updated["model"]!=self.options["model"]
         self.options.update(updated)
+        spoken_w = self.widgets.get("spoken")
+        if isinstance(spoken_w,QCheckBox) and spoken_w.isChecked()!=bool(self.options["spoken"]):
+            spoken_w.blockSignals(True)
+            try:
+                spoken_w.setChecked(bool(self.options["spoken"]))
+            finally:
+                spoken_w.blockSignals(False)
+        if self.modern_shell is not None:
+            self.modern_shell.sync_spoken_mode_from_desktop()
         self.port.sites = allowed if updated["network"] else frozenset()
         if not updated["network"]:
             self.sites.clear()
@@ -929,17 +958,97 @@ class Desktop(QMainWindow):
             if result["status"]=="UNKNOWN":
                 return result
         question = result.get("code") in QUESTIONS or result.get("followup",{}).get("code") in QUESTIONS
-        if (not control and result.get("code") not in {"no_listener","no_playback","audio_busy","no_audio","ambiguous_stop"}
-                and self.options["spoken"] and not self.exiting and (question or not self.host.pending)
-                and result.get("skill") not in {"STOP_LISTEN","STOP_TALKING","EXIT_SKYNETVS","RESTART_SKYNETVS","LOCK_SCREEN"}):
+        if (not control and self.should_speak_result(result,source="voice" if voice else "text")
+                and (question or not self.host.pending)):
             from .responses import spoken_reply
             phrase = spoken_reply(result,answer)
-            if self.worker and self.ticket is None:
-                # Only text for playback, never a command, review or approval.
-                self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15)
-            else:
-                self.say(phrase)
+            self.speak_reply(phrase,skill=result.get("skill"))
         return result
+
+    def get_spoken_mode(self) -> str:
+        mode = self.options.get("spoken_mode","off")
+        if mode not in ("always","voice_only","off"):
+            mode = "off"
+        if not self.options.get("spoken",False):
+            return "off"
+        return "always" if mode=="off" else mode
+
+    def set_spoken_mode(self,mode: str) -> str:
+        check(mode in ("always","voice_only","off"),"spoken_mode")
+        self.options["spoken_mode"] = mode
+        self.options["spoken"] = mode!="off"
+        spoken_w = self.widgets.get("spoken")
+        if isinstance(spoken_w,QCheckBox) and spoken_w.isChecked()!=(mode!="off"):
+            spoken_w.blockSignals(True)
+            try:
+                spoken_w.setChecked(mode!="off")
+            finally:
+                spoken_w.blockSignals(False)
+        if self.modern_shell is not None:
+            self.modern_shell.sync_spoken_mode_from_desktop()
+            sp = getattr(self.modern_shell,"settings_page",None)
+            controls = getattr(sp,"_controls",None)
+            if sp is not None and isinstance(controls,dict) and "spoken_mode" in controls:
+                prev_sync = getattr(sp,"_syncing",False)
+                sp._syncing = True
+                try:
+                    cb = controls["spoken_mode"]
+                    idx = cb.findData(mode)
+                    if idx>=0:
+                        cb.setCurrentIndex(idx)
+                    chk = controls.get("spoken")
+                    if isinstance(chk,QCheckBox):
+                        chk.setChecked(mode!="off")
+                finally:
+                    sp._syncing = prev_sync
+        return mode
+
+    def cycle_spoken_mode(self) -> str:
+        cur = self.get_spoken_mode()
+        nxt = {"always":"voice_only","voice_only":"off","off":"always"}.get(cur,"always")
+        return self.set_spoken_mode(nxt)
+
+    def should_speak_result(self,result: dict,*,source: str = "text") -> bool:
+        if self.exiting or not isinstance(result,dict):
+            return False
+        if result.get("status")=="WAITING":
+            return False
+        if result.get("skill") in {"STOP_TALKING","STOP_LISTEN","LOCK_SCREEN","EXIT_SKYNETVS","RESTART_SKYNETVS"}:
+            return False
+        if result.get("code") in {"no_listener","no_playback","audio_busy","no_audio","ambiguous_stop"}:
+            return False
+        pending = self.host.pending
+        if pending:
+            kind = pending[2]
+            if kind in QUESTIONS:
+                pass
+            elif getattr(self.host,"policy","strict_lab")=="ergonomic" and kind in ("windows","action","replace"):
+                pass
+            else:
+                return False
+        mode = self.get_spoken_mode()
+        if mode=="off":
+            return False
+        if mode=="voice_only":
+            return source=="voice"
+        return True
+
+    def speak_reply(self,phrase: str,*,skill: str | None = None):
+        if not phrase or self.exiting:
+            return
+        if self.worker and self.ticket is None:
+            # Only text for playback, never a command, review or approval.
+            self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15,skill)
+        elif (self.modern_active and self.worker and self.stop_event is not None
+              and self.stop_event.kind=="address"):
+            # Yield standby address listener cleanly so spoken reply plays without killing standby.
+            self.deferred_reply = (phrase,self.reply_binding(),self.host.clock()+15,skill)
+            self.ticket = None
+            self.client.voice.listener = None
+            self.stop_event.set()
+            self.refresh_audio()
+        else:
+            self.say(phrase,skill=skill)
 
     def reply_binding(self):
         h = self.host
@@ -947,14 +1056,23 @@ class Desktop(QMainWindow):
 
     def finish_handoff(self):
         item,self.deferred_reply = self.deferred_reply,None
-        if not item or self.host.closed or not self.options["spoken"] or QApplication.activeModalWidget():
+        if not item or self.host.closed or self.get_spoken_mode()=="off" or QApplication.activeModalWidget():
             return
-        text,binding,until = item
+        if len(item)==4:
+            text,binding,until,skill = item
+        else:
+            text,binding,until = item
+            skill = None
         now = self.host.clock()
         pending = self.host.pending
-        if (binding==self.reply_binding() and now<until and
-                (not pending or pending[2] in QUESTIONS and now<pending[1])):
-            self.say(text)
+        pending_ok = (
+            not pending
+            or (pending[2] in QUESTIONS and now<pending[1])
+            or (getattr(self.host,"policy","strict_lab")=="ergonomic"
+                and pending[2] in ("windows","action","replace") and now<pending[1])
+        )
+        if binding==self.reply_binding() and now<until and pending_ok:
+            self.say(text,skill=skill)
 
     def cancel_background(self):
         if self.port.background and not self.port.background.cancelled.is_set():
@@ -1018,6 +1136,8 @@ class Desktop(QMainWindow):
             result = self.client.invoke("collect_recording")
             if result:
                 self.write("Запись",result["message"])
+                if self.modern_active and self.modern_shell is not None:
+                    self.modern_shell.on_recording_result(result)
                 return result
 
     def capture_state(self):
@@ -1062,6 +1182,29 @@ class Desktop(QMainWindow):
             return
         copy = job.transfer
         result = self.client.invoke("collect_background")
+        if self.modern_active and self.modern_shell is not None:
+            if not result:
+                self.modern_shell.update_background_progress(job)
+                return
+            epoch,self.background_epoch = self.background_epoch,None
+            self.stop_request.hide()
+            self.stop_request.setToolTip("")
+            if result.get("status")=="WAITING":
+                self.background_epoch = self.host.epoch
+                self.modern_shell.on_background_result(result,epoch_matches=True)
+                return
+            epoch_matches = (epoch==self.host.epoch)
+            if result.get("status")=="ASK" and (self.exiting or not epoch_matches):
+                self.client.invoke("cancel")
+                self.modern_shell.clear_waiting()
+                return
+            if result.get("status")=="ANSWER" and (self.exiting or not epoch_matches):
+                self.modern_shell.clear_waiting()
+                return
+            self.modern_shell.on_background_result(result,epoch_matches=epoch_matches)
+            if job.audio and result.get("status")=="UNKNOWN" and self.standby:
+                self.end_listening()
+            return
         if not result:
             if self.starting_capture():
                 return
@@ -1127,6 +1270,8 @@ class Desktop(QMainWindow):
             self.receive_background()
         if self.host.closed:
             self.stop_request.hide()
+            if self.modern_active and self.modern_shell is not None:
+                self.modern_shell.clear_waiting()
             self.poller.stop()
             self.stop_audio()
             self.host_note.setText("Требуется перезапуск")
@@ -1152,7 +1297,7 @@ class Desktop(QMainWindow):
                     self.write("Уведомление",body)
                     if self.tray.isVisible():
                         self.tray.showMessage("SkynetVS",body)
-                    if self.options["spoken"]:
+                    if self.get_spoken_mode()!="off":
                         self.announcements.append(uid)
             self.announce()
         except Exception:
@@ -1168,7 +1313,7 @@ class Desktop(QMainWindow):
         # An expired question still binds late input, but no longer silences alerts.
         if pending and (pending[2] not in QUESTIONS or self.host.clock()<pending[1]):
             return
-        if not self.options["spoken"]:
+        if self.get_spoken_mode()=="off":
             self.announcements.clear()
             return
         if self.worker:
@@ -1381,14 +1526,67 @@ class Desktop(QMainWindow):
                 self.refresh_audio()
                 return
             self.stop_audio()
-        elif not self.worker and not self.stopping() and self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
+        elif not self.worker and not self.stopping():
+            ergonomic = self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic"
+            if ergonomic or self.confirm("Непрерывно слушать микрофон до отключения с паузой на проверку и ответ? Начните со слова «Скайнет». "
                     "Можно дождаться ответа и сказать команду отдельно. Во время диктовки обращение не требуется."
                     +(" Во время озвучивания микрофон слушает только просьбу замолчать."
                       if self.options["interrupt"] else "")):
-            self.listening_generation += 1
-            self.standby = True
-            self.monitor.setText("Отключить микрофон")
-            self.resume_audio()
+                self.listening_generation += 1
+                self.standby = True
+                self.monitor.setText("Отключить микрофон")
+                self.resume_audio()
+
+    def trigger_push_to_talk(self):
+        if self.exiting or self.stopping() or self.host.closed:
+            return
+        if self.worker is not None and self.stop_event is not None:
+            kind = self.stop_event.kind
+            if kind=="listen":
+                self._pending_ptt = False
+                self._ptt_cancelled = True
+                self.ticket = None
+                self.stop_event.set()
+                self.client.voice.window = None
+                if hasattr(self.client.voice,"discard_preview"):
+                    self.client.voice.discard_preview()
+                self.refresh_audio()
+            elif kind=="address":
+                self.deferred_reply = None
+                self._pending_ptt = True
+                self._ptt_cancelled = False
+                self.ticket = None
+                self.stop_event.set()
+                self.client.voice.listener = None
+                self.refresh_audio()
+            elif kind in ("speak","preview"):
+                self.deferred_reply = None
+                self._pending_ptt = True
+                self._ptt_cancelled = False
+                self.ticket = None
+                self.skip_reply.setEnabled(False)
+                self.stop_event.set()
+                self.refresh_audio()
+            elif kind=="prepare":
+                self.deferred_reply = None
+                self._pending_ptt = True
+            return
+        self.deferred_reply = None
+        self._start_ptt_listen()
+
+    def _start_ptt_listen(self):
+        if self.exiting or self.worker or self.stopping() or self.host.closed:
+            return
+        opts = self.options.copy()
+        if self.speech.name!=opts["model"]:
+            self._pending_ptt = True
+            def load(cancel):
+                self.speech.load(opts["model"])
+                return not cancel.is_set()
+            self.audio("prepare",load)
+            return
+        choices = not self.host.pending and not self.host.dictating()
+        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=choices),wake=False)
 
     def schedule_resume(self,ms):
         generation = self.listening_generation
@@ -1403,7 +1601,13 @@ class Desktop(QMainWindow):
         if self.host.pending and self.host.pending[1]<=self.host.clock():
             self.host.cancel()
         pending = self.host.pending
-        if (QApplication.activeModalWidget() or (pending and pending[2] not in QUESTIONS)
+        ergonomic_decision = bool(
+            getattr(self.host,"policy","strict_lab")=="ergonomic"
+            and pending
+            and pending[2] in ("windows","action","replace")
+        )
+        if (QApplication.activeModalWidget()
+                or (pending and pending[2] not in QUESTIONS and not ergonomic_decision)
                 or self.port.background and not self.port.background.cancelled.is_set()):
             self.schedule_resume(500)
             return
@@ -1424,21 +1628,32 @@ class Desktop(QMainWindow):
                 return not cancel.is_set()
             self.audio("prepare",load)
             return
+        ergonomic_decision = bool(
+            getattr(self.host,"policy","strict_lab")=="ergonomic"
+            and self.host.pending
+            and self.host.pending[2] in ("windows","action","replace")
+        )
         if (self.standby and not self.host.dictating() and not self.client.voice.awaiting
-                and not self.host.pending):
+                and (not self.host.pending or ergonomic_decision)):
             self.audio("address",lambda cancel:self.speech.wait_address(opts,cancel))
         else:
             choices = not self.host.pending and not self.host.dictating()
             self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=choices),
                        wake=self.standby or opts["wake"])
 
-    def say(self,text,ack=False):
+    def say(self,text,ack=False,*,skill=None):
         if self.worker or self.stopping():
             return
         opts = self.options.copy()
         opts["interrupt"] = self.standby and opts["interrupt"] and not ack
         if opts["voice"]=="edge" and opts["network"]:
-            opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
+            if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
+                from .sound import sanitize_for_cloud_tts
+                text = sanitize_for_cloud_tts(text,skill)
+                opts["online_once"] = True
+                opts["speech_skill"] = skill
+            else:
+                opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
         self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack,monitor=opts["interrupt"])
 
     def correct_transcript(self,proposal):
@@ -1653,14 +1868,25 @@ class Desktop(QMainWindow):
         if (kind in ("listen","address","prepare") and current
                 and (current.requested or current.retire_input)):
             self.ticket = None
+            self._pending_ptt = False
+            self._ptt_cancelled = False
             if self.standby or self.client.voice.window or self.client.voice.listener:
                 self.end_listening(self.stop_event)
             return
         if ticket!=self.ticket:
+            if kind in ("speak","preview"):
+                self.client.voice.finished(ticket)
             if self.options["model"]=="small" and self.speech.name=="large":
                 self.speech.secondary.close()
                 self.speech.name = "small"
+            ptt_cancelled,self._ptt_cancelled = self._ptt_cancelled,False
+            if self._pending_ptt and not self.exiting and not self.stopping():
+                self._pending_ptt = False
+                self._start_ptt_listen()
+                return
             self.finish_handoff()
+            if self.standby and not self.worker and not self.exiting and (ptt_cancelled or self.modern_active):
+                self.schedule_resume(80)
             return
         self.ticket = None
         if self.yield_to_alert:
@@ -1672,9 +1898,14 @@ class Desktop(QMainWindow):
         if kind=="prepare":
             if self.speech.name=="large":
                 self.write("Vosk",self.speech.status())
+            pending_ptt,self._pending_ptt = self._pending_ptt,False
             if not result:
                 self.stop_audio()
                 self.write("Микрофон","Не удалось загрузить модель.")
+                if self.modern_active and self.modern_shell is not None:
+                    self.modern_shell.notify_voice_status("Не удалось загрузить модель распознавания речи.")
+            elif pending_ptt:
+                self._start_ptt_listen()
             elif self.standby:
                 self.resume_audio()
             elif not QApplication.activeModalWidget():
@@ -1702,15 +1933,25 @@ class Desktop(QMainWindow):
                 self.stop_audio()
                 fault = current.monitor.fault if current and current.monitor else None
                 if fault=="input_stalled":
-                    self.write("Микрофон","Данные микрофона перестали поступать. Дежурный режим отключён.")
+                    msg = "Данные микрофона перестали поступать. Дежурный режим отключён."
+                    self.write("Микрофон",msg)
                 else:
-                    self.write("Аудио","Ошибка голоса или микрофона. Дежурный режим отключён.")
+                    msg = "Ошибка голоса или микрофона. Дежурный режим отключён."
+                    self.write("Аудио",msg)
+                if self.modern_active and self.modern_shell is not None:
+                    self.modern_shell.notify_voice_status(msg)
+            elif self._pending_ptt and not self.exiting and not self.stopping():
+                self._pending_ptt = False
+                self._start_ptt_listen()
+                return
         else:
             if kind=="address":
                 r = self.client.voice.endpoint(ticket,result) or dict(status="IGNORED")
             else:
                 r = self.client.invoke("final",ticket,result or "")
-            if r.get("status")=="WAKE":
+            if self.modern_active and self.modern_shell is not None:
+                self.modern_shell.handle_voice_result(r,raw_result=result)
+            elif r.get("status")=="WAKE":
                 self.write("Скайнет","Слушаю.")
                 if self.options["spoken"]:
                     self.say("Слушаю.",ack=True)
@@ -1754,6 +1995,8 @@ class Desktop(QMainWindow):
             self.lesson_note.setText("Ввод остановлен. Новая фраза не сохранена.")
         self.deferred_reply = None
         self.background_epoch = None
+        self._pending_ptt = False
+        self._ptt_cancelled = False
         self.listening_generation += 1
         self.standby = False
         self.yield_to_alert = False
@@ -1835,6 +2078,8 @@ class Desktop(QMainWindow):
             return False
         self.listening_generation += 1
         self.standby = False
+        self._pending_ptt = False
+        self._ptt_cancelled = False
         voice = self.client.voice
         voice.awaiting = voice.listener = voice.window = None
         self.monitor.setText("Дежурный режим")
@@ -1916,6 +2161,10 @@ class Desktop(QMainWindow):
                 pass
             self.chat = None
         try:
+            if hasattr(self.host,"set_policy"):
+                self.host.set_policy("ergonomic")
+            if self.options.get("spoken") and self.options.get("spoken_mode","off")=="off":
+                self.options["spoken_mode"] = "always"
             if self.modern_shell is None:
                 from .ui.desktop_shell import ProductionDesktopShell
                 self.modern_shell = ProductionDesktopShell(self,orb_backend=orb_backend,animated=animated)
@@ -1925,6 +2174,8 @@ class Desktop(QMainWindow):
             return True
         except Exception as exc:
             self.modern_active = False
+            if hasattr(self.host,"set_policy"):
+                self.host.set_policy("strict_lab")
             if self.modern_shell is not None:
                 try:
                     self.modern_shell.shutdown()
@@ -1940,6 +2191,8 @@ class Desktop(QMainWindow):
     def open_classic_ui(self):
         """Return to the verified classic Desktop window without closing Host or losing data."""
         self.modern_active = False
+        if hasattr(self.host,"set_policy"):
+            self.host.set_policy("strict_lab")
         if self.modern_shell is not None:
             self.modern_shell.deactivate_to_classic()
         if not self.host.closed:

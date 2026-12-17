@@ -15,9 +15,28 @@ def describe(r):
             return "Таймер отменён."
         if r.get("native"):
             return r.get("value") or "Результат проверен · "+r["skill"]
+        if r.get("created_reminder"):
+            info = r["created_reminder"]
+            return f"Напоминание сохранено: {info['local']} · {info['body']}."
+        if r.get("deleted_reminder"):
+            info = r["deleted_reminder"]
+            return f"Напоминание отменено: {info['local']} · {info['body']}."
         return "Изменено в лабораторном профиле · "+r["skill"]+" · версия "+str(r["revision"])
     if status=="WAITING":
-        return "Жду ответ сервиса. До завершения запроса новые действия приостановлены."
+        waiting = {
+            "launch_lookup": "Проверяю программу…",
+            "launch_busy": "Запускаю программу…",
+            "media_lookup": "Проверяю проигрыватель…",
+            "media_busy": "Выполняю команду проигрывателя…",
+            "window_lookup": "Проверяю активное окно…",
+            "close_lookup": "Сверяю окно и программу…",
+            "close_busy": "Проверяю закрытие окна…",
+            "capture_start": "Запускаю запись…",
+            "recording_busy": "Завершаю запись…",
+            "copy_busy": "Сохраняю копию записи…",
+            "audio_busy": "Проверяю остановку звука…",
+        }
+        return waiting.get(r.get("code"),"Жду ответ сервиса. До завершения запроса новые действия приостановлены.")
     if status=="SUBMITTED":
         return "Запрос передан Windows. Конечный результат не подтверждён."
     if status=="ASK" and r["code"]=="windows":
@@ -31,6 +50,7 @@ def describe(r):
         if r["code"]=="ask_search":
             return f"Что найти в {r['preview']['provider']}? Скажите «запрос» и текст для поиска."
         return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",
+                "ask_reminder":"Какое напоминание отменить?",
                 "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
                 "queue_example":"Добавить пример?", "withdraw_example":"Удалить пример?",
                 "use_example":"Применить как личную фразу?", "action":"Подтвердить операцию?"}[r["code"]]
@@ -102,6 +122,12 @@ class Console:
             r = h.collect_background()
             if r is None:
                 return None
+        elif verb=="cancel_reminder_id" and len(args)==1:
+            r = h.cancel_reminder_by_id(args[0])
+        elif verb=="restore_reminder" and len(args)==2:
+            r = h.restore_reminder(args[0],args[1])
+        elif verb=="start_recording_direct" and len(args)==1:
+            r = h.start_recording_direct(args[0])
         elif verb=="cancel" and not args:
             h.stop_background()
             self.voice.reset()

@@ -28,7 +28,22 @@ from .pages import (
     WindowsRecordingPage,
 )
 from .service import HostCommandService, VoiceSourceAdapter
-from .state import BehaviorMode, SurfaceMode
+from .state import BehaviorMode, PendingDictation, SurfaceMode, VoiceSuggestion
+
+
+_WAITING_LABELS: dict[str, str] = {
+    "capture_start": "Подготавливаю запись…",
+    "close_busy": "Проверяю закрытие окна…",
+    "window_lookup": "Проверяю активное окно…",
+    "close_lookup": "Сверяю окно и программу…",
+    "launch_lookup": "Проверяю программу для запуска…",
+    "launch_busy": "Запускаю программу и проверяю окно…",
+    "copy_busy": "Сохраняю копию записи…",
+    "media_lookup": "Ищу активный проигрыватель…",
+    "media_busy": "Отправляю команду проигрывателю…",
+    "audio_busy": "Проверяю остановку звука…",
+    "recording_busy": "Завершаю запись и проверяю файл…",
+}
 
 
 class ProductionDesktopShell(DesktopShellCoordinator):
@@ -46,6 +61,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._want_animated = bool(animated)
         self._active = False
         self._shut_down = False
+        self._waiting_source: str = "text"
+        self._waiting_command: str = ""
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
         if workarea is None:
@@ -67,6 +84,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.is_production = True
         self.state.app_version = APP_VERSION
         self.state.profile_label = desktop.host.profile.path.name
+        self.state.spoken_mode = desktop.get_spoken_mode()
         mode_opt = str(desktop.options.get("compact_mode", "B"))
         self.state.behavior = BehaviorMode.AUTO_EXPAND if mode_opt == "A" else BehaviorMode.SILENT
 
@@ -103,6 +121,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.learning_page.decision_proposed.connect(self._present_external_proposal)
         self.learning_page.state_refreshed.connect(self._after_page_mutation)
         self.windows_page.command_requested.connect(self._run_page_command)
+        rec_direct_sig = getattr(self.windows_page, "start_recording_direct_requested", None)
+        if rec_direct_sig is not None:
+            rec_direct_sig.connect(self.start_recording_direct)
         self.settings_page.switch_to_classic_requested.connect(desktop.open_classic_ui)
         self.settings_page.compact_mode_changed.connect(self._on_compact_mode_saved)
         self.settings_page.open_updates_requested.connect(lambda: self.open_expanded("diagnostics"))
@@ -128,10 +149,339 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def _present_external_proposal(self, label: str, raw: dict) -> None:
         """Display a Host ASK proposal prepared by Reminders/Learning on the real Commands card."""
-        outcome = self.commands._interpret(label, raw)
+        outcome = self.commands.interpret_raw(raw, fallback_command=label)
         self.state.last_user_text = label
         self.open_expanded("commands")
         self._consume_outcome(label, outcome)
+
+    def sync_spoken_mode_from_desktop(self) -> None:
+        mode = self.desktop.get_spoken_mode()
+        if self.state.spoken_mode != mode:
+            self.state.spoken_mode = mode
+            self._apply_all()
+
+    def cycle_spoken_mode(self) -> None:
+        self.desktop.cycle_spoken_mode()
+
+    def start_recording_direct(self, skill: str) -> None:
+        if skill not in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING"):
+            return
+        label = "Запись экрана" if skill == "START_SCREEN_RECORDING" else "Запись звука"
+        outcome = self.commands.start_recording_direct(skill)
+        self.state.last_user_text = label
+        self._consume_outcome(label, outcome, independent=True, source="text")
+        if hasattr(self, "windows_page"):
+            self.windows_page.recording_feedback.setText(outcome.message)
+
+    def _enter_waiting(self, raw: dict, *, command: str, source: str) -> None:
+        code = str(raw.get("code") or "")
+        self._waiting_source = source or "text"
+        self._waiting_command = command
+        if code == "recording_busy":
+            self.desktop.capture_state()
+        else:
+            self.desktop.background_epoch = self.desktop.host.epoch
+            if code == "capture_start":
+                self.desktop.capture_state()
+        self.state.waiting_label = _WAITING_LABELS.get(code, "Ожидаю ответ службы…")
+        self.state.waiting_cancellable = code not in ("recording_busy", "audio_busy")
+
+    def update_background_progress(self, job) -> None:
+        if job is None:
+            return
+        label = self.state.waiting_label
+        cancellable = self.state.waiting_cancellable
+        if self.desktop.starting_capture():
+            stopping = job.cancelled.is_set()
+            label = "Отменяю запуск записи…" if stopping else "Подготавливаю запись…"
+            cancellable = not stopping
+        elif getattr(job, "audio", None):
+            label = "Проверяю остановку звука…"
+            cancellable = False
+        elif getattr(job, "guarded", False):
+            if job.cancelled.is_set() or getattr(job, "claimed", False):
+                cancellable = False
+                if job.cancelled.is_set():
+                    label = "Отменяю операцию…"
+                elif getattr(job, "window", False):
+                    label = "Проверяю окно…"
+                else:
+                    label = "Проверяю плеер…"
+        elif getattr(job, "transfer", None):
+            copy = job.transfer
+            cancellable = not (copy.cancelled.is_set() or copy.sealed)
+            if copy.cancelled.is_set():
+                label = "Останавливаю копирование…"
+            elif copy.sealed:
+                label = "Сверяю копию…"
+            else:
+                total = copy.before[2][1] if (copy.before and len(copy.before) > 2 and copy.before[2][1]) else 1
+                percent = int(100 * copy.copied / total)
+                label = f"Сохраняю копию · {percent}%"
+        elif job.cancelled.is_set():
+            cancellable = False
+            label = "Ожидаю завершения запроса для сверки…"
+        if label != self.state.waiting_label or cancellable != self.state.waiting_cancellable:
+            self.state.waiting_label = label
+            self.state.waiting_cancellable = cancellable
+            self._apply_all()
+
+    def clear_waiting(self) -> None:
+        changed = bool(self.state.waiting_label) or self.state.waiting_cancellable
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        self._waiting_source = "text"
+        self._waiting_command = ""
+        if changed:
+            self._apply_all()
+
+    def cancel_background(self) -> None:
+        job = self.desktop.port.background
+        if job and not job.cancelled.is_set():
+            self.desktop.cancel_background()
+            self.state.waiting_cancellable = False
+            self.state.waiting_label = "Отменяю операцию…"
+            self._apply_all()
+        else:
+            self.clear_waiting()
+
+    def on_recording_result(self, result: dict) -> None:
+        cmd = self._waiting_command or "Остановка записи"
+        src = self._waiting_source
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        self._waiting_source = "text"
+        self._waiting_command = ""
+        outcome = self.commands.interpret_raw(result, fallback_command=cmd)
+        self._consume_outcome(cmd, outcome, independent=False, source=src)
+        if hasattr(self, "windows_page"):
+            self.windows_page.recording_feedback.setText(outcome.message)
+
+    def on_background_result(self, result: dict, *, epoch_matches: bool = True) -> None:
+        status = result.get("status", "")
+        cmd = self._waiting_command or "Фоновая операция"
+        src = self._waiting_source
+        if status == "WAITING":
+            self._enter_waiting(result, command=cmd, source=src)
+            self.state.last_result_text = str(result.get("message") or self.state.waiting_label)
+            self._apply_all()
+            return
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        self._waiting_source = "text"
+        self._waiting_command = ""
+        if not epoch_matches and status in ("ASK", "ANSWER"):
+            self._apply_all()
+            return
+        outcome = self.commands.interpret_raw(result, fallback_command=cmd)
+        speak_source = src if epoch_matches else ""
+        self._consume_outcome(cmd, outcome, independent=False, source=speak_source)
+
+    def _on_reminders_mutated(self) -> None:
+        if not self.desktop.host.closed:
+            if hasattr(self, "reminders_page"):
+                self.state.unread_count = self.reminders_page.refresh(force=True)
+            if hasattr(self, "learning_page"):
+                self.learning_page.refresh()
+            self.desktop.refresh_facts()
+
+    def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
+        if not source or not raw:
+            return
+        if not self.desktop.should_speak_result(raw, source=source):
+            return
+        from skynet.responses import spoken_reply
+
+        phrase = spoken_reply(raw, str(raw.get("message") or fallback_msg))
+        self.desktop.speak_reply(phrase, skill=raw.get("skill") or raw.get("action"))
+
+    def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
+        raw = getattr(outcome, "raw", None) or {}
+        if outcome.kind == "waiting":
+            self._enter_waiting(raw, command=command, source=source or "text")
+            return
+        if self.state.waiting_label:
+            self.state.waiting_label = ""
+            self.state.waiting_cancellable = False
+        skill = str(raw.get("skill") or raw.get("action") or "")
+        status = str(raw.get("status") or "")
+        if skill.startswith("AUDIO_OUTPUT_"):
+            try:
+                self.desktop.enumerate_outputs()
+            except Exception:
+                pass
+            if status == "UNKNOWN":
+                return
+        if skill in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING", "STOP_RECORDING", "EXPORT_RECORDING"):
+            if hasattr(self, "windows_page"):
+                self.windows_page.recording_feedback.setText(outcome.message)
+        if status == "LEARNED" or (
+            status == "SUCCEEDED"
+            and skill in ("CREATE_REMINDER", "CANCEL_REMINDER", "SET_TIMER", "CANCEL_TIMER")
+        ):
+            self._on_reminders_mutated()
+        self._maybe_speak(raw, outcome.message, source=source)
+
+    def notify_voice_status(self, message: str) -> None:
+        if message:
+            self.state.last_result_text = str(message)
+            self.poll_voice(force=True)
+
+    def handle_voice_result(self, r: dict, *, raw_result: object = "") -> None:
+        """Modalless Modern UI voice router (zero QMessageBox/QDialog calls)."""
+        status = str(r.get("status") or "")
+        if status == "WAKE":
+            self.state.last_result_text = "Слушаю…"
+            self.desktop.write("Скайнет", "Слушаю.")
+            if self.desktop.get_spoken_mode() != "off":
+                self.desktop.say("Слушаю.", ack=True)
+            if not self.desktop.worker:
+                self.desktop.refresh_audio()
+            self.poll_voice(force=True)
+            return
+
+        if self.state.has_active_decision():
+            from skynet import voice as skynet_voice
+
+            uid = r.get("review")
+            spoken_text = str(r.get("text") or "")
+            norm_fn = getattr(skynet_voice, "normalize_voice_decision", None)
+            dec_voice = r.get("decision_voice") or (norm_fn(spoken_text) if callable(norm_fn) else None)
+            if uid and hasattr(self.desktop.client.voice, "discard_preview"):
+                self.desktop.client.voice.discard_preview(uid)
+            if dec_voice == "approve":
+                self.state.last_user_text = spoken_text or "подтверждаю"
+                self.approve_decision(self.state.card_id(), source="voice")
+                return
+            if dec_voice == "reject":
+                self.state.last_user_text = spoken_text or "отмена"
+                self.reject_decision(self.state.card_id())
+                return
+            if status == "DECISION_IGNORED" or spoken_text:
+                self.state.last_result_text = "Для подтверждения скажите «подтверждаю» или «отмена»."
+                self.poll_voice(force=True)
+                return
+            if raw_result is None:
+                self.desktop.stop_audio()
+                self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
+                self.poll_voice(force=True)
+                return
+            if not self.desktop.standby:
+                self.state.last_result_text = "Для подтверждения скажите «подтверждаю» или «отмена»."
+                self.poll_voice(force=True)
+            return
+
+        if status in ("CORRECTION", "DISAGREEMENT", "DRAFT"):
+            recognized = str(r.get("text") or "").strip()
+            suggestion = str(r.get("suggestion") or "").strip()
+            edit_ticket = str(r.get("edit") or "")
+            tp = self._is_phrase_teachable(recognized) if status == "DRAFT" else None
+            self.state.teachable_phrase = tp
+            self.state.voice_suggestion = VoiceSuggestion(
+                kind=status,
+                recognized=recognized,
+                suggestion=suggestion,
+                edit_ticket=edit_ticket,
+                can_teach=(tp is not None),
+            )
+            self.state.last_user_text = recognized
+            if status == "CORRECTION":
+                note = f"Распознано «{recognized}». Возможно, имелось в виду «{suggestion}»."
+                j_status = "Уточнение голоса"
+            elif status == "DISAGREEMENT":
+                note = f"Модели распознавания разошлись: «{recognized}» и «{suggestion}»."
+                j_status = "Расхождение моделей"
+            else:
+                note = "Голосовая фраза не распознана как готовая команда."
+                if suggestion:
+                    note += f" Вариант: «{suggestion}»."
+                j_status = "Черновик голоса"
+            self.state.last_result_text = note
+            self.state.add_journal(recognized or "Голос", j_status, "warn", note)
+            self.poll_voice(force=True)
+            return
+
+        if "review" in r:
+            uid = r["review"]
+            current = self.desktop.client.voice.inspect_review(uid)
+            if not current:
+                self.state.last_result_text = "Голосовой запрос устарел. Повторите команду."
+                self.poll_voice(force=True)
+                return
+            text, question = current
+            self.state.last_user_text = text
+            self.state.voice_suggestion = None
+            if question:
+                res = self.desktop.client.invoke("review_answer", uid, text)
+                outcome = self.commands.interpret_raw(res, fallback_command=text)
+                self._consume_outcome(text, outcome, independent=False, source="voice")
+                return
+            if self.desktop.host.dictating():
+                from skynet.language import FIELD_ACTIONS, dictated
+
+                intent = dictated(text)
+                if intent.skill in ("APPEND_DRAFT", "PRESS_ENTER", "PRESS_TAB", "PRESS_BACKSPACE"):
+                    action_label = str(FIELD_ACTIONS[intent.skill])
+                    draft_text = intent.value if intent.skill == "APPEND_DRAFT" else text
+                    preview_item = self.desktop.client.voice.preview
+                    until = (
+                        int(preview_item[1].expires)
+                        if (preview_item and preview_item[0] == uid)
+                        else int(self.desktop.host.clock() + 12)
+                    )
+                    self.state.pending_dictation = PendingDictation(
+                        uid=uid,
+                        raw_text=text,
+                        skill=intent.skill,
+                        action_label=action_label,
+                        draft_text=draft_text,
+                        until=until,
+                    )
+                    self.state.last_result_text = (
+                        f"Диктовка: проверьте действие «{action_label}» и нажмите «Вставить» или «Отмена»."
+                    )
+                    self.poll_voice(force=True)
+                    return
+            res = self.desktop.client.invoke("review", uid)
+            outcome = self.commands.interpret_raw(res, fallback_command=text)
+            self._consume_outcome(text, outcome, independent=True, source="voice")
+            return
+
+        if status == "DECISION_IGNORED":
+            self.state.last_result_text = "Для подтверждения скажите «подтверждаю» или «отмена»."
+            self.poll_voice(force=True)
+            return
+        if raw_result is None:
+            self.desktop.stop_audio()
+            self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
+            self.poll_voice(force=True)
+            return
+        if not self.desktop.standby:
+            self.state.last_result_text = (
+                "Нет подтверждённой команды. Повторите фразу целиком и сделайте паузу в конце."
+            )
+            self.poll_voice(force=True)
+
+    def apply_dictation(self, uid: str, skill: str, text: str) -> None:
+        cur = self.state.pending_dictation
+        if cur is None or cur.uid != uid:
+            return
+        value = text if skill == "APPEND_DRAFT" else ""
+        self.state.pending_dictation = None
+        res = self.desktop.client.invoke("review_field", uid, skill, value)
+        outcome = self.commands.interpret_raw(res, fallback_command=cur.raw_text)
+        self._consume_outcome(cur.raw_text, outcome, independent=False, source="voice")
+
+    def cancel_dictation(self, uid: str) -> None:
+        cur = self.state.pending_dictation
+        if cur is None or (uid and cur.uid != uid):
+            return
+        self.state.pending_dictation = None
+        if hasattr(self.desktop.client.voice, "discard_preview"):
+            self.desktop.client.voice.discard_preview(cur.uid)
+        self.state.last_result_text = "Вставка диктовки отменена."
+        self.state.add_journal(cur.raw_text, "Диктовка отменена", "warn", self.state.last_result_text)
+        self.poll_voice(force=True)
 
     def _after_page_mutation(self) -> None:
         self._refresh_clarification_hint()
@@ -182,7 +532,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             note += f" Вариант: «{suggestion}»."
         self.state.last_result_text = note
         self.state.add_journal(clean, "Черновик голоса", "warn", note)
-        self.state.teachable_phrase = self._is_phrase_teachable(clean)
+        tp = self._is_phrase_teachable(clean)
+        self.state.teachable_phrase = tp
+        self.state.voice_suggestion = VoiceSuggestion(
+            kind="DRAFT",
+            recognized=clean,
+            suggestion=str(suggestion or "").strip(),
+            can_teach=(tp is not None),
+        )
         self._apply_all()
 
     def on_teach_phrase_requested(self) -> None:
@@ -201,6 +558,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             or (d.worker and not d.client.voice.output)
         ):
             self.state.teachable_phrase = None
+            self.state.voice_suggestion = None
             d.show_correction()
             self.state.last_result_text = (
                 "Контекст или состояние сеанса изменились. Фраза не перенесена в обучение."
@@ -209,6 +567,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         if self.learning_page.phrase_input.text().strip() != "":
             self.state.teachable_phrase = None
+            self.state.voice_suggestion = None
             d.show_correction()
             self.open_expanded("learning")
             self.learning_page.note_label.setText(
@@ -216,6 +575,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             )
             return
         self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
         d.show_correction()
         d.cancel()
         self.open_expanded("learning")
@@ -249,21 +609,39 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.diagnostics_page.update_from_state(self.state)
         return updated
 
-    def approve_decision(self, card_id: str) -> None:
+    def approve_decision(self, card_id: str, *, source: str = "text") -> None:
         self._last_approved_decision = None
-        super().approve_decision(card_id)
+        dec_before = self.state.pending_decision
+        if (
+            dec_before is not None
+            and dec_before.nonce == card_id
+            and dec_before.skill == "LOCK_SCREEN"
+        ):
+            self.desktop.stop_audio()
+        super().approve_decision(card_id, source=source)
         approved = self._last_approved_decision
         self._last_approved_decision = None
         if approved is not None:
             dec, outcome = approved
             raw = getattr(outcome, "raw", None) or {}
-            if dec.code == "learn" and raw.get("status") == "LEARNED":
+            if outcome.kind == "waiting":
+                self._enter_waiting(raw, command=dec.command, source=source)
+            elif dec.code == "learn" and raw.get("status") == "LEARNED":
                 if dec.command.startswith("Личная фраза"):
                     self.learning_page.phrase_input.clear()
                     self.learning_page.note_label.setText("Фраза сохранена в текущем контексте.")
                 elif dec.command.startswith("Запомнить"):
                     self.learning_page.short_name.clear()
                     self.learning_page.note_label.setText("Короткое имя сохранено в текущем контексте.")
+            if raw.get("skill", "").startswith("AUDIO_OUTPUT_"):
+                try:
+                    self.desktop.enumerate_outputs()
+                except Exception:
+                    pass
+            if outcome.kind != "waiting" and not (
+                raw.get("skill", "").startswith("AUDIO_OUTPUT_") and raw.get("status") == "UNKNOWN"
+            ):
+                self._maybe_speak(raw, outcome.message, source=source)
         # Keep real pages synchronized right after approval (reminders, learning, diagnostics)
         if not self.desktop.host.closed:
             self.state.unread_count = self.reminders_page.refresh(force=True)
@@ -291,6 +669,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def activate(self, *, surface: SurfaceMode = SurfaceMode.EXPANDED, page: str = "commands") -> None:
         self._active = True
+        self.state.spoken_mode = self.desktop.get_spoken_mode()
         self.orb.set_animated(self._want_animated)
         self.settings_page.sync_from_options()
         self.windows_page.sync_from_options()

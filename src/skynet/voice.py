@@ -55,6 +55,23 @@ def interruption(text):
                                                         "хватит говорить"}
 
 
+VOICE_APPROVE_PHRASES = frozenset({"подтверждаю", "выполняй", "принять"})
+VOICE_REJECT_PHRASES = frozenset({"отмена", "отменить", "не надо"})
+
+
+def normalize_voice_decision(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    body = address(text)
+    raw = body if body is not None else text
+    norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'").split())
+    if norm in VOICE_APPROVE_PHRASES:
+        return "approve"
+    if norm in VOICE_REJECT_PHRASES:
+        return "reject"
+    return None
+
+
 def pcm(data):
     check(type(data) is bytes and 44<=len(data)<=400000,"wav_size")
     with wave.open(BytesIO(data),"rb") as wav:
@@ -129,6 +146,21 @@ class Voice:
         self.window = self.preview = self.output = self.listener = self.sample = self.edit = None
         self.awaiting = None
 
+    def discard_preview(self, uid: str | None = None) -> bool:
+        with self.host.lock:
+            if self.preview is not None and (uid is None or self.preview[0] == uid):
+                self.preview = None
+                return True
+            return False
+
+    def _ergonomic_decision_pending(self, now=None) -> bool:
+        if self.host.closed or getattr(self.host, "policy", "strict_lab") != "ergonomic":
+            return False
+        p = self.host.pending
+        if not p or p[2] not in ("windows", "action", "replace"):
+            return False
+        return p[1] > (self.host.ready() if now is None else now)
+
     def reset(self,device=None):
         with self.host.lock:
             self._detach()
@@ -181,7 +213,7 @@ class Voice:
     def speaking(self,ack=False):
         with self.host.lock:
             pending = self.host.pending
-            if (pending and pending[2] in QUESTIONS) or (ack and self.awaiting):
+            if (pending and pending[2] in QUESTIONS) or (ack and self.awaiting) or self._ergonomic_decision_pending():
                 self.window = self.preview = self.edit = None
             else:
                 self.reset()
@@ -203,7 +235,8 @@ class Voice:
             active = bool(wake and follow and follow[0]==self.host.epoch and follow[1]>now)
             p = self.host.pending
             answer = bool(p and p[2] in QUESTIONS and p[1]>now)
-            if answer or active:
+            decision = self._ergonomic_decision_pending(now)
+            if answer or active or decision:
                 self.window = self.preview = self.edit = None
             else:
                 self.reset()
@@ -211,7 +244,7 @@ class Voice:
             self.field_input = self.host.dictating()
             self.require_address = wake and not (active or answer or self.host.dictating())
             expires = min(now+12,follow[1]) if active else now+12
-            if answer:
+            if answer or decision:
                 expires = min(expires,p[1])
             self.window = Window(token(),self.host.epoch,expires,self.device)
             return self.window
@@ -220,9 +253,13 @@ class Voice:
         """Long idle time grants no command window. Consume this ticket at one endpoint."""
         with self.host.lock:
             self.host.ready()
-            check(not self.output and not self.host.pending and not self.awaiting
+            decision = self._ergonomic_decision_pending()
+            check(not self.output and (not self.host.pending or decision) and not self.awaiting
                   and not self.host.dictating(),"standby_busy")
-            self.reset()
+            if decision:
+                self._detach()
+            else:
+                self.reset()
             uid = token()
             self.listener = (uid,self.host.epoch,self.host.platform.generation,self.device,time.monotonic())
             return uid
@@ -233,7 +270,8 @@ class Voice:
             if ticket is None or uid!=ticket[0]:
                 return None
             self.listener = None
-            if (not isinstance(result,Endpoint) or self.output or self.host.pending or self.awaiting
+            decision = self._ergonomic_decision_pending()
+            if (not isinstance(result,Endpoint) or self.output or (self.host.pending and not decision) or self.awaiting
                     or self.host.epoch!=ticket[1] or self.host.platform.generation!=ticket[2]
                     or self.device!=ticket[3] or self.host.dictating()
                     or not 0<result.duration<=9 or result.finished<ticket[4]
@@ -280,6 +318,14 @@ class Voice:
             prefix = address(text)
             if self.require_address and prefix is None:
                 return None
+            if self._ergonomic_decision_pending():
+                spoken = prefix if prefix else text
+                dec_action = normalize_voice_decision(spoken)
+                if dec_action in ("approve", "reject"):
+                    event = self.host.event(spoken, "", uid=w.id)
+                    self.preview = (token(), w, event, None)
+                    return dict(text=spoken, review=self.preview[0], decision_voice=dec_action)
+                return dict(status="DECISION_IGNORED", text=spoken)
             if readings and (p or self.host.dictating() or prefix=="" or
                              interpret_request(prefix or text,self.host.ready()).skill!="DENY"):
                 return None

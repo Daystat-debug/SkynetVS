@@ -18,8 +18,22 @@ from skynet.search import protected as search_protected
 from .compact import CompactCompanion, EDGE_PAD, ORB_COLLAPSED_SIDE
 from .orb import Orb
 from .service import HostCommandService, VoiceSourceAdapter
-from .state import BehaviorMode, PendingDecision, SurfaceMode, UIState
+from .state import BehaviorMode, PendingDecision, QuickAction, SurfaceMode, UIState
 from .window import ExpandedWindow
+
+
+_AUDIO_UNDO_SKILLS = frozenset(
+    {
+        "SET_VOLUME",
+        "VOLUME_UP",
+        "VOLUME_DOWN",
+        "MUTE",
+        "UNMUTE",
+        "AUDIO_OUTPUT_TOGGLE",
+        "AUDIO_OUTPUT_HEADPHONES",
+        "AUDIO_OUTPUT_SPEAKERS",
+    }
+)
 
 
 class DesktopShellCoordinator(QObject):
@@ -83,6 +97,22 @@ class DesktopShellCoordinator(QObject):
             view.interrupt_requested.connect(self.request_interrupt)
             view.toggle_voice_requested.connect(self.request_toggle_voice)
             view.stop_recording_requested.connect(self.stop_recording)
+            for sig_name, slot in (
+                ("push_to_talk_requested", self.trigger_push_to_talk),
+                ("spoken_mode_cycle_requested", self.cycle_spoken_mode),
+                ("edit_decision_in_input_requested", self.edit_decision_in_input),
+                ("cancel_background_requested", self.cancel_background),
+                ("dictation_apply_requested", self.apply_dictation),
+                ("dictation_cancel_requested", self.cancel_dictation),
+                ("suggestion_run_requested", self.run_voice_suggestion),
+                ("suggestion_edit_requested", self.edit_voice_suggestion),
+                ("suggestion_teach_requested", self.teach_voice_suggestion),
+                ("suggestion_dismiss_requested", self.dismiss_voice_suggestion),
+                ("quick_action_requested", self.run_quick_action),
+            ):
+                sig = getattr(view, sig_name, None)
+                if sig is not None:
+                    sig.connect(slot)
 
         self.compact.expand_requested.connect(self.open_expanded)
         self.compact.collapse_requested.connect(self.collapse_compact)
@@ -137,6 +167,22 @@ class DesktopShellCoordinator(QObject):
             self.compact.cmd_input.setText(text)
         if self.expanded.cmd_input.text() != text:
             self.expanded.cmd_input.setText(text)
+        if (
+            text.strip()
+            and getattr(self.commands.host, "policy", "strict_lab") == "ergonomic"
+            and (self.state.has_active_decision() or self.state.has_active_clarification())
+        ):
+            new_until = self.commands.extend_pending()
+            if new_until is not None:
+                if self.state.pending_decision is not None and not self.state.pending_decision.resolved:
+                    self.state.pending_decision.until = float(new_until)
+                if self.state.pending_clarification is not None:
+                    self.state.pending_clarification.until = float(new_until)
+
+    def _focus_active_input(self) -> None:
+        target = self.expanded.cmd_input if self.state.surface == SurfaceMode.EXPANDED else self.compact.cmd_input
+        target.setFocus()
+        target.end(False)
 
     def _on_compact_moved(self, x: int, y: int) -> None:
         self.state.compact_pos = (x, y)
@@ -174,6 +220,18 @@ class DesktopShellCoordinator(QObject):
                 "Вопрос истёк",
                 "warn",
                 "Срок уточняющего вопроса истёк. Действие не выполнялось.",
+            )
+            expired_any = True
+        if self.state.is_dictation_expired(now):
+            item = self.state.pending_dictation
+            assert item is not None
+            self.state.pending_dictation = None
+            self.state.last_result_text = "Срок проверки диктовки истёк. Повторите фразу."
+            self.state.add_journal(
+                item.raw_text,
+                "Диктовка истекла",
+                "warn",
+                self.state.last_result_text,
             )
             expired_any = True
         # A poll can retire the card just before the submit event arrives.
@@ -356,6 +414,13 @@ class DesktopShellCoordinator(QObject):
         self.state.last_user_text = clean
         self.state.blocked_second_request = None
         self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
+        if self.state.pending_dictation is not None:
+            uid = self.state.pending_dictation.uid
+            self.state.pending_dictation = None
+            voice_obj = getattr(self.commands.client, "voice", None)
+            if voice_obj is not None and hasattr(voice_obj, "discard_preview"):
+                voice_obj.discard_preview(uid)
         outcome = self.commands.submit_text(clean, reply_nonce=reply_nonce)
         if outcome.kind == "clarify_draft":
             self.state.draft_text = text
@@ -370,7 +435,7 @@ class DesktopShellCoordinator(QObject):
                 f"{outcome.message} Предыдущий вопрос закрыт. "
                 "Ваш текст сохранён в строке ввода — отправьте его повторно или измените."
             )
-        self._consume_outcome(clean, outcome, independent=not reply_nonce)
+        self._consume_outcome(clean, outcome, independent=not reply_nonce, source="text")
 
     def answer_clarification(self, reply_text: str, card_id: str) -> None:
         if not card_id or card_id != self.state.card_id():
@@ -405,7 +470,7 @@ class DesktopShellCoordinator(QObject):
                                "warn" if ok else "err", outcome.message)
         self._apply_all()
 
-    def approve_decision(self, card_id: str) -> None:
+    def approve_decision(self, card_id: str, *, source: str = "text") -> None:
         if not card_id or card_id != self.state.card_id():
             return
         if self._expire_stale_pending():
@@ -435,6 +500,8 @@ class DesktopShellCoordinator(QObject):
         self.state.pending_decision = None
         self.state.blocked_second_request = None
         self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
+        self.state.quick_actions = self._extract_quick_actions(dec.command, outcome)
         self.state.last_result_text = outcome.message
         if outcome.kind == "completed":
             tone, status = "ok", "Подтверждено"
@@ -525,11 +592,49 @@ class DesktopShellCoordinator(QObject):
             return
         self.state.pending_decision = None
         self.state.blocked_second_request = None
+        self.state.quick_actions = []
         self.state.last_result_text = outcome.message
         ok = outcome.kind == "completed"
         self.state.add_journal(dec.command, "Отменено владельцем" if ok else "Отмена отклонена",
                                "warn" if ok else "err", outcome.message)
         self.poll_voice(force=True)
+
+    def edit_decision_in_input(self, card_id: str) -> None:
+        if not card_id or card_id != self.state.card_id():
+            return
+        if self._expire_stale_pending():
+            self._apply_all()
+            return
+        dec = self.state.pending_decision
+        if dec is None:
+            return
+        cmd_text = dec.command
+        outcome = self.commands.decline(dec)
+        if self.state.pending_decision is not dec:
+            return
+        self.state.pending_decision = None
+        self.state.blocked_second_request = None
+        self.state.quick_actions = []
+        ok = outcome.kind == "completed"
+        self.state.last_result_text = (
+            "Предложение перенесено в строку ввода. Измените команду и отправьте заново."
+            if ok
+            else outcome.message
+        )
+        self.state.add_journal(
+            cmd_text,
+            "Перенесено в ввод" if ok else "Отмена отклонена",
+            "warn" if ok else "err",
+            self.state.last_result_text,
+        )
+        if ok:
+            self.set_draft(cmd_text)
+            if self.state.surface == SurfaceMode.COMPACT:
+                self.state.manual_collapsed = False
+                self.state.manual_pinned = True
+        self.poll_voice(force=True)
+        if ok:
+            self._focus_active_input()
 
     def inject_pending_decision(self, decision: PendingDecision) -> None:
         """Laboratory helper for boundary-mocked Windows window-close review scenarios."""
@@ -546,9 +651,69 @@ class DesktopShellCoordinator(QObject):
         self.state.add_journal(decision.command, "Ожидает решения", "warn", decision.target_full)
         self._apply_all()
 
-    def _consume_outcome(self, command: str, outcome, *, independent: bool = False) -> None:
+    def _extract_quick_actions(self, command: str, outcome) -> list[QuickAction]:
+        raw = getattr(outcome, "raw", None)
+        if not isinstance(raw, dict) or raw.get("status") != "SUCCEEDED":
+            return []
+        created = raw.get("created_reminder")
+        if isinstance(created, dict) and created.get("id"):
+            base = {
+                "id": str(created["id"]),
+                "deadline": int(created.get("deadline", 0)),
+                "body": str(created.get("body", "")),
+                "local": str(created.get("local", "")),
+                "command": command,
+            }
+            return [
+                QuickAction("edit_reminder_time", "✎ Изменить время", dict(base)),
+                QuickAction("cancel_reminder", "✕ Отменить напоминание", dict(base)),
+            ]
+        deleted = raw.get("deleted_reminder")
+        if isinstance(deleted, dict) and deleted.get("body"):
+            return [
+                QuickAction(
+                    "restore_reminder",
+                    "↩ Восстановить",
+                    {
+                        "id": str(deleted.get("id", "")),
+                        "deadline": int(deleted.get("deadline", 0)),
+                        "body": str(deleted.get("body", "")),
+                        "local": str(deleted.get("local", "")),
+                    },
+                ),
+            ]
+        prior = raw.get("prior_audio")
+        skill = str(raw.get("skill") or "")
+        if isinstance(prior, dict) and skill in _AUDIO_UNDO_SKILLS:
+            undoable = (
+                (skill in ("MUTE", "UNMUTE") and "muted" in prior)
+                or (skill in ("SET_VOLUME", "VOLUME_UP", "VOLUME_DOWN") and "level" in prior)
+                or (
+                    skill in ("AUDIO_OUTPUT_TOGGLE", "AUDIO_OUTPUT_HEADPHONES", "AUDIO_OUTPUT_SPEAKERS")
+                    and prior.get("output") in ("headphones", "speakers")
+                )
+            )
+            if undoable:
+                return [
+                    QuickAction(
+                        "undo_audio",
+                        "↩ Вернуть звук",
+                        {"skill": skill, "prior_audio": dict(prior)},
+                    ),
+                ]
+        return []
+
+    def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
+        pass
+
+    def _on_reminders_mutated(self) -> None:
+        pass
+
+    def _consume_outcome(self, command: str, outcome, *, independent: bool = False, source: str = "text") -> None:
         self.state.pending_clarification = None
         self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
+        self.state.quick_actions = self._extract_quick_actions(command, outcome)
         raw = outcome.raw or {}
         if outcome.kind == "decision" and outcome.decision is not None:
             self.state.pending_decision = outcome.decision
@@ -597,7 +762,160 @@ class DesktopShellCoordinator(QObject):
             self.state.add_journal(command, "Отклонено", "err", outcome.message)
             if independent and raw.get("status") == "DENIED" and raw.get("code") == "unsupported":
                 self.state.teachable_phrase = self._is_phrase_teachable(command)
+        self._on_outcome_consumed(command, outcome, source=source)
         self.poll_voice(force=True)
+
+    def trigger_push_to_talk(self) -> None:
+        self.voice.trigger_push_to_talk()
+        self.poll_voice(force=True)
+
+    def cycle_spoken_mode(self) -> None:
+        cur = self.state.spoken_mode
+        self.state.spoken_mode = {"always": "voice_only", "voice_only": "off", "off": "always"}.get(cur, "always")
+        self._apply_all()
+
+    def cancel_background(self) -> None:
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        self._apply_all()
+
+    def apply_dictation(self, uid: str, skill: str, text: str) -> None:
+        if self.state.pending_dictation is not None and self.state.pending_dictation.uid == uid:
+            self.state.pending_dictation = None
+            self._apply_all()
+
+    def cancel_dictation(self, uid: str) -> None:
+        if self.state.pending_dictation is not None and (not uid or self.state.pending_dictation.uid == uid):
+            self.state.pending_dictation = None
+            self._apply_all()
+
+    def run_voice_suggestion(self) -> None:
+        sug = self.state.voice_suggestion
+        if sug is None:
+            return
+        phrase = sug.suggestion.strip()
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        if sug.edit_ticket:
+            voice_obj = getattr(self.commands.client, "voice", None)
+            if voice_obj is not None and hasattr(voice_obj, "take_correction"):
+                taken = voice_obj.take_correction(sug.edit_ticket)
+                if taken:
+                    phrase = taken
+        if not phrase:
+            self._apply_all()
+            return
+        self.submit_command(phrase)
+
+    def edit_voice_suggestion(self) -> None:
+        sug = self.state.voice_suggestion
+        if sug is None:
+            return
+        text_to_edit = sug.suggestion.strip() or sug.recognized.strip()
+        if sug.edit_ticket:
+            voice_obj = getattr(self.commands.client, "voice", None)
+            if voice_obj is not None and hasattr(voice_obj, "take_correction"):
+                taken = voice_obj.take_correction(sug.edit_ticket)
+                if taken:
+                    text_to_edit = taken
+        self.state.voice_suggestion = None
+        self.set_draft(text_to_edit)
+        if self.state.surface == SurfaceMode.COMPACT:
+            self.state.manual_collapsed = False
+            self.state.manual_pinned = True
+        self._apply_all()
+        self._focus_active_input()
+
+    def teach_voice_suggestion(self) -> None:
+        sug = self.state.voice_suggestion
+        if sug is None:
+            return
+        if self.state.teachable_phrase is None and sug.recognized:
+            self.state.teachable_phrase = self._is_phrase_teachable(sug.recognized)
+        self.state.voice_suggestion = None
+        if self.state.teachable_phrase is not None:
+            self.on_teach_phrase_requested()
+        else:
+            self._apply_all()
+
+    def dismiss_voice_suggestion(self) -> None:
+        sug = self.state.voice_suggestion
+        if sug is None:
+            return
+        if sug.edit_ticket:
+            voice_obj = getattr(self.commands.client, "voice", None)
+            if voice_obj is not None and hasattr(voice_obj, "take_correction"):
+                voice_obj.take_correction(sug.edit_ticket)
+        self.state.voice_suggestion = None
+        self._apply_all()
+
+    def run_quick_action(self, action_id: str) -> None:
+        action = next((a for a in self.state.quick_actions if a.action_id == action_id), None)
+        if action is None:
+            return
+        payload = action.payload
+        if action_id == "cancel_reminder":
+            uid = str(payload.get("id") or "")
+            if not uid:
+                return
+            outcome = self.commands.cancel_reminder_by_id(uid)
+            self._consume_outcome("Отменить напоминание", outcome, independent=False, source="text")
+            return
+        if action_id == "edit_reminder_time":
+            uid = str(payload.get("id") or "")
+            if not uid:
+                return
+            outcome = self.commands.cancel_reminder_by_id(uid)
+            cmd_draft = str(payload.get("command") or "").strip()
+            if not cmd_draft or cmd_draft.startswith("Восстановить напоминание:"):
+                body = str(payload.get("body") or "").strip()
+                cmd_draft = f"напомни {body}" if body else ""
+            self.state.quick_actions = []
+            if outcome.kind == "completed":
+                self.state.last_result_text = (
+                    "Напоминание снято — измените время в строке ввода и отправьте снова."
+                )
+                self.state.add_journal("Изменить время", "Снято для правки", "ok", outcome.message)
+                self.set_draft(cmd_draft)
+                if self.state.surface == SurfaceMode.COMPACT:
+                    self.state.manual_collapsed = False
+                    self.state.manual_pinned = True
+                self._on_reminders_mutated()
+                self.poll_voice(force=True)
+                self._focus_active_input()
+            else:
+                self._consume_outcome("Изменить время напоминания", outcome, independent=False, source="text")
+            return
+        if action_id == "restore_reminder":
+            deadline = int(payload.get("deadline") or 0)
+            body = str(payload.get("body") or "").strip()
+            if not deadline or not body:
+                return
+            outcome = self.commands.restore_reminder(deadline, body)
+            self._consume_outcome(f"Восстановить напоминание: {body}", outcome, independent=False, source="text")
+            return
+        if action_id == "undo_audio":
+            skill = str(payload.get("skill") or "")
+            prior = payload.get("prior_audio")
+            if not isinstance(prior, dict):
+                return
+            cmd = ""
+            if skill in ("MUTE", "UNMUTE") and "muted" in prior:
+                cmd = "выключи звук" if prior["muted"] else "включи звук"
+            elif skill in ("SET_VOLUME", "VOLUME_UP", "VOLUME_DOWN") and "level" in prior:
+                lvl = max(0, min(100, int(prior["level"])))
+                cmd = f"громкость {lvl}"
+            elif skill in ("AUDIO_OUTPUT_TOGGLE", "AUDIO_OUTPUT_HEADPHONES", "AUDIO_OUTPUT_SPEAKERS"):
+                out_role = prior.get("output")
+                if out_role == "headphones":
+                    cmd = "звук в наушники"
+                elif out_role == "speakers":
+                    cmd = "звук на колонки"
+            if not cmd:
+                return
+            self.state.quick_actions = []
+            self.submit_command(cmd)
+            return
 
     def request_interrupt(self) -> None:
         self.voice.request_interrupt()

@@ -1,9 +1,11 @@
 """Audio I/O independent of the action layer. No audio persistence for microphone input."""
 import io
+import ipaddress
 import json
 import math
 from pathlib import Path
 import queue
+import re
 from contextlib import closing,contextmanager
 import subprocess
 import tempfile
@@ -16,6 +18,53 @@ from .indication import Activity,Mic
 from .voice import address,interruption,Endpoint
 from .decoder import Decoder
 from .winvoice import command,edge_text,ssml
+
+
+_IPV4_RE = re.compile(
+    r"(?<!\d)(?<!\d\.)"
+    r"(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
+    r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
+    r"(?!\d)(?!\.\d)"
+)
+_IPV6_TOKEN_RE = re.compile(r"[^\s,;()\[\]<>\"'«»]+")
+_HEX_CHARS = frozenset("0123456789abcdefABCDEF")
+_CLOUD_IP_PLACEHOLDER = "IP-адрес показан на экране."
+
+
+def _contains_ipv6(text: str) -> bool:
+    if ":" not in text:
+        return False
+    for match in _IPV6_TOKEN_RE.finditer(text):
+        tok = match.group(0)
+        if tok.count(":") < 2:
+            continue
+        # Strip optional leading label prefix like "IPv6:fe80::1" when prefix is not pure hex.
+        if "::" in tok or tok.count(":") >= 7:
+            head, sep, tail = tok.partition(":")
+            if sep and head and not all(c in _HEX_CHARS for c in head):
+                tok = tail
+        tok = tok.split("%", 1)[0].rstrip(".!?")
+        if tok.endswith(":") and not tok.endswith("::"):
+            tok = tok[:-1]
+        if not tok or not any(c in _HEX_CHARS for c in tok):
+            continue
+        try:
+            ipaddress.IPv6Address(tok)
+            return True
+        except ValueError:
+            pass
+    return False
+
+
+def sanitize_for_cloud_tts(text: str, skill: str | None = None) -> str:
+    """Prevent IPv4/IPv6 addresses from ever being sent to cloud TTS providers."""
+    if skill == "SHOW_IP":
+        return _CLOUD_IP_PLACEHOLDER
+    if not isinstance(text, str) or not text:
+        return text
+    if _IPV4_RE.search(text) or _contains_ipv6(text):
+        return _CLOUD_IP_PLACEHOLDER
+    return text
 
 
 class AudioRun(threading.Event):
@@ -554,6 +603,7 @@ class Speech:
         import ctypes
         import edge_tts
         import secrets
+        text = sanitize_for_cloud_tts(text, options.get("speech_skill"))
         check(options.get("online_once") and options["network"] and len(text)<=400,"online_consent")
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)/"reply.mp3"

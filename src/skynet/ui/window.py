@@ -13,6 +13,7 @@ Design & honesty rules:
 from __future__ import annotations
 
 from PySide6.QtCore import QRect, Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -58,6 +59,17 @@ class ExpandedWindow(QWidget):
     switch_to_classic_requested = Signal()
     teach_phrase_requested = Signal()
     page_selected = Signal(str)
+    push_to_talk_requested = Signal()
+    spoken_mode_cycle_requested = Signal()
+    edit_decision_in_input_requested = Signal(str)
+    cancel_background_requested = Signal()
+    dictation_apply_requested = Signal(str, str, str)
+    dictation_cancel_requested = Signal(str)
+    suggestion_run_requested = Signal()
+    suggestion_edit_requested = Signal()
+    suggestion_teach_requested = Signal()
+    suggestion_dismiss_requested = Signal()
+    quick_action_requested = Signal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -68,6 +80,11 @@ class ExpandedWindow(QWidget):
         self._rendered_decision_key: tuple[str, str, str] | None = None
         self.card_id = ""
         self._rendered_clarify_key: tuple | None = None
+        self._dictation_uid = ""
+        self._dictation_skill = ""
+        self._rendered_quick_actions_key: tuple[tuple[str, str], ...] = ()
+        self.quick_action_buttons: dict[str, QPushButton] = {}
+        self._ptt_active: bool | None = None
         self._close_handler = None
         self._production_mode = False
 
@@ -79,8 +96,8 @@ class ExpandedWindow(QWidget):
         self.header = QFrame(self)
         self.header.setObjectName("DeskHeader")
         hl = QHBoxLayout(self.header)
-        hl.setContentsMargins(12, 6, 12, 6)
-        hl.setSpacing(10)
+        hl.setContentsMargins(10, 6, 10, 6)
+        hl.setSpacing(7)
 
         self.orb_slot = QWidget(self.header)
         self.orb_slot.setFixedSize(48, 48)
@@ -141,12 +158,16 @@ class ExpandedWindow(QWidget):
         self.btn_interrupt = QPushButton("⏹ Прервать", self.header)
         self.btn_interrupt.setObjectName("DangerBtn")
         self.btn_voice = QPushButton("🔇 Голос выкл.", self.header)
+        self.btn_spoken_mode = QPushButton("🔇 Тихо", self.header)
+        self.btn_spoken_mode.setToolTip("Озвучивание выключено")
+        self.btn_spoken_mode.setStyleSheet("padding: 5px 8px; font-size: 11.5px;")
         self.btn_mode = QPushButton("Режим Б", self.header)
         self.btn_mode.setToolTip("Переключить поведение компактного спутника (Б · тихий / А · автораскрытие)")
         self.btn_to_compact = QPushButton("↙ Компактно", self.header)
         self.btn_to_compact.setToolTip("Свернуть в компактную сферу на рабочем столе")
         hl.addWidget(self.btn_interrupt)
         hl.addWidget(self.btn_voice)
+        hl.addWidget(self.btn_spoken_mode)
         hl.addWidget(self.btn_mode)
         hl.addWidget(self.btn_to_compact)
         root.addWidget(self.header)
@@ -256,8 +277,12 @@ class ExpandedWindow(QWidget):
         self.btn_to_compact.clicked.connect(self.to_compact_requested)
         self.btn_interrupt.clicked.connect(self.interrupt_requested)
         self.btn_voice.clicked.connect(self.toggle_voice_requested)
+        self.btn_spoken_mode.clicked.connect(self.spoken_mode_cycle_requested)
         self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
         self.btn_mode.clicked.connect(self.behavior_toggle_requested)
+        self.ptt_shortcut = QShortcut(QKeySequence("Ctrl+Space"), self)
+        self.ptt_shortcut.setContext(Qt.WindowShortcut)
+        self.ptt_shortcut.activated.connect(self.push_to_talk_requested)
 
     def _add_nav_btn(self, layout: QVBoxLayout, key: str, title: str) -> QPushButton:
         btn = QPushButton(title, self.sidebar)
@@ -294,9 +319,15 @@ class ExpandedWindow(QWidget):
         il.setSpacing(8)
         self.cmd_input = QLineEdit(inp_panel)
         self.cmd_input.setPlaceholderText("Введите команду текстом…")
+        self.btn_ptt = QPushButton("🎤", inp_panel)
+        self.btn_ptt.setObjectName("IconBtn")
+        self.btn_ptt.setFixedSize(36, 30)
+        self.btn_ptt.setAccessibleName("Голосовая команда")
+        self.btn_ptt.setToolTip("Разовый голосовой ввод (Ctrl+Space)")
         self.btn_send = QPushButton("Отправить", inp_panel)
         self.btn_send.setObjectName("PrimaryBtn")
         il.addWidget(self.cmd_input, 1)
+        il.addWidget(self.btn_ptt)
         il.addWidget(self.btn_send)
         pl.addWidget(inp_panel)
 
@@ -313,6 +344,24 @@ class ExpandedWindow(QWidget):
         ll.setContentsMargins(0, 0, 2, 0)
         ll.setSpacing(8)
         left_scroll.setWidget(left_host)
+
+        # Inline Background Operation Waiting Bar (hidden by default)
+        self.waiting_bar = QFrame(left_host)
+        self.waiting_bar.setObjectName("ClarifyCard")
+        wgl = QHBoxLayout(self.waiting_bar)
+        wgl.setContentsMargins(10, 7, 10, 7)
+        wgl.setSpacing(8)
+        self.waiting_label_widget = QLabel("", self.waiting_bar)
+        self.waiting_label_widget.setTextFormat(Qt.PlainText)
+        self.waiting_label_widget.setWordWrap(True)
+        self.waiting_label_widget.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.waiting_label_widget.setStyleSheet("color:#b6f2fa;font-weight:600;font-size:12px;")
+        self.btn_cancel_background = QPushButton("Отменить операцию", self.waiting_bar)
+        self.btn_cancel_background.setObjectName("DangerBtn")
+        wgl.addWidget(self.waiting_label_widget, 1)
+        wgl.addWidget(self.btn_cancel_background)
+        self.waiting_bar.hide()
+        ll.addWidget(self.waiting_bar)
 
         # Active Clarification Card
         self.clarify_card = QFrame(left_host)
@@ -407,11 +456,44 @@ class ExpandedWindow(QWidget):
         self.btn_approve = QPushButton("Принять", self.decision_card)
         self.btn_approve.setObjectName("ApproveBtn")
         self.btn_reject = QPushButton("Отменить", self.decision_card)
+        self.btn_edit_in_input = QPushButton("✎ В строку ввода", self.decision_card)
+        self.btn_edit_in_input.setToolTip(
+            "Отменить текущее подтверждение и вернуть команду в строку ввода для правки"
+        )
+        self.btn_edit_in_input.hide()
         btn_row.addWidget(self.btn_approve)
         btn_row.addWidget(self.btn_reject)
+        btn_row.addWidget(self.btn_edit_in_input)
         btn_row.addStretch(1)
         dl.addLayout(btn_row)
         ll.addWidget(self.decision_card)
+
+        # Inline Dictation Preview Card (hidden by default)
+        self.dictation_card = QFrame(left_host)
+        self.dictation_card.setObjectName("ClarifyCard")
+        dkl = QVBoxLayout(self.dictation_card)
+        dkl.setContentsMargins(10, 8, 10, 8)
+        dkl.setSpacing(6)
+        self.dictation_title = QLabel("Предпросмотр диктовки", self.dictation_card)
+        self.dictation_title.setTextFormat(Qt.PlainText)
+        self.dictation_title.setWordWrap(True)
+        self.dictation_title.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.dictation_title.setStyleSheet("color:#8be6f5;font-weight:600;font-size:12px;")
+        self.dictation_edit = QLineEdit(self.dictation_card)
+        self.dictation_edit.setPlaceholderText("Текст для вставки в поле…")
+        dk_btns = QHBoxLayout()
+        dk_btns.setSpacing(8)
+        self.btn_dictation_insert = QPushButton("Вставить", self.dictation_card)
+        self.btn_dictation_insert.setObjectName("PrimaryBtn")
+        self.btn_dictation_cancel = QPushButton("Отмена", self.dictation_card)
+        dk_btns.addWidget(self.btn_dictation_insert)
+        dk_btns.addWidget(self.btn_dictation_cancel)
+        dk_btns.addStretch(1)
+        dkl.addWidget(self.dictation_title)
+        dkl.addWidget(self.dictation_edit)
+        dkl.addLayout(dk_btns)
+        self.dictation_card.hide()
+        ll.addWidget(self.dictation_card)
 
         # Latest Result Card
         res_panel = QFrame(left_host)
@@ -424,6 +506,50 @@ class ExpandedWindow(QWidget):
         self.last_result_view = QPlainTextEdit(res_panel)
         self.last_result_view.setReadOnly(True)
         self.last_result_view.setMinimumHeight(70)
+        self.quick_actions_bar = QFrame(res_panel)
+        self.quick_actions_bar.setStyleSheet("QFrame {background: transparent; border: none;}")
+        self.quick_actions_layout = QHBoxLayout(self.quick_actions_bar)
+        self.quick_actions_layout.setContentsMargins(0, 2, 0, 2)
+        self.quick_actions_layout.setSpacing(6)
+        self.quick_actions_bar.hide()
+
+        self.suggestion_bar = QFrame(res_panel)
+        self.suggestion_bar.setStyleSheet(
+            "QFrame {background-color: rgba(240, 179, 71, 22); border: 1px solid rgba(245, 179, 66, 115); border-radius: 8px;}"
+        )
+        sgl = QVBoxLayout(self.suggestion_bar)
+        sgl.setContentsMargins(10, 6, 10, 6)
+        sgl.setSpacing(5)
+        sg_top = QHBoxLayout()
+        sg_top.setSpacing(6)
+        self.suggestion_label = QLabel("", self.suggestion_bar)
+        self.suggestion_label.setTextFormat(Qt.PlainText)
+        self.suggestion_label.setWordWrap(True)
+        self.suggestion_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.suggestion_label.setStyleSheet("color:#ffe8bc;font-size:11.5px;border:none;background:transparent;")
+        self.btn_suggestion_dismiss = QPushButton("✕", self.suggestion_bar)
+        self.btn_suggestion_dismiss.setObjectName("IconBtn")
+        self.btn_suggestion_dismiss.setFixedSize(24, 22)
+        self.btn_suggestion_dismiss.setToolTip("Скрыть подсказку")
+        sg_top.addWidget(self.suggestion_label, 1)
+        sg_top.addWidget(self.btn_suggestion_dismiss)
+        sg_btns = QHBoxLayout()
+        sg_btns.setSpacing(6)
+        self.btn_suggestion_run = QPushButton("Выполнить вариант", self.suggestion_bar)
+        self.btn_suggestion_run.setObjectName("PrimaryBtn")
+        self.btn_suggestion_run.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
+        self.btn_suggestion_edit = QPushButton("✎ В строку ввода", self.suggestion_bar)
+        self.btn_suggestion_edit.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
+        self.btn_suggestion_teach = QPushButton("Обучить на этой фразе", self.suggestion_bar)
+        self.btn_suggestion_teach.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
+        sg_btns.addWidget(self.btn_suggestion_run)
+        sg_btns.addWidget(self.btn_suggestion_edit)
+        sg_btns.addWidget(self.btn_suggestion_teach)
+        sg_btns.addStretch(1)
+        sgl.addLayout(sg_top)
+        sgl.addLayout(sg_btns)
+        self.suggestion_bar.hide()
+
         self.teach_bar = QFrame(res_panel)
         self.teach_bar.setStyleSheet(
             "QFrame {background-color: rgba(38, 184, 160, 26); border: 1px solid rgba(62, 224, 198, 110); border-radius: 8px;}"
@@ -445,6 +571,8 @@ class ExpandedWindow(QWidget):
         self.teach_bar.hide()
         rl.addWidget(res_cap)
         rl.addWidget(self.last_result_view, 1)
+        rl.addWidget(self.quick_actions_bar)
+        rl.addWidget(self.suggestion_bar)
         rl.addWidget(self.teach_bar)
         ll.addWidget(res_panel, 1)
 
@@ -473,14 +601,24 @@ class ExpandedWindow(QWidget):
         self._page_indices["commands"] = self.stack.addWidget(page)
 
         # Wire Commands controls
+        self.btn_ptt.clicked.connect(self.push_to_talk_requested)
         self.btn_send.clicked.connect(self._emit_submit)
         self.cmd_input.returnPressed.connect(self._emit_submit)
         self.cmd_input.textEdited.connect(self.draft_changed)
         bind_card(self.btn_approve, self, self.approve_requested)
         bind_card(self.btn_reject, self, self.reject_requested)
+        bind_card(self.btn_edit_in_input, self, self.edit_decision_in_input_requested)
         bind_card(self.btn_dismiss_clarify, self, self.dismiss_clarify_requested)
         self.btn_return_plan.clicked.connect(self.return_to_plan_requested)
         bind_card(self.btn_cancel_first, self, self.cancel_first_plan_requested)
+        self.btn_cancel_background.clicked.connect(self.cancel_background_requested)
+        self.btn_dictation_insert.clicked.connect(self._emit_dictation_apply)
+        self.dictation_edit.returnPressed.connect(self._emit_dictation_apply)
+        self.btn_dictation_cancel.clicked.connect(self._emit_dictation_cancel)
+        self.btn_suggestion_run.clicked.connect(self.suggestion_run_requested)
+        self.btn_suggestion_edit.clicked.connect(self.suggestion_edit_requested)
+        self.btn_suggestion_teach.clicked.connect(self.suggestion_teach_requested)
+        self.btn_suggestion_dismiss.clicked.connect(self.suggestion_dismiss_requested)
         self.btn_teach_phrase.clicked.connect(self.teach_phrase_requested)
 
     def _build_staged_page(self, key: str, title: str, explanation: str) -> None:
@@ -578,6 +716,18 @@ class ExpandedWindow(QWidget):
         txt = self.cmd_input.text().strip()
         if txt:
             self.submit_requested.emit(txt, self.card_id)
+
+    def _emit_dictation_apply(self) -> None:
+        if self._dictation_uid:
+            self.dictation_apply_requested.emit(
+                self._dictation_uid,
+                self._dictation_skill,
+                self.dictation_edit.text(),
+            )
+
+    def _emit_dictation_cancel(self) -> None:
+        if self._dictation_uid:
+            self.dictation_cancel_requested.emit(self._dictation_uid)
 
     def select_page(self, key: str) -> None:
         idx = self._page_indices.get(key)
@@ -694,7 +844,32 @@ class ExpandedWindow(QWidget):
         self.btn_interrupt.setVisible(vs.core == Core.SPEAKING)
         self.btn_interrupt.setEnabled(vs.core == Core.SPEAKING)
         self.btn_voice.setText("🎙 Голос вкл." if state.voice_allowed else "🔇 Голос выкл.")
+        spoken_mode = str(getattr(state, "spoken_mode", "off") or "off")
+        if spoken_mode == "always":
+            self.btn_spoken_mode.setText("🔊 Всегда")
+            self.btn_spoken_mode.setToolTip("Озвучивать все ответы (текст и голос)")
+        elif spoken_mode == "voice_only":
+            self.btn_spoken_mode.setText("🔉 Только голос")
+            self.btn_spoken_mode.setToolTip("Озвучивать только голосовые команды и уведомления")
+        else:
+            self.btn_spoken_mode.setText("🔇 Тихо")
+            self.btn_spoken_mode.setToolTip("Озвучивание выключено")
         self.btn_mode.setText("Режим Б" if state.behavior.value == "B" else "Режим А")
+
+        ptt_active = vs.mic == Mic.COMMAND
+        if ptt_active != self._ptt_active:
+            self._ptt_active = ptt_active
+            self.btn_ptt.setText("⏹" if ptt_active else "🎤")
+            self.btn_ptt.setProperty("pttActive", ptt_active)
+            self.btn_ptt.setObjectName("PrimaryBtn" if ptt_active else "IconBtn")
+            self.btn_ptt.setStyleSheet("padding: 0px; font-size: 13px;" if ptt_active else "")
+            self.btn_ptt.setToolTip(
+                "Остановить голосовой ввод (Ctrl+Space)"
+                if ptt_active
+                else "Разовый голосовой ввод (Ctrl+Space)"
+            )
+            self.btn_ptt.style().unpolish(self.btn_ptt)
+            self.btn_ptt.style().polish(self.btn_ptt)
 
         # Independent Recording simulation indicator
         self.rec_bar.setVisible(state.recording_active)
@@ -715,6 +890,19 @@ class ExpandedWindow(QWidget):
         self.cmd_input.setPlaceholderText(format_placeholder(vs, state.voice_allowed))
         if self.cmd_input.text() != state.draft_text:
             self.cmd_input.setText(state.draft_text)
+
+        # Inline waiting bar for long background operations
+        waiting_text = str(getattr(state, "waiting_label", "") or "").strip()
+        waiting_cancel = bool(getattr(state, "waiting_cancellable", False))
+        self.waiting_bar.setVisible(bool(waiting_text))
+        if waiting_text:
+            self.waiting_label_widget.setText(waiting_text)
+            self.btn_cancel_background.setVisible(waiting_cancel)
+            self.btn_cancel_background.setEnabled(waiting_cancel)
+        else:
+            self.waiting_label_widget.setText("")
+            self.btn_cancel_background.setVisible(False)
+            self.btn_cancel_background.setEnabled(False)
 
         # Clarification card (rebuild option buttons only when clarification changes; detach old immediately!)
         clar = state.pending_clarification if not state.has_active_decision() else None
@@ -769,6 +957,8 @@ class ExpandedWindow(QWidget):
             self.params_label.setText(dec.params_text)
             self.btn_approve.setEnabled(not dec.resolved)
             self.btn_reject.setEnabled(not dec.resolved)
+            self.btn_edit_in_input.setVisible(True)
+            self.btn_edit_in_input.setEnabled(not dec.resolved)
             self.blocked_notice.setVisible(bool(state.blocked_second_request))
             if state.blocked_second_request:
                 short_req = state.blocked_second_request[:72]
@@ -782,7 +972,35 @@ class ExpandedWindow(QWidget):
             self._rendered_decision_key = None
             self.btn_approve.setEnabled(False)
             self.btn_reject.setEnabled(False)
+            self.btn_edit_in_input.setVisible(False)
+            self.btn_edit_in_input.setEnabled(False)
             self.blocked_notice.setVisible(False)
+
+        # Inline dictation preview card (never clobber user edits on 40 ms ticks!)
+        dict_item = getattr(state, "pending_dictation", None)
+        self.dictation_card.setVisible(dict_item is not None)
+        if dict_item is not None:
+            uid = str(getattr(dict_item, "uid", "") or "")
+            skill = str(getattr(dict_item, "skill", "") or "")
+            action_label = str(getattr(dict_item, "action_label", "") or "Предпросмотр диктовки")
+            draft_text = str(getattr(dict_item, "draft_text", "") or "")
+            is_append = skill == "APPEND_DRAFT"
+            if uid != self._dictation_uid or skill != self._dictation_skill:
+                self._dictation_uid = uid
+                self._dictation_skill = skill
+                self.dictation_edit.setText(draft_text if is_append else action_label)
+            self.dictation_title.setText(
+                "Предпросмотр диктовки" if is_append else f"Предпросмотр диктовки · {action_label}"
+            )
+            self.dictation_edit.setEnabled(is_append)
+            self.btn_dictation_insert.setText("Вставить" if is_append else "Выполнить")
+            self.btn_dictation_insert.setEnabled(bool(uid))
+            self.btn_dictation_cancel.setEnabled(bool(uid))
+        else:
+            self._dictation_uid = ""
+            self._dictation_skill = ""
+            self.btn_dictation_insert.setEnabled(False)
+            self.btn_dictation_cancel.setEnabled(False)
 
         # Diagnostics technical details (isolated off main Commands screen; skipped when production DiagnosticsPage replaced placeholder)
         if self.diag_view is not None:
@@ -808,6 +1026,63 @@ class ExpandedWindow(QWidget):
         )
         if self.last_result_view.toPlainText() != res_txt:
             self.last_result_view.setPlainText(res_txt)
+
+        # Tier 1 inline quick actions (rebuild buttons only when action tuple changes!)
+        raw_actions = list(getattr(state, "quick_actions", None) or ())
+        qa_key = tuple((str(a.action_id), str(a.label)) for a in raw_actions)
+        if qa_key != self._rendered_quick_actions_key:
+            self._rendered_quick_actions_key = qa_key
+            self.quick_action_buttons.clear()
+            while self.quick_actions_layout.count():
+                item = self.quick_actions_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+            if qa_key:
+                for aid, label in qa_key:
+                    btn = QPushButton(label, self.quick_actions_bar)
+                    btn.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
+                    btn.clicked.connect(lambda _c=False, a=aid: self.quick_action_requested.emit(a))
+                    self.quick_actions_layout.addWidget(btn)
+                    self.quick_action_buttons[aid] = btn
+                self.quick_actions_layout.addStretch(1)
+        self.quick_actions_bar.setVisible(bool(qa_key))
+
+        # Inline voice suggestion bar (DRAFT / CORRECTION / DISAGREEMENT)
+        sug = getattr(state, "voice_suggestion", None)
+        show_sug = (
+            sug is not None
+            and not state.has_active_decision()
+            and state.pending_clarification is None
+        )
+        self.suggestion_bar.setVisible(show_sug)
+        if show_sug and sug is not None:
+            rec_txt = str(getattr(sug, "recognized", "") or "").strip()
+            sug_txt = str(getattr(sug, "suggestion", "") or "").strip()
+            can_teach = bool(getattr(sug, "can_teach", False))
+            if rec_txt and sug_txt:
+                self.suggestion_label.setText(
+                    f"Распознано: «{rec_txt}» · Возможно, вы имели в виду: «{sug_txt}»"
+                )
+            elif sug_txt:
+                self.suggestion_label.setText(f"Возможный вариант команды: «{sug_txt}»")
+            elif rec_txt:
+                self.suggestion_label.setText(f"Распознано: «{rec_txt}» — команда не определена точно.")
+            else:
+                self.suggestion_label.setText("Команда не распознана точно.")
+            self.btn_suggestion_run.setVisible(bool(sug_txt))
+            self.btn_suggestion_run.setEnabled(bool(sug_txt))
+            self.btn_suggestion_edit.setVisible(True)
+            self.btn_suggestion_edit.setEnabled(True)
+            self.btn_suggestion_teach.setVisible(can_teach)
+            self.btn_suggestion_teach.setEnabled(can_teach)
+        else:
+            self.suggestion_label.setText("")
+            self.btn_suggestion_run.setVisible(False)
+            self.btn_suggestion_teach.setVisible(False)
+
         show_teach = (
             state.teachable_phrase is not None
             and not state.has_active_decision()

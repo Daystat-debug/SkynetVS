@@ -54,6 +54,38 @@ class PendingClarification:
 
 
 @dataclass(frozen=True)
+class QuickAction:
+    """Post-execution inline action for Tier 1 ergonomic results (undo / edit / restore)."""
+
+    action_id: str  # "edit_reminder_time" | "cancel_reminder" | "restore_reminder" | "undo_audio"
+    label: str      # "✎ Изменить время" | "✕ Отменить напоминание" | "↩ Восстановить" | "↩ Вернуть звук"
+    payload: dict
+
+
+@dataclass
+class PendingDictation:
+    """Non-blocking inline dictation preview awaiting owner Insert or Cancel."""
+
+    uid: str
+    raw_text: str
+    skill: str      # "APPEND_DRAFT" | "PRESS_ENTER" | "PRESS_TAB" | "PRESS_BACKSPACE"
+    action_label: str
+    draft_text: str
+    until: int = 0
+
+
+@dataclass(frozen=True)
+class VoiceSuggestion:
+    """Non-blocking inline banner for voice DRAFT / CORRECTION / DISAGREEMENT."""
+
+    kind: str       # "DRAFT" | "CORRECTION" | "DISAGREEMENT"
+    recognized: str
+    suggestion: str
+    edit_ticket: str = ""
+    can_teach: bool = False
+
+
+@dataclass(frozen=True)
 class JournalEntry:
     timestamp: str
     command: str
@@ -96,7 +128,12 @@ class UIState:
     app_version: str = ""
     profile_label: str = ""
     is_production: bool = False
+    spoken_mode: str = "off"
     waiting_label: str = ""
+    waiting_cancellable: bool = False
+    pending_dictation: PendingDictation | None = None
+    voice_suggestion: VoiceSuggestion | None = None
+    quick_actions: list[QuickAction] = field(default_factory=list)
     unread_count: int = 0
 
     def add_journal(self, command: str, status: str, tone: str, detail: str) -> None:
@@ -126,6 +163,10 @@ class UIState:
         clar = self.pending_clarification
         return bool(clar and clar.until > 0 and now >= clar.until)
 
+    def is_dictation_expired(self, now: float) -> bool:
+        item = self.pending_dictation
+        return bool(item and item.until > 0 and now >= item.until)
+
     def has_mic_warning(self) -> bool:
         vs = self.voice_state
         return bool(vs.input_release_unconfirmed or vs.mic == Mic.UNKNOWN)
@@ -135,6 +176,9 @@ class UIState:
         urgent = (
             self.has_active_decision()
             or self.pending_clarification is not None
+            or self.pending_dictation is not None
+            or self.voice_suggestion is not None
+            or bool(self.waiting_label)
             or vs.core in (Core.CONFIRMING, Core.ERROR)
             or vs.mic in (Mic.ERROR, Mic.UNKNOWN)
         )
@@ -154,8 +198,10 @@ class UIState:
         if self.manual_pinned:
             self.compact_expanded = True
         elif self.manual_collapsed:
-            self.compact_expanded = self.has_active_decision() or (
-                self.pending_clarification is not None
+            self.compact_expanded = (
+                self.has_active_decision()
+                or self.pending_clarification is not None
+                or self.pending_dictation is not None
             )
         else:
             self.compact_expanded = self.should_auto_expand_compact()

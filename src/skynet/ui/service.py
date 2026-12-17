@@ -36,6 +36,9 @@ class ActionOutcome:
     clarification: PendingClarification | None = None
 
 
+CommandOutcome = ActionOutcome
+
+
 _USER_SKILL_LABELS: dict[str, str] = {
     "CREATE_REMINDER": "Создать напоминание",
     "CANCEL_REMINDER": "Отменить напоминание",
@@ -50,6 +53,15 @@ _USER_SKILL_LABELS: dict[str, str] = {
     "SEARCH_YOUTUBE": "Поиск на YouTube",
     "EMPTY_RECYCLE_BIN": "Очистить корзину",
     "LOCK_SCREEN": "Заблокировать экран",
+    "EXIT_SKYNETVS": "Завершить помощник",
+    "RESTART_SKYNETVS": "Перезапустить помощник",
+    "START_SCREEN_RECORDING": "Начать запись экрана",
+    "START_AUDIO_RECORDING": "Начать запись звука",
+    "EXPORT_RECORDING": "Сохранить копию записи",
+    "APPEND_DRAFT": "Вставить текст",
+    "PRESS_ENTER": "Перенести строку",
+    "PRESS_TAB": "Вставить табуляцию",
+    "PRESS_BACKSPACE": "Удалить символ",
 }
 
 
@@ -87,12 +99,14 @@ class VoiceSourceAdapter:
         toggle_voice_fn: Callable[[], bool] | None = None,
         voice_allowed_fn: Callable[[], bool] | None = None,
         level_fn: Callable[[], tuple[float, float] | float] | None = None,
+        push_to_talk_fn: Callable[[], None] | None = None,
     ):
         self._snapshot_fn = snapshot_fn
         self._interrupt_fn = interrupt_fn
         self._toggle_voice_fn = toggle_voice_fn
         self._voice_allowed_fn = voice_allowed_fn
         self._level_fn = level_fn
+        self._push_to_talk_fn = push_to_talk_fn
         self.last_snapshot: VoiceState | None = None
         self.poll_reads: int = 0
         self.interrupt_deliveries: int = 0
@@ -116,6 +130,7 @@ class VoiceSourceAdapter:
             toggle_voice_fn=_toggle,
             voice_allowed_fn=lambda: bool(desktop.standby),
             level_fn=desktop.mic_level,
+            push_to_talk_fn=getattr(desktop, "trigger_push_to_talk", None),
         )
 
     def poll_level(self, vs: VoiceState | None = None) -> tuple[float, float]:
@@ -156,6 +171,10 @@ class VoiceSourceAdapter:
         if self._toggle_voice_fn:
             return bool(self._toggle_voice_fn())
         return None
+
+    def trigger_push_to_talk(self) -> None:
+        if self._push_to_talk_fn is not None:
+            self._push_to_talk_fn()
 
 
 def _ru_plural(n: int, one: str, few: str, many: str) -> str:
@@ -203,6 +222,10 @@ class HostCommandService:
     ):
         self.client = client
         self._recording_status_fn = recording_status_fn
+
+    @property
+    def host(self):
+        return getattr(self.client, "host", None)
 
     def clock(self) -> float:
         """Read the exact same clock as Host when attached to Console(host)."""
@@ -263,6 +286,32 @@ class HostCommandService:
         args = (clean, reply_nonce) if reply_nonce else (clean,)
         result = self.client.invoke("text", *args)
         return self._interpret(clean, result)
+
+    def interpret_raw(self, raw: dict, *, fallback_command: str = "") -> ActionOutcome:
+        """Convert a raw Console/Host result dict (e.g. voice review or background completion) into ActionOutcome."""
+        return self._interpret(fallback_command, raw)
+
+    def cancel_reminder_by_id(self, uid: str) -> ActionOutcome:
+        result = self.client.invoke("cancel_reminder_id", str(uid))
+        return self._interpret("Отменить напоминание", result)
+
+    def restore_reminder(self, deadline: int, body: str) -> ActionOutcome:
+        result = self.client.invoke("restore_reminder", int(deadline), str(body))
+        return self._interpret(f"Восстановить напоминание: {body}", result)
+
+    def start_recording_direct(self, skill: str) -> ActionOutcome:
+        label = "Запись экрана" if skill == "START_SCREEN_RECORDING" else "Запись звука"
+        result = self.client.invoke("start_recording_direct", skill)
+        return self._interpret(label, result)
+
+    def extend_pending(self, extra: int = 15, cap: int = 120) -> int | None:
+        host = self.host
+        if host is None or getattr(host, "policy", "strict_lab") != "ergonomic":
+            return None
+        ext = getattr(host, "extend_pending", None)
+        if not callable(ext):
+            return None
+        return ext(extra=extra, cap=cap)
 
     def submit_calendar_edit(self, nonce: str, version: int, text: str) -> dict:
         """Capture and atomically apply a pre-consent calendar edit under Host.lock."""

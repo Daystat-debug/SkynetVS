@@ -1977,6 +1977,7 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
 
             want_ui = args.ui or platform.options.get("ui_mode","modern")
             if want_ui=="modern":
+                h.set_policy("ergonomic")
                 window.open_modern_ui()
             else:
                 window.show()
@@ -2262,6 +2263,7 @@ def main():
         else:
             want_ui = args.ui or platform.options.get("ui_mode","classic")
             if want_ui=="modern":
+                h.set_policy("ergonomic")
                 window.open_modern_ui()
             else:
                 window.show()

@@ -948,5 +948,35 @@ class Windows:
         if plan.reply is not None:
             response = plan.reply[0] if len(plan.reply)==1 else None
             plan.reply.clear()
-        return dict(status=status,skill=skill,operation=op,code=result.code,native=True,
-                    result=result.document(),value=response if status=="SUCCEEDED" else None)
+        receipt = dict(status=status,skill=skill,operation=op,code=result.code,native=True,
+                       result=result.document(),value=response if status=="SUCCEEDED" else None)
+        if status=="SUCCEEDED" and (skill in AUDIO or skill in OUTPUT):
+            state = plan.state
+            if (isinstance(state,list) and len(state)==3
+                    and isinstance(state[1],str) and isinstance(state[2],tuple)):
+                state = state[0]
+            if skill in AUDIO and isinstance(state,(list,tuple)) and len(state)>=1:
+                old = state[0]
+                if isinstance(old,(list,tuple)) and len(old)==3 and isinstance(old[0],str):
+                    receipt["prior_audio"] = {
+                        "kind": "volume",
+                        "device_id": old[0],
+                        "level": round(old[1] * 100),
+                        "scalar": old[1],
+                        "muted": bool(old[2]),
+                    }
+            elif skill in OUTPUT and isinstance(state,dict):
+                sel = state.get("selection",())
+                before = state.get("before",())
+                prior_role = None
+                if len(sel)>=2 and len(before)>=2:
+                    if before[1]==sel[0]:
+                        prior_role = "headphones"
+                    elif before[1]==sel[1]:
+                        prior_role = "speakers"
+                receipt["prior_audio"] = {
+                    "kind": "output",
+                    "output": prior_role,
+                    "defaults": list(before),
+                }
+        return receipt
