@@ -756,6 +756,9 @@ def _test_f05_review_regressions(app: QApplication, assets: Assets, td: Path) ->
                     wait_until(lambda: desk.chat.active is None)
                     expect = ""
                 # Two consecutive roundtrips through Modern commands page (NEVER opening Modern chat!)
+                # Flush DeferredDelete so replaced 3.1 placeholder widgets are C++-deleted before re-activating Modern.
+                app.sendPostedEvents(None, QEvent.DeferredDelete)
+                _pump(app)
                 for _ in range(2):
                     check(desk.open_modern_ui(orb_backend="cpu", animated=False), "f05.2 return modern")
                     check(cp.db is None, "f05.2 modern chat stays closed")

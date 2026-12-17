@@ -38,7 +38,7 @@ DESKTOP31 = {
     "skynet/ui/service.py":"33e5203b708b0c3a280a1dd6c75c01648745a75bf9307b4d00e6994b8116afd8",
     "skynet/ui/state.py":"8eff7e5ed6260aa5831b96bd25f594d286d1abd74ca9db309f8b18785feb71a2",
     "skynet/ui/theme.py":"722801f41ad40901bad6dc1ea941accaf79ae130f7445ccc1e5d068e664b6eaa",
-    "skynet/ui/window.py":"9a436d4889614e2d5ccb0e38d12d99b5c08141674013f9098105a17ffb8f24c0",
+    "skynet/ui/window.py":"a79fb5e97d6ec59c0d4745d70e2f4c8eed55db62a06252471a28f0236294f093",
     "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
 }
 

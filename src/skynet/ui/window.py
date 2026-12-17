@@ -544,6 +544,8 @@ class ExpandedWindow(QWidget):
         self._page_indices["diagnostics"] = self.stack.addWidget(page)
 
     def show_settings_feedback(self, text: str) -> None:
+        if self.settings_feedback is None:
+            return
         self.settings_feedback.setText(text)
         self.settings_feedback.show()
 
@@ -583,6 +585,11 @@ class ExpandedWindow(QWidget):
             if old_idx is not None:
                 old_widget = self.stack.widget(old_idx)
                 self.stack.removeWidget(old_widget)
+                if key == "diagnostics":
+                    self.diag_view = None
+                elif key == "settings":
+                    self.btn_save_settings = None
+                    self.settings_feedback = None
                 old_widget.deleteLater()
                 self._page_indices = {
                     k: (i - 1 if i > old_idx else i)
@@ -744,20 +751,21 @@ class ExpandedWindow(QWidget):
             self.btn_reject.setEnabled(False)
             self.blocked_notice.setVisible(False)
 
-        # Diagnostics technical details (isolated off main Commands screen)
-        diag_lines = [
-            f"VoiceState: core={vs.core.value}, mic={vs.mic.value}, input_release_unconfirmed={vs.input_release_unconfirmed}",
-            f"Голосовое дежурство разрешено: {state.voice_allowed}",
-            f"Имитация записи (лабораторный UI): active={state.recording_active}, allowed={state.recording_allowed}",
-            f"Последняя операция: {state.last_diagnostic_summary or '—'}",
-        ]
-        if dec is not None:
-            diag_lines.append(f"Активное решение: skill={dec.skill}, code={dec.code}, until={int(dec.until)}")
-        if clar is not None:
-            diag_lines.append(f"Активное уточнение: code={clar.code}, until={int(clar.until)}")
-        diag_txt = "\n".join(diag_lines)
-        if self.diag_view.toPlainText() != diag_txt:
-            self.diag_view.setPlainText(diag_txt)
+        # Diagnostics technical details (isolated off main Commands screen; skipped when production DiagnosticsPage replaced placeholder)
+        if self.diag_view is not None:
+            diag_lines = [
+                f"VoiceState: core={vs.core.value}, mic={vs.mic.value}, input_release_unconfirmed={vs.input_release_unconfirmed}",
+                f"Голосовое дежурство разрешено: {state.voice_allowed}",
+                f"Имитация записи (лабораторный UI): active={state.recording_active}, allowed={state.recording_allowed}",
+                f"Последняя операция: {state.last_diagnostic_summary or '—'}",
+            ]
+            if dec is not None:
+                diag_lines.append(f"Активное решение: skill={dec.skill}, code={dec.code}, until={int(dec.until)}")
+            if clar is not None:
+                diag_lines.append(f"Активное уточнение: code={clar.code}, until={int(clar.until)}")
+            diag_txt = "\n".join(diag_lines)
+            if self.diag_view.toPlainText() != diag_txt:
+                self.diag_view.setPlainText(diag_txt)
 
         # Latest result & immutable journal
         res_txt = (
