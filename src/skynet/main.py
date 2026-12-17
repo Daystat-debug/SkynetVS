@@ -1897,6 +1897,11 @@ def main():
         msg = (f"Ошибка доступа к профилю «{args.profile}»: отказано в доступе к каталогу или файлу "
                f"({type(exc).__name__}). Автоматический сброс и создание обходного профиля отключены.")
         if sys.stderr is not None:
+            if hasattr(sys.stderr,"reconfigure") and not sys.stderr.isatty():
+                try:
+                    sys.stderr.reconfigure(encoding="utf-8",errors="replace")
+                except Exception:
+                    pass
             print(msg,file=sys.stderr,flush=True)
         if os.environ.get("QT_QPA_PLATFORM")!="offscreen" and (sys.stderr is None or sys.stderr.isatty()):
             from PySide6.QtWidgets import QMessageBox

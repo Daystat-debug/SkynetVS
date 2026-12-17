@@ -135,6 +135,33 @@ def feed_core_payload(process, payload: bytes) -> bool:
         return False
 
 
+def _core_details(record):
+    """Check all objects used by the detail tabs before a new turn is committed."""
+    if not isinstance(record, dict) or not isinstance(record.get("reading"), dict):
+        raise ValueError("Неверный формат интерпретации Core.")
+    proof = record.get("proof")
+    if not isinstance(proof, dict):
+        raise ValueError("Неверный формат доказательства Core.")
+    cert = proof.get("certificate")
+    if cert is None:
+        cert = {}
+    if not isinstance(cert, dict):
+        raise ValueError("Неверный формат сертификата Core.")
+    public = cert.get("public", {})
+    if not isinstance(public, dict) or not isinstance(public.get("application_fact", {}), dict):
+        raise ValueError("Неверный формат публичной части ответа Core.")
+    fact = public.get("application_fact", {})
+    return [record["reading"], proof.get("canonical"), fact.get("premises"), proof or record]
+
+
+def saved_core_details(raw):
+    """An old damaged diagnostic must not break selection or show another answer's proof."""
+    try:
+        return _core_details(json.loads(raw))
+    except (ValueError, TypeError, RecursionError):
+        return ["Подробности этого ответа повреждены.", None, None, None]
+
+
 def verify_core_record(raw: bytes, question: str, reply: str | None) -> tuple[dict, str, str, bool]:
     """Validate Core JSON response strictly against expected mode, question, and reply."""
     if not raw or not raw.strip():
@@ -147,9 +174,11 @@ def verify_core_record(raw: bytes, question: str, reply: str | None) -> tuple[di
         record.get("mode") != "independent"
         or not isinstance(reading, dict)
         or reading.get("question") != question
-        or reading.get("reply") != reply
+        or "reply" not in reading
+        or reading["reply"] != reply
     ):
         raise ValueError("Несовпадение ответа и запроса")
+    _core_details(record)
     state, answer = describe(record)
     if state == "technical_error":
         raise ValueError(answer)
@@ -544,13 +573,8 @@ class Chat(QDialog):
             key, public = item.data(Qt.UserRole)
             values = [f"Архив 0.8.9 · сообщение {key}. Ответ не проверялся повторно.",None,None,public]
         elif item:
-            raw, = self.db.execute("SELECT diagnostic FROM turns WHERE id=?", (item.data(Qt.UserRole),)).fetchone()
-            record = json.loads(raw)
-            proof = record.get("proof", {})
-            cert = proof.get("certificate") or {}
-            fact = cert.get("public", {}).get("application_fact", {})
-            values = [record.get("reading"), proof.get("canonical"), fact.get("premises"),
-                      proof or record]
+            row = self.db.execute("SELECT diagnostic FROM turns WHERE id=?", (item.data(Qt.UserRole),)).fetchone()
+            values = saved_core_details(row[0]) if row else [None] * 4
         for page, value in zip(self.pages, values):
             page.setPlainText(value if isinstance(value, str) else
                               "—" if value is None else json.dumps(value, ensure_ascii=False, indent=2))
@@ -662,7 +686,7 @@ class Chat(QDialog):
             if status != QProcess.NormalExit or code:
                 raise ValueError("Core завершился с ошибкой.")
             record, state, answer, pending = verify_core_record(out, question, reply)
-        except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError) as error:
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
             self._preserve_failed_text(meta["sent_text"])
             self.busy(False)
             self.status.setText("Ошибка отправки: " + str(error))
@@ -695,7 +719,10 @@ class Chat(QDialog):
         process.waitForFinished(2000)
         folder.cleanup()
         process.deleteLater()
-        if meta["profile"] == self.profile_path and meta["dialog_id"] == self.dialogs.currentData():
+        # currentIndexChanged has already moved the combo. The editor still belongs
+        # to the old persistent index until the selection handler loads the new draft.
+        if (meta["profile"] == self.profile_path and self.dialog.isValid()
+                and meta["dialog_id"] == self.dialog.data(Qt.UserRole)):
             self._preserve_failed_text(meta["sent_text"])
         self.save_session_state()
         self.busy(False)

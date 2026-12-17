@@ -56,6 +56,7 @@ from skynet.chat import (
     start_core_request,
     swap_unsent,
     validate_message,
+    saved_core_details,
     verify_core_record,
 )
 from skynet.clockwork import Reader as TimerReader
@@ -461,6 +462,8 @@ class CoreChatPage(QWidget):
         self.save_session_state()
 
     def save_session_state(self) -> None:
+        if not self._initialized:
+            return
         if self.dialog.isValid():
             ident = self.dialog.data(Qt.UserRole)
             if isinstance(ident, int) and ident not in self.archive:
@@ -639,11 +642,7 @@ class CoreChatPage(QWidget):
         elif item and self.db is not None:
             row = self.db.execute("SELECT diagnostic FROM turns WHERE id=?", (item.data(Qt.UserRole),)).fetchone()
             if row:
-                record = json.loads(row[0])
-                proof = record.get("proof", {})
-                cert = proof.get("certificate") or {}
-                fact = cert.get("public", {}).get("application_fact", {})
-                values = [record.get("reading"), proof.get("canonical"), fact.get("premises"), proof or record]
+                values = saved_core_details(row[0])
         for page, value in zip(self.pages, values):
             page.setPlainText(
                 value
@@ -738,7 +737,7 @@ class CoreChatPage(QWidget):
             if status != QProcess.NormalExit or code != 0:
                 raise ValueError(err or f"Core завершился с кодом {code}.")
             record, state, answer, pending = verify_core_record(out, question, reply)
-        except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError) as exc:
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as exc:
             self._preserve_failed_text(meta["sent_text"])
             self.status_label.setText(f"Ошибка Core: {exc} Черновик сохранён.")
         else:
@@ -790,7 +789,10 @@ class CoreChatPage(QWidget):
         process.waitForFinished(2000)
         folder.cleanup()
         process.deleteLater()
-        if meta["profile"] == self.profile_path and meta["dialog_id"] == self.dialogs.currentData():
+        # currentIndexChanged has already moved the combo. The editor still belongs
+        # to the old persistent index until the selection handler loads the new draft.
+        if (meta["profile"] == self.profile_path and self.dialog.isValid()
+                and meta["dialog_id"] == self.dialog.data(Qt.UserRole)):
             self._preserve_failed_text(meta["sent_text"])
         self.save_session_state()
         self._set_busy(False)
@@ -811,6 +813,10 @@ class CoreChatPage(QWidget):
             self._abort(self.active[0], "Запрос отменён.")
 
     def shutdown(self) -> None:
+        # After handoff the shared state belongs to Classic. A hidden page may
+        # still display its previous draft and must never write it back again.
+        if not self._initialized and self.db is None and self.active is None:
+            return
         self.stop_worker()
         self.save_session_state()
         if self.db is not None:
@@ -820,6 +826,11 @@ class CoreChatPage(QWidget):
                 pass
             self.db = None
         self._initialized = False
+        self.dialog = QPersistentModelIndex()
+        self.pending = None
+        self.unsent_texts = ()
+        self.input.clear()
+        self._refresh_unsent_bar()
 
 
 class LearningPage(QWidget):

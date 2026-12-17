@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from PySide6.QtCore import QEvent, QProcess, QRect, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from skynet import chat as skynet_chat
 from skynet import main as skynet_main
@@ -648,6 +648,176 @@ def _test_i06_both_window_sizes(app: QApplication, assets: Assets) -> dict:
     return {"pass": True, "surfaces": outcomes}
 
 
+def _test_f05_review_regressions(app: QApplication, assets: Assets, td: Path) -> dict:
+    """Permanent regressions for F05.1 (new dialog while busy), F05.2 (repeated inactive shutdown),
+    and F05.3 (malformed responses & damaged historical SQLite rows).
+    """
+    child_code = (
+        "import json, sys, time\n"
+        "r = json.load(sys.stdin)\n"
+        "q, rep = r['question'], r['reply']\n"
+        "if q.startswith('hold-') or rep == 'hold-reply':\n"
+        "    time.sleep(20)\n"
+        "state = 'missing' if q == 'clarify' and rep is None else 'unsupported'\n"
+        "reading = dict(r, state=state, prompt='Уточните?')\n"
+        "proof = {}\n"
+        "if q == 'no_reply': reading.pop('reply')\n"
+        "if q == 'proof_null': proof = None\n"
+        "if q == 'bad_cert': proof = {'certificate': 'bad'}\n"
+        "if q == 'public_null': proof = {'certificate': {'public': None}}\n"
+        "if q == 'fact_null': proof = {'certificate': {'public': {'application_fact': None}}}\n"
+        "if q == 'proved_ok':\n"
+        "    reading['state'] = 'unique'\n"
+        "    proof = {'state': 'proved', 'certificate': {'public': {'application_fact': {'text': 'ok-1'}, 'claims': []}}}\n"
+        "print(json.dumps(dict(mode='independent', reading=reading, proof=proof), ensure_ascii=False))\n"
+    )
+
+    class ChildProc(QProcess):
+        def start(self, program, args):
+            super().start(sys.executable, ["-I", "-S", "-B", "-X", "utf8", "-c", child_code])
+
+    def wait_until(pred, timeout=8.0):
+        dl = time.monotonic() + timeout
+        while not pred() and time.monotonic() < dl:
+            app.processEvents()
+            time.sleep(0.005)
+        check(pred(), "timeout waiting for synthetic worker")
+
+    now = [START_CLOCK]
+    pname = "desk-d321-f05r-" + token()[:8]
+    host, desk = _make_desktop(app, assets, pname, now, create=True)
+    try:
+        with patch.object(skynet_chat, "QProcess", ChildProc):
+            # F05.1: Both Modern and Classic — busy request + fresh text + New Dialog -> return -> swap -> explicit resend!
+            for mode in ("modern", "classic"):
+                for kind in ("question", "clarify"):
+                    if mode == "modern":
+                        check(desk.open_modern_ui(orb_backend="cpu", animated=False), "f05.1 modern")
+                        desk.modern_shell.open_expanded("chat")
+                        view = desk.modern_shell.chat_page
+                    else:
+                        desk.open_classic_ui()
+                        desk.open_chat()
+                        view = desk.chat
+                    view.new_dialog()
+                    old_id = view.dialogs.currentData()
+                    if kind == "clarify":
+                        view.input.setPlainText("clarify")
+                        view.submit()
+                        wait_until(lambda: view.active is None)
+                        check(view.pending == "clarify", f"{mode} {kind} setup")
+                    sent_text = "hold-reply" if kind == "clarify" else "hold-question"
+                    view.input.setPlainText(sent_text)
+                    view.submit()
+                    check(view.active is not None, f"{mode} {kind} started")
+                    proc = view.active[0]
+                    wait_until(lambda: proc.state() == QProcess.Running)
+                    view.input.setPlainText("fresh-B")
+                    btn_new = next(b for b in view.findChildren(QPushButton) if b.text() == "Новый диалог")
+                    _click(app, btn_new)
+                    check(view.dialogs.currentData() != old_id, f"{mode} {kind} moved to new")
+                    check(not view.input.toPlainText() and not view.unsent_texts and view.pending is None, f"{mode} {kind} new empty")
+                    view.dialogs.setCurrentIndex(view.dialogs.findData(old_id))
+                    _pump(app)
+                    rows_before = view.db.execute("SELECT COUNT(*) FROM turns WHERE dialog=?", (old_id,)).fetchone()[0]
+                    check(rows_before == int(kind == "clarify"), f"{mode} {kind} 0 aborted rows")
+                    check(view.input.toPlainText() == "fresh-B" and view.unsent_texts == (sent_text,), f"{mode} {kind} both kept")
+                    check(view.pending == ("clarify" if kind == "clarify" else None), f"{mode} {kind} pending kept")
+                    # Swap & perform ONE explicit resend (change text from hold-* to non-blocking so worker replies)
+                    view.swap_unsent_draft()
+                    check(view.input.toPlainText() == sent_text and view.unsent_texts == ("fresh-B",), f"{mode} {kind} swapped")
+                    retry_text = "retry-reply" if kind == "clarify" else "retry-question"
+                    view.input.setPlainText(retry_text)
+                    view.submit()
+                    wait_until(lambda: view.active is None)
+                    rows_after = view.db.execute("SELECT COUNT(*) FROM turns WHERE dialog=?", (old_id,)).fetchone()[0]
+                    check(rows_after == rows_before + 1 and view.unsent_texts == ("fresh-B",), f"{mode} {kind} single resend")
+                    check(view.pending is None and view.input.toPlainText() == "", f"{mode} {kind} cleared after resend")
+
+            # F05.2: Repeated shutdown of inactive Modern chat page across edit / clear / send & multiple cycles
+            check(desk.open_modern_ui(orb_backend="cpu", animated=False), "f05.2 open modern")
+            desk.modern_shell.open_expanded("chat")
+            cp = desk.modern_shell.chat_page
+            cp.new_dialog()
+            cp.input.setPlainText("draft-A")
+            desk.open_classic_ui()
+            desk.open_chat()
+            check(desk.chat.input.toPlainText() == "draft-A", "f05.2 initial handoff")
+            for cycle_action in ("edit", "clear", "send"):
+                if cycle_action == "edit":
+                    desk.chat.input.setPlainText("draft-B")
+                    expect = "draft-B"
+                elif cycle_action == "clear":
+                    desk.chat.input.clear()
+                    expect = ""
+                else:
+                    desk.chat.input.setPlainText("send-C")
+                    desk.chat.submit()
+                    wait_until(lambda: desk.chat.active is None)
+                    expect = ""
+                # Two consecutive roundtrips through Modern commands page (NEVER opening Modern chat!)
+                for _ in range(2):
+                    check(desk.open_modern_ui(orb_backend="cpu", animated=False), "f05.2 return modern")
+                    check(cp.db is None, "f05.2 modern chat stays closed")
+                    desk.open_classic_ui()
+                    desk.open_chat()
+                    _pump(app)
+                check(desk.chat.input.toPlainText() == expect, f"f05.2 {cycle_action} got={desk.chat.input.toPlainText()!r}")
+
+            # F05.3: Malformed new responses & damaged historical SQLite rows in both Modern and Classic
+            for mode in ("modern", "classic"):
+                if mode == "modern":
+                    check(desk.open_modern_ui(orb_backend="cpu", animated=False), "f05.3 modern")
+                    desk.modern_shell.open_expanded("chat")
+                    view = desk.modern_shell.chat_page
+                else:
+                    desk.open_classic_ui()
+                    desk.open_chat()
+                    view = desk.chat
+                view.new_dialog()
+                did = view.dialogs.currentData()
+                # First save a valid proved row so details tabs have non-empty proof
+                view.input.setPlainText("proved_ok")
+                view.submit()
+                wait_until(lambda: view.active is None)
+                check("ok-1" in view.pages[3].toPlainText(), f"{mode} valid proof shown")
+                # Now send malformed variants -> 0 new rows, draft preserved, 0 Qt exceptions
+                errs: list[str] = []
+                with patch.object(sys, "excepthook", lambda t, v, tb: errs.append(t.__name__)):
+                    for bad in ("no_reply", "proof_null", "bad_cert", "public_null", "fact_null"):
+                        view.input.setPlainText(bad)
+                        view.submit()
+                        wait_until(lambda: view.active is None)
+                        cnt = view.db.execute("SELECT COUNT(*) FROM turns WHERE dialog=?", (did,)).fetchone()[0]
+                        check(cnt == 1 and view.input.toPlainText() == bad and not view.unsent_texts, f"{mode} {bad}")
+                    # Insert a second row, corrupt its diagnostic on disk, select it -> local notice + cleared tabs 1..3
+                    view.input.setPlainText("second_valid")
+                    view.submit()
+                    wait_until(lambda: view.active is None)
+                    bad_row_id = view.db.execute("SELECT MAX(id) FROM turns WHERE dialog=?", (did,)).fetchone()[0]
+                    corrupted_raw = '{"reading": {}, "proof": null}'
+                    with view.db:
+                        view.db.execute("UPDATE turns SET diagnostic=? WHERE id=?", (corrupted_raw, bad_row_id))
+                    view.messages.setCurrentRow(0)
+                    _pump(app)
+                    check("ok-1" in view.pages[3].toPlainText(), f"{mode} good row still readable")
+                    view.messages.setCurrentRow(1)
+                    _pump(app)
+                    check("повреждены" in view.pages[0].toPlainText(), f"{mode} damaged notice")
+                    check(all(p.toPlainText() == "—" for p in view.pages[1:]), f"{mode} old proof cleared")
+                    check(
+                        view.db.execute("SELECT diagnostic FROM turns WHERE id=?", (bad_row_id,)).fetchone()[0]
+                        == corrupted_raw,
+                        f"{mode} disk row untouched",
+                    )
+                check(not errs, f"{mode} qt errors: {errs}")
+    finally:
+        desk.exit()
+        _pump(app)
+        host.close()
+    return {"pass": True}
+
+
 def run_suite(stand: Path, assets_dir: Path | None = None) -> dict:
     app = QApplication.instance() or QApplication([])
     assets = Assets((assets_dir or (stand / "assets")).resolve(strict=True))
@@ -665,6 +835,7 @@ def run_suite(stand: Path, assets_dir: Path | None = None) -> dict:
     ):
         td = Path(td_str)
         results["f05_core_drafts_and_edges"] = _test_core_drafts_and_edge_cases(app, assets, td)
+        results["f05_review_regressions"] = _test_f05_review_regressions(app, assets, td)
         results["launch_errors_and_ui_mode"] = _test_launch_errors_and_ui_mode(app, assets, stand, td)
         results["i06_both_window_sizes"] = _test_i06_both_window_sizes(app, assets)
         app.sendPostedEvents(None, QEvent.DeferredDelete)
