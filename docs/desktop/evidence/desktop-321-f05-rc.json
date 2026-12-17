@@ -1,0 +1,177 @@
+{
+  "stage": "SkynetVS Desktop 3.2.1 RC · F05 review fixes (build52-rc321-f05-r2)",
+  "date": "2026-12-17",
+  "branch": "codex/architecture-v2",
+  "review_base_commit": "1c56ccc32cb52d22006c0dc59cc46b35d8317fd7",
+  "f05_patch_commit": "b18ed0bca171c1d45c93804dc50e7df2cdf5b9c4",
+  "source_commit": "c2badb85f1e085cefb169b45d3fca10a7a64d0b3",
+  "source_tree": "2898b0ccc173ef4da2ed0802e9599f3cd2cc04a2",
+  "review_kit_sha256_verified": "22/22",
+  "defects_fixed": [
+    "F05.1: Chat.abort and CoreChatPage._abort preserve interrupted question/clarification and fresh draft using persistent editor owner (self.dialog.data(Qt.UserRole)) when 'Новый диалог' is clicked in-flight",
+    "F05.2: CoreChatPage.shutdown() is idempotent, clears stale hidden page buffers after handing off to ChatSessionState, and save_session_state() no-ops when uninitialized",
+    "F05.3: verify_core_record distinguishes missing reading.reply from explicit null, validates _core_details before SQLite write, handles RecursionError; saved_core_details renders local notice and clears tabs 1-3 for damaged historical rows without mutating SQLite",
+    "UTF-8 stderr: _report_access_denied reconfigures non-tty stderr to UTF-8 (0 replacement chars at rc=3; second copy remains rc=2)",
+    "Real-EXE regression caught & fixed in c2badb85: ExpandedWindow.install_production_pages clears self.diag_view, self.btn_save_settings, self.settings_feedback before deleteLater() so repeated Modern <-> Classic switching never raises RuntimeError after DeferredDelete"
+  ],
+  "before_after_architect_checks_windows": {
+    "qt": "6.8.3",
+    "platform": "win32",
+    "before_1c56ccc3": {
+      "check_f05_sequence_windows": {"passed": 9, "total": 24, "exit_code": 1},
+      "check_f05_desktop_windows": {"passed": 0, "total": 3, "exit_code": 1},
+      "check_modern_synthetic_windows": {"passed": 12, "total": 12, "exit_code": 0},
+      "check_modern_live_core_windows": {"passed": 3, "total": 3, "exit_code": 0}
+    },
+    "after_c2badb85": {
+      "check_f05_sequence_windows": {"passed": 24, "total": 24, "exit_code": 0},
+      "check_f05_sequence_offscreen_scale_1": {"passed": 24, "total": 24, "exit_code": 0},
+      "check_f05_sequence_offscreen_scale_1_25": {"passed": 24, "total": 24, "exit_code": 0},
+      "check_f05_desktop_windows": {"passed": 3, "total": 3, "exit_code": 0},
+      "check_modern_synthetic_windows": {"passed": 12, "total": 12, "exit_code": 0},
+      "check_modern_live_core_windows": {"passed": 3, "total": 3, "exit_code": 0}
+    }
+  },
+  "source_checks": {
+    "sv_evidence": "PASS",
+    "sv_history": "PASS",
+    "sv_test": "PASS (ok 161980, p95 8.5172 ms)",
+    "sv_shell": "PASS (F05 chat_context, F06, R39, R40 15 captions)",
+    "sv_experience_reminder_text": "PASS",
+    "sv_diagnose_reminder_text": "PASS",
+    "desktop31_v2_checks": "6/6 PASS",
+    "desktop31_v3_timer_checks": "5/5 PASS",
+    "desktop32_checks": "6/6 PASS",
+    "desktop321_checks": {
+      "f05_core_drafts_and_edges": true,
+      "f05_review_regressions": true,
+      "launch_errors_and_ui_mode": {"pass": true, "busy_rc": 2, "denied_rc": 3, "auto_ui": "modern"},
+      "i06_both_window_sizes": {"pass": true, "expanded_1280x720": true, "compact_1280x552": true}
+    }
+  },
+  "package_build52_rc321_f05_r2": {
+    "stand": "D:/SkynetVS-Lab/DesktopRC321-F05-20261217",
+    "build_folder": "build52-rc321-f05-r2",
+    "archive_bytes": 190430163,
+    "archive_sha256": "d9ad2fd40b8a5940a3749e7e1b8baae7a0e2609c01754ada81463032b6a23e8d",
+    "files_count": 713,
+    "exe_sha256": "d054e23fe0b5a95a36a1211e1980b994beb93ca351096fe1a263a9a654274477",
+    "manifest_sha256": "0163c6921a74a76abe2b50188250776e0c06f75efaff0b4331cd3ceef46900ca",
+    "test_key_pin": "58116e05c17963a4a87c25b820aff6c6160253979da6ad5daefc8c46b5562d6e",
+    "previous_build51_pin": "d5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f",
+    "final_active_slot": "slot-0f6222bf98df",
+    "previous_slot": "slot-ff84f3bdcb1a",
+    "sv_verify": "PASS (713 files)",
+    "sv_contents": "PASS (contents-bdb6d8e57053.json; ui_lab and verification excluded)",
+    "sv_cycle": "PASS (desk-cycle-22139d9a24def3a7ba3a7686.json)",
+    "sv_probe": "PASS (desk-probe-932702c26f.json)"
+  },
+  "real_exe_verification": {
+    "mocked_qprocess_or_ui": false,
+    "pythonpath_removed": true,
+    "standalone_modern": {
+      "pass": true,
+      "exe_sha256": "d054e23fe0b5a95a36a1211e1980b994beb93ca351096fe1a263a9a654274477",
+      "states": ["missing", "proved"],
+      "same_dialog": true,
+      "proof_visible": true,
+      "reopen_visible_messages": 2,
+      "reopen_rows_db": 2,
+      "second_copy_exit": 2,
+      "perm_denied_exit": 3,
+      "perm_denied_replacement_chars": 0,
+      "perm_denied_utf8_clean": true
+    },
+    "final_slot_modern": {
+      "pass": true,
+      "slot": "slot-0f6222bf98df",
+      "exe_sha256": "d054e23fe0b5a95a36a1211e1980b994beb93ca351096fe1a263a9a654274477",
+      "states": ["missing", "proved"],
+      "same_dialog": true,
+      "proof_visible": true,
+      "reopen_visible_messages": 2,
+      "reopen_rows_db": 2,
+      "f052_real_exe": {
+        "pass": true,
+        "seen_in_classic_after_modern": "draft-A-modern-f052",
+        "seen_in_classic_after_inactive_modern_shutdown": "draft-B-classic-f052",
+        "seen_in_modern_after_return": "draft-B-classic-f052"
+      },
+      "f051_live_exe_attempt": {
+        "rows_before": 2,
+        "rows_after": 2,
+        "cancelled_in_flight": true,
+        "outcome": "core_cancelled_in_flight_before_reply",
+        "new_dialog_input_after_click": "",
+        "deterministic_pause_proof": "check_f05_sequence.py (24/24) and verification/desktop321_checks.py (f05_review_regressions)"
+      }
+    },
+    "final_slot_classic": {
+      "pass": true,
+      "slot": "slot-0f6222bf98df",
+      "exe_sha256": "d054e23fe0b5a95a36a1211e1980b994beb93ca351096fe1a263a9a654274477",
+      "states": ["missing", "proved"],
+      "same_dialog": true,
+      "proof_visible": true,
+      "reopen_visible_messages": 2,
+      "reopen_rows_db": 2
+    },
+    "upgrade_rollback_reinstall_continuity": {
+      "pass": true,
+      "sequence": "build51-rc321 -> build52-rc321-f05-r2 -> rollback build51-rc321 -> restore build52-rc321-f05-r2",
+      "final_active_slot": "slot-0f6222bf98df",
+      "previous_slot": "slot-ff84f3bdcb1a",
+      "launched_without_ui_flag": true,
+      "preserved": {
+        "ui_mode": "modern",
+        "speed": 109,
+        "reminders": 1,
+        "reminder_body": "проверить сборку",
+        "personal_phrase_skill": "GREET",
+        "chat_states": ["missing", "proved"],
+        "chat_same_dialog": true
+      },
+      "original_stands_untouched": {
+        "DesktopRC321-20261217": ["slot-a3e9b0681cbf", "slot-06111d6ca19f"],
+        "DesktopRC-20261217": ["slot-c649c4aa1e90", "slot-ad672d969316"],
+        "B16-afe96736": ["slot-313507a12468", "slot-cb651611a285"]
+      }
+    }
+  },
+  "visible_dpi_verification": {
+    "real_windows_qpa": {
+      "qpa": "windows",
+      "dpr": 1.25,
+      "system_settings_modified": false,
+      "visually_verified_cyrillic_legible": true,
+      "workareas_checked": ["1280x720", "1280x552"],
+      "scenes": [
+        "win_real_dpi_i06_expanded_1280x720.png (1040x660)",
+        "win_real_dpi_i06_compact_1280x552.png (324x473)",
+        "win_real_dpi_core_reply_before_details_1280x720.png (1040x660)",
+        "win_real_dpi_core_reply_details_1280x720.png (1040x660)",
+        "win_real_dpi_core_draft_two_texts_1280x720.png (1040x660)",
+        "win_real_dpi_core_sqlite_refused_1280x552.png (1040x502)"
+      ]
+    },
+    "synthetic_100pct_dpi": {
+      "qpa": "offscreen",
+      "qt_qpa_fontdir": "C:/Windows/Fonts",
+      "qt_scale_factor": 1,
+      "dpr": 1.0,
+      "visually_verified_cyrillic_legible": true,
+      "workareas_checked": ["1280x720", "1280x552"],
+      "scenes": [
+        "synth_100pct_dpi_i06_compact_1280x552.png (324x392)",
+        "synth_100pct_dpi_core_reply_before_details_1280x720.png (1040x660)",
+        "synth_100pct_dpi_core_reply_details_1280x720.png (1040x660)"
+      ]
+    }
+  },
+  "open_items": [
+    "Повторная независимая приёмка архитектором и владельцем коммита c2badb85 и пакета build52-rc321-f05-r2",
+    "Живые устройства (микрофон, аудиовыходы, реальная запись, закрытие/диктовка чужих окон) — вне однократных разрешений",
+    "Проверка свежего клиента Codex и I20",
+    "Публикация в main и сервер обновлений (строго по отдельному разрешению владельца)"
+  ]
+}

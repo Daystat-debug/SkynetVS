@@ -219,17 +219,72 @@ $pin50 = '516d100edff4921ae7aa67abfa1b3f32459dbbfb86a1f26e4fcfaeb9979f0472'
 
 ---
 
-## 8. Desktop RC 3.2.1 · исправления F05.1/F05.2/F05.3 по приёмке архитектора (база `1c56ccc3`)
+## 8. Desktop RC 3.2.1 · исправления F05.1/F05.2/F05.3 и Windows-кандидат `build52-rc321-f05-r2` (база `1c56ccc3` → `c2badb85`)
 
-**Статус (этап исходников):** устранены все дефекты, выявленные при независимой приёмке `build51-rc321` (`F05.1`, `F05.2`, `F05.3`, кодировка `stderr` при отказе доступа). Следующий шаг: сборка `build52-rc321-f05`, проверки `verify`/`contents`/`cycle`/`probe`, обновление/откат `build51 ⇄ build52`, испытания точного EXE на финальном активном слоте и читаемые снимки DPI `125%` и `100%`.
+**Статус:** локальный Windows-кандидат `build52-rc321-f05-r2` собран из `c2badb85f1e085cefb169b45d3fca10a7a64d0b3` (дерево `2898b0ccc173ef4da2ed0802e9599f3cd2cc04a2`, база ревью `1c56ccc3`, промежуточный F05-коммит `b18ed0bc`), прошёл полную самопроверку исходников, независимые тесты архитектора, `verify`/`contents`/`cycle`/`probe`, обязательные испытания точного немокированного `SkynetVS.exe` (`standalone modern`, **финальный активный слот `slot-0f6222bf98df`** в Modern с реальной проверкой F05.2/F05.1 и в Classic), цикл `build51-rc321 → build52-rc321-f05-r2 → rollback build51-rc321 → restore build52-rc321-f05-r2` с запуском без `--ui` и читаемые снимки DPI `125%` и `100%`. Готов к повторной независимой приёмке архитектором и проверке владельцем. Публикация релиза, `main`, сервер обновлений и личные данные не затрагивались. [Обезличенные доказательства](evidence/desktop-321-f05-rc.json).
 
 ### Что исправлено сверх `b7e81149` / `1c56ccc3`
 
 - **F05.1 (`src/skynet/chat.py`, `src/skynet/ui/pages.py`):** при отмене активного запроса в момент нажатия «Новый диалог» `Chat.abort` и `CoreChatPage._abort` проверяют владельца редактора по постоянному индексу `self.dialog.data(Qt.UserRole)` (до переключения на новый диалог), сохраняя свежий ввод в поле, прерванный вопрос/уточнение в `unsent_texts`, прежнее уточнение `pending` и чистый новый диалог. Строгая корреляция для успешных ответов сохранена.
 - **F05.2 (`src/skynet/ui/pages.py`):** `CoreChatPage.shutdown()` идемпотентна (возвращает управление, если страница уже деактивирована), а после передачи владения очищает устаревший буфер скрытой страницы и блокирует `save_session_state()` при `not self._initialized`. Повторные переходы Modern ⇄ Classic без открытия «Спросить Core» больше не возвращают старый черновик после правки, очистки или отправки.
 - **F05.3 (`src/skynet/chat.py`, `src/skynet/ui/pages.py`):** `verify_core_record` различает отсутствие ключа `reading.reply` и явный `null`, проверяет структуру всех объектов для вкладок подробностей (`_core_details`) до записи в SQLite и обрабатывает `RecursionError`. Для старой повреждённой строки в истории `saved_core_details` выводит локальное сообщение, очищает вкладки 1–3, не изменяет БД и не вызывает исключений Qt.
-- **Кодировка диагностики доступа (`src/skynet/main.py`):** при перенаправленном `stderr` `_report_access_denied` перенастраивает поток на `utf-8`, сохраняя читаемую кириллицу при `rc=3` и прежний чистый выход `rc=2` для второй копии.
-- **Постоянные регрессии (`verification/desktop321_checks.py`):** добавлен блок `_test_f05_review_regressions` (F05.1 с обменом и одиночной повторной отправкой для вопроса и уточнения, F05.2 edit/clear/send в нескольких циклах, F05.3 на 5 повреждённых форматах и старой повреждённой строке SQLite). Независимые проверки архитектора на Windows: `check_f05_sequence.py` 9/24 → **24/24** (Windows QPA, offscreen 1.0 и 1.25), `check_f05_desktop.py` 0/3 → **3/3**, `check_modern.py` **12/12** и **3/3** (`--assets`).
+- **Кодировка диагностики доступа (`src/skynet/main.py`):** при перенаправленном `stderr` `_report_access_denied` перенастраивает поток на `utf-8`, сохраняя читаемую кириллицу при `rc=3` (`0` символов замены) и прежний чистый выход `rc=2` для второй копии.
+- **Производственный дефект переключения Modern ⇄ Classic, пойманный на реальном EXE (`src/skynet/ui/window.py`, коммит `c2badb85`):** `ExpandedWindow.install_production_pages()` удалял заглушки `diagnostics` и `settings` через `deleteLater()`, но оставлял ссылки на `self.diag_view`, `self.btn_save_settings` и `self.settings_feedback`; после срабатывания `DeferredDelete` повторное переключение Classic → Modern падало с `RuntimeError: Internal C++ object (QPlainTextEdit) already deleted`. Ссылки очищаются до `deleteLater()`, добавлена защита и регрессия с принудительным `QEvent.DeferredDelete` в `verification/desktop321_checks.py`.
+
+### Результаты до / после и проверка точного EXE (`build52-rc321-f05-r2`)
+
+| Проверка | До (`1c56ccc3` / `build51`) | После (`c2badb85` / `build52-rc321-f05-r2`) |
+|---|---:|---:|
+| `check_f05_sequence.py` (Windows QPA) | 9/24 (`exit=1`) | **24/24 (`exit=0`)** |
+| `check_f05_sequence.py` (offscreen `1.0` и `1.25`) | — | **24/24 и 24/24 (`exit=0`)** |
+| `check_f05_desktop.py` (Windows QPA) | 0/3 (`exit=1`) | **3/3 (`exit=0`)** |
+| `check_modern.py` (синтетика + `--assets` реальный Core 0.53) | 12/12 и 3/3 | **12/12 и 3/3 (`exit=0`)** |
+| `desktop321_checks.py` (включая `f05_review_regressions` и `DeferredDelete`) | 3/3 (без F05-ревью) | **4/4 (`exit=0`)** |
+| `perm_denied_stderr` (`rc=3`, read-only `owner.lock`) в реальном EXE | 109 символов замены (`U+FFFD`) | **Читаемый UTF-8, `0` символов замены** |
+| Реальный EXE Modern → Classic → Modern(без чата) → Classic (F05.2) | Падение `RuntimeError` / откат | **Пройдено (`draft-A → draft-B → draft-B`)** |
+| Читаемость снимков синтетического DPI `100%` (`DPR=1.0`) | Квадраты вместо текста | **Читаемая кириллица (`QT_QPA_FONTDIR=C:\Windows\Fonts`) + кадр ответа Core до Details** |
+
+- **Исходники:** `sv.py evidence`, `history`, `test` (`ok 161980`, `p95 8.5172 ms`), `shell` (`R40` 15 подписей), `experience --reminder-text`, `diagnose --reminder-text`, `desktop31_v2_checks` (6/6), `desktop31_v3_timer_checks` (5/5), `desktop32_checks` (6/6), `desktop321_checks` (4/4): **PASS**.
+- **Поставка `build52-rc321-f05-r2`:** `verify` (713 файлов), `contents` (`contents-bdb6d8e57053.json`), `cycle` (`desk-cycle-22139d9a24def3a7ba3a7686.json`), `probe` (`desk-probe-932702c26f.json`): **PASS**.
+- **Точный немокированный `SkynetVS.exe` (`d054e23fe0b5a95a36a1211e1980b994beb93ca351096fe1a263a9a654274477`, без `PYTHONPATH`):**
+  - Автономная распаковка Modern (`standalone-rc321-f05-r2`): `missing → proved`, 2 строки одного диалога, видимое доказательство, 2 строки после переоткрытия, вторая копия `rc=2`, read-only `owner.lock` `rc=3` с чистой кириллицей UTF-8 (`0` символов замены).
+  - **Финальный активный слот `slot-0f6222bf98df` (после восстановления)** Modern: `missing → proved`, видимое доказательство, 2 строки после переоткрытия, **реальная проверка F05.2** (`draft-A-modern-f052` → Classic `draft-B-classic-f052` → Modern без чата → Classic `draft-B-classic-f052` → Modern `draft-B-classic-f052`, `pass: true`), **живая попытка F05.1** (успела отменить Core в полёте до ответа: `rows_before=2`, `rows_after=2`, `cancelled_in_flight=true`, новый диалог пуст; детерминированная проверка с паузой и обменом обоих текстов закреплена в `check_f05_sequence.py` 24/24 и `desktop321_checks.py`).
+  - **Финальный активный слот `slot-0f6222bf98df`** Classic: `missing → proved`, видимое доказательство, 2 строки после переоткрытия.
+  - **Непрерывность при обновлении/откате/повторной установке** (`build51-rc321 → build52-rc321-f05-r2 → rollback build51-rc321 → restore build52-rc321-f05-r2`, запуск `slot-0f6222bf98df` **без `--ui`**): открылся Modern UI, сохранены `ui_mode="modern"`, `speed=109`, напоминание «проверить сборку», личная фраза (`GREET`) и 2 хода чата Core (`missing → proved`). Исходные стенды `DesktopRC321-20261217`, `DesktopRC-20261217` и `B16-afe96736` не затронуты.
+- **Читаемые снимки DPI (проверены визуально):** 6 снимков реального Windows QPA `125%` (`DPR=1.25`, системные настройки не менялись) и 3 снимка синтетического DPI `100%` (`offscreen`, `QT_QPA_FONTDIR=C:\Windows\Fonts`, `QT_SCALE_FACTOR=1`, `DPR=1.0`, подписаны отдельно), включая кадры с полным ответом Core до открытия подробностей (`*_core_reply_before_details_1280x720.png`).
+
+### Памятка владельца · запуск и безопасный откат `build52-rc321-f05-r2` (проверено из чистого PowerShell)
+
+- **Стенд:** `D:\SkynetVS-Lab\DesktopRC321-F05-20261217`
+- **Архив:** `D:\SkynetVS-Lab\DesktopRC321-F05-20261217\build52-rc321-f05-r2\SkynetVS.zip` (`190 430 163` байт, SHA-256 `d9ad2fd40b8a5940a3749e7e1b8baae7a0e2609c01754ada81463032b6a23e8d`, 713 файлов)
+- **EXE:** `SkynetVS.exe`, SHA-256 `d054e23fe0b5a95a36a1211e1980b994beb93ca351096fe1a263a9a654274477`
+- **Подписанная опись (`manifest.json`):** SHA-256 `0163c6921a74a76abe2b50188250776e0c06f75efaff0b4331cd3ceef46900ca`
+- **Отпечаток тестового ключа `build52-rc321-f05-r2` (`--pin`):** `58116e05c17963a4a87c25b820aff6c6160253979da6ad5daefc8c46b5562d6e`
+- **Отпечаток предыдущей сборки `build51-rc321` (`--pin`):** `d5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f`
+- **Слоты стенда:** активный `slot-0f6222bf98df` (`build52-rc321-f05-r2`), предыдущий `slot-ff84f3bdcb1a` (`build51-rc321`).
+
+```powershell
+# Вариант 1: проверка и запуск из установленного финального слота через sv.py
+Set-Location 'C:\Project\SkynetVS'
+$py = 'D:\SkynetVS-Lab\desktop-089\env\Scripts\python.exe'
+$stand = 'D:\SkynetVS-Lab\DesktopRC321-F05-20261217'
+$pin52 = '58116e05c17963a4a87c25b820aff6c6160253979da6ad5daefc8c46b5562d6e'
+
+& $py -I -B -X utf8 sv.py --stand $stand --python $py verify build52-rc321-f05-r2 --pin $pin52
+& $py -I -B -X utf8 sv.py --stand $stand --python $py launch build52-rc321-f05-r2 --pin $pin52 --profile desk-sergey-rc321-f05 --ui modern
+
+# Вариант 2: автономный запуск без репозитория и PYTHONPATH
+Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+& 'D:\SkynetVS-Lab\DesktopRC321-F05-20261217\standalone-rc321-f05-r2\SkynetVS.exe' --profile desk-sergey-rc321-f05 --ui modern
+
+# Безопасный откат на build51-rc321 (сверьте --from-slot по свежему выводу slots!)
+$pin51 = 'd5c55849c93711a9d27a418493204ab453f5e581020e8a42c4685eeaa622d86f'
+& $py -I -B -X utf8 sv.py --stand $stand --python $py slots
+& $py -I -B -X utf8 sv.py --stand $stand --python $py rollback build51-rc321 --pin $pin51 --from-slot slot-0f6222bf98df
+```
+
+- **Разграничение:** выше зафиксирована самопроверка исполнителя (Antigravity); повторная независимая приёмка архитектором и владельцем открыта.
+
 
 
 
