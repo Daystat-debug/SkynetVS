@@ -35,8 +35,14 @@ def verified(root,meta):
 class Assets:
     def __init__(self,root,*,stand=None):
         from .vosk_pack import Pack
-        self.root = root.resolve(strict=True)
-        self.pack = Pack(stand or self.root.parent)
+        candidate = Path(root)
+        if not candidate.exists() and candidate.name=="assets":
+            internal = candidate.parent/"_internal"/"assets"
+            if internal.exists():
+                candidate = internal
+        self.root = candidate.resolve(strict=True)
+        default_stand = self.root.parent.parent if self.root.parent.name=="_internal" else self.root.parent
+        self.pack = Pack(stand or default_stand)
         self.index = json.loads(Path(__file__).with_name("resources.json").read_bytes())
 
     def get(self,name):

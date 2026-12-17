@@ -1,6 +1,7 @@
 """Audio I/O independent of the action layer. No audio persistence for microphone input."""
 import io
 import json
+import math
 from pathlib import Path
 import queue
 from contextlib import closing,contextmanager
@@ -30,12 +31,21 @@ class AudioRun(threading.Event):
         # The owner may forbid the next input independently of the stream receipt.
         self.retire_input = False
         self.fault = None
+        self.level = 0.0
+        self.db_fs = -60.0
+
+    def set_level(self,level,db_fs):
+        if self.is_set() or self.released.is_set():
+            self.level,self.db_fs = 0.0,-60.0
+            return
+        self.level,self.db_fs = float(level),float(db_fs)
 
     def available(self):
         return not self.is_set() and not self.released.is_set()
 
     def set(self):
         with self.gate:
+            self.level,self.db_fs = 0.0,-60.0
             if self.monitor:
                 self.monitor.set()
             super().set()
@@ -43,11 +53,15 @@ class AudioRun(threading.Event):
     def request(self,claim):
         with self.gate:
             if self.available() and claim():
+                self.level,self.db_fs = 0.0,-60.0
                 self.requested = True
                 super().set()
 
     def finish(self,cancelled):
         with self.gate:
+            self.level,self.db_fs = 0.0,-60.0
+            if self.monitor:
+                self.monitor.level,self.monitor.db_fs = 0.0,-60.0
             self.clean = self.requested and cancelled
             self.released.set()
 
@@ -87,6 +101,30 @@ def _synthesize(args,payload,timeout,cancel,cwd=None):
             return None
         check(child.returncode==0,"synthesis_failed")
         return output
+
+
+def pcm_level(block: bytes) -> tuple[float, float]:
+    """Pure 16-bit little-endian PCM RMS level (0.0..1.0, dBFS in -60.0..0.0). No audio devices."""
+    if not block or len(block) < 2:
+        return (0.0, -60.0)
+    even_len = len(block) & ~1
+    if even_len < 2:
+        return (0.0, -60.0)
+    samples = memoryview(block)[:even_len].cast("h")
+    n = len(samples)
+    if n == 0:
+        return (0.0, -60.0)
+    sq_sum = sum(x * x for x in samples)
+    if sq_sum <= 0:
+        return (0.0, -60.0)
+    rms = math.sqrt(sq_sum / n) / 32768.0
+    if rms <= 1e-3:
+        return (0.0, -60.0)
+    db_fs = min(0.0, max(-60.0, 20.0 * math.log10(rms)))
+    if db_fs <= -60.0:
+        return (0.0, -60.0)
+    norm = min(1.0, max(0.0, (db_fs + 60.0) / 57.0))
+    return (norm, db_fs)
 
 
 def waveform(data):
@@ -173,6 +211,12 @@ def device_stream(stream,*,cancel=None):
             activity.mic = {"address":Mic.ADDRESS,"monitor":Mic.INTERRUPT}.get(cancel.kind,Mic.COMMAND)
         yield stream
     finally:
+        if cancel is not None:
+            setter = getattr(cancel,"set_level",None)
+            if setter:
+                setter(0.0,-60.0)
+            else:
+                cancel.level,cancel.db_fs = 0.0,-60.0
         if activity:
             activity.mic = Mic.CLOSING
         try:
@@ -244,6 +288,13 @@ def blocks(seconds,cancel,device=None,*,extend=False):
                 check(not cancel.is_set() and last-at<0.7,"stale_audio")
                 check(not overflow.is_set(),"input_overrun")
                 size += len(block)
+                if cancel is not None:
+                    lvl,db = pcm_level(block)
+                    setter = getattr(cancel,"set_level",None)
+                    if setter:
+                        setter(lvl,db)
+                    else:
+                        cancel.level,cancel.db_fs = lvl,db
                 yield block
         finally:
             check(not overflow.is_set(),"input_overrun")
@@ -421,6 +472,16 @@ class Speech:
         class Stop:
             kind = "monitor"
             activity = getattr(cancel,"activity",None)
+            level = 0.0
+            db_fs = -60.0
+
+            @staticmethod
+            def set_level(lvl,db):
+                if Stop.is_set():
+                    lvl,db = 0.0,-60.0
+                Stop.level,Stop.db_fs = float(lvl),float(db)
+                if reader_stop is not None:
+                    reader_stop.set_level(lvl,db)
 
             @staticmethod
             def is_set():

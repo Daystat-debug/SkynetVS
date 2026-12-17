@@ -15,8 +15,35 @@ from nacl.signing import SigningKey,VerifyKey
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import ROOT,LAB,freeze,sha,verified
+from skynet.lab_release import CHANNEL as RELEASE_CHANNEL,VERSION as RELEASE_VERSION
 from skynet.profile import check,token
 from slots import exclusive,local,state,switch
+
+
+def check_lab_archive_paths(dist,files):
+    check(2<=len(files)<=4096,"archive file count")
+    check({"SkynetVS.exe","_internal/desktop-build.json"}<=set(files),"missing required lab files")
+    used = set()
+    total_size = 0
+    for rel in files:
+        check(rel=="SkynetVS.exe" or rel.startswith("_internal/"),"member root: "+rel)
+        check(len(rel)<=220,"member path length: "+rel)
+        zip_name = "SkynetVS/"+rel
+        parts = zip_name.split("/")
+        check(2<=len(parts)<=24 and len(zip_name)<=230,"member depth: "+rel)
+        for part in parts:
+            check(
+                bool(re.fullmatch(r"[A-Za-z0-9_+(). -]+",part))
+                and not part.endswith((".", " "))
+                and not re.fullmatch(r"(?i)(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?",part),
+                "invalid member name: "+rel,
+            )
+        check(rel.lower() not in used,"case collision: "+rel)
+        used.add(rel.lower())
+        fsize = (dist/rel).stat().st_size
+        check(fsize<=268_435_456,"member oversize: "+rel)
+        total_size += fsize
+    check(total_size<=1024**3,"archive budget")
 
 
 def inventory(root,*,deployment=False):
@@ -68,6 +95,9 @@ def assemble(stand,work,folder):
             "--hidden-import","winrt.windows.foundation.collections","--hidden-import","winrt.windows.media",
             "--hidden-import","winrt.windows.storage.streams","--hidden-import","winrt.runtime._internals",
             "--hidden-import","skynet.ui.desktop_shell","--hidden-import","skynet.ui.pages",
+            "--collect-submodules","nacl","--hidden-import","_cffi_backend",
+            "--hidden-import","skynet.lab_release","--hidden-import","skynet.lab_updates",
+            "--hidden-import","skynet.lab_runtime",
             "--exclude-module","skynet.ui_lab",
             "--exclude-module","scipy","--exclude-module","sklearn","--exclude-module","torch",
             "--exclude-module","numpy","--exclude-module","tkinter","--exclude-module","PyQt6"]
@@ -80,8 +110,9 @@ def assemble(stand,work,folder):
     with (work/"build.log").open("xb") as log:
         subprocess.run(args+[str(src/"skynet/main.py")],cwd=folder,stdout=log,stderr=log,timeout=420,check=True)
     dist = folder/"dist/SkynetVS"
-    assets = dist/"assets"
-    assets.mkdir()
+    assets = dist/"_internal/assets"
+    assets.mkdir(parents=True,exist_ok=True)
+    asset_hashes = {}
     for name,meta in json.loads((src/"skynet/resources.json").read_bytes()).items():
         if name=="large":
             continue
@@ -93,13 +124,31 @@ def assemble(stand,work,folder):
             dest.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(origin,dest)
         verified(assets,meta)
+        asset_hashes[meta["path"]] = meta["sha256"]
+    for info_dir in list((dist/"_internal").rglob("*.dist-info")):
+        if "!" in info_dir.name and info_dir.is_dir():
+            shutil.rmtree(info_dir)
+    commit_sha = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT).decode("ascii").strip()
+    tree_sha = subprocess.check_output(["git","rev-parse","HEAD^{tree}"],cwd=ROOT).decode("ascii").strip()
+    check(bool(re.fullmatch(r"[0-9a-f]{40}",commit_sha)) and bool(re.fullmatch(r"[0-9a-f]{40}",tree_sha)),"git identity")
+    build_receipt = dict(
+        channel=RELEASE_CHANNEL,
+        install_protocol=2,
+        profile_schema=1,
+        version=f"Desktop Preview {RELEASE_VERSION}",
+        commit=commit_sha,
+        tree=tree_sha,
+        sha256=dict(sorted(asset_hashes.items())),
+    )
+    (dist/"_internal/desktop-build.json").write_bytes(freeze(build_receipt))
     check(sources==inventory(src)==inventory(ROOT/"src"),"source changed")
     files = inventory(dist)
     check(not any(k.endswith((".joblib",".env",".sqlite3",".db")) for k in files),"private artifacts")
+    check_lab_archive_paths(dist,files)
     archive = work/"SkynetVS.zip"
     with zipfile.ZipFile(archive,"x",compression=zipfile.ZIP_DEFLATED) as z:
         for path in files:
-            z.write(dist/path,path)
+            z.write(dist/path,"SkynetVS/"+path)
     key = SigningKey.generate()
     raw = freeze(dict(channel="local-test",schema=1,files=files,sources=sources,zip=sha(archive)))
     (work/"manifest.json").write_bytes(raw)
@@ -122,7 +171,8 @@ def verify(work,pin,unpack=None):
         stream.seek(0)
         with zipfile.ZipFile(stream) as z:
             names = z.namelist()
-            check(sorted(names)==sorted(doc["files"]) and "SkynetVS.exe" in names
+            prefix = "SkynetVS/" if names and all(n.startswith("SkynetVS/") for n in names) else ""
+            check(sorted(names)==sorted(prefix+p for p in doc["files"]) and (prefix+"SkynetVS.exe") in names
                   and len(set(k.casefold() for k in names))==len(names),"members")
             for path in names:
                 check(all(part not in ("",".","..") and part.rstrip(". ")==part
@@ -133,7 +183,7 @@ def verify(work,pin,unpack=None):
                       "insufficient space")
                 local(unpack).mkdir()
             for path,expected in doc["files"].items():
-                data = z.read(path)
+                data = z.read(prefix+path)
                 check(hashlib.sha256(data).hexdigest()==expected,"member modified")
                 if unpack:
                     target = local(unpack/path)

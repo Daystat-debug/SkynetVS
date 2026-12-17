@@ -501,6 +501,7 @@ class Host:
     def decline(self,nonce,*,question):
         """Withdraw only the displayed offer or question. Never stop unrelated work."""
         with self.lock:
+            self._review = None
             if type(question) is not bool:
                 return refuse("invalid")
             current = self._take_pending(nonce,question=question)
@@ -512,6 +513,7 @@ class Host:
 
     def confirm(self,nonce):
         with self.lock:
+            self._review = None
             r = self._reminder_rev
             if r and self._current_reminder(nonce,r.number) and self._checked_reminder(r) is None:
                 return refuse("changed")

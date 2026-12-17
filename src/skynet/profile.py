@@ -7,9 +7,31 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
+import sys
 
 LAB = Path("D:/SkynetVS-Lab")
+INSTALLED_MODELS_ROOT: Path | None = None
 SCHEMA = 2
+
+
+def set_lab_root(path: Path, *, models_root: Path | None = None) -> None:
+    """Switch the active profile container root (and optional installed Vosk models store)."""
+    global LAB, INSTALLED_MODELS_ROOT
+    resolved = Path(path).resolve(strict=True)
+    check(not (resolved.lstat().st_file_attributes & 1024) and resolved.is_dir(), "lab_root")
+    if models_root is not None:
+        m_path = Path(models_root)
+        check(m_path.is_absolute() and ".." not in m_path.parts, "models_root")
+        for p in (*reversed(m_path.parents), m_path):
+            if p.exists() or p.is_symlink() or p.is_junction():
+                check(not (p.lstat().st_file_attributes & 1024), "models_root")
+        INSTALLED_MODELS_ROOT = m_path
+    else:
+        INSTALLED_MODELS_ROOT = None
+    LAB = resolved
+    vp = sys.modules.get("skynet.vosk_pack")
+    if vp is not None:
+        vp.LAB = resolved
 
 
 class ProfileBusyError(PermissionError):

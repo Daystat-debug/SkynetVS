@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import sys
 import threading
 import time
 
@@ -147,6 +148,12 @@ class Desktop(QMainWindow):
         self.deferred_reply = None
         self.yield_to_alert = False
         self.exiting = self.restart = self.standby = False
+        self.lab_installed = False
+        self.lab_link = None
+        self.lab_outer_profile = None
+        self.lab_install_dir = Path(sys.executable).parent
+        self.handoff_exit = False
+        self.restart_exe = None
         self.smoke = smoke
         self.setWindowTitle("SkynetVS  ·  Desktop Lab")
         self.resize(1060,730)
@@ -382,6 +389,8 @@ class Desktop(QMainWindow):
         form = QFormLayout(opts)
         scroll.setWidget(opts)
         config.addWidget(scroll)
+        form.addRow("Интерфейс при запуске",combo("ui_mode",[("Прежний интерфейс","classic"),
+                                                              ("Новый интерфейс (3.2)","modern")]))
         form.addRow("Озвучивание",combo("voice",[("Ирина · Windows","irina"),("Павел · Windows","pavel"),
                                                 ("Руслан · Piper","ruslan"),("Светлана · Edge, сеть","edge")]))
         form.addRow("Модель Vosk",combo("model",[("Малая","small"),("Большая · при наличии","large")]))
@@ -1281,6 +1290,21 @@ class Desktop(QMainWindow):
         return snapshot(self.stop_event,active=bool(self.worker),standby=self.standby,
                         waking=waking,confirming=self.confirming,uncertain=self.uncertain_input)
 
+    def mic_level(self) -> tuple[float, float]:
+        """Strict R40 gate: non-zero microphone level ONLY while worker is active in ADDRESS/COMMAND/INTERRUPT."""
+        if self.worker is None or self.stop_event is None:
+            return (0.0, -60.0)
+        vs = self.voice_state()
+        if vs.mic not in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT):
+            return (0.0, -60.0)
+        run = self.stop_event
+        target = run.monitor if (vs.mic == Mic.INTERRUPT and run.monitor is not None) else run
+        if not target.available():
+            return (0.0, -60.0)
+        lvl = min(1.0, max(0.0, float(getattr(target, "level", 0.0))))
+        db = min(0.0, max(-60.0, float(getattr(target, "db_fs", -60.0))))
+        return (lvl, db) if lvl > 0.0 else (0.0, -60.0)
+
     def refresh_audio(self):
         # Sample only the current run. A delayed Qt tick cannot replay an old start.
         state = self.voice_state()
@@ -1704,6 +1728,8 @@ class Desktop(QMainWindow):
                 self.write("Голос",r["text"])
                 self.offer(r["suggestion"])
                 self.show_correction(r["text"])
+                if self.modern_shell is not None:
+                    self.modern_shell.notify_voice_draft(r["text"],r.get("suggestion"))
             elif "review" not in r:
                 if result is None:
                     self.stop_audio()
@@ -1932,13 +1958,36 @@ class Desktop(QMainWindow):
         else:
             self.open_modern_ui()
 
-    def reveal(self):
-        if self.modern_active and self.modern_shell is not None:
+    def configure_lab_context(self,*,installed: bool,link=None,outer_profile=None,install_dir=None):
+        self.lab_installed = bool(installed)
+        self.lab_link = link
+        self.lab_outer_profile = Path(outer_profile) if outer_profile is not None else None
+        if install_dir is not None:
+            self.lab_install_dir = Path(install_dir)
+        ui_cb = self.widgets.get("ui_mode")
+        if isinstance(ui_cb,QComboBox):
+            idx = ui_cb.findData(self.options.get("ui_mode","classic"))
+            if idx>=0:
+                ui_cb.setCurrentIndex(idx)
+        if self.modern_shell is not None:
+            self.modern_shell.refresh_lab_context()
+
+    def reveal_active_ui(self):
+        if self.modern_shell is not None and (
+            self.modern_active
+            or self.modern_shell.expanded.isVisible()
+            or self.modern_shell.compact.isVisible()
+            or (not self.isVisible() and self.options.get("ui_mode")=="modern")
+        ):
+            self.modern_active = True
             self.modern_shell.reveal()
             return
         self.showNormal()
         self.raise_()
         self.activateWindow()
+
+    def reveal(self):
+        self.reveal_active_ui()
 
     def exit(self):
         self.exiting = True
@@ -2033,3 +2082,12 @@ class Desktop(QMainWindow):
         self.port.screens = False
         self.port.ui = None
         event.accept()
+        if self.exiting:
+            def _quit_if_last_owner():
+                app = QApplication.instance()
+                if app is not None and self.exiting and not any(
+                    w is not self and isinstance(w,Desktop) and not w.exiting
+                    for w in app.topLevelWidgets()
+                ):
+                    app.quit()
+            QTimer.singleShot(0,_quit_if_last_owner)

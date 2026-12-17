@@ -7,14 +7,16 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import sqlite3
 import sys
+import threading
 import time
 from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
-from PySide6.QtCore import QPersistentModelIndex, QProcess, Qt, Signal
+from PySide6.QtCore import QPersistentModelIndex, QProcess, QTimer, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -28,6 +30,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -60,13 +63,40 @@ from skynet.chat import (
     verify_core_record,
 )
 from skynet.clockwork import Reader as TimerReader
-from skynet.indication import VoiceState
-from skynet.knowledge import APPS, PHRASE_ACTIONS, PHRASE_READS, phrase_label
+from skynet.indication import Mic, VoiceState
+from skynet.knowledge import APPS, PHRASE_ACTIONS, PHRASE_READS, phrase_key, phrase_label
 from skynet.pack_ui import PackView
 from skynet.sound import input_devices
+from skynet.lab_release import VERSION as LAB_RELEASE_VERSION
+from .compact import MicLevelMeter
 from .state import CORE_LABELS, MIC_LABELS, UIState, format_voice_warning
 
-APP_VERSION = "SkynetVS Desktop RC 3.2.1"
+APP_VERSION = f"SkynetVS Desktop {LAB_RELEASE_VERSION} Lab"
+
+
+def _preflight_busy_reason(desktop) -> str | None:
+    """Block slot switching, update installation, or profile restart while active operations are running."""
+    if desktop.worker or desktop.stopping() or desktop.standby:
+        return "Сначала завершите голосовой ввод/озвучивание и отключите дежурный режим микрофона."
+    if desktop.host.pending:
+        return "Сначала примите или отмените активное решение либо уточняющий вопрос."
+    if desktop.host.dictating():
+        return "Сначала выключите режим диктовки."
+    rec = desktop.port.recorder
+    if rec.proc or desktop.starting_capture() or desktop.port.finalizing or rec.closing:
+        return "Сначала остановите и завершите запись экрана или аудио."
+    if desktop.port.background:
+        return "Дождитесь завершения фоновой операции Windows."
+    shell = getattr(desktop, "modern_shell", None)
+    if getattr(desktop.pack, "job", None) is not None or (
+        shell is not None and getattr(shell.settings_page.pack_view, "job", None) is not None
+    ):
+        return "Дождитесь завершения загрузки или проверки модели речи Vosk."
+    if (shell is not None and getattr(shell.chat_page, "active", None) is not None) or (
+        getattr(desktop, "chat", None) is not None and getattr(desktop.chat, "active", None) is not None
+    ):
+        return "Дождитесь завершения ответа Core 0.53 или отмените активный запрос в чате."
+    return None
 
 
 def _card(parent: QWidget, *, spacing: int = 8) -> tuple[QFrame, QVBoxLayout]:
@@ -1001,6 +1031,26 @@ class LearningPage(QWidget):
         self.meaning_combo.setCurrentIndex(0)
         self.note_label.setText("")
 
+    def fill_lesson(self, text: str) -> None:
+        """Populate phrase lesson strictly WITHOUT pre-selecting meaning (voice-dialogue-media.md 33-34)."""
+        clean = phrase_key(text) or text.strip()
+        self.phrase_input.setText(clean)
+        self.meaning_combo.setCurrentIndex(0)
+        language = self.desktop.port.language
+        suggestion = language.choice(text)
+        if suggestion in PHRASE_ACTIONS and not language.suggestion(text):
+            suggestion = None
+        idx = self.meaning_combo.findData(suggestion) if suggestion else -1
+        if idx > 0:
+            meaning_title = self.meaning_combo.itemText(idx)
+            self.note_label.setText(
+                f"Возможный смысл по оценке NLU: {meaning_title}. Выберите действие вручную."
+            )
+        else:
+            self.note_label.setText(
+                "Проверьте фразу и выберите действие вручную. Пока ничего не сохранено."
+            )
+
     def _on_context_changed(self) -> None:
         ctx = self.context_combo.currentData()
         if ctx and not self.desktop.host.closed:
@@ -1402,11 +1452,447 @@ class WindowsRecordingPage(QWidget):
         self.recording_feedback.setText(d.recording_saved.text())
 
 
+class Import089Wizard(QFrame):
+    """One-click Desktop 0.8.9 import wizard with structured read-only preview and R34 safety guarantees."""
+
+    _SETTING_LABELS = {
+        "device": "Микрофон",
+        "model": "Модель Vosk",
+        "voice": "Голос",
+        "speed": "Темп, %",
+        "gain": "Громкость, %",
+        "quality": "Видео",
+        "bitrate": "Битрейт",
+    }
+
+    def __init__(self, desktop, parent=None):
+        super().__init__(parent)
+        self.desktop = desktop
+        self.current_plan = None
+        self.current_source: tuple[str, str, Path] | None = None
+        self.imported_profile_name: str | None = None
+        self._syncing = False
+
+        self.setObjectName("PanelCard")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(7)
+
+        head_row = QHBoxLayout()
+        cap = QLabel("МАСТЕР ИМПОРТА ДАННЫХ ИЗ 0.8.9", self)
+        cap.setObjectName("SectionCap")
+        self.source_combo = QComboBox(self)
+        self.source_combo.setMinimumWidth(240)
+        self.btn_refresh_sources = QPushButton("Обновить", self)
+        head_row.addWidget(cap)
+        head_row.addStretch(1)
+        head_row.addWidget(QLabel("Источник:", self))
+        head_row.addWidget(self.source_combo)
+        head_row.addWidget(self.btn_refresh_sources)
+        lay.addLayout(head_row)
+
+        self.preview_box = QFrame(self)
+        self.preview_box.setStyleSheet(
+            "QFrame {background-color: #0b141e; border: 1px solid rgba(136, 196, 188, 44); border-radius: 8px;}"
+        )
+        pl = QVBoxLayout(self.preview_box)
+        pl.setContentsMargins(10, 8, 10, 8)
+        pl.setSpacing(4)
+
+        self.target_label = QLabel("", self.preview_box)
+        self.target_label.setTextFormat(Qt.PlainText)
+        self.target_label.setWordWrap(True)
+        self.target_label.setStyleSheet("color:#9ef5e6;font-weight:600;font-size:12px;border:none;background:transparent;")
+
+        self.settings_summary_label = QLabel("", self.preview_box)
+        self.settings_summary_label.setTextFormat(Qt.PlainText)
+        self.settings_summary_label.setWordWrap(True)
+        self.settings_summary_label.setStyleSheet("color:#dcebe8;font-size:11.5px;border:none;background:transparent;")
+
+        self.reminders_summary_label = QLabel("", self.preview_box)
+        self.reminders_summary_label.setTextFormat(Qt.PlainText)
+        self.reminders_summary_label.setWordWrap(True)
+        self.reminders_summary_label.setStyleSheet("color:#dcebe8;font-size:11.5px;border:none;background:transparent;")
+
+        self.archive_summary_label = QLabel("", self.preview_box)
+        self.archive_summary_label.setTextFormat(Qt.PlainText)
+        self.archive_summary_label.setWordWrap(True)
+        self.archive_summary_label.setStyleSheet("color:#dcebe8;font-size:11.5px;border:none;background:transparent;")
+
+        pl.addWidget(self.target_label)
+        pl.addWidget(self.settings_summary_label)
+        pl.addWidget(self.reminders_summary_label)
+        pl.addWidget(self.archive_summary_label)
+        lay.addWidget(self.preview_box)
+
+        self.r34_badge = QLabel(
+            "Исходные файлы 0.8.9 не изменяются (безопасный откат). "
+            "Разрешения, .env, логи, веса и трассировки ошибок не переносятся.",
+            self,
+        )
+        self.r34_badge.setTextFormat(Qt.PlainText)
+        self.r34_badge.setWordWrap(True)
+        self.r34_badge.setStyleSheet(
+            "background-color: rgba(38, 184, 160, 20); border: 1px solid rgba(76, 224, 200, 78); "
+            "border-radius: 7px; padding: 5px 8px; color: #bfece4; font-size: 11px;"
+        )
+        lay.addWidget(self.r34_badge)
+
+        act_row = QHBoxLayout()
+        self.btn_import = QPushButton("Импортировать из 0.8.9", self)
+        self.btn_import.setObjectName("PrimaryBtn")
+        self.btn_restart_imported = QPushButton("Перезапустить с импортированным профилем", self)
+        self.btn_restart_imported.setObjectName("ApproveBtn")
+        self.btn_restart_imported.hide()
+        act_row.addWidget(self.btn_import)
+        act_row.addWidget(self.btn_restart_imported)
+        act_row.addStretch(1)
+        lay.addLayout(act_row)
+
+        self.status_label = QLabel("", self)
+        self.status_label.setTextFormat(Qt.PlainText)
+        self.status_label.setWordWrap(True)
+        self.status_label.setStyleSheet("color:#8df5e5;font-size:11.5px;")
+        self.status_label.hide()
+        lay.addWidget(self.status_label)
+
+        self.btn_refresh_sources.clicked.connect(self.refresh_sources)
+        self.source_combo.currentIndexChanged.connect(self._on_source_changed)
+        self.btn_import.clicked.connect(self.run_import)
+        self.btn_restart_imported.clicked.connect(self.restart_into_imported)
+        self.refresh_sources()
+
+    def _set_status(self, text: str) -> None:
+        self.status_label.setText(text)
+        self.status_label.setVisible(bool(text))
+
+    def _is_already_imported(self, plan) -> bool:
+        from skynet.profile import home
+
+        target = home(plan.name)
+        if not target.is_dir():
+            return False
+        try:
+            ready_ok = (target / "ready").read_bytes() == b"SV-LAB-1"
+            receipt = json.loads((target / "import-089.json").read_text("utf-8"))
+            return bool(ready_ok and receipt.get("source") == plan.fingerprint)
+        except Exception:
+            return False
+
+    def _discover_sources(self) -> list[tuple[str, str, Path]]:
+        from skynet import transfer
+
+        assets = self.desktop.port.assets
+        outer = getattr(self.desktop, "lab_outer_profile", None)
+        if hasattr(transfer, "list_import_sources"):
+            try:
+                return list(transfer.list_import_sources(assets, outer))
+            except Exception:
+                pass
+        found: list[tuple[str, str, Path]] = []
+        if outer is not None:
+            outer_p = Path(outer)
+            if outer_p.is_dir() and any((outer_p / rel).is_file() for rel in transfer.FILES):
+                found.append(("installed", f"Профиль 0.8.9 Lab ({outer_p.name})", outer_p))
+        imports_dir = assets.pack.root.parent / "imports"
+        if imports_dir.is_dir():
+            for child in sorted(imports_dir.iterdir()):
+                if child.is_dir() and not child.is_symlink():
+                    found.append(("stand", child.name, child))
+        return found
+
+    def refresh_sources(self) -> None:
+        prev_path = self.current_source[2] if self.current_source is not None else None
+        sources = self._discover_sources()
+        self._syncing = True
+        try:
+            self.source_combo.clear()
+            for kind, title, folder in sources:
+                self.source_combo.addItem(title, (kind, title, Path(folder)))
+            if not sources:
+                self.source_combo.addItem("Источники 0.8.9 не найдены", None)
+                self.source_combo.setEnabled(False)
+            else:
+                self.source_combo.setEnabled(True)
+                pick_idx = 0
+                if getattr(self.desktop, "lab_outer_profile", None) is not None:
+                    inst_idx = next(
+                        (i for i, (k, _t, _p) in enumerate(sources) if k == "installed"),
+                        -1,
+                    )
+                    if inst_idx >= 0:
+                        pick_idx = inst_idx
+                elif prev_path is not None:
+                    same_idx = next(
+                        (i for i, (_k, _t, p) in enumerate(sources) if Path(p) == prev_path),
+                        -1,
+                    )
+                    if same_idx >= 0:
+                        pick_idx = same_idx
+                self.source_combo.setCurrentIndex(pick_idx)
+        finally:
+            self._syncing = False
+        self.refresh_preview()
+
+    def _on_source_changed(self) -> None:
+        if self._syncing:
+            return
+        self._set_status("")
+        self.refresh_preview()
+
+    def _compute_preview(self, kind: str, title: str, folder: Path):
+        from skynet import transfer
+
+        assets = self.desktop.port.assets
+        if hasattr(transfer, "preview_folder"):
+            return transfer.preview_folder(folder)
+        if kind == "stand":
+            return transfer.preview(assets, folder.name)
+        files, fingerprint = transfer.contents(folder)
+        items, excluded = transfer.reminders(
+            files.get("data/reminders.json", {"version": 1, "reminders": []}),
+            int(time.time()),
+        )
+        return transfer.Preview(
+            folder,
+            fingerprint,
+            transfer.preferences(files),
+            items,
+            excluded,
+            files.get(transfer.HISTORY, ()),
+        )
+
+    def refresh_preview(self) -> None:
+        from skynet import transfer
+
+        data = self.source_combo.currentData()
+        self.current_plan = None
+        self.current_source = data if isinstance(data, tuple) else None
+        if self.current_source is None:
+            imports_dir = self.desktop.port.assets.pack.root.parent / "imports"
+            self.target_label.setText("Нет доступного профиля или копии 0.8.9 для предпросмотра.")
+            self.settings_summary_label.setText(
+                f"Поместите копию профиля 0.8.9 в папку {imports_dir} и нажмите «Обновить»."
+            )
+            self.reminders_summary_label.setText("Напоминания: К переносу: 0 · Исключено: 0")
+            self.archive_summary_label.setText("Архив чата Core 0.53: Диалогов: 0 · Сообщений: 0 (доступны в режиме чтения)")
+            self.btn_import.setEnabled(False)
+            return
+
+        kind, title, folder = self.current_source
+        try:
+            plan = self._compute_preview(kind, title, folder)
+        except Exception as exc:
+            self.target_label.setText(f"Источник: {folder}")
+            self.settings_summary_label.setText(transfer.failure(exc))
+            self.reminders_summary_label.setText("Напоминания: предпросмотр недоступен")
+            self.archive_summary_label.setText("Архив чата Core 0.53: предпросмотр недоступен")
+            self.btn_import.setEnabled(False)
+            return
+
+        self.current_plan = plan
+        imported = self._is_already_imported(plan)
+        active_now = (not self.desktop.host.closed) and (self.desktop.host.profile.path.name == plan.name)
+        state_txt = "Уже импортирован и проверен" if imported else "Новый профиль"
+        if active_now:
+            state_txt += " (активен сейчас)"
+        self.target_label.setText(f"Целевой профиль B: {plan.name}  ·  Статус: {state_txt}")
+
+        if plan.settings:
+            parts = []
+            for k, v in plan.settings:
+                lbl = self._SETTING_LABELS.get(k, k)
+                if k == "quality":
+                    val_txt = ("720p · 15 FPS", "1080p · 30 FPS")[int(v)]
+                elif k == "bitrate":
+                    val_txt = f"{int(v) // 1000} kbps"
+                elif k == "device":
+                    val_txt = str(v) if v else "Системный вход"
+                else:
+                    val_txt = str(v)
+                parts.append(f"{lbl}: {val_txt}")
+            self.settings_summary_label.setText(
+                f"Настройки к переносу ({len(plan.settings)}): " + "  ·  ".join(parts)
+            )
+        else:
+            self.settings_summary_label.setText("Настройки к переносу (0): нет пользовательских параметров")
+
+        sorted_items = sorted(plan.items, key=lambda r: r[0])
+        rem_lines = [f"Напоминания — К переносу: {len(sorted_items)}  ·  Исключено: {len(plan.excluded)}"]
+        for due, body in sorted_items[:5]:
+            when = time.strftime("%d.%m.%Y %H:%M", time.localtime(due))
+            rem_lines.append(f"  • {when} · {body}")
+        if len(sorted_items) > 5:
+            rem_lines.append(f"  … и ещё {len(sorted_items) - 5} напоминаний")
+        if plan.excluded:
+            reasons: dict[str, int] = {}
+            for why, _due, _body in plan.excluded:
+                reasons[why] = reasons.get(why, 0) + 1
+            reason_summary = ", ".join(f"{k}: {n}" for k, n in reasons.items())
+            rem_lines.append(f"  Причины исключения: {reason_summary}")
+        self.reminders_summary_label.setText("\n".join(rem_lines))
+
+        dialogs_n = len(plan.archive)
+        turns_n = sum(len(d[2]) for d in plan.archive)
+        self.archive_summary_label.setText(
+            f"Архив чата Core 0.53: Диалогов: {dialogs_n} · Сообщений: {turns_n} (доступны в режиме чтения)"
+        )
+        has_any = bool(plan.settings or plan.items or plan.archive)
+        self.btn_import.setEnabled(has_any)
+        if imported and getattr(self.desktop, "lab_outer_profile", None) is not None and not active_now:
+            self.imported_profile_name = plan.name
+            self.btn_restart_imported.show()
+
+    def _install_plan(self, kind: str, folder: Path, plan) -> tuple[str, bool]:
+        from hashlib import sha256
+        from skynet import transfer
+        from skynet.desk import DEFAULTS
+        from skynet.host import Host
+        from skynet.language import Understanding
+        from skynet.native import Windows
+        from skynet.profile import check, home, token
+
+        assets = self.desktop.port.assets
+        if hasattr(transfer, "install_folder"):
+            return transfer.install_folder(assets, folder, plan)
+        if self._is_already_imported(plan):
+            return (plan.name, False)
+        if kind == "stand" and not os.path.lexists(home(plan.name)):
+            return (transfer.install(assets, plan), True)
+        check(plan.items or plan.settings or plan.archive, "no_selection")
+        target = home(plan.name)
+        check(not os.path.lexists(target) and self._compute_preview(kind, "", folder) == plan, "changed")
+        expected = dict(DEFAULTS, **dict(plan.settings))
+        stage_name = "import-" + token()
+        stage = home(stage_name)
+        h = Host(stage_name, True, platform=Windows(assets, Understanding(), {}))
+        try:
+            transfer.write(stage / "settings.json", dict(plan.settings))
+            if plan.archive:
+                transfer.write(stage / ARCHIVE, plan.archive)
+            for due, body in plan.items:
+                q = h.draft_import_reminder(due, body)
+                check(
+                    q.get("code") == "action"
+                    and q["preview"]["skill"] == "CREATE_REMINDER"
+                    and q["preview"]["target"]["body"] == body
+                    and q["preview"]["target"]["deadline"] == due,
+                    "consent",
+                )
+                check(h.confirm(q["nonce"])["status"] == "SUCCEEDED", "create")
+            transfer.verify(h, plan, expected)
+            receipt = {"source": plan.fingerprint, "count": len(plan.items), "omitted": len(plan.excluded)}
+            if plan.archive:
+                receipt.update(
+                    dialogs=len(plan.archive),
+                    turns=sum(len(d[2]) for d in plan.archive),
+                    archive=sha256((stage / ARCHIVE).read_bytes()).hexdigest(),
+                )
+            transfer.write(stage / "import-089.json", receipt)
+        finally:
+            h.close()
+        h2 = Host(stage_name, platform=Windows(assets, Understanding(), {}))
+        try:
+            transfer.verify(h2, plan, expected)
+        finally:
+            h2.close()
+        proof = transfer.inventory(stage)
+        check(self._compute_preview(kind, "", folder) == plan and proof == transfer.inventory(stage), "changed")
+        os.rename(stage, target)
+        check(transfer.inventory(target) == proof, "published")
+        return (plan.name, True)
+
+    def _activate_installed_b_profile(self, outer_profile: Path, profile_name: str) -> None:
+        try:
+            from skynet import lab_runtime
+
+            lab_runtime.set_active_b_profile(outer_profile, profile_name)
+            return
+        except ImportError:
+            pass
+        b_dir = Path(outer_profile) / "desktop-b"
+        b_dir.mkdir(parents=True, exist_ok=True)
+        ptr = b_dir / "active-profile.json"
+        tmp = b_dir / f".active-profile.{os.getpid()}.tmp"
+        with tmp.open("w", encoding="utf-8", newline="\n") as f:
+            json.dump({"profile": profile_name}, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, ptr)
+
+    def run_import(self) -> None:
+        from skynet import transfer
+
+        busy = _preflight_busy_reason(self.desktop)
+        if busy:
+            self._set_status(busy)
+            return
+        if self.current_plan is None or self.current_source is None:
+            self._set_status("Выберите доступный источник 0.8.9 и обновите предпросмотр.")
+            return
+        kind, _title, folder = self.current_source
+        plan = self.current_plan
+        try:
+            profile_name, created = self._install_plan(kind, folder, plan)
+        except ValueError as exc:
+            if str(exc) == "changed":
+                self.refresh_preview()
+                self._set_status(
+                    "Данные или сроки напоминаний изменились с момента предпросмотра. "
+                    "Список обновлён — проверьте его и нажмите «Импортировать из 0.8.9» повторно."
+                )
+                return
+            self._set_status(transfer.failure(exc))
+            return
+        except Exception as exc:
+            self._set_status(transfer.failure(exc))
+            return
+
+        self.imported_profile_name = profile_name
+        outer = getattr(self.desktop, "lab_outer_profile", None)
+        if outer is not None:
+            try:
+                self._activate_installed_b_profile(Path(outer), profile_name)
+            except Exception as exc:
+                self._set_status(f"Профиль {profile_name} проверен, но не удалось переключить указатель Lab: {exc}")
+                return
+            self.refresh_preview()
+            self.btn_restart_imported.show()
+            if created:
+                self._set_status(
+                    f"Профиль {profile_name} создан, проверен и активирован в Lab. "
+                    "Нажмите «Перезапустить с импортированным профилем» для перехода."
+                )
+            else:
+                self._set_status(
+                    f"Профиль {profile_name} уже импортирован и проверен (повтор без перезаписи) и назначен активным."
+                )
+        else:
+            self.refresh_preview()
+            if created:
+                self._set_status(
+                    f"Профиль {profile_name} создан и проверен. Для запуска на стенде: sv.py start --profile {profile_name}"
+                )
+            else:
+                self._set_status(
+                    f"Профиль {profile_name} уже импортирован и проверен (идемпотентный повтор без изменений)."
+                )
+
+    def restart_into_imported(self) -> None:
+        busy = _preflight_busy_reason(self.desktop)
+        if busy:
+            self._set_status(busy)
+            return
+        self.desktop.restart = True
+        self.desktop.exit()
+
+
 class SettingsPage(QWidget):
-    """Real Desktop settings page with dirty-state notice, atomic R39 save, and UI switch."""
+    """Real Desktop settings page with dirty-state notice, atomic R39 save, 0.8.9 import wizard, and UI switch."""
 
     switch_to_classic_requested = Signal()
     compact_mode_changed = Signal(str)
+    open_updates_requested = Signal()
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
@@ -1426,6 +1912,9 @@ class SettingsPage(QWidget):
             "background:#3a2b10;color:#ffd88c;border:1px solid #8a6420;border-radius:10px;padding:2px 9px;font-size:11px;"
         )
         self.dirty_badge.hide()
+        self.btn_open_updates = QPushButton("Обновления и откат версии →", self)
+        self.btn_open_updates.setToolTip("Перейти к управлению обновлениями и откатом канала Lab")
+        self.btn_open_updates.clicked.connect(self.open_updates_requested)
         self.btn_classic = QPushButton("Переключиться в прежний интерфейс", self)
         self.btn_classic.setToolTip(
             "Переключает окно на текущий сеанс без сохранения настроек и прав записи. "
@@ -1434,17 +1923,35 @@ class SettingsPage(QWidget):
         self.btn_classic.clicked.connect(self.switch_to_classic_requested)
         head.addWidget(title, 1)
         head.addWidget(self.dirty_badge)
+        head.addWidget(self.btn_open_updates)
         head.addWidget(self.btn_classic)
         root.addLayout(head)
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        opts_widget = QWidget(scroll)
-        form = QFormLayout(opts_widget)
-        form.setContentsMargins(6, 6, 10, 6)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll_body = QWidget(scroll)
+        scroll_lay = QVBoxLayout(scroll_body)
+        scroll_lay.setContentsMargins(0, 0, 4, 0)
+        scroll_lay.setSpacing(10)
+
+        self.import_wizard = Import089Wizard(self.desktop, scroll_body)
+        scroll_lay.addWidget(self.import_wizard)
+
+        opts_widget, opts_card_lay = _card(scroll_body, spacing=8)
+        opts_cap = QLabel("ОСНОВНЫЕ НАСТРОЙКИ И РАЗРЕШЕНИЯ СЕАНСА", opts_widget)
+        opts_cap.setObjectName("SectionCap")
+        opts_card_lay.addWidget(opts_cap)
+        form_host = QWidget(opts_widget)
+        form = QFormLayout(form_host)
+        form.setContentsMargins(2, 2, 2, 2)
         form.setSpacing(8)
-        scroll.setWidget(opts_widget)
+        opts_card_lay.addWidget(form_host)
+        scroll_lay.addWidget(opts_widget)
+        scroll_lay.addStretch(1)
+
+        scroll.setWidget(scroll_body)
         root.addWidget(scroll, 1)
 
         def add_combo(key: str, pairs: list[tuple[str, object]], label_text: str) -> QComboBox:
@@ -1689,46 +2196,491 @@ class SettingsPage(QWidget):
         self.desktop.preview_voice()
         self.show_feedback(self.desktop.saved.text())
 
+    def refresh_import_sources(self) -> None:
+        self.import_wizard.refresh_sources()
+
+
+class LabUpdatePanel(QFrame):
+    """Non-blocking Lab channel update, Ed25519/SHA-256 verification, and supervisor slot rollback panel."""
+
+    check_finished = Signal(int, bool, object, str)
+    download_progress = Signal(int, int)
+    download_finished = Signal(int, bool, object, str)
+
+    def __init__(self, desktop, parent=None, *, client_factory=None, auto_confirm: bool = False):
+        super().__init__(parent)
+        self.desktop = desktop
+        self.client_factory = client_factory
+        self.auto_confirm = bool(auto_confirm)
+        self.offered_release = None
+        self.verified_release = None
+        self.verified_path: Path | None = None
+        self._job: threading.Thread | None = None
+        self._job_kind: str | None = None
+        self._active_client = None
+        self._job_seq = 0
+        self._waiting_supervisor = False
+
+        self.setObjectName("PanelCard")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(6)
+
+        cap = QLabel("ОБНОВЛЕНИЯ И ОТКАТ · КАНАЛ LAB", self)
+        cap.setObjectName("SectionCap")
+        lay.addWidget(cap)
+
+        self.meta_label = QLabel("", self)
+        self.meta_label.setTextFormat(Qt.PlainText)
+        self.meta_label.setWordWrap(True)
+        self.meta_label.setStyleSheet("color:#dcebe8;font-size:12px;")
+        lay.addWidget(self.meta_label)
+
+        self.notice_label = QLabel("", self)
+        self.notice_label.setTextFormat(Qt.PlainText)
+        self.notice_label.setWordWrap(True)
+        self.notice_label.setStyleSheet(
+            "background-color: rgba(240, 179, 71, 34); border: 1px solid rgba(245, 179, 66, 130); "
+            "border-radius: 7px; padding: 4px 8px; color: #ffe3a8; font-size: 11.5px;"
+        )
+        self.notice_label.hide()
+        lay.addWidget(self.notice_label)
+
+        self.status_label = QLabel(
+            "Нажмите «Проверить обновления» для запроса подписанного манифеста канала Lab.",
+            self,
+        )
+        self.status_label.setTextFormat(Qt.PlainText)
+        self.status_label.setWordWrap(True)
+        self.status_label.setStyleSheet("color:#9ef5e6;font-size:12px;")
+        lay.addWidget(self.status_label)
+
+        self.progress_bar = QProgressBar(self)
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setFixedHeight(16)
+        self.progress_bar.setStyleSheet(
+            "QProgressBar {background:#080e15;border:1px solid rgba(136,196,188,68);border-radius:6px;text-align:center;color:#eaf4f2;font-size:10.5px;}"
+            "QProgressBar::chunk {background-color:#26b8a0;border-radius:5px;}"
+        )
+        self.progress_bar.hide()
+        lay.addWidget(self.progress_bar)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(7)
+        self.btn_check = QPushButton("Проверить обновления", self)
+        self.btn_download = QPushButton("Скачать и проверить", self)
+        self.btn_download.setObjectName("PrimaryBtn")
+        self.btn_cancel = QPushButton("Отмена", self)
+        self.btn_install = QPushButton("Установить и перезапустить", self)
+        self.btn_install.setObjectName("ApproveBtn")
+        self.btn_rollback = QPushButton("Откатить на предыдущую версию", self)
+        self.btn_rollback.setObjectName("DangerBtn")
+        btn_row.addWidget(self.btn_check)
+        btn_row.addWidget(self.btn_download)
+        btn_row.addWidget(self.btn_cancel)
+        btn_row.addWidget(self.btn_install)
+        btn_row.addWidget(self.btn_rollback)
+        btn_row.addStretch(1)
+        lay.addLayout(btn_row)
+
+        self._link_timer = QTimer(self)
+        self._link_timer.setInterval(250)
+        self._link_timer.timeout.connect(self.poll_supervisor)
+
+        self.check_finished.connect(self._on_check_finished)
+        self.download_progress.connect(self._on_download_progress)
+        self.download_finished.connect(self._on_download_finished)
+
+        self.btn_check.clicked.connect(self.start_check)
+        self.btn_download.clicked.connect(self.start_download)
+        self.btn_cancel.clicked.connect(self.cancel_active)
+        self.btn_install.clicked.connect(lambda: self.confirm_and_apply(rollback=False))
+        self.btn_rollback.clicked.connect(lambda: self.confirm_and_apply(rollback=True))
+        self.refresh_context()
+
+    @property
+    def job(self) -> threading.Thread | None:
+        return self._job
+
+    def set_client_factory(self, factory) -> None:
+        self.client_factory = factory
+
+    def _lab_meta(self):
+        try:
+            from skynet import lab_release, lab_updates
+
+            return (
+                str(lab_release.VERSION),
+                str(lab_release.CHANNEL),
+                int(lab_release.PORT),
+                lab_updates.numeric_version,
+            )
+        except ImportError:
+            return (
+                "0.9.0",
+                "lab",
+                38742,
+                lambda v: tuple(int(p) for p in str(v).split(".") if p.isdigit()),
+            )
+
+    def _make_client(self):
+        if callable(self.client_factory):
+            return self.client_factory()
+        from skynet import lab_updates
+
+        profile_dir = getattr(self.desktop, "lab_outer_profile", None) or self.desktop.host.profile.path
+        install_dir = getattr(self.desktop, "lab_install_dir", None) or Path(sys.executable).parent
+        return lab_updates.Client(channel="lab", profile=Path(profile_dir), install=Path(install_dir))
+
+    def _read_link_info(self) -> dict:
+        link = getattr(self.desktop, "lab_link", None)
+        if link is None or not hasattr(link, "read_info"):
+            return {"rollback": False, "notice": ""}
+        try:
+            info = link.read_info()
+            return info if isinstance(info, dict) else {"rollback": False, "notice": ""}
+        except Exception:
+            return {"rollback": False, "notice": ""}
+
+    def refresh_context(self) -> None:
+        ver, _ch, port, _num = self._lab_meta()
+        has_link = getattr(self.desktop, "lab_link", None) is not None
+        mode_txt = (
+            "Установленный слот Lab"
+            if has_link
+            else "Стендовый / автономный режим (управление слотами через sv.py)"
+        )
+        self.meta_label.setText(
+            f"Текущая версия: {ver}  ·  Канал: Lab · 127.0.0.1:{port}  ·  Режим: {mode_txt}"
+        )
+        info = self._read_link_info()
+        notice = str(info.get("notice") or "").strip()
+        self.notice_label.setText(f"Уведомление супервизора: {notice}" if notice else "")
+        self.notice_label.setVisible(bool(notice))
+        self._sync_buttons(info)
+
+    def _sync_buttons(self, info: dict | None = None) -> None:
+        if info is None:
+            info = self._read_link_info()
+        link = getattr(self.desktop, "lab_link", None)
+        busy_job = self._job is not None
+        waiting = self._waiting_supervisor or bool(link is not None and getattr(link, "waiting", False))
+
+        self.btn_check.setEnabled(not busy_job and not waiting)
+        self.btn_download.setEnabled(
+            not busy_job and not waiting and self.offered_release is not None and self.verified_path is None
+        )
+        self.btn_cancel.setVisible(busy_job)
+        self.btn_cancel.setEnabled(busy_job and self._active_client is not None)
+
+        can_install = link is not None and self.verified_release is not None and self.verified_path is not None
+        self.btn_install.setVisible(link is not None and self.verified_path is not None)
+        self.btn_install.setEnabled(can_install and not busy_job and not waiting)
+
+        can_rollback = link is not None and bool(info.get("rollback"))
+        self.btn_rollback.setVisible(can_rollback)
+        self.btn_rollback.setEnabled(can_rollback and not busy_job and not waiting)
+
+    def start_check(self) -> None:
+        if self._job is not None or self._waiting_supervisor:
+            return
+        try:
+            client = self._make_client()
+        except Exception as exc:
+            self.status_label.setText(f"Клиент обновлений недоступен: {exc}")
+            return
+        self.offered_release = None
+        self.verified_release = None
+        self.verified_path = None
+        self.progress_bar.hide()
+        self._job_seq += 1
+        run_id = self._job_seq
+        self._active_client = client
+        self._job_kind = "check"
+        self.status_label.setText("Проверяю подписанный манифест канала Lab…")
+
+        def _worker() -> None:
+            try:
+                rel = client.check()
+                self.check_finished.emit(run_id, True, rel, "")
+            except Exception as exc:
+                self.check_finished.emit(run_id, False, None, str(exc) or type(exc).__name__)
+
+        self._job = threading.Thread(target=_worker, daemon=True)
+        self._sync_buttons()
+        self._job.start()
+
+    def _on_check_finished(self, run_id: int, ok: bool, rel, err_text: str) -> None:
+        if self._job is not None:
+            self._job.join(timeout=2.0)
+        if run_id != self._job_seq:
+            return
+        client = self._active_client
+        self._job = None
+        self._job_kind = None
+        self._active_client = None
+        if not ok or rel is None:
+            stopped = bool(client is not None and getattr(client, "stopped", None) is not None and client.stopped.is_set())
+            self.status_label.setText(
+                "Проверка обновлений отменена."
+                if stopped
+                else f"Не удалось проверить обновления: {err_text}"
+            )
+            self._sync_buttons()
+            return
+        cur_ver, _ch, _port, num_ver = self._lab_meta()
+        if num_ver(rel.version) > num_ver(cur_ver):
+            self.offered_release = rel
+            mib = rel.size / (1024 * 1024)
+            self.status_label.setText(
+                f"Доступна новая версия {rel.version} · {mib:.2f} МиБ · SHA-256: {rel.digest[:16]}…"
+            )
+        else:
+            self.offered_release = None
+            self.status_label.setText(f"Установлена актуальная версия {cur_ver}.")
+        self._sync_buttons()
+
+    def start_download(self) -> None:
+        if self._job is not None or self._waiting_supervisor or self.offered_release is None:
+            return
+        try:
+            client = self._make_client()
+        except Exception as exc:
+            self.status_label.setText(f"Клиент обновлений недоступен: {exc}")
+            return
+        offered = self.offered_release
+        self.verified_release = None
+        self.verified_path = None
+        self._job_seq += 1
+        run_id = self._job_seq
+        self._active_client = client
+        self._job_kind = "download"
+        self.progress_bar.setValue(0)
+        self.progress_bar.show()
+        self.status_label.setText(f"Скачивание и проверка пакета {offered.version}…")
+
+        def _worker() -> None:
+            last_pct = [-1]
+
+            def _progress(done, total=None) -> None:
+                pct = int(done * 100 // max(1, total)) if total is not None else int(done)
+                pct = min(100, max(0, pct))
+                if pct != last_pct[0]:
+                    last_pct[0] = pct
+                    self.download_progress.emit(run_id, pct)
+
+            try:
+                pkg = client.download(offered, _progress)
+                self.download_finished.emit(run_id, True, pkg, "")
+            except Exception as exc:
+                self.download_finished.emit(run_id, False, None, str(exc) or type(exc).__name__)
+
+        self._job = threading.Thread(target=_worker, daemon=True)
+        self._sync_buttons()
+        self._job.start()
+
+    def _on_download_progress(self, run_id: int, pct: int) -> None:
+        if run_id == self._job_seq:
+            self.progress_bar.setValue(pct)
+
+    def _on_download_finished(self, run_id: int, ok: bool, pkg_path, err_text: str) -> None:
+        if self._job is not None:
+            self._job.join(timeout=2.0)
+        if run_id != self._job_seq:
+            return
+        client = self._active_client
+        self._job = None
+        self._job_kind = None
+        self._active_client = None
+        if not ok or pkg_path is None:
+            self.progress_bar.hide()
+            stopped = bool(client is not None and getattr(client, "stopped", None) is not None and client.stopped.is_set())
+            self.status_label.setText(
+                "Скачивание пакета отменено."
+                if stopped
+                else f"Не удалось скачать или проверить пакет: {err_text}"
+            )
+            self._sync_buttons()
+            return
+        p = Path(pkg_path)
+        self.verified_release = self.offered_release
+        self.verified_path = p
+        self.progress_bar.setValue(100)
+        rel_sz = int(getattr(self.verified_release, "size", 0))
+        file_sz = p.stat().st_size if p.is_file() else 0
+        sz = rel_sz if rel_sz > file_sz else file_sz
+        mib = sz / (1024 * 1024)
+        tail = (
+            " Готово к установке через супервизор Lab."
+            if getattr(self.desktop, "lab_link", None) is not None
+            else " В стендовом режиме переключение слотов выполняется через sv.py."
+        )
+        self.status_label.setText(
+            f"Пакет {self.verified_release.version} проверен (Ed25519 + SHA-256) · {mib:.2f} МиБ · {p}.{tail}"
+        )
+        self._sync_buttons()
+
+    def cancel_active(self) -> None:
+        if self._active_client is not None and hasattr(self._active_client, "stop"):
+            self._active_client.stop()
+            self.btn_cancel.setEnabled(False)
+            self.status_label.setText("Останавливаю загрузку…")
+
+    def confirm_and_apply(self, *, rollback: bool = False, skip_confirm: bool = False) -> bool:
+        link = getattr(self.desktop, "lab_link", None)
+        if link is None:
+            self.status_label.setText(
+                "Переключение слотов доступно только в установленном режиме Lab (на стенде используйте sv.py)."
+            )
+            return False
+        if self._job is not None or self._waiting_supervisor or getattr(link, "waiting", False):
+            self.status_label.setText("Дождитесь завершения текущей операции обновления.")
+            return False
+        info = self._read_link_info()
+        if rollback:
+            if not info.get("rollback"):
+                self.status_label.setText("Предыдущая версия для отката недоступна.")
+                self._sync_buttons(info)
+                return False
+        else:
+            if self.verified_release is None or self.verified_path is None:
+                self.status_label.setText("Сначала скачайте и проверьте пакет обновления.")
+                return False
+
+        busy = _preflight_busy_reason(self.desktop)
+        if busy:
+            self.status_label.setText(busy)
+            return False
+
+        if not (self.auto_confirm or skip_confirm):
+            box = QMessageBox(self)
+            box.setWindowTitle("Подтверждение переключения версии Lab")
+            box.setTextFormat(Qt.PlainText)
+            if rollback:
+                box.setText("Откатить SkynetVS на предыдущую установленную версию и перезапустить помощника?")
+            else:
+                ver = self.verified_release.version
+                dig = self.verified_release.digest[:16]
+                box.setText(f"Установить проверенную версию {ver} (SHA-256: {dig}…) и перезапустить SkynetVS?")
+            box.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
+            box.setDefaultButton(QMessageBox.No)
+            if box.exec() != QMessageBox.Yes:
+                self.status_label.setText("Переключение версии отменено владельцем.")
+                return False
+
+        try:
+            if rollback:
+                link.send("rollback", None)
+            else:
+                link.send("install", self.verified_release.digest)
+        except Exception as exc:
+            self.status_label.setText(f"Не удалось передать запрос супервизору Lab: {exc}")
+            return False
+
+        self._waiting_supervisor = True
+        self.status_label.setText(
+            "Запрос передан супервизору Lab. Ожидание проверки слота и перезапуска…"
+        )
+        self._sync_buttons(info)
+        if not self._link_timer.isActive():
+            self._link_timer.start()
+        return True
+
+    def poll_supervisor(self) -> None:
+        info = self._read_link_info()
+        notice = str(info.get("notice") or "").strip()
+        self.notice_label.setText(f"Уведомление супервизора: {notice}" if notice else "")
+        self.notice_label.setVisible(bool(notice))
+        link = getattr(self.desktop, "lab_link", None)
+        if link is not None and hasattr(link, "receive"):
+            try:
+                reply = link.receive()
+            except Exception:
+                reply = None
+            if reply is not None:
+                self._waiting_supervisor = False
+                self._link_timer.stop()
+                self.status_label.setText(f"Отказ супервизора Lab: {reply}")
+        self._sync_buttons(info)
+
+    def shutdown(self) -> None:
+        self._link_timer.stop()
+        self._job_seq += 1
+        if self._active_client is not None and hasattr(self._active_client, "stop"):
+            try:
+                self._active_client.stop()
+            except Exception:
+                pass
+        if self._job is not None:
+            self._job.join(timeout=3.0)
+            self._job = None
+        self._active_client = None
+        self._job_kind = None
+
 
 class DiagnosticsPage(QWidget):
-    """Real VoiceState readout, component versions, Host.health(), and dispute review."""
+    """Real VoiceState readout, live mic level meter, Lab updates/rollback, Host.health(), and dispute review."""
 
     def __init__(self, desktop, orb_backend_fn: Callable[[], str], parent=None):
         super().__init__(parent)
         self.desktop = desktop
         self._orb_backend_fn = orb_backend_fn
 
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        body = QWidget(scroll)
+        scroll.setWidget(body)
+        outer.addWidget(scroll)
+
+        root = QVBoxLayout(body)
         root.setContentsMargins(16, 12, 16, 12)
         root.setSpacing(10)
 
         head = QHBoxLayout()
-        title = QLabel("Голос и диагностика", self)
+        title = QLabel("Голос и диагностика", body)
         title.setObjectName("PageTitle")
-        self.btn_refresh = QPushButton("Обновить", self)
-        self.btn_review = QPushButton("Сверить спорную операцию", self)
+        self.btn_refresh = QPushButton("Обновить", body)
+        self.btn_review = QPushButton("Сверить спорную операцию", body)
         self.btn_review.setObjectName("PrimaryBtn")
         head.addWidget(title, 1)
         head.addWidget(self.btn_refresh)
         head.addWidget(self.btn_review)
         root.addLayout(head)
 
-        meta_card, ml = _card(self, spacing=4)
+        meta_card, ml = _card(body, spacing=5)
         ml_cap = QLabel("СОСТОЯНИЕ ГОЛОСА И КОМПОНЕНТОВ", meta_card)
         ml_cap.setObjectName("SectionCap")
         self.voice_diag_label = QLabel("", meta_card)
         self.voice_diag_label.setWordWrap(True)
         self.voice_diag_label.setTextFormat(Qt.PlainText)
+
+        meter_row = QHBoxLayout()
+        meter_row.setSpacing(10)
+        meter_lbl = QLabel("Уровень сигнала микрофона:", meta_card)
+        meter_lbl.setObjectName("MutedNote")
+        self.mic_meter = MicLevelMeter(meta_card, detailed=True)
+        meter_row.addWidget(meter_lbl)
+        meter_row.addWidget(self.mic_meter, 1)
+
         self.version_label = QLabel("", meta_card)
         self.version_label.setObjectName("MutedNote")
         self.version_label.setWordWrap(True)
         self.version_label.setTextFormat(Qt.PlainText)
         ml.addWidget(ml_cap)
         ml.addWidget(self.voice_diag_label)
+        ml.addLayout(meter_row)
         ml.addWidget(self.version_label)
         root.addWidget(meta_card)
 
-        h_card, hl = _card(self, spacing=6)
+        self.update_panel = LabUpdatePanel(desktop, body)
+        root.addWidget(self.update_panel)
+
+        h_card, hl = _card(body, spacing=6)
         hl_cap = QLabel("СОСТОЯНИЕ ПРОФИЛЯ, ЖУРНАЛОВ И ОПЕРАЦИЙ", h_card)
         hl_cap.setObjectName("SectionCap")
         self.health_note = QLabel("", h_card)
@@ -1736,6 +2688,7 @@ class DiagnosticsPage(QWidget):
         self.health_note.setWordWrap(True)
         self.health_view = QPlainTextEdit(h_card)
         self.health_view.setReadOnly(True)
+        self.health_view.setMinimumHeight(140)
         hl.addWidget(hl_cap)
         hl.addWidget(self.health_note)
         hl.addWidget(self.health_view, 1)
@@ -1746,6 +2699,8 @@ class DiagnosticsPage(QWidget):
 
     def update_from_state(self, state: UIState) -> None:
         vs: VoiceState = state.voice_state
+        active_mic = vs.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT)
+        self.mic_meter.set_reading(state.mic_level, state.mic_db, active=active_mic)
         warn = format_voice_warning(vs)
         lines = [
             f"Помощник (ядро): {CORE_LABELS[vs.core]} ({vs.core.value})",
@@ -1764,6 +2719,7 @@ class DiagnosticsPage(QWidget):
         )
 
     def refresh(self) -> None:
+        self.update_panel.refresh_context()
         d = self.desktop
         if d.host.closed:
             self.health_view.setPlainText("Сеанс закрыт — требуется перезапуск.")

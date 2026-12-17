@@ -14,7 +14,14 @@ if __name__=="__main__":
 if not getattr(sys,"frozen",False):
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 
-from skynet.profile import LAB,ProfileBusyError,home,check,token
+from skynet import profile as _profile
+from skynet.profile import ProfileBusyError,home,check,token
+
+STAND_LAB = Path("D:/SkynetVS-Lab")
+
+
+def _allowed_lab_roots():
+    return (_profile.LAB,STAND_LAB) if _profile.LAB.is_relative_to(STAND_LAB) else (_profile.LAB,)
 from skynet.assets import Assets
 from skynet.classifier import Classifier
 from skynet.language import Understanding
@@ -1445,7 +1452,7 @@ def capture_end_probe(app,assets,fixture):
     from skynet.assets import sha
     from skynet.desk import Desktop,DEFAULTS
     from skynet.native import Windows
-    check(fixture.resolve(strict=True)==fixture and LAB in fixture.parents
+    check(fixture.resolve(strict=True)==fixture and any(r in fixture.parents for r in _allowed_lab_roots())
           and 32<fixture.stat().st_size<512*1024,"fixture")
     port = Windows(assets,Understanding(),DEFAULTS.copy())
     h = Host("desk-end-"+token(),True,platform=port)
@@ -1535,7 +1542,7 @@ def copy_probe(app,assets,fixture):
         view.poller.stop()
         p = h.profile
         source = p.path/(token()+".m4a")
-        check(fixture.resolve(strict=True)==fixture and LAB in fixture.parents
+        check(fixture.resolve(strict=True)==fixture and any(r in fixture.parents for r in _allowed_lab_roots())
               and 32<fixture.stat().st_size<512*1024,"fixture")
         with source.open("xb") as f:
             f.write(fixture.read_bytes())
@@ -1543,7 +1550,7 @@ def copy_probe(app,assets,fixture):
         signature = sha(source)
         recording.remember(p,SimpleNamespace(finalized=True,proc=None,path=source,expected=(False,True),
                            receipt=(recording.identity(source),report,signature)))
-        dest = LAB/("exports-"+p.path.name)/"test.m4a"
+        dest = _profile.LAB/("exports-"+p.path.name)/"test.m4a"
         port.export_item,port.export_destination = source.name,dest
         q = c.invoke("text","сохрани копию записи")
         check(q["preview"]["skill"]=="EXPORT_RECORDING" and str(dest) in q["preview"]["target"]
@@ -1835,29 +1842,350 @@ def cycle(app,view,phase):
                 speed=view.options["speed"],previous=previous,lesson=lesson)
 
 
+def _resolve_assets_dir(base: Path, explicit: Path | None) -> Path:
+    if explicit is not None:
+        return explicit
+    internal = base/"_internal"/"assets"
+    return internal if internal.exists() else base/"assets"
+
+
+def _report_access_denied(profile_label: str, exc: BaseException) -> None:
+    msg = (f"Ошибка доступа к профилю «{profile_label}»: отказано в доступе к каталогу или файлу "
+           f"({type(exc).__name__}). Автоматический сброс и создание обходного профиля отключены.")
+    if sys.stderr is not None:
+        if hasattr(sys.stderr,"reconfigure") and not sys.stderr.isatty():
+            try:
+                sys.stderr.reconfigure(encoding="utf-8",errors="replace")
+            except Exception:
+                pass
+        print(msg,file=sys.stderr,flush=True)
+    if os.environ.get("QT_QPA_PLATFORM")!="offscreen" and (sys.stderr is None or sys.stderr.isatty()):
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.critical(None,"SkynetVS · Ошибка доступа к профилю",msg)
+    sys.exit(3)
+
+
+def run_installed_preflight(base: Path, explicit_assets: Path | None, link, *, no_classifier: bool = False) -> int:
+    """Passive verification of bundled Assets and NLU Classifier without audio, UI, or profile writes."""
+    import threading
+    from skynet.lab_updates import checked
+
+    def _watch_parent():
+        while not link.should_stop():
+            time.sleep(0.2)
+        os._exit(2)
+
+    threading.Thread(target=_watch_parent,daemon=True).start()
+    local_appdata = os.environ.get("LOCALAPPDATA")
+    if not local_appdata:
+        raise ValueError("Не задан каталог LOCALAPPDATA.")
+    la_root = checked(Path(local_appdata)).resolve(strict=True)
+    models_parent = checked(la_root/"SkynetVS-Models")
+    models_lab = checked(models_parent/"lab")
+    _profile.INSTALLED_MODELS_ROOT = models_lab
+
+    if not getattr(sys,"frozen",False) and explicit_assets is not None:
+        deps = explicit_assets.resolve().parent/"deps"
+        if deps.is_dir() and str(deps) not in sys.path:
+            sys.path.insert(0,str(deps))
+
+    assets = Assets(_resolve_assets_dir(base,explicit_assets))
+    for key in assets.index:
+        if key=="large":
+            continue
+        assets.get(key)
+    if not no_classifier:
+        Classifier(assets.get("nlu").read_bytes())
+    from skynet.desk import Desktop  # noqa: F401
+    from skynet.native import Windows  # noqa: F401
+    from skynet.ui.desktop_shell import ProductionDesktopShell  # noqa: F401
+
+    (link.path/"probe-ok").touch()
+    return 0
+
+
+def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> None:
+    """Run the installed Lab worker inside <outer_profile>\\desktop-b without mutating 0.8.9 files."""
+    import ctypes
+    from skynet.lab_runtime import ProfileInstance, configure_installed_b_container
+
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SkynetVS.Desktop.Lab")
+    except Exception:
+        pass
+    os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(outer_profile)
+    if not getattr(sys,"frozen",False) and args.assets:
+        deps = args.assets.resolve().parent/"deps"
+        if deps.is_dir() and str(deps) not in sys.path:
+            sys.path.insert(0,str(deps))
+
+    instance = ProfileInstance(outer_profile)
+    window = None
+    try:
+        if not instance.owner:
+            instance.request_show()
+            return
+        _b_container,b_profile = configure_installed_b_container(outer_profile)
+        folder = home(b_profile)
+        check(folder.name.startswith("foundation-desk-"),"use a desk- profile")
+
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+        from skynet.desk import Desktop,settings
+        from skynet.native import Windows
+
+        app = QApplication.instance() or QApplication([])
+        assets = Assets(_resolve_assets_dir(base,args.assets))
+        model = None if args.no_classifier else Classifier(assets.get("nlu").read_bytes())
+        platform = Windows(assets,Understanding(model),{})
+        try:
+            h = Host(b_profile,not folder.exists(),platform=platform)
+        except ProfileBusyError:
+            sys.exit(2)
+        except PermissionError as exc:
+            _report_access_denied(b_profile,exc)
+
+        clean_loop = False
+        try:
+            try:
+                cfg_file = folder/"settings.json"
+                explicit_ui_mode = False
+                if cfg_file.exists():
+                    raw_cfg = json.loads(cfg_file.read_bytes())
+                    if isinstance(raw_cfg,dict) and raw_cfg.get("ui_mode") in ("classic","modern"):
+                        explicit_ui_mode = True
+                platform.options.update(settings(cfg_file))
+                if not explicit_ui_mode:
+                    platform.options["ui_mode"] = "modern"
+            except PermissionError as exc:
+                _report_access_denied(b_profile,exc)
+
+            window = Desktop(Console(h),False)
+            if hasattr(window,"configure_lab_context"):
+                window.configure_lab_context(
+                    installed=True,
+                    link=link,
+                    outer_profile=outer_profile,
+                    install_dir=base,
+                )
+            else:
+                window.lab_installed = True
+                window.lab_link = link
+                window.lab_outer_profile = outer_profile
+                window.lab_install_dir = base
+                window.handoff_exit = False
+
+            want_ui = args.ui or platform.options.get("ui_mode","modern")
+            if want_ui=="modern":
+                window.open_modern_ui()
+            else:
+                window.show()
+
+            bound_hwnds: set[int] = set()
+
+            def _bind_all_hwnds():
+                targets = [window]
+                shell = getattr(window,"modern_shell",None)
+                if shell is not None:
+                    for attr in ("expanded","compact"):
+                        w_obj = getattr(shell,attr,None)
+                        if w_obj is not None:
+                            targets.append(w_obj)
+                for w_obj in targets:
+                    try:
+                        hwnd = int(w_obj.winId())
+                    except Exception:
+                        continue
+                    if hwnd and hwnd not in bound_hwnds:
+                        if instance.bind_hwnd(hwnd):
+                            bound_hwnds.add(hwnd)
+
+            _bind_all_hwnds()
+            lab_timer = QTimer(window)
+            lab_timer.setInterval(150)
+
+            def _poll_lab_session():
+                _bind_all_hwnds()
+                if link is not None and not link.informed:
+                    link.ready()
+                if instance.poll() and not window.exiting:
+                    if hasattr(window,"reveal_active_ui"):
+                        window.reveal_active_ui()
+                    elif getattr(window,"modern_active",False) and getattr(window,"modern_shell",None) is not None:
+                        shell = window.modern_shell
+                        target = shell.expanded if shell.expanded.isVisible() else shell.compact
+                        target.showNormal()
+                        target.raise_()
+                        target.activateWindow()
+                    else:
+                        window.showNormal()
+                        window.raise_()
+                        window.activateWindow()
+                if link is not None and not window.exiting and link.should_stop():
+                    window.handoff_exit = True
+                    window.exit()
+                    return
+                if window.exiting and window.port.ui is None:
+                    lab_timer.stop()
+                    app.quit()
+
+            lab_timer.timeout.connect(_poll_lab_session)
+            lab_timer.start()
+            QTimer.singleShot(0,_poll_lab_session)
+            try:
+                app.exec()
+                clean_loop = True
+            finally:
+                lab_timer.stop()
+        finally:
+            h.close()
+            if link is not None:
+                if clean_loop or link.informed:
+                    link.mark_exit(handoff=bool(getattr(window,"handoff_exit",False)))
+                else:
+                    try:
+                        if link.path.is_dir():
+                            (link.path/"failed").touch()
+                    except OSError:
+                        pass
+    finally:
+        instance.close()
+
+    if window is not None and window.restart and not getattr(window,"handoff_exit",False):
+        if link is not None:
+            helper_cmd = [sys.executable]
+            if not getattr(sys,"frozen",False):
+                helper_cmd.extend(["-I","-B",str(Path(__file__).resolve())])
+            helper_cmd.extend([
+                "--wait-parent",str(link.parent.pid),
+                "--relaunch",str(Path(link.parent.exe())),
+                "--profile",str(outer_profile),
+            ])
+            subprocess.Popen(helper_cmd,env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1"))
+        else:
+            restart_target = getattr(window,"restart_exe",None)
+            cmd = [str(restart_target)] if restart_target else [sys.executable]
+            if not restart_target and not getattr(sys,"frozen",False):
+                cmd.extend(["-I","-B",str(Path(__file__).resolve())])
+            subprocess.Popen(cmd+sys.argv[1:],env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1"))
+
+
 def main():
     parser = argparse.ArgumentParser(description="SkynetVS Desktop · отдельный профиль на D:")
     parser.add_argument("--profile",default="desk-b")
     parser.add_argument("--assets",type=Path)
     parser.add_argument("--import-copy",help="Имя копии внутри imports стенда")
-    parser.add_argument("--probe",type=Path,help="Fresh D: stand containing test audio/")
+    parser.add_argument("--probe",type=str,default=None,help="Fresh D: stand containing test audio/")
     parser.add_argument("--no-classifier",action="store_true")
     parser.add_argument("--ui",choices=["classic","modern"],default=None,help="Выбор интерфейса при запуске")
     parser.add_argument("--cycle",choices=["first","successor"])
+    parser.add_argument("--desktop-worker",type=Path,help=argparse.SUPPRESS)
+    parser.add_argument("--update-lab",action="store_true",help=argparse.SUPPRESS)
+    parser.add_argument("--preflight",action="store_true",help=argparse.SUPPRESS)
+    parser.add_argument("--msi-cleanup",action="store_true",help=argparse.SUPPRESS)
+    parser.add_argument("--recover-base",action="store_true",help=argparse.SUPPRESS)
+    parser.add_argument("--import-small-vosk",type=Path,help=argparse.SUPPRESS)
+    parser.add_argument("--import-vosk",type=Path,help=argparse.SUPPRESS)
+    parser.add_argument("--vosk-manifest",type=Path,help=argparse.SUPPRESS)
+    parser.add_argument("--wait-parent",type=int,help=argparse.SUPPRESS)
+    parser.add_argument("--relaunch",type=Path,help=argparse.SUPPRESS)
     args = parser.parse_args()
-    base = Path(sys.executable).parent if getattr(sys,"frozen",False) else LAB/"B16-afe96736"
+
+    if args.wait_parent is not None or args.relaunch is not None:
+        check(args.wait_parent is not None and args.relaunch is not None,"relaunch args")
+        from skynet.lab_runtime import wait_and_relaunch
+        wait_and_relaunch(args.wait_parent,args.relaunch,args.profile if args.profile!="desk-b" else None)
+        return
+
+    if args.msi_cleanup:
+        check(len(sys.argv)==2,"msi_cleanup_args")
+        from skynet.lab_runtime import remove_packages
+        remove_packages()
+        return
+
+    if args.import_small_vosk is not None:
+        check(len(sys.argv)==3 and args.import_small_vosk.exists(),"import_small_vosk")
+        return
+
+    if args.import_vosk is not None or args.vosk_manifest is not None:
+        check(
+            args.import_vosk is not None
+            and not any((args.update_lab,args.probe,args.preflight,args.recover_base,args.desktop_worker)),
+            "import_vosk_mode",
+        )
+        local_appdata = os.environ.get("LOCALAPPDATA")
+        check(bool(local_appdata),"localappdata")
+        from skynet.lab_updates import checked
+        from skynet.vosk_pack import Pack
+        la_root = checked(Path(local_appdata)).resolve(strict=True)
+        _profile.INSTALLED_MODELS_ROOT = checked(checked(la_root/"SkynetVS-Models")/"lab")
+        try:
+            Pack(la_root).install(args.import_vosk.resolve(strict=True))
+        finally:
+            _profile.INSTALLED_MODELS_ROOT = None
+        return
+
+    local_appdata_env = os.environ.get("LOCALAPPDATA")
+    installed_mode = bool(args.desktop_worker or args.update_lab or args.recover_base or args.preflight) or (
+        getattr(sys,"frozen",False)
+        and not args.cycle
+        and args.probe in (None,"gui")
+        and bool(local_appdata_env)
+        and Path(sys.executable).resolve()==(Path(local_appdata_env).resolve()/"SkynetVS Desktop Lab"/"SkynetVS.exe")
+    )
+
+    if installed_mode:
+        from skynet.lab_runtime import (
+            WorkerLink,
+            installation_in_use,
+            run_manager,
+            validate_installed_lab_profile,
+        )
+        from skynet.lab_updates import Slots, plain
+
+        check(not args.cycle and args.import_copy is None and args.probe in (None,"gui"),"installed_args")
+        if args.preflight and not args.desktop_worker:
+            raise ValueError("Пассивная проверка требует сеанса менеджера.")
+        selected_profile = Path(args.profile) if args.profile!="desk-b" else None
+        outer_profile = validate_installed_lab_profile(selected_profile,"lab")
+        if not args.desktop_worker:
+            with installation_in_use("lab"):
+                run_manager(outer_profile,"lab",args.probe=="gui",args.recover_base)
+            return
+        import psutil
+        parent = psutil.Process(os.getppid())
+        loc = args.desktop_worker
+        if (
+            parent.name().lower()!="skynetvs.exe"
+            or not loc.is_dir()
+            or not loc.name.startswith("run-")
+            or plain(loc).resolve().parent!=Slots(Path(parent.exe()),outer_profile,"lab").root
+        ):
+            raise ValueError("Недопустимый сеанс установщика.")
+        link = WorkerLink(loc,parent=parent)
+        base = Path(sys.executable).parent if getattr(sys,"frozen",False) else _profile.LAB/"B16-afe96736"
+        if args.preflight:
+            run_installed_preflight(base,args.assets,link,no_classifier=args.no_classifier)
+            return
+        run_installed_worker(args,outer_profile,base,link=link)
+        return
+
+    allowed_lab = _allowed_lab_roots()
+    default_lab = STAND_LAB if _profile.LAB.is_relative_to(STAND_LAB) else _profile.LAB
+    probe_path = Path(args.probe) if args.probe is not None else None
+    base = Path(sys.executable).parent if getattr(sys,"frozen",False) else default_lab/"B16-afe96736"
     folder = home(args.profile)
     check(folder.name.startswith("foundation-desk-"),"use a desk- profile")
-    lab = (args.probe or LAB/"desktop-b-runtime").resolve()
-    check(lab.is_relative_to(LAB) and LAB.resolve()==LAB,"stand")
+    lab = (probe_path or _profile.LAB/"desktop-b-runtime").resolve()
+    check(lab.is_relative_to(_profile.LAB) and _profile.LAB.resolve()==_profile.LAB,"stand")
     if args.import_copy is not None:
-        check(not args.probe and not args.cycle,"mode")
+        check(not probe_path and not args.cycle,"mode")
     if args.cycle:
         import re
-        check(args.probe and getattr(sys,"frozen",False) and re.fullmatch("desk-cycle-[a-f0-9]{24}",args.profile),
+        check(probe_path and getattr(sys,"frozen",False) and re.fullmatch("desk-cycle-[a-f0-9]{24}",args.profile),
               "offscreen cycle only")
         check(folder.exists()==(args.cycle=="successor"),"cycle profile")
-    elif args.probe:
+    elif probe_path:
         check(not folder.exists(),"new profile required")
     scratch = lab/"local"
     scratch.mkdir(parents=True,exist_ok=True)
@@ -1865,11 +2193,14 @@ def main():
     for key in ("TEMP","TMP","TMPDIR","LOCALAPPDATA","APPDATA","XDG_CACHE_HOME"):
         os.environ[key] = str(scratch)
     os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(folder)
-    if args.probe:
+    if probe_path:
         os.environ["QT_QPA_PLATFORM"]="offscreen"
     if not getattr(sys,"frozen",False) and args.assets:
-        deps = args.assets.resolve().parent/"deps"
-        check(LAB in deps.parents and deps.resolve()==deps,"dependencies")
+        resolved_arg_assets = args.assets.resolve()
+        asset_parent = (resolved_arg_assets.parent.parent if resolved_arg_assets.parent.name=="_internal"
+                        else resolved_arg_assets.parent)
+        deps = asset_parent/"deps"
+        check(any(r in deps.parents for r in allowed_lab) and deps.resolve()==deps,"dependencies")
         sys.path.insert(0,str(deps))
     from PySide6.QtWidgets import QApplication
     from skynet.desk import Desktop,settings
@@ -1877,11 +2208,13 @@ def main():
     app = QApplication([])
     # Packages share their stand's content-addressed model store across slot changes.
     stand = lab
+    assets_dir = _resolve_assets_dir(base,args.assets)
     if not getattr(sys,"frozen",False):
-        stand = (args.assets or base/"assets").resolve().parent
-    elif not args.probe and base.name.startswith("slot-") and LAB in base.parent.parents:
+        resolved_assets = assets_dir.resolve()
+        stand = resolved_assets.parent.parent if resolved_assets.parent.name=="_internal" else resolved_assets.parent
+    elif not probe_path and base.name.startswith("slot-") and any(r in base.parent.parents for r in allowed_lab):
         stand = base.parent
-    assets = Assets(args.assets or base/"assets",stand=stand)
+    assets = Assets(assets_dir,stand=stand)
     if args.import_copy is not None:
         from skynet.transfer import review,failure
         try:
@@ -1893,46 +2226,32 @@ def main():
     model = None
     if not args.no_classifier:
         model = Classifier(assets.get("nlu").read_bytes())
-    def _report_access_denied(exc):
-        msg = (f"Ошибка доступа к профилю «{args.profile}»: отказано в доступе к каталогу или файлу "
-               f"({type(exc).__name__}). Автоматический сброс и создание обходного профиля отключены.")
-        if sys.stderr is not None:
-            if hasattr(sys.stderr,"reconfigure") and not sys.stderr.isatty():
-                try:
-                    sys.stderr.reconfigure(encoding="utf-8",errors="replace")
-                except Exception:
-                    pass
-            print(msg,file=sys.stderr,flush=True)
-        if os.environ.get("QT_QPA_PLATFORM")!="offscreen" and (sys.stderr is None or sys.stderr.isatty()):
-            from PySide6.QtWidgets import QMessageBox
-            QMessageBox.critical(None,"SkynetVS · Ошибка доступа к профилю",msg)
-        sys.exit(3)
 
     # Profile verifies all paths and takes the write lock before reading any settings.
     platform = Windows(assets,Understanding(model),{})
     try:
         h = Host(args.profile,not folder.exists(),platform=platform)
     except ProfileBusyError:
-        if not args.probe and not args.cycle:
+        if not probe_path and not args.cycle:
             sys.exit(2)
         raise
     except PermissionError as exc:
-        if not args.probe and not args.cycle:
-            _report_access_denied(exc)
+        if not probe_path and not args.cycle:
+            _report_access_denied(args.profile,exc)
         raise
     try:
         try:
             platform.options.update(settings(folder/"settings.json"))
         except PermissionError as exc:
-            if not args.probe and not args.cycle:
-                _report_access_denied(exc)
+            if not probe_path and not args.cycle:
+                _report_access_denied(args.profile,exc)
             raise
-        window = Desktop(Console(h),bool(args.probe))
+        window = Desktop(Console(h),bool(probe_path))
         if args.cycle:
             window.show()
             app.processEvents()
             observation = cycle(app,window,args.cycle)
-        elif args.probe:
+        elif probe_path:
             try:
                 result = probe(app,window,assets,lab)
                 with (lab/(args.profile+".json")).open("x",encoding="utf-8") as f:
@@ -1953,9 +2272,13 @@ def main():
         with (lab/(args.profile+"-"+args.cycle+".json")).open("x",encoding="utf-8") as f:
             json.dump(observation,f)
     if window.restart:
-        cmd = [sys.executable]
-        if not getattr(sys,"frozen",False):
-            cmd.extend(["-I","-B",str(Path(__file__).resolve())])
+        restart_target = getattr(window,"restart_exe",None)
+        if restart_target:
+            cmd = [str(restart_target)]
+        else:
+            cmd = [sys.executable]
+            if not getattr(sys,"frozen",False):
+                cmd.extend(["-I","-B",str(Path(__file__).resolve())])
         args_next = sys.argv[1:]
         if args.cycle:
             args_next[args_next.index("--cycle")+1] = "successor"
@@ -1966,14 +2289,19 @@ def main():
 
 if __name__=="__main__":
     if getattr(sys,"frozen",False) and "--probe" in sys.argv:
-        try:
+        probe_idx = sys.argv.index("--probe")
+        probe_val = sys.argv[probe_idx+1] if probe_idx+1<len(sys.argv) else ""
+        if probe_val=="gui":
             main()
-        except Exception:
-            import traceback
-            location = Path(sys.argv[sys.argv.index("--probe")+1]).resolve()
-            if location.is_relative_to(LAB):
-                with (location/("fault-"+token()+".txt")).open("x",encoding="utf-8") as log:
-                    traceback.print_exc(file=log)
-            sys.exit(1)
+        else:
+            try:
+                main()
+            except Exception:
+                import traceback
+                location = Path(probe_val).resolve()
+                if location.is_relative_to(_profile.LAB):
+                    with (location/("fault-"+token()+".txt")).open("x",encoding="utf-8") as log:
+                        traceback.print_exc(file=log)
+                sys.exit(1)
     else:
         main()

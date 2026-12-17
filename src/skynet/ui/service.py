@@ -86,11 +86,13 @@ class VoiceSourceAdapter:
         interrupt_fn: Callable[[], bool] | None = None,
         toggle_voice_fn: Callable[[], bool] | None = None,
         voice_allowed_fn: Callable[[], bool] | None = None,
+        level_fn: Callable[[], tuple[float, float] | float] | None = None,
     ):
         self._snapshot_fn = snapshot_fn
         self._interrupt_fn = interrupt_fn
         self._toggle_voice_fn = toggle_voice_fn
         self._voice_allowed_fn = voice_allowed_fn
+        self._level_fn = level_fn
         self.last_snapshot: VoiceState | None = None
         self.poll_reads: int = 0
         self.interrupt_deliveries: int = 0
@@ -113,7 +115,23 @@ class VoiceSourceAdapter:
             interrupt_fn=_interrupt,
             toggle_voice_fn=_toggle,
             voice_allowed_fn=lambda: bool(desktop.standby),
+            level_fn=desktop.mic_level,
         )
+
+    def poll_level(self, vs: VoiceState | None = None) -> tuple[float, float]:
+        """R40 gate: non-zero microphone level ONLY when mic is in ADDRESS/COMMAND/INTERRUPT."""
+        snap = vs if vs is not None else self.last_snapshot
+        if snap is None or snap.mic not in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT) or self._level_fn is None:
+            return (0.0, -60.0)
+        raw = self._level_fn()
+        if isinstance(raw, tuple) and len(raw) == 2:
+            lvl, db = float(raw[0]), float(raw[1])
+        else:
+            lvl = float(raw)
+            db = -60.0 if lvl <= 0.0 else min(0.0, max(-60.0, -60.0 + lvl * 57.0))
+        lvl = min(1.0, max(0.0, lvl))
+        db = min(0.0, max(-60.0, db))
+        return (lvl, db) if lvl > 0.0 else (0.0, -60.0)
 
     def poll_once(self) -> tuple[VoiceState, bool]:
         """Read VoiceState strictly ONCE per Qt update. Returns (snapshot, changed)."""
@@ -261,7 +279,7 @@ class HostCommandService:
         status = result.get("status", "")
         code = str(result.get("code") or "")
         msg = str(result.get("message") or status)
-        if status == "SUCCEEDED":
+        if status in ("SUCCEEDED", "ANSWER", "LEARNED", "QUEUED", "WITHDRAWN"):
             return ActionOutcome("completed", msg, raw=result)
         if status == "WAITING":
             return ActionOutcome("waiting", msg, raw=result)

@@ -37,6 +37,7 @@ from .state import (
 )
 from .theme import DESKTOP_QSS
 from .card_events import bind_card
+from .compact import MicLevelMeter
 
 
 class ExpandedWindow(QWidget):
@@ -55,6 +56,7 @@ class ExpandedWindow(QWidget):
     behavior_toggle_requested = Signal()
     settings_save_requested = Signal()
     switch_to_classic_requested = Signal()
+    teach_phrase_requested = Signal()
     page_selected = Signal(str)
 
     def __init__(self, parent=None):
@@ -96,6 +98,7 @@ class ExpandedWindow(QWidget):
         self.voice_title.setStyleSheet("font-size:13.5px;font-weight:600;")
         self.mic_pill = QLabel("Микрофон выключен", self.header)
         self.mic_pill.setObjectName("StatusPill")
+        self.mic_meter = MicLevelMeter(self.header, detailed=False)
         self.perm_pill = QLabel("Голос выключен", self.header)
         self.perm_pill.setObjectName("StatusPill")
         self.decision_pill = QLabel("Ожидает решения", self.header)
@@ -106,6 +109,7 @@ class ExpandedWindow(QWidget):
         self.decision_pill.hide()
         top_status_row.addWidget(self.voice_title)
         top_status_row.addWidget(self.mic_pill)
+        top_status_row.addWidget(self.mic_meter)
         top_status_row.addWidget(self.perm_pill)
         top_status_row.addWidget(self.decision_pill)
         top_status_row.addStretch(1)
@@ -420,8 +424,28 @@ class ExpandedWindow(QWidget):
         self.last_result_view = QPlainTextEdit(res_panel)
         self.last_result_view.setReadOnly(True)
         self.last_result_view.setMinimumHeight(70)
+        self.teach_bar = QFrame(res_panel)
+        self.teach_bar.setStyleSheet(
+            "QFrame {background-color: rgba(38, 184, 160, 26); border: 1px solid rgba(62, 224, 198, 110); border-radius: 8px;}"
+        )
+        tbl = QHBoxLayout(self.teach_bar)
+        tbl.setContentsMargins(10, 6, 10, 6)
+        tbl.setSpacing(8)
+        self.teach_label = QLabel(
+            "Эту фразу можно привязать к личному действию:",
+            self.teach_bar,
+        )
+        self.teach_label.setTextFormat(Qt.PlainText)
+        self.teach_label.setWordWrap(True)
+        self.teach_label.setStyleSheet("color:#c7f7ee;font-size:11.5px;border:none;background:transparent;")
+        self.btn_teach_phrase = QPushButton("Обучить на этой фразе", self.teach_bar)
+        self.btn_teach_phrase.setObjectName("PrimaryBtn")
+        tbl.addWidget(self.teach_label, 1)
+        tbl.addWidget(self.btn_teach_phrase)
+        self.teach_bar.hide()
         rl.addWidget(res_cap)
         rl.addWidget(self.last_result_view, 1)
+        rl.addWidget(self.teach_bar)
         ll.addWidget(res_panel, 1)
 
         # Right column: Journal
@@ -457,6 +481,7 @@ class ExpandedWindow(QWidget):
         bind_card(self.btn_dismiss_clarify, self, self.dismiss_clarify_requested)
         self.btn_return_plan.clicked.connect(self.return_to_plan_requested)
         bind_card(self.btn_cancel_first, self, self.cancel_first_plan_requested)
+        self.btn_teach_phrase.clicked.connect(self.teach_phrase_requested)
 
     def _build_staged_page(self, key: str, title: str, explanation: str) -> None:
         page = QWidget(self.stack)
@@ -638,6 +663,9 @@ class ExpandedWindow(QWidget):
             self.orb_slot_layout.addWidget(orb_widget, 0, Qt.AlignCenter)
             orb_widget.show()
 
+    def update_mic_level(self, level: float, db_fs: float, *, active: bool) -> None:
+        self.mic_meter.set_reading(level, db_fs, active=active)
+
     def apply_state(self, state: UIState) -> None:
         self.card_id = state.card_id()
         vs = state.voice_state
@@ -655,6 +683,11 @@ class ExpandedWindow(QWidget):
         self.mic_pill.setProperty("micTone", mic_tone)
         self.mic_pill.style().unpolish(self.mic_pill)
         self.mic_pill.style().polish(self.mic_pill)
+        self.update_mic_level(
+            state.mic_level,
+            state.mic_db,
+            active=vs.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT),
+        )
 
         self.perm_pill.setText("Голос разрешён" if state.voice_allowed else "Голос выключен")
         self.decision_pill.setVisible(state.has_active_decision())
@@ -775,6 +808,17 @@ class ExpandedWindow(QWidget):
         )
         if self.last_result_view.toPlainText() != res_txt:
             self.last_result_view.setPlainText(res_txt)
+        show_teach = (
+            state.teachable_phrase is not None
+            and not state.has_active_decision()
+            and state.pending_clarification is None
+        )
+        self.teach_bar.setVisible(show_teach)
+        if show_teach and state.teachable_phrase is not None:
+            ph_txt = state.teachable_phrase[0]
+            self.teach_label.setText(
+                f"Фраза «{ph_txt}» не распознана как команда — привяжите её к действию:"
+            )
 
         self.journal_count.setText(f"Записей: {len(state.journal)}")
         journal_txt = "\n\n".join(

@@ -66,6 +66,8 @@ class JournalEntry:
 class UIState:
     voice_state: VoiceState = field(default_factory=lambda: VoiceState(Core.IDLE, Mic.OFF, False))
     voice_allowed: bool = False
+    mic_level: float = 0.0
+    mic_db: float = -60.0
     surface: SurfaceMode = SurfaceMode.COMPACT
     behavior: BehaviorMode = BehaviorMode.SILENT
     compact_expanded: bool = False
@@ -81,6 +83,7 @@ class UIState:
     last_result_text: str = (
         "Попробуйте «напомни завтра в девять утра купить хлеб» или «поставь таймер на пять минут»."
     )
+    teachable_phrase: tuple[str, str, int] | None = None
     journal: list[JournalEntry] = field(default_factory=list)
 
     # Independent screen recording status (lab simulation when not attached to Desktop; real capture in production)

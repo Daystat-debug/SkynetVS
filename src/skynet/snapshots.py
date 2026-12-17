@@ -5,8 +5,9 @@ from ctypes import wintypes as w
 from hashlib import sha256
 import os
 
+from . import profile as _profile
 from . import win32 as win
-from .profile import check,LAB,token
+from .profile import check,token
 
 LABEL = {"window":"Выбранное окно","primary":"Основной экран","all":"Все экраны"}
 
@@ -94,7 +95,7 @@ def identity(path):
 
 def folder(path):
     info = path.lstat()
-    check(LAB in path.parents and info.st_ino and path.is_dir() and
+    check(_profile.LAB in path.parents and info.st_ino and path.is_dir() and
           not info.st_file_attributes&0x400 and path.resolve(strict=True)==path,"image_write")
     return info.st_dev,info.st_ino
 

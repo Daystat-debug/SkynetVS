@@ -3,10 +3,14 @@ from contextlib import nullcontext
 from pathlib import Path
 import hashlib
 import json
+import re
 import shutil
 import tempfile
 
-from .profile import LAB,check
+from . import profile as _profile
+from .profile import check
+
+LAB = _profile.LAB
 
 FILES = json.loads(Path(__file__).with_name("vosk_ru.json").read_bytes())
 VERSION = hashlib.sha256(json.dumps(FILES,sort_keys=True,separators=(",",":")).encode()).hexdigest()
@@ -21,7 +25,7 @@ def plain(path):
 
 def local(folder):
     import ctypes
-    check(folder.is_absolute() and folder.drive.upper() in ("C:","D:") and ".." not in folder.parts
+    check(folder.is_absolute() and re.fullmatch("[a-zA-Z]:",folder.drive) and ".." not in folder.parts
           and ctypes.windll.kernel32.GetDriveTypeW(str(folder.anchor))==3,"local_only")
     for p in (*reversed(folder.parents),folder):
         plain(p)
@@ -75,9 +79,22 @@ def transfer(root,output,cancel,progress):
 
 class Pack:
     def __init__(self,stand):
-        check(LAB in stand.parents and ".." not in stand.parts,"pack_stand")
-        self.root = stand/"vosk-packs"
-        self.path = self.root/VERSION
+        if _profile.INSTALLED_MODELS_ROOT is not None:
+            m_root = _profile.INSTALLED_MODELS_ROOT
+            check(m_root.is_absolute() and ".." not in m_root.parts,"pack_stand")
+            for p in (*reversed(m_root.parents),m_root):
+                if p.exists() or p.is_symlink() or p.is_junction():
+                    plain(p)
+            self.installed = True
+            self.root = m_root
+            self.path = self.root/VERSION
+        else:
+            self.installed = False
+            stand = Path(stand)
+            allowed = (_profile.LAB,LAB) if _profile.LAB.is_relative_to(LAB) else (_profile.LAB,)
+            check(any(r in stand.parents for r in allowed) and ".." not in stand.parts,"pack_stand")
+            self.root = stand/"vosk-packs"
+            self.path = self.root/VERSION
 
     def present(self):
         try:
@@ -90,7 +107,14 @@ class Pack:
         return transfer(self.path,None,cancel,progress)
 
     def install(self,source,cancel=None,progress=lambda n:None):
-        local(self.root.parent)
+        if getattr(self,"installed",False):
+            for p in reversed(self.root.parents):
+                if p.exists() or p.is_symlink() or p.is_junction():
+                    plain(p)
+            self.root.parent.mkdir(exist_ok=True)
+            local(self.root.parent)
+        else:
+            local(self.root.parent)
         self.root.mkdir(exist_ok=True)
         local(self.root)
         if self.path.exists():

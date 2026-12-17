@@ -10,7 +10,8 @@ Key invariants:
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, Qt, Signal
+from PySide6.QtCore import QPoint, QRect, QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -37,6 +38,117 @@ from .card_events import bind_card
 ORB_COLLAPSED_SIDE = 74
 CARD_WIDTH = 324
 EDGE_PAD = 10
+
+
+class MicLevelMeter(QWidget):
+    """Lightweight QPainter microphone level meter strictly gated by R40 active Mic states."""
+
+    def __init__(self, parent=None, *, detailed: bool = False):
+        super().__init__(parent)
+        self._detailed = bool(detailed)
+        self.level: float = 0.0
+        self.db_fs: float = -60.0
+        self.active: bool = False
+        if self._detailed:
+            self.setMinimumHeight(24)
+            self.setMaximumHeight(26)
+            self.setMinimumWidth(220)
+        else:
+            self.setFixedSize(56, 18)
+        self._sync_tooltip()
+
+    def _sync_tooltip(self) -> None:
+        if self.active:
+            self.setToolTip(f"Уровень сигнала микрофона: {self.db_fs:.1f} дБ ({int(round(self.level * 100))}%)")
+        else:
+            self.setToolTip("Уровень сигнала микрофона: вход закрыт (-60.0 дБ)")
+
+    def set_reading(self, level: float, db_fs: float, *, active: bool) -> None:
+        act = bool(active)
+        lvl = min(1.0, max(0.0, float(level))) if act else 0.0
+        db = min(0.0, max(-60.0, float(db_fs))) if (act and lvl > 0.0) else -60.0
+        if (
+            act == self.active
+            and abs(lvl - self.level) < 0.002
+            and abs(db - self.db_fs) < 0.08
+        ):
+            return
+        self.active = act
+        self.level = lvl
+        self.db_fs = db
+        self._sync_tooltip()
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            w, h = float(self.width()), float(self.height())
+            if not self._detailed:
+                p.setBrush(QColor(8, 15, 23))
+                border = QColor(74, 224, 202, 130) if self.active else QColor(132, 188, 180, 58)
+                p.setPen(QPen(border, 1.0))
+                p.drawRoundedRect(QRectF(0.5, 0.5, w - 1.0, h - 1.0), 6.0, 6.0)
+                bars = 10
+                pad_x = 5.0
+                gap = 2.0
+                avail = max(10.0, w - pad_x * 2 - gap * (bars - 1))
+                bw = avail / bars
+                p.setPen(Qt.NoPen)
+                for i in range(bars):
+                    thresh = (i + 0.45) / bars
+                    lit = self.active and self.level >= thresh
+                    if lit:
+                        color = QColor("#f26d6d") if i >= 9 else QColor("#f5c258") if i >= 7 else QColor("#3fe4c8")
+                    else:
+                        color = QColor(74, 224, 202, 36) if self.active else QColor(136, 176, 172, 26)
+                    bh = 6.0 + (i / (bars - 1)) * (h - 10.0)
+                    bx = pad_x + i * (bw + gap)
+                    by = (h - bh) * 0.5
+                    p.setBrush(color)
+                    p.drawRoundedRect(QRectF(bx, by, bw, bh), 1.2, 1.2)
+                return
+
+            text_w = 152.0
+            bar_w = max(80.0, w - text_w - 8.0)
+            p.setBrush(QColor(8, 15, 23))
+            border = QColor(74, 224, 202, 135) if self.active else QColor(132, 188, 180, 58)
+            p.setPen(QPen(border, 1.0))
+            p.drawRoundedRect(QRectF(0.5, 1.5, bar_w - 1.0, h - 3.0), 6.0, 6.0)
+
+            bars = 24
+            pad_x = 6.0
+            gap = 2.0
+            avail = max(24.0, bar_w - pad_x * 2 - gap * (bars - 1))
+            bw = avail / bars
+            bh = max(8.0, h - 10.0)
+            by = (h - bh) * 0.5
+            p.setPen(Qt.NoPen)
+            for i in range(bars):
+                thresh = (i + 0.4) / bars
+                lit = self.active and self.level >= thresh
+                if lit:
+                    color = QColor("#f26d6d") if i >= 21 else QColor("#f5c258") if i >= 17 else QColor("#3fe4c8")
+                else:
+                    color = QColor(74, 224, 202, 34) if self.active else QColor(136, 176, 172, 24)
+                bx = pad_x + i * (bw + gap)
+                p.setBrush(color)
+                p.drawRoundedRect(QRectF(bx, by, bw, bh), 1.5, 1.5)
+
+            f = QFont(self.font())
+            f.setPixelSize(11)
+            f.setBold(self.active)
+            p.setFont(f)
+            p.setPen(QColor("#9bf6e8") if self.active else QColor("#8ba8a4"))
+            caption = (
+                f"{self.db_fs:5.1f} дБ · {int(round(self.level * 100))}%"
+                if self.active
+                else "Вход закрыт · -60.0 дБ"
+            )
+            p.drawText(
+                QRectF(bar_w + 6.0, 0.0, text_w - 6.0, h),
+                Qt.AlignVCenter | Qt.AlignRight,
+                caption,
+            )
 
 
 class CompactCompanion(QWidget):
@@ -122,6 +234,14 @@ class CompactCompanion(QWidget):
         self.mic_pill = QLabel("Микрофон выключен", self.state_meta)
         self.mic_pill.setObjectName("StatusPill")
         self.mic_pill.setAlignment(Qt.AlignCenter)
+        self.mic_meter = MicLevelMeter(self.state_meta, detailed=False)
+        mic_row = QHBoxLayout()
+        mic_row.setContentsMargins(0, 0, 0, 0)
+        mic_row.setSpacing(5)
+        mic_row.addStretch(1)
+        mic_row.addWidget(self.mic_pill)
+        mic_row.addWidget(self.mic_meter)
+        mic_row.addStretch(1)
         # Decision badge (independent of actual VoiceState / speech!)
         self.decision_pill = QLabel("Ожидает решения", self.state_meta)
         self.decision_pill.setObjectName("StatusPill")
@@ -131,7 +251,7 @@ class CompactCompanion(QWidget):
         )
         self.decision_pill.hide()
         ml.addWidget(self.core_label)
-        ml.addWidget(self.mic_pill)
+        ml.addLayout(mic_row)
         ml.addWidget(self.decision_pill)
 
         self.orb_stage_layout.addWidget(self.orb_slot, 0, Qt.AlignCenter)
@@ -308,6 +428,9 @@ class CompactCompanion(QWidget):
             return 42
         return 78 if self._workarea.height() <= 560 else 96
 
+    def update_mic_level(self, level: float, db_fs: float, *, active: bool) -> None:
+        self.mic_meter.set_reading(level, db_fs, active=active)
+
     def apply_state(self, state: UIState, anchor: tuple[int, int]) -> None:
         self.card_id = state.card_id()
         vs = state.voice_state
@@ -349,6 +472,11 @@ class CompactCompanion(QWidget):
         self.mic_pill.setProperty("micTone", mic_tone)
         self.mic_pill.style().unpolish(self.mic_pill)
         self.mic_pill.style().polish(self.mic_pill)
+        self.update_mic_level(
+            state.mic_level,
+            state.mic_db,
+            active=vs.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT),
+        )
 
         # Toggle compact card sections (Recording bar stays visible even when collapsed!)
         self.head_bar.setVisible(expanded)

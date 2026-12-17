@@ -13,6 +13,8 @@ from PySide6.QtCore import QObject, QRect, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from skynet.indication import Core, Mic, VoiceState
+from skynet.knowledge import phrase_allowed, phrase_key
+from skynet.search import protected as search_protected
 from .compact import CompactCompanion, EDGE_PAD, ORB_COLLAPSED_SIDE
 from .orb import Orb
 from .service import HostCommandService, VoiceSourceAdapter
@@ -42,6 +44,7 @@ class DesktopShellCoordinator(QObject):
         self._enable_calendar_edits = bool(enable_calendar_edits)
         self.state = UIState()
         self._draft_after_expiry = ""
+        self._last_approved_decision: tuple[PendingDecision, object] | None = None
         self._workarea = QRect(workarea) if workarea is not None else QRect(0, 0, 1536, 816)
         self.state.compact_pos = (
             self._workarea.right() - ORB_COLLAPSED_SIDE - 16,
@@ -88,6 +91,7 @@ class DesktopShellCoordinator(QObject):
         self.expanded.to_compact_requested.connect(self.return_to_compact)
         self.expanded.behavior_toggle_requested.connect(self.toggle_behavior)
         self.expanded.settings_save_requested.connect(self.save_settings_isolated)
+        self.expanded.teach_phrase_requested.connect(self.on_teach_phrase_requested)
 
     def start_polling(self) -> None:
         if not self._poll_timer.isActive():
@@ -188,13 +192,81 @@ class DesktopShellCoordinator(QObject):
             return True
         return False
 
+    def _is_phrase_teachable(self, text: str) -> tuple[str, str, int] | None:
+        if not isinstance(text, str) or not (0 < len(text) <= 120):
+            return None
+        if search_protected(text) or not phrase_allowed(phrase_key(text)):
+            return None
+        host = getattr(self.commands.client, "host", None)
+        if host is not None:
+            if host.closed or host.pending or host.dictating():
+                return None
+            return (text, str(host.context), int(host.epoch))
+        return (text, "home", 0)
+
+    def _validate_teachable_phrase(self) -> bool:
+        tp = self.state.teachable_phrase
+        if tp is None:
+            return False
+        _txt, snap_ctx, snap_epoch = tp
+        if self.state.has_active_decision() or self.state.has_active_clarification():
+            self.state.teachable_phrase = None
+            return True
+        host = getattr(self.commands.client, "host", None)
+        if host is not None:
+            if (
+                host.closed
+                or host.context != snap_ctx
+                or host.epoch != snap_epoch
+                or bool(host.pending)
+                or bool(host.dictating())
+            ):
+                self.state.teachable_phrase = None
+                return True
+        return False
+
+    def _update_mic_level_widgets(self) -> None:
+        vs = self.state.voice_state
+        active_mic = vs.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT)
+        lvl = self.state.mic_level if active_mic else 0.0
+        db = self.state.mic_db if active_mic else -60.0
+        # R40 + Orb contract: pass None when mic is not open so Core.SPEAKING TTS wave is never muted!
+        self.orb.set_level(lvl if active_mic else None)
+        self.expanded.update_mic_level(lvl, db, active=active_mic)
+        self.compact.update_mic_level(lvl, db, active=active_mic)
+
+    def _on_mic_level_fast_update(self) -> None:
+        pass
+
+    def on_teach_phrase_requested(self) -> None:
+        if self.state.teachable_phrase is None:
+            return
+        self.state.teachable_phrase = None
+        self.open_expanded("learning")
+
     def poll_voice(self, *, force: bool = False) -> bool:
         """Read Desktop.voice_state() strictly ONCE and update Orb + labels atomically."""
         expired = self._expire_stale_pending()
         hint_changed = self._refresh_clarification_hint()
+        teach_cleared = self._validate_teachable_phrase()
         snap, changed = self.voice.poll_once()
         allowed = self.voice.is_voice_allowed()
-        if not force and not changed and not expired and not hint_changed and allowed == self.state.voice_allowed:
+        active_mic = snap.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT)
+        lvl, db = self.voice.poll_level(snap) if active_mic else (0.0, -60.0)
+        level_changed = (abs(lvl - self.state.mic_level) > 1e-4) or (abs(db - self.state.mic_db) > 0.05)
+        self.state.mic_level = lvl
+        self.state.mic_db = db
+        if (
+            not force
+            and not changed
+            and not expired
+            and not hint_changed
+            and not teach_cleared
+            and allowed == self.state.voice_allowed
+        ):
+            if level_changed:
+                self._update_mic_level_widgets()
+                self._on_mic_level_fast_update()
             return False
         prev_vs = self.state.voice_state
         self.state.voice_state = snap
@@ -283,6 +355,7 @@ class DesktopShellCoordinator(QObject):
         self.state.draft_text = ""
         self.state.last_user_text = clean
         self.state.blocked_second_request = None
+        self.state.teachable_phrase = None
         outcome = self.commands.submit_text(clean, reply_nonce=reply_nonce)
         if outcome.kind == "clarify_draft":
             self.state.draft_text = text
@@ -297,7 +370,7 @@ class DesktopShellCoordinator(QObject):
                 f"{outcome.message} Предыдущий вопрос закрыт. "
                 "Ваш текст сохранён в строке ввода — отправьте его повторно или измените."
             )
-        self._consume_outcome(clean, outcome)
+        self._consume_outcome(clean, outcome, independent=not reply_nonce)
 
     def answer_clarification(self, reply_text: str, card_id: str) -> None:
         if not card_id or card_id != self.state.card_id():
@@ -358,8 +431,10 @@ class DesktopShellCoordinator(QObject):
         outcome = self.commands.approve(dec)
         if self.state.pending_decision is not dec:
             return
+        self._last_approved_decision = (dec, outcome)
         self.state.pending_decision = None
         self.state.blocked_second_request = None
+        self.state.teachable_phrase = None
         self.state.last_result_text = outcome.message
         if outcome.kind == "completed":
             tone, status = "ok", "Подтверждено"
@@ -471,8 +546,9 @@ class DesktopShellCoordinator(QObject):
         self.state.add_journal(decision.command, "Ожидает решения", "warn", decision.target_full)
         self._apply_all()
 
-    def _consume_outcome(self, command: str, outcome) -> None:
+    def _consume_outcome(self, command: str, outcome, *, independent: bool = False) -> None:
         self.state.pending_clarification = None
+        self.state.teachable_phrase = None
         raw = outcome.raw or {}
         if outcome.kind == "decision" and outcome.decision is not None:
             self.state.pending_decision = outcome.decision
@@ -519,6 +595,8 @@ class DesktopShellCoordinator(QObject):
                 f"status={raw.get('status', 'DENIED')} · code={raw.get('code', '-')}"
             )
             self.state.add_journal(command, "Отклонено", "err", outcome.message)
+            if independent and raw.get("status") == "DENIED" and raw.get("code") == "unsupported":
+                self.state.teachable_phrase = self._is_phrase_teachable(command)
         self.poll_voice(force=True)
 
     def request_interrupt(self) -> None:
@@ -584,6 +662,7 @@ class DesktopShellCoordinator(QObject):
         # VoiceState from Desktop is NEVER overwritten by pending_decision!
         vs = self.state.voice_state
         self.orb.set_state(vs)
+        self._update_mic_level_widgets()
         self.state.recompute_compact_expanded()
 
         if self.state.surface == SurfaceMode.EXPANDED:

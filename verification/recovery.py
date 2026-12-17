@@ -16,6 +16,7 @@ from skynet.profile import check
 OLD = "9a12f0bd5e72bddfb5c9827e2bd501fbd0abf4347ddd30323274c1357864743e"
 NEW = "b614f3bc62a90ebc5279e1d1cf17d797e5bd2451848f205a3d26412eb7061b69"
 REV = "84a19d90796722a84bea589e1b9da230b3b2c15d"
+NEW_REV = "64024fe9ceee547e942d748726ef01a347fa9bac"
 PY = [sys.executable,"-I","-B","-X","utf8"]
 
 # Kill only this disposable installer, with no exception unwinding or cleanup.
@@ -51,7 +52,7 @@ def false_container(lab,work):
     profile = "desk-probe-"+token()[:12]
     with exclusive(lab):
         signed = package.verify(work,NEW)
-        check(signed["sources"]==package.sources("current"),"wrong sources")
+        check(signed["sources"]==package.sources(NEW_REV),"wrong sources")
         path = package.checked_slot(lab,state(lab)[0],signed)
         p = subprocess.run([path/"SkynetVS.exe","--profile",profile,"--probe",scratch],timeout=120)
     [fault] = list(scratch.glob("fault-*.txt"))
@@ -150,7 +151,7 @@ def exercise(stand,lab):
     resource = lab/second/"_internal/skynet/resources.json"
     original = sha(resource)
     resource.write_bytes(b"{}")
-    run("cycle","build49","--pin",NEW,deny="slot changed")
+    run("cycle","build49","--pin",NEW,"--revision",NEW_REV,deny="slot changed")
     check(not list(lab.glob("desk-cycle-*")),"launched changed slot")
     record("damaged_active","slot changed")
     run(*cmd)

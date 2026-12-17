@@ -8,8 +8,9 @@ import json
 import subprocess
 import re
 import shutil
+from . import profile as _profile
 from .assets import sha
-from .profile import check,LAB,token
+from .profile import check,token
 from .kernel.coordinator import digest
 from .intents import Intent
 
@@ -99,7 +100,7 @@ def inputs(screen,source,mic,loop):
 
 
 def identity(path):
-    check(LAB in path.parents and path.resolve()==path and path.is_file() and not path.is_symlink()
+    check(_profile.LAB in path.parents and path.resolve()==path and path.is_file() and not path.is_symlink()
           and path.suffix in (".mp4",".m4a"),"recording_path")
     info = path.stat()
     check(info.st_nlink==1 and info.st_size>32,"recording_size")
@@ -194,18 +195,18 @@ def export_paths(profile,name,dest,chosen,assets=None):
 
 
 def locations(source,stamp,checksum,audio,dest,chosen):
-    root = LAB/("exports-"+source.parent.name)
+    root = _profile.LAB/("exports-"+source.parent.name)
     check(dest and dest.is_absolute() and re.fullmatch(r"[\w -][\w .()-]{0,119}",dest.stem)
           and not dest.stem.endswith((" ",".")) and not dest.is_reserved()
           and dest.suffix.lower()==source.suffix,"export_destination")
     if chosen is None:
         check(dest.parent==root,"export_destination")
         # Only the standard, profile-specific folder may be created by the action.
-        parent = directory(LAB)
+        parent = directory(_profile.LAB)
         if os.path.lexists(root):
             parent += directory(root)
     else:
-        check(dest.parent==chosen and (LAB not in [chosen,*chosen.parents] or
+        check(dest.parent==chosen and (_profile.LAB not in [chosen,*chosen.parents] or
               chosen==root or root in chosen.parents),"export_destination")
         parent = directory(chosen)
     check(not os.path.lexists(dest),"export_destination")

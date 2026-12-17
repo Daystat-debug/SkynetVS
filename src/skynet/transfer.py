@@ -6,14 +6,17 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import time
 from datetime import datetime
 
+from . import profile as _profile
+from . import vosk_pack as _vosk_pack
 from .chat import ARCHIVE
 from .host import Host
 from .language import Understanding
 from .native import Windows
-from .profile import LAB,check,home,token
+from .profile import check,home,token
 from .vosk_pack import local,plain
 
 HISTORY = "cognitive-lab-chat/history.sqlite3"
@@ -105,7 +108,8 @@ def unique(pairs):
 def copy_path(assets,name):
     check(re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}",name) and not Path(name).is_reserved(),"source")
     root = assets.pack.root.parent/"imports"/name
-    check(LAB in root.parents,"lab")
+    allowed = (_profile.LAB,_vosk_pack.LAB) if _profile.LAB.is_relative_to(_vosk_pack.LAB) else (_profile.LAB,)
+    check(any(r in root.parents for r in allowed),"lab")
     local(root)
     return root
 
@@ -192,11 +196,59 @@ def reminders(repo,now):
     return tuple(eligible),tuple(excluded)
 
 
-def preview(assets,name):
-    root = copy_path(assets,name)
+def preview_folder(folder: Path) -> Preview:
+    root = Path(folder)
     files,fingerprint = contents(root)
     items,excluded = reminders(files.get("data/reminders.json",dict(version=1,reminders=[])),int(time.time()))
     return Preview(root,fingerprint,preferences(files),items,excluded,files.get(HISTORY,()))
+
+
+def preview(assets,name):
+    return preview_folder(copy_path(assets,name))
+
+
+def _has_import_files(folder: Path) -> bool:
+    for key in FILES:
+        path = folder/key
+        try:
+            if path.parent!=folder:
+                plain(path.parent)
+            plain(path)
+        except (FileNotFoundError,ValueError):
+            continue
+        if path.is_file():
+            return True
+    return False
+
+
+def list_import_sources(assets,outer_lab_profile: Path | None = None) -> list[tuple[str,str,Path]]:
+    sources: list[tuple[str,str,Path]] = []
+    if outer_lab_profile is not None:
+        try:
+            outer = Path(outer_lab_profile)
+            local(outer)
+            if _has_import_files(outer):
+                sources.append(("installed",f"Профиль 0.8.9 Lab ({outer.name})",outer))
+        except (OSError,ValueError):
+            pass
+    if assets is not None and getattr(assets,"pack",None) is not None and _profile.INSTALLED_MODELS_ROOT is None:
+        imports_dir = assets.pack.root.parent/"imports"
+        allowed = (_profile.LAB,_vosk_pack.LAB) if _profile.LAB.is_relative_to(_vosk_pack.LAB) else (_profile.LAB,)
+        try:
+            if any(r in imports_dir.parents for r in allowed) and imports_dir.is_dir():
+                local(imports_dir)
+                for entry in sorted(imports_dir.iterdir(),key=lambda p:p.name):
+                    if not re.fullmatch("[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}",entry.name) or Path(entry.name).is_reserved():
+                        continue
+                    try:
+                        local(entry)
+                        if _has_import_files(entry):
+                            sources.append(("stand",entry.name,entry))
+                    except (OSError,ValueError):
+                        continue
+        except (OSError,ValueError):
+            pass
+    return sources
 
 
 def write(path,obj):
@@ -274,6 +326,74 @@ def install(assets,plan,*,step=lambda point:None):
     step("after")
     check(inventory(target)==proof,"published")
     return plan.name
+
+
+def _already_imported(target: Path,fingerprint: str) -> bool:
+    local(target)
+    ready_file = plain(target/"ready")
+    receipt_file = plain(target/"import-089.json")
+    check(ready_file.is_file() and ready_file.read_bytes()==b"SV-LAB-1","published")
+    check(receipt_file.is_file(),"published")
+    doc = json.loads(receipt_file.read_bytes().decode("utf-8"),object_pairs_hook=unique)
+    check(type(doc) is dict and doc.get("source")==fingerprint,"published")
+    return True
+
+
+def install_folder(assets,folder: Path,plan: Preview,*,step=lambda point:None) -> tuple[str,bool]:
+    """Idempotent folder import for 1-click wizard. Never mutates source folder."""
+    from .desk import DEFAULTS
+    folder = Path(folder)
+    check(plan.items or plan.settings or plan.archive,"no_selection")
+    target = home(plan.name)
+    if os.path.lexists(target):
+        _already_imported(target,plan.fingerprint)
+        return plan.name,False
+    check(plan.source==folder and preview_folder(folder)==plan,"changed")
+    expected = dict(DEFAULTS,**dict(plan.settings))
+    name = "import-"+token()
+    stage = home(name)
+    published = False
+    try:
+        h = Host(name,True,platform=Windows(assets,Understanding(),{}))
+        try:
+            write(stage/"settings.json",dict(plan.settings))
+            if plan.archive:
+                write(stage/ARCHIVE,plan.archive)
+                step("archive")
+            for due,body in plan.items:
+                q = h.draft_import_reminder(due,body)
+                check(q.get("code")=="action" and q["preview"]["skill"]=="CREATE_REMINDER" and
+                      q["preview"]["target"]["body"]==body and q["preview"]["target"]["deadline"]==due,"consent")
+                check(h.confirm(q["nonce"])["status"]=="SUCCEEDED","create")
+                step("row")
+            verify(h,plan,expected)
+            receipt = dict(source=plan.fingerprint,count=len(plan.items),omitted=len(plan.excluded))
+            if plan.archive:
+                receipt.update(dialogs=len(plan.archive),turns=sum(len(d[2]) for d in plan.archive),
+                               archive=sha256((stage/ARCHIVE).read_bytes()).hexdigest())
+            write(stage/"import-089.json",receipt)
+        finally:
+            h.close()
+        h = Host(name,platform=Windows(assets,Understanding(),{}))
+        try:
+            verify(h,plan,expected)
+        finally:
+            h.close()
+        proof = inventory(stage)
+        step("before")
+        check(preview_folder(folder)==plan and proof==inventory(stage),"changed")
+        try:
+            os.rename(stage,target)
+            published = True
+        except FileExistsError:
+            _already_imported(target,plan.fingerprint)
+            return plan.name,False
+        step("after")
+        check(inventory(target)==proof,"published")
+        return plan.name,True
+    finally:
+        if not published and stage.exists():
+            shutil.rmtree(stage,ignore_errors=True)
 
 
 def describe(plan):

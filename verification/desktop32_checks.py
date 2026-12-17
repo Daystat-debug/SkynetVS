@@ -414,7 +414,7 @@ def run_suite(stand: Path) -> dict:
             shell.open_expanded("diagnostics")
             _pump(app)
             diag_txt = shell.diagnostics_page.version_label.text()
-            assert "RC 3.2" in diag_txt and pname6 in diag_txt
+            assert ("0.9." in diag_txt or "RC 3.2" in diag_txt) and pname6 in diag_txt
             # Switch back to Classic -> orb timer stopped, surfaces hidden, same Host still open!
             desk.open_classic_ui()
             _pump(app)
