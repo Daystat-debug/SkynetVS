@@ -579,6 +579,18 @@ def check_group3_unexpected_link_invariants(assets: Assets, work_root: Path) -> 
 # =============================================================================
 # GROUP 4: Real packaged SkynetVS.exe two-launch installed-worker recovery
 # =============================================================================
+def _slots_root_for(exe_path: Path, outer_profile: Path, isolated_la: Path, channel: str = "lab") -> Path:
+    identity = "\n".join(
+        (
+            os.path.normcase(str(exe_path.resolve())),
+            channel,
+            os.path.normcase(str(outer_profile.resolve())),
+        )
+    )
+    key = hashlib.sha256(identity.encode("utf8")).hexdigest()[:24]
+    return isolated_la / "SkynetVS-Packages" / channel / key
+
+
 def _run_installed_supervisor_once(
     exe_path: Path,
     outer_profile: Path,
@@ -596,7 +608,7 @@ def _run_installed_supervisor_once(
     env["QT_QPA_PLATFORM"] = "offscreen"
     env.pop("PYINSTALLER_RESET_ENVIRONMENT", None)
 
-    pkg_root = isolated_la / "SkynetVS-Packages" / "lab"
+    slots_root = _slots_root_for(exe_path, outer_profile, isolated_la, "lab")
     t0 = time.monotonic()
     proc = subprocess.Popen(
         [str(exe_path), "--update-lab", "--profile", str(outer_profile)],
@@ -616,8 +628,8 @@ def _run_installed_supervisor_once(
                     f"SkynetVS.exe exited prematurely with rc={proc.returncode}\n"
                     f"stdout={out.decode('utf-8', 'replace')}\nstderr={err.decode('utf-8', 'replace')}"
                 )
-            if pkg_root.is_dir():
-                for run_dir in sorted(pkg_root.glob("run-*")):
+            if slots_root.is_dir():
+                for run_dir in sorted(slots_root.glob("run-*")):
                     if (run_dir / "ready").is_file():
                         ready_run = run_dir
                         ready_ms = (time.monotonic() - t0) * 1000.0
@@ -732,7 +744,7 @@ def check_group4_real_exe_two_launch_recovery(assets: Assets, exe_path: Path, wo
     assert (sib_dir / f"{key_1}.mp3").read_bytes() == mp3_1
     assert (sib_dir / f"{key_2}.mp3").read_bytes() == mp3_2
 
-    log_path = isolated_la / "SkynetVS-Packages" / "lab" / "manager.jsonl"
+    log_path = _slots_root_for(installed_exe, outer_profile, isolated_la, "lab") / "manager.jsonl"
     assert log_path.is_file(), f"manager.jsonl missing at {log_path}"
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     event_names = [e.get("event") for e in events]

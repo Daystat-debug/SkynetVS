@@ -1,0 +1,167 @@
+{
+  "stage": "Desktop 0.9.6 (build61-lab-096, P0 hotfix candidate) · move Edge TTS disk cache out of foundation-* profiles to sibling tts-cache-<profile> and add safe automatic legacy 0.9.3-0.9.5 <profile>/tts_cache migration in Profile.__init__ and configure_installed_b_container while preserving strict unexpected_link invariants",
+  "date": "2026-12-18",
+  "branch": "codex/architecture-v2",
+  "base_commit": "f6afe19a2777fabb686d27f7224b0fd5f986085c",
+  "source_commit": "714233a7a7fbe1414f8707e3a22aab746e8249a6",
+  "source_tree": "d8dd6103e8e486e52dd021574b1a3e1f6fa50b30",
+  "stand": "D:/SkynetVS-Lab/Desktop096-Lab-20261218",
+  "active_slot": "slot-4ca665b56cf9",
+  "previous_slot": null,
+  "previous_sha256_manifest": "5414f8c823290ea57847ac8f64fa2328ace8ccfbfb46fbe476e1159645ad5bf7",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop095_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "live_network_or_devices_accessed": false,
+    "tts_cache_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build61-lab-096",
+    "version": "0.9.6",
+    "desktop_build_version": "Desktop Preview 0.9.6",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 190994981,
+    "zip_sha256": "695f476d61e3cf91b6646fd4c93baf55d1aad803858dab9d9546e7d7fd23882f",
+    "exe_bytes": 5653929,
+    "exe_sha256": "05bde6c95cc26410d9778d116c52404930d0c14a702ce661d1915eafed64180f",
+    "manifest_bytes": 94938,
+    "manifest_sha256": "c4122e2e5566f315545d68afec2ae0f15d5fb2234ef6da3713f5d897a3dad0fc",
+    "test_key_pin": "d6506bae1ffc480c601adcc075d3b5b891366065dd96cc837445a674c769c278",
+    "files_count": 687,
+    "sources_count": 82,
+    "pyz_modules_count": 653,
+    "pyz_contains_ui_icons": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "tts_cache_sibling_outside_foundation_profile": true,
+    "zero_subdirs_created_inside_profile_path": true,
+    "strict_lab_smoke_probe_cycle_continuity_zero_tts_cache": true,
+    "legacy_tts_cache_migrated_in_profile_init_and_b_container": true,
+    "unexpected_link_rejects_junction_tts_cache": true,
+    "unexpected_link_rejects_foreign_subdir": true,
+    "unexpected_link_rejects_junction_hardlink_foreign_inside_tts_cache": true,
+    "junction_target_never_followed_or_written": true,
+    "io_blocked_target_clears_disposable_legacy_cache": true,
+    "real_exe_two_launch_installed_worker_zero_rollbacks": true
+  },
+  "verification": {
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "group1_sibling_tts_cache_and_restart": {
+        "pass": true,
+        "cached_mp3_count": 3,
+        "profile_subdirs": 0,
+        "reopen_and_inventory_pass": true,
+        "fresh_speech_disk_hit_zero_net": true,
+        "strict_lab_zero_cache_dirs": true
+      },
+      "group2_legacy_094_migration": {
+        "pass": true,
+        "direct_reopen_migrated_files": 2,
+        "relocated_cache_zero_net_hit": true,
+        "b_container_migrated_profiles": 2,
+        "io_blocked_target_graceful_cleanup": true
+      },
+      "group3_unexpected_link_invariants": {
+        "pass": true,
+        "junction_tts_cache_rejected": true,
+        "foreign_subdir_rejected": true,
+        "junction_inside_tts_cache_rejected": true,
+        "hardlink_inside_tts_cache_rejected": true,
+        "foreign_file_inside_tts_cache_rejected": true,
+        "junction_target_never_followed": true
+      },
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop096-Lab-20261218/slot-4ca665b56cf9/SkynetVS.exe",
+        "launch1_ready_ms": 2000.0,
+        "launch2_ready_ms": 1109.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "profile_reopen_and_inventory_pass": true,
+      "cancel_ms": 0.31
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 11.0456
+    },
+    "sv_continuity": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "pending_architect_acceptance_and_owner_confirmation"
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of Desktop 0.9.6 source commit 714233a7a7fbe1414f8707e3a22aab746e8249a6, checkpoint commit, and build61-lab-096 package SHA-256 695f476d61e3cf91b6646fd4c93baf55d1aad803858dab9d9546e7d7fd23882f",
+    "Explicit owner confirmation before Lab publication on http://127.0.0.1:38742/v1/lab/ (auto-healing owner's live profile on first launch after update from base) and before any git push"
+  ]
+}
