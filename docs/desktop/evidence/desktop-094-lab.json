@@ -1,0 +1,169 @@
+{
+  "stage": "Desktop 0.9.4 (build58-lab-094) · UI 3.0 Core Stage («Сцена Ядра»), central 270x270 / 168x168 hero 3D Orb, live Svetlana speech_level & R40 mic pulsation, slide-out StageDrawer («☰ История и таймер»), live stage_timer_pill, and fully transparent floating 3D CompactCompanion sphere without dark square",
+  "date": "2026-12-18",
+  "branch": "codex/architecture-v2",
+  "base_commit": "5875690c8bbbda4dedf78a9b1ff0738048d4230d",
+  "source_commit": "260cd488bbe678a29f9b09a80acf5c4031f74a65",
+  "source_tree": "363d1383327d87240b97035ecd24be56e98f9528",
+  "stand": "D:/SkynetVS-Lab/Desktop094-Lab-20261218",
+  "active_slot": "slot-0922172c6ba9",
+  "screenshots_dir": "D:/SkynetVS-Lab/Desktop094-Lab-20261218/screenshots",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop093_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_and_093_sound_untouched": true,
+    "live_network_or_devices_accessed": false,
+    "tts_cache_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build58-lab-094",
+    "version": "0.9.4",
+    "desktop_build_version": "Desktop Preview 0.9.4",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 190956557,
+    "zip_sha256": "f16f13176bd28480f36dda08eb98182390b0ab2413f1be65bd75b074bcee302e",
+    "exe_bytes": 5614088,
+    "exe_sha256": "419b5f14b5856d06fa92609f4f7a1264095e77a5484dca7570fa132200b9c221",
+    "manifest_bytes": 94844,
+    "manifest_sha256": "ad5e654e8edad2f7b77fc16b9be085db0870a828b381881f5939561b54d81f18",
+    "test_key_pin": "34fe77ddac8e8460b0efe492106c608518e6c6b26d2a96fc40c905d94b639ba3",
+    "files_count": 687,
+    "sources_count": 81,
+    "pyz_modules_count": 652,
+    "pyz_contains_ui_window_and_compact": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "single_orb_instance_preserved": true,
+    "compact_wa_translucent_background": true,
+    "compact_corner_alpha_zero_idle_and_speaking": true,
+    "compact_win32_hit_disk_alpha_3": true,
+    "r40_mic_level_gate_preserved": true,
+    "no_permanent_left_sidebar_on_core_stage": true,
+    "hero_large_frag_at_270_and_168": true,
+    "height_le_502_and_min_hint_le_494_on_1280x552": true,
+    "modals_count": 0
+  },
+  "verification": {
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "wa_translucent_background": true,
+      "collapsed_orb_size": [68, 68],
+      "idle_corner_alphas": [0, 0, 0, 0],
+      "idle_center_alpha": 255,
+      "speaking_corner_alphas": [0, 0, 0, 0],
+      "expanded_card_outer_corner_alphas": [0, 0, 0, 0],
+      "expanded_card_body_alpha": 242,
+      "stage_orb_720": [270, 270],
+      "stage_orb_552": [168, 168],
+      "hero_large_frag_both": true,
+      "secondary_header_orb": [44, 44],
+      "compact_orb": [68, 68],
+      "svetlana_live_pulsation": {
+        "speech_level": 0.5667,
+        "speech_db": -27.7,
+        "orb_level": 0.7084,
+        "skynet_amp": 0.7084
+      },
+      "r40_mic_zero_during_speaking": true,
+      "live_stage_timer_pill_ticked": ["05:00", "04:58"],
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0,
+      "expanded_1280x552_heights": {
+        "commands": [494, 379],
+        "secondary_pages": [494, 434]
+      },
+      "screenshots": [
+        "d094_core_stage_1280x720.png",
+        "d094_core_stage_drawer_1280x720.png",
+        "d094_secondary_sections_1280x720.png",
+        "d094_compact_sphere_74x74_transparent.png",
+        "d094_compact_card_transparent.png"
+      ]
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "clipping_issues": 0
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true
+    },
+    "sv_test": {
+      "pass": true
+    },
+    "sv_shell": {
+      "pass": true
+    },
+    "sv_playback": {
+      "pass": true
+    },
+    "sv_interruptions": {
+      "pass": true
+    },
+    "sv_forms": {
+      "pass": true
+    },
+    "sv_continuity": {
+      "pass": true
+    },
+    "sv_experience_reminder_text": {
+      "pass": true
+    },
+    "sv_history": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "open_boundaries": [
+    "Independent Architect visual and architectural acceptance of source commit 260cd488bbe678a29f9b09a80acf5c4031f74a65, PNG screenshots on D:/SkynetVS-Lab/Desktop094-Lab-20261218/screenshots, and build58-lab-094 SkynetVS.zip",
+    "Live Windows desktop DWM visual verification of transparent floating 3D sphere hit-testing and real-time voice pulsation on owner screen",
+    "Explicit owner confirmation of version 0.9.4, channel Lab, and ZIP SHA-256 before any Lab server publication or git push"
+  ]
+}
