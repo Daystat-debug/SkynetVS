@@ -1,0 +1,280 @@
+{
+  "stage": "Desktop 0.9.8 (candidate build64-lab-098 for independent Architect acceptance) · final Stage 1 closure: ergonomic 1-window and 2..5-window app closing (ask_window / WindowChoice) with 100% R38 close-guard and zero global target mutation, static natural Russian ASK confirmation questions (100% Svetlana cacheable, zero dynamic window titles sent to cloud TTS), Svetlana Edge TTS cache (128 RAM / 500 disk / 32 MiB) & 101-phrase 2-pass backoff prewarm & 2-attempt streaming cap & zero speculative idle WebSockets on WAKE/ADDRESS/WAITING, and final 9-point UI 3.0 Core Stage visual & behavioral polish",
+  "date": "2026-12-18",
+  "branch": "codex/architecture-v2",
+  "base_commit": "ecfc962a50d68935a4075556b18ba80e4a532c5b",
+  "source_commit": "a796d5b199bb1c75df0ad8615cfb890ab458f73a",
+  "source_tree": "cc9e1e2d7593bae9a6afe010b935e926b4e8fb20",
+  "stand": "D:/SkynetVS-Lab/Desktop098-Lab-20261218",
+  "active_slot": "slot-e964921da676",
+  "previous_slot": null,
+  "previous_sha256_manifest": "1dfd44a43c21a2fa18561ef78438415d0872dc1de66507f6dd9fca035c113298",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop097_stand_untouched": true,
+    "desktop096_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "live_network_or_devices_accessed": false,
+    "tts_cache_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build64-lab-098",
+    "version": "0.9.8",
+    "desktop_build_version": "Desktop Preview 0.9.8",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 191022207,
+    "zip_sha256": "968afa283a044c4d2724ace69f2c1e0298f698ab0a9255581be7a4797446b32a",
+    "exe_bytes": 5681369,
+    "exe_sha256": "39c46ab27897609ce3fc530549b4d2236342fde0c2e9544b781b3b44e0245136",
+    "manifest_bytes": 94938,
+    "manifest_sha256": "5b5dd995d5079efeff7c624ff2b4639a9d981bf2aea005e29e953df293507284",
+    "inspector_exe_bytes": 151040,
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "9a2005cb1036bbe9e1d8a3c6f8b0fc2a6e0d16db76a108bdaa90748773ca3e37",
+    "files_count": 687,
+    "sources_count": 82,
+    "pyz_modules_count": 653,
+    "pyz_contains_ui_icons": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "ergonomic_natural_static_windows_ask_replies_zero_dynamic_titles_in_tts": true,
+    "strict_lab_windows_ask_preserved_1to1": true,
+    "ergonomic_inline_window_choice_2_to_5_windows_button_text_and_voice": true,
+    "window_choice_preserves_global_platform_target_and_generation": true,
+    "window_choice_enforces_r38_hwnd_pid_caption_exe_pin_on_every_step": true,
+    "svetlana_voice_list_and_fallback_chain_unchanged": true,
+    "edge_tts_cache_expanded_to_128_ram_500_files_32_mib": true,
+    "edge_prewarm_expanded_to_101_unique_static_phrases": true,
+    "edge_prewarm_2pass_exponential_backoff_survives_1006_bursts": true,
+    "edge_online_streaming_capped_at_2_attempts_055s_pause_zero_legacy_3rd_hang": true,
+    "warm_edge_socket_if_ready_prepares_session_only_zero_idle_ws_connect": true,
+    "ui30_qpainter_2x_dpr_vector_icons_zero_tofu_glyphs_on_buttons": true,
+    "ui30_themed_checkbox_crisp_borders_and_vector_checkmarks": true,
+    "ui30_global_6px_dark_emerald_scrollbars_zero_white_bars": true,
+    "ui30_stage_1280x552_no_scrollbar_and_zero_media_pill_overlap": true,
+    "ui30_compact_324px_short_placeholders_and_header_standby_button": true,
+    "ui30_stale_quick_actions_cleared_on_correction_disagreement_draft_dictation": true,
+    "ui30_welcome_card_hidden_during_active_voice_phases_and_attention": true,
+    "ui30_teach_button_deduplicated_and_high_contrast_qss": true,
+    "ui30_diagnostics_queue_review_clean_title_zero_raw_hex_id": true
+  },
+  "screenshots": [
+    {
+      "path": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/screenshots/d098_01_stage_1280x552_media_pill_and_icons.png",
+      "bytes": 83543,
+      "sha256": "d92edd710ccb45216c2f4bd46c5d8c336d3a0379c77e262926aea907913cb17f"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/screenshots/d098_02_stage_ask_window_choice.png",
+      "bytes": 114367,
+      "sha256": "660265ff08685a83c95f91812b6f7d9cb08ad50929151f1d8fcaed42d88babc3"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/screenshots/d098_03_stage_natural_close_decision.png",
+      "bytes": 135101,
+      "sha256": "0a4b0cfdc81fdeca7cd78213edd41b6e761257baf44073101dfb652f77319abc"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/screenshots/d098_04_settings_checkboxes_and_dark_scrollbar.png",
+      "bytes": 65534,
+      "sha256": "274d311c717368faebe838d0e66c81ffb253f299248d0c7e12b418500d212817"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/screenshots/d098_05_reminders_vector_icons.png",
+      "bytes": 83733,
+      "sha256": "e801236e992034d75f5010c2a585c49f560e39d26dff43f3d8edae974cb65177"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/screenshots/d098_06_compact_324px_header_voice_short_placeholder.png",
+      "bytes": 43552,
+      "sha256": "8ff8e1a0abac36e4e8893d88ac7df7eab74811a17a62e15b3410426ecd0a2e91"
+    }
+  ],
+  "verification": {
+    "desktop098_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "group1_natural_windows_ask_replies": {
+        "pass": true,
+        "cases_verified": 23,
+        "ergonomic_single_window_notepad_and_explorer_ok": true,
+        "strict_lab_windows_ask_1to1": true
+      },
+      "group2_multi_window_choice_and_close_guard": {
+        "pass": true,
+        "window_choice_patterns_verified": 31,
+        "button_text_and_voice_selection_ok": true,
+        "title_and_pid_swap_rejected": true,
+        "global_target_and_generation_unmutated": true,
+        "ask_provider_and_ask_reminder_options_ok": true
+      },
+      "group3_svetlana_cache_prewarm_and_socket_hygiene": {
+        "pass": true,
+        "ram_max_entries": 128,
+        "disk_max_files": 500,
+        "disk_max_bytes": 33554432,
+        "prewarm_phrases_count": 101,
+        "prewarm_survives_consecutive_1006_and_recovers": true,
+        "streaming_capped_at_2_attempts_zero_legacy_hang": true,
+        "warm_edge_socket_if_ready_opens_zero_ws": true
+      },
+      "group4_ui30_polish_and_screenshots": {
+        "pass": true,
+        "new_vector_icons_verified": [
+          "edit",
+          "trash",
+          "undo",
+          "check",
+          "expand",
+          "chevron_down"
+        ],
+        "zero_button_tofu_glyphs": true,
+        "checkbox_unchecked_and_checked_pixels": {
+          "unchecked": {
+            "border_bright": 192,
+            "teal_fill": 0,
+            "dark_check_ink": 169
+          },
+          "checked": {
+            "border_bright": 260,
+            "teal_fill": 110,
+            "dark_check_ink": 46
+          }
+        },
+        "dark_scrollbar_zero_white_pixels": true,
+        "stage_1280x552_no_scrollbar_no_overlap": true,
+        "compact_324px_header_voice_and_short_placeholders": true,
+        "stale_quick_actions_cleared": true,
+        "welcome_card_hidden_during_active_voice": true,
+        "teach_button_deduplicated_and_high_contrast": true,
+        "diagnostics_queue_title_clean_no_hex": true,
+        "screenshots_saved": 6
+      }
+    },
+    "desktop097_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7,
+      "version": "0.9.8",
+      "prewarm_phrases_count": 101,
+      "speaking_skills_swept": 52,
+      "ruslan_fallbacks_during_sweep": 0
+    },
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop098-Lab-20261218/slot-e964921da676/SkynetVS.exe",
+        "launch1_ready_ms": 2094.0,
+        "launch2_ready_ms": 1203.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "prewarm_phrases_cached": 101,
+      "profile_reopen_and_inventory_pass": true
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true,
+      "preflight_checked": true,
+      "mutex_checked": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 8.3118
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_disputes": {
+      "pass": true
+    },
+    "sv_continuity": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "architect_acceptance": "PENDING",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/"
+  },
+  "open_boundaries": [
+    "Independent acceptance by the Architect of candidate build64-lab-098 (ZIP SHA-256 968afa283a044c4d2724ace69f2c1e0298f698ab0a9255581be7a4797446b32a)",
+    "Explicit owner confirmation of version 0.9.8, channel Lab, and full SHA-256 before signing with lab.dpapi or publishing to 127.0.0.1:38742",
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
+  ]
+}
