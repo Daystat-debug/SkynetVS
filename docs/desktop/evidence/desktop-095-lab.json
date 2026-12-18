@@ -168,9 +168,39 @@
       }
     }
   },
+  "lab_publication": {
+    "published": true,
+    "architect_acceptance": "PASS",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "channel": "lab",
+    "version": "0.9.5",
+    "accepted_source_commit": "919c121d631bb1272a1f9610335a09907e69d62a",
+    "accepted_checkpoint": "d1c18e0e48be7b0be5db05117d1c89b32fe1e8d9",
+    "active_catalog": "catalog-0.9.5-96743258c642",
+    "active_compose": "deploy\\updates-0.9.5-96743258c642\\updates.yaml",
+    "manifest_sha256": "836aa2d5d88e2b1aa66af99c764b6db5249bb2faf5f9eb78bc9b56040fe4363d",
+    "expires_utc": "2027-01-17T12:34:37+00:00",
+    "checked_utc": "2026-12-18T12:34:44.332079+00:00",
+    "dual_verifier_095_and_089": true,
+    "http_zip_bytes": 190992333,
+    "http_zip_sha256": "96743258c642abb0486723c608fd992c5249a5a955401f293e4bda36ced54243",
+    "delta_from_version": "0.9.4",
+    "delta_bytes": 6032292,
+    "delta_sha256": "d6422c34b1a11de2d78d15395753a08db71327cccaa6e5879f11771eaa222f37",
+    "delta_reused_compressed_bytes": 184971938,
+    "delta_reconstructed_sha256": "96743258c642abb0486723c608fd992c5249a5a955401f293e4bda36ced54243",
+    "small_vosk_http": 200,
+    "small_vosk_bytes": 46104806,
+    "container_id": "dab8e76b8a5c075e8f2c45db16309ea2fb3acbabc22d95331a47ba8e2ab121b7",
+    "container_health": "healthy",
+    "diagnostics_unchanged": true,
+    "recovery_catalog": "catalog-0.9.4-c2e392c2ac83",
+    "recovery_compose": "deploy\\updates-0.9.4-c2e392c2ac83\\updates.yaml",
+    "recovery_manifest_sha256": "1263a7d650ce2effe64dba94018ece830ec398abdd06bf1f7cbeffd031647761",
+    "receipt_path": "D:/SkynetVS-Lab/publish-lab-095-96743258c642/published.json"
+  },
   "open_boundaries": [
-    "Independent Architect acceptance of candidate commit and build60-lab-095 SkynetVS.zip SHA-256",
     "Live Windows 11 desktop verification of warm Edge TTS dynamic speech latency (e.g. WEATHER) and real tabbed Notepad/Chrome launch on owner PC",
-    "Explicit owner confirmation of version 0.9.5, channel Lab, and SHA-256 before Lab update publication or git push"
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
   ]
 }
