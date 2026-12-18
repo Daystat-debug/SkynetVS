@@ -79,7 +79,7 @@ class DesktopShellCoordinator(QObject):
         )
 
         # Strictly ONE native Orb widget shared across compact & expanded views!
-        self.orb = Orb(side=56, state=self.state.voice_state, backend=orb_backend, animated=animated)
+        self.orb = Orb(side=68, state=self.state.voice_state, backend=orb_backend, animated=animated)
         self.compact = CompactCompanion()
         self.expanded = ExpandedWindow()
         self.compact.set_workarea(self._workarea)
@@ -93,7 +93,12 @@ class DesktopShellCoordinator(QObject):
         self._rec_timer.setInterval(1000)
         self._rec_timer.timeout.connect(self._tick_recording)
 
+        self._stage_timer = QTimer(self)
+        self._stage_timer.setInterval(1000)
+        self._stage_timer.timeout.connect(self._tick_stage_live)
+
         self._wire_signals()
+        self._sync_stage_live_data()
         self.poll_voice(force=True)
         self._apply_all()
 
@@ -145,9 +150,12 @@ class DesktopShellCoordinator(QObject):
     def start_polling(self) -> None:
         if not self._poll_timer.isActive():
             self._poll_timer.start()
+        if not self._stage_timer.isActive():
+            self._stage_timer.start()
 
     def stop_polling(self) -> None:
         self._poll_timer.stop()
+        self._stage_timer.stop()
 
     def set_workarea(self, rect: QRect) -> None:
         self._workarea = QRect(rect)
@@ -321,13 +329,34 @@ class DesktopShellCoordinator(QObject):
                 return True
         return False
 
+    def _sync_stage_live_data(self) -> bool:
+        rem = self.commands.active_timer_remaining()
+        up = self.commands.upcoming_reminders(limit=3)
+        changed = (rem != self.state.timer_remaining_sec) or (up != self.state.upcoming_reminders)
+        self.state.timer_remaining_sec = rem
+        self.state.upcoming_reminders = up
+        return changed
+
+    def _tick_stage_live(self) -> None:
+        if self._sync_stage_live_data():
+            apply_live = getattr(self.expanded, "apply_stage_live_data", None)
+            if callable(apply_live):
+                apply_live(self.state)
+
     def _update_mic_level_widgets(self) -> None:
         vs = self.state.voice_state
         active_mic = vs.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT)
         lvl = self.state.mic_level if active_mic else 0.0
         db = self.state.mic_db if active_mic else -60.0
-        # R40 + Orb contract: pass None when mic is not open so Core.SPEAKING TTS wave is never muted!
-        self.orb.set_level(lvl if active_mic else None)
+        # Live Orb pulsation: real assistant speech_level during Core.SPEAKING, real mic_level under R40,
+        # or None when audio worker callback is absent / idle.
+        if vs.core == Core.SPEAKING and self.voice._speech_level_fn is not None:
+            self.orb.set_level(min(1.0, self.state.speech_level * 1.25))
+        elif active_mic and self.voice._level_fn is not None:
+            self.orb.set_level(lvl)
+        else:
+            self.orb.set_level(None)
+        # R40 invariant: MicLevelMeter is ALWAYS fed strictly from mic_level (never speech_level).
         self.expanded.update_mic_level(lvl, db, active=active_mic)
         self.compact.update_mic_level(lvl, db, active=active_mic)
 
@@ -345,19 +374,29 @@ class DesktopShellCoordinator(QObject):
         expired = self._expire_stale_pending()
         hint_changed = self._refresh_clarification_hint()
         teach_cleared = self._validate_teachable_phrase()
+        live_changed = self._sync_stage_live_data() if force else False
         snap, changed = self.voice.poll_once()
         allowed = self.voice.is_voice_allowed()
         active_mic = snap.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT)
         lvl, db = self.voice.poll_level(snap) if active_mic else (0.0, -60.0)
-        level_changed = (abs(lvl - self.state.mic_level) > 1e-4) or (abs(db - self.state.mic_db) > 0.05)
+        sp_lvl, sp_db = self.voice.poll_speech_level(snap) if snap.core == Core.SPEAKING else (0.0, -60.0)
+        level_changed = (
+            (abs(lvl - self.state.mic_level) > 1e-4)
+            or (abs(db - self.state.mic_db) > 0.05)
+            or (abs(sp_lvl - self.state.speech_level) > 1e-4)
+            or (abs(sp_db - self.state.speech_db) > 0.05)
+        )
         self.state.mic_level = lvl
         self.state.mic_db = db
+        self.state.speech_level = sp_lvl
+        self.state.speech_db = sp_db
         if (
             not force
             and not changed
             and not expired
             and not hint_changed
             and not teach_cleared
+            and not live_changed
             and allowed == self.state.voice_allowed
         ):
             if level_changed:
@@ -383,6 +422,7 @@ class DesktopShellCoordinator(QObject):
     def open_expanded(self, page: str = "commands") -> None:
         self.state.surface = SurfaceMode.EXPANDED
         self.expanded.select_page(page)
+        self._sync_stage_live_data()
         self._apply_all()
 
     def return_to_compact(self, *, collapse_to_orb: bool = True) -> None:
@@ -1036,7 +1076,7 @@ class DesktopShellCoordinator(QObject):
         if self.state.surface == SurfaceMode.EXPANDED:
             self.compact.hide()
             self.expanded.mount_orb(self.orb)
-            self.orb.set_side(44)
+            self.orb.set_side(self.expanded.target_orb_size())
             self.expanded.apply_state(self.state)
             if show_windows or not self.expanded.isVisible():
                 self.expanded.show()
@@ -1057,6 +1097,7 @@ class DesktopShellCoordinator(QObject):
     def close_all(self) -> None:
         self.stop_polling()
         self._rec_timer.stop()
+        self._stage_timer.stop()
         self.compact.hide()
         self.expanded.hide()
         self.orb.set_animated(False)

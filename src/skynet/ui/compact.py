@@ -193,10 +193,15 @@ class CompactCompanion(QWidget):
         self.setWindowTitle("SkynetVS · Спутник")
         self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAutoFillBackground(False)
         self.setStyleSheet(DESKTOP_QSS)
 
         self._workarea = QRect(0, 0, 1536, 816)
         self._collapsed = True
+        self._tone = "normal"
+        self._recording_active = False
+        self._has_decision_idle = False
         self._dragging = False
         self._drag_origin = QPoint()
         self._win_origin = QPoint()
@@ -580,7 +585,7 @@ class CompactCompanion(QWidget):
 
     def target_orb_size(self, state: UIState) -> int:
         if not state.compact_expanded:
-            return 56
+            return 56 if state.recording_active else 68
         tight = self._workarea.height() <= 560 and (
             state.has_active_decision()
             or state.pending_clarification is not None
@@ -592,6 +597,34 @@ class CompactCompanion(QWidget):
         if tight:
             return 42
         return 78 if self._workarea.height() <= 560 else 96
+
+    def paintEvent(self, event) -> None:
+        w, h = float(self.width()), float(self.height())
+        if w <= 0.0 or h <= 0.0:
+            return
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            if self._collapsed and not self._recording_active:
+                # Invisible circular hit-disk inside the 3D sphere for reliable Win32 WS_EX_LAYERED hit-testing.
+                # All corners and pixels outside the sphere stay strictly transparent (alpha == 0).
+                cx, cy = w * 0.5, h * 0.5
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(8, 14, 22, 3))
+                p.drawEllipse(QRectF(cx - 27.0, cy - 27.0, 54.0, 54.0))
+                if self._has_decision_idle:
+                    p.setBrush(Qt.NoBrush)
+                    p.setPen(QPen(QColor(245, 179, 66, 150), 1.4))
+                    p.drawEllipse(QRectF(cx - 32.0, cy - 32.0, 64.0, 64.0))
+                return
+
+            border_col, border_w = {
+                "confirm": (QColor(245, 179, 66, 195), 1.4),
+                "error": (QColor(239, 99, 99, 195), 1.4),
+                "unknown": (QColor(248, 168, 56, 220), 1.5),
+            }.get(self._tone, (QColor(126, 194, 186, 78), 1.1))
+            p.setBrush(QColor(11, 18, 27, 242))
+            p.setPen(QPen(border_col, border_w))
+            p.drawRoundedRect(QRectF(1.0, 1.0, w - 2.0, h - 2.0), 16.0, 16.0)
 
     def update_mic_level(self, level: float, db_fs: float, *, active: bool) -> None:
         self.mic_meter.set_reading(level, db_fs, active=active)
@@ -612,6 +645,9 @@ class CompactCompanion(QWidget):
             if vs.core == Core.ERROR or vs.mic == Mic.ERROR
             else "normal"
         )
+        self._tone = tone
+        self._recording_active = bool(state.recording_active)
+        self._has_decision_idle = bool(state.has_active_decision() and vs.core == Core.IDLE)
         self.setProperty("collapsed", not expanded)
         self.setProperty("tone", tone)
         self.style().unpolish(self)
@@ -950,6 +986,7 @@ class CompactCompanion(QWidget):
             x = max(wa.left() + EDGE_PAD, min(pref_x, wa.right() - card_w - EDGE_PAD + 1))
             y = max(wa.top() + EDGE_PAD, min(pref_y, wa.bottom() - h - EDGE_PAD + 1))
             self.move(x, y)
+        self.update()
 
     def _is_target_overflowing(self, card_w: int) -> bool:
         """True if ANY line of target_view overflows its visible viewport (real scrollbar/layout check)."""

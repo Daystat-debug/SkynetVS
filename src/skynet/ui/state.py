@@ -102,6 +102,8 @@ class UIState:
     voice_allowed: bool = False
     mic_level: float = 0.0
     mic_db: float = -60.0
+    speech_level: float = 0.0
+    speech_db: float = -60.0
     surface: SurfaceMode = SurfaceMode.COMPACT
     behavior: BehaviorMode = BehaviorMode.SILENT
     compact_expanded: bool = False
@@ -138,6 +140,8 @@ class UIState:
     quick_actions: list[QuickAction] = field(default_factory=list)
     unread_count: int = 0
     global_hotkey: bool = True
+    timer_remaining_sec: int | None = None
+    upcoming_reminders: tuple[tuple[str, str, str], ...] = ()
 
     def add_journal(
         self,

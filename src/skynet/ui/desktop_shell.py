@@ -564,6 +564,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.state.unread_count = self.reminders_page.refresh(force=True)
             if hasattr(self, "learning_page"):
                 self.learning_page.refresh()
+            self._sync_stage_live_data()
             self.desktop.refresh_facts()
 
     def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
@@ -785,6 +786,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.pending_clarification = None
             self.state.blocked_second_request = None
         self._refresh_clarification_hint()
+        self._sync_stage_live_data()
         self.poll_voice(force=True)
         self.desktop.refresh_facts()
 
@@ -792,7 +794,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.set_behavior(BehaviorMode.AUTO_EXPAND if mode_code == "A" else BehaviorMode.SILENT)
 
     def _on_page_selected(self, key: str) -> None:
-        if key == "reminders":
+        if key == "commands":
+            if self._sync_stage_live_data():
+                self.expanded.apply_stage_live_data(self.state)
+        elif key == "reminders":
             self.state.unread_count = self.reminders_page.refresh(force=True)
         elif key == "chat":
             self.chat_page.ensure_open()

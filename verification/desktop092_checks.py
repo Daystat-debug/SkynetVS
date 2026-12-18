@@ -26,6 +26,21 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+for _i, _arg in enumerate(sys.argv[1:], start=1):
+    if _arg == "--stand" and _i + 1 < len(sys.argv):
+        _deps = Path(sys.argv[_i + 1]) / "deps"
+        if _deps.is_dir():
+            sys.path.insert(0, str(_deps))
+        break
+    if _arg.startswith("--stand="):
+        _deps = Path(_arg.split("=", 1)[1]) / "deps"
+        if _deps.is_dir():
+            sys.path.insert(0, str(_deps))
+        break
+else:
+    _default_deps = Path("D:/SkynetVS-Lab/B16-afe96736/deps")
+    if _default_deps.is_dir():
+        sys.path.insert(0, str(_default_deps))
 
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtTest import QTest

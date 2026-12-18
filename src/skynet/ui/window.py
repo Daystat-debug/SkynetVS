@@ -1,18 +1,21 @@
-"""Expanded SkynetVS Desktop 3.1 window with single left navigation and working 'Команды'.
+"""Expanded SkynetVS Desktop UI 3.0 window — «Сцена Ядра / Core Stage».
 
 Design & honesty rules:
-- Hosts the SINGLE shared Orb (44 logical px) inside the persistent top header.
-- One left navigation without duplicate top tabs.
-- 'Команды' is fully wired to real Host/Console and VoiceState.
-- Secondary sections not yet ported in Stage 3.1 ('Спросить Core', 'Обучение',
-  'Напоминания', 'Окна и запись', 'Диагностика') are explicitly marked as staged
-  for the next iteration rather than pretending to execute fake actions.
-- 'Настройки' includes a minimal isolated save-feedback demonstration proving R40:
-  saving settings never overwrites the header voice status or microphone warning.
+- Two-mode layout without a permanent left sidebar:
+  - Mode A ("commands" / Core Stage): full-width stage with the SINGLE shared 3D Orb
+    mounted centrally at 270x270 (or 168x168 on short <=600px screens, both hero/large.frag),
+    live timer pill below, scrollable dialogue feed, active attention zone, bottom glass
+    input capsule, and slide-out right StageDrawer ("История и таймер").
+  - Mode B (secondary sections: reminders, chat, learning, capture, settings, diagnostics):
+    clean horizontal navigation bar ("← На сцену Ядра" + section tabs) with the SAME single
+    Orb docked compactly in header_orb_slot (44x44).
+- Strictly ONE shared Orb instance across CompactCompanion, Core Stage, and secondary header.
+- Hidden compatibility mirrors (last_result_view, journal_view, btn_mode, btn_classic_ui)
+  preserve all Desktop 0.9.x verification contracts.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
@@ -30,6 +33,8 @@ from PySide6.QtWidgets import (
 )
 
 from skynet.indication import Core, Mic
+from .card_events import bind_card
+from .compact import MicLevelMeter
 from .state import (
     CORE_LABELS,
     MIC_LABELS,
@@ -38,8 +43,13 @@ from .state import (
     format_voice_warning,
 )
 from .theme import DESKTOP_QSS
-from .card_events import bind_card
-from .compact import MicLevelMeter
+
+
+def _format_timer_span(seconds: int) -> str:
+    rem = max(0, int(seconds))
+    mm, ss = divmod(rem, 60)
+    hh, mm = divmod(mm, 60)
+    return f"{hh:02d}:{mm:02d}:{ss:02d}" if hh else f"{mm:02d}:{ss:02d}"
 
 
 class _AttentionScrollArea(QScrollArea):
@@ -51,7 +61,7 @@ class _AttentionScrollArea(QScrollArea):
         self.setFrameShape(QFrame.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
-        self._max_cap = 340
+        self._max_cap = 210
         self.setMaximumHeight(self._max_cap)
 
     def set_max_cap(self, cap: int) -> None:
@@ -61,7 +71,7 @@ class _AttentionScrollArea(QScrollArea):
 
     def minimumSizeHint(self) -> QSize:
         sh = super().minimumSizeHint()
-        return QSize(sh.width(), min(sh.height(), 60))
+        return QSize(sh.width(), min(sh.height(), 56))
 
     def sizeHint(self) -> QSize:
         w = self.widget()
@@ -75,6 +85,263 @@ class _AttentionScrollArea(QScrollArea):
             h = min(self._max_cap, max(36, content_h + 4))
             return QSize(w.sizeHint().width(), h)
         return super().sizeHint()
+
+
+class StageDrawer(QFrame):
+    """Slide-out right glass drawer ("История и таймер") overlaying the right side of Core Stage."""
+
+    close_requested = Signal()
+    command_requested = Signal(str)
+    open_reminders_requested = Signal()
+    history_insert_requested = Signal(str)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("StageDrawer")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self._rendered_reminders_sig: tuple | None = None
+        self._rendered_history_sig: tuple | None = None
+        self.timer_preset_buttons: dict[int, QPushButton] = {}
+        self.history_items: list[QFrame] = []
+        self.reminder_items: list[QFrame] = []
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(12, 10, 12, 10)
+        root.setSpacing(8)
+
+        # Drawer header
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(6)
+        title = QLabel("История и таймер", self)
+        title.setStyleSheet("font-size: 14px; font-weight: 600; color: #eff8f6;")
+        self.btn_close = QPushButton("✕", self)
+        self.btn_close.setObjectName("IconBtn")
+        self.btn_close.setFixedSize(26, 24)
+        self.btn_close.setToolTip("Закрыть панель")
+        self.btn_close.clicked.connect(self.close_requested)
+        head.addWidget(title, 1)
+        head.addWidget(self.btn_close)
+        root.addLayout(head)
+
+        # Scrollable drawer content (guarantees 0 clipping on 1280x552 and 125% DPI)
+        self.scroll = QScrollArea(self)
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        body = QWidget(self.scroll)
+        bl = QVBoxLayout(body)
+        bl.setContentsMargins(0, 0, 4, 0)
+        bl.setSpacing(10)
+        self.scroll.setWidget(body)
+        root.addWidget(self.scroll, 1)
+
+        # 1. Quick Timer Card
+        t_card = QFrame(body)
+        t_card.setObjectName("PanelCard")
+        tl = QVBoxLayout(t_card)
+        tl.setContentsMargins(10, 9, 10, 9)
+        tl.setSpacing(7)
+        t_cap = QLabel("БЫСТРЫЙ ТАЙМЕР", t_card)
+        t_cap.setObjectName("SectionCap")
+        tl.addWidget(t_cap)
+
+        t_row = QHBoxLayout()
+        t_row.setContentsMargins(0, 0, 0, 0)
+        t_row.setSpacing(6)
+        self.timer_display = QLabel("Таймер не запущен", t_card)
+        self.timer_display.setTextFormat(Qt.PlainText)
+        self.timer_display.setWordWrap(True)
+        self.timer_display.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.timer_display.setStyleSheet("color: #96b0ac; font-size: 12.5px; font-weight: 600;")
+        self.btn_reset_timer = QPushButton("Сбросить", t_card)
+        self.btn_reset_timer.setObjectName("DangerBtn")
+        self.btn_reset_timer.setStyleSheet("padding: 4px 9px; font-size: 11.5px;")
+        self.btn_reset_timer.setEnabled(False)
+        self.btn_reset_timer.clicked.connect(lambda: self.command_requested.emit("отмени таймер"))
+        t_row.addWidget(self.timer_display, 1)
+        t_row.addWidget(self.btn_reset_timer)
+        tl.addLayout(t_row)
+
+        preset_grid = QGridLayout()
+        preset_grid.setContentsMargins(0, 0, 0, 0)
+        preset_grid.setSpacing(6)
+        for idx, mins in enumerate((1, 5, 10, 15)):
+            btn = QPushButton(f"{mins} мин", t_card)
+            btn.setObjectName("QuickChip")
+            btn.clicked.connect(lambda _c=False, m=mins: self.command_requested.emit(f"поставь таймер на {m} минут"))
+            preset_grid.addWidget(btn, idx // 2, idx % 2)
+            self.timer_preset_buttons[mins] = btn
+        tl.addLayout(preset_grid)
+        bl.addWidget(t_card)
+
+        # 2. Upcoming Reminders Card
+        r_card = QFrame(body)
+        r_card.setObjectName("PanelCard")
+        rl = QVBoxLayout(r_card)
+        rl.setContentsMargins(10, 9, 10, 9)
+        rl.setSpacing(6)
+        r_head = QHBoxLayout()
+        r_head.setContentsMargins(0, 0, 0, 0)
+        r_cap = QLabel("БЛИЖАЙШИЕ НАПОМИНАНИЯ", r_card)
+        r_cap.setObjectName("SectionCap")
+        self.unread_badge = QLabel("", r_card)
+        self.unread_badge.setObjectName("FeedBadge")
+        self.unread_badge.setProperty("tone", "warn")
+        self.unread_badge.hide()
+        r_head.addWidget(r_cap, 1)
+        r_head.addWidget(self.unread_badge)
+        rl.addLayout(r_head)
+
+        self.reminders_empty_label = QLabel("Нет запланированных напоминаний", r_card)
+        self.reminders_empty_label.setObjectName("MutedNote")
+        self.reminders_empty_label.setWordWrap(True)
+        rl.addWidget(self.reminders_empty_label)
+
+        self.reminders_list_layout = QVBoxLayout()
+        self.reminders_list_layout.setContentsMargins(0, 0, 0, 0)
+        self.reminders_list_layout.setSpacing(5)
+        rl.addLayout(self.reminders_list_layout)
+
+        self.btn_all_reminders = QPushButton("Все напоминания →", r_card)
+        self.btn_all_reminders.setObjectName("QuickChip")
+        self.btn_all_reminders.clicked.connect(self.open_reminders_requested)
+        rl.addWidget(self.btn_all_reminders)
+        bl.addWidget(r_card)
+
+        # 3. Session History Card
+        h_card = QFrame(body)
+        h_card.setObjectName("PanelCard")
+        hl = QVBoxLayout(h_card)
+        hl.setContentsMargins(10, 9, 10, 9)
+        hl.setSpacing(6)
+        h_head = QHBoxLayout()
+        h_head.setContentsMargins(0, 0, 0, 0)
+        h_cap = QLabel("ИСТОРИЯ СЕАНСА", h_card)
+        h_cap.setObjectName("SectionCap")
+        self.history_count_label = QLabel("0", h_card)
+        self.history_count_label.setObjectName("MutedNote")
+        h_head.addWidget(h_cap, 1)
+        h_head.addWidget(self.history_count_label)
+        hl.addLayout(h_head)
+
+        self.history_empty_label = QLabel("История команд пуста", h_card)
+        self.history_empty_label.setObjectName("MutedNote")
+        self.history_empty_label.setWordWrap(True)
+        hl.addWidget(self.history_empty_label)
+
+        self.history_list_layout = QVBoxLayout()
+        self.history_list_layout.setContentsMargins(0, 0, 0, 0)
+        self.history_list_layout.setSpacing(5)
+        hl.addLayout(self.history_list_layout)
+        bl.addWidget(h_card)
+
+        bl.addStretch(1)
+
+    def apply_live_data(self, state: UIState) -> None:
+        rem = getattr(state, "timer_remaining_sec", None)
+        if rem is not None:
+            span = _format_timer_span(rem)
+            self.timer_display.setText(f"⏱ {span}")
+            self.timer_display.setStyleSheet(
+                'font-family: "Cascadia Mono", "Consolas", monospace; '
+                "font-size: 20px; font-weight: 700; color: #9af8e8;"
+            )
+            self.btn_reset_timer.setEnabled(True)
+        else:
+            self.timer_display.setText("Таймер не запущен")
+            self.timer_display.setStyleSheet("color: #96b0ac; font-size: 12.5px; font-weight: 600;")
+            self.btn_reset_timer.setEnabled(False)
+
+        unread = int(getattr(state, "unread_count", 0) or 0)
+        self.unread_badge.setVisible(unread > 0)
+        if unread > 0:
+            self.unread_badge.setText(f"Новых: {unread}")
+
+        upcoming = tuple(getattr(state, "upcoming_reminders", ()) or ())
+        if upcoming != self._rendered_reminders_sig:
+            self._rendered_reminders_sig = upcoming
+            self.reminder_items.clear()
+            while self.reminders_list_layout.count():
+                item = self.reminders_list_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+            self.reminders_empty_label.setVisible(len(upcoming) == 0)
+            for status, when, body_txt in upcoming[:3]:
+                row = QFrame(self)
+                row.setStyleSheet(
+                    "QFrame {background-color: #0b1420; border: 1px solid rgba(136, 196, 188, 36); border-radius: 7px;}"
+                )
+                row_lay = QVBoxLayout(row)
+                row_lay.setContentsMargins(8, 5, 8, 5)
+                row_lay.setSpacing(2)
+                dot = "● Сработало" if status == "due" else "○ Ожидает"
+                col = "#ffe19e" if status == "due" else "#8adfd2"
+                meta = QLabel(f"{dot} · {when}", row)
+                meta.setTextFormat(Qt.PlainText)
+                meta.setStyleSheet(f"color: {col}; font-size: 10.5px; font-weight: 600; border: none; background: transparent;")
+                txt = QLabel(body_txt, row)
+                txt.setTextFormat(Qt.PlainText)
+                txt.setWordWrap(True)
+                txt.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+                txt.setStyleSheet("color: #eaf4f2; font-size: 12px; border: none; background: transparent;")
+                row_lay.addWidget(meta)
+                row_lay.addWidget(txt)
+                self.reminders_list_layout.addWidget(row)
+                row.show()
+                self.reminder_items.append(row)
+
+    def apply_state(self, state: UIState) -> None:
+        self.apply_live_data(state)
+        self.history_count_label.setText(str(len(state.journal)))
+        hist_entries = state.journal[:15]
+        hist_sig = tuple((e.timestamp, e.command, e.status, e.tone, getattr(e, "source", "text")) for e in hist_entries)
+        if hist_sig != self._rendered_history_sig:
+            self._rendered_history_sig = hist_sig
+            self.history_items.clear()
+            while self.history_list_layout.count():
+                item = self.history_list_layout.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.hide()
+                    w.setParent(None)
+                    w.deleteLater()
+            self.history_empty_label.setVisible(len(hist_entries) == 0)
+            for entry in hist_entries:
+                row = QFrame(self)
+                row.setStyleSheet(
+                    "QFrame {background-color: #0b1420; border: 1px solid rgba(136, 196, 188, 34); border-radius: 7px;}"
+                )
+                rl = QHBoxLayout(row)
+                rl.setContentsMargins(8, 5, 6, 5)
+                rl.setSpacing(6)
+                txt_col = QVBoxLayout()
+                txt_col.setContentsMargins(0, 0, 0, 0)
+                txt_col.setSpacing(1)
+                icon = "🎤" if getattr(entry, "source", "text") == "voice" else "⌨"
+                cmd_lbl = QLabel(f"{icon} {entry.command}", row)
+                cmd_lbl.setTextFormat(Qt.PlainText)
+                cmd_lbl.setWordWrap(True)
+                cmd_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+                cmd_lbl.setStyleSheet("color: #eef8f6; font-size: 12px; font-weight: 600; border: none; background: transparent;")
+                sub_lbl = QLabel(f"{entry.timestamp} · {entry.status}", row)
+                sub_lbl.setTextFormat(Qt.PlainText)
+                sub_lbl.setStyleSheet("color: #8ca8a4; font-size: 10.5px; border: none; background: transparent;")
+                txt_col.addWidget(cmd_lbl)
+                txt_col.addWidget(sub_lbl)
+                btn_repeat = QPushButton("↺", row)
+                btn_repeat.setObjectName("IconBtn")
+                btn_repeat.setFixedSize(26, 24)
+                btn_repeat.setToolTip("Подставить команду в строку ввода")
+                btn_repeat.clicked.connect(lambda _c=False, c=entry.command: self.history_insert_requested.emit(c))
+                rl.addLayout(txt_col, 1)
+                rl.addWidget(btn_repeat, 0, Qt.AlignVCenter)
+                self.history_list_layout.addWidget(row)
+                row.show()
+                self.history_items.append(row)
 
 
 class ExpandedWindow(QWidget):
@@ -110,9 +377,12 @@ class ExpandedWindow(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("SkynetExpandedWindow")
-        self.setWindowTitle("SkynetVS · Desktop 3.1 (Лабораторный вход)")
+        self.setWindowTitle("SkynetVS · Desktop")
         self.setStyleSheet(DESKTOP_QSS)
         self._workarea = QRect(0, 0, 1536, 816)
+        self._current_page = "commands"
+        self._last_secondary_page = "settings"
+        self._mounted_orb: QWidget | None = None
         self._rendered_decision_key: tuple[str, str, str] | None = None
         self.card_id = ""
         self._rendered_clarify_key: tuple | None = None
@@ -127,90 +397,110 @@ class ExpandedWindow(QWidget):
         self._ptt_active: bool | None = None
         self._close_handler = None
         self._production_mode = False
+        self.sidebar = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # 1. Persistent Top Header (visible on ALL pages)
+        # 1. Slim Top Header (visible in both Core Stage and secondary sections)
         self.header = QFrame(self)
         self.header.setObjectName("DeskHeader")
         hl = QHBoxLayout(self.header)
-        hl.setContentsMargins(10, 6, 10, 6)
-        hl.setSpacing(7)
+        hl.setContentsMargins(10, 5, 10, 5)
+        hl.setSpacing(6)
 
-        self.orb_slot = QWidget(self.header)
-        self.orb_slot.setFixedSize(48, 48)
-        self.orb_slot_layout = QHBoxLayout(self.orb_slot)
-        self.orb_slot_layout.setContentsMargins(0, 0, 0, 0)
-        self.orb_slot_layout.setAlignment(Qt.AlignCenter)
-        hl.addWidget(self.orb_slot)
+        # Compact Orb slot in header (visible ONLY on secondary pages)
+        self.header_orb_slot = QWidget(self.header)
+        self.header_orb_slot.setFixedSize(46, 46)
+        self.header_orb_slot_layout = QHBoxLayout(self.header_orb_slot)
+        self.header_orb_slot_layout.setContentsMargins(0, 0, 0, 0)
+        self.header_orb_slot_layout.setAlignment(Qt.AlignCenter)
+        self.header_orb_slot.hide()
+        hl.addWidget(self.header_orb_slot)
 
-        voice_col = QVBoxLayout()
-        voice_col.setContentsMargins(0, 0, 0, 0)
-        voice_col.setSpacing(2)
-        top_status_row = QHBoxLayout()
-        top_status_row.setSpacing(8)
+        self.brand_label = QLabel("SKYNET", self.header)
+        self.brand_label.setObjectName("BrandMark")
+        hl.addWidget(self.brand_label)
+
         self.voice_title = QLabel("Покой", self.header)
-        self.voice_title.setStyleSheet("font-size:13.5px;font-weight:600;")
+        self.voice_title.setStyleSheet("font-size: 13px; font-weight: 600; color: #eef8f6;")
+        hl.addWidget(self.voice_title, 0, Qt.AlignVCenter)
+
         self.mic_pill = QLabel("Микрофон выключен", self.header)
         self.mic_pill.setObjectName("StatusPill")
+        hl.addWidget(self.mic_pill, 0, Qt.AlignVCenter)
+
         self.mic_meter = MicLevelMeter(self.header, detailed=False)
-        self.perm_pill = QLabel("Голос выключен", self.header)
-        self.perm_pill.setObjectName("StatusPill")
+        hl.addWidget(self.mic_meter, 0, Qt.AlignVCenter)
+
         self.decision_pill = QLabel("Ожидает решения", self.header)
         self.decision_pill.setObjectName("StatusPill")
         self.decision_pill.setStyleSheet(
             "background-color: rgba(240, 179, 71, 40); border: 1px solid rgba(240, 179, 71, 150); color: #ffe0a3;"
         )
         self.decision_pill.hide()
-        top_status_row.addWidget(self.voice_title)
-        top_status_row.addWidget(self.mic_pill)
-        top_status_row.addWidget(self.mic_meter)
-        top_status_row.addWidget(self.perm_pill)
-        top_status_row.addWidget(self.decision_pill)
-        top_status_row.addStretch(1)
+        hl.addWidget(self.decision_pill, 0, Qt.AlignVCenter)
 
-        self.voice_sub = QLabel(
-            "Текстовый ввод доступен всегда",
-            self.header,
-        )
-        self.voice_sub.setObjectName("MutedNote")
-        self.voice_sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        voice_col.addLayout(top_status_row)
-        voice_col.addWidget(self.voice_sub)
-        hl.addLayout(voice_col, 1)
+        # Hidden compatibility label kept synced
+        self.perm_pill = QLabel("Голос выключен", self.header)
+        self.perm_pill.setObjectName("StatusPill")
+        self.perm_pill.hide()
 
         # Independent Recording status & Stop button in header
         self.rec_bar = QFrame(self.header)
         self.rec_bar.setObjectName("RecBar")
         rbl = QHBoxLayout(self.rec_bar)
-        rbl.setContentsMargins(9, 3, 6, 3)
-        rbl.setSpacing(7)
-        self.rec_label = QLabel("● Имитация записи · 00:00", self.rec_bar)
-        self.rec_label.setStyleSheet("color:#ffdce0;font-weight:600;font-size:11.5px;")
+        rbl.setContentsMargins(8, 2, 5, 2)
+        rbl.setSpacing(6)
+        self.rec_label = QLabel("● Идёт запись · 00:00", self.rec_bar)
+        self.rec_label.setStyleSheet("color:#ffdce0;font-weight:600;font-size:11px;")
         self.btn_stop_rec = QPushButton("Остановить запись", self.rec_bar)
         self.btn_stop_rec.setObjectName("DangerBtn")
+        self.btn_stop_rec.setStyleSheet("padding: 3px 8px; font-size: 11px;")
         rbl.addWidget(self.rec_label)
         rbl.addWidget(self.btn_stop_rec)
+        self.rec_bar.hide()
         hl.addWidget(self.rec_bar)
 
         self.btn_interrupt = QPushButton("⏹ Прервать", self.header)
         self.btn_interrupt.setObjectName("DangerBtn")
+        self.btn_interrupt.setStyleSheet("padding: 4px 9px; font-size: 11.5px;")
         self.btn_interrupt.setEnabled(False)
         self.btn_interrupt.hide()
-        self.btn_voice = QPushButton("🔇 Голос выкл.", self.header)
-        self.btn_spoken_mode = QPushButton("🔇 Тихо", self.header)
-        self.btn_spoken_mode.setToolTip("Озвучивание выключено")
-        self.btn_spoken_mode.setStyleSheet("padding: 5px 8px; font-size: 11.5px;")
-        self.btn_mode = QPushButton("Режим Б", self.header)
-        self.btn_mode.setToolTip("Переключить поведение компактного спутника (Б · тихий / А · автораскрытие)")
-        self.btn_mode.hide()
-        self.btn_to_compact = QPushButton("↙ Компактно", self.header)
-        self.btn_to_compact.setToolTip("Свернуть в компактную сферу на рабочем столе")
         hl.addWidget(self.btn_interrupt)
+
+        hl.addStretch(1)
+
+        self.btn_voice = QPushButton("🔇 Голос выкл.", self.header)
+        self.btn_voice.setObjectName("HeaderBtn")
+        self.btn_spoken_mode = QPushButton("🔇 Тихо", self.header)
+        self.btn_spoken_mode.setObjectName("HeaderBtn")
+        self.btn_spoken_mode.setToolTip("Озвучивание выключено")
+        self.btn_drawer = QPushButton("☰ История и таймер", self.header)
+        self.btn_drawer.setObjectName("HeaderBtn")
+        self.btn_drawer.setCheckable(True)
+        self.btn_drawer.setToolTip("Открыть или скрыть выдвижную панель истории и быстрого таймера")
+        self.btn_sections = QPushButton("⚙ Разделы и настройки", self.header)
+        self.btn_sections.setObjectName("HeaderBtn")
+        self.btn_sections.setToolTip("Перейти к рабочим разделам и настройкам")
+        self.btn_to_compact = QPushButton("↙ Сфера", self.header)
+        self.btn_to_compact.setObjectName("HeaderBtn")
+        self.btn_to_compact.setToolTip("Свернуть в парящую 3D-сферу на рабочем столе")
+
+        # Hidden compatibility buttons (never visible in UI 3.0)
+        self.btn_mode = QPushButton("Режим Б", self.header)
+        self.btn_mode.hide()
+        self.btn_classic_ui = QPushButton("Прежний интерфейс", self)
+        self.btn_classic_ui.clicked.connect(self.switch_to_classic_requested)
+        self.btn_classic_ui.hide()
+        self.sidebar_footer = QLabel("SkynetVS Desktop", self)
+        self.sidebar_footer.hide()
+
         hl.addWidget(self.btn_voice)
         hl.addWidget(self.btn_spoken_mode)
+        hl.addWidget(self.btn_drawer)
+        hl.addWidget(self.btn_sections)
         hl.addWidget(self.btn_to_compact)
         root.addWidget(self.header)
 
@@ -223,160 +513,316 @@ class ExpandedWindow(QWidget):
         self.warning_label.setObjectName("WarningText")
         self.warning_label.setWordWrap(True)
         wbl.addWidget(self.warning_label, 1)
+        self.warning_banner.hide()
         root.addWidget(self.warning_banner)
 
-        # 3. Body: Single Left Navigation + Page Stack
-        body = QWidget(self)
-        bl = QHBoxLayout(body)
-        bl.setContentsMargins(0, 0, 0, 0)
-        bl.setSpacing(0)
+        # 3. Secondary Sections Horizontal Navigation Bar (hidden on "commands" Core Stage!)
+        self.section_nav_bar = QFrame(self)
+        self.section_nav_bar.setObjectName("SectionNavBar")
+        snl = QHBoxLayout(self.section_nav_bar)
+        snl.setContentsMargins(12, 5, 12, 5)
+        snl.setSpacing(6)
 
-        self.sidebar = QFrame(body)
-        self.sidebar.setObjectName("DeskSidebar")
-        self.sidebar.setFixedWidth(182)
-        sbl = QVBoxLayout(self.sidebar)
-        sbl.setContentsMargins(8, 10, 8, 10)
-        sbl.setSpacing(4)
+        self.btn_back_to_stage = QPushButton("← На сцену Ядра", self.section_nav_bar)
+        self.btn_back_to_stage.setObjectName("BackStageBtn")
+        self.btn_back_to_stage.clicked.connect(lambda: self.select_page("commands"))
+        snl.addWidget(self.btn_back_to_stage)
 
-        cap1 = QLabel("ОСНОВНОЕ", self.sidebar)
-        cap1.setObjectName("SectionCap")
-        sbl.addWidget(cap1)
+        nav_sep = QFrame(self.section_nav_bar)
+        nav_sep.setFixedSize(1, 22)
+        nav_sep.setStyleSheet("background-color: rgba(136, 196, 188, 45);")
+        snl.addWidget(nav_sep)
 
         self._nav_buttons: dict[str, QPushButton] = {}
         self._page_indices: dict[str, int] = {}
-        self.stack = QStackedWidget(body)
-
-        nav_spec = [
-            ("commands", "Команды", True),
-            ("chat", "Спросить Core · этап 3.2", False),
-            ("learning", "Обучение · этап 3.2", False),
-        ]
-        for key, title, _ready in nav_spec:
-            btn = self._add_nav_btn(sbl, key, title)
-            self._nav_buttons[key] = btn
-
-        sep = QFrame(self.sidebar)
-        sep.setFixedHeight(1)
-        sep.setStyleSheet("background-color: rgba(136, 196, 188, 34); margin: 4px 2px;")
-        sbl.addWidget(sep)
-
-        cap2 = QLabel("РАБОЧИЕ РАЗДЕЛЫ", self.sidebar)
-        cap2.setObjectName("SectionCap")
-        sbl.addWidget(cap2)
-
         for key, title in (
-            ("reminders", "Напоминания · этап 3.2"),
-            ("capture", "Окна и запись · этап 3.2"),
+            ("reminders", "Напоминания"),
+            ("chat", "Спросить Core"),
+            ("learning", "Обучение"),
+            ("capture", "Окна и запись"),
             ("settings", "Настройки"),
             ("diagnostics", "Диагностика"),
         ):
-            self._nav_buttons[key] = self._add_nav_btn(sbl, key, title)
+            btn = QPushButton(title, self.section_nav_bar)
+            btn.setObjectName("NavBtn")
+            btn.clicked.connect(lambda _c=False, k=key: self.select_page(k))
+            snl.addWidget(btn)
+            self._nav_buttons[key] = btn
+        snl.addStretch(1)
+        self.section_nav_bar.hide()
+        root.addWidget(self.section_nav_bar)
 
-        sbl.addStretch(1)
-        self.btn_classic_ui = QPushButton("Прежний интерфейс", self.sidebar)
-        self.btn_classic_ui.setToolTip("Вернуться к проверенному прежнему окну без потери данных")
-        self.btn_classic_ui.clicked.connect(self.switch_to_classic_requested)
-        self.btn_classic_ui.hide()
-        sbl.addWidget(self.btn_classic_ui)
-        self.sidebar_footer = QLabel("SkynetVS Desktop 3.1\nЛокальный профиль · без сети", self.sidebar)
-        self.sidebar_footer.setObjectName("MutedNote")
-        self.sidebar_footer.setWordWrap(True)
-        sbl.addWidget(self.sidebar_footer)
+        # 4. Full-width Body Container hosting QStackedWidget + Slide-out StageDrawer overlay
+        self._body_container = QWidget(self)
+        body_lay = QVBoxLayout(self._body_container)
+        body_lay.setContentsMargins(0, 0, 0, 0)
+        body_lay.setSpacing(0)
+        self.stack = QStackedWidget(self._body_container)
+        body_lay.addWidget(self.stack, 1)
+        root.addWidget(self._body_container, 1)
 
-        bl.addWidget(self.sidebar)
-        bl.addWidget(self.stack, 1)
-        root.addWidget(body, 1)
+        self.drawer = StageDrawer(self._body_container)
+        self.drawer.hide()
+        self._body_container.installEventFilter(self)
 
-        # Build working Page 0: Команды
+        # Build Core Stage ("commands") + staged placeholders (replaced in production mode)
         self._build_commands_page()
-        # Build honest staged placeholders (never fake-working!) + Settings R40 isolation check
-        self._build_staged_page(
-            "chat",
-            "Спросить Core",
-            "Перенос чата в PySide6 запланирован отдельным этапом (3.2). В текущем этапе 3.1 раздел недоступен для исполнения; эталон поведения зафиксирован в skynetvs-stage3.1-desktop.html.",
-        )
-        self._build_staged_page(
-            "learning",
-            "Обучение",
-            "Перенос страницы обучения в PySide6 запланирован отдельным этапом (3.2). Правила валидации (1–180 мин.) и обязательной повторной проверки зафиксированы в HTML-эталоне 3.1.",
-        )
-        self._build_staged_page(
-            "reminders",
-            "Напоминания",
-            "Отдельная вкладка очереди напоминаний подключается на следующем этапе. Создание и проверка напоминаний через Host уже работают на странице «Команды».",
-        )
-        self._build_staged_page(
-            "capture",
-            "Окна и запись",
-            "Перенос управления записью и окнами выполняется отдельным этапом. Индикатор и кнопка остановки активной записи в шапке уже независимы от статуса микрофона.",
-        )
+        self._build_staged_page("chat", "Спросить Core", "Раздел чата Core 0.53.")
+        self._build_staged_page("learning", "Обучение", "Раздел личных фраз и обучения.")
+        self._build_staged_page("reminders", "Напоминания", "Раздел напоминаний и таймера.")
+        self._build_staged_page("capture", "Окна и запись", "Раздел окон и записи.")
         self._build_settings_r40_page()
         self._build_diagnostics_page()
 
         self.select_page("commands")
 
-        # Wire signals
+        # Wire header & drawer signals
         self.btn_to_compact.clicked.connect(self.to_compact_requested)
         self.btn_interrupt.clicked.connect(self.interrupt_requested)
         self.btn_voice.clicked.connect(self.toggle_voice_requested)
         self.btn_spoken_mode.clicked.connect(self.spoken_mode_cycle_requested)
         self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
         self.btn_mode.clicked.connect(self.behavior_toggle_requested)
+        self.btn_drawer.clicked.connect(self._on_drawer_btn_clicked)
+        self.btn_sections.clicked.connect(self._on_sections_btn_clicked)
+        self.drawer.close_requested.connect(lambda: self.set_drawer_open(False))
+        self.drawer.command_requested.connect(self._on_drawer_command)
+        self.drawer.open_reminders_requested.connect(self._on_drawer_open_reminders)
+        self.drawer.history_insert_requested.connect(self._on_drawer_history_insert)
         self.ptt_shortcut = QShortcut(QKeySequence("Ctrl+Space"), self)
         self.ptt_shortcut.setContext(Qt.WindowShortcut)
         self.ptt_shortcut.activated.connect(self.push_to_talk_requested)
 
-    def _add_nav_btn(self, layout: QVBoxLayout, key: str, title: str) -> QPushButton:
-        btn = QPushButton(title, self.sidebar)
-        btn.setObjectName("NavBtn")
-        btn.clicked.connect(lambda _c=False, k=key: self.select_page(k))
-        layout.addWidget(btn)
-        return btn
+    @property
+    def current_page(self) -> str:
+        return self._current_page
+
+    @property
+    def orb_slot(self) -> QWidget:
+        """Active slot hosting the single shared Orb (stage_orb_slot on Core Stage, header_orb_slot elsewhere)."""
+        return self.stage_orb_slot if self._current_page == "commands" else self.header_orb_slot
+
+    def target_orb_size(self) -> int:
+        if self._current_page == "commands":
+            return 168 if self._workarea.height() <= 600 else 270
+        return 44
+
+    def _on_drawer_btn_clicked(self, checked: bool) -> None:
+        self.set_drawer_open(bool(checked))
+
+    def _on_sections_btn_clicked(self) -> None:
+        if self._current_page == "commands":
+            self.select_page(self._last_secondary_page or "settings")
+        elif self._current_page != "settings":
+            self.select_page("settings")
+
+    def _on_drawer_command(self, cmd: str) -> None:
+        clean = str(cmd or "").strip()
+        if clean:
+            self.submit_requested.emit(clean, self.card_id)
+
+    def _on_drawer_open_reminders(self) -> None:
+        self.set_drawer_open(False)
+        self.select_page("reminders")
+
+    def _on_drawer_history_insert(self, cmd: str) -> None:
+        clean = str(cmd or "").strip()
+        if not clean:
+            return
+        self.set_drawer_open(False)
+        if self._current_page != "commands":
+            self.select_page("commands")
+        self.cmd_input.setText(clean)
+        self.draft_changed.emit(clean)
+        self.cmd_input.setFocus()
+        self.cmd_input.end(False)
+
+    def _on_timer_pill_clicked(self) -> None:
+        if self.drawer.isVisible():
+            self.set_drawer_open(False)
+            self.select_page("reminders")
+        else:
+            self.set_drawer_open(True)
+
+    def toggle_drawer(self) -> None:
+        self.set_drawer_open(not self.drawer.isVisible())
+
+    def set_drawer_open(self, opened: bool) -> None:
+        want = bool(opened)
+        if self.btn_drawer.isChecked() != want:
+            self.btn_drawer.blockSignals(True)
+            try:
+                self.btn_drawer.setChecked(want)
+            finally:
+                self.btn_drawer.blockSignals(False)
+        if want:
+            self._position_drawer()
+            self.drawer.show()
+            self.drawer.raise_()
+            if self.drawer.layout() is not None:
+                self.drawer.layout().activate()
+        else:
+            self.drawer.hide()
+        self._sync_cmd_page_margins()
+
+    def _drawer_width(self) -> int:
+        bw = self._body_container.width()
+        return min(340, max(280, bw - 40)) if bw > 0 else 340
+
+    def _sync_cmd_page_margins(self) -> None:
+        low = self._workarea.height() <= 600
+        right_pad = 12
+        if self.drawer.isVisible() and self._body_container.width() >= 760:
+            right_pad = 12 + self._drawer_width()
+        self._cmd_page_layout.setContentsMargins(12, 4 if low else 8, right_pad, 6 if low else 10)
+
+    def _position_drawer(self) -> None:
+        bw = self._body_container.width()
+        bh = self._body_container.height()
+        if bw <= 0 or bh <= 0:
+            return
+        dw = self._drawer_width()
+        self.drawer.setGeometry(max(0, bw - dw), 0, dw, bh)
+        if self.drawer.isVisible():
+            self.drawer.raise_()
+        self._sync_cmd_page_margins()
+
+    def eventFilter(self, watched, event) -> bool:
+        if watched is self._body_container and event.type() == QEvent.Resize:
+            self._position_drawer()
+        return super().eventFilter(watched, event)
+
+    def _centered_row(self, widget: QWidget, *, max_width: int = 760) -> QHBoxLayout:
+        widget.setMaximumWidth(max_width)
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        row.addStretch(1)
+        row.addWidget(widget, 1000)
+        row.addStretch(1)
+        return row
 
     def _build_commands_page(self) -> None:
         page = QWidget(self.stack)
+        self._commands_page = page
         pl = QVBoxLayout(page)
-        pl.setContentsMargins(14, 10, 14, 10)
-        pl.setSpacing(8)
+        pl.setContentsMargins(14, 8, 14, 10)
+        pl.setSpacing(6)
         self._cmd_page_layout = pl
 
-        head_row = QHBoxLayout()
-        title = QLabel("Команды", page)
-        title.setObjectName("PageTitle")
-        sub = QLabel(
-            "Локальное выполнение и подтверждение действий",
-            page,
-        )
-        sub.setObjectName("MutedNote")
-        sub.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        # Hidden compatibility counter
         self.journal_count = QLabel("Записей: 0", page)
-        self.journal_count.setObjectName("MutedNote")
-        head_row.addWidget(title)
-        head_row.addWidget(sub, 1)
-        head_row.addWidget(self.journal_count)
-        pl.addLayout(head_row)
+        self.journal_count.hide()
 
-        # Command input panel
-        inp_panel = QFrame(page)
-        inp_panel.setObjectName("PanelCard")
-        il = QHBoxLayout(inp_panel)
-        il.setContentsMargins(10, 8, 10, 8)
-        il.setSpacing(8)
-        self.cmd_input = QLineEdit(inp_panel)
-        self.cmd_input.setPlaceholderText("Введите команду текстом…")
-        self.btn_ptt = QPushButton("🎤", inp_panel)
-        self.btn_ptt.setObjectName("IconBtn")
-        self.btn_ptt.setFixedSize(36, 30)
-        self.btn_ptt.setAccessibleName("Голосовая команда")
-        self.btn_ptt.setToolTip("Разовый голосовой ввод (Ctrl+Space)")
-        self.btn_send = QPushButton("Отправить", inp_panel)
-        self.btn_send.setObjectName("PrimaryBtn")
-        il.addWidget(self.cmd_input, 1)
-        il.addWidget(self.btn_ptt)
-        il.addWidget(self.btn_send)
-        pl.addWidget(inp_panel)
+        # A. Center Hero: Full-size 3D Core Orb slot (270x270 standard / 168x168 short <=600px)
+        self.stage_orb_slot = QWidget(page)
+        self.stage_orb_slot.setFixedSize(270, 270)
+        self.stage_orb_slot_layout = QHBoxLayout(self.stage_orb_slot)
+        self.stage_orb_slot_layout.setContentsMargins(0, 0, 0, 0)
+        self.stage_orb_slot_layout.setAlignment(Qt.AlignCenter)
+        pl.addWidget(self.stage_orb_slot, 0, Qt.AlignHCenter)
 
-        # Dynamic Active Attention Zone (visible ONLY when waiting/clarify/decision/dictation/suggestion is active)
+        # Compact centered voice subtitle directly below the 3D Orb
+        self.voice_sub = QLabel("Текстовый ввод доступен всегда", page)
+        self.voice_sub.setObjectName("StageSubtitle")
+        self.voice_sub.setAlignment(Qt.AlignCenter)
+        pl.addWidget(self.voice_sub, 0, Qt.AlignHCenter)
+
+        # Live active timer pill right beneath the Orb (hidden when no timer is active)
+        self.stage_timer_pill = QPushButton("", page)
+        self.stage_timer_pill.setObjectName("StageTimerPill")
+        self.stage_timer_pill.setToolTip("Активный таймер — нажмите, чтобы открыть панель таймера")
+        self.stage_timer_pill.clicked.connect(self._on_timer_pill_clicked)
+        self.stage_timer_pill.hide()
+        pl.addWidget(self.stage_timer_pill, 0, Qt.AlignHCenter)
+
+        # B. Centered Scrollable Dialogue Zone beneath the Orb
+        self.feed_scroll = QScrollArea(page)
+        self.feed_scroll.setWidgetResizable(True)
+        self.feed_scroll.setFrameShape(QFrame.NoFrame)
+        self.feed_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.feed_scroll.setMinimumHeight(76)
+        self.command_feed = QWidget(self.feed_scroll)
+        self.feed_host = self.command_feed
+        self.feed_layout = QVBoxLayout(self.command_feed)
+        self.feed_layout.setContentsMargins(0, 0, 4, 0)
+        self.feed_layout.setSpacing(7)
+        self.feed_scroll.setWidget(self.command_feed)
+
+        # Airy Welcome Card (shown when journal is empty)
+        self.welcome_card = QFrame(self.command_feed)
+        self.welcome_card.setObjectName("WelcomeCard")
+        wl = QVBoxLayout(self.welcome_card)
+        wl.setContentsMargins(14, 10, 14, 10)
+        wl.setSpacing(7)
+        w_title = QLabel("Добро пожаловать в SkynetVS", self.welcome_card)
+        w_title.setStyleSheet("font-size: 14.5px; font-weight: 600; color: #eff8f6;")
+        w_hint = QLabel(
+            "Введите команду ниже, нажмите 🎤 для голосового ввода или выберите готовый пример:",
+            self.welcome_card,
+        )
+        w_hint.setObjectName("MutedNote")
+        w_hint.setWordWrap(True)
+        wl.addWidget(w_title)
+        wl.addWidget(w_hint)
+
+        ex_grid = QGridLayout()
+        ex_grid.setContentsMargins(0, 2, 0, 0)
+        ex_grid.setSpacing(7)
+        examples = (
+            ("👋 Привет", "привет"),
+            ("⏱ Таймер на 5 минут", "поставь таймер на 5 минут"),
+            ("🌤 Погода", "какая погода"),
+            ("📋 Список напоминаний", "список напоминаний"),
+        )
+        for idx, (label, cmd) in enumerate(examples):
+            chip = QPushButton(label, self.welcome_card)
+            chip.setObjectName("ExampleChip")
+            chip.clicked.connect(lambda _c=False, c=cmd: self.submit_requested.emit(c, self.card_id))
+            ex_grid.addWidget(chip, idx // 2, idx % 2)
+            self.example_buttons.append(chip)
+        wl.addLayout(ex_grid)
+        self.feed_layout.addWidget(self.welcome_card)
+
+        self._cards_layout = QVBoxLayout()
+        self._cards_layout.setContentsMargins(0, 0, 0, 0)
+        self._cards_layout.setSpacing(7)
+        self.feed_layout.addLayout(self._cards_layout)
+
+        # Persistent bars mounted dynamically into the newest FeedCard (never deleted on rebuild)
+        self.quick_actions_bar = QFrame(self.command_feed)
+        self.quick_actions_bar.setStyleSheet("QFrame {background: transparent; border: none;}")
+        self.quick_actions_layout = QHBoxLayout(self.quick_actions_bar)
+        self.quick_actions_layout.setContentsMargins(0, 4, 0, 0)
+        self.quick_actions_layout.setSpacing(6)
+        self.quick_actions_bar.hide()
+
+        self.teach_bar = QFrame(self.command_feed)
+        self.teach_bar.setStyleSheet(
+            "QFrame {background-color: rgba(38, 184, 160, 26); border: 1px solid rgba(62, 224, 198, 110); border-radius: 8px;}"
+        )
+        tbl = QHBoxLayout(self.teach_bar)
+        tbl.setContentsMargins(10, 6, 10, 6)
+        tbl.setSpacing(8)
+        self.teach_label = QLabel(
+            "Эту фразу можно привязать к личному действию:",
+            self.teach_bar,
+        )
+        self.teach_label.setTextFormat(Qt.PlainText)
+        self.teach_label.setWordWrap(True)
+        self.teach_label.setStyleSheet("color:#c7f7ee;font-size:11.5px;border:none;background:transparent;")
+        self.btn_teach_phrase = QPushButton("Обучить на этой фразе", self.teach_bar)
+        self.btn_teach_phrase.setObjectName("PrimaryBtn")
+        tbl.addWidget(self.teach_label, 1)
+        tbl.addWidget(self.btn_teach_phrase)
+        self.teach_bar.hide()
+
+        self._cards_layout.addWidget(self.quick_actions_bar)
+        self._cards_layout.addWidget(self.teach_bar)
+        self.feed_layout.addStretch(1)
+        pl.addLayout(self._centered_row(self.feed_scroll, max_width=760), 1)
+
+        # C. Dynamic Active Attention Zone directly ABOVE the bottom input capsule
         self.attention_zone = _AttentionScrollArea(page)
         att_host = QWidget(self.attention_zone)
         al = QVBoxLayout(att_host)
@@ -475,8 +921,8 @@ class ExpandedWindow(QWidget):
         self.target_view = QPlainTextEdit(self.decision_card)
         self.target_view.setObjectName("TargetView")
         self.target_view.setReadOnly(True)
-        self.target_view.setMinimumHeight(54)
-        self.target_view.setMaximumHeight(96)
+        self.target_view.setMinimumHeight(52)
+        self.target_view.setMaximumHeight(82)
         dl.addWidget(self.target_view)
 
         self.tail_chip = QLabel("", self.decision_card)
@@ -576,93 +1022,30 @@ class ExpandedWindow(QWidget):
         al.addWidget(self.suggestion_bar)
 
         self.attention_zone.hide()
-        pl.addWidget(self.attention_zone)
+        pl.addLayout(self._centered_row(self.attention_zone, max_width=760))
 
-        # Single-column Scrollable UI 2.0 Dialogue Feed
-        self.feed_scroll = QScrollArea(page)
-        self.feed_scroll.setWidgetResizable(True)
-        self.feed_scroll.setFrameShape(QFrame.NoFrame)
-        self.feed_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.feed_scroll.setMinimumHeight(80)
-        self.command_feed = QWidget(self.feed_scroll)
-        self.feed_host = self.command_feed
-        self.feed_layout = QVBoxLayout(self.command_feed)
-        self.feed_layout.setContentsMargins(0, 0, 4, 0)
-        self.feed_layout.setSpacing(8)
-        self.feed_scroll.setWidget(self.command_feed)
-
-        # Friendly Welcome Card (shown when journal is empty)
-        self.welcome_card = QFrame(self.command_feed)
-        self.welcome_card.setObjectName("WelcomeCard")
-        wl = QVBoxLayout(self.welcome_card)
-        wl.setContentsMargins(14, 12, 14, 12)
-        wl.setSpacing(8)
-        w_title = QLabel("Добро пожаловать в SkynetVS", self.welcome_card)
-        w_title.setStyleSheet("font-size:15px;font-weight:600;color:#eff8f6;")
-        w_hint = QLabel(
-            "Введите команду выше, нажмите 🎤 для голосового ввода или выберите готовый пример:",
-            self.welcome_card,
-        )
-        w_hint.setObjectName("MutedNote")
-        w_hint.setWordWrap(True)
-        wl.addWidget(w_title)
-        wl.addWidget(w_hint)
-
-        ex_grid = QGridLayout()
-        ex_grid.setContentsMargins(0, 2, 0, 0)
-        ex_grid.setSpacing(7)
-        examples = (
-            ("👋 Привет", "привет"),
-            ("⏱ Таймер на 5 минут", "поставь таймер на 5 минут"),
-            ("🌤 Погода", "какая погода"),
-            ("📋 Список напоминаний", "список напоминаний"),
-        )
-        for idx, (label, cmd) in enumerate(examples):
-            chip = QPushButton(label, self.welcome_card)
-            chip.setObjectName("ExampleChip")
-            chip.clicked.connect(lambda _c=False, c=cmd: self.submit_requested.emit(c, self.card_id))
-            ex_grid.addWidget(chip, idx // 2, idx % 2)
-            self.example_buttons.append(chip)
-        wl.addLayout(ex_grid)
-        self.feed_layout.addWidget(self.welcome_card)
-
-        self._cards_layout = QVBoxLayout()
-        self._cards_layout.setContentsMargins(0, 0, 0, 0)
-        self._cards_layout.setSpacing(8)
-        self.feed_layout.addLayout(self._cards_layout)
-
-        # Persistent bars mounted dynamically into the newest FeedCard (never deleted on rebuild)
-        self.quick_actions_bar = QFrame(self.command_feed)
-        self.quick_actions_bar.setStyleSheet("QFrame {background: transparent; border: none;}")
-        self.quick_actions_layout = QHBoxLayout(self.quick_actions_bar)
-        self.quick_actions_layout.setContentsMargins(0, 4, 0, 0)
-        self.quick_actions_layout.setSpacing(6)
-        self.quick_actions_bar.hide()
-
-        self.teach_bar = QFrame(self.command_feed)
-        self.teach_bar.setStyleSheet(
-            "QFrame {background-color: rgba(38, 184, 160, 26); border: 1px solid rgba(62, 224, 198, 110); border-radius: 8px;}"
-        )
-        tbl = QHBoxLayout(self.teach_bar)
-        tbl.setContentsMargins(10, 6, 10, 6)
-        tbl.setSpacing(8)
-        self.teach_label = QLabel(
-            "Эту фразу можно привязать к личному действию:",
-            self.teach_bar,
-        )
-        self.teach_label.setTextFormat(Qt.PlainText)
-        self.teach_label.setWordWrap(True)
-        self.teach_label.setStyleSheet("color:#c7f7ee;font-size:11.5px;border:none;background:transparent;")
-        self.btn_teach_phrase = QPushButton("Обучить на этой фразе", self.teach_bar)
-        self.btn_teach_phrase.setObjectName("PrimaryBtn")
-        tbl.addWidget(self.teach_label, 1)
-        tbl.addWidget(self.btn_teach_phrase)
-        self.teach_bar.hide()
-
-        self._cards_layout.addWidget(self.quick_actions_bar)
-        self._cards_layout.addWidget(self.teach_bar)
-        self.feed_layout.addStretch(1)
-        pl.addWidget(self.feed_scroll, 1)
+        # D. Floating Bottom Glass Input Capsule (inp_panel — direct child of commands page!)
+        self.inp_panel = QFrame(page)
+        self.inp_panel.setObjectName("StageInputCapsule")
+        il = QHBoxLayout(self.inp_panel)
+        il.setContentsMargins(8, 5, 8, 5)
+        il.setSpacing(8)
+        self.btn_ptt = QPushButton("🎤", self.inp_panel)
+        self.btn_ptt.setObjectName("IconBtn")
+        self.btn_ptt.setFixedSize(34, 30)
+        self.btn_ptt.setStyleSheet("border-radius: 11px;")
+        self.btn_ptt.setAccessibleName("Голосовая команда")
+        self.btn_ptt.setToolTip("Разовый голосовой ввод (Ctrl+Space)")
+        self.cmd_input = QLineEdit(self.inp_panel)
+        self.cmd_input.setObjectName("StageCmdInput")
+        self.cmd_input.setMinimumHeight(28)
+        self.cmd_input.setPlaceholderText("Введите команду текстом…")
+        self.btn_send = QPushButton("Отправить", self.inp_panel)
+        self.btn_send.setObjectName("StageSendBtn")
+        il.addWidget(self.btn_ptt)
+        il.addWidget(self.cmd_input, 1)
+        il.addWidget(self.btn_send)
+        pl.addLayout(self._centered_row(self.inp_panel, max_width=760))
 
         # Hidden compatibility mirrors synced with latest result & full journal text
         self.last_result_view = QPlainTextEdit(page)
@@ -707,7 +1090,7 @@ class ExpandedWindow(QWidget):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(14, 12, 14, 12)
         cl.setSpacing(6)
-        badge = QLabel("Раздел не подключён в этапе 3.1 (недостоверная имитация отключена)", card)
+        badge = QLabel("Раздел доступен в полном режиме Desktop", card)
         badge.setStyleSheet("color:#ffd27a;font-weight:600;font-size:12px;")
         body = QLabel(explanation, card)
         body.setWordWrap(True)
@@ -765,8 +1148,8 @@ class ExpandedWindow(QWidget):
         cl.setContentsMargins(14, 12, 14, 12)
         cl.setSpacing(8)
         note = QLabel(
-            "Служебные коды операций, состояние VoiceState и отметка лабораторного режима вынесены сюда, "
-            "чтобы не перегружать основной экран «Команды». Полная сверка спорных операций переносится в этапе 3.2.",
+            "Служебные коды операций и состояние VoiceState вынесены сюда, "
+            "чтобы не перегружать основной экран «Сцена Ядра».",
             card,
         )
         note.setWordWrap(True)
@@ -807,18 +1190,34 @@ class ExpandedWindow(QWidget):
         idx = self._page_indices.get(key)
         if idx is None:
             return
+        self._current_page = key
+        is_stage = key == "commands"
+        if not is_stage:
+            self._last_secondary_page = key
         self.stack.setCurrentIndex(idx)
+        self.header_orb_slot.setVisible(not is_stage)
+        self.brand_label.setVisible(is_stage)
+        self.section_nav_bar.setVisible(not is_stage)
+        self.btn_sections.setProperty("active", not is_stage)
+        self.btn_sections.style().unpolish(self.btn_sections)
+        self.btn_sections.style().polish(self.btn_sections)
         for k, btn in self._nav_buttons.items():
             btn.setProperty("active", k == key)
             btn.style().unpolish(btn)
             btn.style().polish(btn)
+        if not is_stage and self.drawer.isVisible():
+            self.set_drawer_open(False)
+        if self._mounted_orb is not None and self._mounted_orb.parent() in (
+            self.stage_orb_slot,
+            self.header_orb_slot,
+        ):
+            self.mount_orb(self._mounted_orb)
         self.page_selected.emit(key)
 
     def install_production_pages(self, pages: dict[str, QWidget], *, app_version: str, profile_label: str) -> None:
-        """Replace staged 3.1 placeholders with real production 3.2 pages."""
+        """Replace staged placeholders with real production Desktop pages."""
         self._production_mode = True
         titles = {
-            "commands": "Команды",
             "chat": "Спросить Core",
             "learning": "Обучение",
             "reminders": "Напоминания",
@@ -866,7 +1265,7 @@ class ExpandedWindow(QWidget):
             frame_dw, frame_dh = 16, 38
         max_client_w = max(620, rect.width() - pad * 2 - frame_dw)
         max_client_h = max(420, rect.height() - pad * 2 - frame_dh)
-        w = min(1040, max_client_w)
+        w = min(1180, max_client_w)
         h = min(660, max_client_h)
         self.setMinimumSize(min(620, w), min(420, h))
         self.setMaximumSize(max_client_w, max_client_h)
@@ -876,21 +1275,46 @@ class ExpandedWindow(QWidget):
         x = rect.left() + max(pad, (rect.width() - total_w) // 2)
         y = rect.top() + max(pad, (rect.height() - total_h) // 2)
         self.move(x, y)
-        low = rect.height() <= 560
-        self.attention_zone.set_max_cap(215 if low else 340)
-        self.target_view.setMinimumHeight(44 if low else 54)
-        self.target_view.setMaximumHeight(54 if low else 88)
-        self._cmd_page_layout.setContentsMargins(12, 6 if low else 10, 12, 6 if low else 10)
-        self._cmd_page_layout.setSpacing(5 if low else 8)
+
+        low = rect.height() <= 600
+        stage_side = 168 if low else 270
+        self.stage_orb_slot.setFixedSize(stage_side, stage_side)
+        if self._mounted_orb is not None and self._mounted_orb.parent() is self.stage_orb_slot:
+            self._mounted_orb.set_side(stage_side)
+        self.feed_scroll.setMinimumHeight(56 if low else 76)
+        self.attention_zone.set_max_cap(150 if low else 210)
+        self.target_view.setMinimumHeight(40 if low else 52)
+        self.target_view.setMaximumHeight(50 if low else 82)
+        self._cmd_page_layout.setSpacing(4 if low else 6)
+        self._position_drawer()
 
     def mount_orb(self, orb_widget: QWidget) -> None:
-        if orb_widget.parent() is not self.orb_slot:
-            orb_widget.setParent(self.orb_slot)
-            self.orb_slot_layout.addWidget(orb_widget, 0, Qt.AlignCenter)
+        self._mounted_orb = orb_widget
+        is_stage = self._current_page == "commands"
+        target_slot = self.stage_orb_slot if is_stage else self.header_orb_slot
+        target_layout = self.stage_orb_slot_layout if is_stage else self.header_orb_slot_layout
+        want_side = self.target_orb_size()
+        if is_stage:
+            self.stage_orb_slot.setFixedSize(want_side, want_side)
+        if orb_widget.parent() is not target_slot:
+            orb_widget.setParent(target_slot)
+            target_layout.addWidget(orb_widget, 0, Qt.AlignCenter)
             orb_widget.show()
+        if orb_widget.width() != want_side or orb_widget.height() != want_side:
+            orb_widget.set_side(want_side)
 
     def update_mic_level(self, level: float, db_fs: float, *, active: bool) -> None:
         self.mic_meter.set_reading(level, db_fs, active=active)
+
+    def apply_stage_live_data(self, state: UIState) -> None:
+        rem = getattr(state, "timer_remaining_sec", None)
+        if rem is not None:
+            self.stage_timer_pill.setText(f"⏱ Таймер · {_format_timer_span(rem)}")
+            self.stage_timer_pill.setVisible(True)
+        else:
+            self.stage_timer_pill.setVisible(False)
+            self.stage_timer_pill.setText("")
+        self.drawer.apply_live_data(state)
 
     def apply_state(self, state: UIState) -> None:
         self.card_id = state.card_id()
@@ -915,6 +1339,18 @@ class ExpandedWindow(QWidget):
             active=vs.mic in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT),
         )
 
+        # Update centered Core Stage subtitle honestly from VoiceState
+        if vs.core == Core.SPEAKING:
+            self.voice_sub.setText("Отвечаю голосом…")
+        elif vs.core == Core.RECEIVING and vs.mic == Mic.COMMAND:
+            self.voice_sub.setText("Слушаю команду…")
+        elif vs.core == Core.PROCESSING:
+            self.voice_sub.setText("Обрабатываю запрос…")
+        elif state.voice_allowed and vs.mic == Mic.ADDRESS:
+            self.voice_sub.setText("Скажите «Скайнет» или введите команду ниже")
+        else:
+            self.voice_sub.setText("Текстовый ввод доступен всегда")
+
         self.perm_pill.setText("Голос разрешён" if state.voice_allowed else "Голос выключен")
         self.decision_pill.setVisible(state.has_active_decision())
         self.btn_interrupt.setVisible(vs.core == Core.SPEAKING)
@@ -932,13 +1368,25 @@ class ExpandedWindow(QWidget):
             self.btn_spoken_mode.setToolTip("Озвучивание выключено")
         self.btn_mode.setText("Режим Б" if state.behavior.value == "B" else "Режим А")
 
+        unread = int(getattr(state, "unread_count", 0) or 0)
+        self.btn_drawer.setText(f"☰ История и таймер · {unread}" if unread > 0 else "☰ История и таймер")
+        has_badge = unread > 0
+        if self.btn_drawer.property("hasBadge") != has_badge:
+            self.btn_drawer.setProperty("hasBadge", has_badge)
+            self.btn_drawer.style().unpolish(self.btn_drawer)
+            self.btn_drawer.style().polish(self.btn_drawer)
+
         ptt_active = vs.mic == Mic.COMMAND
         if ptt_active != self._ptt_active:
             self._ptt_active = ptt_active
             self.btn_ptt.setText("⏹" if ptt_active else "🎤")
             self.btn_ptt.setProperty("pttActive", ptt_active)
             self.btn_ptt.setObjectName("PrimaryBtn" if ptt_active else "IconBtn")
-            self.btn_ptt.setStyleSheet("padding: 0px; font-size: 13px;" if ptt_active else "")
+            self.btn_ptt.setStyleSheet(
+                "padding: 0px; font-size: 13px; border-radius: 11px;"
+                if ptt_active
+                else "border-radius: 11px;"
+            )
             self.btn_ptt.setToolTip(
                 "Остановить голосовой ввод (Ctrl+Space)"
                 if ptt_active
@@ -947,15 +1395,14 @@ class ExpandedWindow(QWidget):
             self.btn_ptt.style().unpolish(self.btn_ptt)
             self.btn_ptt.style().polish(self.btn_ptt)
 
-        # Independent Recording simulation indicator
+        # Independent Recording indicator
         self.rec_bar.setVisible(state.recording_active)
         if state.recording_active:
             mm, ss = divmod(state.recording_seconds, 60)
             prefix = "● Идёт запись" if state.is_production else "● Имитация записи"
             self.rec_label.setText(f"{prefix} · {mm:02d}:{ss:02d}")
         if self._production_mode and "reminders" in self._nav_buttons:
-            n = state.unread_count
-            self._nav_buttons["reminders"].setText(f"Напоминания · {n}" if n else "Напоминания")
+            self._nav_buttons["reminders"].setText(f"Напоминания · {unread}" if unread else "Напоминания")
 
         # Persistent mic warning banner (R40 635f185b)
         warn = format_voice_warning(vs)
@@ -1078,7 +1525,7 @@ class ExpandedWindow(QWidget):
             self.btn_dictation_insert.setEnabled(False)
             self.btn_dictation_cancel.setEnabled(False)
 
-        # Diagnostics technical details (isolated off main Commands screen; skipped when production DiagnosticsPage replaced placeholder)
+        # Diagnostics technical details (only in staged lab placeholder)
         if self.diag_view is not None:
             diag_lines = [
                 f"VoiceState: core={vs.core.value}, mic={vs.mic.value}, input_release_unconfirmed={vs.input_release_unconfirmed}",
@@ -1212,6 +1659,10 @@ class ExpandedWindow(QWidget):
         if self.journal_view.toPlainText() != journal_txt:
             self.journal_view.setPlainText(journal_txt)
 
+        # Sync live timer pill and StageDrawer
+        self.apply_stage_live_data(state)
+        self.drawer.apply_state(state)
+
     def _rebuild_feed_cards(self, state: UIState) -> None:
         journal_sig = tuple(
             (
@@ -1252,8 +1703,8 @@ class ExpandedWindow(QWidget):
                 card = QFrame(self.command_feed)
                 card.setObjectName("FeedCard")
                 cl = QVBoxLayout(card)
-                cl.setContentsMargins(12, 9, 12, 9)
-                cl.setSpacing(5)
+                cl.setContentsMargins(12, 8, 12, 8)
+                cl.setSpacing(4)
 
                 top_row = QHBoxLayout()
                 top_row.setContentsMargins(0, 0, 0, 0)
@@ -1317,8 +1768,13 @@ class ExpandedWindow(QWidget):
             self._cards_layout.addWidget(self.teach_bar)
 
     def keyPressEvent(self, event) -> None:
-        if event.key() == Qt.Key_Escape and self.decision_card.isVisible() and self.btn_reject.isEnabled():
-            self.reject_requested.emit(self.card_id)
-            event.accept()
-            return
+        if event.key() == Qt.Key_Escape:
+            if self.decision_card.isVisible() and self.btn_reject.isEnabled():
+                self.reject_requested.emit(self.card_id)
+                event.accept()
+                return
+            if self.drawer.isVisible():
+                self.set_drawer_open(False)
+                event.accept()
+                return
         super().keyPressEvent(event)

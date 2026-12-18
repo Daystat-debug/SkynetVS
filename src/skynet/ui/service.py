@@ -99,6 +99,7 @@ class VoiceSourceAdapter:
         toggle_voice_fn: Callable[[], bool] | None = None,
         voice_allowed_fn: Callable[[], bool] | None = None,
         level_fn: Callable[[], tuple[float, float] | float] | None = None,
+        speech_level_fn: Callable[[], tuple[float, float] | float] | None = None,
         push_to_talk_fn: Callable[[], None] | None = None,
     ):
         self._snapshot_fn = snapshot_fn
@@ -106,6 +107,7 @@ class VoiceSourceAdapter:
         self._toggle_voice_fn = toggle_voice_fn
         self._voice_allowed_fn = voice_allowed_fn
         self._level_fn = level_fn
+        self._speech_level_fn = speech_level_fn
         self._push_to_talk_fn = push_to_talk_fn
         self.last_snapshot: VoiceState | None = None
         self.poll_reads: int = 0
@@ -130,6 +132,7 @@ class VoiceSourceAdapter:
             toggle_voice_fn=_toggle,
             voice_allowed_fn=lambda: bool(desktop.standby),
             level_fn=desktop.mic_level,
+            speech_level_fn=getattr(desktop, "speech_level", None),
             push_to_talk_fn=getattr(desktop, "trigger_push_to_talk", None),
         )
 
@@ -139,6 +142,21 @@ class VoiceSourceAdapter:
         if snap is None or snap.mic not in (Mic.ADDRESS, Mic.COMMAND, Mic.INTERRUPT) or self._level_fn is None:
             return (0.0, -60.0)
         raw = self._level_fn()
+        if isinstance(raw, tuple) and len(raw) == 2:
+            lvl, db = float(raw[0]), float(raw[1])
+        else:
+            lvl = float(raw)
+            db = -60.0 if lvl <= 0.0 else min(0.0, max(-60.0, -60.0 + lvl * 57.0))
+        lvl = min(1.0, max(0.0, lvl))
+        db = min(0.0, max(-60.0, db))
+        return (lvl, db) if lvl > 0.0 else (0.0, -60.0)
+
+    def poll_speech_level(self, vs: VoiceState | None = None) -> tuple[float, float]:
+        """Assistant TTS amplitude strictly during Core.SPEAKING when speech_level_fn is provided."""
+        snap = vs if vs is not None else self.last_snapshot
+        if snap is None or snap.core != Core.SPEAKING or self._speech_level_fn is None:
+            return (0.0, -60.0)
+        raw = self._speech_level_fn()
         if isinstance(raw, tuple) and len(raw) == 2:
             lvl, db = float(raw[0]), float(raw[1])
         else:
@@ -247,6 +265,37 @@ class HostCommandService:
             return "idle"
         except (AttributeError, OSError, ValueError, sqlite3.Error):
             return "unknown"
+
+    def active_timer_remaining(self) -> int | None:
+        """Return remaining seconds for an active durable timer, or None if idle/unavailable."""
+        host = getattr(self.client, "host", None)
+        if host is None or getattr(host, "closed", False):
+            return None
+        try:
+            now = int(self.clock())
+            snap = TimerReader(host.profile).read()
+            if snap.active(now):
+                return max(0, int(snap.deadline) - now)
+            return None
+        except (AttributeError, OSError, ValueError, sqlite3.Error):
+            return None
+
+    def upcoming_reminders(self, limit: int = 3) -> tuple[tuple[str, str, str], ...]:
+        """Return up to `limit` due/waiting non-timer reminders as (status, when_label, body)."""
+        host = getattr(self.client, "host", None)
+        if host is None or getattr(host, "closed", False):
+            return ()
+        try:
+            rows = host.world.notices()
+            items = [r for r in rows if not r.timer and r.status in ("due", "waiting")]
+            items.sort(key=lambda r: (0 if r.status == "due" else 1, int(r.deadline)))
+            out: list[tuple[str, str, str]] = []
+            for r in items[: max(0, int(limit))]:
+                when = time.strftime("%d.%m %H:%M", time.localtime(int(r.deadline)))
+                out.append((str(r.status), when, str(r.body)))
+            return tuple(out)
+        except (AttributeError, OSError, ValueError, sqlite3.Error):
+            return ()
 
     def _linked_ask_unit_number(self, nonce: str) -> int | None:
         """Read the pending timer number directly from Host.answer_slot(nonce) without re-parsing."""

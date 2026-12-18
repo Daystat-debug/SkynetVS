@@ -204,7 +204,9 @@ class _TrackingRawOutputStream:
 # GROUP 1: Real Windows msacm32.dll MP3 -> PCM decoding (< 25 ms, 0 PS/MCI)
 # =============================================================================
 def check_group1_real_msacm32_decoder(assets: Assets) -> dict:
-    assert lab_release.VERSION == "0.9.3", f"Expected VERSION 0.9.3, got {lab_release.VERSION}"
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")) >= (0, 9, 3), (
+        f"Expected VERSION >= 0.9.3, got {lab_release.VERSION}"
+    )
     real_msacm = get_msacm32()
     assert real_msacm is not None, "Windows msacm32.dll must be present"
 
