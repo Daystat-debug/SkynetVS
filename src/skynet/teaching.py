@@ -3,7 +3,7 @@ import sqlite3
 
 from PySide6.QtWidgets import QApplication,QDialog,QListWidget,QVBoxLayout
 
-from .profile import check
+from .profile import check,tts_cache_dir
 
 
 def listen(view):
@@ -25,6 +25,12 @@ def listen(view):
             return
         check(not host.closed and not view.exiting and not view.worker and view.stack.currentIndex()==2
               and stamp==view.reply_binding() and not host.pending,"example_changed")
+        if opts.get("voice")=="edge" and (view.modern_active or getattr(host,"policy","strict_lab")=="ergonomic"):
+            opts["online_once"] = True
+            opts["edge_direct"] = True
+            opts["tts_cache_dir"] = tts_cache_dir(host.profile.path)
+            if opts.get("spoken") and hasattr(view,"warm_edge_socket_if_ready"):
+                view.warm_edge_socket_if_ready()
         speech = view.speech
         def collect(cancel):
             if opts["spoken"] and not speech.play("Назовите новое приветствие.",opts,cancel):

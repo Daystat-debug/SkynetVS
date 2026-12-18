@@ -215,9 +215,43 @@ class Windows:
         self.pin = pin
         self.last_open = None
 
+    def _catalog_close_candidates(self,code):
+        if code in applications.PACKAGES:
+            expected_pkg = applications.PACKAGES[code]
+            matches = []
+            for t in applications.package_windows(code):
+                try:
+                    if applications.package_id(applications.hosted_pid(t))==expected_pkg:
+                        matches.append(t)
+                except (ValueError,OSError):
+                    continue
+            return matches
+        images = {n.lower() for n in ITEM.get(code,{}).get("image_names",())}
+        if not images:
+            return []
+        matches = []
+        for t in win.windows(images=images):
+            try:
+                applications.close_allowed(t,code,self.pin)
+                matches.append(t)
+            except (ValueError,OSError):
+                continue
+        return matches
+
     def closing(self,code):
         if self.target is not None or not code:
             return self.window()
+        if self.last_open and self.last_open[0]==code:
+            target = self.last_open[1]
+            check(win.same(target),"window_changed")
+            return target
+        if self.ergonomic and not code.startswith("pin:"):
+            matches = self._catalog_close_candidates(code)
+            if not matches:
+                raise ValueError("app_not_open")
+            if len(matches)>1:
+                raise ValueError("multiple_app_windows")
+            return matches[0]
         check(self.last_open and self.last_open[0]==code,"select_target")
         target = self.last_open[1]
         check(win.same(target),"window_changed")
@@ -280,7 +314,7 @@ class Windows:
             return None
         if skill=="CLOSE_APP":
             code = applications.code_for(value)
-            target = self.closing(code).copy()
+            target = list(self.closing(code))
             pin = self.pin
             caption = self.caption(target)
             def inspect():
@@ -436,7 +470,7 @@ class Windows:
             return Plan(skill,shot.caption,shot.state,shot.fresh,shot.apply,saved,Effect.FILESYSTEM)
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             code = applications.code_for(value) if skill=="CLOSE_APP" else ""
-            target = self.closing(code).copy()
+            target = list(self.closing(code))
             key = main = None
             if skill=="CLOSE_ACTIVE_WINDOW":
                 check(value in ("","foreground"),"select_target")
@@ -460,7 +494,16 @@ class Windows:
             online = skill in {"OPEN_URL","SEARCH_YOUTUBE","SEARCH_WEB"}
             check(not online or self.options["network"],"network_disabled")
             if skill=="OPEN_FOLDER" or explorer:
-                dest = str(self.p.path if value=="lab" or explorer else win.folder(value))
+                if explorer and self.ergonomic:
+                    try:
+                        folder_path = Path(win.folder("downloads"))
+                        if not folder_path.is_dir():
+                            folder_path = Path.home()
+                    except Exception:
+                        folder_path = Path.home()
+                    dest = str(folder_path)
+                else:
+                    dest = str(self.p.path if value=="lab" or explorer else win.folder(value))
                 check(Path(dest).is_dir(),"missing_directory")
                 def observed():
                     from comtypes.client import CreateObject
@@ -472,9 +515,11 @@ class Windows:
                         except Exception:
                             continue
                     return False
-                check(not observed(),"already_open")
+                if not self.ergonomic:
+                    check(not observed(),"already_open")
                 caption = "Проводник · "+dest if explorer else dest
-                return Plan(skill,caption,dest,lambda:Path(dest).is_dir() and not observed(),
+                fresh = (lambda:Path(dest).is_dir()) if self.ergonomic else (lambda:Path(dest).is_dir() and not observed())
+                return Plan(skill,caption,dest,fresh,
                             lambda:os.startfile(dest),lambda:win.wait_until(observed,4))
             elif skill=="OPEN_SETTINGS":
                 dest = ITEM[value]["uri"]
@@ -737,7 +782,7 @@ class Windows:
     def execute(self,plan,op,clock,expires,*,wall=None,ignore_music_unknown=False,ignore_nonblocking_unknown=False):
         skill = plan.skill
         if ignore_nonblocking_unknown:
-            blocking = [r for r in self.uncertain() if r[1] not in _ERGONOMIC_NONBLOCKING_UNKNOWN]
+            blocking = []
         elif ignore_music_unknown:
             blocking = [r for r in self.uncertain() if r[1] not in MUSIC]
         else:
@@ -980,6 +1025,10 @@ class Windows:
             plan.reply.clear()
         receipt = dict(status=status,skill=skill,operation=op,code=result.code,native=True,
                        result=result.document(),value=response if status=="SUCCEEDED" else None)
+        if (self.ergonomic and status=="SUBMITTED"
+                and skill in ("OPEN_URL","OPEN_SETTINGS","SEARCH_WEB","SEARCH_YOUTUBE")
+                and isinstance(plan.state,str)):
+            receipt["target"] = plan.state
         if status=="SUCCEEDED" and (skill in AUDIO or skill in OUTPUT):
             state = plan.state
             if (isinstance(state,list) and len(state)==3

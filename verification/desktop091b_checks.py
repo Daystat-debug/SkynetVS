@@ -1090,7 +1090,7 @@ def check_group3_modalless_updates_and_diagnostics(
 
         # --- 3A. LabUpdatePanel modalless inline confirm_bar (install & rollback) ---
         new_digest = "c4" * 32
-        new_rel = _FakeRelease("0.9.7", new_digest, 180 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.8", new_digest, 180 * 1024 * 1024)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl-g3"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="g3 update check")
@@ -1103,7 +1103,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # Install click -> inline confirm_bar (0 QMessageBox!), Cancel aborts cleanly
         _click(app, panel.btn_install)
         assert panel.confirm_bar.isVisible()
-        assert "0.9.7" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
+        assert "0.9.8" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
         assert len(fake_link.sent) == 0
         _click(app, panel.btn_confirm_cancel)
         assert not panel.confirm_bar.isVisible()
@@ -1165,22 +1165,20 @@ def check_group3_modalless_updates_and_diagnostics(
         assert host.world.pending() is None, "Queue dispute was not closed!"
         assert "Спор по напоминанию закрыт" in dp.health_note.text()
 
-        # 2) Uncertain Windows op review: open -> check disabled -> check -> close
+        # 2) Uncertain Windows op review (0.9.7 human Russian label, no hex UID, no checkbox, 1-click clear)
         assert len(desk.port.uncertain()) == 1
         _click(app, dp.btn_review)
         assert dp.review_card.isVisible()
-        assert "CLOSE_APP" in dp.review_title.text()
-        assert "uncertain-win-091b" in dp.review_body.toPlainText()
-        assert dp.review_confirm_chk.isChecked() is False
-        assert dp.btn_close_dispute.isEnabled() is False
-
-        dp.review_confirm_chk.setChecked(True)
-        _pump(app)
+        assert "CLOSE_APP" not in dp.review_title.text()
+        assert "Закрытие приложения" in dp.review_body.toPlainText()
+        assert "uncertain-win-091b" not in dp.review_body.toPlainText()
+        assert not dp.review_confirm_chk.isVisible()
         assert dp.btn_close_dispute.isEnabled() is True
+        assert dp.btn_close_dispute.text() == "Очистить уведомления"
         _click(app, dp.btn_close_dispute)
         assert not dp.review_card.isVisible()
         assert desk.port.uncertain() == [], "Uncertain Windows op was not cleared!"
-        assert "снята" in dp.health_note.text().lower()
+        assert "очищены" in dp.health_note.text().lower()
 
         # 3) No disputes remaining
         _click(app, dp.btn_review)

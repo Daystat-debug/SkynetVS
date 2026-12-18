@@ -582,7 +582,7 @@ class DesktopShellCoordinator(QObject):
         self.state.quick_actions = self._extract_quick_actions(dec.command, outcome)
         self.state.last_result_text = outcome.message
         if outcome.kind == "completed":
-            tone, status = "ok", "Подтверждено"
+            tone, status = "ok", ("Выполнено" if (outcome.raw or {}).get("status") == "SUBMITTED" else "Подтверждено")
         elif outcome.kind == "waiting":
             tone, status = "warn", "Ожидание ответа"
         elif outcome.kind == "submitted":

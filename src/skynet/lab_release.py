@@ -1,6 +1,6 @@
 """Build-time identity and pinned update authorities. No environment overrides."""
 
-VERSION = "0.9.6"
+VERSION = "0.9.7"
 CHANNEL = "lab"
 PORT = 38742
 KEYS = {

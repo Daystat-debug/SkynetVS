@@ -1128,10 +1128,9 @@ class Host:
         return pref if pref in ("yandex_music","non_browser") else "yandex_music"
 
     def _blocking_uncertain(self):
-        rows = self.platform.uncertain()
         if self.policy=="ergonomic":
-            return [r for r in rows if r[1] not in _ERGONOMIC_NONBLOCKING_UNKNOWN]
-        return rows
+            return []
+        return self.platform.uncertain()
 
     def blocked(self,skill):
         return (self.timer_hold() or self.world.pending() or getattr(self.platform,"finalizing",None)

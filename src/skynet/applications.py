@@ -232,7 +232,9 @@ class Launch:
         try:
             self.birth = psutil.Process(self.pid).create_time()
         except psutil.NoSuchProcess:
-            if (self.ergonomic and not self.package and not self.code.startswith("pin:")
+            if self.ergonomic and self.package:
+                self.birth = None
+            elif (self.ergonomic and not self.package and not self.code.startswith("pin:")
                     and self.child and self.child.poll()==0):
                 self.birth = None
             else:
@@ -264,16 +266,12 @@ class Launch:
             self.window = target
             return True
         if self.package:
-            import psutil
-            try:
-                if psutil.Process(self.pid).create_time()!=self.birth or package_id(self.pid)!=self.package:
-                    return False
-            except (ValueError,OSError,psutil.Error):
-                return False
             pkg_wins = []
             for t in package_windows(self.code):
+                if not win.u.IsWindowVisible(win.PTR(t[0])):
+                    continue
                 try:
-                    if hosted_pid(t)==self.pid:
+                    if package_id(hosted_pid(t))==self.package:
                         pkg_wins.append(t)
                 except (ValueError,OSError):
                     continue
@@ -281,8 +279,7 @@ class Launch:
             if new_wins:
                 self.window = _pick_primary_window(new_wins,prefer_classes=("Notepad","ApplicationFrameWindow"))
                 return True
-            existing = [t for t in pkg_wins
-                        if win.u.IsWindowVisible(win.PTR(t[0])) and not win.u.IsIconic(win.PTR(t[0]))]
+            existing = [t for t in pkg_wins if not win.u.IsIconic(win.PTR(t[0]))]
             if existing:
                 self.window = _pick_primary_window(existing,prefer_classes=("Notepad","ApplicationFrameWindow"))
                 return True

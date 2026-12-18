@@ -507,7 +507,7 @@ def check_group2_recording_ux_and_refusals(
     assert "Диагностика" in d_disp and "Диагностика" in d_rev
     assert d_choose == skynet_responses.REFUSALS["choose_audio_source"]
     assert "Диагностика" not in d_choose
-    assert "some_validation_rule" in d_unknown and "Диагностика" not in d_unknown
+    assert "some_validation_rule" not in d_unknown and "Диагностика" not in d_unknown
 
     # 2C. Full UI flow on WindowsRecordingPage + F06 isolation check
     now = [START_CLOCK]
@@ -836,13 +836,26 @@ def check_group3_windows11_launch_and_unknown(
         assert bool(host.blocked("WEATHER")) is True
         assert "Новые действия заблокированы." in host.health()["summary"]
 
-        # Back to ergonomic: destructive CLOSE_APP / EMPTY_RECYCLE_BIN UNKNOWN MUST STILL block!
+        # Back to ergonomic: since 0.9.7, past UNKNOWN entries in external NEVER block ergonomic commands!
         host.set_policy("ergonomic")
         assert desk.port.ergonomic is True
         with skynet_profile.transaction(host.profile.db) as db:
             db.execute("INSERT INTO external VALUES(?,?,?,?,?)", ("op-close-1", "CLOSE_APP", "b3", "UNKNOWN", now[0]))
+        assert not host.blocked("CLOSE_APP")
+        assert not host.blocked("OPEN_APP")
+        assert "не блокируют работу" in host.health()["summary"]
+        res_ergo2 = desk.port.execute(
+            safe_plan,
+            secrets.token_hex(16),
+            host.clock,
+            now[0] + 60,
+            ignore_nonblocking_unknown=True,
+        )
+        assert res_ergo2.get("status") == "SUCCEEDED", f"Expected non-blocking ergonomic execute, got {res_ergo2}"
+
+        # Under strict_lab, CLOSE_APP UNKNOWN MUST STILL block execute() with review_required!
+        host.set_policy("strict_lab")
         assert bool(host.blocked("CLOSE_APP")) is True
-        assert bool(host.blocked("OPEN_APP")) is True  # blocked by CLOSE_APP uncertain!
         assert "Новые действия заблокированы." in host.health()["summary"]
         raised = False
         try:
@@ -851,11 +864,11 @@ def check_group3_windows11_launch_and_unknown(
                 secrets.token_hex(16),
                 host.clock,
                 now[0] + 60,
-                ignore_nonblocking_unknown=True,
+                ignore_nonblocking_unknown=False,
             )
         except ValueError as exc:
             raised = str(exc) == "review_required"
-        assert raised is True, "Destructive CLOSE_APP UNKNOWN must still block execute() in ergonomic!"
+        assert raised is True, "strict_lab must still block execute() on UNKNOWN!"
 
         desk.exit()
         _pump(app)
@@ -1000,15 +1013,14 @@ def check_group4_warm_edge_and_background_ready(
     try:
         speech._edge_warm._wss_url_override = server.url()
 
-        # 4A. Pre-warm 1 IPv4 WebSocket (accepts 450 ms handshake once, sends Path:speech.config)
+        # 4A. Pre-warm 1 IPv4 WebSocket (accepts 450 ms handshake once; NO premature Path:speech.config in 0.9.7!)
         speech.warm_edge_socket()
         deadline = time.monotonic() + 3.0
         while not speech._edge_warm.has_warm_socket() and time.monotonic() < deadline:
             time.sleep(0.01)
         assert speech._edge_warm.has_warm_socket() is True, "Warm socket did not become ready"
         assert server.connects == 1, f"Expected 1 warm connect, got {server.connects}"
-        assert len(server.speech_configs) == 1
-        assert "audio-24khz-48kbitrate-mono-mp3" in server.speech_configs[0]
+        assert len(server.speech_configs) == 0, "warm() must NOT send Path:speech.config prematurely!"
 
         # Calling warm_edge_socket() again while already warm must NOT open a second socket!
         speech.warm_edge_socket()
@@ -1028,17 +1040,19 @@ def check_group4_warm_edge_and_background_ready(
         first_write_ms_1 = (sink1["write_times"][0] - t0) * 1000.0
         total_ms_1 = (time.monotonic() - t0) * 1000.0
         assert ok1 is True
-        assert server.connects == 1, f"Phrase #1 must reuse warm WS (expected 1 connect, got {server.connects})"
+        assert server.connects == 1, f"Phrase #1 must use warm WS (expected 1 connect, got {server.connects})"
+        assert len(server.speech_configs) == 1
+        assert "audio-24khz-48kbitrate-mono-mp3" in server.speech_configs[0]
         assert first_write_ms_1 < 250.0, (
             f"Warm phrase #1 took {first_write_ms_1:.1f} ms to first audio (should skip 450 ms connect!)"
         )
         assert sink1["opens"] == [(24000, 1, "int16")]
         assert sum(len(c) for c in sink1["chunks"]) > 0
         st1 = speech._edge_warm.stats()
-        assert st1["warm_hits"] >= 1 and st1["reuses"] >= 1 and st1["family"] == int(socket.AF_INET)
-        assert speech._edge_warm.has_warm_socket() is True, "Clean turn.end must return socket to warm slot"
+        assert st1["warm_hits"] >= 1 and st1["reuses"] == 0 and st1["family"] == int(socket.AF_INET)
+        assert speech._edge_warm.has_warm_socket() is False, "Used WS must be closed after turn.end (no reuse!)"
 
-        # 4C. Dynamic uncached phrase #2 -> STILL reuses the SAME open socket (connects == 1)!
+        # 4C. Dynamic uncached phrase #2 -> opens fresh single-use WS with speech.config + ssml (connects == 2)!
         sink2: dict = {}
         fake_sd2 = SimpleNamespace(RawOutputStream=lambda **kw: _TrackingRawOutputStream(sink=sink2, **kw))
         t1 = time.monotonic()
@@ -1049,9 +1063,9 @@ def check_group4_warm_edge_and_background_ready(
             ok2 = speech.play("В Санкт-Петербурге сейчас ясно и без осадков.", opts, AudioRun("speak"))
         first_write_ms_2 = (sink2["write_times"][0] - t1) * 1000.0
         assert ok2 is True
-        assert server.connects == 1, f"Phrase #2 must reuse returned WS (expected 1 connect, got {server.connects})"
-        assert first_write_ms_2 < 250.0
-        assert speech._edge_warm.stats()["warm_hits"] >= 2
+        assert server.connects == 2, f"Phrase #2 must open fresh WS (expected 2 connects, got {server.connects})"
+        assert len(server.speech_configs) == 2
+        assert speech._edge_warm.has_warm_socket() is False
 
         # 4D. HTTP 403 recovery via DRM.handle_client_response_error + transparent reconnect
         speech.drop_edge_warm()
@@ -1066,7 +1080,7 @@ def check_group4_warm_edge_and_background_ready(
             ok3 = speech.play("Проверка обновления токена безопасности.", opts, AudioRun("speak"))
         assert ok3 is True
         assert speech._edge_warm.stats()["drm_retries"] >= 1
-        assert server.connects == 2
+        assert server.connects == 3
 
         # 4E. Clean close shuts down background asyncio loop & daemon thread
         warm_thread = speech._edge_warm._thread
@@ -1171,7 +1185,7 @@ def check_group4_warm_edge_and_background_ready(
         "phrase1_first_audio_ms": round(first_write_ms_1, 2),
         "phrase1_total_ms": round(total_ms_1, 2),
         "phrase2_first_audio_ms": round(first_write_ms_2, 2),
-        "server_connects_after_two_warm_phrases": 1,
+        "server_connects_after_two_warm_phrases": 2,
         "drm_403_recovery_ok": True,
         "idle_ttl_close_without_spam": True,
         "background_ready_wakeup_ms": round(wakeup_ms, 2),

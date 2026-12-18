@@ -1581,7 +1581,7 @@ class Desktop(QMainWindow):
                 and not self.client.voice.window and not self.client.voice.listener
                 and not QApplication.activeModalWidget()):
             from .responses import spoken_reply
-            self.say(spoken_reply(result,answer))
+            self.say(spoken_reply(result,answer),skill=result.get("skill"))
 
     def dismiss_question(self):
         self.cancel_background()
@@ -2345,6 +2345,8 @@ class Desktop(QMainWindow):
                 self.warm_edge_socket_if_ready()
         else:
             if kind=="address":
+                if result:
+                    self.warm_edge_socket_if_ready()
                 r = self.client.voice.endpoint(ticket,result) or dict(status="IGNORED")
             else:
                 r = self.client.invoke("final",ticket,result or "")

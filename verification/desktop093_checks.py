@@ -536,18 +536,19 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         assert len(net_calls) == 1, "Disk cache hit must NOT make a network call"
         assert disk_hit_ms < 25.0, f"Disk cache hit took {disk_hit_ms:.2f} ms"
 
-        # 3B. SHOW_IP, IPv4/IPv6 text, and strings > 180 chars MUST NEVER be cached!
+        # 3B. SHOW_IP / IPv4 text sanitizes to static _CLOUD_IP_PLACEHOLDER (0 IP leak, cached in 0.9.7),
+        #     while strings > 180 chars MUST NEVER be cached!
         net_calls.clear()
         opts_ip = dict(opts_ergo, speech_skill="SHOW_IP")
         assert desk.speech.play("Локальный адрес 192.168.10.5", opts_ip, AudioRun("speak")) is True
         assert desk.speech.play("Локальный адрес 192.168.10.5", opts_ip, AudioRun("speak")) is True
-        assert len(net_calls) == 2, f"SHOW_IP must NEVER be cached (got {len(net_calls)} calls)"
+        assert len(net_calls) == 1, f"Static IP placeholder should cache after 1st fetch (got {len(net_calls)} calls)"
         assert net_calls[0]["text"] == "IP-адрес показан на экране."
 
         net_calls.clear()
         assert desk.speech.play("Адрес 10.0.0.1 доступен.", opts_ergo, AudioRun("speak")) is True
         assert desk.speech.play("Адрес 10.0.0.1 доступен.", opts_ergo, AudioRun("speak")) is True
-        assert len(net_calls) == 2, "IPv4 placeholder text must NEVER be cached"
+        assert len(net_calls) == 0, "Sanitized IPv4 placeholder must hit cached _CLOUD_IP_PLACEHOLDER"
 
         net_calls.clear()
         long_text = "Длинная реплика для проверки порога кэширования. " * 4
@@ -555,7 +556,7 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         assert desk.speech.play(long_text, opts_ergo, AudioRun("speak")) is True
         assert desk.speech.play(long_text, opts_ergo, AudioRun("speak")) is True
         assert len(net_calls) == 2, "Strings > 180 chars must NEVER be cached"
-        assert len(list(cache_dir.glob("*.mp3"))) == 1, "Only the single valid short phrase should be on disk"
+        assert len(list(cache_dir.glob("*.mp3"))) == 2, "Only the valid short phrase and static IP placeholder should be on disk"
 
         # 3C. Disk write error degrades gracefully to RAM cache without breaking speech!
         bad_dir = ergo_profile_path.parent / (ergo_profile_path.name + "-readonly-blocker")
@@ -627,7 +628,7 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
             },
         ),
     ):
-        assert len(EDGE_PREWARM_PHRASES) == 14
+        assert len(EDGE_PREWARM_PHRASES) >= 38
         # Pre-seed 1 phrase to verify prewarm skips already-cached entries
         seed_key = _edge_cache_key(100, edge_text("Слушаю."))
         desk_p.speech._edge_cache.put(seed_key, mp3_sample, disk_dir=pw_cache_dir)
@@ -645,8 +646,9 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
             label="prewarm completion",
         )
         assert desk_p.worker is None, "Prewarm must NEVER occupy Desktop.worker"
-        assert len(pw_calls) == 13, f"Expected 13 fetched phrases (1 pre-seeded), got {len(pw_calls)}"
-        assert len(list(pw_cache_dir.glob("*.mp3"))) == 14
+        expected_total = len(EDGE_PREWARM_PHRASES)
+        assert len(pw_calls) == expected_total - 1, f"Expected {expected_total - 1} fetched phrases (1 pre-seeded), got {len(pw_calls)}"
+        assert len(list(pw_cache_dir.glob("*.mp3"))) == expected_total
 
         # Verify Desktop.sync_edge_prewarm triggers via Modern UI / voice change and stops on voice switch
         desk_p.modern_active = True
@@ -740,11 +742,12 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         "ram_cache_hit_ms": round(hit_ms, 2),
         "disk_cache_hit_ms": round(disk_hit_ms, 2),
         "gain_scaled_on_cache_hit": [peak_85, peak_40],
-        "show_ip_not_cached": True,
+        "show_ip_raw_not_cached": True,
+        "show_ip_placeholder_cached": True,
         "long_text_not_cached": True,
         "strict_lab_no_tts_cache_dir": True,
         "disk_error_ram_fallback": True,
-        "prewarm_phrases_cached": 14,
+        "prewarm_phrases_cached": len(EDGE_PREWARM_PHRASES),
         "prewarm_stop_ms": round(stop_ms, 1),
         "profile_reopen_and_inventory_pass": True,
     }

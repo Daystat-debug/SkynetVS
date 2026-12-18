@@ -45,8 +45,8 @@ _EDGE_RAM_MAX_BYTES = 8 * 1024 * 1024
 _EDGE_DISK_MAX_FILES = 80
 _EDGE_DISK_MAX_BYTES = 12 * 1024 * 1024
 _EDGE_MAX_MP3_BYTES = 5_000_000
-_EDGE_WARM_IDLE_TTL_S = 22.0
-_EDGE_WARM_REUSE_MAX_AGE_S = 20.0
+_EDGE_WARM_IDLE_TTL_S = 5.0
+_EDGE_WARM_REUSE_MAX_AGE_S = 5.0
 _EDGE_STREAM_PREBUF_S = 0.048
 EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Слушаю.",
@@ -63,6 +63,37 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Звук включён.",
     "Напоминание сохранено.",
     "Активного таймера нет.",
+    "Открыла память.",
+    "Окно приложения открыто.",
+    "Папка открыта.",
+    "Диспетчер задач открыт.",
+    "Выбранное окно закрыто.",
+    "Открываю сайт в браузере.",
+    "Открываю YouTube.",
+    "Открываю параметры Windows.",
+    "Открываю поиск в Google.",
+    "Открываю поиск на YouTube.",
+    "Таймер отменён.",
+    "Напоминание отменено.",
+    "В каких единицах?",
+    "На какое время?",
+    "Заменить текущий таймер?",
+    "Где искать? Гугл или Ютуб?",
+    "IP-адрес показан на экране.",
+    "Сведения об окне показаны в помощнике.",
+    "Снимок сохранён в профиле.",
+    "Диктовка включена.",
+    "Диктовка выключена.",
+    "Идёт запись звука.",
+    "Идёт запись экрана.",
+    "Запись завершена. Файл в папке профиля.",
+    "Активной записи нет.",
+    "Звук переключён на наушники.",
+    "Звук переключён на колонки.",
+    "Аудиовыход изменён.",
+    "Нужное состояние уже установлено.",
+    "Это приложение сейчас не открыто.",
+    "Эта папка уже открыта в Проводнике.",
 )
 
 
@@ -187,13 +218,15 @@ def _edge_cache_key(speed: int, cleaned_text: str) -> str:
 
 
 def _is_edge_cacheable(sanitized_text: str, rendered_text: str, skill: str | None) -> bool:
-    if skill == "SHOW_IP":
-        return False
-    if sanitized_text == _CLOUD_IP_PLACEHOLDER:
-        return False
     if not rendered_text or not rendered_text.strip():
         return False
     if len(sanitized_text) > _EDGE_CACHE_MAX_LEN or len(rendered_text) > _EDGE_CACHE_MAX_LEN:
+        return False
+    if _IPV4_RE.search(sanitized_text) or _contains_ipv6(sanitized_text):
+        return False
+    if _IPV4_RE.search(rendered_text) or _contains_ipv6(rendered_text):
+        return False
+    if skill == "SHOW_IP" and sanitized_text != _CLOUD_IP_PLACEHOLDER:
         return False
     return True
 
@@ -379,6 +412,7 @@ class _EdgeWarmClient:
         self._stats = {
             "connects": 0,
             "warm_hits": 0,
+            "warm_retries": 0,
             "reuses": 0,
             "idle_closes": 0,
             "drm_retries": 0,
@@ -678,21 +712,20 @@ class _EdgeWarmClient:
                 raise RuntimeError("ws_connect_failed")
 
             self._inc_stat("connects")
-            try:
-                await ws.send_str(
-                    f"X-Timestamp:{comm_mod.date_to_string()}\r\n"
-                    "Content-Type:application/json; charset=utf-8\r\n"
-                    "Path:speech.config\r\n\r\n"
-                    '{"context":{"synthesis":{"audio":{"metadataoptions":{'
-                    '"sentenceBoundaryEnabled":"true","wordBoundaryEnabled":"false"'
-                    "},"
-                    '"outputFormat":"audio-24khz-48kbitrate-mono-mp3"'
-                    "}}}}\r\n"
-                )
-            except BaseException:
-                await self._safe_close_ws(ws)
-                raise
             return ws, time.monotonic()
+
+    @staticmethod
+    async def _send_speech_config_on_loop(ws, comm_mod) -> None:
+        await ws.send_str(
+            f"X-Timestamp:{comm_mod.date_to_string()}\r\n"
+            "Content-Type:application/json; charset=utf-8\r\n"
+            "Path:speech.config\r\n\r\n"
+            '{"context":{"synthesis":{"audio":{"metadataoptions":{'
+            '"sentenceBoundaryEnabled":"true","wordBoundaryEnabled":"false"'
+            "},"
+            '"outputFormat":"audio-24khz-48kbitrate-mono-mp3"'
+            "}}}}\r\n"
+        )
 
     async def _warm_on_loop(self) -> bool:
         import asyncio
@@ -769,25 +802,6 @@ class _EdgeWarmClient:
         ws, opened_at = await self._open_ws_on_loop()
         return ws, opened_at, False
 
-    async def _return_warm_on_loop(self, ws, opened_at: float) -> bool:
-        if self._closed or ws is None or ws.closed or self._warm_ws is not None:
-            await self._safe_close_ws(ws)
-            return False
-        now = time.monotonic()
-        remaining = self._reuse_max_age_s - (now - opened_at)
-        if remaining <= 0.15:
-            await self._safe_close_ws(ws)
-            return False
-        delay = min(self._idle_ttl_s, remaining)
-        self._warm_ws = ws
-        self._warm_opened_at = opened_at
-        self._warm_last_used_at = now
-        self._warm_deadline = now + delay
-        self._set_warm_ready(True)
-        self._inc_stat("reuses")
-        self._schedule_idle_timer_on_loop(delay)
-        return True
-
     async def stream_chunks_on_loop(
         self,
         rendered_text: str,
@@ -825,20 +839,26 @@ class _EdgeWarmClient:
             raise NoAudioReceived("Empty text after sanitization.")
 
         async with asyncio.timeout(timeout_s):
-            ws, opened_at, from_warm = await self._acquire_ws_on_loop()
-            keep_warm = False
-            try:
-                for idx, partial_text in enumerate(texts):
-                    if should_stop():
-                        return
+            for idx, partial_text in enumerate(texts):
+                if should_stop():
+                    return
+                if idx == 0:
+                    ws, _opened_at, from_warm = await self._acquire_ws_on_loop()
+                else:
+                    ws, _opened_at = await self._open_ws_on_loop()
+                    from_warm = False
+                try:
                     audio_for_chunk = False
                     while True:
+                        if should_stop():
+                            return
                         ssml_frame = comm_mod.ssml_headers_plus_data(
                             comm_mod.connect_id(),
                             comm_mod.date_to_string(),
                             comm_mod.mkssml(tts_config, partial_text),
                         )
                         try:
+                            await self._send_speech_config_on_loop(ws, comm_mod)
                             await ws.send_str(ssml_frame)
                             async for received in ws:
                                 if should_stop():
@@ -883,27 +903,21 @@ class _EdgeWarmClient:
                                     aiohttp.WSMsgType.CLOSING,
                                 ):
                                     break
-                        except (aiohttp.ClientError, OSError, ConnectionError, WebSocketError):
-                            if from_warm and not audio_for_chunk and idx == 0 and not should_stop():
+                            if not audio_for_chunk:
+                                if should_stop():
+                                    return
+                                raise NoAudioReceived("No audio was received from Edge TTS.")
+                        except Exception:
+                            if from_warm and not audio_for_chunk and not should_stop():
+                                self._inc_stat("warm_retries")
                                 await self._safe_close_ws(ws)
-                                ws, opened_at = await self._open_ws_on_loop()
+                                ws = None
+                                ws, _opened_at = await self._open_ws_on_loop()
                                 from_warm = False
                                 continue
                             raise
-
-                        if not audio_for_chunk:
-                            if from_warm and idx == 0 and not should_stop():
-                                await self._safe_close_ws(ws)
-                                ws, opened_at = await self._open_ws_on_loop()
-                                from_warm = False
-                                continue
-                            raise NoAudioReceived("No audio was received from Edge TTS.")
                         break
-                keep_warm = not should_stop() and not ws.closed
-            finally:
-                if keep_warm:
-                    await self._return_warm_on_loop(ws, opened_at)
-                else:
+                finally:
                     await self._safe_close_ws(ws)
 
 
@@ -1728,8 +1742,9 @@ class Speech:
             check('"' not in str(output), "speech_file")
             return self._play_mp3_file_legacy(output, cancel)
 
-    def _online_legacy(self, edge_tts, rendered_text: str, options, cancel) -> bool:
+    def _online_legacy(self, edge_tts, rendered_text: str, options, cancel, *, attempts: int = 2) -> bool:
         import asyncio
+        tries = max(1, int(attempts))
         with tempfile.TemporaryDirectory() as work:
             output = Path(work)/"reply.mp3"
             vol = _edge_volume(options["gain"])
@@ -1750,7 +1765,7 @@ class Speech:
                     if not task.done():
                         task.cancel()
                     await asyncio.gather(task,return_exceptions=True)
-            for attempt in range(2):
+            for attempt in range(tries):
                 if cancel.is_set():
                     return False
                 try:
@@ -1761,7 +1776,7 @@ class Speech:
                     check(0<output.stat().st_size<=_EDGE_MAX_MP3_BYTES and '"' not in str(output),"speech_file")
                     break
                 except Exception:
-                    if cancel.is_set() or attempt==1:
+                    if cancel.is_set() or attempt==tries-1:
                         raise
             if cancel.is_set():
                 return False
@@ -1811,6 +1826,7 @@ class Speech:
         cacheable: bool,
         cache_key: str,
         disk_dir: Path | None,
+        allow_warm: bool = True,
     ) -> tuple[bool, bool, BaseException | None]:
         """Run one streaming attempt. Returns (played_ok, allow_retry, error)."""
         import asyncio
@@ -1829,7 +1845,7 @@ class Speech:
         loop_ref: list = [None, None]
         warm_fut: list = [None]
         comm_cls = getattr(edge_tts, "Communicate", None)
-        use_warm_client = bool(getattr(comm_cls, "__module__", "").startswith("edge_tts"))
+        use_warm_client = bool(allow_warm and getattr(comm_cls, "__module__", "").startswith("edge_tts"))
 
         def _abort_producer() -> None:
             stop_producer.set()
@@ -2181,6 +2197,8 @@ class Speech:
                         return False
                     return self._play_mp3_buffer_fallback(cached_mp3, cancel)
 
+        last_err: BaseException | None = None
+        allow_legacy = True
         for attempt in range(2):
             if cancel.is_set():
                 return False
@@ -2193,13 +2211,20 @@ class Speech:
                 cacheable=cacheable,
                 cache_key=cache_key,
                 disk_dir=disk_dir,
+                allow_warm=(attempt == 0),
             )
             if err is None:
                 return played
             if cancel.is_set():
                 return False
-            if not allow_retry or attempt == 1:
+            last_err = err
+            if not allow_retry:
+                allow_legacy = False
                 raise err
+        if allow_legacy and not cancel.is_set() and callable(getattr(comm_cls, "save", None)):
+            return self._online_legacy(edge_tts, rendered_text, options, cancel, attempts=1)
+        if last_err is not None:
+            raise last_err
         return False
 
     def play(self,text,options,cancel):

@@ -110,10 +110,40 @@ REFUSALS = {
     "local_folder":"Выберите существующую папку локального диска без ссылок.",
     "not_recording":"Активной записи нет.",
     "recording_busy":"Дождитесь проверки записи. Новая команда не сохранена.",
+    "already_open":"Эта папка уже открыта в Проводнике.",
+    "unavailable":"Эта команда сейчас недоступна.",
+    "discord_unavailable":"Discord не найден на этом компьютере.",
+    "device_unavailable":"Устройство или системная служба сейчас недоступны.",
+    "missing_directory":"Указанная папка не найдена.",
+    "invalid_site":"Проверьте адрес сайта — укажите корректное доменное имя.",
+    "empty_query":"Укажите текст для поиска.",
+    "dictation_required":"Сначала включите режим диктовки.",
+    "app_not_open":"Это приложение сейчас не открыто.",
+    "multiple_app_windows":"Открыто несколько окон этого приложения. Выберите нужное на странице «Окна и запись».",
+    "activation":"Не удалось запустить приложение через Windows.",
+    "review_required":"Действие заблокировано до сверки предыдущей операции в разделе «Диагностика».",
 }
 
 
-def message(result,default):
+def submitted_reply(result):
+    if not isinstance(result,dict) or result.get("status")!="SUBMITTED":
+        return None
+    skill = result.get("skill")
+    if skill=="OPEN_URL":
+        target = str(result.get("target") or "").lower()
+        if "youtube.com" in target or target=="youtube":
+            return "Открываю YouTube."
+        return "Открываю сайт в браузере."
+    if skill=="OPEN_SETTINGS":
+        return "Открываю параметры Windows."
+    if skill=="SEARCH_WEB":
+        return "Открываю поиск в Google."
+    if skill=="SEARCH_YOUTUBE":
+        return "Открываю поиск на YouTube."
+    return None
+
+
+def message(result,default,*,ergonomic=False):
     if result.get("code")=="capture_start":
         return ("Запускаю запись. До проверки готовности запуск можно отменить."
                 if result["status"]=="WAITING" else "Идёт подготовка записи. Для отмены нажмите кнопку остановки.")
@@ -199,8 +229,17 @@ def message(result,default):
         return "Какое напоминание отменить?\n"+"\n".join(lines)+"\nОтветьте, например, «номер два»."
     if result.get("filtered") and not result["value"]:
         return "По этому запросу напоминаний нет."
+    if result["status"]=="SUBMITTED" and ergonomic:
+        natural = submitted_reply(result)
+        if natural:
+            return natural
     if result["status"]=="DENIED":
-        return REFUSALS.get(result["code"],"Действие отклонено. Код "+result["code"])
+        code = result["code"]
+        if code in REFUSALS:
+            return REFUSALS[code]
+        if ergonomic:
+            return "Действие не выполнено. Проверьте условия и повторите попытку."
+        return "Действие отклонено. Код "+code
     if result["status"]=="ANSWER" and result.get("skill")=="TIMER_STATUS":
         seconds = result["value"]
         return f"Осталось секунд — {seconds}." if seconds else "Активного таймера нет."
@@ -246,6 +285,12 @@ def spoken_reply(result,display):
             when = f"{local.tm_mday} {month} в {local.tm_hour:02}:{local.tm_min:02}:{local.tm_sec:02}"
             prefix = "Напоминание" if len(items)==1 else f"Всего напоминаний — {len(items)}. Первое в списке"
             return f"{prefix} на {when}. {first['body']}"
+    if result.get("status")=="DENIED":
+        code = str(result.get("code") or "")
+        if code in REFUSALS:
+            return REFUSALS[code]
+        if isinstance(display,str) and display.startswith("Действие отклонено. Код "):
+            return "Действие не выполнено. Проверьте условия и повторите попытку."
     if len(display)>400:
         return "Ответ слишком длинный для озвучивания. Полный текст в окне помощника."
     return display

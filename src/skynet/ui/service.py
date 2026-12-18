@@ -17,7 +17,7 @@ from typing import Callable, Protocol
 from skynet.clockwork import Reader as TimerReader
 from skynet.indication import Core, Mic, VoiceState
 from skynet.intents import QUESTIONS
-from skynet.responses import REFUSALS, preview as format_host_preview
+from skynet.responses import REFUSALS, preview as format_host_preview, submitted_reply
 from .state import PendingClarification, PendingDecision
 
 
@@ -215,10 +215,27 @@ _DENIAL_EXPLANATIONS: dict[str, str] = {
     "stale": "Состояние изменилось или срок предыдущего решения истёк. Действие не выполнялось.",
     "changed": "Состояние изменилось или срок подтверждения истёк. Действие не выполнялось.",
     "expired_or_untrusted": "Срок уточняющего вопроса истёк или состояние изменилось. Действие не выполнялось.",
+    "busy": "Сейчас выполняется другая операция. Повторите попытку чуть позже.",
+    "invalid": "Проверьте текст команды и повторите попытку.",
+    "retired": "Сеанс помощника закрыт. Перезапустите приложение.",
+    "late": "Срок действия команды истёк. Повторите запрос.",
+    "consumed": "Этот запрос уже был обработан.",
+    "no_native_effect": "Это действие недоступно в текущей конфигурации.",
+    "evidence": "Сохранённая привязка изменилась. Проверьте раздел «Обучение».",
+    "missing": "Такая личная привязка не найдена в памяти.",
+    "ambiguous": "Найдено несколько совпадающих привязок. Уточните запрос.",
+    "revoked": "Эта привязка была отозвана.",
+    "permit": "Требуется явное подтверждение действия.",
+    "windows_permit": "Требуется явное подтверждение действия Windows.",
+    "not_confirmation": "Требуется явное подтверждение действия.",
+    "clock_reversed": "Системное время изменилось. Повторите команду.",
+    "stale_result": "Результат устарел. Проверьте состояние и повторите команду.",
+    "not_due": "Уведомление уже отмечено прочитанным.",
 }
 
 
 _DIAGNOSTIC_DISPUTE_CODES = frozenset({"disabled_or_unresolved", "review_required"})
+_ERGONOMIC_SUBMITTED_SKILLS = frozenset({"OPEN_URL", "OPEN_SETTINGS", "SEARCH_WEB", "SEARCH_YOUTUBE"})
 
 
 def _friendly_denial(code: str, raw_msg: str) -> str:
@@ -226,6 +243,8 @@ def _friendly_denial(code: str, raw_msg: str) -> str:
         return _DENIAL_EXPLANATIONS[code]
     if code in _DIAGNOSTIC_DISPUTE_CODES and raw_msg.startswith("Действие отклонено. Код "):
         return "Действие заблокировано из-за спорной или отключённой операции (подробности в разделе «Диагностика»)."
+    if code in REFUSALS:
+        return REFUSALS[code]
     if raw_msg.startswith("Действие отклонено. Код "):
         suffix = raw_msg.removeprefix("Действие отклонено. Код ").strip()
         if suffix in _DENIAL_EXPLANATIONS:
@@ -234,11 +253,7 @@ def _friendly_denial(code: str, raw_msg: str) -> str:
             return REFUSALS[suffix]
         if suffix in _DIAGNOSTIC_DISPUTE_CODES:
             return "Действие заблокировано из-за спорной или отключённой операции (подробности в разделе «Диагностика»)."
-        return (
-            f"Действие не выполнено ({suffix}). Проверьте параметры команды."
-            if suffix
-            else "Действие не выполнено. Проверьте параметры команды."
-        )
+        return "Действие не выполнено. Проверьте параметры команды."
     return raw_msg
 
 
@@ -382,6 +397,15 @@ class HostCommandService:
             return captured
         return self.client.invoke("apply_edit", captured["ticket"])
 
+    def _ergonomic_submitted(self, result: dict, fallback_msg: str) -> ActionOutcome | None:
+        if (
+            getattr(self.host, "policy", "strict_lab") == "ergonomic"
+            and result.get("skill") in _ERGONOMIC_SUBMITTED_SKILLS
+        ):
+            natural = submitted_reply(result)
+            return ActionOutcome("completed", natural or fallback_msg, raw=result)
+        return None
+
     def approve(self, decision: PendingDecision) -> ActionOutcome:
         if decision.resolved:
             return ActionOutcome("denied", "Решение уже обработано (повтор заблокирован).")
@@ -395,6 +419,9 @@ class HostCommandService:
         if status == "WAITING":
             return ActionOutcome("waiting", msg, raw=result)
         if status == "SUBMITTED":
+            ergo_out = self._ergonomic_submitted(result, msg)
+            if ergo_out is not None:
+                return ergo_out
             return ActionOutcome("submitted", msg, raw=result)
         if status == "UNKNOWN":
             return ActionOutcome("unknown", msg, raw=result)
@@ -499,6 +526,9 @@ class HostCommandService:
             return ActionOutcome("waiting", msg, raw=result)
 
         if status == "SUBMITTED":
+            ergo_out = self._ergonomic_submitted(result, msg)
+            if ergo_out is not None:
+                return ergo_out
             return ActionOutcome("submitted", msg, raw=result)
 
         if status == "UNKNOWN":

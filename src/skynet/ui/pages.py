@@ -4098,6 +4098,64 @@ class LabUpdatePanel(QFrame):
         self._job_kind = None
 
 
+_DIAGNOSTIC_SKILL_LABELS: dict[str, str] = {
+    "DICTATION_MODE_ON": "Включение диктовки",
+    "DICTATION_MODE_OFF": "Выключение диктовки",
+    "VOLUME_UP": "Повышение громкости",
+    "VOLUME_DOWN": "Понижение громкости",
+    "SET_VOLUME": "Установка громкости",
+    "MUTE": "Выключение звука",
+    "UNMUTE": "Включение звука",
+    "AUDIO_OUTPUT_TOGGLE": "Переключение аудиовыхода",
+    "AUDIO_OUTPUT_HEADPHONES": "Переключение на наушники",
+    "AUDIO_OUTPUT_SPEAKERS": "Переключение на колонки",
+    "MUSIC_PLAY": "Воспроизведение медиа",
+    "MUSIC_PAUSE": "Пауза медиа",
+    "MUSIC_NEXT": "Следующий трек или видео",
+    "MUSIC_PREV": "Предыдущий трек или видео",
+    "MUSIC_RESTART": "Перемотка в начало",
+    "APPEND_DRAFT": "Вставка текста",
+    "PRESS_ENTER": "Перенос строки",
+    "PRESS_TAB": "Вставка табуляции",
+    "PRESS_BACKSPACE": "Удаление символа",
+    "OPEN_SETTINGS": "Открытие параметров Windows",
+    "OPEN_FOLDER": "Открытие папки",
+    "OPEN_URL": "Открытие сайта",
+    "SEARCH_WEB": "Поиск в интернете",
+    "SEARCH_YOUTUBE": "Поиск на YouTube",
+    "START_SCREEN_RECORDING": "Запись экрана",
+    "START_AUDIO_RECORDING": "Запись звука",
+    "STOP_RECORDING": "Остановка записи",
+    "EXPORT_RECORDING": "Сохранение копии записи",
+    "START_LEARNING": "Открытие раздела обучения",
+    "OPEN_DEVELOPER_TASK": "Режим разработки",
+    "EXIT_SKYNETVS": "Завершение работы помощника",
+    "RESTART_SKYNETVS": "Перезапуск помощника",
+    "STOP_LISTEN": "Остановка прослушивания",
+    "STOP_TALKING": "Остановка озвучивания",
+    "OPEN_APP": "Запуск приложения",
+    "CLOSE_APP": "Закрытие приложения",
+    "CLOSE_ACTIVE_WINDOW": "Закрытие активного окна",
+    "SCREENSHOT": "Снимок экрана",
+    "WEATHER": "Запрос погоды",
+    "LOCK_SCREEN": "Блокировка экрана",
+    "EMPTY_RECYCLE_BIN": "Очистка корзины",
+    "OPEN_TASK_MANAGER": "Открытие Диспетчера задач",
+    "SHOW_IP": "Проверка IP-адреса",
+    "CREATE_REMINDER": "Создание напоминания",
+    "CANCEL_REMINDER": "Отмена напоминания",
+    "SET_TIMER": "Установка таймера",
+    "CANCEL_TIMER": "Отмена таймера",
+    "SYSTEM_STATUS": "Проверка состояния системы",
+    "ACTIVE_WINDOW_INFO": "Проверка активного окна",
+    "RECORDING_MENTION": "Упоминание записи",
+}
+
+
+def _diagnostic_skill_label(skill: str) -> str:
+    return _DIAGNOSTIC_SKILL_LABELS.get(str(skill or ""), "Операция Windows")
+
+
 class DiagnosticsPage(QWidget):
     """Real VoiceState readout, live mic level meter, Lab updates/rollback, Host.health(), and inline dispute review."""
 
@@ -4203,11 +4261,15 @@ class DiagnosticsPage(QWidget):
         self.health_note.setObjectName("MutedNote")
         self.health_note.setTextFormat(Qt.PlainText)
         self.health_note.setWordWrap(True)
+        self.btn_clear_uncertain = QPushButton("Очистить уведомления", h_card)
+        self.btn_clear_uncertain.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_clear_uncertain.hide()
         self.health_view = QPlainTextEdit(h_card)
         self.health_view.setReadOnly(True)
         self.health_view.setMinimumHeight(140)
         hl.addWidget(hl_cap)
         hl.addWidget(self.health_note)
+        hl.addWidget(self.btn_clear_uncertain)
         hl.addWidget(self.health_view, 1)
         root.addWidget(h_card, 1)
 
@@ -4231,16 +4293,24 @@ class DiagnosticsPage(QWidget):
 
         self.btn_refresh.clicked.connect(self.refresh)
         self.btn_review.clicked.connect(self._run_review)
-        self.review_confirm_chk.toggled.connect(self.btn_close_dispute.setEnabled)
+        self.btn_clear_uncertain.clicked.connect(self.clear_uncertain_notifications)
+        self.review_confirm_chk.toggled.connect(self._on_review_chk_toggled)
         self.btn_close_dispute.clicked.connect(self._confirm_close_dispute)
         self.btn_cancel_dispute.clicked.connect(self._cancel_dispute_review)
+
+    def _on_review_chk_toggled(self, checked: bool) -> None:
+        if self._review_mode == "queue":
+            self.btn_close_dispute.setEnabled(bool(checked))
 
     def _hide_review_card(self) -> None:
         self._review_mode = ""
         self._review_proposal = None
         self._review_uncertain_uid = None
         self.review_confirm_chk.setChecked(False)
+        self.review_confirm_chk.show()
+        self.btn_close_dispute.setText("Закрыть спор без повтора")
         self.btn_close_dispute.setEnabled(False)
+        self.btn_cancel_dispute.setText("Оставить блокировку")
         self.review_card.hide()
 
     def update_from_state(self, state: UIState) -> None:
@@ -4269,6 +4339,7 @@ class DiagnosticsPage(QWidget):
         d = self.desktop
         if d.host.closed:
             self._hide_review_card()
+            self.btn_clear_uncertain.hide()
             self.health_view.setPlainText("Сеанс закрыт — требуется перезапуск.")
             return
         try:
@@ -4280,9 +4351,16 @@ class DiagnosticsPage(QWidget):
             if pending_q:
                 lines.append("\nСпорная операция напоминания требует ручной сверки.")
             if uncertain_w:
-                lines.append(f"\nНепроверенных операций Windows: {len(uncertain_w)}.")
+                names = ", ".join(_diagnostic_skill_label(skill) for _, skill in uncertain_w)
+                lines.append(
+                    f"\nНепроверенных операций Windows: {len(uncertain_w)} ({names}).\n"
+                    "Windows не подтвердила завершение этой операции автоматически (повтор не выполнялся). "
+                    "На работу помощника это не влияет."
+                )
+            self.btn_clear_uncertain.setVisible(bool(uncertain_w))
             self.health_view.setPlainText("\n".join(lines))
         except Exception as exc:
+            self.btn_clear_uncertain.hide()
             self.health_view.setPlainText(f"Не удалось прочитать диагностику ({type(exc).__name__}).")
 
     def _run_review(self) -> None:
@@ -4323,44 +4401,77 @@ class DiagnosticsPage(QWidget):
             self.review_body.setPlainText(intro + ("\n".join(lines) or "Напоминаний нет."))
             self.review_confirm_chk.setText("Список проверен. Разрешаю закрыть спор без повторного исполнения.")
             self.review_confirm_chk.setChecked(False)
+            self.review_confirm_chk.show()
+            self.btn_close_dispute.setText("Закрыть спор без повтора")
             self.btn_close_dispute.setEnabled(False)
+            self.btn_cancel_dispute.setText("Оставить блокировку")
             self.review_card.show()
             return
 
         uncertain = d.port.uncertain()
         if uncertain:
-            uid, skill = uncertain[0]
             self._review_mode = "uncertain"
             self._review_proposal = None
-            self._review_uncertain_uid = uid
-            self.review_title.setText(f"Сверка спорной операции Windows · {skill}")
+            self._review_uncertain_uid = uncertain[0][0]
+            self.review_title.setText("Неподтверждённые уведомления Windows")
+            items_txt = "\n".join(f"• {_diagnostic_skill_label(skill)}" for _uid, skill in uncertain)
             self.review_body.setPlainText(
-                f"Операция: {skill}\nИдентификатор: {uid}\n\n"
-                "Проверьте результат вручную в Windows. "
-                "Снятие блокировки не признаёт операцию успешной и не выполняет повтор."
-            )
-            self.review_confirm_chk.setText(
-                "Результат проверен вручную. Снять блокировку без признания успеха и без повтора."
+                f"{items_txt}\n\n"
+                "Windows не подтвердила завершение этой операции автоматически (повтор не выполнялся). "
+                "На работу помощника это не влияет."
             )
             self.review_confirm_chk.setChecked(False)
-            self.btn_close_dispute.setEnabled(False)
+            self.review_confirm_chk.hide()
+            self.btn_close_dispute.setText("Очистить уведомления")
+            self.btn_close_dispute.setEnabled(True)
+            self.btn_cancel_dispute.setText("Закрыть")
             self.review_card.show()
             return
 
         self._hide_review_card()
         self.health_note.setText("Спорных операций нет.")
 
+    def clear_uncertain_notifications(self) -> int:
+        d = self.desktop
+        if d.host.closed:
+            self._hide_review_card()
+            self.refresh()
+            return 0
+        self._hide_review_card()
+        rows = list(d.port.uncertain())
+        if not rows:
+            self.refresh()
+            self.health_note.setText("Спорных операций нет.")
+            return 0
+        cleared = 0
+        failed = False
+        for uid, _skill in rows:
+            try:
+                d.host.admin("reviewed", uid)
+                cleared += 1
+            except Exception:
+                failed = True
+        self.refresh()
+        self.health_note.setText(
+            "Уведомления о неподтверждённых операциях Windows очищены."
+            if not failed
+            else "Не удалось очистить все уведомления Windows."
+        )
+        return cleared
+
     def _confirm_close_dispute(self) -> None:
-        if not self.review_confirm_chk.isChecked():
-            return
         d = self.desktop
         if d.host.closed:
             self._hide_review_card()
             self.refresh()
             return
         mode = self._review_mode
+        if mode == "uncertain":
+            self.clear_uncertain_notifications()
+            return
+        if not self.review_confirm_chk.isChecked():
+            return
         proposal = self._review_proposal
-        uid = self._review_uncertain_uid
         self._hide_review_card()
 
         if mode == "queue" and proposal is not None:
@@ -4376,17 +4487,6 @@ class DiagnosticsPage(QWidget):
             self.health_note.setText(note)
             return
 
-        if mode == "uncertain" and uid:
-            try:
-                d.host.admin("reviewed", uid)
-                note = "Блокировка спорной операции Windows снята без повтора."
-            except Exception:
-                note = "Не удалось снять блокировку операции Windows."
-            self.refresh()
-            self.health_note.setText(note)
-            if not d.host.closed and d.port.uncertain():
-                self._run_review()
-
     def _cancel_dispute_review(self) -> None:
         mode = self._review_mode
         self._hide_review_card()
@@ -4395,4 +4495,8 @@ class DiagnosticsPage(QWidget):
                 self.desktop.host.cancel()
             except Exception:
                 pass
-        self.health_note.setText("Сверка отменена. Блокировка сохранена.")
+            self.health_note.setText("Сверка отменена. Блокировка сохранена.")
+        elif mode == "uncertain":
+            self.health_note.setText("Уведомления оставлены в списке.")
+        else:
+            self.health_note.setText("Сверка отменена.")

@@ -598,7 +598,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         from skynet.responses import spoken_reply
 
-        phrase = spoken_reply(raw, str(raw.get("message") or fallback_msg))
+        phrase = spoken_reply(raw, fallback_msg or str(raw.get("message") or ""))
         self.desktop.speak_reply(phrase, skill=raw.get("skill") or raw.get("action"))
 
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:

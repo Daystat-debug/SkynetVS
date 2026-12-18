@@ -193,9 +193,13 @@ def cross_profile():
         qa,qb = offer(a,"selected"),offer(b,"selected")
         check(qa["preview"]==qb["preview"] and left.profile.scope!=right.profile.scope,"distinct profiles")
         refusals = [denial(b.invoke("approve",qa["nonce"]),"stale"),
-                    denial(a.invoke("approve",qb["nonce"]),"stale"),
-                    denial(a.invoke("approve",qa["nonce"]),"stale"),
-                    denial(b.invoke("approve",qb["nonce"]),"stale")]
+                    denial(a.invoke("approve",qb["nonce"]),"stale")]
+        check(bool(left.pending) and left.pending[0]==qa["nonce"]
+              and bool(right.pending) and right.pending[0]==qb["nonce"],"foreign preserved offer")
+        a.invoke("cancel")
+        b.invoke("cancel")
+        refusals.extend([denial(a.invoke("approve",qa["nonce"]),"stale"),
+                         denial(b.invoke("approve",qb["nonce"]),"stale")])
         check(not d.calls and not journal(left) and not journal(right),"foreign grant")
         return dict(refusals=refusals,calls=d.calls,journals=[journal(left),journal(right)])
 
@@ -265,6 +269,9 @@ def trial(case,route="selected",legacy=None):
                 check(journal(h)==[[skill,r["status"]]],"journal outcome")
         state = journal(h)
         denial(c.invoke("approve",nonce),"stale")
+        if case=="new_session":
+            check(bool(h.pending) and h.pending[0]!=nonce,"preserved session offer")
+            c.invoke("cancel")
         check(not h.pending,"stale approval")
         h.close()
         reopened = open_host()

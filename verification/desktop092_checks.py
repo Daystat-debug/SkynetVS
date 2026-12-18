@@ -780,28 +780,24 @@ def check_scenario_6_unknown_isolation(app: QApplication, assets: Assets, stand:
             _poll_bg(app, desk)
         assert ym.state == "Paused" and shell.state.journal[0].status == "Выполнено"
 
-        # Meanwhile, a non-MUSIC UNKNOWN (e.g. CLOSE_APP) MUST STILL block in ergonomic mode!
+        # Since 0.9.7, past UNKNOWN entries (even CLOSE_APP) never block ergonomic mode; Diagnostics clears all in 1 click!
         with host.profile.db:
             host.profile.db.execute(
                 "INSERT INTO external VALUES (?,?,?,?,?)",
                 ("close-unk-092", "CLOSE_APP", "bind-close", "UNKNOWN", now[0]),
             )
-        r_blocked = desk.client.invoke("text", "громче")
-        assert r_blocked["status"] == "DENIED" and r_blocked["code"] == "disabled_or_unresolved", (
-            f"Non-music UNKNOWN must still block in ergonomic mode: {r_blocked}"
+        r_ok = desk.client.invoke("text", "громче")
+        assert r_ok["status"] == "SUCCEEDED", (
+            f"0.9.7 ergonomic must not block on past UNKNOWN: {r_ok}"
         )
 
-        # DiagnosticsPage can review both UNKNOWN entries cleanly
+        # DiagnosticsPage clears ALL UNKNOWN entries in 1 click without checkbox
         shell.open_expanded("diagnostics")
         _pump(app)
         assert len(desk.port.uncertain()) == 2
         _click(app, dp.btn_review)
         assert dp.review_card.isVisible()
-        dp.review_confirm_chk.setChecked(True)
-        _click(app, dp.btn_close_dispute)
-        # Second review opens automatically
-        assert dp.review_card.isVisible()
-        dp.review_confirm_chk.setChecked(True)
+        assert not dp.review_confirm_chk.isVisible() and dp.btn_close_dispute.isEnabled()
         _click(app, dp.btn_close_dispute)
         assert desk.port.uncertain() == []
 

@@ -6,7 +6,7 @@ from .profile import check
 from .voice import Voice
 
 
-def describe(r):
+def describe(r,*,ergonomic=False):
     status = r["status"]
     if status=="SUCCEEDED":
         if r.get("action")=="SET_TIMER":
@@ -38,6 +38,11 @@ def describe(r):
         }
         return waiting.get(r.get("code"),"Жду ответ сервиса. До завершения запроса новые действия приостановлены.")
     if status=="SUBMITTED":
+        if ergonomic:
+            from .responses import submitted_reply
+            natural = submitted_reply(r)
+            if natural:
+                return natural
         return "Запрос передан Windows. Конечный результат не подтверждён."
     if status=="ASK" and r["code"]=="windows":
         return "Разрешить действие Windows?"
@@ -46,6 +51,8 @@ def describe(r):
             return r["preview"]["prompt"]
         if r["code"]=="ask_provider":
             names = "» или «".join(r["preview"]["providers"])
+            if ergonomic:
+                return f"Где искать «{r['preview']['query']}»? Ответьте «{names}»."
             return f"Где искать «{r['preview']['query']}»? Ответьте «{names}». Перед отправкой я попрошу подтверждение."
         if r["code"]=="ask_search":
             return f"Что найти в {r['preview']['provider']}? Скажите «запрос» и текст для поиска."
@@ -150,7 +157,8 @@ class Console:
             return dict(status="UPDATED")
         else:
             raise ValueError("unsupported_control")
-        response = describe(r)
+        ergonomic = getattr(h,"policy","strict_lab")=="ergonomic"
+        response = describe(r,ergonomic=ergonomic)
         from .responses import message
-        response = message(r,response)
+        response = message(r,response,ergonomic=ergonomic)
         return dict(r,message=response)

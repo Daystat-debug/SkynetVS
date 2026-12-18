@@ -178,8 +178,10 @@ def _assert_no_subdirs(folder: Path) -> None:
 # GROUP 1: Sibling tts-cache-<profile> + reopen + transfer.inventory + strict_lab
 # =============================================================================
 def check_group1_sibling_tts_cache_and_restart(app: QApplication, assets: Assets) -> dict:
-    assert lab_release.VERSION == "0.9.6", f"Expected VERSION 0.9.6, got {lab_release.VERSION}"
-    assert "0.9.6" in APP_VERSION, f"Expected 0.9.6 in APP_VERSION, got {APP_VERSION}"
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")) >= (0, 9, 6), (
+        f"Expected VERSION >= 0.9.6, got {lab_release.VERSION}"
+    )
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert tts_cache_dir(Path("D:/SkynetVS-Lab/foundation-desk-abc")) == Path(
         "D:/SkynetVS-Lab/tts-cache-foundation-desk-abc"
     )
