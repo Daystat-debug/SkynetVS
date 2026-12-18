@@ -1,0 +1,176 @@
+{
+  "stage": "Desktop 0.9.5 (build60-lab-095, release candidate) · wheel-safe QComboBox/QSpinBox across all pages & smart SettingsPage change tracking/reset, 1-step WindowsRecordingPage start UX & honest refusal messages (REFUSALS + _friendly_denial), instant Windows 11 single-window/tabbed/delegating app launch confirmation & non-blocking ergonomic UNKNOWN, and warm standby IPv4 Edge TTS WebSocket (48 ms prebuffer) + instant Bridge.background_ready UI wakeup",
+  "date": "2026-12-18",
+  "branch": "codex/architecture-v2",
+  "base_commit": "6332f626d24e5951d230ac4f4f339fe39ac5e72f",
+  "source_commit": "919c121d631bb1272a1f9610335a09907e69d62a",
+  "source_tree": "ee1cc24a625617c4add3c732ae1ddb32fcfc0955",
+  "stand": "D:/SkynetVS-Lab/Desktop095-Lab-20261218",
+  "active_slot": "slot-a82a1eaf7906",
+  "previous_slot": null,
+  "previous_sha256_manifest": "1e0640e00cf4d320ab260e45170b20754dd5855b709a6803e25dab582f37caf9",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop094_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "live_network_or_devices_accessed": false,
+    "tts_cache_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build60-lab-095",
+    "version": "0.9.5",
+    "desktop_build_version": "Desktop Preview 0.9.5",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 190992333,
+    "zip_sha256": "96743258c642abb0486723c608fd992c5249a5a955401f293e4bda36ced54243",
+    "exe_bytes": 5651527,
+    "exe_sha256": "fa1a7a9233f6e8c2a153163b8b296c83f6838bf95232f52dcccd10006c4d2c1b",
+    "manifest_bytes": 94938,
+    "manifest_sha256": "6bd2d1840609cbc6532e41f665eee21e53d0cf6ea454271eef0017bb56c83a12",
+    "test_key_pin": "37b8086742477c8b87c62d513a4b4c0716f4f09fb4774f097283eff0df7c6784",
+    "files_count": 687,
+    "sources_count": 82,
+    "pyz_modules_count": 653,
+    "pyz_contains_ui_icons": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "wheel_safe_all_combos_and_spins": true,
+    "settings_reset_changes_and_smart_dirty_badge": true,
+    "f06_r39_recording_isolation_preserved": true,
+    "one_step_recording_start_with_honest_refusals": true,
+    "diagnostic_link_only_for_dispute_codes": true,
+    "strict_lab_launch_and_pin_unchanged": true,
+    "ergonomic_nonblocking_safe_unknown": true,
+    "destructive_unknown_still_blocking": true,
+    "warm_ipv4_edge_ws_48ms_prebuffer": true,
+    "instant_background_ready_preserves_poller_stop": true,
+    "modals_count": 0
+  },
+  "verification": {
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "wheel_safe_combos": 20,
+      "wheel_safe_spins": 6,
+      "scroll_delta_after_wheel": 120,
+      "smart_dirty_auto_clear": true,
+      "reset_changes_restored_output_and_sites": true,
+      "f06_settings_isolation_preserved": true,
+      "one_step_audio_recording_start": true,
+      "friendly_denial_diagnostic_only_for_disputes": true,
+      "notepad_existing_ms": 78.0,
+      "notepad_multi_ms": 78.0,
+      "chrome_delegating_ms": 94.0,
+      "taskmgr_delegating_ok": true,
+      "pin_strict_preserved": true,
+      "strict_lab_launch_unchanged": true,
+      "ergonomic_nonblocking_unknown_ok": true,
+      "destructive_and_strict_unknown_blocking": true,
+      "prebuf_ms": 48,
+      "phrase1_first_audio_ms": 0.0,
+      "phrase2_first_audio_ms": 0.0,
+      "server_connects_after_two_warm_phrases": 1,
+      "drm_403_recovery_ok": true,
+      "idle_ttl_close_without_spam": true,
+      "background_ready_wakeup_ms": 62.0,
+      "background_ready_delivery_ms": 31.0,
+      "poller_stop_manual_determinism": true,
+      "early_address_stop_on_waiting": true
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "cancel_ms": 0.27
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 9.6623
+    },
+    "sv_shell": {
+      "pass": true
+    },
+    "sv_playback": {
+      "pass": true
+    },
+    "sv_interruptions": {
+      "pass": true
+    },
+    "sv_forms": {
+      "pass": true
+    },
+    "sv_continuity": {
+      "pass": true
+    },
+    "sv_experience_reminder_text": {
+      "pass": true
+    },
+    "sv_history": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of candidate commit and build60-lab-095 SkynetVS.zip SHA-256",
+    "Live Windows 11 desktop verification of warm Edge TTS dynamic speech latency (e.g. WEATHER) and real tabbed Notepad/Chrome launch on owner PC",
+    "Explicit owner confirmation of version 0.9.5, channel Lab, and SHA-256 before Lab update publication or git push"
+  ]
+}
