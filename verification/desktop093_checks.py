@@ -1,7 +1,7 @@
 """Desktop 0.9.3 comprehensive verification suite:
 - In-process Windows msacm32.dll MP3 -> 16-bit mono PCM decoder (real msacm32.dll, 0 powershell/mci).
 - True streaming edge_tts.Communicate.stream() -> msacm32 -> sounddevice.RawOutputStream before turn.end.
-- Two-tier RAM + lazy atomic disk LRU cache (<profile>/tts_cache/), strict_lab / SHOW_IP / length guards,
+- Two-tier RAM + lazy atomic disk LRU cache (sibling tts-cache-<profile>/), strict_lab / SHOW_IP / length guards,
   and quiet background prewarm of the 14 common phrases.
 - Sub-100 ms mid-stream cancellation with out.abort() and zero HACMSTREAM leaks.
 - Real assistant speech amplitude Desktop.speech_level() during Core.SPEAKING while preserving R40 mic_level() == (0.0, -60.0).
@@ -39,6 +39,7 @@ from skynet import mp3_acm
 from skynet import profile as skynet_profile
 from skynet import services as skynet_services
 from skynet import sound as skynet_sound
+from skynet import transfer
 from skynet.assets import Assets
 from skynet.desk import DEFAULTS, Desktop, settings
 from skynet.host import Host
@@ -47,7 +48,7 @@ from skynet.interface import Console
 from skynet.language import Understanding
 from skynet.mp3_acm import _AcmMp3Decoder, get_msacm32, parse_mp3_header
 from skynet.native import Windows
-from skynet.profile import check, token
+from skynet.profile import check, token, tts_cache_dir
 from skynet.sound import (
     EDGE_PREWARM_PHRASES,
     AudioRun,
@@ -469,10 +470,11 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
     mp3_sample = make_mp3_buffer_24k_mono(frames=6, gain=200)
     now = [START_CLOCK]
 
-    # 3A. Ergonomic mode: 1st call fetches & writes <profile>/tts_cache/<key>.mp3; 2nd call hits RAM (<20ms, 0 net)
+    # 3A. Ergonomic mode: 1st call fetches & writes sibling tts-cache-<profile>/<key>.mp3; 2nd call hits RAM (<20ms, 0 net)
     pname_ergo = "d093-cache-ergo-" + token()[:8]
     host, desk = _make_desktop(app, assets, pname_ergo, now, create=True, smoke=True)
-    cache_dir = host.profile.path / "tts_cache"
+    ergo_profile_path = host.profile.path
+    cache_dir = tts_cache_dir(ergo_profile_path)
     net_calls: list[dict] = []
 
     class _CountingStreamComm:
@@ -556,21 +558,29 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         assert len(list(cache_dir.glob("*.mp3"))) == 1, "Only the single valid short phrase should be on disk"
 
         # 3C. Disk write error degrades gracefully to RAM cache without breaking speech!
-        bad_dir = host.profile.path / "readonly_blocker"
+        bad_dir = ergo_profile_path.parent / (ergo_profile_path.name + "-readonly-blocker")
         bad_dir.write_text("file-blocking-dir", encoding="utf-8")
         opts_bad_disk = dict(opts_ergo, tts_cache_dir=bad_dir / "nested")
         net_calls.clear()
         assert desk.speech.play("Фраза при ошибке диска.", opts_bad_disk, AudioRun("speak")) is True
         assert desk.speech.play("Фраза при ошибке диска.", opts_bad_disk, AudioRun("speak")) is True
         assert len(net_calls) == 1, "RAM cache must still work when disk write fails"
+        assert not any(p.is_dir() for p in ergo_profile_path.iterdir()), "No subdirectories allowed in foundation-* profile!"
 
         desk.exit()
         _pump(app)
 
-    # 3D. strict_lab profile: tts_cache/ is NEVER created (even if tts_cache_dir passed or SHOW_IP runs)!
+    # 3A-reopen: Reopen profile after TTS disk caching & verify transfer.inventory passes!
+    with closing(Host(pname_ergo, create=False, platform=Windows(assets, Understanding(), {}), policy="ergonomic")) as reopened_ergo:
+        assert reopened_ergo.profile.path == ergo_profile_path
+        assert not any(p.is_dir() for p in reopened_ergo.profile.path.iterdir())
+    inv_ergo = transfer.inventory(ergo_profile_path)
+    assert "control.db" in inv_ergo and "tts_cache" not in inv_ergo
+
+    # 3D. strict_lab profile: sibling tts-cache-* is NEVER created (even if tts_cache_dir passed or SHOW_IP runs)!
     pname_strict = "d093-cache-strict-" + token()[:8]
     host_s, desk_s = _make_desktop(app, assets, pname_strict, now, create=True, smoke=True)
-    strict_cache_dir = host_s.profile.path / "tts_cache"
+    strict_cache_dir = tts_cache_dir(host_s.profile.path)
     with (
         closing(host_s),
         patch.dict(sys.modules, {"edge_tts": SimpleNamespace(Communicate=_CountingStreamComm), "sounddevice": fake_sd}),
@@ -593,7 +603,8 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
     # 3E. Quiet background prewarm of all 14 phrases (no Desktop.worker, no RawOutputStream, instant stop on voice change/exit!)
     pname_pw = "d093-prewarm-" + token()[:8]
     host_p, desk_p = _make_desktop(app, assets, pname_pw, now, create=True, smoke=False)
-    pw_cache_dir = host_p.profile.path / "tts_cache"
+    pw_profile_path = host_p.profile.path
+    pw_cache_dir = tts_cache_dir(pw_profile_path)
     pw_calls: list[str] = []
 
     class _PrewarmComm:
@@ -645,12 +656,17 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         desk_p.options["speed"] = 104
         pw_calls.clear()
         orig_start = desk_p.speech.start_edge_prewarm
+        prewarm_dirs_seen: list[Path] = []
         with patch.object(
             desk_p.speech,
             "start_edge_prewarm",
-            side_effect=lambda **kw: orig_start(speed=kw["speed"], cache_dir=kw["cache_dir"], phrases=("Слушаю.",), pause=0.0, initial_delay=0.0),
+            side_effect=lambda **kw: (
+                prewarm_dirs_seen.append(Path(kw["cache_dir"])),
+                orig_start(speed=kw["speed"], cache_dir=kw["cache_dir"], phrases=("Слушаю.",), pause=0.0, initial_delay=0.0),
+            )[1],
         ):
             desk_p.sync_edge_prewarm()
+        assert prewarm_dirs_seen == [pw_cache_dir], f"sync_edge_prewarm used wrong dir: {prewarm_dirs_seen}"
         _wait_until(
             app,
             lambda: desk_p.speech._prewarm_thread is not None and not desk_p.speech._prewarm_thread.is_alive(),
@@ -699,7 +715,7 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
             assert stop_ms < 250.0, f"Prewarm stop took too long: {stop_ms:.1f} ms"
 
         # 3F. Verify RAM & Disk LRU eviction limits (oldest entries evicted first)
-        lru_dir = host_p.profile.path / "lru_test"
+        lru_dir = pw_profile_path.parent / (pw_profile_path.name + "-lru-test")
         small_cache = _EdgeTtsCache(ram_max_entries=2, ram_max_bytes=8192, disk_max_files=2, disk_max_bytes=8192)
         small_cache.put("k1", b"A" * 100, disk_dir=lru_dir)
         os.utime(lru_dir / "k1.mp3", (1000, 1000))
@@ -708,9 +724,16 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         small_cache.put("k3", b"C" * 100, disk_dir=lru_dir)
         assert not (lru_dir / "k1.mp3").exists() and (lru_dir / "k2.mp3").is_file() and (lru_dir / "k3.mp3").is_file()
         assert small_cache.get("k1") is None and small_cache.get("k2") == b"B" * 100 and small_cache.get("k3") == b"C" * 100
+        assert not any(p.is_dir() for p in pw_profile_path.iterdir()), "Prewarm must NEVER create subdirs inside profile.path"
 
         desk_p.exit()
         _pump(app)
+
+    # 3E-reopen: Reopen prewarmed profile and confirm transfer.inventory passes cleanly
+    with closing(Host(pname_pw, create=False, platform=Windows(assets, Understanding(), {}), policy="ergonomic")) as reopened_pw:
+        assert reopened_pw.profile.path == pw_profile_path
+    inv_pw = transfer.inventory(pw_profile_path)
+    assert "control.db" in inv_pw and "tts_cache" not in inv_pw
 
     return {
         "pass": True,
@@ -723,6 +746,7 @@ def check_group3_lru_cache_and_prewarm(app: QApplication, assets: Assets, stand:
         "disk_error_ram_fallback": True,
         "prewarm_phrases_cached": 14,
         "prewarm_stop_ms": round(stop_ms, 1),
+        "profile_reopen_and_inventory_pass": True,
     }
 
 

@@ -1090,7 +1090,7 @@ def check_group3_modalless_updates_and_diagnostics(
 
         # --- 3A. LabUpdatePanel modalless inline confirm_bar (install & rollback) ---
         new_digest = "c4" * 32
-        new_rel = _FakeRelease("0.9.6", new_digest, 180 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.7", new_digest, 180 * 1024 * 1024)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl-g3"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="g3 update check")
@@ -1103,7 +1103,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # Install click -> inline confirm_bar (0 QMessageBox!), Cancel aborts cleanly
         _click(app, panel.btn_install)
         assert panel.confirm_bar.isVisible()
-        assert "0.9.6" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
+        assert "0.9.7" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
         assert len(fake_link.sent) == 0
         _click(app, panel.btn_confirm_cancel)
         assert not panel.confirm_bar.isVisible()

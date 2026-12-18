@@ -74,6 +74,117 @@ def home(name):
     return LAB/("foundation-"+name)
 
 
+_TTS_CACHE_MP3_RE = re.compile(r"[0-9a-f]{64}\.mp3")
+_TTS_CACHE_MAX_RELOCATE_BYTES = 512 * 1024
+
+
+def tts_cache_dir(profile_path: Path) -> Path:
+    """Return the sibling Edge TTS cache directory outside foundation-* profile folders."""
+    p = Path(profile_path)
+    return p.parent / ("tts-cache-" + p.name)
+
+
+def relocate_legacy_tts_cache(profile_path: Path) -> bool:
+    """Safely migrate legacy 0.9.3-0.9.5 <profile_path>/tts_cache out to sibling tts-cache-<name>.
+
+    Never weakens Profile.__init__ unexpected_link protection:
+    - Only handles the exact child name 'tts_cache'.
+    - Refuses to touch reparse points / symlinks / junctions / non-dirs / unresolved paths.
+    - Raises ValueError('unexpected_link') immediately without modifying or following anything if
+      any child inside tts_cache is a reparse point, non-file, hardlink (st_nlink != 1), or
+      unexpected non-cache filename.
+    """
+    base = Path(profile_path)
+    legacy = base / "tts_cache"
+    if not os.path.lexists(legacy):
+        return False
+    try:
+        lst = legacy.lstat()
+    except OSError:
+        return False
+    if (lst.st_file_attributes & 1024) or not legacy.is_dir():
+        return False
+    try:
+        if legacy.resolve(strict=True) != legacy:
+            return False
+    except OSError:
+        return False
+
+    to_relocate: list[Path] = []
+    to_unlink: list[Path] = []
+    for entry in legacy.iterdir():
+        elst = entry.lstat()
+        check(
+            not (elst.st_file_attributes & 1024)
+            and entry.is_file()
+            and entry.stat().st_nlink == 1,
+            "unexpected_link",
+        )
+        name = entry.name
+        if _TTS_CACHE_MP3_RE.fullmatch(name):
+            size = elst.st_size
+            if 0 < size <= _TTS_CACHE_MAX_RELOCATE_BYTES:
+                to_relocate.append(entry)
+            else:
+                to_unlink.append(entry)
+        elif name.startswith(".") and name.endswith(".tmp"):
+            to_unlink.append(entry)
+        else:
+            raise ValueError("unexpected_link")
+
+    target = tts_cache_dir(base)
+    target_ok = False
+    if to_relocate:
+        try:
+            if os.path.lexists(target):
+                tlst = target.lstat()
+                target_ok = (
+                    not (tlst.st_file_attributes & 1024)
+                    and target.is_dir()
+                    and target.resolve(strict=True) == target
+                )
+            else:
+                target.mkdir()
+                tlst = target.lstat()
+                target_ok = (
+                    not (tlst.st_file_attributes & 1024)
+                    and target.is_dir()
+                    and target.resolve(strict=True) == target
+                )
+        except OSError:
+            target_ok = False
+
+    for entry in to_relocate:
+        moved = False
+        if target_ok:
+            dest = target / entry.name
+            try:
+                if os.path.lexists(dest):
+                    dlst = dest.lstat()
+                    if not (dlst.st_file_attributes & 1024) and dest.is_file():
+                        entry.unlink(missing_ok=True)
+                        moved = True
+                else:
+                    os.replace(entry, dest)
+                    moved = True
+            except OSError:
+                moved = False
+        if not moved:
+            try:
+                entry.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+    for entry in to_unlink:
+        try:
+            entry.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    legacy.rmdir()
+    return True
+
+
 class Profile:
     def __init__(self,name,create=False,*,desktop=False):
         self.desktop = desktop
@@ -82,6 +193,8 @@ class Profile:
         if create:
             self.path.mkdir()
         check(self.path.resolve(strict=True)==self.path and self.path.is_dir(),"path")
+        if self.desktop and not create:
+            relocate_legacy_tts_cache(self.path)
         for p in self.path.iterdir():
             check(not (p.lstat().st_file_attributes & 1024) and p.is_file()
                   and p.stat().st_nlink==1,"unexpected_link")

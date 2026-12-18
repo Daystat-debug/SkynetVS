@@ -18,7 +18,7 @@ from .native import Plan
 from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
 from .intents import QUESTIONS
 from .indication import Core,Mic,snapshot
-from .profile import check,token
+from .profile import check,token,tts_cache_dir
 from .sound import Speech,input_devices,AudioRun
 from .pack_ui import PackView
 from .inbox import Inbox
@@ -733,7 +733,7 @@ class Desktop(QMainWindow):
             if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
                 opts["online_once"] = True
                 opts["edge_direct"] = True
-                opts["tts_cache_dir"] = self.host.profile.path/"tts_cache"
+                opts["tts_cache_dir"] = tts_cache_dir(self.host.profile.path)
             else:
                 if not (opts["network"] and self.widgets["network"].isChecked()):
                     self.saved.setText("Для Светланы сначала разрешите сеть и сохраните настройки.")
@@ -1832,7 +1832,7 @@ class Desktop(QMainWindow):
             return
         self.speech.start_edge_prewarm(
             speed=int(self.options.get("speed",100)),
-            cache_dir=self.host.profile.path/"tts_cache",
+            cache_dir=tts_cache_dir(self.host.profile.path),
         )
 
     def refresh_audio(self):
@@ -2044,7 +2044,7 @@ class Desktop(QMainWindow):
                 opts["online_once"] = True
                 opts["edge_direct"] = True
                 opts["speech_skill"] = skill
-                opts["tts_cache_dir"] = self.host.profile.path/"tts_cache"
+                opts["tts_cache_dir"] = tts_cache_dir(self.host.profile.path)
             elif opts["network"]:
                 opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
         self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack,monitor=opts["interrupt"])

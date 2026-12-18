@@ -314,8 +314,9 @@ def _send_wheel(app: QApplication, widget, delta_y: int = -120) -> bool:
 def check_group1_wheel_safe_and_settings_reset(
     app: QApplication, assets: Assets, modal_guard: _ModalGuard
 ) -> dict:
-    assert lab_release.VERSION == "0.9.5", f"Expected VERSION 0.9.5, got {lab_release.VERSION}"
-    assert "0.9.5" in APP_VERSION, f"Expected 0.9.5 in APP_VERSION, got {APP_VERSION}"
+    ver_tuple = tuple(int(p) for p in lab_release.VERSION.split("."))
+    assert ver_tuple >= (0, 9, 5), f"Expected VERSION >= 0.9.5, got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     fake_snap = SimpleNamespace(
         active=(

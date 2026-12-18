@@ -641,6 +641,16 @@ def configure_installed_b_container(outer_lab_profile: Path) -> tuple[Path, str]
         models_root = models_lab
 
     _profile.set_lab_root(b_container, models_root=models_root)
+    for entry in b_container.iterdir():
+        if not entry.name.startswith("foundation-desk-"):
+            continue
+        try:
+            elst = entry.lstat()
+        except OSError:
+            continue
+        if (elst.st_file_attributes & 1024) or not entry.is_dir():
+            continue
+        _profile.relocate_legacy_tts_cache(entry)
     if not (b_container / "active-profile.json").exists():
         set_active_b_profile(outer, DEFAULT_B_PROFILE)
     active_name = get_active_b_profile(outer)
