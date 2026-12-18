@@ -1,5 +1,5 @@
 {
-  "stage": "Desktop 0.9.7 (build63-lab-097, candidate awaiting Architect acceptance) · 100% Svetlana Edge TTS protocol & multi-tier fallback stability (no Ruslan fallbacks on stale warm WS), expanded 46-phrase prewarm & static IP placeholder cache, Win11 MSIX stub-PID launch confirmation, zero blocking by past UNKNOWN in ergonomic + 1-click Russian DiagnosticsPage, natural ergonomic replies for SUBMITTED web/settings commands, user Downloads explorer & idempotent folder reopen, ergonomic single-window catalog close with full Russian refusal coverage, generalized local-path media_check.exe for %LOCALAPPDATA% installed profiles, automatic recording copy to Документы\\SkynetVS Записи, and Modern UI stop-recording button preserving standby",
+  "stage": "Desktop 0.9.7 (build63-lab-097, published to local Lab channel) · 100% Svetlana Edge TTS protocol & multi-tier fallback stability (no Ruslan fallbacks on stale warm WS), expanded 46-phrase prewarm & static IP placeholder cache, Win11 MSIX stub-PID launch confirmation, zero blocking by past UNKNOWN in ergonomic + 1-click Russian DiagnosticsPage, natural ergonomic replies for SUBMITTED web/settings commands, user Downloads explorer & idempotent folder reopen, ergonomic single-window catalog close with full Russian refusal coverage, generalized local-path media_check.exe for %LOCALAPPDATA% installed profiles, automatic recording copy to Документы\\SkynetVS Записи, and Modern UI stop-recording button preserving standby",
   "date": "2026-12-18",
   "branch": "codex/architecture-v2",
   "base_commit": "5777a050d6eb2b02e45e8ae0e7ee3ad851ad8f9d",
@@ -223,12 +223,38 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "architect_acceptance": "PENDING"
+    "published": true,
+    "architect_acceptance": "PASS",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "channel": "lab",
+    "version": "0.9.7",
+    "accepted_source_commit": "25d116978d769c4aeeb09b349345c633da9044f9",
+    "accepted_checkpoint": "b2105a700d2069e50100c09d7eebddb740739a70",
+    "active_catalog": "catalog-0.9.7-26b2c9002311",
+    "active_compose": "deploy\\updates-0.9.7-26b2c9002311\\updates.yaml",
+    "manifest_sha256": "915a18e59b8b2333abdb3d1a1004c7e92d8590cf98f10b79677fc8984024e938",
+    "expires_utc": "2027-01-17T15:45:51+00:00",
+    "checked_utc": "2026-12-18T15:45:58.907755+00:00",
+    "dual_verifier_097_and_089": true,
+    "http_zip_bytes": 191007402,
+    "http_zip_sha256": "26b2c90023111ae48bf61878ca9934a6fda7ddd96d2355fcb46ba30b77d98c12",
+    "delta_from_version": "0.9.6",
+    "delta_bytes": 6127776,
+    "delta_sha256": "8cd328e1fd207f406d2d3d8c39fcc44a5931800d22e138ecac832a0a56ea4f15",
+    "delta_reused_compressed_bytes": 184891487,
+    "delta_reconstructed_sha256": "26b2c90023111ae48bf61878ca9934a6fda7ddd96d2355fcb46ba30b77d98c12",
+    "small_vosk_http": 200,
+    "small_vosk_bytes": 46104806,
+    "container_id": "0c944cd4cafccd6f55629126b7db1a3c0d85742c41b8f2f54a40c35dc2ae47ee",
+    "container_health": "healthy",
+    "diagnostics_unchanged": true,
+    "recovery_catalog": "catalog-0.9.6-695f476d61e3",
+    "recovery_compose": "deploy\\updates-0.9.6-695f476d61e3\\updates.yaml",
+    "recovery_manifest_sha256": "4b82e8957ca8f41df01f5b7bb977e1a4f6e76d2a6745659da36048679f2b2d70",
+    "receipt_path": "D:/SkynetVS-Lab/publish-lab-097-26b2c9002311/published.json"
   },
   "open_boundaries": [
-    "Independent Architect acceptance of candidate build63-lab-097 (source 25d11697) before any Lab channel publication",
-    "Live Windows 11 verification by owner of Svetlana stability, installed STOP_RECORDING media_check.exe + auto-save to Документы\\SkynetVS Записи, Win11 tabbed Notepad/Calculator launch, Downloads Explorer, single-window close, and 1-click DiagnosticsPage",
-    "Explicit owner confirmation of version, Lab channel, and ZIP SHA-256 before any update server publication or git push"
+    "Live Windows 11 verification by owner after updating to 0.9.7 Lab (Svetlana stability, installed STOP_RECORDING media_check.exe + auto-save to Документы\\SkynetVS Записи, Win11 tabbed Notepad/Calculator launch, Downloads Explorer, single-window close, and 1-click DiagnosticsPage)",
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
   ]
 }
