@@ -1,0 +1,153 @@
+{
+  "stage": "Desktop 0.9.3 (build57-lab-093) · In-process msacm32.dll streaming Svetlana Edge TTS, two-tier RAM+disk LRU cache, quiet background prewarm, and assistant speech_level amplitude without violating R40",
+  "date": "2026-12-18",
+  "branch": "codex/architecture-v2",
+  "base_commit": "14d68e9980ef82b378048124c0eb24cecd62c299",
+  "source_commit": "033c77989c73d8cb5aabb9588dc73c40cd658715",
+  "source_tree": "d14c0ccf51b7402ee0fcd8d9c22b14e0a315f10d",
+  "stand": "D:/SkynetVS-Lab/Desktop093-Lab-20261218",
+  "active_slot": "slot-1f02c73578ec",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop092_stand_untouched": true,
+    "live_network_or_speakers_accessed": false,
+    "real_windows_msacm32_tested": true,
+    "tts_cache_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build57-lab-093",
+    "version": "0.9.3",
+    "desktop_build_version": "Desktop Preview 0.9.3",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 190941409,
+    "zip_sha256": "6fdae923617dc67222c288383638e7ca0b1d9452f906840993bba851eb71d072",
+    "exe_bytes": 5598764,
+    "exe_sha256": "b38532a9abb6837da4c46e2b18384f0cd455a9545dfc92d0707523488206c518",
+    "manifest_bytes": 94844,
+    "manifest_sha256": "6274c885fe6e49af5bff3155b91d7e287d180552c9873896bd49f9a39a4d9485",
+    "test_key_pin": "af35aa403dc729653dadb3e9455302b360f5d27eede845bbffa4aa69c653e185",
+    "files_count": 687,
+    "sources_count": 81,
+    "pyz_modules_count": 652,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "new_third_party_deps_added": 0,
+    "legacy_edge_mocks_compatible": true,
+    "r40_mic_level_gate_preserved": true,
+    "strict_lab_no_tts_cache_dir": true,
+    "show_ip_dlp_and_no_cache_preserved": true,
+    "defaults_gain_preserved": 25,
+    "installed_fresh_profile_gain": 85
+  },
+  "verification": {
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "real_msacm32_decode_ms": 2.16,
+      "decoded_pcm_bytes": 11520,
+      "decoded_peak": 11585,
+      "powershell_calls": 0,
+      "mci_calls": 0,
+      "edge_request_volume": "+0%",
+      "started_writing_before_turn_end": true,
+      "stream_network_retry_attempts": 2,
+      "post_download_mci_fallback": true,
+      "offline_ruslan_fallback": true,
+      "ram_cache_hit_ms": 1.09,
+      "disk_cache_hit_ms": 0.48,
+      "gain_scaled_on_cache_hit": [11585, 5452],
+      "show_ip_not_cached": true,
+      "long_text_not_cached": true,
+      "strict_lab_no_tts_cache_dir": true,
+      "disk_error_ram_fallback": true,
+      "prewarm_phrases_cached": 14,
+      "prewarm_stop_ms": 63.2,
+      "cancel_ms": 0.36,
+      "acm_counts": {"open": 1, "prepare": 1, "unprepare": 1, "close": 1},
+      "out_aborted_and_closed": true,
+      "incomplete_stream_not_cached": true,
+      "edge_speech_level_live": [0.5667, -27.7],
+      "local_speech_level_live": [0.889, -9.32],
+      "r40_mic_level_zero_during_speaking": true,
+      "non_speaking_speech_level_zero": true
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "clipping_issues": 0
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true
+    },
+    "sv_interruptions": {
+      "pass": true
+    },
+    "sv_playback": {
+      "pass": true
+    },
+    "sv_forms": {
+      "pass": true
+    },
+    "sv_test": {
+      "pass": true
+    },
+    "sv_shell": {
+      "pass": true
+    },
+    "sv_continuity": {
+      "pass": true
+    },
+    "sv_experience_reminder_text": {
+      "pass": true
+    },
+    "sv_history": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of source commit 033c77989c73d8cb5aabb9588dc73c40cd658715 and build57-lab-093 SkynetVS.zip",
+    "Live Windows audible latency & voice quality verification of streaming Svetlana Edge TTS and cached replies by owner",
+    "Explicit owner confirmation of version 0.9.3, channel Lab, and ZIP SHA-256 before any Lab server publication or git push"
+  ]
+}
