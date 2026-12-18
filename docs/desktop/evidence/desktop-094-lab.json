@@ -170,9 +170,39 @@
       }
     }
   },
+  "lab_publication": {
+    "published": true,
+    "architect_acceptance": "PASS",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "channel": "lab",
+    "version": "0.9.4",
+    "accepted_source_commit": "6c2728eab88f537f9e8d718c6c8b5b644c026e68",
+    "accepted_checkpoint": "dc2dba43186cb1691864d4cf0cde7f02a3baa97c",
+    "active_catalog": "catalog-0.9.4-c2e392c2ac83",
+    "active_compose": "deploy\\updates-0.9.4-c2e392c2ac83\\updates.yaml",
+    "manifest_sha256": "1263a7d650ce2effe64dba94018ece830ec398abdd06bf1f7cbeffd031647761",
+    "expires_utc": "2027-01-17T10:49:12+00:00",
+    "checked_utc": "2026-12-18T10:49:19.602924+00:00",
+    "dual_verifier_094_and_089": true,
+    "http_zip_bytes": 190967915,
+    "http_zip_sha256": "c2e392c2ac839c6742422bfee2820f56a1cfb7129e49672a4baead48ebf11ae1",
+    "delta_from_version": "0.9.2",
+    "delta_bytes": 6007874,
+    "delta_sha256": "aaa1c3eb15f7e7aab90f6da21dad7871024a172aa8bb7df143b916309f93a42f",
+    "delta_reused_compressed_bytes": 184971938,
+    "delta_reconstructed_sha256": "c2e392c2ac839c6742422bfee2820f56a1cfb7129e49672a4baead48ebf11ae1",
+    "small_vosk_http": 200,
+    "small_vosk_bytes": 46104806,
+    "container_id": "d39af6c3211c86a191b363f396e60906defd4898ddd42230c379e10918bd4a9b",
+    "container_health": "healthy",
+    "diagnostics_unchanged": true,
+    "recovery_catalog": "catalog-0.9.2-cd95570d22e3",
+    "recovery_compose": "deploy\\updates-0.9.2-cd95570d22e3\\updates.yaml",
+    "recovery_manifest_sha256": "de981757da6ac1a0e0f7bff7ee94697a8fa832d47c8a0d79ea7994bb5289f334",
+    "receipt_path": "D:/SkynetVS-Lab/publish-lab-094-c2e392c2ac83/published.json"
+  },
   "open_boundaries": [
-    "Independent Architect visual and architectural acceptance of source commit 6c2728eab88f537f9e8d718c6c8b5b644c026e68, PNG screenshots on D:/SkynetVS-Lab/Desktop094-Lab-20261218/screenshots-r2, and build59-lab-094 SkynetVS.zip",
     "Live Windows desktop DWM visual verification of transparent floating 3D sphere hit-testing and real-time voice pulsation on owner screen",
-    "Explicit owner confirmation of version 0.9.4, channel Lab, and ZIP SHA-256 before any Lab server publication or git push"
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
   ]
 }
