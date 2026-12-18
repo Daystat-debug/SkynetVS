@@ -231,6 +231,7 @@ _DENIAL_EXPLANATIONS: dict[str, str] = {
     "clock_reversed": "Системное время изменилось. Повторите команду.",
     "stale_result": "Результат устарел. Проверьте состояние и повторите команду.",
     "not_due": "Уведомление уже отмечено прочитанным.",
+    "window_reply": "Назовите номер окна из списка (например, «первое» или «второе») или выберите его кнопкой.",
 }
 
 
@@ -471,6 +472,37 @@ class HostCommandService:
             for unit_word, label in specs:
                 if number is None or 1 <= number * UNITS[unit_word] <= 86400:
                     options.append((label, unit_word))
+        elif code == "ask_window":
+            hint = "Выберите окно кнопкой или скажите «первое», «второе». Далее потребуется подтверждение закрытия."
+            items = payload.get("preview")
+            if isinstance(items, (list, tuple)):
+                for i, item in enumerate(items, 1):
+                    raw_t = str(item.get("title") if isinstance(item, dict) else item or "").strip()
+                    short_t = raw_t if len(raw_t) <= 36 else raw_t[:35].rstrip() + "…"
+                    label = f"{i}. {short_t}" if short_t else f"Окно {i}"
+                    options.append((label, str(i)))
+        elif code == "ask_reminder":
+            hint = "Выберите напоминание кнопкой или назовите его номер (например, «номер два»)."
+            items = payload.get("preview")
+            if isinstance(items, (list, tuple)):
+                for i, item in enumerate(items, 1):
+                    if isinstance(item, dict) and "deadline" in item:
+                        when = time.strftime("%d.%m %H:%M", time.localtime(int(item["deadline"])))
+                        body = str(item.get("body") or "").strip()
+                        short_b = body if len(body) <= 26 else body[:25].rstrip() + "…"
+                        label = f"{i}. {when} · {short_b}" if short_b else f"{i}. {when}"
+                    else:
+                        label = f"Вариант {i}"
+                    options.append((label, str(i)))
+        elif code == "ask_provider":
+            hint = "Выберите поисковый сервис кнопкой или назовите его."
+            prev = payload.get("preview")
+            providers = prev.get("providers") if isinstance(prev, dict) else ()
+            if isinstance(providers, (list, tuple)):
+                for prov in providers:
+                    p_name = str(prov or "").strip()
+                    if p_name:
+                        options.append((p_name, p_name))
         clar = PendingClarification(
             nonce=nonce,
             code=code,

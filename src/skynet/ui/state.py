@@ -58,7 +58,7 @@ class QuickAction:
     """Post-execution inline action for Tier 1 ergonomic results (undo / edit / restore)."""
 
     action_id: str  # "edit_reminder_time" | "cancel_reminder" | "restore_reminder" | "undo_audio"
-    label: str      # "✎ Изменить время" | "✕ Отменить напоминание" | "↩ Восстановить" | "↩ Вернуть звук"
+    label: str      # "Изменить время" | "Отменить напоминание" | "Восстановить" | "Вернуть звук"
     payload: dict
 
 
@@ -273,3 +273,19 @@ def format_placeholder(vs: VoiceState, voice_allowed: bool) -> str:
     if vs.mic in (Mic.REVOKING, Mic.CLOSING):
         return "Введите команду текстом (освобождаю вход…)"
     return "Введите команду текстом…"
+
+
+def format_compact_placeholder(vs: VoiceState, voice_allowed: bool) -> str:
+    if vs.mic in (Mic.UNKNOWN, Mic.ERROR):
+        return "Команда (проверьте микр.)…"
+    if voice_allowed and vs.core == Core.STANDBY and vs.mic == Mic.ADDRESS:
+        return "Скажите «Скайнет»…"
+    if vs.core == Core.RECEIVING and vs.mic == Mic.COMMAND:
+        return "Говорите команду…"
+    if vs.core == Core.SPEAKING and vs.mic == Mic.INTERRUPT:
+        return "Скажите «Скайнет, замолчи»…"
+    if vs.mic == Mic.OPENING:
+        return "Открываю микрофон…"
+    if vs.mic in (Mic.REVOKING, Mic.CLOSING):
+        return "Освобождаю микрофон…"
+    return "Команда текстом…"

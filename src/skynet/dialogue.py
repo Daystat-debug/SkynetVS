@@ -75,6 +75,59 @@ class ReminderChoice:
             return Intent(self.skill,"id:"+self.ids[index-1])
 
 
+@dataclass(frozen=True)
+class WindowChoice:
+    """The displayed candidate window list is frozen. Selecting a slot still requires A2 approval."""
+    generation: int
+    code: str
+    targets: tuple[tuple,...]
+    titles: tuple[str,...]
+    skill: str = "CLOSE_APP"
+
+    def fill(self,text):
+        if not isinstance(text,str) or not text.strip():
+            return None
+        raw = " ".join(text.lower().replace("ё","е").split()).rstrip(".?!")
+        if not raw:
+            return None
+        limit = min(5,len(self.targets))
+        if limit<=0:
+            return None
+        stripped = raw
+        for _ in range(3):
+            changed = False
+            for pref in ("выбери ","закрой ","окно "):
+                if stripped.startswith(pref):
+                    stripped = stripped[len(pref):].strip()
+                    changed = True
+            if not changed:
+                break
+        if stripped.endswith(" окно") and stripped!="окно":
+            stripped = stripped[:-5].strip()
+        words = {
+            "1":1,"2":2,"3":3,"4":4,"5":5,
+            "номер 1":1,"номер 2":2,"номер 3":3,"номер 4":4,"номер 5":5,
+            "номер один":1,"номер два":2,"номер три":3,"номер четыре":4,"номер пять":5,
+            "один":1,"два":2,"три":3,"четыре":4,"пять":5,
+            "первое":1,"первый":1,
+            "второе":2,"второй":2,
+            "третье":3,"третий":3,
+            "четвертое":4,"четвертый":4,
+            "пятое":5,"пятый":5,
+        }
+        index = words.get(stripped)
+        if index is None:
+            norm_titles = [" ".join(str(t).lower().replace("ё","е").split()).rstrip(".?!")
+                           for t in self.titles[:limit]]
+            for candidate in (raw,stripped):
+                if candidate and norm_titles.count(candidate)==1:
+                    index = norm_titles.index(candidate)+1
+                    break
+        if index and 1<=index<=limit:
+            return Intent(self.skill,f"choice:{index-1}")
+        return None
+
+
 def reminder_choice(generation,items,now,expires):
     from datetime import date
     today = date.fromtimestamp(now)

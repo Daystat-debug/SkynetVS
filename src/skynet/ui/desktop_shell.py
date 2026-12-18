@@ -739,6 +739,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
 
         if status in ("CORRECTION", "DISAGREEMENT", "DRAFT"):
+            self.state.quick_actions = []
             recognized = str(r.get("text") or "").strip()
             suggestion = str(r.get("suggestion") or "").strip()
             edit_ticket = str(r.get("edit") or "")
@@ -796,6 +797,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         if (preview_item and preview_item[0] == uid)
                         else int(self.desktop.host.clock() + 12)
                     )
+                    self.state.quick_actions = []
                     self.state.pending_dictation = PendingDictation(
                         uid=uid,
                         raw_text=text,
@@ -909,6 +911,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         clean = str(text or "").strip()
         if not clean:
             return
+        self.state.quick_actions = []
         self.state.last_user_text = clean
         note = "Голосовая фраза не распознана как готовая команда."
         if suggestion:

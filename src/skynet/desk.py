@@ -1815,7 +1815,7 @@ class Desktop(QMainWindow):
             or not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic")
         ):
             return
-        self.speech.warm_edge_socket()
+        self.speech.warm_edge_session()
 
     def sync_edge_prewarm(self):
         if (
@@ -2090,7 +2090,8 @@ class Desktop(QMainWindow):
             title = {"ask_search":"Начните ответ со слова «запрос»",
                      "ask_unit":f"В каких единицах задано число {slot}?" if kind=="ask_unit" else "",
                      "ask_duration":"На какое время установить таймер?",
-                     "ask_reminder":"Какое напоминание отменить?"}[kind]
+                     "ask_reminder":"Какое напоминание отменить?",
+                     "ask_window":"Какое окно закрыть?"}[kind]
         dialog = QDialog(self)
         dialog.setWindowTitle("Уточнение ответа")
         dialog.setMinimumWidth(440)

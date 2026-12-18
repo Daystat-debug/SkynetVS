@@ -840,6 +840,7 @@ class Host:
                     reply = timer_reply(reply)
                 return self._perform(event,Intent("SET_TIMER",reply),None,pending[3],confirmed=True)
         platform = self.platform
+        chosen_target = None
         if event.reply:
             slot = pending[3]
             if self.dictating() or platform.generation!=slot.generation:
@@ -851,6 +852,19 @@ class Host:
                 if (not isinstance(slot,ProviderChoice) or not intent or intent.skill not in PROVIDERS
                         or intent.skill not in slot.allowed or intent.value!=slot.query):
                     return refuse("provider_reply")
+            elif pending[2]=="ask_window":
+                from .dialogue import WindowChoice
+                if (not isinstance(slot,WindowChoice) or not intent or intent.skill!="CLOSE_APP"
+                        or not isinstance(intent.value,str) or not intent.value.startswith("choice:")):
+                    return refuse("window_reply")
+                raw_idx = intent.value.removeprefix("choice:")
+                if not raw_idx.isdecimal():
+                    return refuse("window_reply")
+                idx = int(raw_idx)
+                if not 0<=idx<len(slot.targets):
+                    return refuse("window_reply")
+                chosen_target = list(slot.targets[idx])
+                intent = Intent("CLOSE_APP",slot.code)
             elif not intent or intent.skill!=slot.skill or not intent.value:
                 if pending[2]=="ask_reminder":
                     return refuse("reminder_reply")
@@ -951,7 +965,8 @@ class Host:
                     return refuse("evidence")
                 lookup = getattr(platform,"lookup",None)
                 value = self._media_target(intent) if intent.skill in MUSIC_SKILLS else (fact.value if fact else intent.value)
-                if lookup and (job:=lookup(intent.skill,value)):
+                if lookup and (job:=(lookup(intent.skill,value,chosen_target=chosen_target)
+                                     if chosen_target is not None else lookup(intent.skill,value))):
                     self._lookup = (job,payload,p.version,self.epoch,self.context,self.stamp())
                     return dict(status="WAITING",code="close_lookup" if job.closing else
                                 "launch_lookup" if job.launch else "media_lookup",
@@ -962,10 +977,47 @@ class Host:
                     plan = platform.plan(intent.skill,"",op)
                 elif intent.skill=="CLOSE_ACTIVE_WINDOW" and intent.value=="foreground":
                     plan = platform.plan(intent.skill,intent.value,op,focus=focus)
+                elif chosen_target is not None:
+                    plan = platform.plan(intent.skill,value,op,chosen_target=chosen_target)
                 else:
                     plan = platform.plan(intent.skill,fact.value if fact else intent.value,op)
             except ValueError as exc:
-                return refuse(str(exc))
+                reason = str(exc)
+                if (reason=="multiple_app_windows" and self.policy=="ergonomic" and chosen_target is None
+                        and intent.skill=="CLOSE_APP" and getattr(platform,"target",None) is None
+                        and not self.blocked("CLOSE_APP")):
+                    close_candidates = getattr(platform,"close_candidates",None)
+                    raw_val = fact.value if fact else intent.value
+                    from . import applications as _apps
+                    code = _apps.code_for(raw_val) if raw_val else ""
+                    if (callable(close_candidates) and code and not code.startswith("pin:")
+                            and not (getattr(platform,"last_open",None) and platform.last_open[0]==code)):
+                        try:
+                            matches = list(close_candidates(code))
+                        except Exception:
+                            matches = []
+                        if 2<=len(matches)<=5:
+                            from . import win32 as _win
+                            from .dialogue import WindowChoice
+                            targets_t = tuple(tuple(m) for m in matches)
+                            titles_l = []
+                            preview_items = []
+                            for idx_w,m in enumerate(matches,1):
+                                raw_title = ("" if str(m[3]).lower() in _win.EDIT_CLASSES
+                                             else str(_win.title(m[0]) or "").strip())
+                                display_title = raw_title or f"{m[4]} · #{m[0]:X}"
+                                titles_l.append(raw_title)
+                                preview_items.append(dict(
+                                    index=idx_w,
+                                    hwnd=int(m[0]),
+                                    exe=str(m[4]),
+                                    title=display_title,
+                                ))
+                            choice = WindowChoice(platform.generation,code,targets_t,tuple(titles_l))
+                            denied = refuse("multiple_app_windows")
+                            denied["followup"] = self.ask("ask_window",choice,preview_items,event.expires)
+                            return denied
+                return refuse(reason)
             except Exception:
                 return refuse("device_unavailable")
             if self.policy=="ergonomic" and intent.skill in ERGONOMIC_AUTO_PLATFORM:

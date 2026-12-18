@@ -40,10 +40,10 @@ _HEX_CHARS = frozenset("0123456789abcdefABCDEF")
 _CLOUD_IP_PLACEHOLDER = "IP-адрес показан на экране."
 _EDGE_VOICE = "ru-RU-SvetlanaNeural"
 _EDGE_CACHE_MAX_LEN = 180
-_EDGE_RAM_MAX_ENTRIES = 64
-_EDGE_RAM_MAX_BYTES = 8 * 1024 * 1024
-_EDGE_DISK_MAX_FILES = 80
-_EDGE_DISK_MAX_BYTES = 12 * 1024 * 1024
+_EDGE_RAM_MAX_ENTRIES = 128
+_EDGE_RAM_MAX_BYTES = 16 * 1024 * 1024
+_EDGE_DISK_MAX_FILES = 500
+_EDGE_DISK_MAX_BYTES = 32 * 1024 * 1024
 _EDGE_MAX_MP3_BYTES = 5_000_000
 _EDGE_WARM_IDLE_TTL_S = 5.0
 _EDGE_WARM_REUSE_MAX_AGE_S = 5.0
@@ -95,6 +95,61 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Нужное состояние уже установлено.",
     "Это приложение сейчас не открыто.",
     "Эта папка уже открыта в Проводнике.",
+    "Закрыть окно Блокнота?",
+    "Закрыть окно Проводника?",
+    "Закрыть окно Калькулятора?",
+    "Закрыть окно браузера?",
+    "Закрыть окно Discord?",
+    "Закрыть Диспетчер задач?",
+    "Закрыть выбранное окно?",
+    "Закрыть активное окно?",
+    "Открыто несколько окон. Какое закрыть?",
+    "Разрешить действие Windows?",
+    "Очистить корзину безвозвратно?",
+    "Заблокировать экран Windows?",
+    "Завершить работу помощника?",
+    "Перезапустить помощника?",
+    "Начать запись экрана?",
+    "Начать запись звука?",
+    "Сохранить копию записи?",
+    "Применить изменение в тексте?",
+    "Подтвердить действие?",
+    "Раздел обучения открыт.",
+    "Привязка сохранена.",
+    "Сохранить привязку?",
+    "Подтвердить операцию?",
+    "Какое напоминание отменить?",
+    "Назовите номер из списка на экране.",
+    "Напоминаний нет.",
+    "По этому запросу напоминаний нет.",
+    "Переключила на следующее видео.",
+    "Вернула предыдущее видео.",
+    "Видео перемотано в начало.",
+    "Позиция возвращена к началу трека.",
+    "Текст вставлен.",
+    "Добавлена новая строка.",
+    "Текст удалён.",
+    "Добавлена табуляция.",
+    "Корзина пуста.",
+    "Копия сохранена.",
+    "Предложение отменено.",
+    "Результат показан в окне помощника.",
+    "Не удалось однозначно разобрать команду.",
+    "Назовите номер окна из списка (например, «первое» или «второе») или выберите его кнопкой.",
+    "Открыто несколько окон этого приложения. Выберите нужное на странице «Окна и запись».",
+    "Сначала привяжите окно на странице «Окна и запись».",
+    "Сначала включите режим диктовки.",
+    "Нет активного проигрывателя.",
+    "Яндекс Музыка сейчас не запущена или в ней не выбран трек.",
+    "В браузере сейчас нет открытого видео или плеера.",
+    "Подходящего напоминания нет.",
+    "На это время уже есть такое напоминание.",
+    "Сеть отключена в настройках этого сеанса.",
+    "Укажите текст для поиска.",
+    "Вопрос устарел или условия изменились. Повторите команду целиком.",
+    "Состояние изменилось или истёк срок подтверждения.",
+    "В корзине нет объектов для удаления.",
+    "Очистка корзины отключена. Для неё нужно отдельное разрешение в настройках.",
 )
 
 
@@ -505,6 +560,12 @@ class _EdgeWarmClient:
                 return None
         return self.submit(self._warm_on_loop())
 
+    def warm_session(self) -> concurrent.futures.Future | None:
+        with self._state_lock:
+            if self._closed:
+                return None
+        return self.submit(self._warm_session_on_loop())
+
     def drop_warm(self, *, wait: bool = False, timeout: float = 1.5) -> None:
         with self._state_lock:
             loop = self._loop
@@ -625,6 +686,15 @@ class _EdgeWarmClient:
     async def _shutdown_on_loop(self) -> None:
         await self._drop_warm_on_loop()
         await self._close_session_on_loop()
+
+    async def _warm_session_on_loop(self) -> bool:
+        if self._closed:
+            return False
+        try:
+            session = await self._ensure_session_on_loop(self._session_family)
+            return bool(session is not None and not session.closed)
+        except Exception:
+            return False
 
     async def _ensure_session_on_loop(self, family: int):
         import aiohttp
@@ -1321,6 +1391,13 @@ class Speech:
         except Exception:
             pass
 
+    def warm_edge_session(self) -> None:
+        """Lightweight preparation of the Edge TTS asyncio loop and aiohttp ClientSession without opening a WebSocket."""
+        try:
+            self._edge_warm.warm_session()
+        except Exception:
+            pass
+
     def drop_edge_warm(self) -> None:
         """Quietly drop the idle standby Edge TTS WebSocket."""
         try:
@@ -1585,8 +1662,9 @@ class Speech:
         speed: int,
         cache_dir: Path | None,
         phrases: tuple[str, ...] = EDGE_PREWARM_PHRASES,
-        pause: float = 0.35,
-        initial_delay: float = 0.8,
+        pause: float = 1.2,
+        initial_delay: float = 1.0,
+        backoff_scale: float = 1.0,
     ) -> None:
         speed_i = max(70, min(150, int(speed)))
         target = (speed_i, str(cache_dir) if cache_dir is not None else None)
@@ -1619,29 +1697,42 @@ class Speech:
                 if get_msacm32() is None:
                     return
                 consecutive_failures = 0
-                for raw_phrase in phrases:
+                scale = max(0.0, float(backoff_scale))
+                for _pass_idx in range(2):
                     if stop_evt.is_set():
                         return
-                    sanitized = sanitize_for_cloud_tts(raw_phrase, None)
-                    rendered = edge_text(sanitized)
-                    if not _is_edge_cacheable(sanitized, rendered, None):
-                        continue
-                    key = _edge_cache_key(speed_i, rendered)
-                    if self._edge_cache.has(key, disk_dir=cache_dir):
-                        continue
-                    try:
-                        mp3 = self._fetch_edge_mp3(edge_tts, asyncio, rendered, speed_i, stop_evt, timeout_s=8.0)
-                    except Exception:
-                        consecutive_failures += 1
-                        if consecutive_failures >= 2 or stop_evt.is_set():
+                    pending_uncached = False
+                    for raw_phrase in phrases:
+                        if stop_evt.is_set():
                             return
-                        continue
-                    if stop_evt.is_set():
-                        return
-                    if mp3:
-                        consecutive_failures = 0
-                        self._edge_cache.put(key, mp3, disk_dir=cache_dir)
-                    if pause > 0 and stop_evt.wait(pause):
+                        sanitized = sanitize_for_cloud_tts(raw_phrase, None)
+                        rendered = edge_text(sanitized)
+                        if not _is_edge_cacheable(sanitized, rendered, None):
+                            continue
+                        key = _edge_cache_key(speed_i, rendered)
+                        if self._edge_cache.has(key, disk_dir=cache_dir):
+                            continue
+                        try:
+                            mp3 = self._fetch_edge_mp3(edge_tts, asyncio, rendered, speed_i, stop_evt, timeout_s=8.0)
+                            if not mp3 and not stop_evt.is_set():
+                                raise ValueError("no_audio")
+                        except Exception:
+                            if stop_evt.is_set():
+                                return
+                            pending_uncached = True
+                            consecutive_failures += 1
+                            backoff = min(15.0, 2.0 * consecutive_failures) * scale
+                            if backoff > 0 and stop_evt.wait(backoff):
+                                return
+                            continue
+                        if stop_evt.is_set():
+                            return
+                        if mp3:
+                            consecutive_failures = 0
+                            self._edge_cache.put(key, mp3, disk_dir=cache_dir)
+                        if pause > 0 and stop_evt.wait(pause):
+                            return
+                    if not pending_uncached:
                         return
 
             thread = threading.Thread(target=_worker, name="skynet-edge-prewarm", daemon=True)
@@ -2199,9 +2290,10 @@ class Speech:
                     return self._play_mp3_buffer_fallback(cached_mp3, cancel)
 
         last_err: BaseException | None = None
-        allow_legacy = True
         for attempt in range(2):
             if cancel.is_set():
+                return False
+            if attempt > 0 and cancel.wait(0.55):
                 return False
             played, allow_retry, err = self._online_stream_attempt(
                 edge_tts,
@@ -2220,10 +2312,7 @@ class Speech:
                 return False
             last_err = err
             if not allow_retry:
-                allow_legacy = False
                 raise err
-        if allow_legacy and not cancel.is_set() and callable(getattr(comm_cls, "save", None)):
-            return self._online_legacy(edge_tts, rendered_text, options, cancel, attempts=1)
         if last_err is not None:
             raise last_err
         return False

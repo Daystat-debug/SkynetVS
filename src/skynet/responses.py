@@ -120,9 +120,63 @@ REFUSALS = {
     "dictation_required":"Сначала включите режим диктовки.",
     "app_not_open":"Это приложение сейчас не открыто.",
     "multiple_app_windows":"Открыто несколько окон этого приложения. Выберите нужное на странице «Окна и запись».",
+    "window_reply":"Назовите номер окна из списка (например, «первое» или «второе») или выберите его кнопкой.",
     "activation":"Не удалось запустить приложение через Windows.",
     "review_required":"Действие заблокировано до сверки предыдущей операции в разделе «Диагностика».",
 }
+
+
+def windows_ask_reply(result):
+    if not isinstance(result,dict):
+        return "Подтвердить действие?"
+    preview = result.get("preview")
+    if not isinstance(preview,dict):
+        preview = {}
+    skill = str(preview.get("skill") or result.get("skill") or "")
+    if skill=="CLOSE_APP":
+        raw_target = str(preview.get("target") or "")
+        lines = [ln.strip() for ln in raw_target.splitlines() if ln.strip()]
+        if "Выбранное окно" in lines[:-1]:
+            return "Закрыть выбранное окно?"
+        exe_prefix = ""
+        for ln in lines:
+            if " · #" in ln:
+                exe_prefix = ln.split(" · #",1)[0].strip()
+                break
+        tail = lines[-1] if lines and " · #" not in lines[-1] else ""
+        ident = (tail+" "+exe_prefix if (tail or exe_prefix) else raw_target).lower()
+        if "notepad.exe" in ident or "windowsnotepad" in ident:
+            return "Закрыть окно Блокнота?"
+        if "explorer.exe" in ident:
+            return "Закрыть окно Проводника?"
+        if "calculatorapp.exe" in ident or "calc.exe" in ident or "windowscalculator" in ident:
+            return "Закрыть окно Калькулятора?"
+        if "chrome.exe" in ident:
+            return "Закрыть окно браузера?"
+        if "discord.exe" in ident:
+            return "Закрыть окно Discord?"
+        if "taskmgr.exe" in ident:
+            return "Закрыть Диспетчер задач?"
+        return "Закрыть выбранное окно?"
+    if skill=="CLOSE_ACTIVE_WINDOW":
+        return "Закрыть активное окно?"
+    if skill=="EMPTY_RECYCLE_BIN":
+        return "Очистить корзину безвозвратно?"
+    if skill=="LOCK_SCREEN":
+        return "Заблокировать экран Windows?"
+    if skill=="EXIT_SKYNETVS":
+        return "Завершить работу помощника?"
+    if skill=="RESTART_SKYNETVS":
+        return "Перезапустить помощника?"
+    if skill=="START_SCREEN_RECORDING":
+        return "Начать запись экрана?"
+    if skill=="START_AUDIO_RECORDING":
+        return "Начать запись звука?"
+    if skill=="EXPORT_RECORDING":
+        return "Сохранить копию записи?"
+    if skill=="APPEND_DRAFT" or skill.startswith("PRESS_"):
+        return "Применить изменение в тексте?"
+    return "Подтвердить действие?"
 
 
 def submitted_reply(result):
@@ -221,6 +275,13 @@ def message(result,default,*,ergonomic=False):
         if result.get("media_domain")=="browser" and result.get("skill") in VERIFIED_BROWSER_MEDIA:
             return VERIFIED_BROWSER_MEDIA[result["skill"]]
         return VERIFIED.get(result.get("skill"),default)
+    if ergonomic and result.get("status")=="ASK" and result.get("code")=="windows":
+        return windows_ask_reply(result)
+    if result.get("followup",{}).get("code")=="ask_window" or (
+            result.get("code")=="ask_window" and isinstance(result.get("preview"),(list,tuple))):
+        items = result["followup"]["preview"] if result.get("followup",{}).get("code")=="ask_window" else result["preview"]
+        lines = [f"{i}. {item['title']}" for i,item in enumerate(items,1)]
+        return "Какое окно закрыть?\n"+"\n".join(lines)+"\nВыберите кнопкой или скажите «первое», «второе»."
     if result.get("followup",{}).get("code")=="ask_reminder":
         import time
         items = result["followup"]["preview"]
@@ -250,6 +311,8 @@ def spoken_reply(result,display):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
     if result.get("skill")=="SCREENSHOT" and result["status"]=="SUCCEEDED":
         return VERIFIED["SCREENSHOT"]
+    if result.get("code")=="ask_window" or result.get("followup",{}).get("code")=="ask_window":
+        return "Открыто несколько окон. Какое закрыть?"
     if result.get("code")=="ask_provider":
         names = {"Google":"Гугл","YouTube":"Ютуб"}
         return "Где искать? "+" или ".join(names[n] for n in result["preview"]["providers"])+"?"
@@ -362,6 +425,11 @@ def answer_hint(question,text):
     intent = slot.fill(text)
     if not intent:
         return ""
+    if kind=="ask_window":
+        i = int(intent.value.removeprefix("choice:"))
+        title = slot.titles[i] if 0<=i<len(slot.titles) and slot.titles[i] else ""
+        suffix = f" · «{title}»" if title else ""
+        return f"Закрытие окна № {i+1}"+suffix
     if kind=="ask_reminder":
         i = slot.ids.index(intent.value.removeprefix("id:"))
         day = " · "+slot.days[i] if slot.days[i] else ""

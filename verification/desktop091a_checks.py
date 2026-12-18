@@ -1681,15 +1681,18 @@ def check_group7_quick_actions_capture_labels_geometry(
         assert shell.expanded.quick_actions_bar.isVisible()
         assert "edit_reminder_time" in shell.expanded.quick_action_buttons
         assert "cancel_reminder" in shell.expanded.quick_action_buttons
-        assert shell.expanded.quick_action_buttons["edit_reminder_time"].text() == "✎ Изменить время"
-        assert shell.expanded.quick_action_buttons["cancel_reminder"].text() == "✕ Отменить напоминание"
+        assert shell.expanded.quick_action_buttons["edit_reminder_time"].text() == "Изменить время"
+        assert not shell.expanded.quick_action_buttons["edit_reminder_time"].icon().isNull()
+        assert shell.expanded.quick_action_buttons["cancel_reminder"].text() == "Отменить напоминание"
+        assert not shell.expanded.quick_action_buttons["cancel_reminder"].icon().isNull()
 
         # --- 2. Click [✕ Отменить напоминание] -> 0 rows in DB -> [↩ Восстановить] appears! ---
         _click(app, shell.expanded.quick_action_buttons["cancel_reminder"])
         assert len(_reminder_rows(host)) == 0
         assert shell.expanded.quick_actions_bar.isVisible()
         assert "restore_reminder" in shell.expanded.quick_action_buttons
-        assert shell.expanded.quick_action_buttons["restore_reminder"].text() == "↩ Восстановить"
+        assert shell.expanded.quick_action_buttons["restore_reminder"].text() == "Восстановить"
+        assert not shell.expanded.quick_action_buttons["restore_reminder"].icon().isNull()
 
         # --- 3. Click [↩ Восстановить] -> exact same deadline and body (1 row in DB)! ---
         _click(app, shell.expanded.quick_action_buttons["restore_reminder"])
@@ -1711,7 +1714,8 @@ def check_group7_quick_actions_capture_labels_geometry(
         assert abs(audio_mock.level - 0.60) < 0.005
         assert shell.expanded.quick_actions_bar.isVisible()
         assert "undo_audio" in shell.expanded.quick_action_buttons
-        assert shell.expanded.quick_action_buttons["undo_audio"].text() == "↩ Вернуть звук"
+        assert shell.expanded.quick_action_buttons["undo_audio"].text() == "Вернуть звук"
+        assert not shell.expanded.quick_action_buttons["undo_audio"].icon().isNull()
 
         _click(app, shell.expanded.quick_action_buttons["undo_audio"])
         assert abs(audio_mock.level - 0.50) < 0.005, f"Expected volume restored to 50%, got {audio_mock.level}"

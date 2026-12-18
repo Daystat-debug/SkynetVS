@@ -47,6 +47,13 @@ from .state import (
 )
 from .theme import DESKTOP_QSS
 
+_QUICK_ACTION_ICONS: dict[str, str] = {
+    "edit_reminder_time": "edit",
+    "cancel_reminder": "close",
+    "restore_reminder": "undo",
+    "undo_audio": "undo",
+}
+
 
 def _format_timer_span(seconds: int) -> str:
     rem = max(0, int(seconds))
@@ -100,6 +107,7 @@ class _SpotlightScrollArea(QScrollArea):
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
         self._max_cap = 220
         self.setMaximumHeight(self._max_cap)
@@ -113,7 +121,7 @@ class _SpotlightScrollArea(QScrollArea):
 
     def minimumSizeHint(self) -> QSize:
         sh = super().minimumSizeHint()
-        return QSize(min(sh.width(), 240), min(sh.height(), 48))
+        return QSize(min(sh.width(), 240), min(sh.height(), 36))
 
     def sizeHint(self) -> QSize:
         w = self.widget()
@@ -121,11 +129,12 @@ class _SpotlightScrollArea(QScrollArea):
             w.layout().activate()
             vp_w = self.viewport().width()
             probe_w = vp_w if vp_w > 120 else 560
+            sh_h = w.sizeHint().height()
             if w.hasHeightForWidth():
-                content_h = w.heightForWidth(probe_w)
+                content_h = max(sh_h, w.heightForWidth(probe_w))
             else:
-                content_h = w.sizeHint().height()
-            h = min(self._max_cap, max(36, content_h + 12))
+                content_h = sh_h
+            h = min(self._max_cap, max(32, content_h + 10))
             return QSize(min(620, w.sizeHint().width()), h)
         return super().sizeHint()
 
@@ -432,9 +441,12 @@ class StageDrawer(QFrame):
                 sub_lbl.setStyleSheet("color: #8ca8a4; font-size: 10.5px; border: none; background: transparent;")
                 txt_col.addLayout(cmd_row)
                 txt_col.addWidget(sub_lbl)
-                btn_repeat = QPushButton("↺", row)
+                btn_repeat = QPushButton("", row)
                 btn_repeat.setObjectName("IconBtn")
                 btn_repeat.setFixedSize(26, 24)
+                btn_repeat.setIconSize(QSize(13, 13))
+                btn_repeat.setIcon(make_icon("undo", 13, "#9ec4be"))
+                btn_repeat.setAccessibleName("Подставить команду в строку ввода")
                 btn_repeat.setToolTip("Подставить команду в строку ввода")
                 btn_repeat.clicked.connect(lambda _c=False, c=entry.command: self.history_insert_requested.emit(c))
                 rl.addLayout(txt_col, 1)
@@ -502,6 +514,8 @@ class ExpandedWindow(QWidget):
         self._close_handler = None
         self._production_mode = False
         self.sidebar = None
+        self._any_attention_cached = False
+        self._last_low_height: bool | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -738,9 +752,37 @@ class ExpandedWindow(QWidget):
         """Active slot hosting the single shared Orb (stage_orb_slot on Core Stage, header_orb_slot elsewhere)."""
         return self.stage_orb_slot if self._current_page == "commands" else self.header_orb_slot
 
+    def _is_low_height(self) -> bool:
+        return self._workarea.height() <= 600 or (
+            self.testAttribute(Qt.WA_Resized) and 0 < self.height() <= 580
+        )
+
+    def _apply_height_adaptation(self, *, any_attention: bool | None = None) -> None:
+        if any_attention is None:
+            any_attention = self._any_attention_cached
+        else:
+            self._any_attention_cached = bool(any_attention)
+        low = self._is_low_height()
+        stage_side = 168 if low else 270
+        if self.stage_orb_slot.width() != stage_side or self.stage_orb_slot.height() != stage_side:
+            self.stage_orb_slot.setFixedSize(stage_side, stage_side)
+        if self._mounted_orb is not None and self._mounted_orb.parent() is self.stage_orb_slot:
+            if self._mounted_orb.width() != stage_side or self._mounted_orb.height() != stage_side:
+                self._mounted_orb.set_side(stage_side)
+        self._header_layout.setContentsMargins(12 if low else 14, 2 if low else 8, 12 if low else 14, 2 if low else 6)
+        self.feed_layout.setContentsMargins(0, 0 if low else 2, 0, 0 if low else 2)
+        self.feed_layout.setSpacing(2 if low else 4)
+        self.feed_scroll.set_max_cap(104 if (low and any_attention) else (196 if low else 240))
+        self.attention_zone.set_max_cap(168 if low else 310)
+        self.target_view.setMinimumHeight(38 if low else 48)
+        self.target_view.setMaximumHeight(48 if low else 76)
+        self._cmd_page_layout.setSpacing(3 if low else 6)
+        self._sync_cmd_page_margins()
+        self._last_low_height = low
+
     def target_orb_size(self) -> int:
         if self._current_page == "commands":
-            return 168 if self._workarea.height() <= 600 else 270
+            return 168 if self._is_low_height() else 270
         return 44
 
     def paintEvent(self, event) -> None:
@@ -770,6 +812,8 @@ class ExpandedWindow(QWidget):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        if self._is_low_height() != self._last_low_height:
+            self._apply_height_adaptation()
         if self._current_page == "commands":
             self.update()
 
@@ -837,11 +881,11 @@ class ExpandedWindow(QWidget):
         return min(340, max(280, bw - 40)) if bw > 0 else 340
 
     def _sync_cmd_page_margins(self) -> None:
-        low = self._workarea.height() <= 600
+        low = self._is_low_height()
         right_pad = 14
         if self.drawer.isVisible() and self._body_container.width() >= 760:
             right_pad = 14 + self._drawer_width()
-        self._cmd_page_layout.setContentsMargins(14, 2 if low else 4, right_pad, 6 if low else 14)
+        self._cmd_page_layout.setContentsMargins(14, 0 if low else 4, right_pad, 4 if low else 14)
 
     def _position_drawer(self) -> None:
         bw = self._body_container.width()
@@ -980,9 +1024,7 @@ class ExpandedWindow(QWidget):
         self.quick_actions_bar.hide()
 
         self.teach_bar = QFrame(self.command_feed)
-        self.teach_bar.setStyleSheet(
-            "QFrame {background-color: rgba(20, 48, 52, 165); border: 1px solid rgba(62, 224, 198, 96); border-radius: 10px;}"
-        )
+        self.teach_bar.setObjectName("TeachBar")
         tbl = QHBoxLayout(self.teach_bar)
         tbl.setContentsMargins(10, 6, 10, 6)
         tbl.setSpacing(8)
@@ -992,9 +1034,9 @@ class ExpandedWindow(QWidget):
         )
         self.teach_label.setTextFormat(Qt.PlainText)
         self.teach_label.setWordWrap(True)
-        self.teach_label.setStyleSheet("color:#c7f7ee;font-size:11.5px;border:none;background:transparent;")
+        self.teach_label.setStyleSheet("color:#d6fcf5;font-size:11.5px;border:none;background:transparent;")
         self.btn_teach_phrase = QPushButton("Обучить на этой фразе", self.teach_bar)
-        self.btn_teach_phrase.setObjectName("PrimaryBtn")
+        self.btn_teach_phrase.setObjectName("TeachPhraseBtn")
         tbl.addWidget(self.teach_label, 1)
         tbl.addWidget(self.btn_teach_phrase)
         self.teach_bar.hide()
@@ -1055,7 +1097,7 @@ class ExpandedWindow(QWidget):
         self.clarify_hint.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.clarify_hint.setStyleSheet("color:#f3d8a4;font-size:11.5px;")
         self.clarify_opts_box = QWidget(self.clarify_card)
-        self.clarify_opts_layout = QHBoxLayout(self.clarify_opts_box)
+        self.clarify_opts_layout = QGridLayout(self.clarify_opts_box)
         self.clarify_opts_layout.setContentsMargins(0, 0, 0, 0)
         self.clarify_opts_layout.setSpacing(6)
         cl.addLayout(c_head)
@@ -1126,7 +1168,9 @@ class ExpandedWindow(QWidget):
         self.btn_approve = QPushButton("Принять", self.decision_card)
         self.btn_approve.setObjectName("ApproveBtn")
         self.btn_reject = QPushButton("Отменить", self.decision_card)
-        self.btn_edit_in_input = QPushButton("✎ В строку ввода", self.decision_card)
+        self.btn_edit_in_input = QPushButton("В строку ввода", self.decision_card)
+        self.btn_edit_in_input.setIconSize(QSize(13, 13))
+        self.btn_edit_in_input.setIcon(make_icon("edit", 13, "#eaf4f2"))
         self.btn_edit_in_input.setToolTip(
             "Отменить текущее подтверждение и вернуть команду в строку ввода для правки"
         )
@@ -1168,9 +1212,7 @@ class ExpandedWindow(QWidget):
 
         # Inline Voice Suggestion Bar (hidden by default)
         self.suggestion_bar = QFrame(att_host)
-        self.suggestion_bar.setStyleSheet(
-            "QFrame {background-color: rgba(240, 179, 71, 22); border: 1px solid rgba(245, 179, 66, 115); border-radius: 10px;}"
-        )
+        self.suggestion_bar.setObjectName("SuggestionBar")
         sgl = QVBoxLayout(self.suggestion_bar)
         sgl.setContentsMargins(10, 6, 10, 6)
         sgl.setSpacing(5)
@@ -1195,10 +1237,12 @@ class ExpandedWindow(QWidget):
         self.btn_suggestion_run = QPushButton("Выполнить вариант", self.suggestion_bar)
         self.btn_suggestion_run.setObjectName("PrimaryBtn")
         self.btn_suggestion_run.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
-        self.btn_suggestion_edit = QPushButton("✎ В строку ввода", self.suggestion_bar)
+        self.btn_suggestion_edit = QPushButton("В строку ввода", self.suggestion_bar)
+        self.btn_suggestion_edit.setIconSize(QSize(13, 13))
+        self.btn_suggestion_edit.setIcon(make_icon("edit", 13, "#eaf4f2"))
         self.btn_suggestion_edit.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
         self.btn_suggestion_teach = QPushButton("Обучить на этой фразе", self.suggestion_bar)
-        self.btn_suggestion_teach.setStyleSheet("padding: 4px 10px; font-size: 11.5px;")
+        self.btn_suggestion_teach.setObjectName("TeachPhraseBtn")
         sg_btns.addWidget(self.btn_suggestion_run)
         sg_btns.addWidget(self.btn_suggestion_edit)
         sg_btns.addWidget(self.btn_suggestion_teach)
@@ -1491,17 +1535,7 @@ class ExpandedWindow(QWidget):
         y = rect.top() + max(pad, (rect.height() - total_h) // 2)
         self.move(x, y)
 
-        low = rect.height() <= 600
-        stage_side = 168 if low else 270
-        self.stage_orb_slot.setFixedSize(stage_side, stage_side)
-        if self._mounted_orb is not None and self._mounted_orb.parent() is self.stage_orb_slot:
-            self._mounted_orb.set_side(stage_side)
-        self._header_layout.setContentsMargins(12 if low else 14, 4 if low else 8, 12 if low else 14, 4 if low else 6)
-        self.feed_scroll.set_max_cap(136 if low else 220)
-        self.attention_zone.set_max_cap(160 if low else 270)
-        self.target_view.setMinimumHeight(38 if low else 48)
-        self.target_view.setMaximumHeight(48 if low else 76)
-        self._cmd_page_layout.setSpacing(4 if low else 6)
+        self._apply_height_adaptation()
         self._position_drawer()
         self.update()
 
@@ -1720,13 +1754,27 @@ class ExpandedWindow(QWidget):
                     w.deleteLater()
             if clar is not None:
                 self.clarify_prompt.setText(clar.prompt)
+                btns_c: list[QPushButton] = []
                 for label, val in clar.options:
                     btn = QPushButton(label, self.clarify_opts_box)
                     btn.setObjectName("PrimaryBtn")
                     btn.setStyleSheet("padding: 5px 12px;")
                     btn.clicked.connect(lambda _c=False, v=val, uid=clar.nonce: self.clarify_option_requested.emit(v, uid))
-                    self.clarify_opts_layout.addWidget(btn)
-                self.clarify_opts_layout.addStretch(1)
+                    btns_c.append(btn)
+                if btns_c:
+                    avail_w = 590
+                    sp = self.clarify_opts_layout.spacing()
+                    hints = [b.sizeHint().width() for b in btns_c]
+                    if sum(hints) + sp * max(0, len(btns_c) - 1) <= avail_w:
+                        cols = len(btns_c)
+                    elif max(hints) * 3 + sp * 2 <= avail_w:
+                        cols = 3
+                    elif max(hints) * 2 + sp <= avail_w:
+                        cols = 2
+                    else:
+                        cols = 1
+                    for idx_b, btn in enumerate(btns_c):
+                        self.clarify_opts_layout.addWidget(btn, idx_b // cols, idx_b % cols)
         if clar is not None:
             self.clarify_hint.setText(clar.hint or "Ответьте на уточнение или сбросьте вопрос без запуска.")
             self.clarify_hint.setVisible(True)
@@ -1870,8 +1918,7 @@ class ExpandedWindow(QWidget):
             or (dict_item is not None)
             or show_sug
         )
-        low = self._workarea.height() <= 600
-        self.feed_scroll.set_max_cap(74 if (low and any_attention) else (136 if low else 220))
+        self._apply_height_adaptation(any_attention=any_attention)
         self.attention_zone.setVisible(any_attention)
         att_sig = (
             any_attention,
@@ -1891,6 +1938,14 @@ class ExpandedWindow(QWidget):
 
         # Rebuild Spotlight Dialogue cards ONLY when journal entries actually change (zero 40ms flicker!)
         self._rebuild_feed_cards(state)
+        show_welcome = (
+            len(state.journal) == 0
+            and vs.core not in (Core.WAKING, Core.RECEIVING, Core.PROCESSING, Core.CONFIRMING)
+            and not any_attention
+        )
+        if self.welcome_card.isVisible() != show_welcome:
+            self.welcome_card.setVisible(show_welcome)
+            self.feed_scroll.updateGeometry()
 
         # Tier 1 inline quick actions (strictly centered pills beneath the Spotlight reply!)
         raw_actions = list(getattr(state, "quick_actions", None) or ())
@@ -1910,6 +1965,10 @@ class ExpandedWindow(QWidget):
                 for aid, label in qa_key:
                     btn = QPushButton(label, self.quick_actions_bar)
                     btn.setObjectName("StageQuickActionBtn")
+                    ico_kind = _QUICK_ACTION_ICONS.get(aid)
+                    if ico_kind:
+                        btn.setIconSize(QSize(13, 13))
+                        btn.setIcon(make_icon(ico_kind, 13, "#cde7e2"))
                     btn.clicked.connect(lambda _c=False, a=aid: self.quick_action_requested.emit(a))
                     self.quick_actions_layout.addWidget(btn)
                     self.quick_action_buttons[aid] = btn
@@ -1920,6 +1979,7 @@ class ExpandedWindow(QWidget):
             state.teachable_phrase is not None
             and not state.has_active_decision()
             and state.pending_clarification is None
+            and not show_sug
         )
         self.teach_bar.setVisible(show_teach)
         if show_teach and state.teachable_phrase is not None:
@@ -1929,6 +1989,19 @@ class ExpandedWindow(QWidget):
             )
         if self.feed_cards:
             top_card = self.feed_cards[0]
+            top_detail = top_card.findChild(QLabel, "FeedDetail")
+            if top_detail is not None and state.journal:
+                raw_det = state.journal[0].detail
+                if dec is not None:
+                    headline = str(state.last_result_text or "").strip().splitlines()[0] if state.last_result_text else ""
+                    want_det = headline or f"{dec.action_label}?"
+                elif clar is not None:
+                    first_ln = str(clar.prompt or "").strip().splitlines()[0] if clar.prompt else ""
+                    want_det = first_ln or raw_det
+                else:
+                    want_det = raw_det
+                if top_detail.text() != want_det:
+                    top_detail.setText(want_det)
             if top_card.layout() is not None:
                 top_card.layout().activate()
             self._cards_layout.activate()
@@ -1986,8 +2059,9 @@ class ExpandedWindow(QWidget):
                 card = QFrame(self.command_feed)
                 card.setObjectName("FeedCard")
                 cl = QVBoxLayout(card)
-                cl.setContentsMargins(8, 2, 8, 4)
-                cl.setSpacing(5)
+                low_card = self._is_low_height()
+                cl.setContentsMargins(8, 1 if low_card else 2, 8, 2 if low_card else 4)
+                cl.setSpacing(3 if low_card else 5)
 
                 # Centered muted request quote + delicate semantic status badge (zero emoji!)
                 top_row = QHBoxLayout()

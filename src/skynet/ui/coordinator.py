@@ -744,15 +744,15 @@ class DesktopShellCoordinator(QObject):
                 "command": command,
             }
             return [
-                QuickAction("edit_reminder_time", "✎ Изменить время", dict(base)),
-                QuickAction("cancel_reminder", "✕ Отменить напоминание", dict(base)),
+                QuickAction("edit_reminder_time", "Изменить время", dict(base)),
+                QuickAction("cancel_reminder", "Отменить напоминание", dict(base)),
             ]
         deleted = raw.get("deleted_reminder")
         if isinstance(deleted, dict) and deleted.get("body"):
             return [
                 QuickAction(
                     "restore_reminder",
-                    "↩ Восстановить",
+                    "Восстановить",
                     {
                         "id": str(deleted.get("id", "")),
                         "deadline": int(deleted.get("deadline", 0)),
@@ -776,7 +776,7 @@ class DesktopShellCoordinator(QObject):
                 return [
                     QuickAction(
                         "undo_audio",
-                        "↩ Вернуть звук",
+                        "Вернуть звук",
                         {"skill": skill, "prior_audio": dict(prior)},
                     ),
                 ]

@@ -909,7 +909,8 @@ def check_group2_inplace_tabs_and_modalless_pages(
         assert shell.expanded.stack.currentIndex() == learn_idx
         assert len(host.memory.records()) == count_before_erase - 1
         assert lp.note_label.text() == "Привязка отозвана"
-        assert lp.btn_restore_fact.isVisible() and lp.btn_restore_fact.text() == "↩ Восстановить"
+        assert lp.btn_restore_fact.isVisible() and lp.btn_restore_fact.text() == "Восстановить"
+        assert not lp.btn_restore_fact.icon().isNull()
 
         _click(app, lp.btn_restore_fact)
         assert shell.expanded.stack.currentIndex() == learn_idx
@@ -1090,7 +1091,7 @@ def check_group3_modalless_updates_and_diagnostics(
 
         # --- 3A. LabUpdatePanel modalless inline confirm_bar (install & rollback) ---
         new_digest = "c4" * 32
-        new_rel = _FakeRelease("0.9.8", new_digest, 180 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.9", new_digest, 180 * 1024 * 1024)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl-g3"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="g3 update check")
@@ -1103,7 +1104,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # Install click -> inline confirm_bar (0 QMessageBox!), Cancel aborts cleanly
         _click(app, panel.btn_install)
         assert panel.confirm_bar.isVisible()
-        assert "0.9.8" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
+        assert "0.9.9" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
         assert len(fake_link.sent) == 0
         _click(app, panel.btn_confirm_cancel)
         assert not panel.confirm_bar.isVisible()
@@ -1147,7 +1148,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # 1) Queue dispute review: open -> check disabled -> cancel -> open -> check -> close
         _click(app, dp.btn_review)
         assert dp.review_card.isVisible()
-        assert "Сверка напоминаний" in dp.review_title.text()
+        assert "Сверка очереди напоминаний" in dp.review_title.text()
         assert dp.review_confirm_chk.isChecked() is False
         assert dp.btn_close_dispute.isEnabled() is False
 
@@ -1304,7 +1305,7 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
             # Details collapsed by default
             assert not cp.toggle_details.isChecked()
             assert not cp.tabs.isVisible()
-            assert cp.toggle_details.text().startswith("▸")
+            assert cp.toggle_details.text() == "Доказательство и сертификат" and not cp.toggle_details.icon().isNull()
 
             # Submit question and receive proved Core JSON
             cp.input.setPlainText("Что проверяет UI 2.0?")
@@ -1365,7 +1366,7 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
             _click(app, cp.toggle_details)
             assert cp.toggle_details.isChecked() is True
             assert cp.tabs.isVisible() is True
-            assert cp.toggle_details.text().startswith("▾")
+            assert cp.toggle_details.text() == "Доказательство и сертификат" and not cp.toggle_details.icon().isNull()
             assert len(cp.pages) == 4
             assert "Что проверяет UI 2.0?" in cp.pages[0].toPlainText()
             assert "ui2_check" in cp.pages[1].toPlainText()

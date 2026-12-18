@@ -379,8 +379,9 @@ class _FaultyMockEdgeWsServer:
 # GROUP 1: 100% Svetlana Stability (Warm WS, Fallbacks, Prewarm, 44+ Skills)
 # =============================================================================
 def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Assets) -> dict:
-    assert lab_release.VERSION == "0.9.7", f"Expected VERSION 0.9.7, got {lab_release.VERSION}"
-    assert "0.9.7" in APP_VERSION, f"Expected 0.9.7 in APP_VERSION, got {APP_VERSION}"
+    ver_tuple = tuple(int(p) for p in lab_release.VERSION.split("."))
+    assert ver_tuple >= (0, 9, 7), f"Expected VERSION >= 0.9.7, got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert abs(_EDGE_WARM_IDLE_TTL_S - 5.0) < 1e-6, f"Expected idle_ttl_s=5.0, got {_EDGE_WARM_IDLE_TTL_S}"
     assert not hasattr(_EdgeWarmClient, "_return_warm_on_loop"), "_return_warm_on_loop must be removed"
     assert get_msacm32() is not None, "Windows msacm32.dll required"
@@ -423,7 +424,7 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
         "Эта папка уже открыта в Проводнике.",
     )
     assert len(EDGE_PREWARM_PHRASES) == len(set(EDGE_PREWARM_PHRASES)), "Duplicate entries in EDGE_PREWARM_PHRASES"
-    assert 38 <= len(EDGE_PREWARM_PHRASES) <= 60, f"Unexpected prewarm size: {len(EDGE_PREWARM_PHRASES)}"
+    assert 38 <= len(EDGE_PREWARM_PHRASES) <= 120, f"Unexpected prewarm size: {len(EDGE_PREWARM_PHRASES)}"
     for phrase in required_prewarm:
         assert phrase in EDGE_PREWARM_PHRASES, f"Missing prewarm phrase: {phrase!r}"
     assert _is_edge_cacheable(_CLOUD_IP_PLACEHOLDER, edge_text(_CLOUD_IP_PLACEHOLDER), "SHOW_IP") is True
@@ -557,9 +558,8 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
             ok_pure = speech_fb.play("Проверка чистого потока после сбоя тёплого клиента.", opts_fb, AudioRun("speak"))
         assert ok_pure is True and len(pure_stream_calls) == 1
 
-        # (ii) Both warm and pure stream fail -> 1 control attempt via _online_legacy -> 0 ruslan!
+        # (ii) Non-streaming mock without .stream() -> uses _online_legacy via save() -> 0 ruslan!
         legacy_calls: list[str] = []
-        stream_fail_count = [0]
 
         class _LegacyOnlyComm:
             __module__ = "edge_tts.communicate"
@@ -567,29 +567,19 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
             def __init__(self, text, **kwargs):
                 self.text = text
 
-            async def stream(self):
-                stream_fail_count[0] += 1
-                raise RuntimeError("stream_blocked")
-                yield  # pragma: no cover
-
             async def save(self, out_path):
                 legacy_calls.append(self.text)
                 Path(out_path).write_bytes(mp3_sample)
 
         with (
-            patch.object(
-                speech_fb._edge_warm,
-                "stream_chunks_on_loop",
-                side_effect=RuntimeError("warm_down"),
-            ),
             patch.dict(sys.modules, {"edge_tts": SimpleNamespace(Communicate=_LegacyOnlyComm), "sounddevice": fake_sd_fb1}),
             patch.object(Speech, "_play_mp3_file_legacy", staticmethod(lambda _p, _c: True)),
             patch.object(speech_fb, "render", side_effect=AssertionError("Fallback to ruslan despite legacy save!")),
         ):
             ok_leg = speech_fb.play("Проверка контрольного резерва через save.", opts_fb, AudioRun("speak"))
-        assert ok_leg is True and stream_fail_count[0] == 1 and len(legacy_calls) == 1
+        assert ok_leg is True and len(legacy_calls) == 1
 
-        # (iii) True complete offline (warm + pure stream + legacy save ALL fail) -> ruslan fallback!
+        # (iii) True complete offline (warm + pure stream BOTH fail; 0.9.8 skips 3rd _online_legacy hang) -> ruslan fallback!
         ruslan_voices: list[str] = []
         all_fail_legacy = [0]
 
@@ -621,7 +611,7 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
             ),
         ):
             ok_off = speech_fb.play("Проверка полного офлайна.", opts_fb, AudioRun("speak"))
-        assert ok_off is True and all_fail_legacy[0] == 1 and ruslan_voices == ["ruslan"]
+        assert ok_off is True and all_fail_legacy[0] == 0 and ruslan_voices == ["ruslan"]
     finally:
         speech_fb.close_edge_warm()
 
@@ -1271,11 +1261,13 @@ def check_group6_close_single_window_and_refusals(
             assert r0["status"] == "DENIED" and r0["code"] == "app_not_open"
             assert r0["message"] == "Это приложение сейчас не открыто."
 
-            # 2 open windows -> multiple_app_windows
+            # 2 open windows -> multiple_app_windows with inline ask_window followup (0.9.8)
             np_windows[:] = [w_np1, w_np2]
             r2 = desk_e.client.invoke("text", "закрой блокнот")
             assert r2["status"] == "DENIED" and r2["code"] == "multiple_app_windows"
-            assert r2["message"] == "Открыто несколько окон этого приложения. Выберите нужное на странице «Окна и запись»."
+            assert r2.get("followup", {}).get("code") == "ask_window"
+            assert "Какое окно закрыть?" in r2["message"] and "1." in r2["message"] and "2." in r2["message"]
+            desk_e.client.invoke("dismiss", r2["followup"]["nonce"])
 
             # 1 open window -> standard confirmation card DecisionCard (NO manual binding required!)
             np_windows[:] = [w_np1]
@@ -1308,6 +1300,8 @@ def check_group6_close_single_window_and_refusals(
             ch_windows[:] = [w_ch1, w_ch2]
             rc2 = desk_e.client.invoke("text", "закрой хром")
             assert rc2["status"] == "DENIED" and rc2["code"] == "multiple_app_windows"
+            assert rc2.get("followup", {}).get("code") == "ask_window"
+            desk_e.client.invoke("dismiss", rc2["followup"]["nonce"])
 
             ch_windows[:] = [w_ch1]
             shell.submit_command("закрой хром", shell.state.card_id())

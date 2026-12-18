@@ -6,7 +6,7 @@ Key invariants:
   from a background editor or active application.
 - Places final geometry strictly inside available workarea BEFORE reveal.
 - Guards Approve if a very long target cannot be displayed cleanly in compact mode,
-  offering 'Полный вид ↗' while keeping 'Отменить' always visible & keyboard-accessible.
+  offering 'Полный вид' while keeping 'Отменить' always visible & keyboard-accessible.
 """
 from __future__ import annotations
 
@@ -31,12 +31,20 @@ from .state import (
     CORE_LABELS,
     MIC_LABELS,
     UIState,
+    format_compact_placeholder,
     format_placeholder,
     format_voice_warning,
 )
 from .theme import DESKTOP_QSS
 from .card_events import bind_card
 from .icons import make_icon
+
+_QUICK_ACTION_ICONS: dict[str, str] = {
+    "edit_reminder_time": "edit",
+    "cancel_reminder": "close",
+    "restore_reminder": "undo",
+    "undo_audio": "undo",
+}
 
 ORB_COLLAPSED_SIDE = 74
 CARD_WIDTH = 324
@@ -227,10 +235,17 @@ class CompactCompanion(QWidget):
         self.head_bar = QWidget(self)
         hl = QHBoxLayout(self.head_bar)
         hl.setContentsMargins(0, 0, 0, 0)
-        hl.setSpacing(6)
+        hl.setSpacing(5)
         self.brand_label = QLabel("SkynetVS · Тихий режим", self.head_bar)
         self.brand_label.setStyleSheet("color:#82eedc;font-weight:600;font-size:12px;")
         self.brand_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.btn_voice = QPushButton("", self.head_bar)
+        self.btn_voice.setObjectName("IconBtn")
+        self.btn_voice.setFixedSize(28, 26)
+        self.btn_voice.setIconSize(QSize(15, 15))
+        self.btn_voice.setIcon(make_icon("mic_off", 15, "#85a6a2"))
+        self.btn_voice.setAccessibleName("Дежурный микрофон")
+        self.btn_voice.setToolTip("Включить / выключить голосовой режим")
         self.btn_spoken_mode = QPushButton("", self.head_bar)
         self.btn_spoken_mode.setObjectName("IconBtn")
         self.btn_spoken_mode.setFixedSize(28, 26)
@@ -238,15 +253,22 @@ class CompactCompanion(QWidget):
         self.btn_spoken_mode.setIcon(make_icon("speaker_off", 15, "#5c7a76"))
         self.btn_spoken_mode.setAccessibleName("Режим озвучивания")
         self.btn_spoken_mode.setToolTip("Озвучивание выключено")
-        self.btn_collapse = QPushButton("▾", self.head_bar)
+        self.btn_collapse = QPushButton("", self.head_bar)
         self.btn_collapse.setObjectName("IconBtn")
         self.btn_collapse.setFixedSize(28, 26)
+        self.btn_collapse.setIconSize(QSize(15, 15))
+        self.btn_collapse.setIcon(make_icon("chevron_down", 15, "#d6ebe7"))
+        self.btn_collapse.setAccessibleName("Свернуть в сферу")
         self.btn_collapse.setToolTip("Свернуть в сферу (сохраняет черновик и план)")
-        self.btn_expand = QPushButton("↗", self.head_bar)
+        self.btn_expand = QPushButton("", self.head_bar)
         self.btn_expand.setObjectName("IconBtn")
         self.btn_expand.setFixedSize(28, 26)
+        self.btn_expand.setIconSize(QSize(14, 14))
+        self.btn_expand.setIcon(make_icon("expand", 14, "#d6ebe7"))
+        self.btn_expand.setAccessibleName("Развернуть окно")
         self.btn_expand.setToolTip("Открыть развёрнутое окно SkynetVS")
         hl.addWidget(self.brand_label, 1)
+        hl.addWidget(self.btn_voice)
         hl.addWidget(self.btn_spoken_mode)
         hl.addWidget(self.btn_collapse)
         hl.addWidget(self.btn_expand)
@@ -360,9 +382,7 @@ class CompactCompanion(QWidget):
 
         # Inline voice suggestion bar (hidden by default)
         self.suggestion_bar = QFrame(self)
-        self.suggestion_bar.setStyleSheet(
-            "QFrame {background-color: rgba(240, 179, 71, 22); border: 1px solid rgba(245, 179, 66, 115); border-radius: 8px;}"
-        )
+        self.suggestion_bar.setObjectName("SuggestionBar")
         sgl = QVBoxLayout(self.suggestion_bar)
         sgl.setContentsMargins(7, 5, 7, 5)
         sgl.setSpacing(4)
@@ -372,9 +392,12 @@ class CompactCompanion(QWidget):
         self.suggestion_label.setTextFormat(Qt.PlainText)
         self.suggestion_label.setWordWrap(True)
         self.suggestion_label.setStyleSheet("color:#ffe8bc;font-size:11px;border:none;background:transparent;")
-        self.btn_suggestion_dismiss = QPushButton("✕", self.suggestion_bar)
+        self.btn_suggestion_dismiss = QPushButton("", self.suggestion_bar)
         self.btn_suggestion_dismiss.setObjectName("IconBtn")
         self.btn_suggestion_dismiss.setFixedSize(22, 20)
+        self.btn_suggestion_dismiss.setIconSize(QSize(12, 12))
+        self.btn_suggestion_dismiss.setIcon(make_icon("close", 12, "#ffe8bc"))
+        self.btn_suggestion_dismiss.setAccessibleName("Скрыть подсказку")
         self.btn_suggestion_dismiss.setToolTip("Скрыть подсказку")
         sg_top.addWidget(self.suggestion_label, 1)
         sg_top.addWidget(self.btn_suggestion_dismiss)
@@ -383,12 +406,14 @@ class CompactCompanion(QWidget):
         self.btn_suggestion_run = QPushButton("Выполнить вариант", self.suggestion_bar)
         self.btn_suggestion_run.setObjectName("PrimaryBtn")
         self.btn_suggestion_run.setStyleSheet("padding: 4px 6px; font-size: 11px;")
-        self.btn_suggestion_edit = QPushButton("✎ В строку ввода", self.suggestion_bar)
+        self.btn_suggestion_edit = QPushButton("В строку ввода", self.suggestion_bar)
+        self.btn_suggestion_edit.setIconSize(QSize(12, 12))
+        self.btn_suggestion_edit.setIcon(make_icon("edit", 12, "#eaf4f2"))
         self.btn_suggestion_edit.setStyleSheet("padding: 4px 6px; font-size: 11px;")
         sg_row1.addWidget(self.btn_suggestion_run, 1)
         sg_row1.addWidget(self.btn_suggestion_edit, 1)
         self.btn_suggestion_teach = QPushButton("Обучить на этой фразе", self.suggestion_bar)
-        self.btn_suggestion_teach.setStyleSheet("padding: 4px 6px; font-size: 11px;")
+        self.btn_suggestion_teach.setObjectName("TeachPhraseBtn")
         sgl.addLayout(sg_top)
         sgl.addLayout(sg_row1)
         sgl.addWidget(self.btn_suggestion_teach)
@@ -405,7 +430,9 @@ class CompactCompanion(QWidget):
         d_head = QHBoxLayout()
         self.decision_title = QLabel("Подтверждение действия", self.decision_card)
         self.decision_title.setStyleSheet("color:#ffd27a;font-weight:600;font-size:11px;")
-        self.btn_full_decision = QPushButton("Полный вид ↗", self.decision_card)
+        self.btn_full_decision = QPushButton("Полный вид", self.decision_card)
+        self.btn_full_decision.setIconSize(QSize(12, 12))
+        self.btn_full_decision.setIcon(make_icon("expand", 12, "#eaf4f2"))
         self.btn_full_decision.setFixedHeight(24)
         d_head.addWidget(self.decision_title, 1)
         d_head.addWidget(self.btn_full_decision)
@@ -464,7 +491,9 @@ class CompactCompanion(QWidget):
         act_row.addWidget(self.btn_dismiss_clarify, 1)
         dcl.addLayout(act_row)
 
-        self.btn_edit_in_input = QPushButton("✎ В строку ввода", self.decision_card)
+        self.btn_edit_in_input = QPushButton("В строку ввода", self.decision_card)
+        self.btn_edit_in_input.setIconSize(QSize(12, 12))
+        self.btn_edit_in_input.setIcon(make_icon("edit", 12, "#eaf4f2"))
         self.btn_edit_in_input.setStyleSheet("padding: 4px 8px; font-size: 11px;")
         self.btn_edit_in_input.setToolTip(
             "Отменить текущее подтверждение и вернуть команду в строку ввода для правки"
@@ -530,18 +559,10 @@ class CompactCompanion(QWidget):
         self.btn_interrupt.setIcon(make_icon("stop", 13, "#ffc5cc"))
         self.btn_interrupt.setAccessibleName("Прервать озвучивание")
         self.btn_interrupt.setToolTip("Прервать озвучивание")
-        self.btn_voice = QPushButton("", self.footer_box)
-        self.btn_voice.setObjectName("IconBtn")
-        self.btn_voice.setFixedSize(30, 29)
-        self.btn_voice.setIconSize(QSize(15, 15))
-        self.btn_voice.setIcon(make_icon("mic_off", 15, "#85a6a2"))
-        self.btn_voice.setAccessibleName("Дежурный микрофон")
-        self.btn_voice.setToolTip("Включить / выключить голосовой режим")
         fl.addWidget(self.cmd_input, 1)
         fl.addWidget(self.btn_ptt)
         fl.addWidget(self.btn_send)
         fl.addWidget(self.btn_interrupt)
-        fl.addWidget(self.btn_voice)
         root.addWidget(self.footer_box)
 
         # Wire signals
@@ -763,6 +784,10 @@ class CompactCompanion(QWidget):
                 btns: list[QPushButton] = []
                 for aid, label in qa_key:
                     btn = QPushButton(label, self.quick_actions_bar)
+                    ico_kind = _QUICK_ACTION_ICONS.get(aid)
+                    if ico_kind:
+                        btn.setIconSize(QSize(12, 12))
+                        btn.setIcon(make_icon(ico_kind, 12, "#d6ebe7"))
                     btn.setStyleSheet("padding: 4px 8px; font-size: 11px;")
                     btn.clicked.connect(lambda _c=False, a=aid: self.quick_action_requested.emit(a))
                     btns.append(btn)
@@ -937,7 +962,7 @@ class CompactCompanion(QWidget):
         self.btn_voice.setIcon(
             make_icon("mic", 15, "#6cf2dc") if state.voice_allowed else make_icon("mic_off", 15, "#85a6a2")
         )
-        self.cmd_input.setPlaceholderText(format_placeholder(vs, state.voice_allowed))
+        self.cmd_input.setPlaceholderText(format_compact_placeholder(vs, state.voice_allowed))
         if self.cmd_input.text() != state.draft_text:
             self.cmd_input.setText(state.draft_text)
 
@@ -980,7 +1005,7 @@ class CompactCompanion(QWidget):
                         f"Цель не помещается ({len(dec.target_full)} симв.) · окончание: «…{dec.target_full[-34:]}»"
                     )
                     self.params_label.setText(
-                        "Полная цель обрезана в компактной карточке: откройте «Полный вид ↗» для проверки перед подтверждением. Отмена доступна сразу."
+                        "Полная цель обрезана в компактной карточке: откройте «Полный вид» для проверки перед подтверждением. Отмена доступна сразу."
                     )
                     self.btn_full_decision.setObjectName("PrimaryBtn")
                 else:

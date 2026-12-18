@@ -229,6 +229,35 @@ QFrame#RecBar {
     border: 1px solid rgba(239, 99, 99, 180);
     border-radius: 12px;
 }
+QFrame#TeachBar {
+    background-color: rgba(16, 44, 50, 215);
+    border: 1px solid rgba(74, 228, 204, 132);
+    border-radius: 10px;
+}
+QFrame#SuggestionBar {
+    background-color: rgba(40, 30, 14, 232);
+    border: 1px solid rgba(245, 182, 72, 148);
+    border-radius: 10px;
+}
+QPushButton#TeachPhraseBtn {
+    background-color: #16403c;
+    color: #edfffc;
+    border: 1px solid #4ee8ce;
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+QPushButton#TeachPhraseBtn:hover:!disabled {
+    background-color: #1f5953;
+    border-color: #7ef7e3;
+    color: #ffffff;
+}
+QPushButton#TeachPhraseBtn:disabled {
+    background-color: #0e1d1c;
+    color: #5a7875;
+    border: 1px solid rgba(78, 232, 206, 36);
+}
 
 QLabel {
     color: #eaf4f2;
@@ -408,8 +437,83 @@ QComboBox QAbstractItemView {
 }
 QCheckBox {
     color: #dcebe8;
-    spacing: 7px;
+    spacing: 8px;
     background: transparent;
+}
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+}
+QCheckBox::indicator:unchecked {
+    background-color: #0b141e;
+    border: 1.5px solid #3e6e73;
+}
+QCheckBox::indicator:unchecked:hover {
+    background-color: #10202e;
+    border-color: #5eead4;
+}
+QCheckBox::indicator:checked {
+    background-color: #22b89e;
+    border: 1.5px solid #52ead0;
+}
+QCheckBox::indicator:checked:hover {
+    background-color: #34cfb4;
+    border-color: #7cf5e0;
+}
+QCheckBox::indicator:disabled {
+    background-color: #091018;
+    border: 1.5px solid #243a3d;
+}
+QScrollBar:vertical {
+    background: transparent;
+    width: 6px;
+    margin: 2px 0px 2px 0px;
+    border: none;
+}
+QScrollBar::handle:vertical {
+    background-color: rgba(110, 231, 183, 68);
+    min-height: 24px;
+    border-radius: 3px;
+}
+QScrollBar::handle:vertical:hover {
+    background-color: rgba(110, 231, 183, 130);
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    background: none;
+    border: none;
+    height: 0px;
+    width: 0px;
+}
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    background: transparent;
+}
+QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+    margin: 0px 2px 0px 2px;
+    border: none;
+}
+QScrollBar::handle:horizontal {
+    background-color: rgba(110, 231, 183, 68);
+    min-width: 24px;
+    border-radius: 3px;
+}
+QScrollBar::handle:horizontal:hover {
+    background-color: rgba(110, 231, 183, 130);
+}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+    background: none;
+    border: none;
+    width: 0px;
+    height: 0px;
+}
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+    background: transparent;
+}
+QAbstractScrollArea::corner {
+    background: transparent;
+    border: none;
 }
 QScrollArea, QScrollArea > QWidget > QWidget {
     background-color: transparent;

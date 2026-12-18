@@ -24,6 +24,13 @@ SUPPORTED_ICONS: frozenset[str] = frozenset(
         "sphere",
         "timer",
         "close",
+        "edit",
+        "trash",
+        "undo",
+        "check",
+        "expand",
+        "chevron_down",
+        "chevron_right",
     }
 )
 
@@ -180,6 +187,71 @@ def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
         p.setPen(_pen(col, 1.95))
         p.drawLine(QPointF(6.2, 6.2), QPointF(17.8, 17.8))
         p.drawLine(QPointF(17.8, 6.2), QPointF(6.2, 17.8))
+    elif kind == "edit":
+        p.setPen(_pen(col, 1.8))
+        p.setBrush(Qt.NoBrush)
+        poly = QPolygonF(
+            [
+                QPointF(4.4, 19.6),
+                QPointF(5.6, 15.0),
+                QPointF(15.4, 5.2),
+                QPointF(18.8, 8.6),
+                QPointF(9.0, 18.4),
+            ]
+        )
+        p.drawPolygon(poly)
+        p.drawLine(QPointF(13.4, 7.2), QPointF(16.8, 10.6))
+    elif kind == "trash":
+        p.setPen(_pen(col, 1.8))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(4.8, 6.8), QPointF(19.2, 6.8))
+        p.drawRoundedRect(QRectF(9.4, 4.0, 5.2, 2.8), 1.1, 1.1)
+        p.drawRoundedRect(QRectF(6.6, 6.8, 10.8, 13.0), 1.8, 1.8)
+        p.drawLine(QPointF(10.2, 10.2), QPointF(10.2, 16.4))
+        p.drawLine(QPointF(13.8, 10.2), QPointF(13.8, 16.4))
+    elif kind == "undo":
+        p.setPen(_pen(col, 1.9))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(5.2, 9.2), QPointF(8.8, 5.6))
+        p.drawLine(QPointF(5.2, 9.2), QPointF(8.8, 12.8))
+        path = QPainterPath()
+        path.moveTo(5.4, 9.2)
+        path.lineTo(14.4, 9.2)
+        path.arcTo(QRectF(10.0, 9.2, 8.8, 8.6), 90.0, -180.0)
+        path.lineTo(9.2, 17.8)
+        p.drawPath(path)
+    elif kind == "check":
+        p.setPen(_pen(col, 2.15))
+        p.setBrush(Qt.NoBrush)
+        path = QPainterPath()
+        path.moveTo(5.0, 12.6)
+        path.lineTo(9.8, 17.4)
+        path.lineTo(19.2, 7.2)
+        p.drawPath(path)
+    elif kind == "expand":
+        p.setPen(_pen(col, 1.9))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(7.2, 16.8), QPointF(17.6, 6.4))
+        p.drawLine(QPointF(11.4, 6.4), QPointF(17.6, 6.4))
+        p.drawLine(QPointF(17.6, 6.4), QPointF(17.6, 12.6))
+        p.drawLine(QPointF(6.2, 13.0), QPointF(6.2, 17.8))
+        p.drawLine(QPointF(6.2, 17.8), QPointF(11.0, 17.8))
+    elif kind == "chevron_down":
+        p.setPen(_pen(col, 2.05))
+        p.setBrush(Qt.NoBrush)
+        path = QPainterPath()
+        path.moveTo(6.2, 9.4)
+        path.lineTo(12.0, 15.2)
+        path.lineTo(17.8, 9.4)
+        p.drawPath(path)
+    elif kind == "chevron_right":
+        p.setPen(_pen(col, 2.0))
+        p.setBrush(Qt.NoBrush)
+        path = QPainterPath()
+        path.moveTo(9.4, 6.2)
+        path.lineTo(15.2, 12.0)
+        path.lineTo(9.4, 17.8)
+        p.drawPath(path)
     else:
         raise ValueError(f"Unsupported icon kind: {kind!r}")
 

@@ -45,6 +45,9 @@ def describe(r,*,ergonomic=False):
                 return natural
         return "Запрос передан Windows. Конечный результат не подтверждён."
     if status=="ASK" and r["code"]=="windows":
+        if ergonomic:
+            from .responses import windows_ask_reply
+            return windows_ask_reply(r)
         return "Разрешить действие Windows?"
     if status=="ASK":
         if r["code"]=="ask_target":
@@ -58,6 +61,7 @@ def describe(r,*,ergonomic=False):
             return f"Что найти в {r['preview']['provider']}? Скажите «запрос» и текст для поиска."
         return {"ask_unit":"В каких единицах?", "ask_duration":"На какое время?",
                 "ask_reminder":"Какое напоминание отменить?",
+                "ask_window":"Какое окно закрыть?",
                 "replace":"Заменить текущий таймер?", "learn":"Сохранить привязку?",
                 "queue_example":"Добавить пример?", "withdraw_example":"Удалить пример?",
                 "use_example":"Применить как личную фразу?", "action":"Подтвердить операцию?"}[r["code"]]

@@ -429,11 +429,11 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
 
         panel = shell.diagnostics_page.update_panel
         panel.auto_confirm = True
-        check("Стендовый" in panel.meta_label.text() and "0.9.7" in panel.meta_label.text(), "stand mode meta")
+        check("Стендовый" in panel.meta_label.text() and "0.9.8" in panel.meta_label.text(), "stand mode meta")
         check(not panel.btn_rollback.isVisible() and not panel.btn_install.isVisible(), "slot buttons hidden in stand mode")
 
-        # 1. Server offers 0.9.7 (same version) -> up-to-date, download stays disabled
-        same_rel = _FakeRelease("0.9.7", "a" * 64, 190_000_000)
+        # 1. Server offers 0.9.8 (same version) -> up-to-date, download stays disabled
+        same_rel = _FakeRelease("0.9.8", "a" * 64, 190_000_000)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=same_rel, out_dir=td / "dl"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="check same version")
@@ -448,15 +448,15 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
         check(panel.notice_label.isVisible() and "восстановлен" in panel.notice_label.text(), "supervisor notice shown")
         check(panel.btn_rollback.isVisible() and panel.btn_rollback.isEnabled(), "rollback button enabled")
 
-        # 3. Server offers newer 0.9.8 -> enables download; test cancel mid-download first!
+        # 3. Server offers newer 0.9.9 -> enables download; test cancel mid-download first!
         new_digest = "b7" * 32
-        new_rel = _FakeRelease("0.9.8", new_digest, 188 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.9", new_digest, 188 * 1024 * 1024)
         hold_dl = threading.Event()
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl", block_download=hold_dl))
         _click(app, panel.btn_check)
-        _wait_until(app, lambda: panel.job is None, label="check 0.9.8")
-        check("0.9.8" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.8 offered")
-        check(panel.btn_download.isEnabled(), "download enabled for 0.9.8")
+        _wait_until(app, lambda: panel.job is None, label="check 0.9.9")
+        check("0.9.9" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.9 offered")
+        check(panel.btn_download.isEnabled(), "download enabled for 0.9.9")
 
         _click(app, panel.btn_download)
         _pump(app)
@@ -647,14 +647,20 @@ def _test_feature4_teachable_phrase(app: QApplication, assets: Assets) -> dict:
         )
         check(shell.state.teachable_phrase is None, "teachable snapshot consumed")
 
-        # 5. Voice DRAFT synchronization also enables "Обучить на этой фразе"
+        # 5. Voice DRAFT synchronization enables "Обучить на этой фразе" on SuggestionBar without duplicating TeachBar
         shell.learning_page.phrase_input.clear()
         shell.open_expanded("commands")
         shell.notify_voice_draft(phrase, "тише")
-        check(shell.state.teachable_phrase is not None and shell.expanded.teach_bar.isVisible(), "voice DRAFT teachable")
+        check(
+            shell.state.teachable_phrase is not None
+            and shell.expanded.suggestion_bar.isVisible()
+            and shell.expanded.btn_suggestion_teach.isVisible()
+            and not shell.expanded.teach_bar.isVisible(),
+            "voice DRAFT teachable without duplicate bar",
+        )
 
         # 6. Click "Обучить на этой фразе" -> transfers phrase WITHOUT pre-selecting meaning!
-        _click(app, shell.expanded.btn_teach_phrase)
+        _click(app, shell.expanded.btn_suggestion_teach)
         lp = shell.learning_page
         check(shell.expanded.stack.currentIndex() == learn_idx, "on learning page")
         check(lp.phrase_input.text() == phrase, f"phrase filled: {lp.phrase_input.text()!r}")
@@ -932,7 +938,7 @@ def capture_release_screenshots(stand: Path, out_dir: Path) -> list[str]:
             )
             shell.open_expanded("diagnostics")
             panel = shell.diagnostics_page.update_panel
-            new_rel = _FakeRelease("0.9.8", "c4a8910e" * 8, 190_430_163)
+            new_rel = _FakeRelease("0.9.9", "c4a8910e" * 8, 190_430_163)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl"))
             panel.start_check()
             _wait_until(app, lambda: panel.job is None, label="shot check")

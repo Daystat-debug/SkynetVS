@@ -19,7 +19,7 @@ from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
 from PySide6.QtCore import QEvent, QPersistentModelIndex, QProcess, QSize, QTimer, Qt, Signal
-from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor
+from PySide6.QtGui import QColor, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -39,6 +39,8 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QSpinBox,
     QStackedWidget,
+    QStyle,
+    QStyleOptionButton,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -73,6 +75,7 @@ from skynet.pack_ui import PackView
 from skynet.sound import input_devices
 from skynet.lab_release import VERSION as LAB_RELEASE_VERSION
 from .compact import MicLevelMeter
+from .icons import make_icon
 from .state import CORE_LABELS, MIC_LABELS, UIState, format_voice_warning
 
 APP_VERSION = f"SkynetVS Desktop {LAB_RELEASE_VERSION} Lab"
@@ -121,6 +124,37 @@ class _WheelSafeComboBox(QComboBox):
 
     def wheelEvent(self, event) -> None:
         event.ignore()
+
+
+class _ThemedCheckBox(QCheckBox):
+    """QCheckBox drawing a crisp antialiased vector checkmark over the QSS-styled ::indicator."""
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        if not self.isChecked():
+            return
+        opt = QStyleOptionButton()
+        self.initStyleOption(opt)
+        rect = self.style().subElementRect(QStyle.SE_CheckBoxIndicator, opt, self)
+        if rect.width() <= 0 or rect.height() <= 0:
+            return
+        x = float(rect.x())
+        y = float(rect.y())
+        w = float(rect.width())
+        h = float(rect.height())
+        col = QColor("#041915" if self.isEnabled() else "#5d7e79")
+        pen = QPen(col, 2.2)
+        pen.setCapStyle(Qt.RoundCap)
+        pen.setJoinStyle(Qt.RoundJoin)
+        path = QPainterPath()
+        path.moveTo(x + w * 0.22, y + h * 0.52)
+        path.lineTo(x + w * 0.44, y + h * 0.74)
+        path.lineTo(x + w * 0.79, y + h * 0.29)
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            p.setPen(pen)
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(path)
 
 
 class _WheelSafeSpinBox(QSpinBox):
@@ -334,8 +368,10 @@ class RemindersPage(QWidget):
         self.undo_label.setTextFormat(Qt.PlainText)
         self.undo_label.setWordWrap(True)
         self.undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
-        self.btn_restore_deleted = QPushButton("↩ Восстановить", self.undo_bar)
+        self.btn_restore_deleted = QPushButton("Восстановить", self.undo_bar)
         self.btn_restore_deleted.setObjectName("PrimaryBtn")
+        self.btn_restore_deleted.setIconSize(QSize(13, 13))
+        self.btn_restore_deleted.setIcon(make_icon("undo", 13, "#041614"))
         self.btn_restore_deleted.clicked.connect(self.restore_last_deleted)
         ul.addWidget(self.undo_label, 1)
         ul.addWidget(self.btn_restore_deleted)
@@ -627,16 +663,20 @@ class RemindersPage(QWidget):
         top.addStretch(1)
 
         if r.status == "due":
-            btn_read = QPushButton("✓ Прочитано", card)
+            btn_read = QPushButton("Прочитано", card)
             btn_read.setObjectName("PrimaryBtn")
+            btn_read.setIconSize(QSize(12, 12))
+            btn_read.setIcon(make_icon("check", 12, "#041614"))
             btn_read.setStyleSheet("padding: 3px 9px; font-size: 11.5px;")
             btn_read.setMinimumHeight(24)
             btn_read.setFocusPolicy(Qt.NoFocus)
             btn_read.clicked.connect(lambda _c=False, row_obj=r: self._mark_rows((row_obj,)))
             top.addWidget(btn_read)
         if not r.timer:
-            btn_del = QPushButton("✕ Удалить", card)
+            btn_del = QPushButton("Удалить", card)
             btn_del.setObjectName("DangerBtn")
+            btn_del.setIconSize(QSize(12, 12))
+            btn_del.setIcon(make_icon("trash", 12, "#ffc5cc"))
             btn_del.setStyleSheet("padding: 3px 9px; font-size: 11.5px;")
             btn_del.setMinimumHeight(24)
             btn_del.setFocusPolicy(Qt.NoFocus)
@@ -910,7 +950,9 @@ class CoreChatPage(QWidget):
         self.messages.viewport().installEventFilter(self)
         root.addWidget(self.messages, 3)
 
-        self.toggle_details = QPushButton("▸ Доказательство и сертификат", self)
+        self.toggle_details = QPushButton("Доказательство и сертификат", self)
+        self.toggle_details.setIconSize(QSize(13, 13))
+        self.toggle_details.setIcon(make_icon("chevron_right", 13, "#d6ebe7"))
         self.toggle_details.setCheckable(True)
         root.addWidget(self.toggle_details, 0, Qt.AlignLeft)
 
@@ -1188,8 +1230,9 @@ class CoreChatPage(QWidget):
 
     def _on_details_toggled(self, checked: bool) -> None:
         self.tabs.setVisible(checked)
-        self.toggle_details.setText(
-            "▾ Доказательство и сертификат" if checked else "▸ Доказательство и сертификат"
+        self.toggle_details.setText("Доказательство и сертификат")
+        self.toggle_details.setIcon(
+            make_icon("chevron_down" if checked else "chevron_right", 13, "#9af8e8" if checked else "#d6ebe7")
         )
 
     def showEvent(self, event) -> None:
@@ -1678,8 +1721,10 @@ class LearningPage(QWidget):
         self.note_label.setTextFormat(Qt.PlainText)
         self.note_label.setWordWrap(True)
         self.note_label.setStyleSheet("color:#8df5e5;font-size:12px;")
-        self.btn_restore_fact = QPushButton("↩ Восстановить", ph_card)
+        self.btn_restore_fact = QPushButton("Восстановить", ph_card)
         self.btn_restore_fact.setObjectName("PrimaryBtn")
+        self.btn_restore_fact.setIconSize(QSize(13, 13))
+        self.btn_restore_fact.setIcon(make_icon("undo", 13, "#041614"))
         self.btn_restore_fact.hide()
         self.btn_restore_fact.clicked.connect(self.restore_last_erased)
         note_row.addWidget(self.note_label, 1)
@@ -2158,7 +2203,7 @@ class WindowsRecordingPage(QWidget):
         self.pin_panel.hide()
         wl.addWidget(self.pin_panel)
 
-        self.chk_screens = QCheckBox("Разрешить снимки экранов до выхода из помощника", w_card)
+        self.chk_screens = _ThemedCheckBox("Разрешить снимки экранов до выхода из помощника", w_card)
         wl.addWidget(self.chk_screens)
         s_row = QHBoxLayout()
         self.btn_shot_win = QPushButton("Снимок окна", w_card)
@@ -2185,9 +2230,9 @@ class WindowsRecordingPage(QWidget):
         r_note.setWordWrap(True)
         rl.addWidget(r_note)
 
-        self.chk_capture = QCheckBox("Разрешить запись в этом сеансе", r_card)
-        self.chk_record_mic = QCheckBox("Включить микрофон записи", r_card)
-        self.chk_loopback = QCheckBox("Включить системный звук", r_card)
+        self.chk_capture = _ThemedCheckBox("Разрешить запись в этом сеансе", r_card)
+        self.chk_record_mic = _ThemedCheckBox("Включить микрофон записи", r_card)
+        self.chk_loopback = _ThemedCheckBox("Включить системный звук", r_card)
         rl.addWidget(self.chk_capture)
         rl.addWidget(self.chk_record_mic)
         rl.addWidget(self.chk_loopback)
@@ -3248,7 +3293,7 @@ class SettingsPage(QWidget):
             return spin
 
         def add_check(parent_card: QFrame, form: QFormLayout, key: str, text: str) -> QCheckBox:
-            chk = QCheckBox(text, parent_card)
+            chk = _ThemedCheckBox(text, parent_card)
             chk.toggled.connect(self._mark_dirty)
             self._controls[key] = chk
             self._control_labels[key] = text
@@ -3312,7 +3357,7 @@ class SettingsPage(QWidget):
         add_check(c1_card, form_voice, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
         add_check(c1_card, form_voice, "interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании")
 
-        spoken_chk = QCheckBox("Озвучивать ответы", c1_card)
+        spoken_chk = _ThemedCheckBox("Озвучивать ответы", c1_card)
         spoken_chk.hide()
         spoken_chk.toggled.connect(self._on_spoken_checkbox_toggled)
         self._controls["spoken"] = spoken_chk
@@ -4320,7 +4365,7 @@ class DiagnosticsPage(QWidget):
         self.review_body.setReadOnly(True)
         self.review_body.setMinimumHeight(90)
         self.review_body.setMaximumHeight(160)
-        self.review_confirm_chk = QCheckBox("", self.review_card)
+        self.review_confirm_chk = _ThemedCheckBox("", self.review_card)
         rv_btns = QHBoxLayout()
         rv_btns.setSpacing(8)
         self.btn_close_dispute = QPushButton("Закрыть спор без повтора", self.review_card)
@@ -4499,7 +4544,10 @@ class DiagnosticsPage(QWidget):
             self._review_proposal = proposal
             self._review_uncertain_uid = None
             operation = "Добавление" if proposal.get("skill") == "CREATE_REMINDER" else "Отмена"
-            self.review_title.setText(f"Сверка напоминаний · {operation} · {proposal.get('operation', '')}")
+            if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+                self.review_title.setText(f"Сверка очереди напоминаний · {operation}")
+            else:
+                self.review_title.setText(f"Сверка напоминаний · {operation} · {proposal.get('operation', '')}")
             intro = (
                 f"Версия очереди {proposal.get('revision')} совпадает с проверенным состоянием.\n"
                 "Проверьте текущий список. Заявка останется в журнале без отметки об успехе. "

@@ -238,7 +238,13 @@ class Windows:
                 continue
         return matches
 
-    def closing(self,code):
+    def close_candidates(self,code):
+        return self._catalog_close_candidates(code)
+
+    def closing(self,code,*,chosen_target=None):
+        if chosen_target is not None:
+            check(win.same(chosen_target) and win.u.IsWindowVisible(win.PTR(chosen_target[0])),"window_changed")
+            return chosen_target
         if self.target is not None or not code:
             return self.window()
         if self.last_open and self.last_open[0]==code:
@@ -309,18 +315,23 @@ class Windows:
             pass
         return None
 
-    def lookup(self,skill,value):
+    def lookup(self,skill,value,*,chosen_target=None):
         if self.ui is None:
             return None
         if skill=="CLOSE_APP":
             code = applications.code_for(value)
-            target = list(self.closing(code))
+            target = list(self.closing(code,chosen_target=chosen_target))
             pin = self.pin
             caption = self.caption(target)
+            explicit = list(target) if chosen_target is not None else None
             def inspect():
+                if explicit is not None:
+                    check(win.same(target) and win.u.IsWindowVisible(win.PTR(target[0]))
+                          and self.caption(target)==caption,"window_changed")
                 return target,caption,applications.close_allowed(target,code,pin)
             job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect,
                          on_done=self._notify_background_done)
+            job.chosen_target = explicit
         elif skill in MUSIC:
             target = value if value in MEDIA_TARGETS else "strict"
             job = Lookup(skill,media_target=target,on_done=self._notify_background_done)
@@ -341,9 +352,10 @@ class Windows:
         if job.closing:
             try:
                 target,caption,exe = job.result
+                explicit = getattr(job,"chosen_target",None)
                 if (job.generation==self.generation and job.pin==self.pin and
-                        self.closing(job.code)==target and self.caption(target)==caption):
-                    return self.close_plan(job.skill,job.code,target,caption,exe)
+                        self.closing(job.code,chosen_target=explicit)==target and self.caption(target)==caption):
+                    return self.close_plan(job.skill,job.code,target,caption,exe,chosen_target=explicit)
             except Exception:
                 pass
             return None
@@ -351,13 +363,14 @@ class Windows:
             return None
         return self.launch_plan(job.skill,job.result,deferred=True)
 
-    def close_plan(self,skill,code,target,caption,exe,key=None,main=None):
+    def close_plan(self,skill,code,target,caption,exe,key=None,main=None,*,chosen_target=None):
         generation,pin = self.generation,self.pin
+        explicit = list(target) if chosen_target is not None else None
         def receiver_ok():
             return (win.u.IsWindowVisible(win.PTR(target[0])) and self.caption(target)==caption
                     and (key is None or self.close_focus_matches(target,key,main)))
         def same_window(*,full=True):
-            return (self.generation==generation and self.closing(code)==target
+            return (self.generation==generation and self.closing(code,chosen_target=explicit)==target
                     and self.pin==pin and (not full or applications.close_allowed(target,code,pin)==exe)
                     and receiver_ok())
         label = ("На переднем плане при запросе и выбрано вручную" if key else
@@ -391,7 +404,7 @@ class Windows:
                     action.apply,lambda:win.wait_until(action.verified,timeout),
                     media=action if deferred else None,media_action=action)
 
-    def plan(self,skill,value,op,*,focus=None):
+    def plan(self,skill,value,op,*,focus=None,chosen_target=None):
         self.response = None
         if skill in AUDIO:
             _,old = win.volume()
@@ -470,7 +483,8 @@ class Windows:
             return Plan(skill,shot.caption,shot.state,shot.fresh,shot.apply,saved,Effect.FILESYSTEM)
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             code = applications.code_for(value) if skill=="CLOSE_APP" else ""
-            target = list(self.closing(code))
+            explicit = chosen_target if skill=="CLOSE_APP" else None
+            target = list(self.closing(code,chosen_target=explicit))
             key = main = None
             if skill=="CLOSE_ACTIVE_WINDOW":
                 check(value in ("","foreground"),"select_target")
@@ -483,7 +497,7 @@ class Windows:
                     check(self.close_focus_matches(target,key,main),"focus_mismatch")
             caption = self.caption(target)
             exe = applications.close_allowed(target,code,self.pin)
-            return self.close_plan(skill,code,target,caption,exe,key,main)
+            return self.close_plan(skill,code,target,caption,exe,key,main,chosen_target=explicit)
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
