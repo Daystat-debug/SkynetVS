@@ -20,6 +20,7 @@ from .coordinator import DesktopShellCoordinator
 from .hotkey import GlobalHotkeyManager
 from .pages import (
     APP_VERSION,
+    AUTOSAVE_RECORDING_SPOKEN,
     CoreChatPage,
     DiagnosticsPage,
     Import089Wizard,
@@ -28,6 +29,7 @@ from .pages import (
     RemindersPage,
     SettingsPage,
     WindowsRecordingPage,
+    autosave_user_recording,
 )
 from .service import HostCommandService, VoiceSourceAdapter
 from .state import BehaviorMode, PendingDictation, SurfaceMode, VoiceSuggestion
@@ -165,13 +167,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if diag_classic_sig is not None:
             diag_classic_sig.connect(desktop.open_classic_ui)
 
-        # In production, Stop Recording button stops the REAL recorder through Desktop!
+        # In production, Stop Recording pill routes through Modern UI without classic send()/quiet().
         for view in (self.compact, self.expanded):
             try:
                 view.stop_recording_requested.disconnect(self.stop_recording)
             except (TypeError, RuntimeError):
                 pass
-            view.stop_recording_requested.connect(desktop.stop_recording)
+            view.stop_recording_requested.connect(self.stop_recording_modern)
 
         self.expanded.select_page("commands")
 
@@ -517,6 +519,46 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         else:
             self.clear_waiting()
 
+    def stop_recording_modern(self) -> None:
+        if self.desktop.starting_capture():
+            self.cancel_background()
+            return
+        if (
+            self.desktop.port.recorder.proc
+            and not self.desktop.port.finalizing
+            and not self.desktop.port.recorder.closing
+        ):
+            self._run_page_command(
+                "останови запись",
+                stay_on_page=True,
+                source_page=self._last_action_page or "capture",
+            )
+
+    def _autosave_recording_if_needed(self, result: dict):
+        if not isinstance(result, dict):
+            return None
+        if result.get("skill") != "STOP_RECORDING" or result.get("status") != "SUCCEEDED":
+            return None
+        if getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic":
+            return None
+        if getattr(self.desktop, "smoke", False) or self.desktop.host.closed:
+            return None
+        try:
+            from skynet import recording as skynet_recording
+
+            profile = self.desktop.host.profile
+            items = skynet_recording.recordings(profile)
+            if not items:
+                return None
+            rec_path = getattr(self.desktop.port.recorder, "path", None)
+            candidate_name = rec_path.name if (rec_path is not None and rec_path.name in items) else items[0]
+            source = profile.path / candidate_name
+            if not source.is_file():
+                return None
+            return autosave_user_recording(source)
+        except Exception:
+            return None
+
     def on_recording_result(self, result: dict) -> None:
         cmd = self._waiting_command or "Остановка записи"
         src = self._waiting_source
@@ -525,7 +567,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._waiting_source = "text"
         self._waiting_command = ""
         self._sync_windows_waiting()
-        outcome = self.commands.interpret_raw(result, fallback_command=cmd)
+        display_result = result
+        saved_path = self._autosave_recording_if_needed(result)
+        if saved_path is not None:
+            display_result = dict(result)
+            display_result["message"] = f"Запись сохранена: {saved_path}"
+            display_result["autosaved_path"] = str(saved_path)
+            display_result["spoken_phrase"] = AUTOSAVE_RECORDING_SPOKEN
+        outcome = self.commands.interpret_raw(display_result, fallback_command=cmd)
         self._consume_outcome(cmd, outcome, independent=False, source=src)
         wp = getattr(self, "windows_page", None)
         if wp is not None:
@@ -598,7 +647,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         from skynet.responses import spoken_reply
 
-        phrase = spoken_reply(raw, fallback_msg or str(raw.get("message") or ""))
+        spoken_override = str(raw.get("spoken_phrase") or "").strip()
+        phrase = spoken_override or spoken_reply(raw, fallback_msg or str(raw.get("message") or ""))
         self.desktop.speak_reply(phrase, skill=raw.get("skill") or raw.get("action"))
 
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:

@@ -45,8 +45,8 @@ def inspector(assets):
     with tempfile.TemporaryDirectory(dir=assets.parent) as tmp:
         exe = compile_cpp(ROOT/"src/skynet/media_check.cpp",Path(tmp))
         check(sha(exe)==meta["sha256"],"different inspector toolchain or source")
-        if not dest.exists():
-            exe.rename(dest)
+        if not dest.exists() or sha(dest)!=meta["sha256"]:
+            os.replace(exe,dest)
         print("inspector",sha(verified(assets,meta)))
 
 

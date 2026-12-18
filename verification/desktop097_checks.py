@@ -38,7 +38,9 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -62,7 +64,9 @@ from skynet import applications as skynet_apps
 from skynet import lab_release
 from skynet import native as skynet_native
 from skynet import profile as skynet_profile
+from skynet import recording as skynet_recording
 from skynet import responses as skynet_responses
+from skynet import services as skynet_services
 from skynet import sound as skynet_sound
 from skynet import teaching as skynet_teaching
 from skynet.assets import Assets
@@ -409,6 +413,7 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
         "Идёт запись звука.",
         "Идёт запись экрана.",
         "Запись завершена. Файл в папке профиля.",
+        "Запись сохранена в папку Записи SkynetVS.",
         "Активной записи нет.",
         "Звук переключён на наушники.",
         "Звук переключён на колонки.",
@@ -1375,8 +1380,299 @@ def check_group6_close_single_window_and_refusals(
     }
 
 
+# =============================================================================
+# GROUP 7: media_check.exe outside D:\SkynetVS-Lab\, Auto-Save & Stop Button
+# =============================================================================
+def check_group7_media_check_autosave_and_stop_button(
+    app: QApplication, assets: Assets, stand: Path, modal_guard: _ModalGuard
+) -> dict:
+    from skynet.ui.pages import AUTOSAVE_RECORDING_SPOKEN, autosave_user_recording
+
+    inspector_exe = assets.get("inspector")
+    tone_src = stand / "generated-media/tone.m4a"
+    video_src = stand / "generated-media/video.mp4"
+    assert inspector_exe.is_file() and tone_src.is_file() and video_src.is_file()
+
+    # 7A. media_check.exe works on a local path OUTSIDE D:\SkynetVS-Lab\ (simulated C:\ installed profile)
+    #     and rejects UNC, relative, directory, and missing paths!
+    c_temp_root = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "Temp"
+    if not c_temp_root.is_dir():
+        c_temp_root = Path(r"C:\Temp")
+    # Prefer standard C:\Users\...\AppData\Local\Temp if SystemRoot\Temp is not writable
+    try:
+        test_td = tempfile.TemporaryDirectory(prefix="skynet097-mc-", dir=c_temp_root)
+    except OSError:
+        c_alt = Path(os.environ.get("SystemDrive", "C:") + "\\") / "Users" / os.environ.get("USERNAME", "Public") / "AppData" / "Local" / "Temp"
+        test_td = tempfile.TemporaryDirectory(prefix="skynet097-mc-", dir=c_alt if c_alt.is_dir() else None)
+
+    with test_td as td_c:
+        c_root = Path(td_c)
+        assert not c_root.is_relative_to(skynet_profile.LAB), f"Expected path outside {skynet_profile.LAB}: {c_root}"
+        sim_lab = c_root / "SkynetVS-Profiles" / "lab"
+        sim_prof = sim_lab / "foundation-desk-sim097"
+        sim_prof.mkdir(parents=True)
+        c_audio = sim_prof / ("a" * 32 + ".m4a")
+        c_video = sim_prof / ("b" * 32 + ".mp4")
+        shutil.copyfile(tone_src, c_audio)
+        shutil.copyfile(video_src, c_video)
+
+        r_audio = subprocess.run(
+            [str(inspector_exe), str(c_audio)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        assert r_audio.returncode == 0, f"media_check.exe failed on C: m4a: rc={r_audio.returncode} err={r_audio.stderr}"
+        audio_info = json.loads(r_audio.stdout)
+        assert audio_info["ms"] > 0 and [t["codec"] for t in audio_info["tracks"]] == ["AAC"]
+
+        r_video = subprocess.run(
+            [str(inspector_exe), str(c_video)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        assert r_video.returncode == 0, f"media_check.exe failed on C: mp4: rc={r_video.returncode}"
+        video_info = json.loads(r_video.stdout)
+        assert video_info["ms"] > 0 and [t["codec"] for t in video_info["tracks"]] == ["H264"]
+
+        # Full Python recording.inspect_media against simulated C:\SkynetVS-Profiles\lab container
+        with patch.object(skynet_profile, "LAB", sim_lab):
+            py_audio = skynet_recording.inspect_media(assets, c_audio, False, True)
+            py_video = skynet_recording.inspect_media(assets, c_video, True, False)
+        assert py_audio["ms"] > 0 and py_video["ms"] > 0
+
+        # Negative guards in media_check.exe: UNC, relative, directory, missing file
+        for bad_arg in (
+            r"\\localhost\c$\fake.m4a",
+            "tone.m4a",
+            str(sim_prof),
+            str(sim_prof / "missing_file.m4a"),
+        ):
+            r_bad = subprocess.run(
+                [str(inspector_exe), bad_arg],
+                capture_output=True,
+                timeout=5,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            assert r_bad.returncode == 1, f"Expected rc=1 for {bad_arg!r}, got {r_bad.returncode}"
+
+    # 7B. Auto-save sealed recording into mocked Документы\SkynetVS Записи (ergonomic, not smoke),
+    #     same-second _2 collision, screen path display, Svetlana prewarmed phrase,
+    #     hint & 'Открыть папку записей' button, and zero folder creation in strict_lab/smoke!
+    now = [START_CLOCK]
+    with tempfile.TemporaryDirectory(prefix="d097-docs-", dir=stand) as td_docs:
+        fake_docs = Path(td_docs) / "Documents"
+        fake_docs.mkdir()
+        strict_docs = Path(td_docs) / "StrictDocuments"
+        strict_docs.mkdir()
+        smoke_docs = Path(td_docs) / "SmokeDocuments"
+        smoke_docs.mkdir()
+
+        host_e, desk_e = _make_desktop(app, assets, "d097-g7-rec-" + token()[:8], now, ergonomic=True, smoke=False)
+        with closing(host_e):
+            desk_e.options["voice"] = "edge"
+            desk_e.options["spoken"] = True
+            desk_e.options["spoken_mode"] = "always"
+            shell_e = _open_modern(app, desk_e)
+            wp = shell_e.windows_page
+
+            # Hint label & button present on recording card
+            assert "Документы\\SkynetVS Записи" in wp.recording_folder_hint.text()
+            assert wp.btn_open_recordings_dir.text() == "Открыть папку записей"
+
+            # Register a real sealed .m4a recording in host_e.profile
+            sealed_name = "c" * 32 + ".m4a"
+            sealed_path = host_e.profile.path / sealed_name
+            shutil.copyfile(tone_src, sealed_path)
+            stamp = skynet_recording.identity(sealed_path)
+            checksum = skynet_recording.sha(sealed_path)
+            rec = desk_e.port.recorder
+            rec.path = sealed_path
+            rec.proc = None
+            rec.finalized = True
+            rec.expected = (False, True, False)
+            rec.receipt = (stamp, {"ms": 1000, "tracks": [{"codec": "AAC"}]}, checksum)
+            skynet_recording.remember(host_e.profile, rec)
+
+            spoken_phrases: list[str] = []
+            with (
+                patch("skynet.ui.pages.win32.folder", return_value=fake_docs),
+                patch.object(desk_e, "speak_reply", side_effect=lambda txt, **kw: spoken_phrases.append(str(txt))),
+            ):
+                shell_e._waiting_source = "voice"
+                shell_e._waiting_command = "останови запись"
+                raw_stop = {
+                    "status": "SUCCEEDED",
+                    "skill": "STOP_RECORDING",
+                    "operation": "c" * 32,
+                    "code": "verified",
+                    "message": "Запись завершена. Файл в папке профиля.",
+                }
+                shell_e.on_recording_result(raw_stop)
+                _pump(app)
+
+                rec_dir = fake_docs / "SkynetVS Записи"
+                saved_files = sorted(rec_dir.glob("Запись_звука_*.m4a"))
+                assert len(saved_files) == 1, f"Expected 1 autosaved m4a, got {saved_files}"
+                saved_m4a = saved_files[0]
+                assert saved_m4a.read_bytes() == sealed_path.read_bytes()
+                assert sealed_path.is_file(), "Primary sealed file in profile.path must remain intact"
+                assert str(saved_m4a) in wp.recording_feedback.text()
+                assert str(saved_m4a) in shell_e.state.last_result_text
+                assert spoken_phrases == [AUTOSAVE_RECORDING_SPOKEN], f"Unexpected spoken phrases: {spoken_phrases}"
+                assert AUTOSAVE_RECORDING_SPOKEN in EDGE_PREWARM_PHRASES
+
+                # Same-second collision produces _2.m4a, and .mp4 produces Запись_экрана_*.mp4
+                fixed_ts = 1797600000.0
+                c1 = autosave_user_recording(sealed_path, dest_dir=rec_dir, now=fixed_ts)
+                c2 = autosave_user_recording(sealed_path, dest_dir=rec_dir, now=fixed_ts)
+                assert c1 is not None and c2 is not None
+                assert c1.name.startswith("Запись_звука_") and c1.suffix == ".m4a"
+                assert c2.name == c1.stem + "_2.m4a" and c1.is_file() and c2.is_file()
+
+                sealed_mp4 = host_e.profile.path / ("d" * 32 + ".mp4")
+                shutil.copyfile(video_src, sealed_mp4)
+                v1 = autosave_user_recording(sealed_mp4, dest_dir=rec_dir, now=fixed_ts)
+                assert v1 is not None and v1.name.startswith("Запись_экрана_") and v1.suffix == ".mp4"
+                assert v1.read_bytes() == sealed_mp4.read_bytes()
+
+                # 'Открыть папку записей' button calls os.startfile on Документы\SkynetVS Записи
+                opened_dirs: list[str] = []
+                with patch("skynet.ui.pages.os.startfile", side_effect=lambda p: opened_dirs.append(str(p))):
+                    wp.btn_open_recordings_dir.click()
+                    _pump(app)
+                assert opened_dirs == [str(rec_dir)]
+                assert str(rec_dir) in wp.recording_feedback.text()
+
+            # Smoke=True must NOT create Документы\SkynetVS Записи
+            desk_e.smoke = True
+            with patch("skynet.ui.pages.win32.folder", return_value=smoke_docs):
+                assert shell_e._autosave_recording_if_needed(raw_stop) is None
+                assert not (smoke_docs / "SkynetVS Записи").exists()
+            desk_e.smoke = False
+
+            # Strict policy must NOT create Документы\SkynetVS Записи
+            host_e.policy = "strict_lab"
+            with patch("skynet.ui.pages.win32.folder", return_value=strict_docs):
+                assert shell_e._autosave_recording_if_needed(raw_stop) is None
+                assert not (strict_docs / "SkynetVS Записи").exists()
+            host_e.policy = "ergonomic"
+
+            # 7C. 'Остановить запись' button & top pill route via ProductionDesktopShell without killing standby!
+            desk_e.standby = True
+            classic_stop_calls: list[str] = []
+            quiet_calls: list[str] = []
+
+            class _FakeCancelJob:
+                def __init__(self):
+                    self.capture = object()
+                    self.cancelled = threading.Event()
+                    self.done = threading.Event()
+                    self.transfer = None
+                    self.audio = None
+                    self.guarded = False
+
+                def stop(self):
+                    self.cancelled.set()
+                    return True
+
+            with (
+                patch.object(desk_e, "stop_recording", side_effect=lambda: classic_stop_calls.append("classic")),
+                patch.object(desk_e, "quiet", side_effect=lambda: quiet_calls.append("quiet")),
+            ):
+                # Case 1: starting_capture() -> cancels background without calling classic stop_recording or quiet
+                fake_job = _FakeCancelJob()
+                desk_e.port.background = fake_job
+                wp.btn_rec_stop.click()
+                _pump(app)
+                assert fake_job.cancelled.is_set(), "btn_rec_stop must cancel starting_capture"
+                assert desk_e.standby is True
+                assert not classic_stop_calls and not quiet_calls
+                desk_e.port.background = None
+
+                # Case 2: active recorder proc -> emits 'останови запись' via ProductionDesktopShell, standby stays True!
+                active_rec_file = host_e.profile.path / ("e" * 32 + ".m4a")
+                shutil.copyfile(tone_src, active_rec_file)
+                rec_active = desk_e.port.recorder
+                rec_active.path = active_rec_file
+                rec_active.started = time.monotonic() - 2.0
+                rec_active.expected = (False, True)
+                rec_active.sources = (False, True, False)
+                rec_active.key = skynet_services.recording_key(active_rec_file)
+                stop_evt = threading.Event()
+
+                class _LiveRecorderProc:
+                    def __init__(self):
+                        self.pid = 79007
+                        self.returncode = None
+                        self.stdin = SimpleNamespace(
+                            closed=False,
+                            write=lambda _b: (stop_evt.set(), setattr(self, "returncode", 0), 1)[2],
+                            flush=lambda: None,
+                            close=lambda: None,
+                        )
+                        self.stdout = io.BytesIO(b"")
+                        self.stderr = io.BytesIO(b"")
+
+                    def poll(self):
+                        return self.returncode
+
+                    def wait(self, timeout=None):
+                        stop_evt.wait(timeout)
+                        self.returncode = 0
+                        return 0
+
+                rec_active.proc = _LiveRecorderProc()
+                wp.btn_rec_stop.click()
+                _pump(app)
+                assert desk_e.port.finalizing is not None, "btn_rec_stop must route 'останови запись' into Host/finalizing"
+                deadline = time.monotonic() + 5.0
+                while not desk_e.port.finalizing.done.is_set() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                    _pump(app, 2)
+                assert desk_e.port.finalizing.done.is_set()
+                with (
+                    patch("skynet.ui.pages.win32.folder", return_value=fake_docs),
+                    patch.object(desk_e, "speak_reply"),
+                ):
+                    rec_done = desk_e.receive_recording()
+                _pump(app)
+                assert rec_done is not None and rec_done["status"] == "SUCCEEDED", f"Stop failed: {rec_done}"
+                assert desk_e.standby is True, "btn_rec_stop must NOT disable Modern UI standby!"
+                assert not classic_stop_calls, "btn_rec_stop must NOT call classic Desktop.stop_recording!"
+                assert not quiet_calls, "btn_rec_stop must NOT call Desktop.quiet()!"
+
+                # Case 3: compact/expanded stop_recording_requested pill also uses stop_recording_modern!
+                fake_job2 = _FakeCancelJob()
+                desk_e.port.background = fake_job2
+                shell_e.expanded.stop_recording_requested.emit()
+                _pump(app)
+                assert fake_job2.cancelled.is_set()
+                assert desk_e.standby is True and not classic_stop_calls and not quiet_calls
+                desk_e.port.background = None
+
+            desk_e.standby = False
+            desk_e.exit()
+            _pump(app)
+
+    modal_guard.assert_zero("group7")
+    return {
+        "pass": True,
+        "media_check_c_drive_m4a_ok": True,
+        "media_check_c_drive_mp4_ok": True,
+        "media_check_negative_guards_ok": 4,
+        "autosave_audio_and_video_ok": True,
+        "autosave_same_second_suffix_2_ok": True,
+        "autosave_skipped_in_smoke_and_strict": True,
+        "stop_button_and_pill_preserve_standby": True,
+    }
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Desktop 0.9.7 (build62-lab-097) verification suite")
+    parser = argparse.ArgumentParser(description="Desktop 0.9.7 (build63-lab-097) verification suite")
     parser.add_argument("--stand", type=Path, default=Path("D:/SkynetVS-Lab/B16-afe96736"))
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
@@ -1401,6 +1697,9 @@ def main() -> int:
         report["group5_explorer_and_folder_reopen"] = check_group5_explorer_and_folder_reopen(app, assets, stand)
         report["group6_close_single_window_and_refusals"] = check_group6_close_single_window_and_refusals(
             app, assets, modal_guard
+        )
+        report["group7_media_check_autosave_and_stop_button"] = check_group7_media_check_autosave_and_stop_button(
+            app, assets, stand, modal_guard
         )
 
     summary = {"pass": all(v.get("pass") is True for v in report.values()), "groups": report}

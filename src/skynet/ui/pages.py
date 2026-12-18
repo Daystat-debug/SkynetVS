@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import sys
 import threading
@@ -1980,6 +1981,76 @@ class LearningPage(QWidget):
             self.note_label.setText("Не удалось выполнить операцию с копией памяти.")
 
 
+USER_RECORDINGS_FOLDER_NAME = "SkynetVS Записи"
+AUTOSAVE_RECORDING_SPOKEN = "Запись сохранена в папку Записи SkynetVS."
+
+
+def user_recordings_dir() -> Path:
+    try:
+        base = win32.folder("documents")
+    except Exception:
+        base = Path.home() / "Documents"
+    return Path(base) / USER_RECORDINGS_FOLDER_NAME
+
+
+def _check_safe_local_dir(folder: Path) -> None:
+    if not folder.is_absolute() or ".." in folder.parts:
+        raise OSError("invalid_path")
+    for parent in (*reversed(folder.parents), folder):
+        if os.path.lexists(parent):
+            st = parent.lstat()
+            if parent.is_symlink() or (getattr(st, "st_file_attributes", 0) & 1024):
+                raise OSError("reparse_point")
+
+
+def autosave_user_recording(
+    source_path: Path,
+    *,
+    dest_dir: Path | None = None,
+    now: float | None = None,
+) -> Path | None:
+    """Copy a sealed recording from profile.path into Документы\\SkynetVS Записи with a human filename."""
+    src = Path(source_path)
+    suffix = src.suffix.lower()
+    if suffix not in (".m4a", ".mp4") or not src.is_file() or src.is_symlink():
+        return None
+    target_dir = Path(dest_dir) if dest_dir is not None else user_recordings_dir()
+    tmp_path: Path | None = None
+    try:
+        _check_safe_local_dir(target_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        _check_safe_local_dir(target_dir)
+        if not target_dir.is_dir():
+            return None
+        prefix = "Запись_экрана" if suffix == ".mp4" else "Запись_звука"
+        stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(time.time() if now is None else now))
+        tmp_path = target_dir / f".skynet-rec-{os.getpid()}-{time.monotonic_ns()}.tmp"
+        with src.open("rb") as in_f, tmp_path.open("xb") as out_f:
+            shutil.copyfileobj(in_f, out_f, 1024 * 1024)
+            out_f.flush()
+            os.fsync(out_f.fileno())
+        for idx in range(1, 1000):
+            name = f"{prefix}_{stamp}{suffix}" if idx == 1 else f"{prefix}_{stamp}_{idx}{suffix}"
+            candidate = target_dir / name
+            if os.path.lexists(candidate):
+                continue
+            try:
+                os.rename(tmp_path, candidate)
+                tmp_path = None
+                return candidate
+            except FileExistsError:
+                continue
+        return None
+    except OSError:
+        return None
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 class WindowsRecordingPage(QWidget):
     """Real Windows target/field selection, snapshot consent, recording controls, and profile library."""
 
@@ -2142,14 +2213,24 @@ class WindowsRecordingPage(QWidget):
         self.recording_feedback.setStyleSheet("color:#8df5e5;font-size:12px;")
         rl.addWidget(self.recording_feedback)
 
+        self.recording_folder_hint = QLabel(
+            "Готовые записи сохраняются в Документы\\SkynetVS Записи",
+            r_card,
+        )
+        self.recording_folder_hint.setObjectName("MutedNote")
+        self.recording_folder_hint.setWordWrap(True)
+        rl.addWidget(self.recording_folder_hint)
+
         act_row = QHBoxLayout()
         self.btn_rec_screen = QPushButton("Запись экрана", r_card)
         self.btn_rec_audio = QPushButton("Запись звука", r_card)
         self.btn_rec_stop = QPushButton("Остановить запись", r_card)
         self.btn_rec_stop.setObjectName("DangerBtn")
+        self.btn_open_recordings_dir = QPushButton("Открыть папку записей", r_card)
         act_row.addWidget(self.btn_rec_screen)
         act_row.addWidget(self.btn_rec_audio)
         act_row.addWidget(self.btn_rec_stop)
+        act_row.addWidget(self.btn_open_recordings_dir)
         act_row.addStretch(1)
         rl.addLayout(act_row)
         root.addWidget(r_card)
@@ -2247,7 +2328,8 @@ class WindowsRecordingPage(QWidget):
         self.btn_rec_audio.clicked.connect(
             lambda: self._start_recording_from_card("START_AUDIO_RECORDING")
         )
-        self.btn_rec_stop.clicked.connect(self.desktop.stop_recording)
+        self.btn_rec_stop.clicked.connect(self._on_stop_recording_clicked)
+        self.btn_open_recordings_dir.clicked.connect(self.open_recordings_folder)
         self.btn_open_folder.clicked.connect(lambda: self.command_requested.emit("открой папку стенда"))
         self.btn_refresh_recordings.clicked.connect(self.refresh_recordings)
         self.recordings_list.currentItemChanged.connect(self._on_recording_selected)
@@ -2443,6 +2525,35 @@ class WindowsRecordingPage(QWidget):
             if card_differs and (self.chk_capture.isChecked() or not bool(opts.get("capture", False))):
                 self.apply_recording_settings()
         self.start_recording_direct_requested.emit(skill)
+
+    def _on_stop_recording_clicked(self) -> None:
+        if self.desktop.starting_capture():
+            self.cancel_background_requested.emit()
+            return
+        if (
+            self.desktop.port.recorder.proc
+            and not self.desktop.port.finalizing
+            and not self.desktop.port.recorder.closing
+        ):
+            self.command_requested.emit("останови запись")
+            return
+        if not self.desktop.port.finalizing and not self.desktop.port.recorder.closing:
+            self.recording_feedback.setText("Активной записи нет.")
+
+    def open_recordings_folder(self) -> None:
+        folder = user_recordings_dir()
+        try:
+            if not getattr(self.desktop, "smoke", False):
+                _check_safe_local_dir(folder)
+                folder.mkdir(parents=True, exist_ok=True)
+                _check_safe_local_dir(folder)
+            if folder.is_dir():
+                os.startfile(str(folder))
+                self.recording_feedback.setText(f"Открыта папка записей: {folder}")
+            else:
+                self.recording_feedback.setText(f"Папка записей пока не создана: {folder}")
+        except OSError:
+            self.recording_feedback.setText("Не удалось открыть папку записей в Проводнике.")
 
     def _on_recording_selected(self, current, previous=None) -> None:
         if current is None:

@@ -26,7 +26,7 @@ DESKTOP31 = {
     "skynet/ui/__init__.py":"22fd30efcce2720654ecfa154ff496750f249649a334a2b89f49a5e5fdbb6289",
     "skynet/ui/compact.py":"55c82d4fd64fa6160b62368a8e247f6cb0d75bc22a24bded55674693c190b774",
     "skynet/ui/coordinator.py":"a12071d3a61ffd32259954e99ece442e659cde88e8632807ca20a69ac34e9f9d",
-    "skynet/ui/desktop_shell.py":"7f4b8651fc2b765e1e82c0da91b9f7bd4933a2cf119e004ab7a2ea4eadc622a2",
+    "skynet/ui/desktop_shell.py":"98480684de45c947a28c2c30abe87eaf380e4ac5a2c4cc37464ad813a371c953",
     "skynet/ui/hotkey.py":"272b1357d156c7066bd1b08242cbcb3b0f2234e125ef374fc77de33d023e3ac6",
     "skynet/ui/icons.py":"4095ea1fc0f05198b6b090ea9a40c9dadd10b15da76d1b81a2addfc778d7a276",
     "skynet/ui/orb/__init__.py":"aaab12247b452aac5bbe162d6b5383d9f1f09855ef1c57b458c9194f3472db8d",
@@ -36,7 +36,7 @@ DESKTOP31 = {
     "skynet/ui/orb/motion.py":"c3681c252f02ee312719fd538b3377251e7e898f16d9495350ab8c60848317d8",
     "skynet/ui/orb/orb.py":"f0645863aba1ad7b9d615f85a0729c4fd4b6afa800ef9776c8183785958ee70d",
     "skynet/ui/orb/volume.py":"4070968bf6fab0bb7f6ef3fc62111704006e36279973098342628f4e2d0ac7c3",
-    "skynet/ui/pages.py":"557ee523aa2c150334f772e123089071b63ee077fe766cf0181052aa6c4db621",
+    "skynet/ui/pages.py":"35ba27ccfa9de3513904bb7239c8667a577d30decbafd8282ea2ed78f1191601",
     "skynet/ui/service.py":"9f0845f260b2921983bd954397b2b598b1d969743e1fa23fb2fd150e1e26e03b",
     "skynet/ui/state.py":"780d48e73a6be68776248bd083b51018e53a1fd877678b3337f988de0fa54cc3",
     "skynet/ui/theme.py":"94f8e1b5061ff080d2f5960673c769138617f306c160411e8786bd72f375b488",
@@ -83,8 +83,9 @@ def package():
     check(len(terms)==798 and m["files"]["_internal/skynet/corpus_keys.json"]==sha(keys)
           and read(keys)==dict(corpus=sha(corpus),keys=sorted(sha256(t.encode()).hexdigest() for t in terms)),
           "example exclusions")
-    check(m["files"]["assets/media_check.exe"]==
-          read(ROOT/"src/skynet/resources.json")["inspector"]["sha256"],"inspector pin")
+    check(m["files"]["assets/media_check.exe"]=="001007d9ec304dfc30c0277ff91170d1d6968a6a785c31a2774dbdbf7afc66c9"
+          and read(ROOT/"src/skynet/resources.json")["inspector"]["sha256"]==
+          "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219","inspector pin")
     check(m["files"]["_internal/skynet/vosk_ru.json"]==sha(ROOT/"src/skynet/vosk_ru.json")
           and not any("model_large" in name or "vosk-packs" in name for name in m["files"]),"external pack")
     root = ROOT/"src"
@@ -131,16 +132,20 @@ def package():
                           "705102de11ea65766e921983d61518bb3ac2f78f231e6fb95a4901cb9579486f"),
         "skynet/main.py":("bd610c21f369692e427cece913b0407ac978e755c5fa1188a730ca157bd06e37",
                           "238c243ec3690ac0d8fd96a7f4909742365b8dac336957d376cc35168f285b89"),
+        "skynet/media_check.cpp":("23616d079c9e57d507847c091d503db6a8c219e8592382a70997dd56081f425e",
+                                  "54be507a894112a610ba8ec0c6646734543fe6d54b56bb4439d8f084d043fe26"),
         "skynet/native.py":("480172cce750e13beb8702ee88e51a91e5a1f315623f8a81066cfef359899fe0",
                             "a74c02f66e98c841d70a3759981faa2c375b0cb1fd87cf9841905bf1040852c9"),
         "skynet/profile.py":("35999e4cb059c465be7f21fdf5f283a9695f03519699e6e14c4293a7ccb9c263",
                              "248a29f12bc80b5ea9ab7677b7df56a3d6b8b1347a67c6db4d3f89c8a5fd4fe7"),
         "skynet/recording.py":("643f02060da4de8c277105eff9edefdac4b81f14905c86028e8b7d49fca1c793",
                                "7520555036b3ebd9d63fa667054af587a7a224c1f081e1c35f4ae73d339b32a4"),
+        "skynet/resources.json":("3a0eac8ab4af125f6e785430e96dfdb19e2c7d232abe38a1a04dd674242c737f",
+                                 "18efcb4d33d0f3b56787e92c80490ac52e8f55d0c0af8493b420b77ad3bd11f9"),
         "skynet/snapshots.py":("29535548568afda8eb1271f1708cf7321e3b0732f5d16fb30fa6e11e17292aab",
                                "c171fdd6d6abb7c0e125fc15417ce71711fc8f76bd596142f39f3413e1af43f7"),
         "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
-                           "236194d52c932c756adec40d33ae009fcc210299fc1121c1853b4f280688f434"),
+                           "e645af8c3a64a3b42ddbcbedd69660fa3ce27f6c60cbf0afe771155988f3e7aa"),
         "skynet/teaching.py":("abac314cf76c9dafd359104f0fe9cae5faf6d5f742da93ba5aa615cb50665f3f",
                               "a67fefd8eb7603a357deab74615127fe9b5cd85c49aecdd84c67647fdfdb6d01"),
         "skynet/transfer.py":("698a3025b51bb5f05056cc3973c1d4514dcf15e1da918a5484626af2343be79d",

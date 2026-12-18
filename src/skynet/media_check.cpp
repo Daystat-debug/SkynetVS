@@ -1,4 +1,5 @@
 // Read-only review of the recorder's local containers. Never renders audio or video.
+#include <windows.h>
 #include <mfapi.h>
 #include <mferror.h>
 #include <mfidl.h>
@@ -111,8 +112,22 @@ static int inspect(const wchar_t* path) {
     return 0;
 }
 
+static bool is_local_regular_file(const wchar_t* path) {
+    if (!path) return false;
+    const wchar_t drive = path[0];
+    const bool ascii_letter = (drive >= L'A' && drive <= L'Z') || (drive >= L'a' && drive <= L'z');
+    if (!ascii_letter || path[1] != L':' || path[2] != L'\\' || path[3] == L'\0') return false;
+    const wchar_t root[4] = { drive, L':', L'\\', L'\0' };
+    const UINT drive_type = GetDriveTypeW(root);
+    if (drive_type != DRIVE_FIXED && drive_type != DRIVE_REMOVABLE && drive_type != DRIVE_RAMDISK) return false;
+    const DWORD attrs = GetFileAttributesW(path);
+    if (attrs == INVALID_FILE_ATTRIBUTES) return false;
+    if (attrs & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+    return true;
+}
+
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2 || _wcsnicmp(argv[1], L"D:\\SkynetVS-Lab\\", 16)) return 1;
+    if (argc != 2 || !is_local_regular_file(argv[1])) return 1;
     OK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     OK(MFStartup(MF_VERSION));
     int status = inspect(argv[1]);

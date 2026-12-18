@@ -5,7 +5,7 @@
   },
   "inspector": {
     "path": "media_check.exe",
-    "sha256": "001007d9ec304dfc30c0277ff91170d1d6968a6a785c31a2774dbdbf7afc66c9"
+    "sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219"
   },
   "large": {
     "path": "model_large",

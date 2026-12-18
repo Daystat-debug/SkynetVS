@@ -857,9 +857,29 @@ def test_preflight_and_mutex_guards(root: Path) -> dict:
 
         # Test run_installed_preflight if stand assets exist (verifies all 6 bundled assets + NLU Classifier, zero writes to outer!)
         preflight_checked = False
-        stand_base = Path("D:/SkynetVS-Lab/B16-afe96736")
+        stand_candidates: list[Path] = []
+        if len(sys.argv) >= 2 and sys.argv[1] == "--stand" and len(sys.argv) >= 3:
+            stand_candidates.append(Path(sys.argv[2]))
+        elif len(sys.argv) >= 2 and not sys.argv[1].startswith("-"):
+            stand_candidates.append(Path(sys.argv[1]))
+        else:
+            stand_candidates.extend(
+                [
+                    Path("D:/SkynetVS-Lab/Desktop097-Lab-20261218"),
+                    Path("D:/SkynetVS-Lab/B16-afe96736"),
+                ]
+            )
+        inspector_expected = json.loads((ROOT / "src/skynet/resources.json").read_bytes())["inspector"]["sha256"]
+        stand_base = None
+        for cand in stand_candidates:
+            mc = cand / "assets/media_check.exe"
+            if mc.is_file() and hashlib.sha256(mc.read_bytes()).hexdigest() == inspector_expected:
+                stand_base = cand
+                break
+        if stand_base is None and stand_candidates:
+            stand_base = stand_candidates[0]
         try:
-            if (stand_base / "assets").is_dir():
+            if stand_base is not None and (stand_base / "assets").is_dir():
                 link_dir = root / "run-preflight"
                 link_dir.mkdir()
                 link = lab_runtime.WorkerLink(link_dir)
