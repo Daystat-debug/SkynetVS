@@ -1,0 +1,216 @@
+{
+  "stage": "Desktop 0.9.7 (build62-lab-097, candidate awaiting Architect acceptance) · 100% Svetlana Edge TTS protocol & multi-tier fallback stability (no Ruslan fallbacks on stale warm WS), expanded 45-phrase prewarm & static IP placeholder cache, Win11 MSIX stub-PID launch confirmation, zero blocking by past UNKNOWN in ergonomic + 1-click Russian DiagnosticsPage, natural ergonomic replies for SUBMITTED web/settings commands, user Downloads explorer & idempotent folder reopen, and ergonomic single-window catalog close with full Russian refusal coverage",
+  "date": "2026-12-18",
+  "branch": "codex/architecture-v2",
+  "base_commit": "5777a050d6eb2b02e45e8ae0e7ee3ad851ad8f9d",
+  "source_commit": "b90f328ac2517813c2c9ef0f5fc26298d3fea0f0",
+  "source_tree": "2bef602e10cd59073ec8803dd7c6e395aef15eac",
+  "stand": "D:/SkynetVS-Lab/Desktop097-Lab-20261218",
+  "active_slot": "slot-5b7e5bdbe1de",
+  "previous_slot": null,
+  "previous_sha256_manifest": "eda01ab674306f5870136fdbd08a843206af914311c3ba130044cb0005224389",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop096_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "live_network_or_devices_accessed": false,
+    "tts_cache_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build62-lab-097",
+    "version": "0.9.7",
+    "desktop_build_version": "Desktop Preview 0.9.7",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 191003001,
+    "zip_sha256": "740c5b8eb5846615398fd87dc2c198bfd5f79ce68acd17ee5c300db5b929857f",
+    "exe_bytes": 5661781,
+    "exe_sha256": "28d070135c21c0ab5ee4c004977070424517accb908072735c8c4e40630b417f",
+    "manifest_bytes": 94938,
+    "manifest_sha256": "89c7c5bb6ca7b3ad9e5ccbfbcdd12bd4526e2c7cc504c40456297a1ad8f00f4a",
+    "test_key_pin": "93c29848da80db760ffe76be51b4164ec3ae2fdd4d37e5cb7243690506fa8b64",
+    "files_count": 687,
+    "sources_count": 82,
+    "pyz_modules_count": 653,
+    "pyz_contains_ui_icons": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "warm_ws_no_premature_speech_config": true,
+    "warm_ws_idle_ttl_5s_and_single_turn_close": true,
+    "stale_warm_ws_broad_exception_reopen": true,
+    "pure_edge_tts_stream_and_legacy_reserve_before_ruslan": true,
+    "static_ip_placeholder_cacheable_real_ips_blocked": true,
+    "prewarm_phrases_expanded_to_45": true,
+    "win11_msix_stub_pid_confirmed_without_unknown": true,
+    "ergonomic_past_unknown_never_blocks_new_commands": true,
+    "diagnostics_page_russian_labels_and_one_click_clear": true,
+    "ergonomic_submitted_web_settings_natural_replies": true,
+    "ergonomic_explorer_downloads_and_idempotent_folder_reopen": true,
+    "ergonomic_single_window_catalog_close_and_zero_raw_snake_codes": true,
+    "strict_lab_semantics_preserved_1to1": true
+  },
+  "verification": {
+    "desktop097_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "group1_svetlana_all_skills_and_protocol": {
+        "pass": true,
+        "version": "0.9.7",
+        "idle_ttl_s": 5.0,
+        "prewarm_phrases_count": 45,
+        "warm_fault_retries_verified": 4,
+        "pure_stream_fallback_ok": true,
+        "legacy_save_fallback_ok": true,
+        "true_offline_ruslan_fallback_ok": true,
+        "address_warm_and_teaching_edge_direct_ok": true,
+        "speaking_skills_swept": 52,
+        "ruslan_fallbacks_during_sweep": 0
+      },
+      "group2_win11_stub_pid_launch": {
+        "pass": true,
+        "notepad_stub_existing_ms": 78.0,
+        "notepad_stub_new_window_ok": true,
+        "calc_stub_appframe_ok": true,
+        "wrong_package_rejected": true,
+        "strict_lab_stub_preserved": true
+      },
+      "group3_nonblocking_unknown_and_diagnostics": {
+        "pass": true,
+        "diagnostic_skills_covered": 43,
+        "ergonomic_unknown_blocking_count": 0,
+        "strict_lab_unknown_blocking_preserved": true,
+        "one_click_clear_all_verified": true
+      },
+      "group4_natural_submitted_replies": {
+        "pass": true,
+        "ergonomic_submitted_cases": 5,
+        "ergonomic_ask_provider_clean": true,
+        "strict_lab_submitted_1to1": true
+      },
+      "group5_explorer_and_folder_reopen": {
+        "pass": true,
+        "ergonomic_explorer_downloads_ok": true,
+        "ergonomic_home_fallback_ok": true,
+        "ergonomic_lab_folder_kept": true,
+        "ergonomic_reopen_no_already_open": true,
+        "strict_lab_already_open_russian": true
+      },
+      "group6_close_single_window_and_refusals": {
+        "pass": true,
+        "close_notepad_0_1_2_ok": true,
+        "close_chrome_0_1_2_ok": true,
+        "strict_lab_close_select_target_preserved": true,
+        "refusals_translated": 12,
+        "raw_snake_codes_leaked": 0
+      }
+    },
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop097-Lab-20261218/slot-5b7e5bdbe1de/SkynetVS.exe",
+        "launch1_ready_ms": 2391.0,
+        "launch2_ready_ms": 1407.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "prewarm_phrases_cached": 45,
+      "profile_reopen_and_inventory_pass": true,
+      "cancel_ms": 0.33
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 7.7397
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_disputes": {
+      "pass": true
+    },
+    "sv_continuity": {
+      "pass": true
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "architect_acceptance": "PENDING"
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of candidate build62-lab-097 (source b90f328a) before any Lab channel publication",
+    "Live Windows 11 verification by owner of Svetlana stability, Win11 tabbed Notepad/Calculator launch, Downloads Explorer, single-window close, and 1-click DiagnosticsPage",
+    "Explicit owner confirmation of version, Lab channel, and ZIP SHA-256 before any update server publication or git push"
+  ]
+}
