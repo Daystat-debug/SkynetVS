@@ -1,5 +1,5 @@
 {
-  "stage": "Desktop 0.9.6 (build61-lab-096, P0 hotfix candidate) · move Edge TTS disk cache out of foundation-* profiles to sibling tts-cache-<profile> and add safe automatic legacy 0.9.3-0.9.5 <profile>/tts_cache migration in Profile.__init__ and configure_installed_b_container while preserving strict unexpected_link invariants",
+  "stage": "Desktop 0.9.6 (build61-lab-096, published to local Lab channel) · move Edge TTS disk cache out of foundation-* profiles to sibling tts-cache-<profile> and add safe automatic legacy 0.9.3-0.9.5 <profile>/tts_cache migration in Profile.__init__ and configure_installed_b_container while preserving strict unexpected_link invariants",
   "date": "2026-12-18",
   "branch": "codex/architecture-v2",
   "base_commit": "f6afe19a2777fabb686d27f7224b0fd5f986085c",
@@ -157,11 +157,38 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "status": "pending_architect_acceptance_and_owner_confirmation"
+    "published": true,
+    "architect_acceptance": "PASS",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "channel": "lab",
+    "version": "0.9.6",
+    "accepted_source_commit": "714233a7a7fbe1414f8707e3a22aab746e8249a6",
+    "accepted_checkpoint": "93eb76fbc498f3fa683bfd45172528985ef1eaf5",
+    "active_catalog": "catalog-0.9.6-695f476d61e3",
+    "active_compose": "deploy\\updates-0.9.6-695f476d61e3\\updates.yaml",
+    "manifest_sha256": "4b82e8957ca8f41df01f5b7bb977e1a4f6e76d2a6745659da36048679f2b2d70",
+    "expires_utc": "2027-01-17T13:37:39+00:00",
+    "checked_utc": "2026-12-18T13:37:47.269289+00:00",
+    "dual_verifier_096_and_089": true,
+    "http_zip_bytes": 190994981,
+    "http_zip_sha256": "695f476d61e3cf91b6646fd4c93baf55d1aad803858dab9d9546e7d7fd23882f",
+    "delta_from_version": "0.9.5",
+    "delta_bytes": 6034940,
+    "delta_sha256": "f1f16d4c333c60545fb1ca5f577f3808a1a1f9fa0c3e12af4718896eb4df46c8",
+    "delta_reused_compressed_bytes": 184971938,
+    "delta_reconstructed_sha256": "695f476d61e3cf91b6646fd4c93baf55d1aad803858dab9d9546e7d7fd23882f",
+    "small_vosk_http": 200,
+    "small_vosk_bytes": 46104806,
+    "container_id": "fe0839d1f5c44ba530713a0e386f0940f49641bd92b6483db87bf6955036bb93",
+    "container_health": "healthy",
+    "diagnostics_unchanged": true,
+    "recovery_catalog": "catalog-0.9.5-96743258c642",
+    "recovery_compose": "deploy\\updates-0.9.5-96743258c642\\updates.yaml",
+    "recovery_manifest_sha256": "836aa2d5d88e2b1aa66af99c764b6db5249bb2faf5f9eb78bc9b56040fe4363d",
+    "receipt_path": "D:/SkynetVS-Lab/publish-lab-096-695f476d61e3/published.json"
   },
   "open_boundaries": [
-    "Independent Architect acceptance of Desktop 0.9.6 source commit 714233a7a7fbe1414f8707e3a22aab746e8249a6, checkpoint commit, and build61-lab-096 package SHA-256 695f476d61e3cf91b6646fd4c93baf55d1aad803858dab9d9546e7d7fd23882f",
-    "Explicit owner confirmation before Lab publication on http://127.0.0.1:38742/v1/lab/ (auto-healing owner's live profile on first launch after update from base) and before any git push"
+    "Live update from base 0.6.2 Lab to 0.9.6 on owner PC confirming automatic first-launch legacy tts_cache migration and repeated restarts without rollback",
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
   ]
 }
