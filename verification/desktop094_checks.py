@@ -299,8 +299,10 @@ def _render_transparent_argb32(widget) -> QImage:
 def check_group1_transparent_compact_companion(
     app: QApplication, assets: Assets, modal_guard: _ModalGuard
 ) -> dict:
-    assert lab_release.VERSION == "0.9.4", f"Expected VERSION 0.9.4, got {lab_release.VERSION}"
-    assert "0.9.4" in APP_VERSION, f"Expected 0.9.4 in APP_VERSION, got {APP_VERSION}"
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")) >= (0, 9, 4), (
+        f"Expected VERSION >= 0.9.4, got {lab_release.VERSION}"
+    )
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     now = [START_CLOCK]
     host, desk = _make_desktop(app, assets, "d094-g1-" + token()[:8], now)

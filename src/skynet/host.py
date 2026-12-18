@@ -21,6 +21,10 @@ from .workspace import matching, reminders, select_reminder
 TIMERS = {"SET_TIMER","CANCEL_TIMER"}
 READS = {"GREET","TIMER_STATUS","LIST_REMINDERS"}
 MUSIC_SKILLS = frozenset(MUSIC_ACTIONS)
+_ERGONOMIC_NONBLOCKING_UNKNOWN = frozenset(
+    MUSIC_SKILLS | {"OPEN_APP","OPEN_TASK_MANAGER","OPEN_FOLDER","OPEN_URL",
+                    "SEARCH_WEB","SEARCH_YOUTUBE","WEATHER","SHOW_IP","SCREENSHOT"}
+)
 ERGONOMIC_AUTO_PLATFORM = frozenset({
     # Tier 0
     "WEATHER","SHOW_IP","STOP_TALKING","STOP_LISTEN","STOP_RECORDING","START_LEARNING",
@@ -79,6 +83,8 @@ class Host:
         check(sum(map(len,groups))==len(set().union(*groups)),"duplicate_owner")
         self.platform = platform
         self.policy = policy
+        if hasattr(platform,"ergonomic"):
+            platform.ergonomic = (policy=="ergonomic")
         self._pending_started = 0
         self.lock = threading.RLock()
         self.closed = False
@@ -126,6 +132,8 @@ class Host:
         with self.lock:
             check(policy in ("strict_lab", "ergonomic"), "policy")
             self.policy = policy
+            if hasattr(self.platform, "ergonomic"):
+                self.platform.ergonomic = (policy == "ergonomic")
 
     def _extend_timer_pending_until(self, new_until: int) -> None:
         with self.timer.gate, self.timer.journal.transaction() as db:
@@ -1100,7 +1108,7 @@ class Host:
                     issues.append("Сверьте операции Windows в диагностике.")
             title = "Новые действия заблокированы. "+" ".join(issues) if issues else "Спорных операций нет."
             if not issues and external:
-                title = "Есть неподтверждённые медиакоманды (не блокируют работу). Сверьте операции Windows в диагностике."
+                title = "Есть неподтверждённые операции Windows (не блокируют работу). Сверьте операции в диагностике."
             if disabled:
                 title += f" Отключено команд — {disabled}."
             state = ("активен" if timer.active(now) else "срок истёк" if timer.state=="active"
@@ -1122,7 +1130,7 @@ class Host:
     def _blocking_uncertain(self):
         rows = self.platform.uncertain()
         if self.policy=="ergonomic":
-            return [r for r in rows if r[1] not in MUSIC_SKILLS]
+            return [r for r in rows if r[1] not in _ERGONOMIC_NONBLOCKING_UNKNOWN]
         return rows
 
     def blocked(self,skill):
@@ -1159,7 +1167,9 @@ class Host:
             op = digest([self.profile.scope,event.id])[:32]
             try:
                 if self.policy=="ergonomic":
-                    return self.platform.execute(plan,op,self.ready,event.expires,wall=self.clock,ignore_music_unknown=True)
+                    return self.platform.execute(
+                        plan,op,self.ready,event.expires,wall=self.clock,ignore_nonblocking_unknown=True
+                    )
                 return self.platform.execute(plan,op,self.ready,event.expires,wall=self.clock)
             except ValueError:
                 return refuse("stale_target")

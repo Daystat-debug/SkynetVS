@@ -773,6 +773,7 @@ def check_group4_instant_cancel_and_acm_cleanup(assets: Assets, stand: Path) -> 
     spy_msacm = _SpyMsacm32()
 
     first_written = threading.Event()
+    stream_sleeping = threading.Event()
     stream_cancelled = threading.Event()
     sink: dict = {}
 
@@ -784,6 +785,7 @@ def check_group4_instant_cancel_and_acm_cleanup(assets: Assets, stand: Path) -> 
             # Yield 5 frames (~120 ms) so RawOutputStream opens and starts writing
             for _ in range(5):
                 yield {"type": "audio", "data": frame}
+            stream_sleeping.set()
             try:
                 await asyncio.sleep(10.0)
             except asyncio.CancelledError:
@@ -821,6 +823,7 @@ def check_group4_instant_cancel_and_acm_cleanup(assets: Assets, stand: Path) -> 
             worker = threading.Thread(target=_run, daemon=True)
             worker.start()
             assert first_written.wait(3.0), "Stream never reached first write"
+            assert stream_sleeping.wait(3.0), "Stream never reached idle wait"
             t_cancel = time.perf_counter()
             cancel.set()
             worker.join(timeout=2.0)

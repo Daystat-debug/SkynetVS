@@ -17,7 +17,7 @@ from typing import Callable, Protocol
 from skynet.clockwork import Reader as TimerReader
 from skynet.indication import Core, Mic, VoiceState
 from skynet.intents import QUESTIONS
-from skynet.responses import preview as format_host_preview
+from skynet.responses import REFUSALS, preview as format_host_preview
 from .state import PendingClarification, PendingDecision
 
 
@@ -218,14 +218,27 @@ _DENIAL_EXPLANATIONS: dict[str, str] = {
 }
 
 
+_DIAGNOSTIC_DISPUTE_CODES = frozenset({"disabled_or_unresolved", "review_required"})
+
+
 def _friendly_denial(code: str, raw_msg: str) -> str:
     if code in _DENIAL_EXPLANATIONS:
         return _DENIAL_EXPLANATIONS[code]
+    if code in _DIAGNOSTIC_DISPUTE_CODES and raw_msg.startswith("Действие отклонено. Код "):
+        return "Действие заблокировано из-за спорной или отключённой операции (подробности в разделе «Диагностика»)."
     if raw_msg.startswith("Действие отклонено. Код "):
         suffix = raw_msg.removeprefix("Действие отклонено. Код ").strip()
         if suffix in _DENIAL_EXPLANATIONS:
             return _DENIAL_EXPLANATIONS[suffix]
-        return "Действие отклонено текущими правилами безопасности (подробности в разделе «Диагностика»)."
+        if suffix in REFUSALS:
+            return REFUSALS[suffix]
+        if suffix in _DIAGNOSTIC_DISPUTE_CODES:
+            return "Действие заблокировано из-за спорной или отключённой операции (подробности в разделе «Диагностика»)."
+        return (
+            f"Действие не выполнено ({suffix}). Проверьте параметры команды."
+            if suffix
+            else "Действие не выполнено. Проверьте параметры команды."
+        )
     return raw_msg
 
 

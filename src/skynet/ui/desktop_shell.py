@@ -419,6 +419,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def _enter_waiting(self, raw: dict, *, command: str, source: str) -> None:
         code = str(raw.get("code") or "")
+        skill = str(raw.get("skill") or raw.get("action") or "")
         self._waiting_source = source or "text"
         self._waiting_command = command
         if code == "recording_busy":
@@ -427,6 +428,29 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.background_epoch = self.desktop.host.epoch
             if code == "capture_start":
                 self.desktop.capture_state()
+        self.desktop.warm_edge_socket_if_ready()
+        fast_bg = skill == "WEATHER" or code in (
+            "network_busy",
+            "network",
+            "launch_lookup",
+            "media_lookup",
+            "window_lookup",
+        )
+        spoken_mode = self.desktop.get_spoken_mode()
+        will_speak = spoken_mode == "always" or (
+            spoken_mode == "voice_only" and self._waiting_source == "voice"
+        )
+        if (
+            fast_bg
+            and will_speak
+            and self.desktop.worker is not None
+            and self.desktop.stop_event is not None
+            and self.desktop.stop_event.kind == "address"
+        ):
+            self.desktop.ticket = None
+            self.desktop.client.voice.listener = None
+            self.desktop.stop_event.set()
+            self.desktop.refresh_audio()
         self.state.waiting_label = _WAITING_LABELS.get(code, "Ожидаю ответ службы…")
         self.state.waiting_cancellable = code not in ("recording_busy", "audio_busy")
         self._sync_windows_waiting()
@@ -623,6 +647,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         """Modalless Modern UI voice router (zero QMessageBox/QDialog calls)."""
         status = str(r.get("status") or "")
         if status == "WAKE":
+            self.desktop.warm_edge_socket_if_ready()
             self.state.last_result_text = "Слушаю…"
             self.desktop.write("Скайнет", "Слушаю.")
             if self.desktop.get_spoken_mode() != "off":

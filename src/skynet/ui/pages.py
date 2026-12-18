@@ -111,6 +111,28 @@ def _card(parent: QWidget, *, spacing: int = 8) -> tuple[QFrame, QVBoxLayout]:
     return frame, lay
 
 
+class _WheelSafeComboBox(QComboBox):
+    """QComboBox ignoring wheel events when closed so parent QScrollArea scrolls cleanly."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def wheelEvent(self, event) -> None:
+        event.ignore()
+
+
+class _WheelSafeSpinBox(QSpinBox):
+    """QSpinBox ignoring wheel events so parent QScrollArea scrolls cleanly."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def wheelEvent(self, event) -> None:
+        event.ignore()
+
+
 def _parse_timer_input(raw: str) -> str | None:
     """Convert shorthand or full Russian timer input into a Host SET_TIMER command."""
     text = " ".join(str(raw or "").strip().lower().replace("ё", "е").split())
@@ -159,6 +181,7 @@ class RemindersPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea(self)
+        self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -849,7 +872,7 @@ class CoreChatPage(QWidget):
         top = QHBoxLayout()
         title = QLabel("Спросить Core · 0.53", self)
         title.setObjectName("PageTitle")
-        self.dialogs = QComboBox(self)
+        self.dialogs = _WheelSafeComboBox(self)
         self.dialogs.setMinimumWidth(200)
         self.btn_new = QPushButton("Новый диалог", self)
         top.addWidget(title, 1)
@@ -1552,6 +1575,7 @@ class LearningPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea(self)
+        self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         body = QWidget(scroll)
@@ -1565,7 +1589,7 @@ class LearningPage(QWidget):
         head = QHBoxLayout()
         title = QLabel("Обучение и память", body)
         title.setObjectName("PageTitle")
-        self.context_combo = QComboBox(body)
+        self.context_combo = _WheelSafeComboBox(body)
         self.context_combo.addItem("Дома", "home")
         self.context_combo.addItem("На работе", "work")
         self.context_combo.currentIndexChanged.connect(self._on_context_changed)
@@ -1589,15 +1613,15 @@ class LearningPage(QWidget):
         al_cap.setObjectName("SectionCap")
         al.addWidget(al_cap)
         al_row = QHBoxLayout()
-        self.kind_combo = QComboBox(alias_card)
+        self.kind_combo = _WheelSafeComboBox(alias_card)
         self.kind_combo.addItem("Приложение", "alias")
         self.kind_combo.addItem("Длительность", "duration")
         self.short_name = QLineEdit(alias_card)
         self.short_name.setPlaceholderText("Короткое имя (напр. «заметки» или «чай»)")
-        self.app_combo = QComboBox(alias_card)
+        self.app_combo = _WheelSafeComboBox(alias_card)
         for label_txt, code in APPS.items():
             self.app_combo.addItem(label_txt.capitalize(), code)
-        self.short_secs = QSpinBox(alias_card)
+        self.short_secs = _WheelSafeSpinBox(alias_card)
         self.short_secs.setRange(1, 86400)
         self.short_secs.setSuffix(" с")
         self.short_secs.setValue(180)
@@ -1623,14 +1647,14 @@ class LearningPage(QWidget):
         self.phrase_input = QLineEdit(ph_card)
         self.phrase_input.setMaxLength(120)
         self.phrase_input.setPlaceholderText("Например: «пора заваривать чай»")
-        self.meaning_combo = QComboBox(ph_card)
+        self.meaning_combo = _WheelSafeComboBox(ph_card)
         self.meaning_combo.addItem("Выберите смысл", None)
         for key, label_txt in PHRASE_READS.items():
             self.meaning_combo.addItem(label_txt, key)
         self.meaning_combo.addItem("Запустить таймер", "SET_TIMER")
         for key, label_txt in PHRASE_ACTIONS.items():
             self.meaning_combo.addItem(label_txt, key)
-        self.phrase_duration = QSpinBox(ph_card)
+        self.phrase_duration = _WheelSafeSpinBox(ph_card)
         self.phrase_duration.setRange(1, 86400)
         self.phrase_duration.setSuffix(" с")
         self.phrase_duration.setValue(180)
@@ -1975,6 +1999,7 @@ class WindowsRecordingPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea(self)
+        self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -2005,7 +2030,7 @@ class WindowsRecordingPage(QWidget):
         wl.addWidget(wl_note)
 
         t_row = QHBoxLayout()
-        self.targets_combo = QComboBox(w_card)
+        self.targets_combo = _WheelSafeComboBox(w_card)
         self.targets_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.targets_combo.setMinimumContentsLength(24)
         self.btn_refresh_windows = QPushButton("Обновить окна", w_card)
@@ -2013,7 +2038,7 @@ class WindowsRecordingPage(QWidget):
         t_row.addWidget(self.btn_refresh_windows)
         wl.addLayout(t_row)
 
-        self.fields_combo = QComboBox(w_card)
+        self.fields_combo = _WheelSafeComboBox(w_card)
         self.fields_combo.addItem("Выберите поле для ввода", None)
         wl.addWidget(self.fields_combo)
 
@@ -2097,10 +2122,10 @@ class WindowsRecordingPage(QWidget):
         rl.addWidget(self.chk_loopback)
 
         q_row = QHBoxLayout()
-        self.quality_combo = QComboBox(r_card)
+        self.quality_combo = _WheelSafeComboBox(r_card)
         self.quality_combo.addItem("720p · 15 FPS", 0)
         self.quality_combo.addItem("1080p · 30 FPS", 1)
-        self.bitrate_combo = QComboBox(r_card)
+        self.bitrate_combo = _WheelSafeComboBox(r_card)
         for kbps in (96, 128, 192):
             self.bitrate_combo.addItem(f"{kbps} kbps", kbps * 1000)
         self.btn_apply_recording = QPushButton("Применить настройки записи", r_card)
@@ -2217,10 +2242,10 @@ class WindowsRecordingPage(QWidget):
             chk.toggled.connect(lambda checked, k=key: self._on_capture_toggle(k, checked))
         self.btn_apply_recording.clicked.connect(self.apply_recording_settings)
         self.btn_rec_screen.clicked.connect(
-            lambda: self.start_recording_direct_requested.emit("START_SCREEN_RECORDING")
+            lambda: self._start_recording_from_card("START_SCREEN_RECORDING")
         )
         self.btn_rec_audio.clicked.connect(
-            lambda: self.start_recording_direct_requested.emit("START_AUDIO_RECORDING")
+            lambda: self._start_recording_from_card("START_AUDIO_RECORDING")
         )
         self.btn_rec_stop.clicked.connect(self.desktop.stop_recording)
         self.btn_open_folder.clicked.connect(lambda: self.command_requested.emit("открой папку стенда"))
@@ -2399,6 +2424,26 @@ class WindowsRecordingPage(QWidget):
         d.save(recording=True)
         self.recording_feedback.setText(d.recording_saved.text())
 
+    def _start_recording_from_card(self, skill: str) -> None:
+        d = self.desktop
+        if (
+            not d.host.closed
+            and d.port.recorder.proc is None
+            and not d.starting_capture()
+            and not d.port.finalizing
+        ):
+            opts = d.options
+            card_differs = (
+                (self.chk_capture.isChecked() and not bool(opts.get("capture", False)))
+                or (self.chk_record_mic.isChecked() and not bool(opts.get("record_mic", False)))
+                or (self.chk_loopback.isChecked() and not bool(opts.get("loopback", False)))
+                or self.quality_combo.currentData() != opts.get("quality", 0)
+                or self.bitrate_combo.currentData() != opts.get("bitrate", 128000)
+            )
+            if card_differs and (self.chk_capture.isChecked() or not bool(opts.get("capture", False))):
+                self.apply_recording_settings()
+        self.start_recording_direct_requested.emit(skill)
+
     def _on_recording_selected(self, current, previous=None) -> None:
         if current is None:
             self.btn_export_stand.setEnabled(False)
@@ -2570,7 +2615,7 @@ class Import089Wizard(QFrame):
         head_row = QHBoxLayout()
         cap = QLabel("МАСТЕР ИМПОРТА ДАННЫХ ИЗ 0.8.9", self)
         cap.setObjectName("SectionCap")
-        self.source_combo = QComboBox(self)
+        self.source_combo = _WheelSafeComboBox(self)
         self.source_combo.setMinimumWidth(220)
         self.btn_refresh_sources = QPushButton("Обновить", self)
         self.btn_collapse_import = QPushButton("Свернуть мастер", self)
@@ -3004,6 +3049,7 @@ class SettingsPage(QWidget):
         self.desktop = desktop
         self._syncing = False
         self._controls: dict[str, QWidget] = {}
+        self._control_labels: dict[str, str] = {}
         self._import_manually_expanded = False
 
         root = QVBoxLayout(self)
@@ -3034,6 +3080,7 @@ class SettingsPage(QWidget):
         root.addLayout(head)
 
         scroll = QScrollArea(self)
+        self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -3062,13 +3109,14 @@ class SettingsPage(QWidget):
             pairs: list[tuple[str, object]],
             label_text: str,
         ) -> QComboBox:
-            cb = QComboBox(parent_card)
+            cb = _WheelSafeComboBox(parent_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(22)
             for caption, val in pairs:
                 cb.addItem(caption, val)
             cb.currentIndexChanged.connect(self._mark_dirty)
             self._controls[key] = cb
+            self._control_labels[key] = label_text
             form.addRow(label_text, cb)
             return cb
 
@@ -3080,10 +3128,11 @@ class SettingsPage(QWidget):
             lo: int,
             hi: int,
         ) -> QSpinBox:
-            spin = QSpinBox(parent_card)
+            spin = _WheelSafeSpinBox(parent_card)
             spin.setRange(lo, hi)
             spin.valueChanged.connect(self._mark_dirty)
             self._controls[key] = spin
+            self._control_labels[key] = label_text
             form.addRow(label_text, spin)
             return spin
 
@@ -3091,6 +3140,7 @@ class SettingsPage(QWidget):
             chk = QCheckBox(text, parent_card)
             chk.toggled.connect(self._mark_dirty)
             self._controls[key] = chk
+            self._control_labels[key] = text
             form.addRow(chk)
             return chk
 
@@ -3133,11 +3183,12 @@ class SettingsPage(QWidget):
         add_spin(c1_card, form_voice, "gain", "Громкость речи, %", 0, 100)
         add_spin(c1_card, form_voice, "speed", "Темп, %", 70, 150)
 
-        self.microphones = QComboBox(c1_card)
+        self.microphones = _WheelSafeComboBox(c1_card)
         self.microphones.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.microphones.setMinimumContentsLength(22)
         self.microphones.currentIndexChanged.connect(self._mark_dirty)
         self._controls["device"] = self.microphones
+        self._control_labels["device"] = "Микрофон"
         mic_row = QHBoxLayout()
         mic_row.addWidget(self.microphones, 1)
         btn_enum_in = QPushButton("Перечислить входы", c1_card)
@@ -3183,11 +3234,12 @@ class SettingsPage(QWidget):
         c3_card, _c3_lay, form_sys = _make_section_card("СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ")
         add_spin(c3_card, form_sys, "volume_step", "Шаг громкости Windows, п. п.", 1, 100)
         for key, label_text in zip(audio_output.OPTIONS, ("Наушники", "Колонки")):
-            cb = QComboBox(c3_card)
+            cb = _WheelSafeComboBox(c3_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(22)
             cb.currentIndexChanged.connect(self._mark_dirty)
             self._controls[key] = cb
+            self._control_labels[key] = label_text
             form_sys.addRow(label_text, cb)
 
         self.outputs_note = QLabel("", c3_card)
@@ -3195,7 +3247,7 @@ class SettingsPage(QWidget):
         self.outputs_note.setWordWrap(True)
         out_btn = QPushButton("Обновить выходы", c3_card)
         out_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        out_btn.clicked.connect(self.enumerate_outputs)
+        out_btn.clicked.connect(lambda _c=False: self.enumerate_outputs())
         form_sys.addRow(self.outputs_note)
         form_sys.addRow(out_btn)
 
@@ -3204,11 +3256,13 @@ class SettingsPage(QWidget):
         city_edit = QLineEdit(c3_card)
         city_edit.textChanged.connect(self._mark_dirty)
         self._controls["city"] = city_edit
+        self._control_labels["city"] = "Город для погоды"
         form_sys.addRow("Город для погоды", city_edit)
 
         self.sites_edit = QLineEdit(c3_card)
         self.sites_edit.setPlaceholderText("Например: example.com docs.example.com")
         self.sites_edit.textChanged.connect(self._mark_dirty)
+        self._control_labels["sites_edit"] = "Дополнительные сайты"
         form_sys.addRow("Дополнительные сайты", self.sites_edit)
 
         add_check(c3_card, form_sys, "network", "Разрешить веб и погоду")
@@ -3263,14 +3317,18 @@ class SettingsPage(QWidget):
 
         bottom = QHBoxLayout()
         self.btn_preview_voice = QPushButton("Проверить голос", self)
+        self.btn_reset_changes = QPushButton("Сбросить изменения", self)
+        self.btn_reset_changes.setEnabled(False)
         self.btn_save = QPushButton("Сохранить", self)
         self.btn_save.setObjectName("PrimaryBtn")
         bottom.addWidget(self.btn_preview_voice)
         bottom.addStretch(1)
+        bottom.addWidget(self.btn_reset_changes)
         bottom.addWidget(self.btn_save)
         root.addLayout(bottom)
 
         self.btn_preview_voice.clicked.connect(self._preview_voice)
+        self.btn_reset_changes.clicked.connect(self.reset_unsaved_changes)
         self.btn_save.clicked.connect(self.save_settings)
         self.enumerate_inputs()
         self.enumerate_outputs()
@@ -3324,7 +3382,7 @@ class SettingsPage(QWidget):
         finally:
             self._syncing = False
 
-    def enumerate_outputs(self) -> None:
+    def enumerate_outputs(self, *, use_saved: bool = False) -> None:
         self._syncing = True
         try:
             try:
@@ -3335,7 +3393,11 @@ class SettingsPage(QWidget):
                 self.outputs_note.setText("Не удалось прочитать назначения аудиовыходов Windows.")
             for key in audio_output.OPTIONS:
                 box: QComboBox = self._controls[key]  # type: ignore[assignment]
-                selected = box.currentData() if box.count() else self.desktop.options.get(key, "")
+                selected = (
+                    self.desktop.options.get(key, "")
+                    if use_saved or not box.count()
+                    else box.currentData()
+                )
                 box.clear()
                 box.addItem("Не выбрано", "")
                 if view:
@@ -3349,24 +3411,75 @@ class SettingsPage(QWidget):
         finally:
             self._syncing = False
 
+    def _saved_spoken_mode(self) -> str:
+        opts = self.desktop.options
+        if hasattr(self.desktop, "get_spoken_mode"):
+            spoken_mode = str(self.desktop.get_spoken_mode())
+        else:
+            raw_mode = opts.get("spoken_mode")
+            if raw_mode in ("always", "voice_only", "off"):
+                spoken_mode = raw_mode
+                if opts.get("spoken") is False:
+                    spoken_mode = "off"
+                elif opts.get("spoken") is True and spoken_mode == "off":
+                    spoken_mode = "always"
+            else:
+                spoken_mode = "always" if opts.get("spoken") else "off"
+        if spoken_mode not in ("always", "voice_only", "off"):
+            spoken_mode = "always" if opts.get("spoken") else "off"
+        return spoken_mode
+
+    def _unsaved_field_labels(self) -> list[str]:
+        opts = self.desktop.options
+        saved_spoken = self._saved_spoken_mode()
+        changed: list[str] = []
+        for key, w in self._controls.items():
+            if key == "spoken":
+                continue
+            if key == "spoken_mode":
+                saved = saved_spoken
+            elif key == "global_hotkey":
+                saved = bool(opts.get("global_hotkey", True))
+            elif key == "music_target":
+                saved = opts.get("music_target", "yandex_music")
+            elif key in ("device", "headphones", "speakers", "city"):
+                saved = opts.get(key, "")
+            else:
+                saved = opts.get(key)
+            is_diff = False
+            if isinstance(w, QCheckBox):
+                is_diff = bool(w.isChecked()) != bool(saved)
+            elif isinstance(w, QSpinBox):
+                is_diff = saved is not None and int(w.value()) != int(saved)
+            elif isinstance(w, QComboBox):
+                is_diff = w.currentData() != saved
+            elif isinstance(w, QLineEdit):
+                is_diff = w.text().strip() != str(saved or "").strip()
+            if is_diff:
+                changed.append(self._control_labels.get(key, key))
+        saved_sites = " ".join(sorted(self.desktop.port.sites))
+        current_sites = " ".join(self.sites_edit.text().split())
+        if current_sites != saved_sites:
+            changed.append(self._control_labels.get("sites_edit", "Дополнительные сайты"))
+        return changed
+
+    def _clear_dirty_ui(self) -> None:
+        self.dirty_badge.hide()
+        self.dirty_badge.setToolTip("")
+        self.btn_reset_changes.setEnabled(False)
+        self.btn_reset_changes.setToolTip("")
+
+    def reset_unsaved_changes(self) -> None:
+        self.enumerate_inputs()
+        self.enumerate_outputs(use_saved=True)
+        self.sync_from_options()
+        self.show_feedback("Несохранённые изменения отменены.")
+
     def sync_from_options(self) -> None:
         self._syncing = True
         try:
             opts = self.desktop.options
-            if hasattr(self.desktop, "get_spoken_mode"):
-                spoken_mode = str(self.desktop.get_spoken_mode())
-            else:
-                raw_mode = opts.get("spoken_mode")
-                if raw_mode in ("always", "voice_only", "off"):
-                    spoken_mode = raw_mode
-                    if opts.get("spoken") is False:
-                        spoken_mode = "off"
-                    elif opts.get("spoken") is True and spoken_mode == "off":
-                        spoken_mode = "always"
-                else:
-                    spoken_mode = "always" if opts.get("spoken") else "off"
-            if spoken_mode not in ("always", "voice_only", "off"):
-                spoken_mode = "always" if opts.get("spoken") else "off"
+            spoken_mode = self._saved_spoken_mode()
             for key, w in self._controls.items():
                 if key == "spoken_mode":
                     val = spoken_mode
@@ -3389,7 +3502,7 @@ class SettingsPage(QWidget):
                 elif isinstance(w, QLineEdit):
                     w.setText(str(val or ""))
             self.sites_edit.setText(" ".join(sorted(self.desktop.port.sites)))
-            self.dirty_badge.hide()
+            self._clear_dirty_ui()
             self.pack_view.refresh()
             if self._is_089_imported() and not self._import_manually_expanded:
                 self.import_collapsed_label.setText("✓ Данные из 0.8.9 перенесены")
@@ -3434,7 +3547,16 @@ class SettingsPage(QWidget):
     def _mark_dirty(self) -> None:
         if self._syncing:
             return
+        changed = self._unsaved_field_labels()
+        if not changed:
+            self._clear_dirty_ui()
+            return
+        tip = "Изменено: " + ", ".join(changed)
+        self.dirty_badge.setText(f"Есть неприменённые изменения ({len(changed)})")
+        self.dirty_badge.setToolTip(tip)
         self.dirty_badge.show()
+        self.btn_reset_changes.setEnabled(True)
+        self.btn_reset_changes.setToolTip(tip)
 
     def show_feedback(self, text: str) -> None:
         self.settings_feedback.setText(text)
@@ -3497,7 +3619,14 @@ class SettingsPage(QWidget):
         msg = d.saved.text()
         self.show_feedback(msg)
         if msg.startswith("Сохранено."):
-            self.dirty_badge.hide()
+            if not d.options.get("network"):
+                prev_sync = self._syncing
+                self._syncing = True
+                try:
+                    self.sites_edit.clear()
+                finally:
+                    self._syncing = prev_sync
+            self._clear_dirty_ui()
             if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "state"):
                 if hasattr(d.modern_shell.state, "spoken_mode"):
                     d.modern_shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
@@ -3985,6 +4114,7 @@ class DiagnosticsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         scroll = QScrollArea(self)
+        self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)

@@ -242,6 +242,7 @@ def row(*items):
 
 class Bridge(QObject):
     done = Signal(object,object,object)
+    background_ready = Signal()
 
 
 class Desktop(QMainWindow):
@@ -254,6 +255,8 @@ class Desktop(QMainWindow):
         self.speech = Speech(self.port.assets)
         self.bridge = Bridge()
         self.bridge.done.connect(self.completed)
+        self.bridge.background_ready.connect(self._on_background_ready)
+        self.port.on_background_done = self._signal_background_ready
         self.worker = self.ticket = self.stop_event = self.audio_id = None
         self.confirming = self.uncertain_input = False
         self.indicator = QTimer(self)
@@ -1172,6 +1175,7 @@ class Desktop(QMainWindow):
                 self.stop_audio()
             result = self.client.invoke("approve",result["nonce"])
         if result["status"]=="WAITING":
+            self.warm_edge_socket_if_ready()
             if result.get("code")=="recording_busy":
                 self.write("Скайнет",result["message"])
                 self.capture_state()
@@ -1789,15 +1793,41 @@ class Desktop(QMainWindow):
         db = min(0.0, max(-60.0, float(getattr(run, "speech_db_fs", -60.0))))
         return (lvl, db) if lvl > 0.0 else (0.0, -60.0)
 
-    def sync_edge_prewarm(self):
+    def _signal_background_ready(self):
+        if self.exiting or self.host.closed:
+            return
+        try:
+            self.bridge.background_ready.emit()
+        except RuntimeError:
+            pass
+
+    def _on_background_ready(self):
+        if not self.exiting and not self.host.closed and self.poller.isActive():
+            self.poll()
+
+    def warm_edge_socket_if_ready(self) -> None:
         if (
             self.exiting
             or self.smoke
-            or not self.modern_active
+            or self.host.closed
+            or self.options.get("voice")!="edge"
+            or self.get_spoken_mode()=="off"
+            or not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic")
+        ):
+            return
+        self.speech.warm_edge_socket()
+
+    def sync_edge_prewarm(self):
+        if (
+            self.exiting
             or self.host.closed
             or self.options.get("voice")!="edge"
             or self.get_spoken_mode()=="off"
         ):
+            self.speech.stop_edge_prewarm()
+            self.speech.drop_edge_warm()
+            return
+        if self.smoke or not self.modern_active:
             self.speech.stop_edge_prewarm()
             return
         self.speech.start_edge_prewarm(
@@ -1907,6 +1937,7 @@ class Desktop(QMainWindow):
                     self.client.voice.discard_preview()
                 self.refresh_audio()
             elif kind=="address":
+                self.warm_edge_socket_if_ready()
                 self.deferred_reply = None
                 self._pending_ptt = True
                 self._ptt_cancelled = False
@@ -1915,6 +1946,7 @@ class Desktop(QMainWindow):
                 self.client.voice.listener = None
                 self.refresh_audio()
             elif kind in ("speak","preview"):
+                self.warm_edge_socket_if_ready()
                 self.deferred_reply = None
                 self._pending_ptt = True
                 self._ptt_cancelled = False
@@ -1923,15 +1955,18 @@ class Desktop(QMainWindow):
                 self.stop_event.set()
                 self.refresh_audio()
             elif kind=="prepare":
+                self.warm_edge_socket_if_ready()
                 self.deferred_reply = None
                 self._pending_ptt = True
             return
+        self.warm_edge_socket_if_ready()
         self.deferred_reply = None
         self._start_ptt_listen()
 
     def _start_ptt_listen(self):
         if self.exiting or self.worker or self.stopping() or self.host.closed:
             return
+        self.warm_edge_socket_if_ready()
         opts = self.options.copy()
         if self.speech.name!=opts["model"]:
             self._pending_ptt = True
@@ -1992,6 +2027,7 @@ class Desktop(QMainWindow):
                 and (not self.host.pending or ergonomic_decision)):
             self.audio("address",lambda cancel:self.speech.wait_address(opts,cancel))
         else:
+            self.warm_edge_socket_if_ready()
             choices = not self.host.pending and not self.host.dictating()
             self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=choices),
                        wake=self.standby or opts["wake"])
@@ -2305,6 +2341,8 @@ class Desktop(QMainWindow):
                 self._pending_ptt = False
                 self._start_ptt_listen()
                 return
+            elif result:
+                self.warm_edge_socket_if_ready()
         else:
             if kind=="address":
                 r = self.client.voice.endpoint(ticket,result) or dict(status="IGNORED")
@@ -2313,6 +2351,7 @@ class Desktop(QMainWindow):
             if self.modern_active and self.modern_shell is not None:
                 self.modern_shell.handle_voice_result(r,raw_result=result)
             elif r.get("status")=="WAKE":
+                self.warm_edge_socket_if_ready()
                 self.write("Скайнет","Слушаю.")
                 if self.options["spoken"]:
                     self.say("Слушаю.",ack=True)
@@ -2677,6 +2716,7 @@ class Desktop(QMainWindow):
         self.poller.stop()
         self.host.stop_background()
         self.speech.stop_edge_prewarm()
+        self.speech.close_edge_warm()
         self.stop_audio()
         if not self.finish_capture_on_exit():
             self.setEnabled(False)
@@ -2710,6 +2750,7 @@ class Desktop(QMainWindow):
             self.chat.db.close()
         self.tray.hide()
         self.port.screens = False
+        self.port.on_background_done = None
         self.port.ui = None
         event.accept()
         if self.exiting:

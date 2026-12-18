@@ -24,6 +24,10 @@ from .background import BackgroundAction,Lookup,_make_media_action
 AUDIO = {"VOLUME_UP","VOLUME_DOWN","SET_VOLUME","MUTE","UNMUTE"}
 OUTPUT = {"AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS"}
 MUSIC = frozenset(ACTIONS)
+_ERGONOMIC_NONBLOCKING_UNKNOWN = frozenset(
+    MUSIC | {"OPEN_APP","OPEN_TASK_MANAGER","OPEN_FOLDER","OPEN_URL",
+             "SEARCH_WEB","SEARCH_YOUTUBE","WEATHER","SHOW_IP","SCREENSHOT"}
+)
 WRITING = {"PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE","APPEND_DRAFT"}
 LINKS = {"OPEN_SETTINGS","OPEN_FOLDER","OPEN_URL","SEARCH_WEB","SEARCH_YOUTUBE"}
 RECORD = {"START_SCREEN_RECORDING","START_AUDIO_RECORDING","STOP_RECORDING","EXPORT_RECORDING"}
@@ -72,6 +76,8 @@ class Windows:
         self.generation = 0
         self.target = None
         self.ui = None
+        self.ergonomic = False
+        self.on_background_done = None
         self.background = None
         self.response = None
 
@@ -239,13 +245,22 @@ class Windows:
                 return False
         return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
 
+    def _notify_background_done(self):
+        cb = self.on_background_done
+        if cb is not None:
+            try:
+                cb()
+            except Exception:
+                pass
+
     def observe_window(self,focus):
         check(not self.background,"no_observation")
         check(focus is None or focus,"no_observation")
         observed = win.foreground()
         def inspect():
             return observed,focus or observed,win.describe_foreground(focus,observed=observed)
-        job = Lookup("ACTIVE_WINDOW_INFO",inspect=inspect,generation=self.generation)
+        job = Lookup("ACTIVE_WINDOW_INFO",inspect=inspect,generation=self.generation,
+                     on_done=self._notify_background_done)
         job.start()
         self.background = job
         return job
@@ -270,13 +285,15 @@ class Windows:
             caption = self.caption(target)
             def inspect():
                 return target,caption,applications.close_allowed(target,code,pin)
-            job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect)
+            job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect,
+                         on_done=self._notify_background_done)
         elif skill in MUSIC:
             target = value if value in MEDIA_TARGETS else "strict"
-            job = Lookup(skill,media_target=target)
+            job = Lookup(skill,media_target=target,on_done=self._notify_background_done)
         elif skill=="OPEN_TASK_MANAGER" or skill=="OPEN_APP" and value!="explorer":
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
-            job = Lookup(skill,code=code,pin=self.pin,generation=self.generation)
+            job = Lookup(skill,code=code,pin=self.pin,generation=self.generation,ergonomic=self.ergonomic,
+                         on_done=self._notify_background_done)
         else:
             return None
         check(not self.background,"close_busy" if job.closing else "launch_busy" if job.launch else "media_busy")
@@ -436,7 +453,9 @@ class Windows:
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
-            return self.launch_plan(skill,applications.Launch(code,self.pin),deferred=False)
+            launch = (applications.Launch(code,self.pin,ergonomic=True)
+                      if self.ergonomic else applications.Launch(code,self.pin))
+            return self.launch_plan(skill,launch,deferred=False)
         if skill in LINKS or explorer:
             online = skill in {"OPEN_URL","SEARCH_YOUTUBE","SEARCH_WEB"}
             check(not online or self.options["network"],"network_disabled")
@@ -715,9 +734,14 @@ class Windows:
         check(db.execute("UPDATE external SET state=? WHERE id=? AND binding=? AND state='ARMED'",
                          (status,op,binding)).rowcount==1,"lost_operation")
 
-    def execute(self,plan,op,clock,expires,*,wall=None,ignore_music_unknown=False):
+    def execute(self,plan,op,clock,expires,*,wall=None,ignore_music_unknown=False,ignore_nonblocking_unknown=False):
         skill = plan.skill
-        blocking = [r for r in self.uncertain() if not (ignore_music_unknown and r[1] in MUSIC)]
+        if ignore_nonblocking_unknown:
+            blocking = [r for r in self.uncertain() if r[1] not in _ERGONOMIC_NONBLOCKING_UNKNOWN]
+        elif ignore_music_unknown:
+            blocking = [r for r in self.uncertain() if r[1] not in MUSIC]
+        else:
+            blocking = self.uncertain()
         check(skill in SKILLS and (skill=="STOP_RECORDING" or not blocking),"review_required")
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         check(not self.finalizing,"recording_busy")
@@ -728,19 +752,19 @@ class Windows:
                   and plan.effect==Effect.FILESYSTEM and not any((plan.transfer,plan.audio,plan.launch,plan.media,
                   plan.finalization,plan.disposal)) and plan.closing is None and plan.reply is None
                   and wall is not None,"recording_changed")
-            job = BackgroundAction(op,plan,binding)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         if skill=="STOP_RECORDING" or plan.finalization:
             end = plan.finalization
             check(skill=="STOP_RECORDING" and end and end.rec is self.recorder and end.binding()==plan.state
                   and plan.effect==Effect.FILESYSTEM and not any((plan.transfer,plan.audio,plan.launch,plan.media))
                   and plan.closing is None and plan.reply is None and wall is not None,"recording_changed")
             if self.ui is not None:
-                job = BackgroundAction(op,plan,binding)
+                job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         if plan.audio is not None:
             check(skill in {"STOP_LISTEN","STOP_TALKING"} and plan.effect==Effect.HOST_UI
                   and self.ui is not None and wall is not None and plan.launch is None and plan.closing is None
                   and plan.transfer is None and plan.media is None and plan.reply is None,"audio_busy")
-            job = BackgroundAction(op,plan,binding)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         if (plan.launch is not None or plan.closing is not None) and self.ui is not None:
             opening = plan.launch is not None
             check((skill in {"OPEN_APP","OPEN_TASK_MANAGER"} if opening else
@@ -748,19 +772,19 @@ class Windows:
                   and opening==(plan.closing is None) and plan.effect==Effect.PROCESS and
                   plan.transfer is None and plan.media is None and plan.reply is None and wall is not None,
                   "launch_busy" if opening else "close_busy")
-            job = BackgroundAction(op,plan,binding)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         if plan.media is not None:
             check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
                   and plan.reply is None and plan.transfer is None,"media_busy")
-            job = BackgroundAction(op,plan,binding)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         if plan.reply is not None and self.ui is not None:
             check(skill in ("SHOW_IP","WEATHER") and plan.effect==Effect.NETWORK
                   and plan.risk==Risk.READ_ONLY and wall is not None,"background_read")
-            job = BackgroundAction(op,plan,binding)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         if plan.transfer is not None and self.ui is not None:
             check(not job and skill=="EXPORT_RECORDING" and plan.effect==Effect.FILESYSTEM
                   and wall is not None,"export")
-            job = BackgroundAction(op,plan,binding)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
                           (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))

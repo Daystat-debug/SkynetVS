@@ -2,6 +2,7 @@
 import array
 import base64
 from collections import OrderedDict
+import concurrent.futures
 import hashlib
 import io
 import ipaddress
@@ -13,6 +14,7 @@ import queue
 import re
 import secrets
 from contextlib import closing,contextmanager
+import socket
 import subprocess
 import tempfile
 import threading
@@ -43,6 +45,9 @@ _EDGE_RAM_MAX_BYTES = 8 * 1024 * 1024
 _EDGE_DISK_MAX_FILES = 80
 _EDGE_DISK_MAX_BYTES = 12 * 1024 * 1024
 _EDGE_MAX_MP3_BYTES = 5_000_000
+_EDGE_WARM_IDLE_TTL_S = 22.0
+_EDGE_WARM_REUSE_MAX_AGE_S = 20.0
+_EDGE_STREAM_PREBUF_S = 0.048
 EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Слушаю.",
     "Здравствуйте!",
@@ -339,6 +344,567 @@ class _EdgeTtsCache:
                 total_bytes -= size
         except OSError:
             pass
+
+
+class _EdgeWarmClient:
+    """Thread-safe warm standby IPv4 WebSocket client for Edge TTS streaming."""
+
+    def __init__(
+        self,
+        *,
+        idle_ttl_s: float = _EDGE_WARM_IDLE_TTL_S,
+        reuse_max_age_s: float = _EDGE_WARM_REUSE_MAX_AGE_S,
+        wss_url: str | None = None,
+    ):
+        self._idle_ttl_s = max(0.15, float(idle_ttl_s))
+        self._reuse_max_age_s = max(0.15, float(reuse_max_age_s))
+        self._wss_url_override = wss_url
+        self._state_lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._loop = None
+        self._closed = False
+        self._warm_ready = False
+
+        # Loop-owned state (accessed only on self._loop):
+        self._session = None
+        self._session_family: int = socket.AF_INET
+        self._warm_ws = None
+        self._warm_opened_at: float = 0.0
+        self._warm_last_used_at: float = 0.0
+        self._warm_deadline: float = 0.0
+        self._idle_handle = None
+        self._warm_task = None
+
+        # Lightweight observability counters:
+        self._stats = {
+            "connects": 0,
+            "warm_hits": 0,
+            "reuses": 0,
+            "idle_closes": 0,
+            "drm_retries": 0,
+            "family_fallbacks": 0,
+        }
+
+    def stats(self) -> dict:
+        with self._state_lock:
+            out = dict(self._stats)
+            out["warm_ready"] = bool(self._warm_ready)
+            out["closed"] = bool(self._closed)
+            out["family"] = int(self._session_family)
+            return out
+
+    def has_warm_socket(self) -> bool:
+        with self._state_lock:
+            return bool(self._warm_ready and not self._closed)
+
+    def _set_warm_ready(self, flag: bool) -> None:
+        with self._state_lock:
+            self._warm_ready = bool(flag)
+
+    def _inc_stat(self, key: str) -> None:
+        with self._state_lock:
+            self._stats[key] = self._stats.get(key, 0) + 1
+
+    def _ensure_loop(self):
+        with self._state_lock:
+            if self._closed:
+                return None
+            if self._loop is not None and self._thread is not None and self._thread.is_alive():
+                return self._loop
+            ready = threading.Event()
+            holder: list = [None]
+
+            def _loop_main() -> None:
+                import asyncio
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                holder[0] = loop
+                with self._state_lock:
+                    self._loop = loop
+                ready.set()
+                try:
+                    loop.run_forever()
+                finally:
+                    try:
+                        loop.run_until_complete(self._shutdown_on_loop())
+                    except Exception:
+                        pass
+                    try:
+                        pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
+                        for t in pending:
+                            t.cancel()
+                        if pending:
+                            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+                    except Exception:
+                        pass
+                    try:
+                        loop.close()
+                    except Exception:
+                        pass
+                    with self._state_lock:
+                        if self._loop is loop:
+                            self._loop = None
+                        self._warm_ready = False
+
+            thread = threading.Thread(target=_loop_main, name="skynet-edge-warm", daemon=True)
+            self._thread = thread
+            thread.start()
+        ready.wait(timeout=3.0)
+        return holder[0]
+
+    def submit(self, coro) -> concurrent.futures.Future | None:
+        import asyncio
+        loop = self._ensure_loop()
+        if loop is None or loop.is_closed():
+            coro.close()
+            return None
+        try:
+            return asyncio.run_coroutine_threadsafe(coro, loop)
+        except RuntimeError:
+            coro.close()
+            return None
+
+    def warm(self) -> concurrent.futures.Future | None:
+        with self._state_lock:
+            if self._closed:
+                return None
+        return self.submit(self._warm_on_loop())
+
+    def drop_warm(self, *, wait: bool = False, timeout: float = 1.5) -> None:
+        with self._state_lock:
+            loop = self._loop
+        if loop is None or loop.is_closed():
+            self._set_warm_ready(False)
+            return
+        import asyncio
+        try:
+            fut = asyncio.run_coroutine_threadsafe(self._drop_warm_on_loop(), loop)
+        except RuntimeError:
+            self._set_warm_ready(False)
+            return
+        if wait:
+            try:
+                fut.result(timeout=timeout)
+            except Exception:
+                pass
+
+    def close(self, timeout: float = 2.5) -> None:
+        with self._state_lock:
+            if self._closed:
+                return
+            self._closed = True
+            self._warm_ready = False
+            loop = self._loop
+            thread = self._thread
+        if loop is not None and not loop.is_closed():
+            import asyncio
+            try:
+                fut = asyncio.run_coroutine_threadsafe(self._shutdown_on_loop(), loop)
+                fut.result(timeout=min(1.5, timeout))
+            except Exception:
+                pass
+            try:
+                loop.call_soon_threadsafe(loop.stop)
+            except RuntimeError:
+                pass
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(timeout=timeout)
+
+    @staticmethod
+    async def _safe_close_ws(ws) -> None:
+        if ws is None:
+            return
+        try:
+            if not ws.closed:
+                await ws.close()
+        except Exception:
+            pass
+
+    def _cancel_idle_timer_on_loop(self) -> None:
+        if self._idle_handle is not None:
+            try:
+                self._idle_handle.cancel()
+            except Exception:
+                pass
+            self._idle_handle = None
+
+    def _schedule_idle_timer_on_loop(self, delay: float) -> None:
+        self._cancel_idle_timer_on_loop()
+        loop = self._loop
+        if loop is None or loop.is_closed() or self._closed:
+            return
+
+        def _on_idle_timeout() -> None:
+            self._idle_handle = None
+            if self._loop is not None and not self._loop.is_closed():
+                self._loop.create_task(self._close_warm_if_idle_on_loop())
+
+        self._idle_handle = loop.call_later(max(0.05, float(delay)), _on_idle_timeout)
+
+    async def _close_warm_if_idle_on_loop(self) -> None:
+        ws = self._warm_ws
+        if ws is None:
+            self._set_warm_ready(False)
+            return
+        now = time.monotonic()
+        if now + 1e-3 < self._warm_deadline:
+            self._schedule_idle_timer_on_loop(self._warm_deadline - now)
+            return
+        self._warm_ws = None
+        self._warm_opened_at = 0.0
+        self._warm_last_used_at = 0.0
+        self._warm_deadline = 0.0
+        self._cancel_idle_timer_on_loop()
+        self._set_warm_ready(False)
+        self._inc_stat("idle_closes")
+        await self._safe_close_ws(ws)
+
+    async def _drop_warm_on_loop(self) -> None:
+        self._cancel_idle_timer_on_loop()
+        task = self._warm_task
+        self._warm_task = None
+        if task is not None and not task.done():
+            task.cancel()
+            try:
+                await task
+            except BaseException:
+                pass
+        ws = self._warm_ws
+        self._warm_ws = None
+        self._warm_opened_at = 0.0
+        self._warm_last_used_at = 0.0
+        self._warm_deadline = 0.0
+        self._set_warm_ready(False)
+        await self._safe_close_ws(ws)
+
+    async def _close_session_on_loop(self) -> None:
+        session = self._session
+        self._session = None
+        if session is not None:
+            try:
+                if not session.closed:
+                    await session.close()
+            except Exception:
+                pass
+
+    async def _shutdown_on_loop(self) -> None:
+        await self._drop_warm_on_loop()
+        await self._close_session_on_loop()
+
+    async def _ensure_session_on_loop(self, family: int):
+        import aiohttp
+        if self._session is not None and not self._session.closed:
+            if self._session_family == family:
+                return self._session
+            await self._close_session_on_loop()
+        connector = aiohttp.TCPConnector(
+            family=family,
+            ttl_dns_cache=600,
+            keepalive_timeout=45,
+            enable_cleanup_closed=True,
+        )
+        timeout = aiohttp.ClientTimeout(
+            total=None,
+            connect=None,
+            sock_connect=10,
+            sock_read=60,
+        )
+        self._session = aiohttp.ClientSession(
+            connector=connector,
+            trust_env=True,
+            timeout=timeout,
+        )
+        self._session_family = family
+        return self._session
+
+    def _build_ws_url(self, comm_mod) -> str:
+        base = self._wss_url_override
+        if not base:
+            base = getattr(comm_mod, "WSS_URL", None)
+        if not base:
+            from edge_tts.constants import WSS_URL
+            base = WSS_URL
+        sep = "&" if "?" in base else "?"
+        return (
+            f"{base}{sep}ConnectionId={comm_mod.connect_id()}"
+            f"&Sec-MS-GEC={comm_mod.DRM.generate_sec_ms_gec()}"
+            f"&Sec-MS-GEC-Version={comm_mod.SEC_MS_GEC_VERSION}"
+        )
+
+    async def _open_ws_on_loop(self):
+        import aiohttp
+        from edge_tts import communicate as comm_mod
+
+        drm_retried = False
+        while True:
+            url = self._build_ws_url(comm_mod)
+            ssl_ctx = getattr(comm_mod, "_SSL_CTX", None) if url.lower().startswith("wss://") else None
+            headers = comm_mod.DRM.headers_with_muid(comm_mod.WSS_HEADERS)
+            families = (self._session_family, 0) if self._session_family == socket.AF_INET else (0,)
+            ws = None
+            last_conn_exc: BaseException | None = None
+            retry_drm = False
+            for fam in families:
+                session = await self._ensure_session_on_loop(fam)
+                try:
+                    ws = await session.ws_connect(
+                        url,
+                        compress=15,
+                        headers=headers,
+                        ssl=ssl_ctx,
+                    )
+                    break
+                except aiohttp.ClientResponseError as exc:
+                    if exc.status == 403 and not drm_retried:
+                        drm_retried = True
+                        retry_drm = True
+                        self._inc_stat("drm_retries")
+                        comm_mod.DRM.handle_client_response_error(exc)
+                        break
+                    raise
+                except (aiohttp.ClientConnectorError, OSError) as exc:
+                    last_conn_exc = exc
+                    if fam == socket.AF_INET:
+                        self._inc_stat("family_fallbacks")
+                        await self._close_session_on_loop()
+                        self._session_family = 0
+                        continue
+                    raise
+            if ws is None:
+                if retry_drm:
+                    continue
+                if last_conn_exc is not None:
+                    raise last_conn_exc
+                raise RuntimeError("ws_connect_failed")
+
+            self._inc_stat("connects")
+            try:
+                await ws.send_str(
+                    f"X-Timestamp:{comm_mod.date_to_string()}\r\n"
+                    "Content-Type:application/json; charset=utf-8\r\n"
+                    "Path:speech.config\r\n\r\n"
+                    '{"context":{"synthesis":{"audio":{"metadataoptions":{'
+                    '"sentenceBoundaryEnabled":"true","wordBoundaryEnabled":"false"'
+                    "},"
+                    '"outputFormat":"audio-24khz-48kbitrate-mono-mp3"'
+                    "}}}}\r\n"
+                )
+            except BaseException:
+                await self._safe_close_ws(ws)
+                raise
+            return ws, time.monotonic()
+
+    async def _warm_on_loop(self) -> bool:
+        import asyncio
+        if self._closed:
+            return False
+        now = time.monotonic()
+        if self._warm_ws is not None:
+            if not self._warm_ws.closed and now < self._warm_deadline:
+                self._set_warm_ready(True)
+                return True
+            await self._drop_warm_on_loop()
+        if self._warm_task is not None and not self._warm_task.done():
+            try:
+                return bool(await asyncio.shield(self._warm_task))
+            except Exception:
+                return False
+
+        async def _do_warm() -> bool:
+            try:
+                ws, opened_at = await self._open_ws_on_loop()
+            except Exception:
+                return False
+            if self._closed or self._warm_ws is not None:
+                await self._safe_close_ws(ws)
+                return bool(self._warm_ws is not None and not self._warm_ws.closed)
+            self._warm_ws = ws
+            self._warm_opened_at = opened_at
+            self._warm_last_used_at = opened_at
+            self._warm_deadline = opened_at + self._idle_ttl_s
+            self._set_warm_ready(True)
+            self._schedule_idle_timer_on_loop(self._idle_ttl_s)
+            return True
+
+        task = self._loop.create_task(_do_warm())
+        self._warm_task = task
+        try:
+            return bool(await asyncio.shield(task))
+        finally:
+            if self._warm_task is task and task.done():
+                self._warm_task = None
+
+    async def _take_warm_on_loop(self):
+        ws = self._warm_ws
+        if ws is None:
+            return None, 0.0
+        self._warm_ws = None
+        opened_at = self._warm_opened_at
+        deadline = self._warm_deadline
+        self._warm_opened_at = 0.0
+        self._warm_last_used_at = 0.0
+        self._warm_deadline = 0.0
+        self._cancel_idle_timer_on_loop()
+        self._set_warm_ready(False)
+        if ws.closed or time.monotonic() >= deadline:
+            await self._safe_close_ws(ws)
+            return None, 0.0
+        return ws, opened_at
+
+    async def _acquire_ws_on_loop(self):
+        import asyncio
+        ws, opened_at = await self._take_warm_on_loop()
+        if ws is not None:
+            self._inc_stat("warm_hits")
+            return ws, opened_at, True
+        if self._warm_task is not None and not self._warm_task.done():
+            try:
+                await asyncio.shield(self._warm_task)
+            except Exception:
+                pass
+            ws, opened_at = await self._take_warm_on_loop()
+            if ws is not None:
+                self._inc_stat("warm_hits")
+                return ws, opened_at, True
+        ws, opened_at = await self._open_ws_on_loop()
+        return ws, opened_at, False
+
+    async def _return_warm_on_loop(self, ws, opened_at: float) -> bool:
+        if self._closed or ws is None or ws.closed or self._warm_ws is not None:
+            await self._safe_close_ws(ws)
+            return False
+        now = time.monotonic()
+        remaining = self._reuse_max_age_s - (now - opened_at)
+        if remaining <= 0.15:
+            await self._safe_close_ws(ws)
+            return False
+        delay = min(self._idle_ttl_s, remaining)
+        self._warm_ws = ws
+        self._warm_opened_at = opened_at
+        self._warm_last_used_at = now
+        self._warm_deadline = now + delay
+        self._set_warm_ready(True)
+        self._inc_stat("reuses")
+        self._schedule_idle_timer_on_loop(delay)
+        return True
+
+    async def stream_chunks_on_loop(
+        self,
+        rendered_text: str,
+        *,
+        speed: int,
+        on_audio,
+        should_stop,
+        timeout_s: float = 20.0,
+    ) -> None:
+        import asyncio
+        import aiohttp
+        from xml.sax.saxutils import escape
+        from edge_tts import communicate as comm_mod
+        from edge_tts.exceptions import (
+            NoAudioReceived,
+            UnexpectedResponse,
+            UnknownResponse,
+            WebSocketError,
+        )
+
+        tts_config = comm_mod.TTSConfig(
+            _EDGE_VOICE,
+            rate=f"{int(speed) - 100:+d}%",
+            volume="+0%",
+            pitch="+0Hz",
+            boundary="SentenceBoundary",
+        )
+        texts = list(
+            comm_mod.split_text_by_byte_length(
+                escape(comm_mod.remove_incompatible_characters(rendered_text)),
+                4096,
+            )
+        )
+        if not texts:
+            raise NoAudioReceived("Empty text after sanitization.")
+
+        async with asyncio.timeout(timeout_s):
+            ws, opened_at, from_warm = await self._acquire_ws_on_loop()
+            keep_warm = False
+            try:
+                for idx, partial_text in enumerate(texts):
+                    if should_stop():
+                        return
+                    audio_for_chunk = False
+                    while True:
+                        ssml_frame = comm_mod.ssml_headers_plus_data(
+                            comm_mod.connect_id(),
+                            comm_mod.date_to_string(),
+                            comm_mod.mkssml(tts_config, partial_text),
+                        )
+                        try:
+                            await ws.send_str(ssml_frame)
+                            async for received in ws:
+                                if should_stop():
+                                    return
+                                if received.type == aiohttp.WSMsgType.TEXT:
+                                    encoded = received.data.encode("utf-8")
+                                    sep_idx = encoded.find(b"\r\n\r\n")
+                                    if sep_idx < 0:
+                                        continue
+                                    params, _ = comm_mod.get_headers_and_data(encoded, sep_idx)
+                                    path = params.get(b"Path")
+                                    if path == b"turn.end":
+                                        break
+                                    if path not in (b"response", b"turn.start", b"audio.metadata"):
+                                        raise UnknownResponse("Unknown path received")
+                                elif received.type == aiohttp.WSMsgType.BINARY:
+                                    raw = received.data
+                                    if len(raw) < 2:
+                                        raise UnexpectedResponse("Binary message missing header length.")
+                                    header_len = int.from_bytes(raw[:2], "big")
+                                    if header_len > len(raw):
+                                        raise UnexpectedResponse("Binary header length exceeds payload.")
+                                    params, payload = comm_mod.get_headers_and_data(raw, header_len)
+                                    if params.get(b"Path") != b"audio":
+                                        raise UnexpectedResponse("Binary message path is not audio.")
+                                    ctype = params.get(b"Content-Type")
+                                    if ctype not in (b"audio/mpeg", None):
+                                        raise UnexpectedResponse("Unexpected binary Content-Type.")
+                                    if ctype is None:
+                                        if len(payload) == 0:
+                                            continue
+                                        raise UnexpectedResponse("Unexpected data without Content-Type.")
+                                    if len(payload) == 0:
+                                        raise UnexpectedResponse("Empty audio payload.")
+                                    audio_for_chunk = True
+                                    on_audio(payload)
+                                elif received.type == aiohttp.WSMsgType.ERROR:
+                                    raise WebSocketError(received.data or "Unknown error")
+                                elif received.type in (
+                                    aiohttp.WSMsgType.CLOSE,
+                                    aiohttp.WSMsgType.CLOSED,
+                                    aiohttp.WSMsgType.CLOSING,
+                                ):
+                                    break
+                        except (aiohttp.ClientError, OSError, ConnectionError, WebSocketError):
+                            if from_warm and not audio_for_chunk and idx == 0 and not should_stop():
+                                await self._safe_close_ws(ws)
+                                ws, opened_at = await self._open_ws_on_loop()
+                                from_warm = False
+                                continue
+                            raise
+
+                        if not audio_for_chunk:
+                            if from_warm and idx == 0 and not should_stop():
+                                await self._safe_close_ws(ws)
+                                ws, opened_at = await self._open_ws_on_loop()
+                                from_warm = False
+                                continue
+                            raise NoAudioReceived("No audio was received from Edge TTS.")
+                        break
+                keep_warm = not should_stop() and not ws.closed
+            finally:
+                if keep_warm:
+                    await self._return_warm_on_loop(ws, opened_at)
+                else:
+                    await self._safe_close_ws(ws)
 
 
 def _play_mp3_mediaplayer(output: Path, cancel) -> bool:
@@ -727,10 +1293,32 @@ class Speech:
         self.model = self.name = None
         self.secondary = Decoder(assets)
         self._edge_cache = _EdgeTtsCache()
+        self._edge_warm = _EdgeWarmClient()
         self._prewarm_lock = threading.Lock()
         self._prewarm_stop: threading.Event | None = None
         self._prewarm_thread: threading.Thread | None = None
         self._prewarm_target: tuple[int, str | None] | None = None
+
+    def warm_edge_socket(self) -> None:
+        """Non-blocking pre-open of one standby IPv4 WebSocket to Edge TTS."""
+        try:
+            self._edge_warm.warm()
+        except Exception:
+            pass
+
+    def drop_edge_warm(self) -> None:
+        """Quietly drop the idle standby Edge TTS WebSocket."""
+        try:
+            self._edge_warm.drop_warm()
+        except Exception:
+            pass
+
+    def close_edge_warm(self) -> None:
+        """Close the warm Edge TTS WebSocket, session, and background asyncio thread."""
+        try:
+            self._edge_warm.close()
+        except Exception:
+            pass
 
     def load(self,name):
         import vosk
@@ -1239,9 +1827,18 @@ class Speech:
         acm_broken_flag = [False]
         loop_lock = threading.Lock()
         loop_ref: list = [None, None]
+        warm_fut: list = [None]
+        comm_cls = getattr(edge_tts, "Communicate", None)
+        use_warm_client = bool(getattr(comm_cls, "__module__", "").startswith("edge_tts"))
 
         def _abort_producer() -> None:
             stop_producer.set()
+            fut = warm_fut[0]
+            if fut is not None:
+                try:
+                    fut.cancel()
+                except Exception:
+                    pass
             with loop_lock:
                 loop, task = loop_ref[0], loop_ref[1]
             if loop is not None and task is not None:
@@ -1249,6 +1846,60 @@ class Speech:
                     loop.call_soon_threadsafe(task.cancel)
                 except RuntimeError:
                     pass
+
+        async def _async_warm_pull() -> None:
+            dec = _AcmMp3Decoder()
+            acm_broken = False
+
+            def _on_audio(data: bytes) -> None:
+                nonlocal acm_broken
+                mp3_accum.extend(data)
+                check(len(mp3_accum) <= _EDGE_MAX_MP3_BYTES, "speech_file")
+                if not acm_broken:
+                    try:
+                        pcm = dec.feed(data)
+                    except Exception as exc:
+                        acm_broken = True
+                        acm_broken_flag[0] = True
+                        dec.close()
+                        pcm_queue.put(("acm_error", exc, None))
+                        return
+                    if pcm:
+                        pcm_queue.put(("pcm", dec.sample_rate, pcm))
+
+            try:
+                if stop_producer.is_set() or cancel.is_set():
+                    return
+                await self._edge_warm.stream_chunks_on_loop(
+                    rendered_text,
+                    speed=speed,
+                    on_audio=_on_audio,
+                    should_stop=lambda: stop_producer.is_set() or cancel.is_set(),
+                    timeout_s=20.0,
+                )
+                if stop_producer.is_set() or cancel.is_set():
+                    return
+                check(len(mp3_accum) > 0, "no_audio")
+                if not acm_broken:
+                    try:
+                        tail = dec.flush()
+                    except Exception as exc:
+                        acm_broken = True
+                        acm_broken_flag[0] = True
+                        pcm_queue.put(("acm_error", exc, None))
+                    else:
+                        if tail:
+                            pcm_queue.put(("pcm", dec.sample_rate, tail))
+                stream_completed[0] = True
+                pcm_queue.put(("eof", dec.sample_rate, None))
+            except asyncio.CancelledError:
+                return
+            except Exception as exc:
+                if not (stop_producer.is_set() or cancel.is_set()):
+                    pcm_queue.put(("error", exc, None))
+            finally:
+                dec.close()
+                stream_done.set()
 
         async def _async_pull() -> None:
             loop = asyncio.get_running_loop()
@@ -1268,28 +1919,37 @@ class Speech:
             dec = _AcmMp3Decoder()
             acm_broken = False
             try:
-                async with asyncio.timeout(20):
-                    async for msg in tts.stream():
-                        if stop_producer.is_set() or cancel.is_set():
-                            return
-                        if not isinstance(msg, dict) or msg.get("type") != "audio":
-                            continue
-                        data = msg.get("data")
-                        if not data:
-                            continue
-                        mp3_accum.extend(data)
-                        check(len(mp3_accum) <= _EDGE_MAX_MP3_BYTES, "speech_file")
-                        if not acm_broken:
-                            try:
-                                pcm = dec.feed(data)
-                            except Exception as exc:
-                                acm_broken = True
-                                acm_broken_flag[0] = True
-                                dec.close()
-                                pcm_queue.put(("acm_error", exc, None))
+                agen = tts.stream()
+                try:
+                    async with asyncio.timeout(20):
+                        async for msg in agen:
+                            if stop_producer.is_set() or cancel.is_set():
+                                return
+                            if not isinstance(msg, dict) or msg.get("type") != "audio":
                                 continue
-                            if pcm:
-                                pcm_queue.put(("pcm", dec.sample_rate, pcm))
+                            data = msg.get("data")
+                            if not data:
+                                continue
+                            mp3_accum.extend(data)
+                            check(len(mp3_accum) <= _EDGE_MAX_MP3_BYTES, "speech_file")
+                            if not acm_broken:
+                                try:
+                                    pcm = dec.feed(data)
+                                except Exception as exc:
+                                    acm_broken = True
+                                    acm_broken_flag[0] = True
+                                    dec.close()
+                                    pcm_queue.put(("acm_error", exc, None))
+                                    continue
+                                if pcm:
+                                    pcm_queue.put(("pcm", dec.sample_rate, pcm))
+                finally:
+                    aclose = getattr(agen, "aclose", None)
+                    if callable(aclose):
+                        try:
+                            await aclose()
+                        except Exception:
+                            pass
                 if stop_producer.is_set() or cancel.is_set():
                     return
                 check(len(mp3_accum) > 0, "no_audio")
@@ -1325,8 +1985,22 @@ class Speech:
                     pcm_queue.put(("error", exc, None))
                 stream_done.set()
 
-        producer = threading.Thread(target=_producer_main, name="skynet-edge-stream", daemon=True)
-        producer.start()
+        producer: threading.Thread | None = None
+        if use_warm_client:
+            submitted = self._edge_warm.submit(_async_warm_pull())
+            if submitted is not None:
+                warm_fut[0] = submitted
+            else:
+                use_warm_client = False
+        if not use_warm_client:
+            producer = threading.Thread(target=_producer_main, name="skynet-edge-stream", daemon=True)
+            producer.start()
+
+        def _join_producer(timeout: float = 1.0) -> None:
+            if producer is not None:
+                producer.join(timeout=timeout)
+            else:
+                stream_done.wait(timeout=timeout)
 
         prebuf = bytearray()
         rate: int | None = None
@@ -1336,11 +2010,11 @@ class Speech:
         setter = getattr(cancel, "set_speech_level", None)
 
         try:
-            # Phase 1: accumulate ~96 ms PCM prebuffer (or full short phrase) before opening device.
+            # Phase 1: accumulate ~48 ms PCM prebuffer (2 MP3 frames, or full short phrase) before opening device.
             while not eof:
                 if cancel.is_set():
                     _abort_producer()
-                    producer.join(timeout=1.0)
+                    _join_producer(timeout=1.0)
                     return (False, False, None)
                 try:
                     kind, meta, payload = pcm_queue.get(timeout=0.015)
@@ -1355,7 +2029,7 @@ class Speech:
                         check(8000 <= rate <= 48000, "pcm")
                     prebuf.extend(payload)
                     if rate is not None:
-                        prebuf_target = max(2, (int(rate * 0.096) * 2) & ~1)
+                        prebuf_target = max(2, (int(rate * _EDGE_STREAM_PREBUF_S) * 2) & ~1)
                         if len(prebuf) >= prebuf_target:
                             break
                 elif kind == "eof":
@@ -1368,7 +2042,7 @@ class Speech:
                     break
                 elif kind == "error":
                     _abort_producer()
-                    producer.join(timeout=1.0)
+                    _join_producer(timeout=1.0)
                     return (False, True, meta)
 
             if fallback_needed:
@@ -1377,7 +2051,7 @@ class Speech:
                     if cancel.is_set() or time.monotonic() >= deadline:
                         _abort_producer()
                         break
-                producer.join(timeout=1.0)
+                _join_producer(timeout=1.0)
                 if cancel.is_set():
                     return (False, False, None)
                 if not mp3_accum:
@@ -1389,12 +2063,12 @@ class Speech:
 
             if cancel.is_set():
                 _abort_producer()
-                producer.join(timeout=1.0)
+                _join_producer(timeout=1.0)
                 return (False, False, None)
 
             if rate is None or len(prebuf) < 2:
                 _abort_producer()
-                producer.join(timeout=1.0)
+                _join_producer(timeout=1.0)
                 return (False, True, ValueError("no_audio"))
 
             chunk_bytes = max(2, (int(rate * 0.030) * 2) & ~1)
@@ -1407,7 +2081,7 @@ class Speech:
                     if cancel.is_set() or time.monotonic() >= deadline:
                         _abort_producer()
                         break
-                producer.join(timeout=1.0)
+                _join_producer(timeout=1.0)
                 if cancel.is_set():
                     return (False, False, None)
                 ok_fb = self._play_mp3_buffer_fallback(bytes(mp3_accum), cancel)
@@ -1434,7 +2108,7 @@ class Speech:
                     if cancel.is_set():
                         _abort_producer()
                         out.abort(ignore_errors=False)
-                        producer.join(timeout=1.0)
+                        _join_producer(timeout=1.0)
                         return (False, False, None)
                     if eof:
                         break
@@ -1454,17 +2128,17 @@ class Speech:
                 if stream_fault is not None:
                     out.abort(ignore_errors=False)
                     _abort_producer()
-                    producer.join(timeout=1.0)
+                    _join_producer(timeout=1.0)
                     return (False, False, stream_fault)
                 out.stop(ignore_errors=False)
 
-            producer.join(timeout=1.0)
+            _join_producer(timeout=1.0)
             if stream_completed[0] and cacheable and not cancel.is_set() and not acm_broken_flag[0] and mp3_accum:
                 self._edge_cache.put(cache_key, bytes(mp3_accum), disk_dir=disk_dir)
             return (True, False, None)
         except BaseException:
             _abort_producer()
-            producer.join(timeout=1.0)
+            _join_producer(timeout=1.0)
             raise
 
     def online(self,text,options,cancel):

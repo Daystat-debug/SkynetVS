@@ -37,7 +37,8 @@ class Lookup:
     guarded = True
     transfer = None
 
-    def __init__(self,skill,*,code=None,pin=None,generation=None,inspect=None,media_target="strict"):
+    def __init__(self,skill,*,code=None,pin=None,generation=None,inspect=None,media_target="strict",
+                 ergonomic=False,on_done=None):
         self.inspect = inspect
         self.closing = skill=="CLOSE_APP"
         self.observing = skill=="ACTIVE_WINDOW_INFO"
@@ -45,6 +46,8 @@ class Lookup:
         self.window = self.launch or self.closing or self.observing
         self.media = not self.window
         self.media_target = media_target
+        self.ergonomic = bool(ergonomic)
+        self.on_done = on_done
         self.code,self.pin,self.generation = code,pin,generation
         self.skill = skill
         self.done = threading.Event()
@@ -65,7 +68,8 @@ class Lookup:
                     if self.inspect:
                         self.result = self.inspect()
                     elif self.launch:
-                        self.result = applications.Launch(self.code,self.pin)
+                        self.result = (applications.Launch(self.code,self.pin,ergonomic=True)
+                                       if self.ergonomic else applications.Launch(self.code,self.pin))
                     else:
                         self.result = _make_media_action(MediaAction,self.skill,self.media_target)
         except ValueError as exc:
@@ -74,6 +78,15 @@ class Lookup:
             self.result = None
         finally:
             self.done.set()
+            self._notify_done()
+
+    def _notify_done(self):
+        cb = self.on_done
+        if cb is not None:
+            try:
+                cb()
+            except Exception:
+                pass
 
     def stop(self):
         self.cancelled.set()
@@ -82,8 +95,9 @@ class Lookup:
 
 class BackgroundAction:
     """One approved operation. Only the host thread can finish its durable receipt."""
-    def __init__(self,op,plan,binding):
+    def __init__(self,op,plan,binding,*,on_done=None):
         self.op,self.plan,self.binding = op,plan,binding
+        self.on_done = on_done
         self.gate = threading.Lock()
         self.media = plan.media
         self.launch = plan.launch
@@ -135,10 +149,19 @@ class BackgroundAction:
             self.claimed = True
             return True
 
+    def _notify_done(self):
+        cb = self.on_done
+        if cb is not None:
+            try:
+                cb()
+            except Exception:
+                pass
+
     def release_capture(self):
         # Until the owner adopts the process, only this worker may drain it.
         if self.result and self.result.status.value=="SUCCEEDED":
             self.ready.set()
+            self._notify_done()
             self.decision.wait(max(0,self.deadline-time.monotonic()))
         with self.gate:
             if self.accepted:
@@ -168,3 +191,4 @@ class BackgroundAction:
                 if self.plan.reply is not None and self.cancelled.is_set():
                     self.plan.reply.clear()
                 self.done.set()
+            self._notify_done()

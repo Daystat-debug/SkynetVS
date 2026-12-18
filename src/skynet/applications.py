@@ -159,10 +159,30 @@ def close_allowed(target,code,pin):
     return str(path)
 
 
+def _pick_primary_window(candidates,*,prefer_classes=()):
+    fg = win.u.GetForegroundWindow()
+    for t in candidates:
+        if fg and t[0]==fg:
+            return t
+    for cls in prefer_classes:
+        for t in candidates:
+            if t[3]==cls:
+                return t
+    return candidates[0]
+
+
+def _catalog_images(code,path):
+    images = {n.lower() for n in ITEM.get(code,{}).get("image_names",())}
+    if not images and path is not None:
+        images = {path.name.lower()}
+    return images
+
+
 class Launch:
     """Only a window of the returned PID counts. No fallback to a title or process-name match."""
-    def __init__(self,code,pin):
+    def __init__(self,code,pin,*,ergonomic=False):
         self.code = code
+        self.ergonomic = bool(ergonomic)
         self.child = self.window = None
         self.package = PACKAGES.get(code)
         if self.package:
@@ -180,7 +200,11 @@ class Launch:
             self.path = installed(code)
             self.version = fingerprint(self.path)
             self.caption = str(self.path)
-        self.old = []
+        if self.ergonomic and not code.startswith("pin:"):
+            images = _catalog_images(code,self.path)
+            self.old = sorted(win.windows(images=images)) if images else []
+        else:
+            self.old = []
 
     def binding(self):
         return (self.code,self.caption,str(self.path),self.package,tuple(self.version),
@@ -205,37 +229,104 @@ class Launch:
             self.child = subprocess.Popen([str(self.path)],cwd=self.path.parent)
             self.pid = self.child.pid
         check(self.pid>0,"activation")
-        self.birth = psutil.Process(self.pid).create_time()
+        try:
+            self.birth = psutil.Process(self.pid).create_time()
+        except psutil.NoSuchProcess:
+            if (self.ergonomic and not self.package and not self.code.startswith("pin:")
+                    and self.child and self.child.poll()==0):
+                self.birth = None
+            else:
+                raise
 
     def observe(self):
-        if self.child and self.child.poll() is not None:
-            return False
+        if not self.ergonomic or self.code.startswith("pin:"):
+            if self.child and self.child.poll() is not None:
+                return False
+            if self.package:
+                import psutil
+                if psutil.Process(self.pid).create_time()!=self.birth or package_id(self.pid)!=self.package:
+                    return False
+                matches = []
+                for t in package_windows(self.code):
+                    if t not in self.old:
+                        try:
+                            if hosted_pid(t)==self.pid:
+                                matches.append(t)
+                        except (ValueError,OSError):
+                            continue
+            else:
+                matches = win.windows(pid=self.pid)
+            if len(matches)!=1:
+                return False
+            target, = matches
+            if not self.package and (target[2]!=self.birth or image(target)!=self.path):
+                return False
+            self.window = target
+            return True
         if self.package:
             import psutil
-            if psutil.Process(self.pid).create_time()!=self.birth or package_id(self.pid)!=self.package:
+            try:
+                if psutil.Process(self.pid).create_time()!=self.birth or package_id(self.pid)!=self.package:
+                    return False
+            except (ValueError,OSError,psutil.Error):
                 return False
-            matches = []
+            pkg_wins = []
             for t in package_windows(self.code):
-                if t not in self.old:
-                    try:
-                        if hosted_pid(t)==self.pid:
-                            matches.append(t)
-                    except (ValueError,OSError):
-                        continue
-        else:
-            matches = win.windows(pid=self.pid)
-        if len(matches)!=1:
+                try:
+                    if hosted_pid(t)==self.pid:
+                        pkg_wins.append(t)
+                except (ValueError,OSError):
+                    continue
+            new_wins = [t for t in pkg_wins if t not in self.old]
+            if new_wins:
+                self.window = _pick_primary_window(new_wins,prefer_classes=("Notepad","ApplicationFrameWindow"))
+                return True
+            existing = [t for t in pkg_wins
+                        if win.u.IsWindowVisible(win.PTR(t[0])) and not win.u.IsIconic(win.PTR(t[0]))]
+            if existing:
+                self.window = _pick_primary_window(existing,prefer_classes=("Notepad","ApplicationFrameWindow"))
+                return True
             return False
-        target, = matches
-        if not self.package and (target[2]!=self.birth or image(target)!=self.path):
+        if self.child and self.child.poll() is not None:
+            if self.child.returncode!=0:
+                return False
+            images = _catalog_images(self.code,self.path)
+            matched = []
+            for t in win.windows(images=images):
+                if not win.u.IsWindowVisible(win.PTR(t[0])) or win.u.IsIconic(win.PTR(t[0])):
+                    continue
+                try:
+                    if image(t)==self.path:
+                        matched.append(t)
+                except (ValueError,OSError):
+                    continue
+            if not matched:
+                return False
+            new_wins = [t for t in matched if t not in self.old]
+            self.window = _pick_primary_window(new_wins if new_wins else matched)
+            return True
+        pid_wins = []
+        for t in win.windows(pid=self.pid):
+            if not win.u.IsWindowVisible(win.PTR(t[0])):
+                continue
+            if self.birth is not None and t[2]!=self.birth:
+                continue
+            try:
+                if image(t)==self.path:
+                    pid_wins.append(t)
+            except (ValueError,OSError):
+                continue
+        if not pid_wins:
             return False
-        self.window = target
+        self.window = _pick_primary_window(pid_wins)
         return True
 
     def verified(self):
         import time
-        if not win.wait_until(self.observe,7):
+        timeout = 4.0 if self.ergonomic else 7
+        pause = 0.08 if self.ergonomic else .25
+        if not win.wait_until(self.observe,timeout):
             return False
         first = self.window
-        time.sleep(.25)
+        time.sleep(pause)
         return self.observe() and self.window==first

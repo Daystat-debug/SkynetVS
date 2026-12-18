@@ -347,9 +347,10 @@ class _FakeLaunch:
     stage2_gate: threading.Event | None = None
     target_window = [424242, 88881, 1001, "ApplicationFrameWindow", "Калькулятор"]
 
-    def __init__(self, code: str, pin=None) -> None:
+    def __init__(self, code: str, pin=None, *, ergonomic: bool = False) -> None:
         self.code = code
         self.pin = pin
+        self.ergonomic = bool(ergonomic)
         self.caption = f"Калькулятор ({code})"
         self.window = None
         self.started = False
