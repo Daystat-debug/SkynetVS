@@ -1026,14 +1026,16 @@ def check_group4_ptt_dictation_and_suggestions(
             assert desk.stop_event is not None and desk.stop_event.kind == "listen"
             assert desk.voice_state().mic == Mic.COMMAND
             assert hear_calls[-1]["wake_required"] is False
-            assert shell.expanded.btn_ptt.text() == "⏹"
+            assert bool(shell.expanded.btn_ptt.property("pttActive")) is True
+            assert not shell.expanded.btn_ptt.icon().isNull()
 
             # 1b. Second press while in Mic.COMMAND stops capture cleanly
             _click(app, shell.expanded.btn_ptt)
             _wait_worker_idle(app, desk)
             shell.poll_voice(force=True)
             assert desk.voice_state().mic == Mic.OFF
-            assert shell.expanded.btn_ptt.text() == "🎤"
+            assert bool(shell.expanded.btn_ptt.property("pttActive")) is False
+            assert not shell.expanded.btn_ptt.icon().isNull()
 
             # 1c. CompactCompanion btn_ptt works identically
             hear_entered.clear()
@@ -1044,7 +1046,8 @@ def check_group4_ptt_dictation_and_suggestions(
             shell.poll_voice(force=True)
             assert desk.voice_state().mic == Mic.COMMAND
             assert hear_calls[-1]["wake_required"] is False
-            assert shell.compact.btn_ptt.text() == "⏹"
+            assert bool(shell.compact.btn_ptt.property("pttActive")) is True
+            assert not shell.compact.btn_ptt.icon().isNull()
             _click(app, shell.compact.btn_ptt)
             _wait_worker_idle(app, desk)
             shell.open_expanded("commands")

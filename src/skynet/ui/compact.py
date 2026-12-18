@@ -10,7 +10,7 @@ Key invariants:
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, QRectF, Qt, Signal
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QActionGroup, QColor, QFont, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
@@ -36,6 +36,7 @@ from .state import (
 )
 from .theme import DESKTOP_QSS
 from .card_events import bind_card
+from .icons import make_icon
 
 ORB_COLLAPSED_SIDE = 74
 CARD_WIDTH = 324
@@ -230,9 +231,12 @@ class CompactCompanion(QWidget):
         self.brand_label = QLabel("SkynetVS · Тихий режим", self.head_bar)
         self.brand_label.setStyleSheet("color:#82eedc;font-weight:600;font-size:12px;")
         self.brand_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        self.btn_spoken_mode = QPushButton("🔇", self.head_bar)
+        self.btn_spoken_mode = QPushButton("", self.head_bar)
         self.btn_spoken_mode.setObjectName("IconBtn")
         self.btn_spoken_mode.setFixedSize(28, 26)
+        self.btn_spoken_mode.setIconSize(QSize(15, 15))
+        self.btn_spoken_mode.setIcon(make_icon("speaker_off", 15, "#5c7a76"))
+        self.btn_spoken_mode.setAccessibleName("Режим озвучивания")
         self.btn_spoken_mode.setToolTip("Озвучивание выключено")
         self.btn_collapse = QPushButton("▾", self.head_bar)
         self.btn_collapse.setObjectName("IconBtn")
@@ -502,23 +506,36 @@ class CompactCompanion(QWidget):
         fl.setContentsMargins(0, 2, 0, 0)
         fl.setSpacing(5)
         self.cmd_input = QLineEdit(self.footer_box)
-        self.btn_ptt = QPushButton("🎤", self.footer_box)
+        self.btn_ptt = QPushButton("", self.footer_box)
         self.btn_ptt.setObjectName("IconBtn")
         self.btn_ptt.setFixedSize(30, 29)
+        self.btn_ptt.setIconSize(QSize(15, 15))
+        self.btn_ptt.setIcon(make_icon("mic", 15, "#d6ebe7"))
+        self.btn_ptt.setProperty("pttActive", False)
         self.btn_ptt.setAccessibleName("Голосовая команда")
         self.btn_ptt.setToolTip("Разовый голосовой ввод (Ctrl+Space)")
-        self.btn_send = QPushButton("→", self.footer_box)
+        self.btn_send = QPushButton("", self.footer_box)
         self.btn_send.setObjectName("PrimaryBtn")
-        self.btn_send.setStyleSheet("padding: 0px; font-size: 14px;")
+        self.btn_send.setStyleSheet("padding: 0px;")
         self.btn_send.setFixedSize(30, 29)
-        self.btn_interrupt = QPushButton("⏹", self.footer_box)
+        self.btn_send.setIconSize(QSize(14, 14))
+        self.btn_send.setIcon(make_icon("send", 14, "#041614"))
+        self.btn_send.setAccessibleName("Отправить")
+        self.btn_send.setToolTip("Отправить команду (Enter)")
+        self.btn_interrupt = QPushButton("", self.footer_box)
         self.btn_interrupt.setObjectName("DangerBtn")
-        self.btn_interrupt.setStyleSheet("padding: 0px; font-size: 13px;")
+        self.btn_interrupt.setStyleSheet("padding: 0px;")
         self.btn_interrupt.setFixedSize(30, 29)
+        self.btn_interrupt.setIconSize(QSize(13, 13))
+        self.btn_interrupt.setIcon(make_icon("stop", 13, "#ffc5cc"))
+        self.btn_interrupt.setAccessibleName("Прервать озвучивание")
         self.btn_interrupt.setToolTip("Прервать озвучивание")
-        self.btn_voice = QPushButton("🎙", self.footer_box)
+        self.btn_voice = QPushButton("", self.footer_box)
         self.btn_voice.setObjectName("IconBtn")
         self.btn_voice.setFixedSize(30, 29)
+        self.btn_voice.setIconSize(QSize(15, 15))
+        self.btn_voice.setIcon(make_icon("mic_off", 15, "#85a6a2"))
+        self.btn_voice.setAccessibleName("Дежурный микрофон")
         self.btn_voice.setToolTip("Включить / выключить голосовой режим")
         fl.addWidget(self.cmd_input, 1)
         fl.addWidget(self.btn_ptt)
@@ -658,13 +675,13 @@ class CompactCompanion(QWidget):
         )
         spoken_mode = str(getattr(state, "spoken_mode", "off") or "off")
         if spoken_mode == "always":
-            self.btn_spoken_mode.setText("🔊")
+            self.btn_spoken_mode.setIcon(make_icon("speaker_all", 15, "#7beadf"))
             self.btn_spoken_mode.setToolTip("Озвучивать все ответы (текст и голос)")
         elif spoken_mode == "voice_only":
-            self.btn_spoken_mode.setText("🔉")
+            self.btn_spoken_mode.setIcon(make_icon("speaker_voice", 15, "#9ec4be"))
             self.btn_spoken_mode.setToolTip("Озвучивать только голосовые команды и уведомления")
         else:
-            self.btn_spoken_mode.setText("🔇")
+            self.btn_spoken_mode.setIcon(make_icon("speaker_off", 15, "#5c7a76"))
             self.btn_spoken_mode.setToolTip("Озвучивание выключено")
 
         tight = self._workarea.height() <= 560
@@ -901,10 +918,13 @@ class CompactCompanion(QWidget):
         ptt_active = vs.mic == Mic.COMMAND
         if ptt_active != self._ptt_active:
             self._ptt_active = ptt_active
-            self.btn_ptt.setText("⏹" if ptt_active else "🎤")
+            self.btn_ptt.setText("")
+            self.btn_ptt.setIcon(
+                make_icon("stop", 13, "#041614") if ptt_active else make_icon("mic", 15, "#d6ebe7")
+            )
             self.btn_ptt.setProperty("pttActive", ptt_active)
             self.btn_ptt.setObjectName("PrimaryBtn" if ptt_active else "IconBtn")
-            self.btn_ptt.setStyleSheet("padding: 0px; font-size: 13px;" if ptt_active else "")
+            self.btn_ptt.setStyleSheet("padding: 0px;" if ptt_active else "")
             self.btn_ptt.setToolTip(
                 "Остановить голосовой ввод (Ctrl+Space)"
                 if ptt_active
@@ -914,7 +934,9 @@ class CompactCompanion(QWidget):
             self.btn_ptt.style().polish(self.btn_ptt)
         self.btn_interrupt.setVisible(vs.core == Core.SPEAKING)
         self.btn_interrupt.setEnabled(vs.core == Core.SPEAKING)
-        self.btn_voice.setText("🎙" if state.voice_allowed else "🔇")
+        self.btn_voice.setIcon(
+            make_icon("mic", 15, "#6cf2dc") if state.voice_allowed else make_icon("mic_off", 15, "#85a6a2")
+        )
         self.cmd_input.setPlaceholderText(format_placeholder(vs, state.voice_allowed))
         if self.cmd_input.text() != state.draft_text:
             self.cmd_input.setText(state.draft_text)

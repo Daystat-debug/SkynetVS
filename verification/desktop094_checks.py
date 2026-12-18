@@ -114,14 +114,16 @@ from skynet.native import Windows
 from skynet.profile import check, token
 from skynet.ui.compact import ORB_COLLAPSED_SIDE
 from skynet.ui.desktop_shell import ProductionDesktopShell
+from skynet.ui.icons import SUPPORTED_ICONS, make_icon, make_pixmap
 from skynet.ui.orb import Orb
 from skynet.ui.pages import APP_VERSION
 from skynet.ui.service import VoiceSourceAdapter
-from skynet.ui.state import PendingDecision, SurfaceMode
+from skynet.ui.state import PendingDecision, QuickAction, SurfaceMode
 
 ZONE = timezone(timedelta(hours=3))
 START_CLOCK = int(datetime(2026, 12, 18, 12, 0, tzinfo=ZONE).timestamp())
 FORBIDDEN_TECH_STRINGS = ("Host/A2", "CREATE_REMINDER", "CANCEL_REMINDER", "CLOSE_APP", "R40")
+FORBIDDEN_COLOR_EMOJI = ("🎤", "🎙", "⌨", "⏱", "⏹", "🔇", "🔊", "🔉", "👋", "🌤", "📋")
 ALL_PAGES = ("commands", "reminders", "chat", "learning", "capture", "settings", "diagnostics")
 
 
@@ -444,6 +446,32 @@ def check_group2_core_stage_and_single_orb(
         assert exp.inp_panel.geometry().top() > exp.stage_orb_slot.geometry().bottom(), (
             f"inp_panel top={exp.inp_panel.geometry().top()} must be > stage_orb_slot bottom={exp.stage_orb_slot.geometry().bottom()}"
         )
+        # Verify monochrome vector icons module & embedded btn_spoken_mode inside bottom capsule!
+        for kind in SUPPORTED_ICONS:
+            pm = make_pixmap(kind, 16, "#9ef5e6")
+            assert not pm.isNull() and pm.devicePixelRatio() == 2.0
+            ic = make_icon(kind, 16, "#9ef5e6")
+            assert not ic.isNull()
+        assert exp.btn_spoken_mode.parent() is exp.inp_panel, "btn_spoken_mode must be embedded inside inp_panel!"
+        assert not exp.btn_ptt.icon().isNull() and exp.btn_ptt.text() == ""
+        assert not exp.btn_spoken_mode.icon().isNull() and exp.btn_spoken_mode.text() == ""
+        assert not exp.btn_send.icon().isNull() and exp.btn_send.text() == ""
+        assert not exp.btn_drawer.icon().isNull() and exp.btn_drawer.text() == ""
+        assert not exp.btn_sections.icon().isNull() and exp.btn_sections.text() == ""
+        assert not exp.btn_to_compact.icon().isNull() and exp.btn_to_compact.text() == ""
+        # Minimalist header at rest (Mic.OFF): mic_pill & mic_meter hidden; visible on Mic.COMMAND!
+        assert not exp.mic_pill.isVisible(), "mic_pill must be hidden at rest (Mic.OFF)!"
+        assert not exp.mic_meter.isVisible(), "mic_meter must be hidden at rest (Mic.OFF)!"
+        assert not exp.voice_sub.isVisible(), "voice_sub must be hidden in calm idle!"
+        shell.state.voice_state = VoiceState(Core.RECEIVING, Mic.COMMAND, False)
+        shell._apply_all()
+        _pump(app, 2)
+        assert exp.mic_pill.isVisible() and exp.mic_meter.isVisible(), "mic_pill & mic_meter must show on Mic.COMMAND!"
+        assert exp.voice_sub.isVisible() and "Слушаю" in exp.voice_sub.text()
+        shell.state.voice_state = VoiceState(Core.IDLE, Mic.OFF, False)
+        shell._apply_all()
+        _pump(app, 2)
+        assert not exp.mic_pill.isVisible() and not exp.mic_meter.isVisible()
         # Verify hero=True uses large.frag (draw called with large=True) on 270x270!
         large_flags_270: list[bool] = []
         orig_draw = shell.orb.volume.draw
@@ -679,6 +707,22 @@ def check_group4_stage_drawer_and_timer_pill(
         _enter(app, exp.cmd_input, "напомни через 15 минут проверить UI 3.0")
         assert len(exp.drawer.reminder_items) == 1
 
+        # Spotlight single-reply invariant: >=3 entries in journal, STRICTLY 1 visible FeedCard on Core Stage,
+        # while StageDrawer shows all >=3 entries in Session History!
+        assert len(shell.state.journal) >= 3
+        visible_cards = [c for c in exp.feed_cards if c.isVisible()]
+        assert len(visible_cards) == 1 and exp.feed_cards[0].isVisible(), (
+            f"Spotlight must display strictly 1 visible FeedCard, got {len(visible_cards)}/{len(exp.feed_cards)}"
+        )
+        assert len(exp.drawer.history_items) >= 3, (
+            f"StageDrawer must show all >=3 session history entries, got {len(exp.drawer.history_items)}"
+        )
+        # Zero color Windows emoji anywhere in visible Core Stage or open StageDrawer texts!
+        stage_and_drawer_texts = _collect_visible_texts(exp)
+        for emo in FORBIDDEN_COLOR_EMOJI:
+            emo_hits = [t for t in stage_and_drawer_texts if emo in t]
+            assert not emo_hits, f"Color emoji {emo!r} leaked in Core Stage / StageDrawer: {emo_hits}"
+
         # Reset timer inside StageDrawer -> timer cancelled, stage_timer_pill hides
         _click(app, exp.drawer.btn_reset_timer)
         assert not TimerReader(host.profile).read().active(now[0])
@@ -819,31 +863,68 @@ def _run_geometry_audit_pass(app: QApplication, assets: Assets, dpi_tag: str) ->
             shell.stop_polling()
             _pump(app, 4)
 
-            # Audit Welcome Core Stage first
+            # Audit Welcome Core Stage first + zero color emoji check
             all_issues.extend(_audit_visible_controls(shell.expanded, f"{dpi_tag}/{wa_name}/commands_welcome"))
+            welcome_texts = _collect_visible_texts(shell.expanded)
+            for emo in FORBIDDEN_COLOR_EMOJI:
+                hits = [t for t in welcome_texts if emo in t]
+                assert not hits, f"[{dpi_tag}/{wa_name}] Color emoji {emo!r} leaked on Welcome Core Stage: {hits}"
 
-            # Start timer + reminder so stage_timer_pill, FeedCard, quick_actions_bar & StageDrawer are populated!
+            # Start timer + reminder so stage_timer_pill, Spotlight FeedCard, quick_actions_bar & StageDrawer are populated!
+            _enter(app, shell.expanded.cmd_input, "привет")
             _enter(app, shell.expanded.cmd_input, "поставь таймер на 5 минут")
             _enter(app, shell.expanded.cmd_input, "напомни через 15 минут сверить UI 3.0")
             _pump(app, 4)
             assert shell.expanded.stage_timer_pill.isVisible()
+            assert sum(1 for c in shell.expanded.feed_cards if c.isVisible()) == 1
 
-            # Forbidden technical strings check on Core Stage
+            # Forbidden technical strings & color emoji check on Core Stage
+            stage_texts = _collect_visible_texts(shell.expanded)
             for bad in FORBIDDEN_TECH_STRINGS:
-                hits = [t for t in _collect_visible_texts(shell.expanded) if bad in t]
+                hits = [t for t in stage_texts if bad in t]
                 assert not hits, f"[{dpi_tag}/{wa_name}] Technical string {bad!r} leaked in Core Stage: {hits}"
+            for emo in FORBIDDEN_COLOR_EMOJI:
+                hits = [t for t in stage_texts if emo in t]
+                assert not hits, f"[{dpi_tag}/{wa_name}] Color emoji {emo!r} leaked in Core Stage: {hits}"
 
             # Audit Core Stage with StageDrawer open!
             shell.expanded.set_drawer_open(True)
             _pump(app, 5)
+            drawer_texts = _collect_visible_texts(shell.expanded)
             for bad in FORBIDDEN_TECH_STRINGS:
-                hits = [t for t in _collect_visible_texts(shell.expanded) if bad in t]
+                hits = [t for t in drawer_texts if bad in t]
                 assert not hits, f"[{dpi_tag}/{wa_name}] Technical string {bad!r} leaked in StageDrawer: {hits}"
+            for emo in FORBIDDEN_COLOR_EMOJI:
+                hits = [t for t in drawer_texts if emo in t]
+                assert not hits, f"[{dpi_tag}/{wa_name}] Color emoji {emo!r} leaked in StageDrawer: {hits}"
             if wa_name == "1280x552":
                 assert shell.expanded.height() <= 502
                 assert shell.expanded.minimumSizeHint().height() <= 494
             all_issues.extend(_audit_visible_controls(shell.expanded, f"{dpi_tag}/{wa_name}/commands_drawer"))
             shell.expanded.set_drawer_open(False)
+            _pump(app, 3)
+
+            # Audit Core Stage with active DecisionCard (amber aura) on both 1280x720 and 1280x552!
+            shell.inject_pending_decision(
+                PendingDecision(
+                    nonce="audit-dec-094",
+                    code="windows",
+                    until=now[0] + 60,
+                    skill="CLOSE_APP",
+                    command="закрой блокнот",
+                    action_label="Закрыть окно",
+                    target_full="Блокнот — черновик.txt",
+                    preview_text="Закрыть окно: Блокнот — черновик.txt",
+                    params_text="Одноразовое подтверждение действия",
+                )
+            )
+            _pump(app, 5)
+            if wa_name == "1280x552":
+                assert shell.expanded.height() <= 502
+                assert shell.expanded.minimumSizeHint().height() <= 494
+            all_issues.extend(_audit_visible_controls(shell.expanded, f"{dpi_tag}/{wa_name}/commands_decision"))
+            shell.state.pending_decision = None
+            shell._apply_all()
             _pump(app, 3)
 
             page_heights: dict[str, list[int]] = {}
@@ -919,7 +1000,7 @@ def check_group5_geometry_dpi_100_125(
 
 
 def capture_screenshots(stand: Path, out_dir: Path) -> list[str]:
-    """Capture crisp verification PNGs for UI 3.0 Core Stage, StageDrawer, transparent sphere, and sections."""
+    """Capture crisp r2 verification PNGs for Core Stage (welcome, speaking spotlight, drawer, amber decision) & compact."""
     app = QApplication.instance() or QApplication([])
     assets = Assets(stand / "assets")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -932,14 +1013,31 @@ def capture_screenshots(stand: Path, out_dir: Path) -> list[str]:
             shell = _open_modern(app, desk, workarea=QRect(0, 0, 1440, 860))
             shell.expanded.setMaximumSize(1280, 720)
             shell.expanded.resize(1280, 720)
-            _pump(app, 5)
-
-            # Seed realistic Core Stage state (Svetlana active speaking glow, timer 04:58, 2 dialogue cards)
             desk.set_spoken_mode("always")
+            shell._apply_all()
+            _pump(app, 6)
+
+            # 1. Core Stage — Welcome in calm idle (radial glow, seamless header, 4 clean chips, floating bottom capsule)
+            p1 = out_dir / "d094_r2_stage_welcome_idle_1280x720.png"
+            shell.expanded.grab().save(str(p1))
+            saved.append(str(p1))
+
+            # 2. Core Stage — Svetlana speaking with Spotlight reply, media pill, centered quick actions & timer 04:58
             _enter(app, shell.expanded.cmd_input, "привет")
             _enter(app, shell.expanded.cmd_input, "поставь таймер на 5 минут")
             now[0] += 2
             _enter(app, shell.expanded.cmd_input, "напомни через 15 минут проверить релиз 0.9.4")
+            # Attach realistic media subtitle pill on the newest Spotlight card to inspect its styling too
+            top_e = shell.state.journal[0]
+            shell.state.journal[0] = type(top_e)(
+                top_e.timestamp,
+                top_e.command,
+                top_e.status,
+                top_e.tone,
+                top_e.detail,
+                source="voice",
+                subtitle="Яндекс Музыка · Кино — Группа крови",
+            )
             shell.state.voice_state = VoiceState(Core.SPEAKING, Mic.OFF, False)
             shell.state.speech_level = 0.68
             shell.orb.set_state(shell.state.voice_state)
@@ -948,29 +1046,43 @@ def capture_screenshots(stand: Path, out_dir: Path) -> list[str]:
             shell._apply_all()
             shell.expanded.resize(1280, 720)
             _pump(app, 6)
-
-            # 1. Core Stage (270x270 3D Orb + active timer pill + Dialogue Feed + bottom glass capsule)
-            p1 = out_dir / "d094_core_stage_1280x720.png"
-            shell.expanded.grab().save(str(p1))
-            saved.append(str(p1))
-
-            # 2. Core Stage with slide-out StageDrawer (☰ История и таймер) open
-            shell.expanded.set_drawer_open(True)
-            _pump(app, 6)
-            p2 = out_dir / "d094_core_stage_drawer_1280x720.png"
+            p2 = out_dir / "d094_r2_stage_speaking_spotlight_1280x720.png"
             shell.expanded.grab().save(str(p2))
             saved.append(str(p2))
-            shell.expanded.set_drawer_open(False)
 
-            # 3. Secondary section (Settings) with horizontal "← На сцену Ядра" bar & 44x44 Orb in header
-            shell.open_expanded("settings")
-            shell.expanded.resize(1280, 720)
+            # 3. Core Stage with slide-out StageDrawer (История и таймер) open
+            shell.expanded.set_drawer_open(True)
             _pump(app, 6)
-            p3 = out_dir / "d094_secondary_sections_1280x720.png"
+            p3 = out_dir / "d094_r2_stage_drawer_open_1280x720.png"
             shell.expanded.grab().save(str(p3))
             saved.append(str(p3))
+            shell.expanded.set_drawer_open(False)
 
-            # 4. Transparent floating 74x74 CompactCompanion sphere (verified alpha == 0 in all 4 corners!)
+            # 4. Core Stage in DecisionCard mode with warm amber radial halo
+            shell.state.voice_state = VoiceState(Core.CONFIRMING, Mic.OFF, False)
+            shell.orb.set_state(shell.state.voice_state)
+            shell.orb.set_level(None)
+            shell.inject_pending_decision(
+                PendingDecision(
+                    nonce="shot-amber-094",
+                    code="windows",
+                    until=now[0] + 60,
+                    skill="CLOSE_APP",
+                    command="закрой блокнот",
+                    action_label="Закрыть окно",
+                    target_full="Блокнот — заметки к релизу 0.9.4.txt",
+                    preview_text="Закрыть окно: Блокнот — заметки к релизу 0.9.4.txt",
+                    params_text="Одноразовое подтверждение действия · скажите «подтверждаю» или «отмена»",
+                )
+            )
+            shell.expanded.resize(1280, 720)
+            _pump(app, 6)
+            p4 = out_dir / "d094_r2_stage_decision_amber_1280x720.png"
+            shell.expanded.grab().save(str(p4))
+            saved.append(str(p4))
+            shell.state.pending_decision = None
+
+            # 5. Transparent floating 74x74 CompactCompanion sphere (verified alpha == 0 in all 4 corners!)
             shell.state.voice_state = VoiceState(Core.STANDBY, Mic.ADDRESS, False)
             shell.return_to_compact(collapse_to_orb=True)
             _pump(app, 6)
@@ -979,17 +1091,17 @@ def capture_screenshots(stand: Path, out_dir: Path) -> list[str]:
                 assert QColor.fromRgba(img_sphere.pixel(cx, cy)).alpha() == 0, (
                     f"Screenshot sphere corner ({cx},{cy}) must have alpha == 0!"
                 )
-            p4 = out_dir / "d094_compact_sphere_74x74_transparent.png"
-            assert img_sphere.save(str(p4))
-            saved.append(str(p4))
+            p5 = out_dir / "d094_r2_compact_sphere_74x74_transparent.png"
+            assert img_sphere.save(str(p5))
+            saved.append(str(p5))
 
-            # 5. Expanded 324px CompactCompanion card with transparent 16px rounded corners
+            # 6. Expanded 324px CompactCompanion card with transparent 16px rounded corners & vector icons
             shell.open_compact_card()
             _pump(app, 6)
             img_card = _render_transparent_argb32(shell.compact)
-            p5 = out_dir / "d094_compact_card_transparent.png"
-            assert img_card.save(str(p5))
-            saved.append(str(p5))
+            p6 = out_dir / "d094_r2_compact_card_transparent.png"
+            assert img_card.save(str(p6))
+            saved.append(str(p6))
 
             desk.exit()
             _pump(app)

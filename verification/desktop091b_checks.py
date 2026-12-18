@@ -1237,16 +1237,16 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
         shell._apply_all()
         assert not exp.btn_interrupt.isVisible()
 
-        # --- 4B. CommandFeed: Welcome card (4 chips) -> FeedCard -> Voice 🎤 -> quick_actions_bar & teach_bar ---
+        # --- 4B. CommandFeed: Welcome card (4 chips) -> FeedCard -> Voice source -> quick_actions_bar & teach_bar ---
         assert exp.welcome_card.isVisible()
         assert len(exp.example_buttons) == 4
         assert all(b.isVisible() for b in exp.example_buttons)
-        assert exp.example_buttons[0].text() == "👋 Привет"
+        assert exp.example_buttons[0].text() == "Привет"
         assert len(exp.feed_cards) == 0
         assert not exp.last_result_view.isVisible()
         assert not exp.journal_view.isVisible()
 
-        # Click "👋 Привет" chip -> executes & replaces welcome card with FeedCard
+        # Click "Привет" chip -> executes & replaces welcome card with FeedCard
         _click(app, exp.example_buttons[0])
         assert not exp.welcome_card.isVisible(), "Welcome card must hide once journal has entries!"
         assert len(exp.feed_cards) == 1
@@ -1255,7 +1255,7 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
         cmd_lbl = card0.findChild(QLabel, "FeedCommand")
         badge_lbl = card0.findChild(QLabel, "FeedBadge")
         detail_lbl = card0.findChild(QLabel, "FeedDetail")
-        assert cmd_lbl is not None and cmd_lbl.text().startswith("⌨") and "привет" in cmd_lbl.text().lower()
+        assert cmd_lbl is not None and cmd_lbl.property("source") == "text" and "привет" in cmd_lbl.text().lower()
         assert badge_lbl is not None and badge_lbl.text() == "Выполнено" and badge_lbl.property("tone") == "ok"
         assert detail_lbl is not None and bool(detail_lbl.textInteractionFlags() & Qt.TextSelectableByMouse)
         assert detail_lbl.text().strip() != ""
@@ -1267,12 +1267,12 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
         assert "привет" in exp.last_result_view.toPlainText().lower()
         assert detail_lbl.text() in exp.last_result_view.toPlainText()
 
-        # Voice command -> shows 🎤 icon on newest FeedCard!
+        # Voice command -> marks source="voice" on newest FeedCard!
         _deliver_voice_listen(app, desk, "привет")
         assert len(exp.feed_cards) == 2
         voice_cmd_lbl = exp.feed_cards[0].findChild(QLabel, "FeedCommand")
-        assert voice_cmd_lbl is not None and voice_cmd_lbl.text().startswith("🎤"), (
-            f"Expected voice 🎤 icon, got {voice_cmd_lbl.text() if voice_cmd_lbl else None!r}"
+        assert voice_cmd_lbl is not None and voice_cmd_lbl.property("source") == "voice", (
+            f"Expected source='voice' on FeedCommand, got {voice_cmd_lbl.property('source') if voice_cmd_lbl else None!r}"
         )
 
         # quick_actions_bar mounted and visible on top FeedCard

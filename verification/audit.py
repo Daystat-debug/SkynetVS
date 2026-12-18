@@ -24,10 +24,11 @@ DESKTOP31 = {
     "skynet/reminder_edit.py":"a425b7504548a2c2145decc36d0582400ae7f6edf23991eb2ee6f9b9112df5a1",
     "skynet/ui/card_events.py":"572ad32e523d9eec9eeab4759aac34f3b8877c9d5436e77fe7d1641e4011c5cf",
     "skynet/ui/__init__.py":"22fd30efcce2720654ecfa154ff496750f249649a334a2b89f49a5e5fdbb6289",
-    "skynet/ui/compact.py":"29ac7b71cbefa9a1f2203609598c4c48428c4943246fb497c8486e03da12bc58",
+    "skynet/ui/compact.py":"55c82d4fd64fa6160b62368a8e247f6cb0d75bc22a24bded55674693c190b774",
     "skynet/ui/coordinator.py":"8b3f02bd8a15f2ea8a12574cc59809aa925e56b0f9b6e0d2c49792b1f4be69f4",
     "skynet/ui/desktop_shell.py":"555d0d25d0e57fb57030f521e8269750548b208dee94efb7d0bf0d071afe7660",
     "skynet/ui/hotkey.py":"272b1357d156c7066bd1b08242cbcb3b0f2234e125ef374fc77de33d023e3ac6",
+    "skynet/ui/icons.py":"4095ea1fc0f05198b6b090ea9a40c9dadd10b15da76d1b81a2addfc778d7a276",
     "skynet/ui/orb/__init__.py":"aaab12247b452aac5bbe162d6b5383d9f1f09855ef1c57b458c9194f3472db8d",
     "skynet/ui/orb/compact.frag":"b2fb664fe79716de7ad3208c359d84116939e441e41479d494066b1238d61133",
     "skynet/ui/orb/large.frag":"6fa741142c459ab45e469325e699395605ad9a49a8813e15d6a3de84daeba04e",
@@ -38,8 +39,8 @@ DESKTOP31 = {
     "skynet/ui/pages.py":"a756c66ec152f9369436c47681c49639a6fee766fe646984d6fd02d918946ddf",
     "skynet/ui/service.py":"8e9451ee138a9595a9901c9fe536545f73e33b531c0f65bc3b1e8dab259a2931",
     "skynet/ui/state.py":"780d48e73a6be68776248bd083b51018e53a1fd877678b3337f988de0fa54cc3",
-    "skynet/ui/theme.py":"e4ae63a02ff6f81a3d95301ae0face911ed6aee16709b867cea9ba79ca70dd03",
-    "skynet/ui/window.py":"b99f486cbb1a575ab7ca41ce0e2b539268e1654e62a6887116b86e9b26f83d3e",
+    "skynet/ui/theme.py":"94f8e1b5061ff080d2f5960673c769138617f306c160411e8786bd72f375b488",
+    "skynet/ui/window.py":"7367592a640e3693cca1db28c7a0d249bc549314758efa370a58b5c275a62476",
     "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
 }
 

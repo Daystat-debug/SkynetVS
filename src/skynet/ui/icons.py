@@ -1,0 +1,238 @@
+"""Monochrome vector QPainter icons for SkynetVS Desktop UI 3.0 (zero external files, zero color emoji)."""
+from __future__ import annotations
+
+from math import cos, pi, sin
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
+
+_DPR = 2.0
+_PIXMAP_CACHE: dict[tuple[str, int, str, bool], QPixmap] = {}
+_ICON_CACHE: dict[tuple[str, int, str, bool], QIcon] = {}
+
+SUPPORTED_ICONS: frozenset[str] = frozenset(
+    {
+        "mic",
+        "mic_off",
+        "stop",
+        "speaker_all",
+        "speaker_voice",
+        "speaker_off",
+        "send",
+        "drawer",
+        "settings",
+        "sphere",
+        "timer",
+        "close",
+    }
+)
+
+
+def _pen(color: QColor, width: float = 1.85) -> QPen:
+    pen = QPen(color, width)
+    pen.setCapStyle(Qt.RoundCap)
+    pen.setJoinStyle(Qt.RoundJoin)
+    return pen
+
+
+def _draw_mic_base(p: QPainter, col: QColor) -> None:
+    p.setPen(_pen(col, 1.85))
+    p.setBrush(Qt.NoBrush)
+    # Capsule head
+    p.drawRoundedRect(QRectF(9.0, 2.8, 6.0, 10.6), 3.0, 3.0)
+    # U-shaped cradle arc (Qt angles in 1/16 degree, counter-clockwise from 3 o'clock)
+    p.drawArc(QRectF(5.5, 6.2, 13.0, 10.4), 180 * 16, 180 * 16)
+    # Stem and base
+    p.drawLine(QPointF(12.0, 16.6), QPointF(12.0, 20.6))
+    p.drawLine(QPointF(8.4, 20.6), QPointF(15.6, 20.6))
+
+
+def _draw_speaker_body(p: QPainter, col: QColor) -> None:
+    p.setPen(_pen(col, 1.8))
+    fill = QColor(col)
+    fill.setAlpha(38)
+    p.setBrush(fill)
+    poly = QPolygonF(
+        [
+            QPointF(3.5, 9.2),
+            QPointF(7.6, 9.2),
+            QPointF(12.2, 5.2),
+            QPointF(12.2, 18.8),
+            QPointF(7.6, 14.8),
+            QPointF(3.5, 14.8),
+        ]
+    )
+    p.drawPolygon(poly)
+
+
+def _draw_slash(p: QPainter, col: QColor, x1: float = 4.0, y1: float = 4.0, x2: float = 20.0, y2: float = 20.0) -> None:
+    # Subtle gap behind the diagonal slash so monochrome strokes stay crisp at 14-16 px
+    p.save()
+    p.setCompositionMode(QPainter.CompositionMode_Clear)
+    clear_pen = QPen(Qt.transparent, 3.6)
+    clear_pen.setCapStyle(Qt.RoundCap)
+    p.setPen(clear_pen)
+    p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+    p.restore()
+    p.setPen(_pen(col, 1.9))
+    p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+
+
+def _draw_settings_gear(p: QPainter, col: QColor) -> None:
+    cx, cy = 12.0, 12.0
+    teeth = 8
+    r_outer = 9.3
+    r_inner = 6.9
+    step = (2.0 * pi) / teeth
+    path = QPainterPath()
+    pts: list[QPointF] = []
+    for i in range(teeth):
+        a0 = i * step - pi / 2.0
+        for ang, rad in (
+            (a0 - step * 0.28, r_inner),
+            (a0 - step * 0.16, r_outer),
+            (a0 + step * 0.16, r_outer),
+            (a0 + step * 0.28, r_inner),
+        ):
+            pts.append(QPointF(cx + rad * cos(ang), cy + rad * sin(ang)))
+    path.moveTo(pts[0])
+    for pt in pts[1:]:
+        path.lineTo(pt)
+    path.closeSubpath()
+
+    p.setPen(_pen(col, 1.65))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(path)
+    p.drawEllipse(QPointF(cx, cy), 2.9, 2.9)
+
+
+def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
+    if kind == "mic":
+        _draw_mic_base(p, col)
+    elif kind == "mic_off":
+        _draw_mic_base(p, col)
+        _draw_slash(p, col, 4.2, 4.2, 19.8, 19.8)
+    elif kind == "stop":
+        p.setPen(Qt.NoPen)
+        p.setBrush(col)
+        p.drawRoundedRect(QRectF(5.8, 5.8, 12.4, 12.4), 2.8, 2.8)
+    elif kind == "speaker_all":
+        _draw_speaker_body(p, col)
+        p.setPen(_pen(col, 1.8))
+        p.setBrush(Qt.NoBrush)
+        p.drawArc(QRectF(11.6, 8.2, 5.8, 7.6), -48 * 16, 96 * 16)
+        p.drawArc(QRectF(12.2, 5.2, 8.8, 13.6), -48 * 16, 96 * 16)
+    elif kind == "speaker_voice":
+        _draw_speaker_body(p, col)
+        p.setPen(_pen(col, 1.85))
+        p.setBrush(Qt.NoBrush)
+        p.drawArc(QRectF(12.2, 7.6, 6.4, 8.8), -48 * 16, 96 * 16)
+    elif kind == "speaker_off":
+        _draw_speaker_body(p, col)
+        _draw_slash(p, col, 4.4, 4.2, 19.8, 19.8)
+    elif kind == "send":
+        p.setPen(_pen(col, 1.4))
+        p.setBrush(col)
+        poly = QPolygonF(
+            [
+                QPointF(4.8, 4.8),
+                QPointF(19.8, 12.0),
+                QPointF(4.8, 19.2),
+                QPointF(7.8, 12.0),
+            ]
+        )
+        p.drawPolygon(poly)
+    elif kind == "drawer":
+        p.setPen(_pen(col, 1.95))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(4.2, 6.6), QPointF(19.8, 6.6))
+        p.drawLine(QPointF(4.2, 12.0), QPointF(19.8, 12.0))
+        p.drawLine(QPointF(4.2, 17.4), QPointF(14.6, 17.4))
+    elif kind == "settings":
+        _draw_settings_gear(p, col)
+    elif kind == "sphere":
+        # Concentric glowing core + outer ring + tilted orbital arc
+        p.setPen(_pen(col, 1.55))
+        p.setBrush(Qt.NoBrush)
+        p.drawEllipse(QPointF(12.0, 12.0), 7.6, 7.6)
+        p.save()
+        p.translate(12.0, 12.0)
+        p.rotate(-28.0)
+        orbit_col = QColor(col)
+        orbit_col.setAlpha(185)
+        p.setPen(_pen(orbit_col, 1.35))
+        p.drawEllipse(QPointF(0.0, 0.0), 10.2, 3.8)
+        p.restore()
+        p.setPen(Qt.NoPen)
+        p.setBrush(col)
+        p.drawEllipse(QPointF(12.0, 12.0), 3.1, 3.1)
+    elif kind == "timer":
+        p.setPen(_pen(col, 1.8))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(9.5, 3.2), QPointF(14.5, 3.2))
+        p.drawLine(QPointF(12.0, 3.2), QPointF(12.0, 5.4))
+        p.drawEllipse(QPointF(12.0, 13.2), 7.4, 7.4)
+        p.drawLine(QPointF(12.0, 13.2), QPointF(15.4, 9.8))
+        p.setPen(Qt.NoPen)
+        p.setBrush(col)
+        p.drawEllipse(QPointF(12.0, 13.2), 1.25, 1.25)
+    elif kind == "close":
+        p.setPen(_pen(col, 1.95))
+        p.drawLine(QPointF(6.2, 6.2), QPointF(17.8, 17.8))
+        p.drawLine(QPointF(17.8, 6.2), QPointF(6.2, 17.8))
+    else:
+        raise ValueError(f"Unsupported icon kind: {kind!r}")
+
+
+def make_pixmap(
+    kind: str,
+    size: int = 16,
+    color: str = "#d6ebe7",
+    *,
+    badge_dot: bool = False,
+) -> QPixmap:
+    """Render a crisp 2x devicePixelRatio monochrome vector icon QPixmap (cached)."""
+    norm_size = max(10, int(size))
+    norm_color = str(color).strip().lower()
+    key = (str(kind), norm_size, norm_color, bool(badge_dot))
+    cached = _PIXMAP_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    phys = max(20, int(round(norm_size * _DPR)))
+    pix = QPixmap(phys, phys)
+    pix.fill(Qt.transparent)
+    pix.setDevicePixelRatio(_DPR)
+
+    col = QColor(color)
+    with QPainter(pix) as p:
+        p.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        scale = norm_size / 24.0
+        p.scale(scale, scale)
+        _draw_icon_vector(p, kind, col)
+        if badge_dot:
+            p.setPen(QPen(QColor(11, 18, 27, 230), 1.5))
+            p.setBrush(QColor("#f5b84c"))
+            p.drawEllipse(QPointF(19.4, 4.6), 3.1, 3.1)
+
+    _PIXMAP_CACHE[key] = pix
+    return pix
+
+
+def make_icon(
+    kind: str,
+    size: int = 16,
+    color: str = "#d6ebe7",
+    *,
+    badge_dot: bool = False,
+) -> QIcon:
+    """Return a cached crisp QIcon rendered via QPainter at 2.0 devicePixelRatio."""
+    norm_size = max(10, int(size))
+    norm_color = str(color).strip().lower()
+    key = (str(kind), norm_size, norm_color, bool(badge_dot))
+    cached = _ICON_CACHE.get(key)
+    if cached is not None:
+        return cached
+    icon = QIcon(make_pixmap(kind, norm_size, color, badge_dot=badge_dot))
+    _ICON_CACHE[key] = icon
+    return icon
