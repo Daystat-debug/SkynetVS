@@ -730,6 +730,7 @@ class Desktop(QMainWindow):
             if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
                 opts["online_once"] = True
                 opts["edge_direct"] = True
+                opts["tts_cache_dir"] = self.host.profile.path/"tts_cache"
             else:
                 if not (opts["network"] and self.widgets["network"].isChecked()):
                     self.saved.setText("Для Светланы сначала разрешите сеть и сохраните настройки.")
@@ -982,6 +983,7 @@ class Desktop(QMainWindow):
         if model_changed and not self.worker and (updated["model"]!="large" or self.speech.secondary.state!="ready"):
             self.speech.secondary.close()
             self.speech.name = "small" if self.speech.model else None
+        self.sync_edge_prewarm()
         if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
             self.saved.setText("Сохранено. Ваши настройки запомнены (очистка корзины сбрасывается при перезапуске).")
         else:
@@ -1251,6 +1253,7 @@ class Desktop(QMainWindow):
                         chk.setChecked(mode!="off")
                 finally:
                     sp._syncing = prev_sync
+        self.sync_edge_prewarm()
         return mode
 
     def set_compact_mode(self,mode: str,*,persist: bool = True) -> str:
@@ -1772,6 +1775,36 @@ class Desktop(QMainWindow):
         db = min(0.0, max(-60.0, float(getattr(target, "db_fs", -60.0))))
         return (lvl, db) if lvl > 0.0 else (0.0, -60.0)
 
+    def speech_level(self) -> tuple[float, float]:
+        """Non-zero assistant speech amplitude ONLY while worker is active and Core.SPEAKING."""
+        if self.worker is None or self.stop_event is None:
+            return (0.0, -60.0)
+        vs = self.voice_state()
+        if vs.core != Core.SPEAKING:
+            return (0.0, -60.0)
+        run = self.stop_event
+        if not run.available():
+            return (0.0, -60.0)
+        lvl = min(1.0, max(0.0, float(getattr(run, "speech_level", 0.0))))
+        db = min(0.0, max(-60.0, float(getattr(run, "speech_db_fs", -60.0))))
+        return (lvl, db) if lvl > 0.0 else (0.0, -60.0)
+
+    def sync_edge_prewarm(self):
+        if (
+            self.exiting
+            or self.smoke
+            or not self.modern_active
+            or self.host.closed
+            or self.options.get("voice")!="edge"
+            or self.get_spoken_mode()=="off"
+        ):
+            self.speech.stop_edge_prewarm()
+            return
+        self.speech.start_edge_prewarm(
+            speed=int(self.options.get("speed",100)),
+            cache_dir=self.host.profile.path/"tts_cache",
+        )
+
     def refresh_audio(self):
         # Sample only the current run. A delayed Qt tick cannot replay an old start.
         state = self.voice_state()
@@ -1975,6 +2008,7 @@ class Desktop(QMainWindow):
                 opts["online_once"] = True
                 opts["edge_direct"] = True
                 opts["speech_skill"] = skill
+                opts["tts_cache_dir"] = self.host.profile.path/"tts_cache"
             elif opts["network"]:
                 opts["online_once"] = self.confirm("Передать в Edge TTS только эту фразу? При отказе доступен Руслан.\n"+text)
         self.audio("speak",lambda cancel:self.speech.speak(text,opts,cancel),ack=ack,monitor=opts["interrupt"])
@@ -2508,6 +2542,7 @@ class Desktop(QMainWindow):
             self.modern_active = True
             self.hide()
             self.modern_shell.activate()
+            self.sync_edge_prewarm()
             return True
         except Exception as exc:
             self.modern_active = False
@@ -2531,6 +2566,7 @@ class Desktop(QMainWindow):
     def open_classic_ui(self):
         """Return to the verified classic Desktop window without closing Host or losing data."""
         self.modern_active = False
+        self.speech.stop_edge_prewarm()
         if hasattr(self.host,"set_policy"):
             self.host.set_policy("strict_lab")
         if self.modern_shell is not None:
@@ -2640,6 +2676,7 @@ class Desktop(QMainWindow):
         self.exiting = True
         self.poller.stop()
         self.host.stop_background()
+        self.speech.stop_edge_prewarm()
         self.stop_audio()
         if not self.finish_capture_on_exit():
             self.setEnabled(False)
