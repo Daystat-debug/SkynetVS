@@ -481,7 +481,7 @@ def check_group1_yandex_music_cold_launch_authority(
         assert act_retry.verified() is True
         assert retry_player.play_calls >= 2 and retry_player.state == "Playing"
 
-    # Empty window title -> _send_play_to_yandex_music_window returns False; non-empty title -> posts WM_APPCOMMAND!
+    # Empty window title -> _send_play_to_yandex_music_window returns False; non-empty title -> posts targeted VK_K (no WM_APPCOMMAND)!
     posted: list[tuple] = []
     fake_win = [0xBEEF, 1234, 1.0, "Chrome_WidgetWin_1", "yandexmusic.exe"]
     with (
@@ -490,14 +490,17 @@ def check_group1_yandex_music_cold_launch_authority(
         patch.object(skynet_win32.u, "PostMessageW", side_effect=lambda *a: (posted.append(a), True)[1]),
     ):
         assert skynet_music._send_play_to_yandex_music_window() is False
-        assert posted == [], "Must NOT send WM_APPCOMMAND to untitled splash window!"
+        assert posted == [], "Must NOT send Play hotkey to untitled splash window!"
     with (
         patch.object(skynet_music, "_find_yandex_music_windows", return_value=[fake_win]),
         patch.object(skynet_win32, "title", return_value="Яндекс Музыка"),
         patch.object(skynet_win32.u, "PostMessageW", side_effect=lambda *a: (posted.append(a), True)[1]),
     ):
         assert skynet_music._send_play_to_yandex_music_window() is True
-        assert len(posted) == 1
+        assert len(posted) == 3
+        msgs = [call[1] for call in posted]
+        assert 0x0319 not in msgs, "Must NOT use WM_APPCOMMAND (leaks to HSHELL_APPCOMMAND)"
+        assert msgs == [0x0100, 0x0102, 0x0101], f"Unexpected posted Win32 msgs: {msgs}"
 
     modal_guard.assert_zero("group1_yandex_music_cold_launch_authority")
     return {

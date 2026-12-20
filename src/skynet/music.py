@@ -22,12 +22,14 @@ TICKS = 10_000_000
 _YANDEX_MUSIC_AUMID = "ru.yandex.desktop.music"
 _YANDEX_LAUNCH_WAIT_S = 8.0
 _YANDEX_LAUNCH_POLL_S = 0.25
-_YANDEX_WINDOW_PLAY_DELAY_S = 0.6
+_YANDEX_WINDOW_PLAY_DELAY_S = 3.2
 _RELAXED_STEP_SETTLE_S = 0.16
 _PREV_SAME_TRACK_GRACE_S = 0.45
-_WM_APPCOMMAND = 0x0319
-_APPCOMMAND_MEDIA_PLAY_PAUSE = 14
-_APPCOMMAND_MEDIA_PLAY = 46
+_WM_KEYDOWN = 0x0100
+_WM_KEYUP = 0x0101
+_WM_CHAR = 0x0102
+_VK_KEY_K = 0x4B
+_SCAN_KEY_K = 0x25
 
 
 def _norm_source(source: str) -> tuple[str,str]:
@@ -222,8 +224,31 @@ def _find_yandex_music_windows() -> list:
     return found
 
 
+def _find_yandex_render_hwnd(top_hwnd: int) -> int:
+    """Locate the Electron Chrome_RenderWidgetHostHWND child window if present."""
+    from . import win32 as win
+    render_hwnd = [top_hwnd]
+    try:
+        @win.callback
+        def _on_child(child_hwnd, _):
+            buf = win.c.create_unicode_buffer(128)
+            if win.u.GetClassNameW(win.PTR(child_hwnd), buf, len(buf)) and buf.value == "Chrome_RenderWidgetHostHWND":
+                render_hwnd[0] = child_hwnd
+                return False
+            return True
+
+        win.u.EnumChildWindows(win.PTR(top_hwnd), _on_child, win.w.LPARAM(0))
+    except Exception:
+        pass
+    return render_hwnd[0]
+
+
 def _send_play_to_yandex_music_window() -> bool:
-    """Send targeted WM_APPCOMMAND play strictly to the titled Yandex Music window HWND (no global media keys)."""
+    """Send targeted Play hotkey strictly to the titled Yandex Music Electron renderer HWND.
+
+    Avoids WM_APPCOMMAND because DefWindowProc forwards unhandled WM_APPCOMMAND to HSHELL_APPCOMMAND,
+    which would toggle unrelated background media sessions.
+    """
     from . import win32 as win
     wins = _find_yandex_music_windows()
     if not wins:
@@ -237,11 +262,12 @@ def _send_play_to_yandex_music_window() -> bool:
             continue
     if not titled:
         return False
-    hwnd = titled[0][0]
-    sent = bool(win.u.PostMessageW(win.PTR(hwnd),_WM_APPCOMMAND,win.PTR(hwnd),_APPCOMMAND_MEDIA_PLAY<<16))
-    if not sent:
-        sent = bool(win.u.PostMessageW(win.PTR(hwnd),_WM_APPCOMMAND,win.PTR(hwnd),_APPCOMMAND_MEDIA_PLAY_PAUSE<<16))
-    return sent
+    target_hwnd = _find_yandex_render_hwnd(titled[0][0])
+    ptr = win.PTR(target_hwnd)
+    down = bool(win.u.PostMessageW(ptr, _WM_KEYDOWN, win.w.WPARAM(_VK_KEY_K), win.w.LPARAM((_SCAN_KEY_K << 16) | 1)))
+    win.u.PostMessageW(ptr, _WM_CHAR, win.w.WPARAM(ord("k")), win.w.LPARAM((_SCAN_KEY_K << 16) | 1))
+    up = bool(win.u.PostMessageW(ptr, _WM_KEYUP, win.w.WPARAM(_VK_KEY_K), win.w.LPARAM(0xC0000001 | (_SCAN_KEY_K << 16))))
+    return down and up
 
 
 def ticks(delta):
@@ -677,12 +703,13 @@ class MediaAction:
                         continue
                     elapsed = time.monotonic()-self._sent_mono
                     if (
-                        (not window_play_sent or time.monotonic()-last_win_play_mono>=1.8)
-                        and (entries or elapsed>=float(_YANDEX_WINDOW_PLAY_DELAY_S))
+                        (not window_play_sent or time.monotonic()-last_win_play_mono>=3.0)
+                        and elapsed>=float(_YANDEX_WINDOW_PLAY_DELAY_S)
                     ):
                         if _send_play_to_yandex_music_window():
                             window_play_sent = True
                             last_win_play_mono = time.monotonic()
+                            self._last_verify_win_mono = last_win_play_mono
                             self.accepted = True
                     rem = deadline-time.monotonic()
                     if rem<=0.0:
@@ -691,6 +718,7 @@ class MediaAction:
                 if not self.accepted and not play_attempted:
                     if _send_play_to_yandex_music_window():
                         window_play_sent = True
+                        self._last_verify_win_mono = time.monotonic()
                         self.accepted = True
                     elif _find_yandex_music_windows():
                         self.accepted = True
@@ -824,8 +852,8 @@ class MediaAction:
                             break
                 if (
                     not smtc_sent
-                    and self._verify_window_play_count<3
-                    and now_m-self._last_verify_win_mono>=1.2
+                    and self._verify_window_play_count<2
+                    and now_m-self._last_verify_win_mono>=2.8
                 ):
                     if _send_play_to_yandex_music_window():
                         self._verify_window_play_count += 1

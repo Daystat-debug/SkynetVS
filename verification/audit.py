@@ -127,7 +127,7 @@ def package():
         "skynet/language.py":("665a1b570b2190990e402c7cd43bebd4696df8be2eaaa5be33725a9a0667e154",
                               "c10d6ada1c3ee7175d36fadde04f062762d5dabf55f04db7f234016f5341233e"),
         "skynet/music.py":("598b9185c40cc27a5b037d13f37bb239091bd147eae97ec1ff8591223c651d5f",
-                           "86218c4a6eae8764fd03bfb17026862df112de78205655be6f4b5d5d03eaba2a"),
+                           "43c23b2009d0656ea588b847286f14dcb5f75fed64d45fdffcc856b2a2d7e881"),
         "skynet/responses.py":("6e2fdc4ee3d03ddb1ab95200cde5e90e31b1e6096637fa17107966c397923d68",
                                "8c329d025db6d6f29a0fad1f79c1b6570a29b0ce7cb2016e5da6198e343eac9d"),
         "skynet/voice.py":("5f6b031fd2d5a557580e4c0b7acce6f133ff05363db84be5456acaae43412a30",
