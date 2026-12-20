@@ -1229,7 +1229,16 @@ class Host:
                 return dict(status="UNKNOWN",code="device")
         if skill in TIMERS:
             if timer.operation in dict(self.world.alerts()):
-                return refuse("ack_timer_first")
+                if self.policy!="ergonomic":
+                    return refuse("ack_timer_first")
+                due_timer = tuple(
+                    r for r in self.world.notices()
+                    if r.timer and r.uid==timer.operation and r.status=="due"
+                )
+                if due_timer:
+                    with transaction(self.profile.db):
+                        self.profile.bump()
+                    self.world.acknowledge(due_timer)
             t = Turn(event.id,self.session,self.timer.epoch,event.expires,value,question)
             answer = self.timer.handle(t)
             if answer["status"]=="ASK":

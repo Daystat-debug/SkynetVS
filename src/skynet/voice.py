@@ -55,20 +55,51 @@ def interruption(text):
                                                         "хватит говорить"}
 
 
-VOICE_APPROVE_PHRASES = frozenset({"подтверждаю", "выполняй", "принять"})
-VOICE_REJECT_PHRASES = frozenset({"отмена", "отменить", "не надо"})
+VOICE_APPROVE_PHRASES = frozenset({
+    "да",
+    "давай",
+    "подтверждаю",
+    "подтвердить",
+    "принять",
+    "выполняй",
+    "выполни",
+    "хорошо",
+    "ладно",
+    "закрой",
+    "запускай",
+})
+VOICE_RECYCLE_APPROVE_PHRASES = frozenset({
+    "подтверждаю очистку",
+    "подтверждаю удаление",
+    "очистить корзину",
+    "очисти корзину",
+})
+VOICE_REJECT_PHRASES = frozenset({
+    "нет",
+    "отмена",
+    "отменить",
+    "не надо",
+    "не нужно",
+    "стоп",
+    "отбой",
+})
+RECYCLE_VOICE_CONFIRM_HINT = "Для очистки корзины скажите «Подтверждаю очистку» или «Отмена»."
 
 
-def normalize_voice_decision(text: str) -> str | None:
+def normalize_voice_decision(text: str, *, skill: str = "") -> str | None:
     if type(text) is not str:
         return None
     body = address(text)
     raw = body if body is not None else text
-    norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'").split())
-    if norm in VOICE_APPROVE_PHRASES:
-        return "approve"
+    norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
     if norm in VOICE_REJECT_PHRASES:
         return "reject"
+    if str(skill or "") == "EMPTY_RECYCLE_BIN":
+        if norm in VOICE_RECYCLE_APPROVE_PHRASES:
+            return "approve"
+        return None
+    if norm in VOICE_APPROVE_PHRASES:
+        return "approve"
     return None
 
 
@@ -171,6 +202,17 @@ class Voice:
         if not p or p[2] not in ("windows", "action", "replace"):
             return False
         return p[1] > (self.host.ready() if now is None else now)
+
+    def _ergonomic_pending_skill(self) -> str:
+        p = self.host.pending
+        if not p or len(p) < 4:
+            return ""
+        kind, payload = p[2], p[3]
+        if kind == "replace":
+            return "SET_TIMER"
+        if kind in ("windows", "action") and isinstance(payload, tuple) and len(payload) >= 2:
+            return str(getattr(payload[1], "skill", "") or "")
+        return ""
 
     def reset(self,device=None):
         with self.host.lock:
@@ -331,12 +373,18 @@ class Voice:
                 return None
             if self._ergonomic_decision_pending():
                 spoken = prefix if prefix else text
-                dec_action = normalize_voice_decision(spoken)
+                pending_skill = self._ergonomic_pending_skill()
+                dec_action = normalize_voice_decision(spoken, skill=pending_skill)
                 if dec_action in ("approve", "reject"):
                     event = self.host.event(spoken, "", uid=w.id)
                     self.preview = (token(), w, event, None)
-                    return dict(text=spoken, review=self.preview[0], decision_voice=dec_action)
-                return dict(status="DECISION_IGNORED", text=spoken)
+                    return dict(
+                        text=spoken,
+                        review=self.preview[0],
+                        decision_voice=dec_action,
+                        decision_skill=pending_skill,
+                    )
+                return dict(status="DECISION_IGNORED", text=spoken, decision_skill=pending_skill)
             if readings and (p or self.host.dictating() or prefix=="" or
                              interpret_request(prefix or text,self.host.ready()).skill!="DENY"):
                 return None

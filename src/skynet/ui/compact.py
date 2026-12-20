@@ -40,6 +40,7 @@ from .card_events import bind_card
 from .icons import make_icon
 
 _QUICK_ACTION_ICONS: dict[str, str] = {
+    "ack_due": "check",
     "edit_reminder_time": "edit",
     "cancel_reminder": "close",
     "restore_reminder": "undo",
@@ -769,7 +770,11 @@ class CompactCompanion(QWidget):
 
         # Tier 1 inline quick actions (rebuild buttons only when action tuple changes!)
         raw_actions = list(getattr(state, "quick_actions", None) or ())
-        qa_key = tuple((str(a.action_id), str(a.label)) for a in raw_actions)
+        qa_pairs = [(str(a.action_id), str(a.label)) for a in raw_actions]
+        unread_cnt = int(getattr(state, "unread_count", 0) or 0)
+        if unread_cnt > 0 and not any(aid == "ack_due" for aid, _lbl in qa_pairs):
+            qa_pairs.insert(0, ("ack_due", "Понятно"))
+        qa_key = tuple(qa_pairs)
         if qa_key != self._rendered_quick_actions_key:
             self._rendered_quick_actions_key = qa_key
             self.quick_action_buttons.clear()

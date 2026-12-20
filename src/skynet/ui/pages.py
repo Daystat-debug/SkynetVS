@@ -5,6 +5,7 @@ and zero duplicate SQLite writers or background listeners.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import datetime
 import json
 import os
@@ -1706,7 +1707,6 @@ class LearningPage(QWidget):
         self.meaning_combo.currentIndexChanged.connect(
             lambda: self.phrase_duration.setVisible(self.meaning_combo.currentData() == "SET_TIMER")
         )
-        self.phrase_input.textChanged.connect(self._reset_meaning)
         self.btn_bind_phrase = QPushButton("Привязать", ph_card)
         self.btn_bind_phrase.setObjectName("PrimaryBtn")
         p_row = QHBoxLayout()
@@ -1784,6 +1784,28 @@ class LearningPage(QWidget):
         self.meaning_combo.setCurrentIndex(0)
         self.note_label.setText("")
 
+    @staticmethod
+    def _is_standby_address_only(d) -> bool:
+        return bool(
+            d.worker is not None
+            and d.stop_event is not None
+            and getattr(d.stop_event, "kind", None) == "address"
+        )
+
+    @contextmanager
+    def _paused_standby_address(self):
+        d = self.desktop
+        paused = False
+        if self._is_standby_address_only(d):
+            pause_fn = getattr(d, "pause_standby_address", None)
+            if callable(pause_fn):
+                paused = bool(pause_fn())
+        try:
+            yield paused
+        finally:
+            if paused and d.standby and not d.exiting and not d.host.closed:
+                d.resume_audio()
+
     def fill_lesson(self, text: str) -> None:
         """Populate phrase lesson strictly WITHOUT pre-selecting meaning (voice-dialogue-media.md 33-34)."""
         clean = phrase_key(text) or text.strip()
@@ -1807,11 +1829,12 @@ class LearningPage(QWidget):
     def _on_context_changed(self) -> None:
         ctx = self.context_combo.currentData()
         if ctx and not self.desktop.host.closed:
-            try:
-                self.desktop.client.invoke("context", ctx)
-            except Exception:
-                pass
-            self.refresh()
+            with self._paused_standby_address():
+                try:
+                    self.desktop.client.invoke("context", ctx)
+                except Exception:
+                    pass
+                self.refresh()
 
     def _sync_queue_buttons(self) -> None:
         sel = len(self.queue_list.selectedItems()) == 1
@@ -1858,50 +1881,78 @@ class LearningPage(QWidget):
 
     def submit_short_binding(self) -> None:
         d = self.desktop
+        if (d.worker and not self._is_standby_address_only(d)) or d.host.dictating():
+            self.note_label.setText("Завершите текущий голосовой ввод перед сохранением.")
+            return
         kind = self.kind_combo.currentData()
         name = self.short_name.text().strip()
         value = self.app_combo.currentData() if kind == "alias" else str(self.short_secs.value())
         if not name:
             self.note_label.setText("Введите короткое русское имя.")
             return
-        if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+        with self._paused_standby_address():
+            if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+                try:
+                    res = d.client.invoke("teach_direct", kind, name, value)
+                except ValueError:
+                    self.note_label.setText("Проверьте тип, русское имя и значение.")
+                    return
+                if res.get("status") == "LEARNED":
+                    self.short_name.clear()
+                    self._hide_restore_fact()
+                    self.refresh()
+                    self.note_label.setText("Короткое имя сохранено в текущем контексте.")
+                    self.state_refreshed.emit()
+                    return
+                if res.get("status") == "ASK":
+                    self.note_label.setText("Подтвердите сохранение на карточке решения.")
+                    self.decision_proposed.emit(f"Запомнить «{name}»", res)
+                    return
+                self.note_label.setText(str(res.get("message") or "Не удалось сохранить короткое имя."))
+                return
             try:
-                res = d.client.invoke("teach_direct", kind, name, value)
+                proposal = d.client.invoke("teach", kind, name, value)
             except ValueError:
                 self.note_label.setText("Проверьте тип, русское имя и значение.")
                 return
-            if res.get("status") == "LEARNED":
-                self.short_name.clear()
-                self._hide_restore_fact()
-                self.refresh()
-                self.note_label.setText("Короткое имя сохранено в текущем контексте.")
-                self.state_refreshed.emit()
-                return
-            if res.get("status") == "ASK":
-                self.note_label.setText("Подтвердите сохранение на карточке решения.")
-                self.decision_proposed.emit(f"Запомнить «{name}»", res)
-                return
-            self.note_label.setText(str(res.get("message") or "Не удалось сохранить короткое имя."))
-            return
-        try:
-            proposal = d.client.invoke("teach", kind, name, value)
-        except ValueError:
-            self.note_label.setText("Проверьте тип, русское имя и значение.")
-            return
-        self.note_label.setText("Подтвердите сохранение на карточке решения.")
-        self.decision_proposed.emit(f"Запомнить «{name}»", proposal)
+            self.note_label.setText("Подтвердите сохранение на карточке решения.")
+            self.decision_proposed.emit(f"Запомнить «{name}»", proposal)
 
     def submit_phrase_binding(self) -> None:
         d = self.desktop
         key = self.meaning_combo.currentData()
-        if d.worker or not key or d.host.dictating():
+        if (d.worker and not self._is_standby_address_only(d)) or not key or d.host.dictating():
             self.note_label.setText("Завершите ввод и выберите смысл фразы.")
             return
         value = str(self.phrase_duration.value()) if key == "SET_TIMER" else key
         phrase_raw = self.phrase_input.text()
-        if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+        with self._paused_standby_address():
+            if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+                try:
+                    res = d.client.invoke("teach_direct", "phrase", phrase_raw, value)
+                except ValueError as exc:
+                    self.note_label.setText(
+                        {
+                            "already_bound": "Фраза уже занята. Сначала отзовите прежнюю привязку.",
+                            "reserved_phrase": "Это уже команда. Выберите другую фразу.",
+                        }.get(str(exc), "Выберите другую короткую фразу без команд, чисел и отрицания.")
+                    )
+                    return
+                if res.get("status") == "LEARNED":
+                    self.phrase_input.clear()
+                    self._hide_restore_fact()
+                    self.refresh()
+                    self.note_label.setText("Фраза сохранена в текущем контексте.")
+                    self.state_refreshed.emit()
+                    return
+                if res.get("status") == "ASK":
+                    self.note_label.setText("Подтвердите привязку фразы на карточке решения.")
+                    self.decision_proposed.emit(f"Личная фраза «{phrase_raw.strip()}»", res)
+                    return
+                self.note_label.setText(str(res.get("message") or "Не удалось сохранить фразу."))
+                return
             try:
-                res = d.client.invoke("teach_direct", "phrase", phrase_raw, value)
+                proposal = d.client.invoke("teach", "phrase", phrase_raw, value)
             except ValueError as exc:
                 self.note_label.setText(
                     {
@@ -1910,31 +1961,8 @@ class LearningPage(QWidget):
                     }.get(str(exc), "Выберите другую короткую фразу без команд, чисел и отрицания.")
                 )
                 return
-            if res.get("status") == "LEARNED":
-                self.phrase_input.clear()
-                self._hide_restore_fact()
-                self.refresh()
-                self.note_label.setText("Фраза сохранена в текущем контексте.")
-                self.state_refreshed.emit()
-                return
-            if res.get("status") == "ASK":
-                self.note_label.setText("Подтвердите привязку фразы на карточке решения.")
-                self.decision_proposed.emit(f"Личная фраза «{phrase_raw.strip()}»", res)
-                return
-            self.note_label.setText(str(res.get("message") or "Не удалось сохранить фразу."))
-            return
-        try:
-            proposal = d.client.invoke("teach", "phrase", phrase_raw, value)
-        except ValueError as exc:
-            self.note_label.setText(
-                {
-                    "already_bound": "Фраза уже занята. Сначала отзовите прежнюю привязку.",
-                    "reserved_phrase": "Это уже команда. Выберите другую фразу.",
-                }.get(str(exc), "Выберите другую короткую фразу без команд, чисел и отрицания.")
-            )
-            return
-        self.note_label.setText("Подтвердите привязку фразы на карточке решения.")
-        self.decision_proposed.emit(f"Личная фраза «{phrase_raw.strip()}»", proposal)
+            self.note_label.setText("Подтвердите привязку фразы на карточке решения.")
+            self.decision_proposed.emit(f"Личная фраза «{phrase_raw.strip()}»", proposal)
 
     def _review_queue_item(self, *, withdraw: bool) -> None:
         row_idx = self.queue_list.currentRow()
@@ -1942,17 +1970,23 @@ class LearningPage(QWidget):
             return
         item = self._queue_items[row_idx]
         d = self.desktop
-        if d.worker or d.host.closed or d.host.pending or d.port.background:
+        if (
+            (d.worker and not self._is_standby_address_only(d))
+            or d.host.closed
+            or d.host.pending
+            or d.port.background
+        ):
             self.note_label.setText("Завершите текущую операцию перед разбором очереди.")
             return
-        try:
-            verb = "withdraw_example" if withdraw else "use_example"
-            proposal = d.client.invoke(verb, item)
-        except (ValueError, OSError, sqlite3.Error):
-            self.note_label.setText("Не удалось подготовить действие с примером.")
-            return
-        self.note_label.setText("Подтвердите действие с примером на карточке решения.")
-        self.decision_proposed.emit(f"Пример «{item.text}»", proposal)
+        with self._paused_standby_address():
+            try:
+                verb = "withdraw_example" if withdraw else "use_example"
+                proposal = d.client.invoke(verb, item)
+            except (ValueError, OSError, sqlite3.Error):
+                self.note_label.setText("Не удалось подготовить действие с примером.")
+                return
+            self.note_label.setText("Подтвердите действие с примером на карточке решения.")
+            self.decision_proposed.emit(f"Пример «{item.text}»", proposal)
 
     def erase_selected(self) -> None:
         item = self.facts_list.currentItem()
@@ -1964,16 +1998,17 @@ class LearningPage(QWidget):
             if rec.get("id") == fact_id:
                 matched = dict(rec)
                 break
-        try:
-            self.desktop.client.invoke("erase", fact_id)
-        except Exception:
-            self.note_label.setText("Не удалось отозвать привязку.")
-            return
-        self._last_erased_fact = matched
-        self.refresh()
-        self.note_label.setText("Привязка отозвана")
-        self.btn_restore_fact.setVisible(self._last_erased_fact is not None)
-        self.state_refreshed.emit()
+        with self._paused_standby_address():
+            try:
+                self.desktop.client.invoke("erase", fact_id)
+            except Exception:
+                self.note_label.setText("Не удалось отозвать привязку.")
+                return
+            self._last_erased_fact = matched
+            self.refresh()
+            self.note_label.setText("Привязка отозвана")
+            self.btn_restore_fact.setVisible(self._last_erased_fact is not None)
+            self.state_refreshed.emit()
 
     def restore_last_erased(self) -> None:
         rec = self._last_erased_fact
@@ -1987,43 +2022,47 @@ class LearningPage(QWidget):
         value = str(rec.get("value") or "")
         prev_ctx = d.host.context
         switched = False
-        try:
-            if target_ctx and target_ctx != prev_ctx:
-                d.client.invoke("context", target_ctx)
-                switched = True
-            if getattr(d.host, "policy", "strict_lab") == "ergonomic":
-                res = d.client.invoke("teach_direct", kind, name, value)
-            else:
-                prop = d.client.invoke("teach", kind, name, value)
-                if prop.get("status") == "ASK" and prop.get("nonce"):
-                    res = d.client.invoke("approve", prop["nonce"])
+        with self._paused_standby_address():
+            try:
+                if target_ctx and target_ctx != prev_ctx:
+                    d.client.invoke("context", target_ctx)
+                    switched = True
+                if getattr(d.host, "policy", "strict_lab") == "ergonomic":
+                    res = d.client.invoke("teach_direct", kind, name, value)
                 else:
-                    res = prop
-        except Exception:
-            self.note_label.setText("Не удалось восстановить привязку.")
-            return
-        finally:
-            if switched and not d.host.closed:
-                try:
-                    d.client.invoke("context", prev_ctx)
-                except Exception:
-                    pass
-        if res.get("status") == "LEARNED":
-            self._hide_restore_fact()
-            self.refresh()
-            self.note_label.setText("Привязка восстановлена.")
-            self.state_refreshed.emit()
-        else:
-            self.note_label.setText(str(res.get("message") or "Не удалось восстановить привязку."))
+                    prop = d.client.invoke("teach", kind, name, value)
+                    if prop.get("status") == "ASK" and prop.get("nonce"):
+                        res = d.client.invoke("approve", prop["nonce"])
+                    else:
+                        res = prop
+            except Exception:
+                self.note_label.setText("Не удалось восстановить привязку.")
+                return
+            finally:
+                if switched and not d.host.closed:
+                    try:
+                        d.client.invoke("context", prev_ctx)
+                    except Exception:
+                        pass
+            if res.get("status") == "LEARNED":
+                self._hide_restore_fact()
+                self.refresh()
+                self.note_label.setText("Привязка восстановлена.")
+                self.state_refreshed.emit()
+            else:
+                self.note_label.setText(str(res.get("message") or "Не удалось восстановить привязку."))
 
     def _memory_admin(self, cmd: str) -> None:
-        try:
-            self.desktop.client.invoke(cmd)
-            self.refresh()
-            self.note_label.setText("Копия памяти сохранена." if cmd == "save" else "Память восстановлена из копии.")
-            self.state_refreshed.emit()
-        except Exception:
-            self.note_label.setText("Не удалось выполнить операцию с копией памяти.")
+        with self._paused_standby_address():
+            try:
+                self.desktop.client.invoke(cmd)
+                self.refresh()
+                self.note_label.setText(
+                    "Копия памяти сохранена." if cmd == "save" else "Память восстановлена из копии."
+                )
+                self.state_refreshed.emit()
+            except Exception:
+                self.note_label.setText("Не удалось выполнить операцию с копией памяти.")
 
 
 USER_RECORDINGS_FOLDER_NAME = "SkynetVS Записи"
@@ -3356,6 +3395,12 @@ class SettingsPage(QWidget):
         add_check(c1_card, form_voice, "wake", "Ожидать «Скайнет» в начале голосовой команды")
         add_check(c1_card, form_voice, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
         add_check(c1_card, form_voice, "interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании")
+        add_check(
+            c1_card,
+            form_voice,
+            "audio_ducking",
+            "Приглушать другие приложения во время слушания и речи",
+        )
 
         spoken_chk = _ThemedCheckBox("Озвучивать ответы", c1_card)
         spoken_chk.hide()
@@ -3596,6 +3641,8 @@ class SettingsPage(QWidget):
                 saved = saved_spoken
             elif key == "global_hotkey":
                 saved = bool(opts.get("global_hotkey", True))
+            elif key == "audio_ducking":
+                saved = bool(opts.get("audio_ducking", True))
             elif key == "music_target":
                 saved = opts.get("music_target", "yandex_music")
             elif key in ("device", "headphones", "speakers", "city"):
@@ -3643,6 +3690,8 @@ class SettingsPage(QWidget):
                     val = spoken_mode != "off"
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
+                elif key == "audio_ducking":
+                    val = opts.get("audio_ducking", True)
                 elif key == "music_target":
                     val = opts.get("music_target", "yandex_music")
                 else:
@@ -3764,11 +3813,13 @@ class SettingsPage(QWidget):
         if "spoken" in d.widgets and isinstance(d.widgets["spoken"], QCheckBox):
             d.widgets["spoken"].setChecked(mode != "off")
         hotkey_enabled = bool(self._controls["global_hotkey"].isChecked())
+        ducking_enabled = bool(self._controls["audio_ducking"].isChecked())
         d.options_pending_ui = {
             "ui_mode": self._controls["ui_mode"].currentData(),
             "compact_mode": self._controls["compact_mode"].currentData(),
             "spoken_mode": mode,
             "global_hotkey": hotkey_enabled,
+            "audio_ducking": ducking_enabled,
             "music_target": self._controls["music_target"].currentData(),
         }
         d.save(recording=False)

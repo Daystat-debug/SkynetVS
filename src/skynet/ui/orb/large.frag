@@ -73,6 +73,8 @@
       float radius = 0.72 * (1.0 + breath + uSkynetAmp * 0.055 + uWakeBloom * 0.042 - uWakePinch * 0.055);
 
       float auraFalloff = exp(-max(0.0, d2 - radius * 0.85) * 4.5);
+      float edgeMask = 1.0 - smoothstep(0.72, 0.96, d2);
+      auraFalloff *= edgeMask * edgeMask;
       vec3 auraCol = mix(uCol2, uCol1, 0.55) * auraFalloff * (0.14 * uEnergy + uSkynetAmp * 0.16 + uWakeBloom * 0.14);
       float auraAlpha = clamp(auraFalloff * (0.28 * uEnergy + uSkynetAmp * 0.22 + uWakeBloom * 0.18), 0.0, 0.52);
 

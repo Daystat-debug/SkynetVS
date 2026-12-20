@@ -657,7 +657,7 @@ class DesktopShellCoordinator(QObject):
         self._apply_all()
         return True
 
-    def reject_decision(self, card_id: str) -> None:
+    def reject_decision(self, card_id: str, *, source: str = "text") -> None:
         if not card_id or card_id != self.state.card_id():
             return
         if self._expire_stale_pending():
@@ -675,7 +675,7 @@ class DesktopShellCoordinator(QObject):
         self.state.last_result_text = outcome.message
         ok = outcome.kind == "completed"
         self.state.add_journal(dec.command, "Отменено владельцем" if ok else "Отмена отклонена",
-                               "warn" if ok else "err", outcome.message)
+                               "warn" if ok else "err", outcome.message, source=source)
         self.poll_voice(force=True)
 
     def edit_decision_in_input(self, card_id: str) -> None:
@@ -939,7 +939,14 @@ class DesktopShellCoordinator(QObject):
         self.state.voice_suggestion = None
         self._apply_all()
 
+    def acknowledge_due_notices(self) -> None:
+        self.state.unread_count = 0
+        self._apply_all()
+
     def run_quick_action(self, action_id: str) -> None:
+        if action_id == "ack_due":
+            self.acknowledge_due_notices()
+            return
         action = next((a for a in self.state.quick_actions if a.action_id == action_id), None)
         if action is None:
             return

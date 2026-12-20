@@ -373,8 +373,9 @@ class _LocalCountingWsServer:
 # GROUP 1: Block 1.1 — Natural Russian ASK (code="windows") vs strict_lab 1-to-1
 # =============================================================================
 def check_group1_natural_windows_ask_replies(app: QApplication, assets: Assets, modal_guard: _ModalGuard) -> dict:
-    assert lab_release.VERSION == "0.9.8", f"Expected VERSION == '0.9.8', got {lab_release.VERSION}"
-    assert "0.9.8" in APP_VERSION, f"Expected 0.9.8 in APP_VERSION, got {APP_VERSION}"
+    ver_tuple = tuple(int(p) for p in lab_release.VERSION.split("."))
+    assert ver_tuple >= (0, 9, 8), f"Expected VERSION >= 0.9.8, got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     cases = [
         (

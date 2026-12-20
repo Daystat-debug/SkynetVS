@@ -429,11 +429,11 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
 
         panel = shell.diagnostics_page.update_panel
         panel.auto_confirm = True
-        check("Стендовый" in panel.meta_label.text() and "0.9.8" in panel.meta_label.text(), "stand mode meta")
+        check("Стендовый" in panel.meta_label.text() and "0.9.9" in panel.meta_label.text(), "stand mode meta")
         check(not panel.btn_rollback.isVisible() and not panel.btn_install.isVisible(), "slot buttons hidden in stand mode")
 
-        # 1. Server offers 0.9.8 (same version) -> up-to-date, download stays disabled
-        same_rel = _FakeRelease("0.9.8", "a" * 64, 190_000_000)
+        # 1. Server offers 0.9.9 (same version) -> up-to-date, download stays disabled
+        same_rel = _FakeRelease("0.9.9", "a" * 64, 190_000_000)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=same_rel, out_dir=td / "dl"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="check same version")
@@ -448,15 +448,15 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
         check(panel.notice_label.isVisible() and "восстановлен" in panel.notice_label.text(), "supervisor notice shown")
         check(panel.btn_rollback.isVisible() and panel.btn_rollback.isEnabled(), "rollback button enabled")
 
-        # 3. Server offers newer 0.9.9 -> enables download; test cancel mid-download first!
+        # 3. Server offers newer 0.9.10 -> enables download; test cancel mid-download first!
         new_digest = "b7" * 32
-        new_rel = _FakeRelease("0.9.9", new_digest, 188 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.10", new_digest, 188 * 1024 * 1024)
         hold_dl = threading.Event()
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl", block_download=hold_dl))
         _click(app, panel.btn_check)
-        _wait_until(app, lambda: panel.job is None, label="check 0.9.9")
-        check("0.9.9" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.9 offered")
-        check(panel.btn_download.isEnabled(), "download enabled for 0.9.9")
+        _wait_until(app, lambda: panel.job is None, label="check 0.9.10")
+        check("0.9.10" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.10 offered")
+        check(panel.btn_download.isEnabled(), "download enabled for 0.9.10")
 
         _click(app, panel.btn_download)
         _pump(app)
@@ -675,11 +675,11 @@ def _test_feature4_teachable_phrase(app: QApplication, assets: Assets) -> dict:
             f"NLU hint text only: {lp.note_label.text()!r}",
         )
 
-        # 7. Editing phrase_input resets manual meaning selection back to index 0 (None)
+        # 7. Editing phrase_input preserves manual meaning selection in meaning_combo
         lp.meaning_combo.setCurrentIndex(lp.meaning_combo.findData("VOLUME_DOWN"))
         check(lp.meaning_combo.currentData() == "VOLUME_DOWN", "manual selection works")
         lp.phrase_input.setText("другая личная фраза")
-        check(lp.meaning_combo.currentIndex() == 0 and lp.meaning_combo.currentData() is None, "edit resets meaning")
+        check(lp.meaning_combo.currentData() == "VOLUME_DOWN", "edit preserves meaning")
 
         # 8. Bind phrase -> ASK (code="learn") -> Approve -> LEARNED, 0 external effects, phrase_input cleared!
         lp.phrase_input.setText(phrase)
@@ -938,7 +938,7 @@ def capture_release_screenshots(stand: Path, out_dir: Path) -> list[str]:
             )
             shell.open_expanded("diagnostics")
             panel = shell.diagnostics_page.update_panel
-            new_rel = _FakeRelease("0.9.9", "c4a8910e" * 8, 190_430_163)
+            new_rel = _FakeRelease("0.9.10", "c4a8910e" * 8, 190_430_163)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl"))
             panel.start_check()
             _wait_until(app, lambda: panel.job is None, label="shot check")

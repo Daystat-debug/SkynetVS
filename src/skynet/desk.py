@@ -17,8 +17,9 @@ from .chat import Chat,ChatSessionState
 from .native import Plan
 from .knowledge import PHRASE_READS,PHRASE_ACTIONS,APPS,phrase_label,phrase_allowed,phrase_key
 from .intents import QUESTIONS
+from .ducking import AudioDucker
 from .indication import Core,Mic,snapshot
-from .profile import check,token,tts_cache_dir
+from .profile import check,runtime_dir,token,tts_cache_dir
 from .sound import Speech,input_devices,AudioRun
 from .pack_ui import PackView
 from .inbox import Inbox
@@ -40,6 +41,7 @@ ERGONOMIC_BOOL_PREF_KEYS = (
     "loopback",
     "tray",
     "global_hotkey",
+    "audio_ducking",
     "imported_089",
 )
 ERGONOMIC_PREF_KEYS = (
@@ -59,6 +61,7 @@ ERGONOMIC_PREF_KEYS = (
     "compact_mode",
     "compact_pos",
     "global_hotkey",
+    "audio_ducking",
     "imported_089",
     "music_target",
 )
@@ -111,6 +114,7 @@ def load_ergonomic_prefs(path,options=None) -> dict:
             elif options.get("spoken_mode","off")=="off":
                 options["spoken_mode"] = "always"
         options.setdefault("global_hotkey",True)
+        options.setdefault("audio_ducking",True)
         options.setdefault("imported_089",False)
         options.setdefault("music_target","yandex_music")
     return loaded
@@ -269,6 +273,11 @@ class Desktop(QMainWindow):
         self.options_pending_ui = None
         self._pending_ptt = False
         self._ptt_cancelled = False
+        self.ducker = AudioDucker(state_path=runtime_dir(self.host.profile.path)/"duck_state.json")
+        self._voice_duck_turn = False
+        self._processing_voice_turn = False
+        self._direct_decision_nonce = None
+        self._consumed_decision_nonce = None
         self.listening_generation = 0
         self.shown = set()
         self.announcements = []
@@ -869,6 +878,7 @@ class Desktop(QMainWindow):
             updated[key] = v
         pending_spoken_mode = False
         pending_global_hotkey = None
+        pending_audio_ducking = None
         if not recording and self.options_pending_ui:
             for k,v in self.options_pending_ui.items():
                 if k=="ui_mode" and v in ("classic","modern"):
@@ -881,6 +891,8 @@ class Desktop(QMainWindow):
                     pending_spoken_mode = True
                 elif k=="global_hotkey":
                     pending_global_hotkey = bool(v)
+                elif k=="audio_ducking":
+                    pending_audio_ducking = bool(v)
                 elif k=="music_target" and v in ("yandex_music","non_browser"):
                     updated["music_target"] = v
             self.options_pending_ui = None
@@ -943,6 +955,10 @@ class Desktop(QMainWindow):
                     user_prefs["global_hotkey"] = bool(pending_global_hotkey)
                 elif "global_hotkey" in self.options and type(self.options["global_hotkey"]) is bool:
                     user_prefs["global_hotkey"] = self.options["global_hotkey"]
+                if pending_audio_ducking is not None:
+                    user_prefs["audio_ducking"] = bool(pending_audio_ducking)
+                elif "audio_ducking" in self.options and type(self.options["audio_ducking"]) is bool:
+                    user_prefs["audio_ducking"] = self.options["audio_ducking"]
             user_prefs.pop("recycle",None)
             payload["user_prefs"] = user_prefs
         ok,cleaned = self._atomic_write_settings(payload)
@@ -971,6 +987,11 @@ class Desktop(QMainWindow):
         self.options.update(updated)
         if pending_global_hotkey is not None:
             self.options["global_hotkey"] = bool(pending_global_hotkey)
+        if pending_audio_ducking is not None:
+            self.options["audio_ducking"] = bool(pending_audio_ducking)
+        if not self.options.get("audio_ducking",False):
+            self._voice_duck_turn = False
+            self.ducker.restore(instant=True)
         spoken_w = self.widgets.get("spoken")
         if isinstance(spoken_w,QCheckBox) and spoken_w.isChecked()!=bool(self.options["spoken"]):
             spoken_w.blockSignals(True)
@@ -1315,6 +1336,171 @@ class Desktop(QMainWindow):
                 self.modern_shell.set_global_hotkey_enabled(val)
         return val
 
+    def set_audio_ducking(self,enabled: bool,*,persist: bool = False) -> bool:
+        val = bool(enabled)
+        self.options["audio_ducking"] = val
+        if persist and (self.modern_active or self.lab_installed or self.options.get("ui_mode")=="modern"):
+            self.save_user_prefs({"audio_ducking":val})
+        if self.modern_shell is not None:
+            sp = getattr(self.modern_shell,"settings_page",None)
+            controls = getattr(sp,"_controls",None)
+            if sp is not None and isinstance(controls,dict) and "audio_ducking" in controls:
+                chk = controls["audio_ducking"]
+                if isinstance(chk,QCheckBox) and chk.isChecked()!=val:
+                    prev_sync = getattr(sp,"_syncing",False)
+                    sp._syncing = True
+                    try:
+                        chk.setChecked(val)
+                    finally:
+                        sp._syncing = prev_sync
+        if not val:
+            self._voice_duck_turn = False
+            self.ducker.restore(instant=True)
+        else:
+            self._sync_audio_ducking()
+        return val
+
+    def _audio_ducking_allowed(self) -> bool:
+        if self.exiting or self.host.closed:
+            return False
+        if not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic"):
+            return False
+        if not bool(self.options.get("audio_ducking",False)):
+            return False
+        if not self.ducker.has_custom_provider:
+            if self.smoke:
+                return False
+            app = QApplication.instance()
+            if app is not None and app.platformName().lower()=="offscreen":
+                return False
+        return True
+
+    def maybe_recover_audio_ducking(self) -> int:
+        if self.exiting or self.host.closed:
+            return 0
+        if not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic"):
+            return 0
+        if not self.ducker.has_custom_provider:
+            if self.smoke:
+                return 0
+            app = QApplication.instance()
+            if app is not None and app.platformName().lower()=="offscreen":
+                return 0
+        return self.ducker.recover_from_disk()
+
+    def _has_unconsumed_decision_direct_listen(self) -> bool:
+        if not self._direct_decision_nonce or self.host.closed:
+            return False
+        if getattr(self.host,"policy","strict_lab")!="ergonomic":
+            return False
+        p = self.host.pending
+        return bool(
+            p
+            and p[0]==self._direct_decision_nonce
+            and p[2] in ("windows","action","replace")
+            and self.host.clock()<p[1]
+        )
+
+    def arm_decision_direct_listen(self,nonce: str,*,allow_rearm: bool = False) -> bool:
+        if not nonce or self.host.closed or getattr(self.host,"policy","strict_lab")!="ergonomic":
+            return False
+        p = self.host.pending
+        if not (p and p[0]==nonce and p[2] in ("windows","action","replace") and self.host.clock()<p[1]):
+            return False
+        if not allow_rearm and self._consumed_decision_nonce==nonce:
+            return False
+        if allow_rearm and self._consumed_decision_nonce==nonce:
+            self._consumed_decision_nonce = None
+        self._direct_decision_nonce = nonce
+        return True
+
+    def pause_standby_address(self,*,join_timeout: float = 1.0) -> bool:
+        if self.worker is None or self.stop_event is None or self.stop_event.kind!="address":
+            return False
+        worker = self.worker
+        self.ticket = None
+        self.client.voice.listener = None
+        self.stop_event.set()
+        if isinstance(worker,threading.Thread):
+            if worker.is_alive() and worker is not threading.current_thread():
+                worker.join(timeout=max(0.0,float(join_timeout)))
+            if not worker.is_alive():
+                self.worker = None
+                self.audio_id = None
+                self.indicator.stop()
+        else:
+            self.worker = None
+            self.audio_id = None
+            self.indicator.stop()
+        self.refresh_audio()
+        return True
+
+    def open_decision_direct_listen(self,*,seconds: int = 7) -> bool:
+        if self.exiting or self.stopping() or self.host.closed or not self._has_unconsumed_decision_direct_listen():
+            return False
+        if self.worker is not None:
+            if self.stop_event is not None and self.stop_event.kind=="address":
+                self.pause_standby_address()
+            if self.worker is not None:
+                return False
+        nonce = self._direct_decision_nonce
+        self._direct_decision_nonce = None
+        self._consumed_decision_nonce = nonce
+        opts = dict(self.options,seconds=max(2,min(9,int(seconds))))
+        if self.speech.name!=opts["model"]:
+            self._direct_decision_nonce = nonce
+            self._consumed_decision_nonce = None
+            def load(cancel):
+                self.speech.load(opts["model"])
+                return not cancel.is_set()
+            self.audio("prepare",load)
+            return bool(self.worker is not None)
+        self.warm_edge_socket_if_ready()
+        self._voice_duck_turn = True
+        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=False),wake=False)
+        return bool(self.worker is not None)
+
+    def _should_hold_ducking(self) -> bool:
+        if not self._audio_ducking_allowed():
+            return False
+        active_kind = self.stop_event.kind if (self.worker is not None and self.stop_event is not None) else ""
+        if active_kind in ("speak","preview","listen","sample","example"):
+            return True
+        if active_kind=="prepare" and (
+            self._voice_duck_turn or self._pending_ptt or self._has_unconsumed_decision_direct_listen()
+        ):
+            return True
+        if self.deferred_reply is not None and self.get_spoken_mode()!="off":
+            return True
+        if self._pending_ptt or self._processing_voice_turn:
+            return True
+        if self._has_unconsumed_decision_direct_listen():
+            return True
+        follow = self.client.voice.awaiting
+        if follow and follow[0]==self.host.epoch and self.host.clock()<follow[1]:
+            return True
+        if self._voice_duck_turn:
+            bg = self.port.background
+            if bg is not None and not getattr(bg,"capture",None) and not bg.cancelled.is_set():
+                return True
+            p = self.host.pending
+            if self.standby and p and p[2] in QUESTIONS and self.host.clock()<p[1]:
+                return True
+        return False
+
+    def _sync_audio_ducking(self,*,engage_turn: bool = False,instant_restore: bool = False) -> None:
+        if engage_turn:
+            self._voice_duck_turn = True
+        if self._should_hold_ducking():
+            self.ducker.duck()
+        else:
+            self._voice_duck_turn = False
+            if self.ducker.is_active:
+                if instant_restore:
+                    self.ducker.restore(instant=True)
+                else:
+                    self.ducker.restore_async()
+
     def cycle_spoken_mode(self) -> str:
         cur = self.get_spoken_mode()
         nxt = {"always":"voice_only","voice_only":"off","off":"always"}.get(cur,"always")
@@ -1526,13 +1712,16 @@ class Desktop(QMainWindow):
             if result.get("status")=="ASK" and (self.exiting or not epoch_matches):
                 self.client.invoke("cancel")
                 self.modern_shell.clear_waiting()
+                self._sync_audio_ducking()
                 return
             if result.get("status")=="ANSWER" and (self.exiting or not epoch_matches):
                 self.modern_shell.clear_waiting()
+                self._sync_audio_ducking()
                 return
             self.modern_shell.on_background_result(result,epoch_matches=epoch_matches)
             if job.audio and result.get("status")=="UNKNOWN" and self.standby:
                 self.end_listening()
+            self._sync_audio_ducking()
             return
         if not result:
             if self.starting_capture():
@@ -1897,6 +2086,7 @@ class Desktop(QMainWindow):
         self.worker = threading.Thread(target=run,daemon=True)
         self.last_indication = None
         self.refresh_audio()
+        self._sync_audio_ducking(engage_turn=kind in ("listen","sample","example"))
         self.indicator.start(40)
         self.worker.start()
 
@@ -1930,6 +2120,7 @@ class Desktop(QMainWindow):
             if kind=="listen":
                 self._pending_ptt = False
                 self._ptt_cancelled = True
+                self._voice_duck_turn = False
                 self.ticket = None
                 self.stop_event.set()
                 self.client.voice.window = None
@@ -1941,6 +2132,7 @@ class Desktop(QMainWindow):
                 self.deferred_reply = None
                 self._pending_ptt = True
                 self._ptt_cancelled = False
+                self._sync_audio_ducking(engage_turn=True)
                 self.ticket = None
                 self.stop_event.set()
                 self.client.voice.listener = None
@@ -1950,6 +2142,7 @@ class Desktop(QMainWindow):
                 self.deferred_reply = None
                 self._pending_ptt = True
                 self._ptt_cancelled = False
+                self._sync_audio_ducking(engage_turn=True)
                 self.ticket = None
                 self.skip_reply.setEnabled(False)
                 self.stop_event.set()
@@ -1958,6 +2151,7 @@ class Desktop(QMainWindow):
                 self.warm_edge_socket_if_ready()
                 self.deferred_reply = None
                 self._pending_ptt = True
+                self._sync_audio_ducking(engage_turn=True)
             return
         self.warm_edge_socket_if_ready()
         self.deferred_reply = None
@@ -1970,6 +2164,7 @@ class Desktop(QMainWindow):
         opts = self.options.copy()
         if self.speech.name!=opts["model"]:
             self._pending_ptt = True
+            self._sync_audio_ducking(engage_turn=True)
             def load(cancel):
                 self.speech.load(opts["model"])
                 return not cancel.is_set()
@@ -2023,6 +2218,9 @@ class Desktop(QMainWindow):
             and self.host.pending
             and self.host.pending[2] in ("windows","action","replace")
         )
+        if ergonomic_decision and self._has_unconsumed_decision_direct_listen():
+            self.open_decision_direct_listen()
+            return
         if (self.standby and not self.host.dictating() and not self.client.voice.awaiting
                 and (not self.host.pending or ergonomic_decision)):
             self.audio("address",lambda cancel:self.speech.wait_address(opts,cancel))
@@ -2264,8 +2462,11 @@ class Desktop(QMainWindow):
             self.ticket = None
             self._pending_ptt = False
             self._ptt_cancelled = False
+            self._voice_duck_turn = False
+            self._direct_decision_nonce = None
             if self.standby or self.client.voice.window or self.client.voice.listener:
                 self.end_listening(self.stop_event)
+            self._sync_audio_ducking()
             return
         if ticket!=self.ticket:
             if kind in ("speak","preview"):
@@ -2281,6 +2482,7 @@ class Desktop(QMainWindow):
             self.finish_handoff()
             if self.standby and not self.worker and not self.exiting and (ptt_cancelled or self.modern_active):
                 self.schedule_resume(80)
+            self._sync_audio_ducking()
             return
         self.ticket = None
         if self.yield_to_alert:
@@ -2288,6 +2490,7 @@ class Desktop(QMainWindow):
             self.announce()
             if self.standby and not self.worker:
                 self.schedule_resume(80)
+            self._sync_audio_ducking()
             return
         if kind=="prepare":
             if self.speech.name=="large":
@@ -2301,29 +2504,37 @@ class Desktop(QMainWindow):
             else:
                 self.finish_handoff()
                 if self.worker:
+                    self._sync_audio_ducking()
                     return
                 if pending_ptt:
                     self._start_ptt_listen()
+                elif self._has_unconsumed_decision_direct_listen():
+                    self.open_decision_direct_listen()
                 elif self.standby:
                     self.resume_audio()
                 elif not QApplication.activeModalWidget():
                     self.listen()
+            self._sync_audio_ducking()
             return
         if kind=="example":
             teaching.complete(self,ticket,result)
+            self._sync_audio_ducking()
             return
         if kind=="sample":
             text = self.client.voice.finish_sample(ticket,result)
             if not text or self.phrase.text() or self.stack.currentIndex()!=2:
                 self.lesson_note.setText("Фраза не принята. Повторите ввод.")
+                self._sync_audio_ducking()
                 return
             self.fill_lesson(text)
+            self._sync_audio_ducking()
             return
         if kind=="preview":
             self.client.voice.finished(ticket)
             self.saved.setText("Проверка завершена. Настройки не сохранены." if result else
                                "Проверка прервана." if self.stop_event.is_set() else
                                "Проверьте голос и устройство вывода.")
+            self._sync_audio_ducking()
             return
         if kind=="speak":
             self.client.voice.finished(ticket)
@@ -2342,6 +2553,12 @@ class Desktop(QMainWindow):
                 self._pending_ptt = False
                 self._start_ptt_listen()
                 return
+            elif not self.exiting and not self.stopping() and self._has_unconsumed_decision_direct_listen():
+                if result:
+                    self.warm_edge_socket_if_ready()
+                self.open_decision_direct_listen()
+                self._sync_audio_ducking()
+                return
             elif result:
                 self.warm_edge_socket_if_ready()
         else:
@@ -2349,10 +2566,20 @@ class Desktop(QMainWindow):
                 if result:
                     self.warm_edge_socket_if_ready()
                 r = self.client.voice.endpoint(ticket,result) or dict(status="IGNORED")
+                if (
+                    r.get("status")=="WAKE"
+                    or "review" in r
+                    or r.get("status") in ("CORRECTION","DISAGREEMENT","DRAFT","DECISION_IGNORED")
+                ):
+                    self._sync_audio_ducking(engage_turn=True)
             else:
                 r = self.client.invoke("final",ticket,result or "")
             if self.modern_active and self.modern_shell is not None:
-                self.modern_shell.handle_voice_result(r,raw_result=result)
+                self._processing_voice_turn = True
+                try:
+                    self.modern_shell.handle_voice_result(r,raw_result=result)
+                finally:
+                    self._processing_voice_turn = False
             elif r.get("status")=="WAKE":
                 self.warm_edge_socket_if_ready()
                 self.write("Скайнет","Слушаю.")
@@ -2385,6 +2612,7 @@ class Desktop(QMainWindow):
 
         if self.standby:
             self.schedule_resume(80)
+        self._sync_audio_ducking()
 
     def stop_audio(self):
         self.announcements.clear()
@@ -2400,6 +2628,8 @@ class Desktop(QMainWindow):
         self.background_epoch = None
         self._pending_ptt = False
         self._ptt_cancelled = False
+        self._voice_duck_turn = False
+        self._direct_decision_nonce = None
         self.listening_generation += 1
         self.standby = False
         self.yield_to_alert = False
@@ -2411,6 +2641,7 @@ class Desktop(QMainWindow):
             self.ticket = None
         if self.worker or listening:
             self.refresh_audio()
+        self._sync_audio_ducking()
 
     def export_recording(self,choose=False):
         if self.port.background:
@@ -2574,6 +2805,7 @@ class Desktop(QMainWindow):
                     self._sync_widgets_from_options(loaded.keys())
             self.options["recycle"] = False
             self.options.setdefault("global_hotkey",True)
+            self.options.setdefault("audio_ducking",True)
             self.options.setdefault("imported_089",False)
             self.options.setdefault("music_target","yandex_music")
             if self.options.get("spoken") and self.options.get("spoken_mode","off")=="off":
@@ -2582,6 +2814,7 @@ class Desktop(QMainWindow):
                 from .ui.desktop_shell import ProductionDesktopShell
                 self.modern_shell = ProductionDesktopShell(self,orb_backend=orb_backend,animated=animated)
             self.modern_active = True
+            self.maybe_recover_audio_ducking()
             self.hide()
             self.modern_shell.activate()
             self.sync_edge_prewarm()
@@ -2608,6 +2841,9 @@ class Desktop(QMainWindow):
     def open_classic_ui(self):
         """Return to the verified classic Desktop window without closing Host or losing data."""
         self.modern_active = False
+        self._voice_duck_turn = False
+        self._direct_decision_nonce = None
+        self.ducker.restore(instant=True)
         self.speech.stop_edge_prewarm()
         if hasattr(self.host,"set_policy"):
             self.host.set_policy("strict_lab")
@@ -2721,6 +2957,9 @@ class Desktop(QMainWindow):
         self.speech.stop_edge_prewarm()
         self.speech.close_edge_warm()
         self.stop_audio()
+        self._voice_duck_turn = False
+        self._direct_decision_nonce = None
+        self.ducker.restore(instant=True)
         if not self.finish_capture_on_exit():
             self.setEnabled(False)
             event.ignore()

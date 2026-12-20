@@ -870,15 +870,19 @@ def check_group3_tier2_decision_voice_and_edit(
         desk.options["system"] = True
         desk.port.target = list(fake_win_target)
 
-        # Verify pure normalize_voice_decision mapping across all 6 canonical + non-matching phrases
-        for p in ("подтверждаю", "выполняй", "принять"):
-            assert normalize_voice_decision(p) == "approve", f"Expected approve for {p}"
-        for p in ("отмена", "отменить", "не надо"):
+        # Verify pure two-level normalize_voice_decision mapping (Level 1 ordinary vs Level 2 EMPTY_RECYCLE_BIN)
+        for p in ("да", "давай", "подтверждаю", "подтвердить", "принять", "выполняй", "выполни", "хорошо", "ладно", "закрой", "запускай"):
+            assert normalize_voice_decision(p) == "approve", f"Expected Level 1 approve for {p}"
+            assert normalize_voice_decision(p, skill="EMPTY_RECYCLE_BIN") is None, f"Must NOT approve recycle bin for {p}"
+        for p in ("подтверждаю очистку", "подтверждаю удаление", "очистить корзину", "очисти корзину"):
+            assert normalize_voice_decision(p, skill="EMPTY_RECYCLE_BIN") == "approve", f"Expected recycle approve for {p}"
+        for p in ("нет", "отмена", "отменить", "не надо", "не нужно", "стоп", "отбой"):
             assert normalize_voice_decision(p) == "reject", f"Expected reject for {p}"
-        for p in ("да", "привет", "ок", "хорошо", "ладно"):
+            assert normalize_voice_decision(p, skill="EMPTY_RECYCLE_BIN") == "reject", f"Expected recycle reject for {p}"
+        for p in ("привет", "ок", "погода"):
             assert normalize_voice_decision(p) is None, f"Must NOT match decision for {p}"
 
-        # --- 1. EMPTY_RECYCLE_BIN: 60s window, non-matching voice ignored, voice "подтверждаю" approves ---
+        # --- 1. EMPTY_RECYCLE_BIN: 60s window, short "да"/"подтверждаю" ignored with hint, explicit phrase approves ---
         _enter(app, shell.expanded.cmd_input, "очисти корзину")
         assert shell.state.has_active_decision()
         dec1 = shell.state.pending_decision
@@ -887,22 +891,22 @@ def check_group3_tier2_decision_voice_and_edit(
         assert shell.expanded.decision_card.isVisible()
         assert shell.expanded.btn_edit_in_input.isVisible()
 
-        # Non-matching voice phrases MUST leave pending_decision intact and execute 0 effects!
-        for bad_phrase in ("да", "привет", "ок"):
+        # Short or non-matching voice phrases MUST leave pending_decision intact and execute 0 effects!
+        for bad_phrase in ("да", "подтверждаю", "привет", "ок"):
             _deliver_voice_listen(app, desk, bad_phrase)
             assert shell.state.pending_decision is dec1, f"Phrase {bad_phrase!r} corrupted DecisionCard!"
             assert host.pending is not None
             assert _FakeEmptyRecycle.instances[-1].sent is False
 
-        # Exact voice confirmation "подтверждаю" approves cleanly & clears Voice.preview
-        _deliver_voice_listen(app, desk, "подтверждаю")
+        # Explicit voice confirmation "подтверждаю очистку" approves cleanly & clears Voice.preview
+        _deliver_voice_listen(app, desk, "подтверждаю очистку")
         assert shell.state.pending_decision is None
         assert host.pending is None
         assert _FakeEmptyRecycle.instances[-1].sent is True
         assert desk.client.voice.preview is None
 
-        # Also test "выполняй" and "принять" end-to-end on EMPTY_RECYCLE_BIN
-        for approve_word in ("выполняй", "принять"):
+        # Also test "подтверждаю удаление" and "очистить корзину" end-to-end on EMPTY_RECYCLE_BIN
+        for approve_word in ("подтверждаю удаление", "очистить корзину"):
             _enter(app, shell.expanded.cmd_input, "очисти корзину")
             assert shell.state.has_active_decision()
             _deliver_voice_listen(app, desk, approve_word)

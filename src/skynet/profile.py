@@ -84,6 +84,12 @@ def tts_cache_dir(profile_path: Path) -> Path:
     return p.parent / ("tts-cache-" + p.name)
 
 
+def runtime_dir(profile_path: Path) -> Path:
+    """Return the sibling runtime state directory outside foundation-* profile folders."""
+    p = Path(profile_path)
+    return p.parent / ("runtime-" + p.name)
+
+
 def relocate_legacy_tts_cache(profile_path: Path) -> bool:
     """Safely migrate legacy 0.9.3-0.9.5 <profile_path>/tts_cache out to sibling tts-cache-<name>.
 

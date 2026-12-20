@@ -633,12 +633,44 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def _on_reminders_mutated(self) -> None:
         if not self.desktop.host.closed:
+            try:
+                self.desktop.inbox.refresh(self.desktop.host.world.notices())
+            except Exception:
+                pass
             if hasattr(self, "reminders_page"):
                 self.state.unread_count = self.reminders_page.refresh(force=True)
             if hasattr(self, "learning_page"):
                 self.learning_page.refresh()
             self._sync_stage_live_data()
             self.desktop.refresh_facts()
+
+    def acknowledge_due_notices(self) -> None:
+        if self.desktop.host.closed:
+            return
+        try:
+            notices = self.desktop.host.world.notices()
+            due_rows = tuple(r for r in notices if r.status == "due")
+        except Exception:
+            return
+        if not due_rows:
+            self.state.unread_count = 0
+            self.poll_voice(force=True)
+            return
+        try:
+            self.desktop.host.mark_read(due_rows)
+        except Exception:
+            return
+        acked_uids = {r.uid for r in due_rows}
+        self.desktop.announcements = [u for u in self.desktop.announcements if u not in acked_uids]
+        try:
+            self.desktop.inbox.refresh(self.desktop.host.world.notices())
+        except Exception:
+            pass
+        if hasattr(self, "reminders_page"):
+            self.state.unread_count = self.reminders_page.refresh(force=True)
+        else:
+            self.state.unread_count = 0
+        self._after_page_mutation()
 
     def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
         if not source or not raw:
@@ -686,7 +718,20 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             and skill in ("CREATE_REMINDER", "CANCEL_REMINDER", "SET_TIMER", "CANCEL_TIMER")
         ):
             self._on_reminders_mutated()
+        will_speak = bool(source and raw and self.desktop.should_speak_result(raw, source=source))
+        dec = getattr(outcome, "decision", None) if outcome.kind == "decision" else None
+        ergo_decision = (
+            dec is not None
+            and getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+            and dec.code in ("windows", "action", "replace")
+            and bool(dec.nonce)
+        )
+        if ergo_decision and will_speak and (self.desktop.standby or source == "voice"):
+            self.desktop.arm_decision_direct_listen(dec.nonce)
         self._maybe_speak(raw, outcome.message, source=source)
+        if ergo_decision and not will_speak and source == "voice":
+            if self.desktop.arm_decision_direct_listen(dec.nonce):
+                self.desktop.open_decision_direct_listen()
 
     def notify_voice_status(self, message: str) -> None:
         if message:
@@ -710,10 +755,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if self.state.has_active_decision():
             from skynet import voice as skynet_voice
 
+            dec_cur = self.state.pending_decision
+            dec_skill = str(
+                r.get("decision_skill")
+                or getattr(dec_cur, "skill", "")
+                or ""
+            )
             uid = r.get("review")
-            spoken_text = str(r.get("text") or "")
+            spoken_text = str(r.get("text") or "").strip()
             norm_fn = getattr(skynet_voice, "normalize_voice_decision", None)
-            dec_voice = r.get("decision_voice") or (norm_fn(spoken_text) if callable(norm_fn) else None)
+            dec_voice = r.get("decision_voice") or (
+                norm_fn(spoken_text, skill=dec_skill) if callable(norm_fn) else None
+            )
             if uid and hasattr(self.desktop.client.voice, "discard_preview"):
                 self.desktop.client.voice.discard_preview(uid)
             if dec_voice == "approve":
@@ -722,20 +775,31 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 return
             if dec_voice == "reject":
                 self.state.last_user_text = spoken_text or "отмена"
-                self.reject_decision(self.state.card_id())
-                return
-            if status == "DECISION_IGNORED" or spoken_text:
-                self.state.last_result_text = "Для подтверждения скажите «подтверждаю» или «отмена»."
-                self.poll_voice(force=True)
+                self.reject_decision(self.state.card_id(), source="voice")
                 return
             if raw_result is None:
                 self.desktop.stop_audio()
                 self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
                 self.poll_voice(force=True)
                 return
-            if not self.desktop.standby:
-                self.state.last_result_text = "Для подтверждения скажите «подтверждаю» или «отмена»."
+            if status == "DECISION_IGNORED" or spoken_text:
+                if dec_skill == "EMPTY_RECYCLE_BIN":
+                    hint = getattr(
+                        skynet_voice,
+                        "RECYCLE_VOICE_CONFIRM_HINT",
+                        "Для очистки корзины скажите «Подтверждаю очистку» или «Отмена».",
+                    )
+                    self.state.last_user_text = spoken_text
+                    self.state.last_result_text = hint
+                    if self.desktop.get_spoken_mode() != "off":
+                        if dec_cur is not None and dec_cur.nonce:
+                            self.desktop.arm_decision_direct_listen(dec_cur.nonce, allow_rearm=True)
+                        self.desktop.speak_reply(hint, skill="EMPTY_RECYCLE_BIN")
+                else:
+                    self.state.last_result_text = "Для подтверждения скажите «Да» или «Отмена»."
                 self.poll_voice(force=True)
+                return
+            self.poll_voice(force=True)
             return
 
         if status in ("CORRECTION", "DISAGREEMENT", "DRAFT"):
@@ -935,13 +999,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         text, snap_ctx, snap_epoch = item
         d = self.desktop
         h = d.host
+        standby_address_only = bool(
+            d.worker is not None
+            and d.stop_event is not None
+            and getattr(d.stop_event, "kind", None) == "address"
+        )
         if (
             h.closed
             or h.context != snap_ctx
             or h.epoch != snap_epoch
             or h.pending
             or h.dictating()
-            or (d.worker and not d.client.voice.output)
+            or (d.worker and not d.client.voice.output and not standby_address_only)
         ):
             self.state.teachable_phrase = None
             self.state.voice_suggestion = None
@@ -963,10 +1032,20 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.teachable_phrase = None
         self.state.voice_suggestion = None
         d.show_correction()
-        d.cancel()
+        was_standby = bool(d.standby)
+        if standby_address_only and hasattr(d, "pause_standby_address"):
+            d.pause_standby_address()
+            d.offer()
+        elif was_standby and d.worker and d.client.voice.output:
+            d.interrupt_reply()
+            d.offer()
+        else:
+            d.cancel()
         self.open_expanded("learning")
         self.learning_page.fill_lesson(text)
         self.learning_page.phrase_input.setFocus()
+        if was_standby and d.standby and not d.exiting and not h.closed:
+            d.resume_audio()
 
     def _sync_real_recording(self) -> bool:
         """Reflect real recorder state from Desktop/Windows port without any fake lab timer."""
@@ -1037,11 +1116,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.refresh_facts()
             self._apply_all()
 
-    def reject_decision(self, card_id: str) -> None:
+    def reject_decision(self, card_id: str, *, source: str = "text") -> None:
         dec_before = self.state.pending_decision
-        super().reject_decision(card_id)
-        if dec_before is not None and dec_before.skill == "EXPORT_RECORDING" and self.state.pending_decision is None:
-            self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
+        super().reject_decision(card_id, source=source)
+        if dec_before is not None and self.state.pending_decision is None:
+            if dec_before.skill == "EXPORT_RECORDING":
+                self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
+            if source == "voice" and self.desktop.get_spoken_mode() != "off":
+                self.desktop.speak_reply("Отменено.")
 
     def _on_expanded_close(self, event) -> None:
         d = self.desktop

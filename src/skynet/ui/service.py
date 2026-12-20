@@ -349,6 +349,8 @@ class HostCommandService:
         if state == "unknown":
             return "Состояние таймера недоступно. Проверьте его перед выбором."
         if state == "expired":
+            if getattr(self.host, "policy", "strict_lab") == "ergonomic":
+                return "Прежний таймер завершился: выбор варианта сразу запустит новый таймер."
             return "Прежний таймер завершился. Сначала отметьте уведомление прочитанным."
         n = self._linked_ask_unit_number(nonce)
         if n is None:

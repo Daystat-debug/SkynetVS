@@ -312,12 +312,12 @@ def run_suite(stand: Path) -> dict:
             shell = ProductionDesktopShell(desk, orb_backend="cpu", animated=False, workarea=QRect(0, 0, 1280, 720))
             shell.activate(surface=SurfaceMode.EXPANDED, page="learning")
             lp = shell.learning_page
-            # Editing phrase text resets meaning
+            # Editing phrase text preserves selected meaning in meaning_combo
             lp.phrase_input.setText("солнечного утра")
             idx_greet = lp.meaning_combo.findData("GREET")
             lp.meaning_combo.setCurrentIndex(idx_greet)
             lp.phrase_input.setText("доброго солнечного утра")
-            assert lp.meaning_combo.currentData() is None
+            assert lp.meaning_combo.currentData() == "GREET"
             # Bind phrase -> Host confirmation -> LEARNED -> recall
             lp.meaning_combo.setCurrentIndex(idx_greet)
             _click(app, lp.btn_bind_phrase)

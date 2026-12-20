@@ -48,6 +48,7 @@ from .state import (
 from .theme import DESKTOP_QSS
 
 _QUICK_ACTION_ICONS: dict[str, str] = {
+    "ack_due": "check",
     "edit_reminder_time": "edit",
     "cancel_reminder": "close",
     "restore_reminder": "undo",
@@ -516,6 +517,7 @@ class ExpandedWindow(QWidget):
         self.sidebar = None
         self._any_attention_cached = False
         self._last_low_height: bool | None = None
+        self._last_orb_center: tuple[int, int] | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -795,6 +797,16 @@ class ExpandedWindow(QWidget):
                 return
             if self.stage_orb_slot.isVisible() and self.stage_orb_slot.width() > 0:
                 center_pt = self.stage_orb_slot.mapTo(self, self.stage_orb_slot.rect().center())
+                cur_center = (int(center_pt.x()), int(center_pt.y()))
+                if self._last_orb_center is not None and (
+                    abs(cur_center[0] - self._last_orb_center[0]) >= 1
+                    or abs(cur_center[1] - self._last_orb_center[1]) >= 1
+                ):
+                    self._last_orb_center = cur_center
+                    if event.rect() != self.rect():
+                        self.update(self.rect())
+                else:
+                    self._last_orb_center = cur_center
                 cx, cy = float(center_pt.x()), float(center_pt.y())
             else:
                 cx, cy = w * 0.5, h * 0.36
@@ -900,10 +912,28 @@ class ExpandedWindow(QWidget):
         if self._current_page == "commands":
             self.update()
 
+    def _sync_orb_center_repaint(self) -> None:
+        if self._current_page != "commands" or not hasattr(self, "stage_orb_slot"):
+            return
+        if not self.stage_orb_slot.isVisible() or self.stage_orb_slot.width() <= 0:
+            return
+        center_pt = self.stage_orb_slot.mapTo(self, self.stage_orb_slot.rect().center())
+        cur = (int(center_pt.x()), int(center_pt.y()))
+        prev = self._last_orb_center
+        if prev is None or abs(cur[0] - prev[0]) >= 1 or abs(cur[1] - prev[1]) >= 1:
+            self._last_orb_center = cur
+            self.update(self.rect())
+
     def eventFilter(self, watched, event) -> bool:
         if watched is self._body_container and event.type() == QEvent.Resize:
             self._position_drawer()
-        elif watched is self.cmd_input and event.type() in (QEvent.FocusIn, QEvent.FocusOut):
+        elif hasattr(self, "stage_orb_slot") and watched is self.stage_orb_slot and event.type() in (
+            QEvent.Move,
+            QEvent.Resize,
+            QEvent.Show,
+        ):
+            self._sync_orb_center_repaint()
+        elif watched is getattr(self, "cmd_input", None) and event.type() in (QEvent.FocusIn, QEvent.FocusOut):
             focused = event.type() == QEvent.FocusIn
             if self.inp_panel.property("focused") != focused:
                 self.inp_panel.setProperty("focused", focused)
@@ -940,6 +970,7 @@ class ExpandedWindow(QWidget):
         # A. Center Hero: Full-size 3D Core Orb slot (270x270 standard / 168x168 short <=600px)
         self.stage_orb_slot = QWidget(page)
         self.stage_orb_slot.setFixedSize(270, 270)
+        self.stage_orb_slot.installEventFilter(self)
         self.stage_orb_slot_layout = QHBoxLayout(self.stage_orb_slot)
         self.stage_orb_slot_layout.setContentsMargins(0, 0, 0, 0)
         self.stage_orb_slot_layout.setAlignment(Qt.AlignCenter)
@@ -1949,8 +1980,12 @@ class ExpandedWindow(QWidget):
 
         # Tier 1 inline quick actions (strictly centered pills beneath the Spotlight reply!)
         raw_actions = list(getattr(state, "quick_actions", None) or ())
-        qa_key = tuple((str(a.action_id), str(a.label)) for a in raw_actions)
-        if qa_key != self._rendered_quick_actions_key:
+        qa_pairs = [(str(a.action_id), str(a.label)) for a in raw_actions]
+        if unread > 0 and not any(aid == "ack_due" for aid, _lbl in qa_pairs):
+            qa_pairs.insert(0, ("ack_due", "Понятно"))
+        qa_key = tuple(qa_pairs)
+        qa_changed = qa_key != self._rendered_quick_actions_key
+        if qa_changed:
             self._rendered_quick_actions_key = qa_key
             self.quick_action_buttons.clear()
             while self.quick_actions_layout.count():
@@ -1973,7 +2008,13 @@ class ExpandedWindow(QWidget):
                     self.quick_actions_layout.addWidget(btn)
                     self.quick_action_buttons[aid] = btn
                 self.quick_actions_layout.addStretch(1)
-        self.quick_actions_bar.setVisible(bool(qa_key) and dec is None)
+        want_qa_vis = bool(qa_key) and dec is None
+        vis_changed = self.quick_actions_bar.isVisible() != want_qa_vis
+        self.quick_actions_bar.setVisible(want_qa_vis)
+        if (qa_changed or vis_changed) and not self.feed_cards:
+            self._cards_layout.activate()
+            self.command_feed.adjustSize()
+            self.feed_scroll.updateGeometry()
 
         show_teach = (
             state.teachable_phrase is not None
@@ -2018,6 +2059,9 @@ class ExpandedWindow(QWidget):
         # Sync live timer pill and StageDrawer
         self.apply_stage_live_data(state)
         self.drawer.apply_state(state)
+        if self._current_page == "commands" and self.isVisible():
+            self._cmd_page_layout.activate()
+            self._sync_orb_center_repaint()
 
     def _rebuild_feed_cards(self, state: UIState) -> None:
         journal_sig = tuple(
