@@ -48,15 +48,65 @@ _EDGE_MAX_MP3_BYTES = 5_000_000
 _EDGE_WARM_IDLE_TTL_S = 5.0
 _EDGE_WARM_REUSE_MAX_AGE_S = 5.0
 _EDGE_STREAM_PREBUF_S = 0.048
-_EDGE_FIRST_CHUNK_TIMEOUT_S = 3.0
-_EDGE_STREAM_ATTEMPTS = 3
-_EDGE_STREAM_RETRY_PAUSE_S = 0.35
+_EDGE_CONNECT_TIMEOUT_S = 4.2
+_EDGE_FIRST_AUDIO_AFTER_SSML_S = 3.5
+_EDGE_PHASE1_DEADLINE_S = 6.2
+_EDGE_FIRST_CHUNK_TIMEOUT_S = _EDGE_FIRST_AUDIO_AFTER_SSML_S
+_EDGE_STREAM_ATTEMPTS = 2
+_EDGE_STREAM_RETRY_PAUSE_S = 0.25
+_EDGE_CIRCUIT_OPEN_S = 25.0
+_EDGE_CIRCUIT_PROBE_TIMEOUT_S = 1.8
 EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Слушаю.",
-    "Здравствуйте!",
+    "Таймер запущен.",
+    "Таймер истёк",
+    "Таймер отменён.",
+    "Активного таймера нет.",
+    "Напоминание сохранено.",
+    "Напоминание отменено.",
+    "Пожалуйста.",
+    "Отменено.",
+    "Уточните точную дату, время и тему напоминания.",
+    "Напоминаний нет.",
+    "На сегодня напоминаний нет.",
+    "По этому запросу напоминаний нет.",
+    "Запускаю Яндекс Музыку.",
     "Воспроизведение началось.",
     "Воспроизведение приостановлено.",
     "Трек сменился.",
+    "Предыдущий трек.",
+    "Трек перемотан в начало.",
+    "Активно окно: Блокнот.",
+    "Активно окно: Проводник.",
+    "Активно окно: Калькулятор.",
+    "Активно окно: Диспетчер задач.",
+    "Активно окно: Яндекс Музыка.",
+    "Активно окно: Браузер.",
+    "Активно окно: Chrome.",
+    "Активно окно: Edge.",
+    "Активно окно: Discord.",
+    "Активно окно: VS Code.",
+    "Активно окно: Терминал.",
+    "Активно окно: PowerShell.",
+    "Активно окно: Командная строка.",
+    "Активно окно: Telegram.",
+    "Активно окно: SkynetVS.",
+    "Активно окно: Яндекс Браузер.",
+    "Активно окно: Google Chrome.",
+    "Активно окно: Microsoft Edge.",
+    "Активно окно: Firefox.",
+    "Активно окно: Opera.",
+    "Активно окно: Brave.",
+    "Активно окно: Word.",
+    "Активно окно: Excel.",
+    "Активно окно: PowerPoint.",
+    "Активно окно: Paint.",
+    "Активно окно: VLC.",
+    "Активно окно: Spotify.",
+    "Активно окно: Steam.",
+    "Активно окно: OBS Studio.",
+    "Активно окно: PyCharm.",
+    "Здравствуйте!",
     "Видео запущено.",
     "Видео поставлено на паузу.",
     "Сделала громче.",
@@ -64,8 +114,6 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Громкость установлена.",
     "Звук выключен.",
     "Звук включён.",
-    "Напоминание сохранено.",
-    "Активного таймера нет.",
     "Открыла память.",
     "Окно приложения открыто.",
     "Папка открыта.",
@@ -76,8 +124,6 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Открываю параметры Windows.",
     "Открываю поиск в Google.",
     "Открываю поиск на YouTube.",
-    "Таймер отменён.",
-    "Напоминание отменено.",
     "В каких единицах?",
     "На какое время?",
     "Заменить текущий таймер?",
@@ -123,8 +169,6 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Подтвердить операцию?",
     "Какое напоминание отменить?",
     "Назовите номер из списка на экране.",
-    "Напоминаний нет.",
-    "По этому запросу напоминаний нет.",
     "Переключила на следующее видео.",
     "Вернула предыдущее видео.",
     "Видео перемотано в начало.",
@@ -153,14 +197,7 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Состояние изменилось или истёк срок подтверждения.",
     "В корзине нет объектов для удаления.",
     "Очистка корзины отключена. Для неё нужно отдельное разрешение в настройках.",
-    "Отменено.",
     "Для очистки корзины скажите «Подтверждаю очистку» или «Отмена».",
-    "Таймер запущен.",
-    "Таймер истёк",
-    "Пожалуйста.",
-    "Запускаю Яндекс Музыку.",
-    "Предыдущий трек.",
-    "Трек перемотан в начало.",
 )
 
 
@@ -892,7 +929,10 @@ class _EdgeWarmClient:
         on_audio,
         should_stop,
         timeout_s: float = 20.0,
-        first_chunk_timeout_s: float = _EDGE_FIRST_CHUNK_TIMEOUT_S,
+        connect_timeout_s: float = _EDGE_CONNECT_TIMEOUT_S,
+        first_audio_after_ssml_s: float = _EDGE_FIRST_AUDIO_AFTER_SSML_S,
+        phase1_deadline_s: float = _EDGE_PHASE1_DEADLINE_S,
+        first_chunk_timeout_s: float | None = None,
     ) -> None:
         import asyncio
         import aiohttp
@@ -921,8 +961,12 @@ class _EdgeWarmClient:
         if not texts:
             raise NoAudioReceived("Empty text after sanitization.")
 
-        first_limit = max(0.05, float(first_chunk_timeout_s))
-        first_deadline = time.monotonic() + first_limit
+        conn_limit = max(0.05, float(connect_timeout_s))
+        ssml_audio_limit = max(
+            0.05,
+            float(first_chunk_timeout_s if first_chunk_timeout_s is not None else first_audio_after_ssml_s),
+        )
+        phase1_deadline = time.monotonic() + max(0.05, float(phase1_deadline_s))
         got_any_audio = False
 
         async with asyncio.timeout(timeout_s):
@@ -930,12 +974,12 @@ class _EdgeWarmClient:
                 if should_stop():
                     return
                 if idx == 0:
-                    rem = first_deadline - time.monotonic()
-                    if rem <= 0.0:
-                        raise TimeoutError("edge_first_chunk_timeout")
+                    conn_rem = min(conn_limit, phase1_deadline - time.monotonic())
+                    if conn_rem <= 0.0:
+                        raise TimeoutError("edge_connect_timeout")
                     ws, _opened_at, from_warm = await asyncio.wait_for(
                         self._acquire_ws_on_loop(),
-                        timeout=rem,
+                        timeout=conn_rem,
                     )
                 else:
                     ws, _opened_at = await self._open_ws_on_loop()
@@ -950,19 +994,21 @@ class _EdgeWarmClient:
                             comm_mod.date_to_string(),
                             comm_mod.mkssml(tts_config, partial_text),
                         )
+                        audio_deadline = min(phase1_deadline, time.monotonic() + ssml_audio_limit)
                         try:
                             if not got_any_audio:
-                                rem = first_deadline - time.monotonic()
+                                rem = audio_deadline - time.monotonic()
                                 if rem <= 0.0:
                                     raise TimeoutError("edge_first_chunk_timeout")
                                 await asyncio.wait_for(
                                     self._send_speech_config_on_loop(ws, comm_mod),
                                     timeout=rem,
                                 )
-                                rem = first_deadline - time.monotonic()
+                                rem = audio_deadline - time.monotonic()
                                 if rem <= 0.0:
                                     raise TimeoutError("edge_first_chunk_timeout")
                                 await asyncio.wait_for(ws.send_str(ssml_frame), timeout=rem)
+                                audio_deadline = min(phase1_deadline, time.monotonic() + ssml_audio_limit)
                             else:
                                 await self._send_speech_config_on_loop(ws, comm_mod)
                                 await ws.send_str(ssml_frame)
@@ -970,7 +1016,7 @@ class _EdgeWarmClient:
                                 if should_stop():
                                     return
                                 if not got_any_audio:
-                                    rem = first_deadline - time.monotonic()
+                                    rem = audio_deadline - time.monotonic()
                                     if rem <= 0.0:
                                         raise TimeoutError("edge_first_chunk_timeout")
                                     received = await asyncio.wait_for(ws.receive(), timeout=rem)
@@ -1028,16 +1074,16 @@ class _EdgeWarmClient:
                                 from_warm
                                 and not audio_for_chunk
                                 and not should_stop()
-                                and str(exc) != "edge_first_chunk_timeout"
+                                and str(exc) not in ("edge_first_chunk_timeout", "edge_connect_timeout")
                             ):
-                                rem = first_deadline - time.monotonic()
-                                if rem > 0.25:
+                                conn_rem = min(conn_limit, phase1_deadline - time.monotonic())
+                                if conn_rem > 0.25:
                                     self._inc_stat("warm_retries")
                                     await self._safe_close_ws(ws)
                                     ws = None
                                     ws, _opened_at = await asyncio.wait_for(
                                         self._open_ws_on_loop(),
-                                        timeout=rem,
+                                        timeout=conn_rem,
                                     )
                                     from_warm = False
                                     continue
@@ -1438,6 +1484,23 @@ class Speech:
         self._prewarm_stop: threading.Event | None = None
         self._prewarm_thread: threading.Thread | None = None
         self._prewarm_target: tuple[int, str | None] | None = None
+        self._edge_circuit_lock = threading.Lock()
+        self._edge_circuit_until: float = 0.0
+
+    def _edge_circuit_is_open(self) -> bool:
+        with self._edge_circuit_lock:
+            return time.monotonic() < self._edge_circuit_until
+
+    def _reset_edge_circuit(self) -> None:
+        with self._edge_circuit_lock:
+            self._edge_circuit_until = 0.0
+
+    def _open_edge_circuit(self, duration_s: float = _EDGE_CIRCUIT_OPEN_S) -> None:
+        with self._edge_circuit_lock:
+            self._edge_circuit_until = max(
+                self._edge_circuit_until,
+                time.monotonic() + max(0.0, float(duration_s)),
+            )
 
     def warm_edge_socket(self) -> None:
         """Non-blocking pre-open of one standby IPv4 WebSocket to Edge TTS."""
@@ -1717,8 +1780,8 @@ class Speech:
         speed: int,
         cache_dir: Path | None,
         phrases: tuple[str, ...] = EDGE_PREWARM_PHRASES,
-        pause: float = 1.2,
-        initial_delay: float = 1.0,
+        pause: float = 0.35,
+        initial_delay: float = 0.3,
         backoff_scale: float = 1.0,
     ) -> None:
         speed_i = max(70, min(150, int(speed)))
@@ -1784,6 +1847,7 @@ class Speech:
                             return
                         if mp3:
                             consecutive_failures = 0
+                            self._reset_edge_circuit()
                             self._edge_cache.put(key, mp3, disk_dir=cache_dir)
                         if pause > 0 and stop_evt.wait(pause):
                             return
@@ -1974,7 +2038,10 @@ class Speech:
         cache_key: str,
         disk_dir: Path | None,
         allow_warm: bool = True,
-        first_chunk_timeout_s: float = _EDGE_FIRST_CHUNK_TIMEOUT_S,
+        connect_timeout_s: float = _EDGE_CONNECT_TIMEOUT_S,
+        first_audio_after_ssml_s: float = _EDGE_FIRST_AUDIO_AFTER_SSML_S,
+        phase1_deadline_s: float = _EDGE_PHASE1_DEADLINE_S,
+        first_chunk_timeout_s: float | None = None,
     ) -> tuple[bool, bool, BaseException | None]:
         """Run one streaming attempt. Returns (played_ok, allow_retry, error)."""
         import asyncio
@@ -1983,7 +2050,12 @@ class Speech:
         if cancel.is_set():
             return (False, False, None)
 
-        first_timeout = max(0.05, float(first_chunk_timeout_s))
+        conn_timeout = max(0.05, float(connect_timeout_s))
+        audio_after_ssml_timeout = max(
+            0.05,
+            float(first_chunk_timeout_s if first_chunk_timeout_s is not None else first_audio_after_ssml_s),
+        )
+        phase1_timeout = max(0.05, float(phase1_deadline_s))
 
         pcm_queue: queue.Queue = queue.Queue()
         mp3_accum = bytearray()
@@ -2019,6 +2091,7 @@ class Speech:
 
             def _on_audio(data: bytes) -> None:
                 nonlocal acm_broken
+                self._reset_edge_circuit()
                 mp3_accum.extend(data)
                 check(len(mp3_accum) <= _EDGE_MAX_MP3_BYTES, "speech_file")
                 if not acm_broken:
@@ -2042,7 +2115,9 @@ class Speech:
                     on_audio=_on_audio,
                     should_stop=lambda: stop_producer.is_set() or cancel.is_set(),
                     timeout_s=20.0,
-                    first_chunk_timeout_s=first_timeout,
+                    connect_timeout_s=conn_timeout,
+                    first_audio_after_ssml_s=audio_after_ssml_timeout,
+                    phase1_deadline_s=phase1_timeout,
                 )
                 if stop_producer.is_set() or cancel.is_set():
                     return
@@ -2088,7 +2163,7 @@ class Speech:
             try:
                 agen = tts.stream()
                 try:
-                    first_deadline = time.monotonic() + first_timeout
+                    first_deadline = time.monotonic() + phase1_timeout
                     got_first_audio = False
                     async with asyncio.timeout(20):
                         while True:
@@ -2112,6 +2187,7 @@ class Speech:
                             if not data:
                                 continue
                             got_first_audio = True
+                            self._reset_edge_circuit()
                             mp3_accum.extend(data)
                             check(len(mp3_accum) <= _EDGE_MAX_MP3_BYTES, "speech_file")
                             if not acm_broken:
@@ -2193,7 +2269,7 @@ class Speech:
 
         try:
             # Phase 1: accumulate ~48 ms PCM prebuffer (2 MP3 frames, or full short phrase) before opening device.
-            phase1_deadline = time.monotonic() + first_timeout
+            phase1_deadline = time.monotonic() + phase1_timeout
             while not eof:
                 if cancel.is_set():
                     _abort_producer()
@@ -2368,8 +2444,20 @@ class Speech:
                         return False
                     return self._play_mp3_buffer_fallback(cached_mp3, cancel)
 
+        circuit_open = self._edge_circuit_is_open()
+        if circuit_open:
+            max_attempts = 1
+            conn_t = _EDGE_CIRCUIT_PROBE_TIMEOUT_S
+            audio_t = _EDGE_CIRCUIT_PROBE_TIMEOUT_S
+            phase1_t = _EDGE_CIRCUIT_PROBE_TIMEOUT_S
+        else:
+            max_attempts = _EDGE_STREAM_ATTEMPTS
+            conn_t = _EDGE_CONNECT_TIMEOUT_S
+            audio_t = _EDGE_FIRST_AUDIO_AFTER_SSML_S
+            phase1_t = _EDGE_PHASE1_DEADLINE_S
+
         last_err: BaseException | None = None
-        for attempt in range(_EDGE_STREAM_ATTEMPTS):
+        for attempt in range(max_attempts):
             if cancel.is_set():
                 return False
             if attempt > 0 and cancel.wait(_EDGE_STREAM_RETRY_PAUSE_S):
@@ -2384,7 +2472,9 @@ class Speech:
                 cache_key=cache_key,
                 disk_dir=disk_dir,
                 allow_warm=(attempt == 0),
-                first_chunk_timeout_s=_EDGE_FIRST_CHUNK_TIMEOUT_S,
+                connect_timeout_s=conn_t,
+                first_audio_after_ssml_s=audio_t,
+                phase1_deadline_s=phase1_t,
             )
             if err is None:
                 return played
@@ -2394,6 +2484,8 @@ class Speech:
             if not allow_retry:
                 raise err
         if last_err is not None:
+            if not cancel.is_set():
+                self._open_edge_circuit(_EDGE_CIRCUIT_OPEN_S)
             raise last_err
         return False
 

@@ -223,12 +223,21 @@ def _find_yandex_music_windows() -> list:
 
 
 def _send_play_to_yandex_music_window() -> bool:
-    """Send targeted WM_APPCOMMAND play strictly to the Yandex Music window HWND (no global media keys)."""
+    """Send targeted WM_APPCOMMAND play strictly to the titled Yandex Music window HWND (no global media keys)."""
     from . import win32 as win
     wins = _find_yandex_music_windows()
     if not wins:
         return False
-    hwnd = wins[0][0]
+    titled = []
+    for w_item in wins:
+        try:
+            if str(win.title(w_item[0]) or "").strip():
+                titled.append(w_item)
+        except Exception:
+            continue
+    if not titled:
+        return False
+    hwnd = titled[0][0]
     sent = bool(win.u.PostMessageW(win.PTR(hwnd),_WM_APPCOMMAND,win.PTR(hwnd),_APPCOMMAND_MEDIA_PLAY<<16))
     if not sent:
         sent = bool(win.u.PostMessageW(win.PTR(hwnd),_WM_APPCOMMAND,win.PTR(hwnd),_APPCOMMAND_MEDIA_PLAY_PAUSE<<16))
@@ -363,6 +372,9 @@ class MediaAction:
         self.launch_mode = False
         self.launcher = None
         self._sent_mono = 0.0
+        self._last_verify_play_mono = 0.0
+        self._last_verify_win_mono = 0.0
+        self._verify_window_play_count = 0
         self._prev_sent_count = 0
         self._restart_via_prev = False
         if target=="strict":
@@ -618,9 +630,12 @@ class MediaAction:
                 self.issued = stamp()
                 self._sent_mono = time.monotonic()
                 _launch_yandex_music(self.launcher)
-                deadline = time.monotonic()+float(_YANDEX_LAUNCH_WAIT_S)
+                launch_budget = min(8.5,max(0.2,float(_YANDEX_LAUNCH_WAIT_S)))
+                deadline = self._sent_mono+launch_budget
                 window_play_sent = False
                 play_attempted = False
+                last_smtc_play_mono = 0.0
+                last_win_play_mono = 0.0
                 while time.monotonic()<deadline:
                     try:
                         _,entries,_ = await self._query_target_sessions(pinned_only=False,allow_empty_title=True)
@@ -632,19 +647,22 @@ class MediaAction:
                             self.after = s
                             self.accepted = True
                             return
+                    now_m = time.monotonic()
                     played_smtc = False
-                    for sess,s in entries:
-                        if s.available and s.status in ("Paused","Stopped","Opened","Closed"):
-                            try:
-                                ok = await sess.try_play_async() is True
-                            except Exception:
-                                ok = False
-                            if ok:
-                                self.pinned_source = s.track.source
-                                self.accepted = True
-                                played_smtc = True
-                                play_attempted = True
-                                break
+                    if now_m-last_smtc_play_mono>=0.7:
+                        for sess,s in entries:
+                            if s.available and s.status in ("Paused","Stopped","Opened","Closed"):
+                                last_smtc_play_mono = now_m
+                                try:
+                                    ok = await sess.try_play_async() is True
+                                except Exception:
+                                    ok = False
+                                if ok:
+                                    self.pinned_source = s.track.source
+                                    self.accepted = True
+                                    played_smtc = True
+                                    play_attempted = True
+                                    break
                     if played_smtc:
                         await asyncio.sleep(min(0.25,max(0.02,float(_YANDEX_LAUNCH_POLL_S))))
                         try:
@@ -656,16 +674,28 @@ class MediaAction:
                                 self.pinned_source = s2.track.source
                                 self.after = s2
                                 return
-                        return
+                        continue
                     elapsed = time.monotonic()-self._sent_mono
-                    if not window_play_sent and (entries or elapsed>=float(_YANDEX_WINDOW_PLAY_DELAY_S)):
+                    if (
+                        (not window_play_sent or time.monotonic()-last_win_play_mono>=1.8)
+                        and (entries or elapsed>=float(_YANDEX_WINDOW_PLAY_DELAY_S))
+                    ):
                         if _send_play_to_yandex_music_window():
                             window_play_sent = True
+                            last_win_play_mono = time.monotonic()
                             self.accepted = True
-                    await asyncio.sleep(max(0.01,min(float(_YANDEX_LAUNCH_POLL_S),max(0.01,deadline-time.monotonic()))))
+                    rem = deadline-time.monotonic()
+                    if rem<=0.0:
+                        break
+                    await asyncio.sleep(max(0.01,min(float(_YANDEX_LAUNCH_POLL_S),rem)))
                 if not self.accepted and not play_attempted:
-                    check(window_play_sent,"media_refused")
-            run(launch_and_play(),timeout=max(5.0,float(_YANDEX_LAUNCH_WAIT_S)+2.5))
+                    if _send_play_to_yandex_music_window():
+                        window_play_sent = True
+                        self.accepted = True
+                    elif _find_yandex_music_windows():
+                        self.accepted = True
+                    check(self.accepted or window_play_sent,"media_refused")
+            run(launch_and_play(),timeout=min(9.0,max(5.0,float(_YANDEX_LAUNCH_WAIT_S)+0.8)))
             return
 
         async def send_relaxed():
@@ -781,13 +811,25 @@ class MediaAction:
                 for _,s in entries:
                     if s.status=="Playing":
                         return s
-                for sess,s in entries:
-                    if s.available and s.status in ("Paused","Stopped"):
-                        try:
-                            await sess.try_play_async()
-                        except Exception:
-                            pass
-                        break
+                now_m = time.monotonic()
+                smtc_sent = False
+                if now_m-self._last_verify_play_mono>=0.7:
+                    for sess,s in entries:
+                        if s.available and s.status in ("Paused","Stopped","Opened","Closed"):
+                            self._last_verify_play_mono = now_m
+                            try:
+                                smtc_sent = await sess.try_play_async() is True
+                            except Exception:
+                                smtc_sent = False
+                            break
+                if (
+                    not smtc_sent
+                    and self._verify_window_play_count<3
+                    and now_m-self._last_verify_win_mono>=1.2
+                ):
+                    if _send_play_to_yandex_music_window():
+                        self._verify_window_play_count += 1
+                        self._last_verify_win_mono = now_m
                 return None
             try:
                 found = run(check_launched())

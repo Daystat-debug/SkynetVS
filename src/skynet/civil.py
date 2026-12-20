@@ -86,8 +86,14 @@ _RELATIVE_UNITS = {
 }
 
 _BARE_UNITS = {"секунда", "секунду", "минута", "минуту", "час", "день", "сутки"}
-_DAY_MARKERS = {"сегодня": (0, "today"), "завтра": (1, "tomorrow")}
+_DAY_MARKERS = {
+    "сегодня": (0, "today"),
+    "завтра": (1, "tomorrow"),
+    "послезавтра": (2, "day_after_tomorrow"),
+}
 _DAY_PARTS = {"утра", "дня", "вечера", "ночи"}
+_HOUR_WORDS = {"час", "часа", "часов"}
+_MINUTE_WORDS = {"минута", "минуту", "минуты", "минут"}
 
 
 def normalize_reminder_text(text: str) -> str:
@@ -191,23 +197,63 @@ def _convert_hour(hour: int, day_part: str | None) -> int | None:
 
 
 def _parse_clock(tokens: list[_Token], cursor: int) -> tuple[int, int, int] | None:
-    hour_result = _consume_clock_number(tokens, cursor, max_value=59)
-    if hour_result is None:
+    if cursor >= len(tokens):
         return None
 
-    hour, cursor = hour_result
     minute = 0
-
-    if cursor < len(tokens) and _is_number(tokens[cursor].value):
-        minute_result = _consume_clock_number(tokens, cursor, max_value=59)
-        if minute_result is None:
-            return None
-        minute, cursor = minute_result
-
+    has_minute = False
+    had_rovno = False
     day_part: str | None = None
-    if cursor < len(tokens) and tokens[cursor].value in _DAY_PARTS:
-        day_part = tokens[cursor].value
+
+    if tokens[cursor].value == "час":
+        hour = 1
         cursor += 1
+        if cursor < len(tokens) and tokens[cursor].value == "ровно":
+            had_rovno = True
+            cursor += 1
+        elif cursor < len(tokens) and _is_number(tokens[cursor].value):
+            minute_result = _consume_clock_number(tokens, cursor, max_value=59)
+            if minute_result is None:
+                return None
+            minute, cursor = minute_result
+            has_minute = True
+            if cursor < len(tokens) and tokens[cursor].value in _MINUTE_WORDS:
+                cursor += 1
+        if cursor < len(tokens) and tokens[cursor].value in _DAY_PARTS:
+            day_part = tokens[cursor].value
+            cursor += 1
+        if not had_rovno and not has_minute and cursor < len(tokens) and tokens[cursor].value == "ровно":
+            had_rovno = True
+            cursor += 1
+        if not had_rovno and day_part not in {"дня", "ночи"}:
+            return None
+    else:
+        hour_result = _consume_clock_number(tokens, cursor, max_value=59)
+        if hour_result is None:
+            return None
+
+        hour, cursor = hour_result
+        if cursor < len(tokens) and tokens[cursor].value in _HOUR_WORDS:
+            cursor += 1
+
+        if cursor < len(tokens) and tokens[cursor].value == "ровно":
+            had_rovno = True
+            cursor += 1
+        elif cursor < len(tokens) and _is_number(tokens[cursor].value):
+            minute_result = _consume_clock_number(tokens, cursor, max_value=59)
+            if minute_result is None:
+                return None
+            minute, cursor = minute_result
+            has_minute = True
+            if cursor < len(tokens) and tokens[cursor].value in _MINUTE_WORDS:
+                cursor += 1
+
+        if cursor < len(tokens) and tokens[cursor].value in _DAY_PARTS:
+            day_part = tokens[cursor].value
+            cursor += 1
+        if not had_rovno and not has_minute and cursor < len(tokens) and tokens[cursor].value == "ровно":
+            had_rovno = True
+            cursor += 1
 
     converted_hour = _convert_hour(hour, day_part)
     if converted_hour is None:

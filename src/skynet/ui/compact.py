@@ -225,6 +225,8 @@ class CompactCompanion(QWidget):
         self._rendered_quick_actions_key: tuple[tuple[str, str], ...] = ()
         self.quick_action_buttons: dict[str, QPushButton] = {}
         self._ptt_active: bool | None = None
+        self._applied_style_key: tuple[bool, str] | None = None
+        self._applied_mic_tone: str | None = None
         self._last_state: UIState | None = None
 
         root = QVBoxLayout(self)
@@ -687,10 +689,13 @@ class CompactCompanion(QWidget):
         self._tone = tone
         self._recording_active = bool(state.recording_active)
         self._has_decision_idle = bool(state.has_active_decision() and vs.core == Core.IDLE)
-        self.setProperty("collapsed", not expanded)
-        self.setProperty("tone", tone)
-        self.style().unpolish(self)
-        self.style().polish(self)
+        style_key = (not expanded, tone)
+        if style_key != self._applied_style_key:
+            self._applied_style_key = style_key
+            self.setProperty("collapsed", not expanded)
+            self.setProperty("tone", tone)
+            self.style().unpolish(self)
+            self.style().polish(self)
 
         self.brand_label.setText(
             "SkynetVS · Тихий режим" if state.behavior.value == "B" else "SkynetVS · Автораскрытие"
@@ -724,9 +729,11 @@ class CompactCompanion(QWidget):
             if vs.mic in (Mic.COMMAND, Mic.INTERRUPT, Mic.ADDRESS)
             else "normal"
         )
-        self.mic_pill.setProperty("micTone", mic_tone)
-        self.mic_pill.style().unpolish(self.mic_pill)
-        self.mic_pill.style().polish(self.mic_pill)
+        if mic_tone != self._applied_mic_tone:
+            self._applied_mic_tone = mic_tone
+            self.mic_pill.setProperty("micTone", mic_tone)
+            self.mic_pill.style().unpolish(self.mic_pill)
+            self.mic_pill.style().polish(self.mic_pill)
         self.update_mic_level(
             state.mic_level,
             state.mic_db,
@@ -982,11 +989,16 @@ class CompactCompanion(QWidget):
                 y = max(wa.top() + EDGE_PAD, min(anchor[1] + ORB_COLLAPSED_SIDE - rec_h, wa.bottom() - rec_h - EDGE_PAD + 1))
                 self.move(x, y)
             else:
-                self._root_layout.setContentsMargins(0, 0, 0, 0)
-                self.setFixedSize(ORB_COLLAPSED_SIDE, ORB_COLLAPSED_SIDE)
+                margins = self._root_layout.contentsMargins()
+                if margins.left() != 0 or margins.top() != 0 or margins.right() != 0 or margins.bottom() != 0:
+                    self._root_layout.setContentsMargins(0, 0, 0, 0)
+                collapsed_sz = QSize(ORB_COLLAPSED_SIDE, ORB_COLLAPSED_SIDE)
+                if self.minimumSize() != collapsed_sz or self.maximumSize() != collapsed_sz:
+                    self.setFixedSize(ORB_COLLAPSED_SIDE, ORB_COLLAPSED_SIDE)
                 x = max(wa.left() + EDGE_PAD, min(anchor[0], wa.right() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1))
                 y = max(wa.top() + EDGE_PAD, min(anchor[1], wa.bottom() - ORB_COLLAPSED_SIDE - EDGE_PAD + 1))
-                self.move(x, y)
+                if self.x() != x or self.y() != y:
+                    self.move(x, y)
         else:
             tight = wa.height() <= 560
             self._root_layout.setContentsMargins(10, 8 if tight else 10, 10, 8 if tight else 10)

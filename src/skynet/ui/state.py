@@ -193,6 +193,17 @@ class UIState:
 
     def should_auto_expand_compact(self) -> bool:
         vs = self.voice_state
+        if self.behavior == BehaviorMode.SILENT:
+            return bool(
+                self.pending_clarification is not None
+                or self.pending_dictation is not None
+                or (
+                    self.spoken_mode == "off"
+                    and (self.has_active_decision() or self.pending_clarification is not None)
+                )
+                or vs.core == Core.ERROR
+                or vs.mic == Mic.ERROR
+            )
         urgent = (
             self.has_active_decision()
             or self.pending_clarification is not None
@@ -204,25 +215,30 @@ class UIState:
         )
         if urgent:
             return True
-        if self.behavior == BehaviorMode.AUTO_EXPAND:
-            return vs.core in (
-                Core.WAKING,
-                Core.RECEIVING,
-                Core.PROCESSING,
-                Core.SPEAKING,
-                Core.STOPPING,
-            )
-        return False
+        return vs.core in (
+            Core.WAKING,
+            Core.RECEIVING,
+            Core.PROCESSING,
+            Core.SPEAKING,
+            Core.STOPPING,
+        )
 
     def recompute_compact_expanded(self) -> bool:
         if self.manual_pinned:
             self.compact_expanded = True
         elif self.manual_collapsed:
-            self.compact_expanded = (
-                self.has_active_decision()
-                or self.pending_clarification is not None
-                or self.pending_dictation is not None
-            )
+            if self.behavior == BehaviorMode.SILENT:
+                self.compact_expanded = (
+                    self.pending_clarification is not None
+                    or self.pending_dictation is not None
+                    or (self.spoken_mode == "off" and self.has_active_decision())
+                )
+            else:
+                self.compact_expanded = (
+                    self.has_active_decision()
+                    or self.pending_clarification is not None
+                    or self.pending_dictation is not None
+                )
         else:
             self.compact_expanded = self.should_auto_expand_compact()
         return self.compact_expanded

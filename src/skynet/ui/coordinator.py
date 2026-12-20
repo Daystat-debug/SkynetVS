@@ -408,13 +408,14 @@ class DesktopShellCoordinator(QObject):
         self.state.voice_allowed = allowed
         entered_urgent = (
             (snap.core == Core.ERROR and prev_vs.core != Core.ERROR)
-            or (snap.mic in (Mic.ERROR, Mic.UNKNOWN) and prev_vs.mic not in (Mic.ERROR, Mic.UNKNOWN))
+            or (snap.mic == Mic.ERROR and prev_vs.mic != Mic.ERROR)
+            or (
+                self.state.behavior == BehaviorMode.AUTO_EXPAND
+                and snap.mic == Mic.UNKNOWN
+                and prev_vs.mic != Mic.UNKNOWN
+            )
         )
-        if entered_urgent or (
-            snap.core in (Core.STANDBY, Core.IDLE)
-            and not self.state.has_active_decision()
-            and not self.state.pending_clarification
-        ):
+        if entered_urgent:
             self.state.manual_collapsed = False
         self._apply_all()
         return True

@@ -1116,8 +1116,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if question:
                 res = self.desktop.client.invoke("review_answer", uid, text)
                 self.desktop._command_window_suppress_duck = False
-                if self.desktop.is_command_window_enabled() and self.desktop.standby and not self.desktop.host.dictating():
-                    self.desktop.open_command_window(paused=True)
+                if self.desktop.is_command_window_open():
+                    self.desktop.pause_command_window()
                 outcome = self.commands.interpret_raw(res, fallback_command=text)
                 self._consume_outcome(text, outcome, independent=False, source="voice")
                 return
@@ -1150,8 +1150,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     return
             res = self.desktop.client.invoke("review", uid)
             self.desktop._command_window_suppress_duck = False
-            if self.desktop.is_command_window_enabled() and self.desktop.standby and not self.desktop.host.dictating():
-                self.desktop.open_command_window(paused=True)
+            if self.desktop.is_command_window_open():
+                self.desktop.pause_command_window()
             outcome = self.commands.interpret_raw(res, fallback_command=text)
             self._consume_outcome(text, outcome, independent=True, source="voice")
             return

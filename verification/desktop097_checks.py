@@ -424,7 +424,7 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
         "Эта папка уже открыта в Проводнике.",
     )
     assert len(EDGE_PREWARM_PHRASES) == len(set(EDGE_PREWARM_PHRASES)), "Duplicate entries in EDGE_PREWARM_PHRASES"
-    assert 38 <= len(EDGE_PREWARM_PHRASES) <= 120, f"Unexpected prewarm size: {len(EDGE_PREWARM_PHRASES)}"
+    assert 38 <= len(EDGE_PREWARM_PHRASES) <= 160, f"Unexpected prewarm size: {len(EDGE_PREWARM_PHRASES)}"
     for phrase in required_prewarm:
         assert phrase in EDGE_PREWARM_PHRASES, f"Missing prewarm phrase: {phrase!r}"
     assert _is_edge_cacheable(_CLOUD_IP_PLACEHOLDER, edge_text(_CLOUD_IP_PLACEHOLDER), "SHOW_IP") is True

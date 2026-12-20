@@ -794,7 +794,7 @@ def check_group3_svetlana_cache_prewarm_and_socket_hygiene(
     assert _EDGE_RAM_MAX_ENTRIES == 128
     assert _EDGE_DISK_MAX_FILES == 500
     assert _EDGE_DISK_MAX_BYTES == 32 * 1024 * 1024
-    assert 85 <= len(EDGE_PREWARM_PHRASES) <= 110, f"Expected 85..110 prewarm phrases, got {len(EDGE_PREWARM_PHRASES)}"
+    assert 85 <= len(EDGE_PREWARM_PHRASES) <= 160, f"Expected 85..160 prewarm phrases, got {len(EDGE_PREWARM_PHRASES)}"
     assert len(EDGE_PREWARM_PHRASES) == len(set(EDGE_PREWARM_PHRASES))
     assert get_msacm32() is not None
 
@@ -824,8 +824,8 @@ def check_group3_svetlana_cache_prewarm_and_socket_hygiene(
         assert _is_edge_cacheable(s, r, None) is True
 
     sig = inspect.signature(Speech.start_edge_prewarm)
-    assert abs(float(sig.parameters["pause"].default) - 1.2) < 1e-6
-    assert abs(float(sig.parameters["initial_delay"].default) - 1.0) < 1e-6
+    assert abs(float(sig.parameters["pause"].default) - 0.35) < 1e-6
+    assert abs(float(sig.parameters["initial_delay"].default) - 0.3) < 1e-6
 
     # 3A. Disk cache retains 220 files (> old 80 limit) and prunes cleanly at 500
     mp3_sample = _make_mp3_frame_24k_mono() * 6
@@ -909,7 +909,7 @@ def check_group3_svetlana_cache_prewarm_and_socket_hygiene(
         orig_wait = run_tok.wait
 
         def _spy_wait(timeout=None):
-            if timeout is not None and abs(float(timeout) - 0.35) < 0.05:
+            if timeout is not None and abs(float(timeout) - 0.25) < 0.05:
                 wait_durations.append(float(timeout))
                 return False
             return orig_wait(timeout)
@@ -937,8 +937,8 @@ def check_group3_svetlana_cache_prewarm_and_socket_hygiene(
         ):
             ok_play = speech.play("Динамическая фраза при сбое 1006.", opts_edge, run_tok)
         assert ok_play is True
-        assert stream_calls[0] == 2, f"Expected 2 pure stream attempts after 1 warm attempt (3 total), got {stream_calls[0]}"
-        assert len(wait_durations) == 2 and all(abs(d - 0.35) < 1e-6 for d in wait_durations)
+        assert stream_calls[0] == 1, f"Expected 1 pure stream attempt after 1 warm attempt (2 total), got {stream_calls[0]}"
+        assert len(wait_durations) == 1 and all(abs(d - 0.25) < 1e-6 for d in wait_durations)
         assert legacy_save_calls[0] == 0, "Speech.online() MUST NOT invoke _online_legacy network attempt!"
         assert ruslan_used == ["ruslan"]
     finally:

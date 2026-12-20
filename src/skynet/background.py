@@ -105,7 +105,7 @@ class Lookup:
 
 class BackgroundAction:
     """One approved operation. Only the host thread can finish its durable receipt."""
-    def __init__(self,op,plan,binding,*,on_done=None):
+    def __init__(self,op,plan,binding,*,on_done=None,timeout_s=15):
         self.op,self.plan,self.binding = op,plan,binding
         self.on_done = on_done
         self.gate = threading.Lock()
@@ -127,7 +127,7 @@ class BackgroundAction:
         self.cancelled = self.transfer.cancelled if self.transfer else threading.Event()
         self.done = threading.Event()
         self.result = None
-        self.deadline = time.monotonic()+15
+        self.deadline = time.monotonic()+timeout_s
 
     def stop(self):
         if self.transfer:

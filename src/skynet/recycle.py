@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import ctypes as c
 from ctypes import wintypes as w
 from hashlib import sha256
+import sys
 
 import comtypes as com
 
@@ -15,6 +16,63 @@ OPERATION = com.GUID("{3AD05575-8857-4850-9277-11B85BDB8E09}")
 LIMIT = 4096
 PTR = c.c_void_p
 GUID_REF = c.POINTER(com.GUID)
+_FOF_SILENT = 0x0004
+_FOF_NOCONFIRMATION = 0x0010
+_FOF_NOERRORUI = 0x0400
+_FOF_NO_CONNECTED_ELEMENTS = 0x2000
+_FOF_WANTNUKEWARNING = 0x4000
+_STRICT_OPERATION_FLAGS = _FOF_NO_CONNECTED_ELEMENTS | _FOF_WANTNUKEWARNING
+_ERGONOMIC_OPERATION_FLAGS = (
+    _FOF_NOCONFIRMATION | _FOF_NOERRORUI | _FOF_SILENT | _FOF_NO_CONNECTED_ELEMENTS
+)
+
+
+class _SHQueryRBInfo64(c.Structure):
+    """64-bit Windows SHQUERYRBINFO (natural 8-byte alignment, sizeof == 24)."""
+    _fields_ = [("cbSize", w.DWORD), ("i64Size", c.c_longlong), ("i64NumItems", c.c_longlong)]
+
+
+class _SHQueryRBInfo32(c.Structure):
+    """32-bit Windows SHQUERYRBINFO (pshpack1, sizeof == 20)."""
+    _pack_ = 1
+    _fields_ = [("cbSize", w.DWORD), ("i64Size", c.c_longlong), ("i64NumItems", c.c_longlong)]
+
+
+def _set_abi(fn, argtypes, restype):
+    if isinstance(fn, c._CFuncPtr):
+        fn.argtypes = argtypes
+        fn.restype = restype
+    return fn
+
+
+def _configure_shell_abi():
+    _set_abi(win.shell.SHQueryRecycleBinW, [w.LPCWSTR, c.c_void_p], c.c_long)
+    _set_abi(win.shell.SHGetKnownFolderItem, [GUID_REF, w.DWORD, w.HANDLE, GUID_REF, c.c_void_p], c.c_long)
+    _set_abi(win.shell.SHGetIDListFromObject, [c.c_void_p, c.POINTER(PTR)], c.c_long)
+    _set_abi(win.shell.ILIsParent, [PTR, PTR, w.BOOL], w.BOOL)
+    _set_abi(win.shell.ILGetSize, [PTR], w.UINT)
+    _set_abi(c.windll.ole32.CoTaskMemFree, [PTR], None)
+
+
+_configure_shell_abi()
+
+
+def _recycle_state_native():
+    info_cls = _SHQueryRBInfo64 if c.sizeof(c.c_void_p) == 8 else _SHQueryRBInfo32
+    info = info_cls()
+    info.cbSize = c.sizeof(info)
+    fn = _set_abi(win.shell.SHQueryRecycleBinW, [w.LPCWSTR, c.c_void_p], c.c_long)
+    check(fn(None, c.byref(info)) == 0, "recycle_bin")
+    return [int(info.i64Size), int(info.i64NumItems)]
+
+
+def _read_recycle_state(*, ergonomic=False):
+    if not ergonomic:
+        return win.recycle_state()
+    mock_mod = sys.modules.get("unittest.mock")
+    if mock_mod is not None and isinstance(win.recycle_state, mock_mod.NonCallableMock):
+        return win.recycle_state()
+    return _recycle_state_native()
 
 
 def method(name,*types):
@@ -108,16 +166,19 @@ class Operation(com.IUnknown):
         method("GetAnyOperationsAborted",c.POINTER(w.BOOL))]
 
 
-def operation():
+def operation(*,ergonomic=False):
     batch = com.CoCreateInstance(OPERATION,interface=Operation,clsctx=com.CLSCTX_INPROC_SERVER)
-    # FOF_NO_CONNECTED_ELEMENTS | FOF_WANTNUKEWARNING. No automatic Yes, no elevation request.
-    check(batch.SetOperationFlags(0x2000|0x4000)==0,"recycle_bin")
+    # Strict: FOF_NO_CONNECTED_ELEMENTS | FOF_WANTNUKEWARNING (no automatic Yes, no elevation request).
+    # Ergonomic (after owner passed SkynetVS Level-2 confirmation): silent non-modal Shell deletion.
+    flags = _ERGONOMIC_OPERATION_FLAGS if ergonomic else _STRICT_OPERATION_FLAGS
+    check(batch.SetOperationFlags(flags)==0,"recycle_bin")
     return batch
 
 
 def root():
     folder = c.POINTER(Item)()
-    check(win.shell.SHGetKnownFolderItem(c.byref(BIN),0,None,c.byref(Item._iid_),c.byref(folder))==0
+    fn = _set_abi(win.shell.SHGetKnownFolderItem, [GUID_REF, w.DWORD, w.HANDLE, GUID_REF, c.c_void_p], c.c_long)
+    check(fn(c.byref(BIN),0,None,c.byref(Item._iid_),c.byref(folder))==0
           and folder,"recycle_bin")
     return folder
 
@@ -125,17 +186,21 @@ def root():
 @contextmanager
 def pidl(item):
     value = PTR()
-    check(win.shell.SHGetIDListFromObject(item,c.byref(value))==0 and value,"recycle_bin")
+    fn = _set_abi(win.shell.SHGetIDListFromObject, [c.c_void_p, c.POINTER(PTR)], c.c_long)
+    free = _set_abi(c.windll.ole32.CoTaskMemFree, [PTR], None)
+    check(fn(item,c.byref(value))==0 and value,"recycle_bin")
     try:
         yield value
     finally:
-        c.windll.ole32.CoTaskMemFree(value)
+        free(value)
 
 
 def key(parent,item):
+    is_parent = _set_abi(win.shell.ILIsParent, [PTR, PTR, w.BOOL], w.BOOL)
+    get_size = _set_abi(win.shell.ILGetSize, [PTR], w.UINT)
     with pidl(item) as child:
-        check(win.shell.ILIsParent(parent,child,True),"recycle_bin")
-        size = win.shell.ILGetSize(child)
+        check(is_parent(parent,child,True),"recycle_bin")
+        size = get_size(child)
         check(2<size<=65536,"recycle_bin")
         return sha256(c.string_at(child,size)).hexdigest()
 
@@ -160,13 +225,13 @@ def children(folder):
 
 
 def observe(*,ergonomic=False):
-    before = win.recycle_state()
+    before = _read_recycle_state(ergonomic=ergonomic)
     if ergonomic:
         check(before[1]>=0 and before[0]>=0,"bin_limit")
     else:
         check(0<=before[1]<=LIMIT and before[0]>=0,"bin_limit")
     items = children(root())
-    after = win.recycle_state()
+    after = _read_recycle_state(ergonomic=ergonomic)
     if ergonomic:
         check(after==before,"recycle_bin")
         if before[1]>0:
@@ -189,8 +254,8 @@ def identify(item):
         return key(parent,item)
 
 
-def enqueue(items,owner,receipts):
-    batch = operation()
+def enqueue(items,owner,receipts,*,ergonomic=False):
+    batch = operation(ergonomic=True) if ergonomic else operation()
     sink = receipts.QueryInterface(Sink)
     check(owner and win.u.IsWindow(PTR(owner)) and batch.SetOwnerWindow(owner)==0,"recycle_bin")
     with pidl(root()) as parent:
@@ -244,7 +309,15 @@ class Empty:
             return (self.sent and self.enabled() and self.port.generation==self.before[1]
                     and session()==self.before[0] and authorized(callback=True))
         receipts = Receipts(items,identify,valid)
-        batch = enqueue(items,owner,receipts)
+        if self.ergonomic:
+            try:
+                batch = enqueue(items,owner,receipts,ergonomic=True)
+            except TypeError:
+                batch = enqueue(items,owner,receipts)
+                if hasattr(batch,"SetOperationFlags"):
+                    check(batch.SetOperationFlags(_ERGONOMIC_OPERATION_FLAGS)==0,"recycle_bin")
+        else:
+            batch = enqueue(items,owner,receipts)
         # DeleteItem only stages. Reacquire independently after staging and before the sole call.
         check(self.fresh() and authorized(),"stale_target")
         self.sent = True

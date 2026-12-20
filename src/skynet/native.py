@@ -588,7 +588,7 @@ class Windows:
         # The host may wrap this guard with a SQLite-backed check of a personal phrase.
         # Only the worker samples the player when the desktop is present.
         timeout = (
-            8.5 if getattr(action,"launch_mode",False)
+            7.5 if getattr(action,"launch_mode",False)
             else 3 if getattr(action,"target","strict")=="strict"
             else 5
         )
@@ -1013,6 +1013,8 @@ class Windows:
         check(not self.background or skill=="STOP_RECORDING","network_busy")
         check(not self.finalizing,"recording_busy")
         binding = digest([plan.caption,plan.state,skill,op])
+        media_obj = plan.media if plan.media is not None else getattr(plan,"media_action",None)
+        is_ym_launch = bool(media_obj and getattr(media_obj,"launch_mode",False))
         job = None
         if skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} or plan.capture:
             check(skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} and plan.capture
@@ -1043,7 +1045,8 @@ class Windows:
         if plan.media is not None:
             check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
                   and plan.reply is None and plan.transfer is None,"media_busy")
-            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done,
+                                   timeout_s=22 if is_ym_launch else 15)
         if plan.reply is not None and self.ui is not None:
             check(skill in ("SHOW_IP","WEATHER") and plan.effect==Effect.NETWORK
                   and plan.risk==Risk.READ_ONLY and wall is not None,"background_read")
@@ -1053,7 +1056,9 @@ class Windows:
                   and wall is not None,"export")
             job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
-                          (ParameterRule("binding","string",max_bytes=64),),max_execution_ms=15000)
+                          (ParameterRule("binding","string",max_bytes=64),),
+                          max_grant_ms=22000 if is_ym_launch else 10000,
+                          max_execution_ms=22000 if is_ym_launch else 15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
         try:
             # The worker must repeat the complete image check before reserving WM_CLOSE.
@@ -1165,11 +1170,10 @@ class Windows:
         authority,broker = compose_action_boundary((ExecutorRegistration(spec,device,device),))
         started = False
         try:
+            ttl = min(20000 if is_ym_launch else 10000,max(1,int((expires-clock())*1000)))
+            grant = authority.issue(request,ttl_ms=ttl)
             with transaction(self.p.db) as db:
                 db.execute("INSERT INTO external VALUES(?,?,?,'ARMED',?)",(op,skill,binding,clock()))
-            is_ym_launch = bool(job and job.media and getattr(job.media,"launch_mode",False))
-            ttl = min(14000 if is_ym_launch else 10000,max(1,(expires-clock())*1000))
-            grant = authority.issue(request,ttl_ms=ttl)
             if job:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
                 started = True
