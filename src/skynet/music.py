@@ -188,7 +188,15 @@ def find_yandex_music_launcher() -> tuple[str,str] | None:
 def _launch_yandex_music(launcher: tuple[str,str]) -> None:
     kind,target = launcher
     if kind=="exe":
-        subprocess.Popen([target],close_fds=True)
+        base_flags = (
+            getattr(subprocess,"DETACHED_PROCESS",0x00000008)
+            | getattr(subprocess,"CREATE_NEW_PROCESS_GROUP",0x00000200)
+        )
+        breakaway_flags = base_flags | getattr(subprocess,"CREATE_BREAKAWAY_FROM_JOB",0x01000000)
+        try:
+            subprocess.Popen([target],close_fds=True,creationflags=breakaway_flags)
+        except (PermissionError,OSError):
+            subprocess.Popen([target],close_fds=True,creationflags=base_flags)
     elif kind=="shortcut":
         os.startfile(target)
     elif kind=="aumid":

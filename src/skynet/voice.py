@@ -163,6 +163,60 @@ def normalize_reminders_speak_choice(text: str) -> str | None:
     return None
 
 
+VOICE_UPDATE_CHECK_PHRASES = frozenset({
+    "проверь обновление",
+    "проверь обновления",
+    "проверить обновление",
+    "проверить обновления",
+    "есть ли обновление",
+    "есть ли обновления",
+    "обнови скайнет",
+    "обнови помощник",
+    "обнови программу",
+    "обновись",
+    "запусти обновление",
+})
+VOICE_UPDATE_APPROVE_PHRASES = frozenset({
+    "да",
+    "давай",
+    "желаю",
+    "обнови",
+    "обновляй",
+    "установи",
+    "запускай",
+    "запусти",
+    "подтверждаю",
+    "подтвердить",
+    "хорошо",
+})
+
+
+def _strip_politeness_and_address(text: str) -> str:
+    body = address(text)
+    raw = body if body is not None else text
+    norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
+    parts = [p.strip(" .,!?;:—-«»\"'„“") for p in norm.split()]
+    parts = [p for p in parts if p and p != "пожалуйста"]
+    return " ".join(parts)
+
+
+def normalize_voice_update_command(text: str) -> bool:
+    if type(text) is not str:
+        return False
+    return _strip_politeness_and_address(text) in VOICE_UPDATE_CHECK_PHRASES
+
+
+def normalize_voice_update_decision(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    clean = _strip_politeness_and_address(text)
+    if clean in VOICE_REJECT_PHRASES or clean == "reject":
+        return "reject"
+    if clean in VOICE_UPDATE_APPROVE_PHRASES or clean == "approve":
+        return "approve"
+    return None
+
+
 def normalize_voice_decision(text: str, *, skill: str = "") -> str | None:
     if type(text) is not str:
         return None
@@ -472,6 +526,13 @@ class Voice:
                 return dict(status="WAKE")
             if prefix:
                 text = prefix
+            if (
+                getattr(self.host, "policy", "strict_lab") == "ergonomic"
+                and not p
+                and not self.host.dictating()
+                and normalize_voice_update_command(text)
+            ):
+                return dict(status="VOICE_UPDATE_CHECK", text=text)
             command = None
             if p and p[2] in QUESTIONS:
                 reply = p[0]

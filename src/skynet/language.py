@@ -236,7 +236,14 @@ def parse(text,now=None):
         return command
     if media:=media_request(s):
         return media
-    return interpret(s)
+    res = interpret(s)
+    if res.skill!="DENY":
+        return res
+    if m:=re.fullmatch(r"(?:напиши|напечатай|введи текст) +(.+)",original,re.I):
+        body = m[1].strip()
+        if body:
+            return Intent("APPEND_DRAFT",body)
+    return res
 
 
 def interpret_request(text,now=None):

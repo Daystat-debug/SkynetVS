@@ -1,4 +1,6 @@
 """One Windows effect per approved request. Durable intent precedes all external writes."""
+import ctypes
+from ctypes import wintypes
 from dataclasses import asdict,dataclass
 import json
 import os
@@ -44,6 +46,194 @@ _SHELL_EXCLUDED_CLASSES = frozenset({
     "Shell_SecondaryTrayWnd",
     "WorkerW",
 })
+
+_INPUT_KEYBOARD = 1
+_KEYEVENTF_KEYUP = 0x0002
+_KEYEVENTF_UNICODE = 0x0004
+_VK_BACK = 0x08
+_VK_TAB = 0x09
+_VK_RETURN = 0x0D
+_ULONG_PTR = ctypes.c_uint64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_uint32
+
+
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", wintypes.LONG),
+        ("dy", wintypes.LONG),
+        ("mouseData", wintypes.DWORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", _ULONG_PTR),
+    ]
+
+
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", _ULONG_PTR),
+    ]
+
+
+class _HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [
+        ("uMsg", wintypes.DWORD),
+        ("wParamL", wintypes.WORD),
+        ("wParamH", wintypes.WORD),
+    ]
+
+
+class _INPUT_UNION(ctypes.Union):
+    _fields_ = [
+        ("mi", _MOUSEINPUT),
+        ("ki", _KEYBDINPUT),
+        ("hi", _HARDWAREINPUT),
+    ]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [
+        ("type", wintypes.DWORD),
+        ("union", _INPUT_UNION),
+    ]
+
+
+_send_user32 = None
+
+
+def _get_send_user32():
+    global _send_user32
+    if _send_user32 is None:
+        u32 = ctypes.WinDLL("user32", use_last_error=True)
+        u32.SendInput.argtypes = (wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
+        u32.SendInput.restype = wintypes.UINT
+        u32.SetForegroundWindow.argtypes = (wintypes.HWND,)
+        u32.SetForegroundWindow.restype = wintypes.BOOL
+        u32.GetForegroundWindow.argtypes = ()
+        u32.GetForegroundWindow.restype = wintypes.HWND
+        _send_user32 = u32
+    return _send_user32
+
+
+def _ergonomic_recordings_dir() -> Path:
+    try:
+        base = win.folder("documents")
+    except Exception:
+        base = Path.home() / "Documents"
+    return Path(base) / "SkynetVS Записи"
+
+
+def _check_safe_export_dir(folder: Path) -> None:
+    check(folder.is_absolute() and ".." not in folder.parts, "local_folder")
+    for parent in (*reversed(folder.parents), folder):
+        if os.path.lexists(parent):
+            st = parent.lstat()
+            check(not parent.is_symlink() and not (getattr(st, "st_file_attributes", 0) & 1024), "local_folder")
+
+
+def resolve_external_input_target():
+    """Resolve current external visible user window (or top Z-order external window if SkynetVS has focus)."""
+    own_pid = os.getpid()
+    key = None
+    need_focus = False
+    try:
+        cur = win.foreground()
+    except Exception:
+        cur = None
+    if cur is not None:
+        hwnd, _, pid, birth, cls = cur
+        if (
+            pid != own_pid
+            and cls not in _SHELL_EXCLUDED_CLASSES
+            and bool(win.u.IsWindowVisible(win.PTR(hwnd)))
+            and not bool(win.u.IsIconic(win.PTR(hwnd)))
+            and not _is_dwm_cloaked(hwnd)
+            and (cls.lower() in win.EDIT_CLASSES or bool(str(win.title(hwnd) or "").strip()))
+        ):
+            key = cur
+            need_focus = False
+    if key is None:
+        ext = last_external_foreground()
+        if ext is not None:
+            key = ext
+            need_focus = True
+    check(key is not None, "no_external_window")
+    hwnd, _, pid, birth, cls = key
+    target = list(win.identity(hwnd))
+    check(
+        target[:4] == [hwnd, pid, birth, cls]
+        and pid != own_pid
+        and cls not in _SHELL_EXCLUDED_CLASSES
+        and win._focus_key(hwnd) == key,
+        "no_external_window",
+    )
+    return key, target, need_focus
+
+
+def _ensure_external_focus(key, target, *, timeout: float = 0.25) -> bool:
+    if (
+        not key
+        or target[1] == os.getpid()
+        or not win.same(target)
+        or not bool(win.u.IsWindowVisible(win.PTR(target[0])))
+        or win._focus_key(target[0]) != key
+    ):
+        return False
+    u32 = _get_send_user32()
+    hwnd = int(target[0])
+    if int(u32.GetForegroundWindow() or 0) == hwnd:
+        return True
+    u32.SetForegroundWindow(hwnd)
+    deadline = time.perf_counter() + max(0.0, float(timeout))
+    while int(u32.GetForegroundWindow() or 0) != hwnd:
+        if time.perf_counter() >= deadline:
+            return False
+        time.sleep(0.01)
+    time.sleep(0.03)
+    return (
+        int(u32.GetForegroundWindow() or 0) == hwnd
+        and win.same(target)
+        and win._focus_key(hwnd) == key
+    )
+
+
+def send_unicode_text(text: str, *, char_delay: float = 0.008) -> int:
+    check(type(text) is str and bool(text) and text.isprintable() and len(text) <= 256, "empty")
+    raw = text.encode("utf-16-le")
+    u32 = _get_send_user32()
+    cb_size = ctypes.sizeof(INPUT)
+    total_sent = 0
+    total_units = len(raw) // 2
+    for idx in range(total_units):
+        cu = int.from_bytes(raw[idx * 2:idx * 2 + 2], "little")
+        down = INPUT(type=_INPUT_KEYBOARD)
+        down.union.ki = _KEYBDINPUT(wVk=0, wScan=cu, dwFlags=_KEYEVENTF_UNICODE, time=0, dwExtraInfo=0)
+        up = INPUT(type=_INPUT_KEYBOARD)
+        up.union.ki = _KEYBDINPUT(
+            wVk=0, wScan=cu, dwFlags=_KEYEVENTF_UNICODE | _KEYEVENTF_KEYUP, time=0, dwExtraInfo=0
+        )
+        pair = (INPUT * 2)(down, up)
+        sent = int(u32.SendInput(2, pair, cb_size))
+        check(sent == 2, "window_timeout")
+        total_sent += sent
+        # Pace per character so Windows 11 WinUI 3 / TSF does not overwrite VK_PACKET scan codes.
+        is_high_surrogate = 0xD800 <= cu <= 0xDBFF
+        if char_delay > 0 and idx + 1 < total_units and not is_high_surrogate:
+            time.sleep(char_delay)
+    return total_sent
+
+
+def send_virtual_key(vk: int) -> int:
+    down = INPUT(type=_INPUT_KEYBOARD)
+    down.union.ki = _KEYBDINPUT(wVk=int(vk), wScan=0, dwFlags=0, time=0, dwExtraInfo=0)
+    up = INPUT(type=_INPUT_KEYBOARD)
+    up.union.ki = _KEYBDINPUT(wVk=int(vk), wScan=0, dwFlags=_KEYEVENTF_KEYUP, time=0, dwExtraInfo=0)
+    arr = (INPUT * 2)(down, up)
+    sent = int(_get_send_user32().SendInput(2, arr, ctypes.sizeof(INPUT)))
+    check(sent == 2, "window_timeout")
+    return sent
 _FRIENDLY_APP_NAMES = {
     "notepad.exe": "Блокнот",
     "browser.exe": "Яндекс Браузер",
@@ -426,15 +616,35 @@ class Windows:
         check(win.same(target),"window_changed")
         return target
 
+    def _resolve_ergonomic_active_close_key(self):
+        try:
+            key, _, _ = resolve_external_input_target()
+            return key
+        except Exception:
+            return None
+
     def preview_close(self):
         """Collect evidence only for the already selected HWND. A missing sample stays missing."""
         target = self.target
+        if target is None and self.ergonomic:
+            key = self._resolve_ergonomic_active_close_key()
+            return key or ()
         if not target or target[1]==os.getpid() or win.u.GetForegroundWindow()!=target[0]:
             return ()
         key = self.preview_focus()
         if not key or key[0]!=target[0] or list(key[2:])!=target[1:4]:
             return ()
         return key
+
+    @staticmethod
+    def _ergonomic_close_focus_matches(target,key):
+        if not key or target[1]==os.getpid() or key[0]!=target[0] or list(key[2:])!=target[1:4]:
+            return False
+        hwnd = win.u.GetForegroundWindow()
+        if hwnd!=target[0]:
+            if not (hwnd and win._visible_owner(hwnd)[1]==os.getpid() and last_external_foreground()==key):
+                return False
+        return win._focus_key(target[0])==key and win.u.GetForegroundWindow()==hwnd
 
     @staticmethod
     def close_focus_matches(target,key,main):
@@ -551,18 +761,29 @@ class Windows:
             return None
         return self.launch_plan(job.skill,job.result,deferred=True)
 
-    def close_plan(self,skill,code,target,caption,exe,key=None,main=None,*,chosen_target=None):
+    def close_plan(self,skill,code,target,caption,exe,key=None,main=None,*,chosen_target=None,ergonomic_active=False):
         generation,pin = self.generation,self.pin
         explicit = list(target) if chosen_target is not None else None
         def receiver_ok():
+            if ergonomic_active:
+                return (
+                    win.same(target)
+                    and bool(win.u.IsWindowVisible(win.PTR(target[0])))
+                    and self.caption(target)==caption
+                    and self._ergonomic_close_focus_matches(target,key)
+                )
             return (win.u.IsWindowVisible(win.PTR(target[0])) and self.caption(target)==caption
                     and (key is None or self.close_focus_matches(target,key,main)))
         def same_window(*,full=True):
             return (self.generation==generation and self.closing(code,chosen_target=explicit)==target
                     and self.pin==pin and (not full or applications.close_allowed(target,code,pin)==exe)
                     and receiver_ok())
-        label = ("На переднем плане при запросе и выбрано вручную" if key else
-                 "Окно приложения" if code else "Выбранное окно")
+        if ergonomic_active:
+            app_label = friendly_app_name(target[4],hwnd=target[0],pid=target[1])
+            label = f"Активное окно · {app_label}"
+        else:
+            label = ("На переднем плане при запросе и выбрано вручную" if key else
+                     "Окно приложения" if code else "Выбранное окно")
         return Plan(skill,label+"\n"+caption+"\n"+exe,
             [target,code,exe,list(key) if key else None,main,generation],same_window,
             lambda claim=None:win.msg(target,16,guard=receiver_ok,claim=claim),
@@ -642,6 +863,61 @@ class Windows:
         if skill in WRITING or skill=="DICTATION_MODE_ON":
             if skill=="PRESS_ENTER" and value=="dictation":
                 check(self.dictation is not None,"enter_mode")
+            if self.ergonomic and self.field is None:
+                old = self.dictation
+                if skill=="DICTATION_MODE_ON":
+                    check(old is None,"unchanged")
+                    return Plan(
+                        skill,
+                        "Свободная диктовка\nТекст вводится напрямую в текущее активное окно.",
+                        ("ergonomic_free",),
+                        lambda:self.dictation is None,
+                        lambda:setattr(self,"dictation",("ergonomic_free",)),
+                        lambda:self.dictation==("ergonomic_free",),
+                        Effect.MEMORY,
+                    )
+                if skill=="APPEND_DRAFT":
+                    check(type(value) is str and value.isprintable() and value.strip() and len(value)<=256,"empty")
+                key,target,_need_focus = resolve_external_input_target()
+                app_label = friendly_app_name(target[4],hwnd=target[0],pid=target[1])
+                caption = f"Свободный ввод · {app_label}\n{self.caption(target)}"
+                if skill=="APPEND_DRAFT":
+                    caption += f"\nТекст → {value!r}"
+                else:
+                    description = {
+                        "PRESS_ENTER":"Вставить перенос строки",
+                        "PRESS_TAB":"Вставить табуляцию",
+                        "PRESS_BACKSPACE":"Удалить предыдущий символ",
+                    }
+                    caption += "\n"+description[skill]
+                applied = [False]
+                def fresh_free():
+                    return (
+                        self.field is None
+                        and self.dictation==old
+                        and win.same(target)
+                        and bool(win.u.IsWindowVisible(win.PTR(target[0])))
+                        and win._focus_key(target[0])==key
+                    )
+                def apply_free():
+                    check(fresh_free(),"stale_target")
+                    check(_ensure_external_focus(key,target,timeout=0.25),"no_external_window")
+                    if skill=="APPEND_DRAFT":
+                        send_unicode_text(value)
+                    else:
+                        vk = {"PRESS_ENTER":_VK_RETURN,"PRESS_TAB":_VK_TAB,"PRESS_BACKSPACE":_VK_BACK}[skill]
+                        send_virtual_key(vk)
+                    check(win.same(target),"stale_target")
+                    applied[0] = True
+                return Plan(
+                    skill,
+                    caption,
+                    [list(key),target,skill,digest(value)],
+                    fresh_free,
+                    apply_free,
+                    lambda:applied[0] and win.same(target),
+                    risk=Risk.DESTRUCTIVE,
+                )
             binding = self.binding()
             _,root,target,label = binding
             caption = label+"\n"+win.field_name(target)
@@ -670,7 +946,8 @@ class Windows:
                 risk=Risk.DESTRUCTIVE)
         if skill=="SCREENSHOT":
             from .snapshots import Snapshot
-            shot = Snapshot(self,value or "window",self.p.path/(op+".png"))
+            mode = value or ("primary" if (self.ergonomic and self.target is None) else "window")
+            shot = Snapshot(self,mode,self.p.path/(op+".png"))
             def saved():
                 if shot.verify():
                     self.response = shot.dest.name
@@ -680,20 +957,44 @@ class Windows:
         if skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW"):
             code = applications.code_for(value) if skill=="CLOSE_APP" else ""
             explicit = chosen_target if skill=="CLOSE_APP" else None
-            target = list(self.closing(code,chosen_target=explicit))
-            key = main = None
-            if skill=="CLOSE_ACTIVE_WINDOW":
-                check(value in ("","foreground"),"select_target")
-                if value=="foreground":
-                    key = self.preview_close() if focus is None else focus
-                    # Only the Qt thread may read the main widget. Recheck that exact HWND
-                    # and its visible process owner through Windows at dispatch.
-                    if self.ui and self.ui.isVisible():
-                        main = int(self.ui.winId())
-                    check(self.close_focus_matches(target,key,main),"focus_mismatch")
+            ergonomic_active_close = False
+            if skill=="CLOSE_ACTIVE_WINDOW" and value=="foreground" and self.ergonomic and self.target is None:
+                key = self.preview_close() if focus is None else focus
+                if not key:
+                    key = self._resolve_ergonomic_active_close_key()
+                check(key,"no_active_window")
+                hwnd,_,pid,birth,cls = key
+                target = list(win.identity(hwnd))
+                check(
+                    target[:4]==[hwnd,pid,birth,cls]
+                    and pid!=os.getpid()
+                    and cls not in _SHELL_EXCLUDED_CLASSES
+                    and bool(win.u.IsWindowVisible(win.PTR(hwnd)))
+                    and win._focus_key(hwnd)==key,
+                    "focus_mismatch",
+                )
+                main = None
+                ergonomic_active_close = True
+                explicit = target
+            else:
+                target = list(self.closing(code,chosen_target=explicit))
+                key = main = None
+                if skill=="CLOSE_ACTIVE_WINDOW":
+                    check(value in ("","foreground"),"select_target")
+                    if value=="foreground":
+                        key = self.preview_close() if focus is None else focus
+                        # Only the Qt thread may read the main widget. Recheck that exact HWND
+                        # and its visible process owner through Windows at dispatch.
+                        if self.ui and self.ui.isVisible():
+                            main = int(self.ui.winId())
+                        check(self.close_focus_matches(target,key,main),"focus_mismatch")
             caption = self.caption(target)
             exe = applications.close_allowed(target,code,self.pin)
-            return self.close_plan(skill,code,target,caption,exe,key,main,chosen_target=explicit)
+            return self.close_plan(
+                skill,code,target,caption,exe,key,main,
+                chosen_target=explicit,
+                ergonomic_active=ergonomic_active_close,
+            )
         explorer = skill=="OPEN_APP" and value=="explorer"
         if skill in ("OPEN_APP","OPEN_TASK_MANAGER") and not explorer:
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
@@ -793,6 +1094,29 @@ class Windows:
             check(not rec.closing,"recording_busy")
             if skill=="EXPORT_RECORDING":
                 name,dest,folder = self.export_item,self.export_destination,self.export_folder
+                auto_selected = False
+                if self.ergonomic and name is None and dest is None:
+                    check(rec.proc is None,"recording_busy")
+                    items = recording.recordings(self.p)
+                    check(bool(items),"no_completed_recordings")
+                    name = items[0]
+                    target_dir = Path(getattr(self,"ergonomic_export_dir",None) or _ergonomic_recordings_dir())
+                    _check_safe_export_dir(target_dir)
+                    target_dir.mkdir(parents=True,exist_ok=True)
+                    _check_safe_export_dir(target_dir)
+                    suffix = Path(name).suffix.lower()
+                    prefix = "Запись_экрана" if suffix==".mp4" else "Запись_звука"
+                    stamp = time.strftime("%Y-%m-%d_%H-%M-%S",time.localtime())
+                    picked = None
+                    for idx in range(1,1000):
+                        cand_name = f"{prefix}_{stamp}{suffix}" if idx==1 else f"{prefix}_{stamp}_{idx}{suffix}"
+                        cand = target_dir/cand_name
+                        if not os.path.lexists(cand):
+                            picked = cand
+                            break
+                    check(picked is not None,"export_destination")
+                    dest,folder = picked,target_dir
+                    auto_selected = True
                 check(rec.proc is None and name and dest,"select_completed_recording")
                 # The UI previews a sealed library entry. Decode and hash before
                 # writing on the worker. Headless callers also preflight at preview.
@@ -800,8 +1124,14 @@ class Windows:
                 source = self.p.path/name
                 copy = recording.Transfer(self.assets,source,dest,folder,before)
                 def fresh_export():
-                    return (rec.proc is None and self.export_item==name and self.export_destination==dest
-                            and self.export_folder==folder and recording.export_paths(self.p,name,dest,folder)==before)
+                    selection_ok = (
+                        self.export_item is None and self.export_destination is None
+                        if auto_selected
+                        else (self.export_item==name and self.export_destination==dest
+                              and self.export_folder==folder)
+                    )
+                    return (rec.proc is None and selection_ok
+                            and recording.export_paths(self.p,name,dest,folder)==before)
                 return Plan(skill,f"{source}\n→ {dest}",before,fresh_export,
                     copy.apply,copy.verify,Effect.FILESYSTEM,transfer=copy)
             if skill=="STOP_RECORDING":

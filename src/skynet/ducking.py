@@ -32,6 +32,15 @@ EXTERNAL_CHANGE_TOLERANCE = 0.04
 DEFAULT_FADE_STEPS = 4
 DEFAULT_FADE_DURATION_S = 0.168
 _RPC_E_CHANGED_MODE = (-2147417850, 0x80010106)
+_EXCLUDED_HELPER_EXES = frozenset({
+    "piper.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "skynetvs.exe",
+    "conhost.exe",
+    "media_check.exe",
+    "ffmpeg.exe",
+})
 
 _LIVE_DUCKERS: weakref.WeakSet[AudioDucker] = weakref.WeakSet()
 
@@ -157,7 +166,12 @@ class AudioDucker:
             try:
                 proc = psutil.Process(self._own_pid)
                 for child in proc.children(recursive=True):
-                    excluded.add(int(child.pid))
+                    try:
+                        cname = str(child.name() or "").casefold()
+                        if cname in _EXCLUDED_HELPER_EXES:
+                            excluded.add(int(child.pid))
+                    except (psutil.Error, OSError, ValueError):
+                        continue
             except (psutil.Error, OSError, ValueError):
                 pass
         return excluded

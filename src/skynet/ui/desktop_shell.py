@@ -9,9 +9,10 @@ Strict single-instance lifecycle:
 """
 from __future__ import annotations
 
+from dataclasses import replace as dc_replace
 import time
 
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QRect, QTimer
 from PySide6.QtWidgets import QApplication
 
 from skynet.indication import Mic
@@ -21,6 +22,7 @@ from .hotkey import GlobalHotkeyManager
 from .pages import (
     APP_VERSION,
     AUTOSAVE_RECORDING_SPOKEN,
+    AUTOSAVE_SCREENSHOT_SPOKEN,
     CoreChatPage,
     DiagnosticsPage,
     Import089Wizard,
@@ -30,6 +32,8 @@ from .pages import (
     SettingsPage,
     WindowsRecordingPage,
     autosave_user_recording,
+    autosave_user_screenshot,
+    copy_screenshot_to_clipboard,
 )
 from .service import HostCommandService, VoiceSourceAdapter
 from .state import BehaviorMode, PendingClarification, PendingDictation, SurfaceMode, VoiceSuggestion
@@ -70,6 +74,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._waiting_command: str = ""
         self._last_action_page: str | None = None
         self._reminders_speak_payload: dict | None = None
+        self._voice_update_state: str = ""
+        self._voice_update_source: str = "text"
+        self._voice_update_version: str = ""
+        self._voice_update_run_id: int = 0
+        self._voice_update_apply_deadline: float = 0.0
+        self._voice_update_apply_timer = QTimer()
+        self._voice_update_apply_timer.setInterval(80)
+        self._voice_update_apply_timer.timeout.connect(self._try_apply_voice_update)
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
         if workarea is None:
@@ -168,6 +180,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         diag_classic_sig = getattr(self.diagnostics_page, "switch_to_classic_requested", None)
         if diag_classic_sig is not None:
             diag_classic_sig.connect(desktop.open_classic_ui)
+        up = getattr(self.diagnostics_page, "update_panel", None)
+        if up is not None:
+            up.check_finished.connect(self._on_voice_update_check_finished)
+            up.download_progress.connect(self._on_voice_update_download_progress)
+            up.download_finished.connect(self._on_voice_update_download_finished)
 
         # In production, Stop Recording pill routes through Modern UI without classic send()/quiet().
         for view in (self.compact, self.expanded):
@@ -746,6 +763,49 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if reschedule and not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
             self.desktop.schedule_resume(80)
 
+    def _postprocess_screenshot_outcome(self, outcome):
+        raw = getattr(outcome, "raw", None)
+        if (
+            not isinstance(raw, dict)
+            or getattr(outcome, "kind", "") != "completed"
+            or raw.get("status") != "SUCCEEDED"
+            or raw.get("skill") != "SCREENSHOT"
+        ):
+            return outcome
+        if getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic":
+            return outcome
+        if getattr(self.desktop, "smoke", False) or self.desktop.host.closed:
+            return outcome
+        png_name = str(raw.get("value") or "").strip()
+        if not png_name:
+            return outcome
+        src_path = self.desktop.host.profile.path / png_name
+        if not src_path.is_file():
+            return outcome
+        custom_dir = getattr(self.desktop.port, "ergonomic_screenshots_dir", None)
+        saved_path = autosave_user_screenshot(src_path, dest_dir=custom_dir)
+        copied = copy_screenshot_to_clipboard(saved_path or src_path)
+        new_raw = dict(raw)
+        if saved_path is not None:
+            new_raw["autosaved_screenshot"] = str(saved_path)
+            new_raw["screenshots_dir"] = str(saved_path.parent)
+            new_raw["clipboard_copied"] = bool(copied)
+            if copied:
+                new_msg = f"Снимок сохранён и скопирован в буфер обмена: {saved_path}"
+                new_raw["spoken_phrase"] = AUTOSAVE_SCREENSHOT_SPOKEN
+            else:
+                new_msg = f"Снимок сохранён: {saved_path}"
+            return dc_replace(outcome, message=new_msg, raw=new_raw)
+        if copied:
+            new_raw["clipboard_copied"] = True
+            new_raw["spoken_phrase"] = AUTOSAVE_SCREENSHOT_SPOKEN
+            return dc_replace(outcome, raw=new_raw)
+        return outcome
+
+    def _consume_outcome(self, command: str, outcome, *, independent: bool = False, source: str = "text") -> None:
+        outcome = self._postprocess_screenshot_outcome(outcome)
+        super()._consume_outcome(command, outcome, independent=independent, source=source)
+
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
         raw = getattr(outcome, "raw", None) or {}
         if outcome.kind == "waiting":
@@ -885,11 +945,263 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.poll_voice(force=True)
         return True
 
+    def _speak_update_phrase(self, phrase: str, *, source: str = "text") -> bool:
+        if not phrase or self.desktop.exiting or self.desktop.host.closed:
+            return False
+        mode = self.desktop.get_spoken_mode()
+        will_speak = (mode == "always") or (mode == "voice_only" and source == "voice")
+        if will_speak:
+            self.desktop.speak_reply(phrase)
+            return True
+        return False
+
+    def _is_recording_active_for_update(self) -> bool:
+        rec = self.desktop.port.recorder
+        return bool(
+            rec.proc
+            or self.desktop.starting_capture()
+            or self.desktop.port.finalizing
+            or rec.closing
+        )
+
+    def start_voice_update_check(self, text: str = "проверь обновления", *, source: str = "text") -> None:
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return
+        cmd = str(text or "проверь обновления").strip()
+        if self._is_recording_active_for_update():
+            msg = "Сначала остановите запись перед обновлением."
+            self.state.last_user_text = cmd
+            self.state.last_result_text = msg
+            self.state.add_journal(cmd, "Обновление отклонено", "warn", msg, source=source)
+            self._speak_update_phrase(msg, source=source)
+            self._apply_all()
+            return
+        up = self.diagnostics_page.update_panel
+        if self._voice_update_state in ("checking", "downloading", "applying") or up.job is not None:
+            msg = "Проверка или загрузка обновления уже выполняется."
+            self.state.last_user_text = cmd
+            self.state.last_result_text = msg
+            self._apply_all()
+            return
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        self.state.quick_actions = []
+        if self.state.pending_clarification is not None and self.state.pending_clarification.code in (
+            "reminders_speak",
+            "voice_update_confirm",
+        ):
+            self.state.pending_clarification = None
+            self.desktop._direct_clarify_nonce = None
+        if self.desktop.is_command_window_open():
+            self.desktop.pause_command_window()
+        self._voice_update_state = "checking"
+        self._voice_update_source = source
+        self._voice_update_version = ""
+        self.state.last_user_text = cmd
+        self.state.waiting_label = "Проверяю обновления…"
+        self.state.waiting_cancellable = False
+        self.state.last_result_text = "Проверяю обновления…"
+        self._apply_all()
+        up.start_check()
+        self._voice_update_run_id = int(getattr(up, "_job_seq", 0))
+        if up.job is None and self._voice_update_state == "checking":
+            self._on_voice_update_check_finished(self._voice_update_run_id, False, None, "client_unavailable")
+
+    def _on_voice_update_check_finished(self, run_id: int, ok: bool, rel, err_text: str) -> None:
+        if self._voice_update_state != "checking" or (self._voice_update_run_id and run_id != self._voice_update_run_id):
+            return
+        source = self._voice_update_source
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        cmd = self.state.last_user_text or "Проверка обновлений"
+        if not ok or rel is None:
+            self._voice_update_state = ""
+            msg = "Не удалось проверить обновления."
+            self.state.last_result_text = msg
+            self.state.add_journal(cmd, "Ошибка обновления", "warn", msg, source=source)
+            self._speak_update_phrase(msg, source=source)
+            self._apply_all()
+            return
+        cur_ver, _ch, _port, num_ver = self.diagnostics_page.update_panel._lab_meta()
+        if num_ver(rel.version) <= num_ver(cur_ver):
+            self._voice_update_state = ""
+            msg = f"Установлена актуальная версия {cur_ver}."
+            self.state.last_result_text = msg
+            self.state.add_journal(cmd, "Актуальная версия", "ok", msg, source=source)
+            self._speak_update_phrase("Установлена актуальная версия.", source=source)
+            self._apply_all()
+            return
+        if getattr(self.desktop, "lab_link", None) is None:
+            self._voice_update_state = ""
+            msg = f"Доступно обновление {rel.version} (установка слота доступна в установленном режиме Lab)."
+            self.state.last_result_text = msg
+            self.state.add_journal(cmd, "Доступно обновление", "info", msg, source=source)
+            self._speak_update_phrase("Доступна новая версия, но сейчас запущен стендовый режим.", source=source)
+            self._apply_all()
+            return
+        from skynet.profile import token as skynet_token
+
+        nonce = "ui-upd-" + skynet_token()[:12]
+        self._voice_update_state = "confirming"
+        self._voice_update_version = str(rel.version)
+        prompt_txt = f"Вышло новое обновление {rel.version}. Запустить обновление?"
+        self.state.pending_clarification = PendingClarification(
+            nonce=nonce,
+            code="voice_update_confirm",
+            until=float(self.desktop.host.clock() + 60),
+            prompt=prompt_txt,
+            command="Обновление SkynetVS",
+            options=(
+                ("Обновить и перезапустить", "approve"),
+                ("Отмена", "reject"),
+            ),
+            hint="Нажмите «Обновить и перезапустить» или скажите «Да», «Обновляй» или «Отмена».",
+        )
+        self.state.last_result_text = prompt_txt
+        self.state.add_journal(cmd, "Ожидает подтверждения", "warn", prompt_txt, source=source)
+        mode = self.desktop.get_spoken_mode()
+        will_speak = (mode == "always") or (mode == "voice_only" and source == "voice")
+        if will_speak:
+            if self.desktop.standby or source == "voice" or not self.desktop.smoke:
+                self.desktop.arm_clarify_direct_listen(nonce)
+            self.desktop.speak_reply(prompt_txt)
+        elif self.desktop.standby or source == "voice":
+            if self.desktop.arm_clarify_direct_listen(nonce):
+                self.desktop.open_clarify_direct_listen(seconds=7)
+        self._apply_all()
+
+    def _handle_voice_update_decision(self, choice_raw: str, *, source: str = "text") -> bool:
+        from skynet import voice as skynet_voice
+
+        clar = self.state.pending_clarification
+        if clar is None or clar.code != "voice_update_confirm":
+            return False
+        decision = skynet_voice.normalize_voice_update_decision(choice_raw)
+        if decision not in ("approve", "reject"):
+            return False
+        self.state.pending_clarification = None
+        self.desktop._direct_clarify_nonce = None
+        if decision == "reject":
+            self._voice_update_state = ""
+            self.state.last_result_text = "Отменено."
+            self.state.add_journal("Обновление SkynetVS", "Отменено", "warn", "Отменено.", source=source)
+            self._speak_update_phrase("Отменено.", source=source)
+            self.poll_voice(force=True)
+            return True
+        if self._is_recording_active_for_update():
+            self._voice_update_state = ""
+            msg = "Сначала остановите запись перед обновлением."
+            self.state.last_result_text = msg
+            self.state.add_journal("Обновление SkynetVS", "Обновление отклонено", "warn", msg, source=source)
+            self._speak_update_phrase(msg, source=source)
+            self.poll_voice(force=True)
+            return True
+        up = self.diagnostics_page.update_panel
+        ver = self._voice_update_version or str(getattr(up.offered_release, "version", "") or "")
+        self._voice_update_state = "downloading"
+        self._voice_update_source = source
+        self.state.waiting_label = f"Скачивание обновления {ver} · 0%…" if ver else "Скачивание обновления…"
+        self.state.waiting_cancellable = False
+        self.state.last_result_text = "Скачиваю и устанавливаю обновление."
+        self.state.add_journal(
+            "Обновление SkynetVS",
+            "Скачивание",
+            "info",
+            f"Запущено скачивание обновления {ver}." if ver else "Запущено скачивание обновления.",
+            source=source,
+        )
+        self._speak_update_phrase("Скачиваю и устанавливаю обновление.", source=source)
+        self._apply_all()
+        up.start_download()
+        self._voice_update_run_id = int(getattr(up, "_job_seq", 0))
+        if up.job is None and self._voice_update_state == "downloading":
+            self._on_voice_update_download_finished(self._voice_update_run_id, False, None, "download_unavailable")
+        return True
+
+    def _on_voice_update_download_progress(self, run_id: int, pct: int) -> None:
+        if self._voice_update_state != "downloading" or (self._voice_update_run_id and run_id != self._voice_update_run_id):
+            return
+        ver = self._voice_update_version or str(getattr(self.diagnostics_page.update_panel.offered_release, "version", "") or "")
+        label = f"Скачивание обновления {ver} · {int(pct)}%…" if ver else f"Скачивание обновления · {int(pct)}%…"
+        if label != self.state.waiting_label:
+            self.state.waiting_label = label
+            self._apply_all()
+
+    def _on_voice_update_download_finished(self, run_id: int, ok: bool, pkg_path, err_text: str) -> None:
+        if self._voice_update_state != "downloading" or (self._voice_update_run_id and run_id != self._voice_update_run_id):
+            return
+        source = self._voice_update_source
+        if not ok or pkg_path is None:
+            self._voice_update_state = ""
+            self.state.waiting_label = ""
+            self.state.waiting_cancellable = False
+            msg = "Не удалось скачать обновление."
+            self.state.last_result_text = msg
+            self.state.add_journal("Обновление SkynetVS", "Ошибка скачивания", "warn", msg, source=source)
+            self._speak_update_phrase(msg, source=source)
+            if self.desktop.standby and not self.desktop.worker and not self.desktop.exiting:
+                self.desktop.schedule_resume(120)
+            self._apply_all()
+            return
+        ver = self._voice_update_version or str(getattr(self.diagnostics_page.update_panel.verified_release, "version", "") or "")
+        self._voice_update_state = "applying"
+        self.state.waiting_label = (
+            f"Устанавливаю обновление {ver} и перезапускаюсь…" if ver else "Устанавливаю обновление…"
+        )
+        self._apply_all()
+        self._voice_update_apply_deadline = time.monotonic() + 1.5
+        self._try_apply_voice_update()
+
+    def _try_apply_voice_update(self) -> None:
+        if self._voice_update_state != "applying" or self._shut_down or self.desktop.exiting:
+            self._voice_update_apply_timer.stop()
+            return
+        if (
+            self.desktop.worker is not None
+            and self.desktop.stop_event is not None
+            and self.desktop.stop_event.kind == "speak"
+            and time.monotonic() < self._voice_update_apply_deadline
+        ):
+            if not self._voice_update_apply_timer.isActive():
+                self._voice_update_apply_timer.start()
+            return
+        self._voice_update_apply_timer.stop()
+        was_standby = bool(self.desktop.standby)
+        wrote_state = False
+        if was_standby:
+            wrote_state = self.desktop.save_restart_state(resume_standby_once=True) is not None
+        self.desktop.end_listening()
+        self.desktop.pause_audio_for_lock(join_timeout=0.8)
+        applied = self.diagnostics_page.update_panel.confirm_and_apply(rollback=False, skip_confirm=True)
+        self._voice_update_state = ""
+        if applied:
+            self.state.waiting_label = "Перезапуск SkynetVS для установки обновления…"
+            self.state.last_result_text = "Обновление проверено. Запускаю установку и перезапуск…"
+            self.state.add_journal(
+                "Обновление SkynetVS",
+                "Установка",
+                "ok",
+                self.state.last_result_text,
+                source=self._voice_update_source,
+            )
+            self._apply_all()
+            return
+        if wrote_state:
+            self.desktop.clear_restart_state()
+        if was_standby and not self.desktop.standby and not self.desktop.exiting and not self.desktop.host.closed:
+            self.desktop.toggle_standby()
+        self.state.waiting_label = ""
+        self.state.last_result_text = (
+            self.diagnostics_page.update_panel.status_label.text()
+            or "Не удалось запустить установку обновления."
+        )
+        self._apply_all()
+
     def submit_command(self, text: str, card_id: str | None = None) -> None:
+        from skynet import voice as skynet_voice
+
         clar = self.state.pending_clarification
         if clar is not None and clar.code == "reminders_speak":
-            from skynet import voice as skynet_voice
-
             choice = skynet_voice.normalize_reminders_speak_choice(text)
             if choice in ("today", "all", "none"):
                 self.state.draft_text = ""
@@ -900,6 +1212,27 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop._direct_clarify_nonce = None
             super().submit_command(text, card_id=None)
             return
+        if clar is not None and clar.code == "voice_update_confirm":
+            decision = skynet_voice.normalize_voice_update_decision(text)
+            if decision in ("approve", "reject"):
+                self.state.draft_text = ""
+                self._handle_voice_update_decision(decision, source="text")
+                return
+            self._voice_update_state = ""
+            self.state.pending_clarification = None
+            self.desktop._direct_clarify_nonce = None
+            super().submit_command(text, card_id=None)
+            return
+        if (
+            getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+            and not self.desktop.host.pending
+            and not self.desktop.host.dictating()
+            and not self.state.has_active_decision()
+            and skynet_voice.normalize_voice_update_command(text)
+        ):
+            self.state.draft_text = ""
+            self.start_voice_update_check(text, source="text")
+            return
         super().submit_command(text, card_id=card_id)
 
     def answer_clarification(self, reply_text: str, card_id: str) -> None:
@@ -907,12 +1240,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if clar is not None and clar.code == "reminders_speak" and card_id == self.state.card_id():
             self._handle_reminders_speak_choice(reply_text, source="text")
             return
+        if clar is not None and clar.code == "voice_update_confirm" and card_id == self.state.card_id():
+            self._handle_voice_update_decision(reply_text, source="text")
+            return
         super().answer_clarification(reply_text, card_id)
 
     def dismiss_clarification(self, card_id: str) -> None:
         clar = self.state.pending_clarification
         if clar is not None and clar.code == "reminders_speak" and card_id == self.state.card_id():
             self._handle_reminders_speak_choice("none", source="text")
+            return
+        if clar is not None and clar.code == "voice_update_confirm" and card_id == self.state.card_id():
+            self._handle_voice_update_decision("reject", source="text")
             return
         super().dismiss_clarification(card_id)
 
@@ -926,12 +1265,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet import voice as skynet_voice
 
         status = str(r.get("status") or "")
-        if isinstance(raw_result, skynet_voice.Readings):
-            raw_spoken = str(raw_result.first or "")
-        elif isinstance(raw_result, skynet_voice.Disagreement):
-            raw_spoken = str(raw_result.small or "")
-        elif isinstance(raw_result, str):
-            raw_spoken = raw_result
+        raw_val = raw_result.text if isinstance(raw_result, skynet_voice.Endpoint) else raw_result
+        if isinstance(raw_val, skynet_voice.Readings):
+            raw_spoken = str(raw_val.first or "")
+        elif isinstance(raw_val, skynet_voice.Disagreement):
+            raw_spoken = str(raw_val.small or "")
+        elif isinstance(raw_val, str):
+            raw_spoken = raw_val
         else:
             raw_spoken = ""
         had_prefix = bool(raw_spoken and skynet_voice.address(raw_spoken) is not None)
@@ -1027,6 +1367,32 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.poll_voice(force=True)
                 return
             self.poll_voice(force=True)
+            return
+
+        if (
+            self.state.pending_clarification is not None
+            and self.state.pending_clarification.code == "voice_update_confirm"
+        ):
+            if r.get("review") and hasattr(self.desktop.client.voice, "discard_preview"):
+                self.desktop.client.voice.discard_preview(r["review"])
+            if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+                self.desktop.client.voice.take_correction(r["edit"])
+            spoken_text = str(r.get("text") or raw_spoken or "").strip()
+            decision = skynet_voice.normalize_voice_update_decision(spoken_text)
+            if decision in ("approve", "reject"):
+                self.state.last_user_text = spoken_text
+                self._handle_voice_update_decision(decision, source="voice")
+                return
+            if raw_result is None:
+                self.desktop.stop_audio()
+                self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
+                self.poll_voice(force=True)
+                return
+            self.poll_voice(force=True)
+            return
+
+        if status == "VOICE_UPDATE_CHECK":
+            self.start_voice_update_check(str(r.get("text") or raw_spoken or "проверь обновления"), source="voice")
             return
 
         if (
@@ -1126,6 +1492,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
                 intent = dictated(text)
                 if intent.skill in ("APPEND_DRAFT", "PRESS_ENTER", "PRESS_TAB", "PRESS_BACKSPACE"):
+                    if (
+                        getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+                        and getattr(self.desktop.port, "field", None) is None
+                        and getattr(self.desktop.port, "dictation", None) == ("ergonomic_free",)
+                    ):
+                        field_val = intent.value if intent.skill == "APPEND_DRAFT" else ""
+                        res = self.desktop.client.invoke("review_field", uid, intent.skill, field_val)
+                        self.desktop._command_window_suppress_duck = False
+                        outcome = self.commands.interpret_raw(res, fallback_command=text)
+                        self._consume_outcome(text, outcome, independent=False, source="voice")
+                        return
                     action_label = str(FIELD_ACTIONS[intent.skill])
                     draft_text = intent.value if intent.skill == "APPEND_DRAFT" else text
                     preview_item = self.desktop.client.voice.preview
@@ -1207,7 +1584,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.blocked_second_request = None
         if (
             self.state.pending_clarification is not None
-            and self.state.pending_clarification.code != "reminders_speak"
+            and self.state.pending_clarification.code not in ("reminders_speak", "voice_update_confirm")
             and not self.desktop.host.pending
         ):
             self.state.pending_clarification = None
@@ -1533,6 +1910,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.modern_shell = None
         self.stop_polling()
         self._rec_timer.stop()
+        self._voice_update_apply_timer.stop()
         self.orb.set_animated(False)
         self.chat_page.shutdown()
         self.settings_page.pack_view.shutdown()

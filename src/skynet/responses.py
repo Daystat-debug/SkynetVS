@@ -103,6 +103,9 @@ REFUSALS = {
     "window_changed":"Окно изменилось. Обновите список и выберите окно заново.",
     "application_unavailable":"Не удалось найти программу.",
     "select_completed_recording":"Выберите завершённую запись на странице «Окна и запись».",
+    "no_completed_recordings":"Завершённых записей пока нет.",
+    "no_external_window":"Откройте окно программы, куда нужно ввести текст.",
+    "no_active_window":"Нет открытого внешнего окна для закрытия.",
     "recording_entry":"Сведения о записи повреждены. Проверьте файл в папке профиля.",
     "recording_changed":"Запись изменилась. Копирование отменено.",
     "export_destination":"Нужно новое имя с исходным расширением в разрешённой папке. Замена файлов запрещена.",
@@ -159,6 +162,22 @@ def windows_ask_reply(result):
             return "Закрыть Диспетчер задач?"
         return "Закрыть выбранное окно?"
     if skill=="CLOSE_ACTIVE_WINDOW":
+        raw_target = str(preview.get("target") or "")
+        if raw_target.startswith("Активное окно · "):
+            ident = raw_target.lower()
+            if "notepad.exe" in ident or "windowsnotepad" in ident or "блокнот" in ident:
+                return "Закрыть окно Блокнота?"
+            if "explorer.exe" in ident or "проводник" in ident:
+                return "Закрыть окно Проводника?"
+            if "calculatorapp.exe" in ident or "calc.exe" in ident or "калькулятор" in ident:
+                return "Закрыть окно Калькулятора?"
+            if ("chrome.exe" in ident or "msedge.exe" in ident or "firefox.exe" in ident
+                    or "browser.exe" in ident or "браузер" in ident):
+                return "Закрыть окно браузера?"
+            if "discord.exe" in ident or "discord" in ident:
+                return "Закрыть окно Discord?"
+            if "taskmgr.exe" in ident or "диспетчер задач" in ident:
+                return "Закрыть Диспетчер задач?"
         return "Закрыть активное окно?"
     if skill=="EMPTY_RECYCLE_BIN":
         return "Очистить корзину безвозвратно?"

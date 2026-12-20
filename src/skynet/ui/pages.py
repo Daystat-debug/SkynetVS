@@ -20,7 +20,7 @@ from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
 from PySide6.QtCore import QEvent, QPersistentModelIndex, QProcess, QSize, QTimer, Qt, Signal
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
+from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -2067,6 +2067,8 @@ class LearningPage(QWidget):
 
 USER_RECORDINGS_FOLDER_NAME = "SkynetVS Записи"
 AUTOSAVE_RECORDING_SPOKEN = "Запись сохранена в папку Записи SkynetVS."
+USER_SCREENSHOTS_FOLDER_NAME = "Снимки SkynetVS"
+AUTOSAVE_SCREENSHOT_SPOKEN = "Снимок сохранён и скопирован в буфер обмена."
 
 
 def user_recordings_dir() -> Path:
@@ -2075,6 +2077,14 @@ def user_recordings_dir() -> Path:
     except Exception:
         base = Path.home() / "Documents"
     return Path(base) / USER_RECORDINGS_FOLDER_NAME
+
+
+def user_screenshots_dir() -> Path:
+    try:
+        base = win32.folder("pictures")
+    except Exception:
+        base = Path.home() / "Pictures"
+    return Path(base) / USER_SCREENSHOTS_FOLDER_NAME
 
 
 def _check_safe_local_dir(folder: Path) -> None:
@@ -2133,6 +2143,67 @@ def autosave_user_recording(
                 tmp_path.unlink(missing_ok=True)
             except OSError:
                 pass
+
+
+def autosave_user_screenshot(
+    source_path: Path,
+    *,
+    dest_dir: Path | None = None,
+    now: float | None = None,
+) -> Path | None:
+    """Atomically copy a verified PNG screenshot into Изображения\\Снимки SkynetVS."""
+    src = Path(source_path)
+    if src.suffix.lower() != ".png" or not src.is_file() or src.is_symlink():
+        return None
+    target_dir = Path(dest_dir) if dest_dir is not None else user_screenshots_dir()
+    tmp_path: Path | None = None
+    try:
+        _check_safe_local_dir(target_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        _check_safe_local_dir(target_dir)
+        if not target_dir.is_dir():
+            return None
+        stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(time.time() if now is None else now))
+        tmp_path = target_dir / f".skynet-shot-{os.getpid()}-{time.monotonic_ns()}.tmp"
+        with src.open("rb") as in_f, tmp_path.open("xb") as out_f:
+            shutil.copyfileobj(in_f, out_f, 1024 * 1024)
+            out_f.flush()
+            os.fsync(out_f.fileno())
+        for idx in range(1, 1000):
+            name = f"Снимок_{stamp}.png" if idx == 1 else f"Снимок_{stamp}_{idx}.png"
+            candidate = target_dir / name
+            if os.path.lexists(candidate):
+                continue
+            try:
+                os.rename(tmp_path, candidate)
+                tmp_path = None
+                return candidate
+            except FileExistsError:
+                continue
+        return None
+    except OSError:
+        return None
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def copy_screenshot_to_clipboard(image_path: Path) -> bool:
+    """Copy a verified PNG file into the Windows clipboard as a QImage."""
+    app = QApplication.instance()
+    if app is None:
+        return False
+    cb = app.clipboard()
+    if cb is None:
+        return False
+    img = QImage(str(image_path))
+    if img.isNull():
+        return False
+    cb.setImage(img)
+    return True
 
 
 class WindowsRecordingPage(QWidget):

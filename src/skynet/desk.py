@@ -1787,7 +1787,7 @@ class Desktop(QMainWindow):
         return bool(
             clar is not None
             and clar.nonce==self._direct_clarify_nonce
-            and clar.code=="reminders_speak"
+            and clar.code in ("reminders_speak","voice_update_confirm")
             and self.host.clock()<clar.until
         )
 
@@ -2979,7 +2979,7 @@ class Desktop(QMainWindow):
                 if (
                     r.get("status")=="WAKE"
                     or "review" in r
-                    or r.get("status") in ("CORRECTION","DISAGREEMENT","DRAFT","DECISION_IGNORED")
+                    or r.get("status") in ("CORRECTION","DISAGREEMENT","DRAFT","DECISION_IGNORED","VOICE_UPDATE_CHECK")
                 ):
                     self._sync_audio_ducking(engage_turn=True)
             else:
@@ -3187,6 +3187,91 @@ class Desktop(QMainWindow):
         return Plan(skill,caption,before,fresh,self.end_listening,
                     lambda:self.listening_generation==before[2]+1 and not self.standby and not voice.awaiting)
 
+    def restart_state_path(self) -> Path:
+        return runtime_dir(self.host.profile.path)/"restart_state.json"
+
+    def save_restart_state(self,*,resume_standby_once: bool = True) -> Path | None:
+        if self.host.closed:
+            return None
+        path = self.restart_state_path()
+        tmp: Path | None = None
+        try:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            payload = {
+                "resume_standby_once": bool(resume_standby_once),
+                "ts": round(time.time(),3),
+            }
+            tmp = path.with_name(f".restart_state.{token()[:12]}.tmp")
+            with tmp.open("x",encoding="utf-8") as fh:
+                json.dump(payload,fh,ensure_ascii=False)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp,path)
+            return path
+        except OSError:
+            if tmp is not None:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            return None
+
+    def clear_restart_state(self) -> None:
+        if self.host.closed:
+            return
+        try:
+            self.restart_state_path().unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def consume_restart_state(self,*,max_age_s: float = 180.0) -> bool:
+        if self.host.closed:
+            return False
+        path = self.restart_state_path()
+        if not path.is_file():
+            return False
+        data = None
+        try:
+            raw = path.read_text(encoding="utf-8")
+            data = json.loads(raw)
+        except (OSError,ValueError,TypeError):
+            data = None
+        finally:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        if not isinstance(data,dict) or data.get("resume_standby_once") is not True:
+            return False
+        ts = data.get("ts")
+        if type(ts) not in (int,float):
+            return False
+        age = time.time()-float(ts)
+        return -5.0<=age<=float(max_age_s)
+
+    def _maybe_schedule_restart_standby_resume(self) -> bool:
+        if self.smoke or self.exiting or self.host.closed:
+            return False
+        app = QApplication.instance()
+        if app is not None and app.platformName().lower()=="offscreen":
+            return False
+        if not self.consume_restart_state(max_age_s=180.0):
+            return False
+        if self.standby:
+            return False
+        def _resume():
+            if (
+                self.modern_active
+                and not self.exiting
+                and not self.host.closed
+                and not self.standby
+                and self.worker is None
+                and not self.stopping()
+            ):
+                self.toggle_standby()
+        QTimer.singleShot(900,_resume)
+        return True
+
     def plan(self,skill):
         if skill=="OPEN_DEVELOPER_TASK":
             raise ValueError("developer_ui_unavailable")
@@ -3203,6 +3288,12 @@ class Desktop(QMainWindow):
             return self.audio_plan(skill)
         def schedule():
             self.restart = skill=="RESTART_SKYNETVS"
+            if (
+                self.restart
+                and self.standby
+                and (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic")
+            ):
+                self.save_restart_state(resume_standby_once=True)
             QTimer.singleShot(0,self.exit)
         return Plan(skill,skill,skill,lambda:True,schedule,lambda:False,handoff=True)
 
@@ -3221,11 +3312,26 @@ class Desktop(QMainWindow):
         try:
             if hasattr(self.host,"set_policy"):
                 self.host.set_policy("ergonomic")
+            loaded = {}
             cfg_file = self.host.profile.path/"settings.json"
             if cfg_file.exists():
                 loaded = load_ergonomic_prefs(cfg_file,self.options)
                 if loaded:
                     self._sync_widgets_from_options(loaded.keys())
+            if not self.smoke:
+                rec_defaults = []
+                for rec_key in ("capture","record_mic","loopback"):
+                    if rec_key not in loaded:
+                        self.options[rec_key] = True
+                        rec_defaults.append(rec_key)
+                if rec_defaults:
+                    self._sync_widgets_from_options(rec_defaults)
+            self.port.screens = True
+            self.screens.blockSignals(True)
+            try:
+                self.screens.setChecked(True)
+            finally:
+                self.screens.blockSignals(False)
             self.options["recycle"] = False
             self.options.setdefault("global_hotkey",True)
             self.options.setdefault("audio_ducking",True)
@@ -3243,6 +3349,7 @@ class Desktop(QMainWindow):
             self.hide()
             self.modern_shell.activate()
             self.sync_edge_prewarm()
+            self._maybe_schedule_restart_standby_resume()
             return True
         except Exception as exc:
             self.modern_active = False
@@ -3257,6 +3364,12 @@ class Desktop(QMainWindow):
             self.options.clear()
             self.options.update(prev_options)
             self.options["ui_mode"] = "classic"
+            self.port.screens = False
+            self.screens.blockSignals(True)
+            try:
+                self.screens.setChecked(False)
+            finally:
+                self.screens.blockSignals(False)
             self._sync_widgets_from_options()
             self.showNormal()
             self.raise_()
@@ -3274,6 +3387,12 @@ class Desktop(QMainWindow):
         self.speech.stop_edge_prewarm()
         if hasattr(self.host,"set_policy"):
             self.host.set_policy("strict_lab")
+        self.port.screens = False
+        self.screens.blockSignals(True)
+        try:
+            self.screens.setChecked(False)
+        finally:
+            self.screens.blockSignals(False)
         if self.modern_shell is not None:
             self.modern_shell.deactivate_to_classic()
         if not self.host.closed:

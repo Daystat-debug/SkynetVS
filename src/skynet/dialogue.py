@@ -146,7 +146,7 @@ def missing(intent,port):
         return None
     if (skill=="OPEN_URL" or skill in search.PROVIDERS) and not port.options.get("network"):
         raise ValueError("network_disabled")
-    if skill=="SCREENSHOT" and not port.screens:
+    if skill=="SCREENSHOT" and (not port.screens or (getattr(port,"ergonomic",False) and getattr(port,"target",None) is None)):
         return None
     if skill=="CLOSE_APP" and not port.last_open:
         port.window()

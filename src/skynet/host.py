@@ -33,9 +33,11 @@ ERGONOMIC_AUTO_PLATFORM = frozenset({
     "AUDIO_OUTPUT_TOGGLE","AUDIO_OUTPUT_HEADPHONES","AUDIO_OUTPUT_SPEAKERS",
     # Tier 1 Music
     "MUSIC_PLAY","MUSIC_PAUSE","MUSIC_NEXT","MUSIC_PREV","MUSIC_RESTART",
-    # Tier 1 Open / Search / Modes
+    # Tier 1 Open / Search / Modes / Free Dictation / Recording
     "OPEN_APP","OPEN_TASK_MANAGER","OPEN_FOLDER","OPEN_SETTINGS","OPEN_URL",
     "SEARCH_WEB","SEARCH_YOUTUBE","SCREENSHOT","DICTATION_MODE_ON","DICTATION_MODE_OFF",
+    "APPEND_DRAFT","PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE",
+    "START_AUDIO_RECORDING","START_SCREEN_RECORDING","EXPORT_RECORDING",
 })
 
 
@@ -1033,7 +1035,15 @@ class Host:
                 return refuse(reason)
             except Exception:
                 return refuse("device_unavailable")
-            if self.policy=="ergonomic" and intent.skill in ERGONOMIC_AUTO_PLATFORM:
+            auto_platform = (
+                self.policy=="ergonomic"
+                and intent.skill in ERGONOMIC_AUTO_PLATFORM
+                and not (
+                    intent.skill in ("APPEND_DRAFT","PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE")
+                    and getattr(platform,"field",None) is not None
+                )
+            )
+            if auto_platform:
                 wrapped = self._wrap_phrase_plan(payload,plan)
                 if wrapped is None:
                     return refuse("stale_target")

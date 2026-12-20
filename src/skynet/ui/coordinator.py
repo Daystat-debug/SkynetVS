@@ -781,6 +781,15 @@ class DesktopShellCoordinator(QObject):
                         {"skill": skill, "prior_audio": dict(prior)},
                     ),
                 ]
+        shot_dir = str(raw.get("screenshots_dir") or "").strip()
+        if raw.get("skill") == "SCREENSHOT" and shot_dir:
+            return [
+                QuickAction(
+                    "open_screenshots_dir",
+                    "Открыть папку снимков",
+                    {"path": shot_dir},
+                ),
+            ]
         return []
 
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
@@ -1013,6 +1022,22 @@ class DesktopShellCoordinator(QObject):
                 return
             self.state.quick_actions = []
             self.submit_command(cmd)
+            return
+        if action_id == "open_screenshots_dir":
+            folder = str(payload.get("path") or "").strip()
+            if folder:
+                try:
+                    import os
+                    from pathlib import Path
+
+                    p = Path(folder)
+                    if p.is_dir():
+                        os.startfile(str(p))
+                        self.state.last_result_text = f"Открыта папка снимков: {p}"
+                        self._apply_all()
+                except OSError:
+                    self.state.last_result_text = "Не удалось открыть папку снимков."
+                    self._apply_all()
             return
 
     def request_interrupt(self) -> None:
