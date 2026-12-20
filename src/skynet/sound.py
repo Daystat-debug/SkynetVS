@@ -48,6 +48,9 @@ _EDGE_MAX_MP3_BYTES = 5_000_000
 _EDGE_WARM_IDLE_TTL_S = 5.0
 _EDGE_WARM_REUSE_MAX_AGE_S = 5.0
 _EDGE_STREAM_PREBUF_S = 0.048
+_EDGE_FIRST_CHUNK_TIMEOUT_S = 3.0
+_EDGE_STREAM_ATTEMPTS = 3
+_EDGE_STREAM_RETRY_PAUSE_S = 0.35
 EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Слушаю.",
     "Здравствуйте!",
@@ -152,6 +155,12 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Очистка корзины отключена. Для неё нужно отдельное разрешение в настройках.",
     "Отменено.",
     "Для очистки корзины скажите «Подтверждаю очистку» или «Отмена».",
+    "Таймер запущен.",
+    "Таймер истёк",
+    "Пожалуйста.",
+    "Запускаю Яндекс Музыку.",
+    "Предыдущий трек.",
+    "Трек перемотан в начало.",
 )
 
 
@@ -883,6 +892,7 @@ class _EdgeWarmClient:
         on_audio,
         should_stop,
         timeout_s: float = 20.0,
+        first_chunk_timeout_s: float = _EDGE_FIRST_CHUNK_TIMEOUT_S,
     ) -> None:
         import asyncio
         import aiohttp
@@ -911,12 +921,22 @@ class _EdgeWarmClient:
         if not texts:
             raise NoAudioReceived("Empty text after sanitization.")
 
+        first_limit = max(0.05, float(first_chunk_timeout_s))
+        first_deadline = time.monotonic() + first_limit
+        got_any_audio = False
+
         async with asyncio.timeout(timeout_s):
             for idx, partial_text in enumerate(texts):
                 if should_stop():
                     return
                 if idx == 0:
-                    ws, _opened_at, from_warm = await self._acquire_ws_on_loop()
+                    rem = first_deadline - time.monotonic()
+                    if rem <= 0.0:
+                        raise TimeoutError("edge_first_chunk_timeout")
+                    ws, _opened_at, from_warm = await asyncio.wait_for(
+                        self._acquire_ws_on_loop(),
+                        timeout=rem,
+                    )
                 else:
                     ws, _opened_at = await self._open_ws_on_loop()
                     from_warm = False
@@ -931,9 +951,31 @@ class _EdgeWarmClient:
                             comm_mod.mkssml(tts_config, partial_text),
                         )
                         try:
-                            await self._send_speech_config_on_loop(ws, comm_mod)
-                            await ws.send_str(ssml_frame)
-                            async for received in ws:
+                            if not got_any_audio:
+                                rem = first_deadline - time.monotonic()
+                                if rem <= 0.0:
+                                    raise TimeoutError("edge_first_chunk_timeout")
+                                await asyncio.wait_for(
+                                    self._send_speech_config_on_loop(ws, comm_mod),
+                                    timeout=rem,
+                                )
+                                rem = first_deadline - time.monotonic()
+                                if rem <= 0.0:
+                                    raise TimeoutError("edge_first_chunk_timeout")
+                                await asyncio.wait_for(ws.send_str(ssml_frame), timeout=rem)
+                            else:
+                                await self._send_speech_config_on_loop(ws, comm_mod)
+                                await ws.send_str(ssml_frame)
+                            while True:
+                                if should_stop():
+                                    return
+                                if not got_any_audio:
+                                    rem = first_deadline - time.monotonic()
+                                    if rem <= 0.0:
+                                        raise TimeoutError("edge_first_chunk_timeout")
+                                    received = await asyncio.wait_for(ws.receive(), timeout=rem)
+                                else:
+                                    received = await ws.receive()
                                 if should_stop():
                                     return
                                 if received.type == aiohttp.WSMsgType.TEXT:
@@ -967,6 +1009,7 @@ class _EdgeWarmClient:
                                     if len(payload) == 0:
                                         raise UnexpectedResponse("Empty audio payload.")
                                     audio_for_chunk = True
+                                    got_any_audio = True
                                     on_audio(payload)
                                 elif received.type == aiohttp.WSMsgType.ERROR:
                                     raise WebSocketError(received.data or "Unknown error")
@@ -980,14 +1023,24 @@ class _EdgeWarmClient:
                                 if should_stop():
                                     return
                                 raise NoAudioReceived("No audio was received from Edge TTS.")
-                        except Exception:
-                            if from_warm and not audio_for_chunk and not should_stop():
-                                self._inc_stat("warm_retries")
-                                await self._safe_close_ws(ws)
-                                ws = None
-                                ws, _opened_at = await self._open_ws_on_loop()
-                                from_warm = False
-                                continue
+                        except Exception as exc:
+                            if (
+                                from_warm
+                                and not audio_for_chunk
+                                and not should_stop()
+                                and str(exc) != "edge_first_chunk_timeout"
+                            ):
+                                rem = first_deadline - time.monotonic()
+                                if rem > 0.25:
+                                    self._inc_stat("warm_retries")
+                                    await self._safe_close_ws(ws)
+                                    ws = None
+                                    ws, _opened_at = await asyncio.wait_for(
+                                        self._open_ws_on_loop(),
+                                        timeout=rem,
+                                    )
+                                    from_warm = False
+                                    continue
                             raise
                         break
                 finally:
@@ -1921,6 +1974,7 @@ class Speech:
         cache_key: str,
         disk_dir: Path | None,
         allow_warm: bool = True,
+        first_chunk_timeout_s: float = _EDGE_FIRST_CHUNK_TIMEOUT_S,
     ) -> tuple[bool, bool, BaseException | None]:
         """Run one streaming attempt. Returns (played_ok, allow_retry, error)."""
         import asyncio
@@ -1928,6 +1982,8 @@ class Speech:
 
         if cancel.is_set():
             return (False, False, None)
+
+        first_timeout = max(0.05, float(first_chunk_timeout_s))
 
         pcm_queue: queue.Queue = queue.Queue()
         mp3_accum = bytearray()
@@ -1986,6 +2042,7 @@ class Speech:
                     on_audio=_on_audio,
                     should_stop=lambda: stop_producer.is_set() or cancel.is_set(),
                     timeout_s=20.0,
+                    first_chunk_timeout_s=first_timeout,
                 )
                 if stop_producer.is_set() or cancel.is_set():
                     return
@@ -2031,8 +2088,22 @@ class Speech:
             try:
                 agen = tts.stream()
                 try:
+                    first_deadline = time.monotonic() + first_timeout
+                    got_first_audio = False
                     async with asyncio.timeout(20):
-                        async for msg in agen:
+                        while True:
+                            if stop_producer.is_set() or cancel.is_set():
+                                return
+                            try:
+                                if not got_first_audio:
+                                    rem = first_deadline - time.monotonic()
+                                    if rem <= 0.0:
+                                        raise TimeoutError("edge_first_chunk_timeout")
+                                    msg = await asyncio.wait_for(agen.__anext__(), timeout=rem)
+                                else:
+                                    msg = await agen.__anext__()
+                            except StopAsyncIteration:
+                                break
                             if stop_producer.is_set() or cancel.is_set():
                                 return
                             if not isinstance(msg, dict) or msg.get("type") != "audio":
@@ -2040,6 +2111,7 @@ class Speech:
                             data = msg.get("data")
                             if not data:
                                 continue
+                            got_first_audio = True
                             mp3_accum.extend(data)
                             check(len(mp3_accum) <= _EDGE_MAX_MP3_BYTES, "speech_file")
                             if not acm_broken:
@@ -2121,11 +2193,16 @@ class Speech:
 
         try:
             # Phase 1: accumulate ~48 ms PCM prebuffer (2 MP3 frames, or full short phrase) before opening device.
+            phase1_deadline = time.monotonic() + first_timeout
             while not eof:
                 if cancel.is_set():
                     _abort_producer()
                     _join_producer(timeout=1.0)
                     return (False, False, None)
+                if not prebuf and time.monotonic() >= phase1_deadline:
+                    _abort_producer()
+                    _join_producer(timeout=0.4)
+                    return (False, True, TimeoutError("edge_first_chunk_timeout"))
                 try:
                     kind, meta, payload = pcm_queue.get(timeout=0.015)
                 except queue.Empty:
@@ -2292,10 +2369,10 @@ class Speech:
                     return self._play_mp3_buffer_fallback(cached_mp3, cancel)
 
         last_err: BaseException | None = None
-        for attempt in range(2):
+        for attempt in range(_EDGE_STREAM_ATTEMPTS):
             if cancel.is_set():
                 return False
-            if attempt > 0 and cancel.wait(0.55):
+            if attempt > 0 and cancel.wait(_EDGE_STREAM_RETRY_PAUSE_S):
                 return False
             played, allow_retry, err = self._online_stream_attempt(
                 edge_tts,
@@ -2307,6 +2384,7 @@ class Speech:
                 cache_key=cache_key,
                 disk_dir=disk_dir,
                 allow_warm=(attempt == 0),
+                first_chunk_timeout_s=_EDGE_FIRST_CHUNK_TIMEOUT_S,
             )
             if err is None:
                 return played

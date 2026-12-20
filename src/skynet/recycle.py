@@ -159,11 +159,22 @@ def children(folder):
             items[identity] = item
 
 
-def observe():
+def observe(*,ergonomic=False):
     before = win.recycle_state()
-    check(0<=before[1]<=LIMIT and before[0]>=0,"bin_limit")
+    if ergonomic:
+        check(before[1]>=0 and before[0]>=0,"bin_limit")
+    else:
+        check(0<=before[1]<=LIMIT and before[0]>=0,"bin_limit")
     items = children(root())
-    check(win.recycle_state()==before and before[1]==len(items),"recycle_bin")
+    after = win.recycle_state()
+    if ergonomic:
+        check(after==before,"recycle_bin")
+        if before[1]>0:
+            check(len(items)>0 and before[1]>=len(items),"recycle_bin")
+        else:
+            check(len(items)==0,"recycle_bin")
+        return (before[0],before[1],tuple(sorted(items))),items
+    check(after==before and before[1]==len(items),"recycle_bin")
     return (before[0],tuple(sorted(items))),items
 
 
@@ -191,15 +202,25 @@ def enqueue(items,owner,receipts):
 class Empty:
     def __init__(self,port):
         self.port = port
+        self.ergonomic = bool(getattr(port,"ergonomic",False))
         check(self.enabled(),"bin_disabled")
         self.before = self.read()[0]
         self.sent = False
         self.completed = False
-        size,keys = self.before[-1]
+        if self.ergonomic:
+            size,total_count,keys = self.before[-1]
+        else:
+            size,keys = self.before[-1]
+            total_count = len(keys)
         check(keys,"bin_empty")
+        count_line = (
+            f"Объектов — {len(keys)} (включая вложенные — {total_count}). Объём по данным Windows — {size} байт.\n"
+            if self.ergonomic and total_count>len(keys)
+            else f"Объектов — {len(keys)}. Объём по данным Windows — {size} байт.\n"
+        )
         self.caption = ("Удалить безвозвратно содержимое корзины на всех дисках?\n"
-                        f"Объектов — {len(keys)}. Объём по данным Windows — {size} байт.\n"
-                        "Восстановить через помощника нельзя. Проверьте содержимое до подтверждения.")
+                        +count_line
+                        +"Восстановить через помощника нельзя. Проверьте содержимое до подтверждения.")
 
     def enabled(self):
         return self.port.options.get("recycle") is True
@@ -207,7 +228,7 @@ class Empty:
     def read(self):
         check(self.enabled(),"bin_disabled")
         user = session()
-        state,items = observe()
+        state,items = observe(ergonomic=self.ergonomic) if self.ergonomic else observe()
         check(self.enabled() and session()==user,"stale_target")
         return (user,self.port.generation,state),items
 
@@ -217,7 +238,7 @@ class Empty:
     def dispatch(self,authorized):
         check(not self.sent,"stale_target")
         state,items = self.read()
-        check(state==self.before and tuple(sorted(items))==self.before[-1][1],"stale_target")
+        check(state==self.before and tuple(sorted(items))==self.before[-1][-1],"stale_target")
         owner = int(self.port.ui.winId()) if self.port.ui else None
         def valid():
             return (self.sent and self.enabled() and self.port.generation==self.before[1]
@@ -235,7 +256,8 @@ class Empty:
     def verify(self):
         if not self.completed:
             return False
-        expected = (*self.before[:2],(0,()))
+        empty_state = (0,0,()) if self.ergonomic else (0,())
+        expected = (*self.before[:2],empty_state)
         for _ in range(2):
             if self.read()[0]!=expected:
                 return False

@@ -32,7 +32,7 @@ from .pages import (
     autosave_user_recording,
 )
 from .service import HostCommandService, VoiceSourceAdapter
-from .state import BehaviorMode, PendingDictation, SurfaceMode, VoiceSuggestion
+from .state import BehaviorMode, PendingClarification, PendingDictation, SurfaceMode, VoiceSuggestion
 
 
 _WAITING_LABELS: dict[str, str] = {
@@ -45,6 +45,7 @@ _WAITING_LABELS: dict[str, str] = {
     "copy_busy": "Сохраняю копию записи…",
     "media_lookup": "Ищу активный проигрыватель…",
     "media_busy": "Отправляю команду проигрывателю…",
+    "yandex_music_launch": "Запускаю Яндекс Музыку…",
     "audio_busy": "Проверяю остановку звука…",
     "recording_busy": "Завершаю запись и проверяю файл…",
 }
@@ -68,6 +69,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._waiting_source: str = "text"
         self._waiting_command: str = ""
         self._last_action_page: str | None = None
+        self._reminders_speak_payload: dict | None = None
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
         if workarea is None:
@@ -431,6 +433,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if code == "capture_start":
                 self.desktop.capture_state()
         self.desktop.warm_edge_socket_if_ready()
+        if self.desktop.is_command_window_open():
+            self.desktop.pause_command_window()
         fast_bg = skill == "WEATHER" or code in (
             "network_busy",
             "network",
@@ -476,6 +480,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     label = "Отменяю операцию…"
                 elif getattr(job, "window", False):
                     label = "Проверяю окно…"
+                elif getattr(getattr(job, "media", None), "launch_mode", False):
+                    label = "Запускаю Яндекс Музыку…"
                 else:
                     label = "Проверяю плеер…"
         elif getattr(job, "transfer", None):
@@ -607,6 +613,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         outcome = self.commands.interpret_raw(result, fallback_command=cmd)
         speak_source = src if epoch_matches else ""
         self._consume_outcome(cmd, outcome, independent=False, source=speak_source)
+        if (
+            self.desktop.is_command_window_open()
+            and not self.desktop.worker
+            and self.desktop.standby
+            and not self.desktop._command_window_should_pause()
+        ):
+            self.desktop.schedule_resume(80)
         wp = getattr(self, "windows_page", None)
         if wp is not None:
             skill = str((outcome.raw or {}).get("skill") or (outcome.raw or {}).get("action") or "")
@@ -680,8 +693,58 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet.responses import spoken_reply
 
         spoken_override = str(raw.get("spoken_phrase") or "").strip()
-        phrase = spoken_override or spoken_reply(raw, fallback_msg or str(raw.get("message") or ""))
+        ergo = bool(self.desktop.modern_active or getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic")
+        phrase = spoken_override or spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo)
         self.desktop.speak_reply(phrase, skill=raw.get("skill") or raw.get("action"))
+
+    def _finish_command_window_after_outcome(
+        self,
+        raw: dict,
+        outcome,
+        *,
+        will_speak: bool,
+        reschedule: bool = False,
+    ) -> None:
+        skill = str(raw.get("skill") or raw.get("action") or "")
+        status = str(raw.get("status") or "")
+        is_audio_skill = status == "SUCCEEDED" and skill in (
+            "MUSIC_PLAY",
+            "VOLUME_UP",
+            "VOLUME_DOWN",
+            "SET_VOLUME",
+            "UNMUTE",
+        )
+        if not will_speak and is_audio_skill:
+            self.desktop._command_window_suppress_duck = True
+            self.desktop._unduck_after_reply = False
+            self.desktop._voice_duck_turn = False
+            self.desktop._sync_audio_ducking()
+        if (
+            self.desktop.host.dictating()
+            or skill in ("STOP_LISTEN", "EXIT_SKYNETVS", "RESTART_SKYNETVS")
+            or not self.desktop.standby
+        ):
+            if self.desktop._command_window_open:
+                self.desktop.close_command_window(reset_duck=not will_speak)
+            return
+        if not self.desktop.is_command_window_open():
+            return
+        if (
+            outcome.kind in ("waiting", "decision", "clarification")
+            or self.state.has_active_decision()
+            or self.state.has_active_clarification()
+            or bool(self.state.waiting_label)
+            or self.state.pending_dictation is not None
+        ):
+            self.desktop.pause_command_window()
+            return
+        if will_speak:
+            self.desktop.pause_command_window()
+            return
+        self.desktop.client.voice.awaiting = None
+        self.desktop.reset_command_window_timer()
+        if reschedule and not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+            self.desktop.schedule_resume(80)
 
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
         raw = getattr(outcome, "raw", None) or {}
@@ -719,6 +782,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         ):
             self._on_reminders_mutated()
         will_speak = bool(source and raw and self.desktop.should_speak_result(raw, source=source))
+        if will_speak:
+            if status == "SUCCEEDED" and self.desktop.mark_unduck_after_reply(skill):
+                pass
+            else:
+                self.desktop._command_window_suppress_duck = False
+                self.desktop._unduck_after_reply = False
         dec = getattr(outcome, "decision", None) if outcome.kind == "decision" else None
         ergo_decision = (
             dec is not None
@@ -728,25 +797,161 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         if ergo_decision and will_speak and (self.desktop.standby or source == "voice"):
             self.desktop.arm_decision_direct_listen(dec.nonce)
+        rem_clar_nonce = ""
+        if (
+            getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+            and raw.get("status") == "ANSWER"
+            and raw.get("skill") == "LIST_REMINDERS"
+            and not raw.get("filtered")
+        ):
+            items = list(raw.get("value") or ())
+            if len(items) >= 4:
+                from skynet.profile import token as skynet_token
+                from skynet.responses import filter_today_reminders
+
+                now_ts = raw.get("clock_now")
+                today_items = filter_today_reminders(items, now=now_ts)
+                rem_clar_nonce = "ui-rem-" + skynet_token()[:12]
+                prompt_txt = (
+                    f"Всего напоминаний — {len(items)}, на сегодня — {len(today_items)}. "
+                    "Озвучить на сегодня или все?"
+                )
+                self._reminders_speak_payload = {
+                    "nonce": rem_clar_nonce,
+                    "items": items,
+                    "clock_now": now_ts,
+                }
+                self.state.pending_clarification = PendingClarification(
+                    nonce=rem_clar_nonce,
+                    code="reminders_speak",
+                    until=float(self.desktop.host.clock() + 60),
+                    prompt=prompt_txt,
+                    command=command,
+                    options=(
+                        ("На сегодня", "today"),
+                        ("Все", "all"),
+                        ("Не озвучивать", "none"),
+                    ),
+                    hint="Нажмите кнопку или скажите «на сегодня», «все» или «не надо».",
+                )
+                if will_speak and (self.desktop.standby or source == "voice"):
+                    self.desktop.arm_clarify_direct_listen(rem_clar_nonce)
+        else:
+            self._reminders_speak_payload = None
         self._maybe_speak(raw, outcome.message, source=source)
         if ergo_decision and not will_speak and source == "voice":
             if self.desktop.arm_decision_direct_listen(dec.nonce):
                 self.desktop.open_decision_direct_listen()
+        elif rem_clar_nonce and not will_speak and source == "voice":
+            if self.desktop.arm_clarify_direct_listen(rem_clar_nonce):
+                self.desktop.open_clarify_direct_listen()
+        self._finish_command_window_after_outcome(raw, outcome, will_speak=will_speak, reschedule=False)
+
+    def _handle_reminders_speak_choice(self, choice_raw: str, *, source: str = "text") -> bool:
+        from skynet import voice as skynet_voice
+        from skynet.responses import filter_today_reminders, format_reminders_spoken
+
+        clar = self.state.pending_clarification
+        if clar is None or clar.code != "reminders_speak":
+            return False
+        choice = skynet_voice.normalize_reminders_speak_choice(choice_raw)
+        if choice not in ("today", "all", "none"):
+            return False
+        payload = self._reminders_speak_payload
+        self._reminders_speak_payload = None
+        self.state.pending_clarification = None
+        self.desktop._direct_clarify_nonce = None
+        items = list((payload or {}).get("items") or ())
+        now_ts = (payload or {}).get("clock_now")
+        spoken = ""
+        if choice == "today":
+            today_items = filter_today_reminders(items, now=now_ts)
+            spoken = (
+                format_reminders_spoken(today_items, now=now_ts, limit=380)
+                if today_items
+                else "На сегодня напоминаний нет."
+            )
+        elif choice == "all":
+            spoken = format_reminders_spoken(items, now=now_ts, limit=380)
+        mode = self.desktop.get_spoken_mode()
+        will_speak = bool(spoken) and (mode == "always" or (mode == "voice_only" and source == "voice"))
+        if will_speak:
+            self.desktop.speak_reply(spoken, skill="LIST_REMINDERS")
+        elif self.desktop.is_command_window_open():
+            self.desktop.client.voice.awaiting = None
+            self.desktop.reset_command_window_timer()
+            if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                self.desktop.schedule_resume(80)
+        self.poll_voice(force=True)
+        return True
+
+    def submit_command(self, text: str, card_id: str | None = None) -> None:
+        clar = self.state.pending_clarification
+        if clar is not None and clar.code == "reminders_speak":
+            from skynet import voice as skynet_voice
+
+            choice = skynet_voice.normalize_reminders_speak_choice(text)
+            if choice in ("today", "all", "none"):
+                self.state.draft_text = ""
+                self._handle_reminders_speak_choice(choice, source="text")
+                return
+            self._reminders_speak_payload = None
+            self.state.pending_clarification = None
+            self.desktop._direct_clarify_nonce = None
+            super().submit_command(text, card_id=None)
+            return
+        super().submit_command(text, card_id=card_id)
+
+    def answer_clarification(self, reply_text: str, card_id: str) -> None:
+        clar = self.state.pending_clarification
+        if clar is not None and clar.code == "reminders_speak" and card_id == self.state.card_id():
+            self._handle_reminders_speak_choice(reply_text, source="text")
+            return
+        super().answer_clarification(reply_text, card_id)
+
+    def dismiss_clarification(self, card_id: str) -> None:
+        clar = self.state.pending_clarification
+        if clar is not None and clar.code == "reminders_speak" and card_id == self.state.card_id():
+            self._handle_reminders_speak_choice("none", source="text")
+            return
+        super().dismiss_clarification(card_id)
 
     def notify_voice_status(self, message: str) -> None:
         if message:
             self.state.last_result_text = str(message)
             self.poll_voice(force=True)
 
-    def handle_voice_result(self, r: dict, *, raw_result: object = "") -> None:
+    def handle_voice_result(self, r: dict, *, raw_result: object = "", from_command_window: bool = False) -> None:
         """Modalless Modern UI voice router (zero QMessageBox/QDialog calls)."""
+        from skynet import voice as skynet_voice
+
         status = str(r.get("status") or "")
+        if isinstance(raw_result, skynet_voice.Readings):
+            raw_spoken = str(raw_result.first or "")
+        elif isinstance(raw_result, skynet_voice.Disagreement):
+            raw_spoken = str(raw_result.small or "")
+        elif isinstance(raw_result, str):
+            raw_spoken = raw_result
+        else:
+            raw_spoken = ""
+        had_prefix = bool(raw_spoken and skynet_voice.address(raw_spoken) is not None)
+        cw_active = bool(from_command_window or self.desktop.is_command_window_open())
+
         if status == "WAKE":
             self.desktop.warm_edge_socket_if_ready()
+            if cw_active and self.desktop.is_command_window_open():
+                self.desktop.client.voice.awaiting = None
+                self.desktop.reset_command_window_timer()
+                self.poll_voice(force=True)
+                return
             self.state.last_result_text = "Слушаю…"
             self.desktop.write("Скайнет", "Слушаю.")
+            opened_cw = self.desktop.open_command_window(paused=True)
             if self.desktop.get_spoken_mode() != "off":
                 self.desktop.say("Слушаю.", ack=True)
+            elif opened_cw:
+                self.desktop.client.voice.awaiting = None
+                self.desktop.reset_command_window_timer()
             if not self.desktop.worker:
                 self.desktop.refresh_audio()
             self.poll_voice(force=True)
@@ -802,6 +1007,71 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.poll_voice(force=True)
             return
 
+        if (
+            self.state.pending_clarification is not None
+            and self.state.pending_clarification.code == "reminders_speak"
+        ):
+            if r.get("review") and hasattr(self.desktop.client.voice, "discard_preview"):
+                self.desktop.client.voice.discard_preview(r["review"])
+            if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+                self.desktop.client.voice.take_correction(r["edit"])
+            spoken_text = str(r.get("text") or raw_spoken or "").strip()
+            choice = skynet_voice.normalize_reminders_speak_choice(spoken_text)
+            if choice in ("today", "all", "none"):
+                self.state.last_user_text = spoken_text
+                self._handle_reminders_speak_choice(choice, source="voice")
+                return
+            if raw_result is None:
+                self.desktop.stop_audio()
+                self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
+                self.poll_voice(force=True)
+                return
+            self.poll_voice(force=True)
+            return
+
+        if (
+            cw_active
+            and not self.desktop.host.dictating()
+            and not self.state.has_active_clarification()
+            and not self.desktop.host.pending
+        ):
+            spoken_candidate = str(r.get("text") or raw_spoken or "").strip()
+            close_kind = skynet_voice.normalize_command_window_close(spoken_candidate)
+            if close_kind in ("thanks", "close"):
+                if r.get("review") and hasattr(self.desktop.client.voice, "discard_preview"):
+                    self.desktop.client.voice.discard_preview(r["review"])
+                if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+                    self.desktop.client.voice.take_correction(r["edit"])
+                will_say_thanks = close_kind == "thanks" and self.desktop.get_spoken_mode() != "off"
+                self.desktop.close_command_window(reset_duck=not will_say_thanks)
+                self.state.last_user_text = spoken_candidate
+                self.state.voice_suggestion = None
+                self.state.teachable_phrase = None
+                if close_kind == "thanks":
+                    self.state.last_result_text = "Пожалуйста."
+                    self.state.add_journal(spoken_candidate, "Окно закрыто", "ok", "Пожалуйста.", source="voice")
+                    if will_say_thanks:
+                        self.desktop.speak_reply("Пожалуйста.")
+                else:
+                    self.state.last_result_text = "Окно команд закрыто. Жду обращения «Скайнет»."
+                    self.state.add_journal(
+                        spoken_candidate,
+                        "Окно закрыто",
+                        "ok",
+                        "Окно команд закрыто. Жду обращения «Скайнет».",
+                        source="voice",
+                    )
+                self.poll_voice(force=True)
+                return
+
+        if status == "DRAFT" and cw_active and not had_prefix:
+            if self.desktop.is_command_window_open():
+                self.desktop._advance_command_window_clock()
+                if self.desktop._command_window_remaining <= 0.25:
+                    self.desktop.close_command_window(reset_duck=True)
+            self.poll_voice(force=True)
+            return
+
         if status in ("CORRECTION", "DISAGREEMENT", "DRAFT"):
             self.state.quick_actions = []
             recognized = str(r.get("text") or "").strip()
@@ -845,6 +1115,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.voice_suggestion = None
             if question:
                 res = self.desktop.client.invoke("review_answer", uid, text)
+                self.desktop._command_window_suppress_duck = False
+                if self.desktop.is_command_window_enabled() and self.desktop.standby and not self.desktop.host.dictating():
+                    self.desktop.open_command_window(paused=True)
                 outcome = self.commands.interpret_raw(res, fallback_command=text)
                 self._consume_outcome(text, outcome, independent=False, source="voice")
                 return
@@ -876,6 +1149,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.poll_voice(force=True)
                     return
             res = self.desktop.client.invoke("review", uid)
+            self.desktop._command_window_suppress_duck = False
+            if self.desktop.is_command_window_enabled() and self.desktop.standby and not self.desktop.host.dictating():
+                self.desktop.open_command_window(paused=True)
             outcome = self.commands.interpret_raw(res, fallback_command=text)
             self._consume_outcome(text, outcome, independent=True, source="voice")
             return
@@ -893,6 +1169,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.last_result_text = (
                 "Нет подтверждённой команды. Повторите фразу целиком и сделайте паузу в конце."
             )
+            self.poll_voice(force=True)
+        elif cw_active:
+            if self.desktop.is_command_window_open():
+                self.desktop._advance_command_window_clock()
+                if self.desktop._command_window_remaining <= 0.25:
+                    self.desktop.close_command_window(reset_duck=True)
             self.poll_voice(force=True)
 
     def apply_dictation(self, uid: str, skill: str, text: str) -> None:
@@ -923,7 +1205,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.pending_decision.resolved = True
             self.state.pending_decision = None
             self.state.blocked_second_request = None
-        if self.state.pending_clarification is not None and not self.desktop.host.pending:
+        if (
+            self.state.pending_clarification is not None
+            and self.state.pending_clarification.code != "reminders_speak"
+            and not self.desktop.host.pending
+        ):
             self.state.pending_clarification = None
             self.state.blocked_second_request = None
         self._refresh_clarification_hint()
@@ -1069,7 +1355,16 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 pass
         unread_changed = unread != self.state.unread_count
         self.state.unread_count = unread
-        updated = super().poll_voice(force=force or rec_changed or unread_changed)
+        cw_active, cw_rem, cw_paused = self.desktop.command_window_status()
+        cw_changed = (
+            cw_active != self.state.command_window_active
+            or cw_rem != self.state.command_window_remaining_sec
+            or cw_paused != self.state.command_window_paused
+        )
+        self.state.command_window_active = cw_active
+        self.state.command_window_remaining_sec = cw_rem
+        self.state.command_window_paused = cw_paused
+        updated = super().poll_voice(force=force or rec_changed or unread_changed or cw_changed)
         if updated and hasattr(self, "diagnostics_page"):
             self.diagnostics_page.update_from_state(self.state)
         return updated
@@ -1077,44 +1372,71 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     def approve_decision(self, card_id: str, *, source: str = "text") -> None:
         self._last_approved_decision = None
         dec_before = self.state.pending_decision
-        if (
+        is_lock_screen = (
             dec_before is not None
             and dec_before.nonce == card_id
             and dec_before.skill == "LOCK_SCREEN"
-        ):
-            self.desktop.stop_audio()
-        super().approve_decision(card_id, source=source)
-        if dec_before is not None and dec_before.skill == "EXPORT_RECORDING":
-            self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
-        approved = self._last_approved_decision
-        self._last_approved_decision = None
-        if approved is not None:
-            dec, outcome = approved
-            raw = getattr(outcome, "raw", None) or {}
-            if outcome.kind == "waiting":
-                self._enter_waiting(raw, command=dec.command, source=source)
-            elif dec.code == "learn" and raw.get("status") == "LEARNED":
-                if dec.command.startswith("Личная фраза"):
-                    self.learning_page.phrase_input.clear()
-                    self.learning_page.note_label.setText("Фраза сохранена в текущем контексте.")
-                elif dec.command.startswith("Запомнить"):
-                    self.learning_page.short_name.clear()
-                    self.learning_page.note_label.setText("Короткое имя сохранено в текущем контексте.")
-            if raw.get("skill", "").startswith("AUDIO_OUTPUT_"):
-                try:
-                    self.desktop.enumerate_outputs()
-                except Exception:
-                    pass
-            if outcome.kind != "waiting" and not (
-                raw.get("skill", "").startswith("AUDIO_OUTPUT_") and raw.get("status") == "UNKNOWN"
+        )
+        lock_was_standby = False
+        if is_lock_screen:
+            if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic":
+                lock_was_standby = bool(self.desktop.standby)
+                self.desktop.pause_audio_for_lock(join_timeout=0.6)
+            else:
+                self.desktop.stop_audio()
+        try:
+            super().approve_decision(card_id, source=source)
+            if dec_before is not None and dec_before.skill == "EXPORT_RECORDING":
+                self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
+            approved = self._last_approved_decision
+            self._last_approved_decision = None
+            if approved is not None:
+                dec, outcome = approved
+                raw = getattr(outcome, "raw", None) or {}
+                if outcome.kind == "waiting":
+                    self._enter_waiting(raw, command=dec.command, source=source)
+                elif dec.code == "learn" and raw.get("status") == "LEARNED":
+                    if dec.command.startswith("Личная фраза"):
+                        self.learning_page.phrase_input.clear()
+                        self.learning_page.note_label.setText("Фраза сохранена в текущем контексте.")
+                    elif dec.command.startswith("Запомнить"):
+                        self.learning_page.short_name.clear()
+                        self.learning_page.note_label.setText("Короткое имя сохранено в текущем контексте.")
+                if raw.get("skill", "").startswith("AUDIO_OUTPUT_"):
+                    try:
+                        self.desktop.enumerate_outputs()
+                    except Exception:
+                        pass
+                will_speak = False
+                if outcome.kind != "waiting" and not (
+                    raw.get("skill", "").startswith("AUDIO_OUTPUT_") and raw.get("status") == "UNKNOWN"
+                ):
+                    will_speak = bool(source and raw and self.desktop.should_speak_result(raw, source=source))
+                    if will_speak:
+                        skill = str(raw.get("skill") or raw.get("action") or "")
+                        if raw.get("status") == "SUCCEEDED" and self.desktop.mark_unduck_after_reply(skill):
+                            pass
+                        else:
+                            self.desktop._command_window_suppress_duck = False
+                            self.desktop._unduck_after_reply = False
+                    self._maybe_speak(raw, outcome.message, source=source)
+                self._finish_command_window_after_outcome(raw, outcome, will_speak=will_speak, reschedule=True)
+            # Keep real pages synchronized right after approval (reminders, learning, diagnostics)
+            if not self.desktop.host.closed:
+                self.state.unread_count = self.reminders_page.refresh(force=True)
+                self.learning_page.refresh()
+                self.desktop.refresh_facts()
+                self._apply_all()
+        finally:
+            if (
+                is_lock_screen
+                and lock_was_standby
+                and self.desktop.standby
+                and not self.desktop.exiting
+                and not self.desktop.host.closed
+                and self.desktop.worker is None
             ):
-                self._maybe_speak(raw, outcome.message, source=source)
-        # Keep real pages synchronized right after approval (reminders, learning, diagnostics)
-        if not self.desktop.host.closed:
-            self.state.unread_count = self.reminders_page.refresh(force=True)
-            self.learning_page.refresh()
-            self.desktop.refresh_facts()
-            self._apply_all()
+                self.desktop.resume_audio()
 
     def reject_decision(self, card_id: str, *, source: str = "text") -> None:
         dec_before = self.state.pending_decision
@@ -1124,6 +1446,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
             if source == "voice" and self.desktop.get_spoken_mode() != "off":
                 self.desktop.speak_reply("Отменено.")
+            elif self.desktop.is_command_window_open():
+                self.desktop.client.voice.awaiting = None
+                self.desktop.reset_command_window_timer()
+                if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                    self.desktop.schedule_resume(80)
 
     def _on_expanded_close(self, event) -> None:
         d = self.desktop

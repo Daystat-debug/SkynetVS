@@ -1914,6 +1914,23 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
     except Exception:
         pass
     os.environ["SKYNETVS_DESKTOP_PROFILE"] = str(outer_profile)
+    parent_pid = None
+    parent_exe = None
+    parent_args = None
+    if link is not None:
+        try:
+            parent_pid = int(link.parent.pid)
+        except Exception:
+            parent_pid = None
+        try:
+            parent_exe = str(Path(link.parent.exe()))
+        except Exception:
+            parent_exe = None
+        try:
+            raw_cmdline = list(link.parent.cmdline() or ())
+            parent_args = [str(a) for a in raw_cmdline[1:]] if raw_cmdline else []
+        except Exception:
+            parent_args = []
     if not getattr(sys,"frozen",False) and args.assets:
         deps = args.assets.resolve().parent/"deps"
         if deps.is_dir() and str(deps) not in sys.path:
@@ -2060,15 +2077,23 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
 
     if window is not None and window.restart and not getattr(window,"handoff_exit",False):
         if link is not None:
+            relaunch_pid = parent_pid if parent_pid is not None else int(link.parent.pid)
+            relaunch_exe = parent_exe or str(Path(link.parent.exe()))
+            preserved_args = list(parent_args) if parent_args is not None else []
             helper_cmd = [sys.executable]
             if not getattr(sys,"frozen",False):
                 helper_cmd.extend(["-I","-B",str(Path(__file__).resolve())])
             helper_cmd.extend([
-                "--wait-parent",str(link.parent.pid),
-                "--relaunch",str(Path(link.parent.exe())),
-                "--profile",str(outer_profile),
+                "--wait-parent",str(relaunch_pid),
+                "--relaunch",str(relaunch_exe),
+                "--relaunch-args",json.dumps(preserved_args,ensure_ascii=False),
             ])
-            subprocess.Popen(helper_cmd,env=dict(os.environ,PYINSTALLER_RESET_ENVIRONMENT="1"))
+            relaunch_env = dict(
+                os.environ,
+                PYINSTALLER_RESET_ENVIRONMENT="1",
+                SKYNETVS_DESKTOP_PROFILE=str(outer_profile),
+            )
+            subprocess.Popen(helper_cmd,env=relaunch_env)
         else:
             restart_target = getattr(window,"restart_exe",None)
             cmd = [str(restart_target)] if restart_target else [sys.executable]
@@ -2096,12 +2121,23 @@ def main():
     parser.add_argument("--vosk-manifest",type=Path,help=argparse.SUPPRESS)
     parser.add_argument("--wait-parent",type=int,help=argparse.SUPPRESS)
     parser.add_argument("--relaunch",type=Path,help=argparse.SUPPRESS)
+    parser.add_argument("--relaunch-args",type=str,default=None,help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     if args.wait_parent is not None or args.relaunch is not None:
         check(args.wait_parent is not None and args.relaunch is not None,"relaunch args")
+        relaunch_args = None
+        if args.relaunch_args is not None:
+            parsed_args = json.loads(args.relaunch_args)
+            check(isinstance(parsed_args,list) and all(isinstance(x,str) for x in parsed_args),"relaunch args")
+            relaunch_args = parsed_args
         from skynet.lab_runtime import wait_and_relaunch
-        wait_and_relaunch(args.wait_parent,args.relaunch,args.profile if args.profile!="desk-b" else None)
+        wait_and_relaunch(
+            args.wait_parent,
+            args.relaunch,
+            args.profile if args.profile!="desk-b" else None,
+            relaunch_args=relaunch_args,
+        )
         return
 
     if args.msi_cleanup:

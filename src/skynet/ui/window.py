@@ -1647,8 +1647,18 @@ class ExpandedWindow(QWidget):
         )
 
         # Delicate centered live voice subtitle (hidden in ordinary quiet idle!)
+        cw_active = bool(getattr(state, "command_window_active", False))
+        cw_rem = max(0, int(getattr(state, "command_window_remaining_sec", 0) or 0))
+        cw_paused = bool(getattr(state, "command_window_paused", False))
         if vs.core == Core.SPEAKING:
             sub_txt = "Отвечаю голосом…"
+        elif cw_active and not cw_paused and (
+            vs.mic in (Mic.COMMAND, Mic.OPENING) or vs.core in (Core.RECEIVING, Core.STANDBY, Core.WAKING)
+        ):
+            if cw_rem > 0:
+                sub_txt = f"Окно команд · говорите без «Скайнет» ({cw_rem} с)…"
+            else:
+                sub_txt = "Окно команд · говорите без «Скайнет»…"
         elif vs.core == Core.RECEIVING and vs.mic in (Mic.COMMAND, Mic.INTERRUPT):
             sub_txt = "Слушаю команду…"
         elif vs.core == Core.PROCESSING:
@@ -2036,7 +2046,7 @@ class ExpandedWindow(QWidget):
                 if dec is not None:
                     headline = str(state.last_result_text or "").strip().splitlines()[0] if state.last_result_text else ""
                     want_det = headline or f"{dec.action_label}?"
-                elif clar is not None:
+                elif clar is not None and clar.code != "reminders_speak":
                     first_ln = str(clar.prompt or "").strip().splitlines()[0] if clar.prompt else ""
                     want_det = first_ln or raw_det
                 else:

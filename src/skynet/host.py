@@ -218,7 +218,14 @@ class Host:
                         return refuse("stale_target")
                     if intent.skill=="ACTIVE_WINDOW_INFO":
                         value = self.platform.observation(job)
-                        return dict(status="ANSWER",skill=intent.skill,value=value) if value else refuse("no_observation")
+                        if not value:
+                            return refuse("no_observation")
+                        ans = dict(status="ANSWER",skill=intent.skill,value=value)
+                        if self.policy=="ergonomic":
+                            lbl = getattr(self.platform,"_last_window_label",None)
+                            if lbl:
+                                ans["app_label"] = lbl
+                        return ans
                     if job.result is None:
                         return refuse(job.error)
                     if intent.lookup and not self.memory.verify(fact,intent.lookup,context,intent.value):
@@ -927,7 +934,13 @@ class Host:
                         job = platform.observe_window(focus)
                         self._lookup = (job,(event,intent,None,""),p.version,self.epoch,self.context,self.stamp())
                         return dict(status="WAITING",code="window_lookup",skill=intent.skill)
-                    return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill,focus=focus))
+                    value = platform.read(intent.skill,focus=focus)
+                    ans = dict(status="ANSWER",skill=intent.skill,value=value)
+                    if self.policy=="ergonomic":
+                        lbl = getattr(platform,"_last_window_label",None)
+                        if lbl:
+                            ans["app_label"] = lbl
+                    return ans
                 return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill))
             except Exception:
                 return refuse("no_observation")
@@ -1116,8 +1129,12 @@ class Host:
         t = self.world.reader.read()
         if skill=="LIST_REMINDERS":
             if isinstance(query,ReminderQuery):
-                return dict(status="ANSWER",skill=skill,value=matching(state,query),filtered=True)
-            return dict(status="ANSWER",skill=skill,value=sorted(reminders(state),key=lambda r:r["deadline"]))
+                res = dict(status="ANSWER",skill=skill,value=matching(state,query),filtered=True)
+            else:
+                res = dict(status="ANSWER",skill=skill,value=sorted(reminders(state),key=lambda r:r["deadline"]))
+            if self.policy=="ergonomic":
+                res["clock_now"] = now
+            return res
         return dict(status="ANSWER",skill=skill,value={
             "GREET":"Здравствуйте!", "TIMER_STATUS":max(0,t.deadline-now) if t.active(now) else 0}[skill])
 

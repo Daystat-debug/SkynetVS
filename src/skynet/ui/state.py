@@ -142,6 +142,9 @@ class UIState:
     global_hotkey: bool = True
     timer_remaining_sec: int | None = None
     upcoming_reminders: tuple[tuple[str, str, str], ...] = ()
+    command_window_active: bool = False
+    command_window_remaining_sec: int = 0
+    command_window_paused: bool = False
 
     def add_journal(
         self,

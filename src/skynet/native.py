@@ -38,6 +38,163 @@ SKILLS = frozenset(DICTATION|AUDIO|OUTPUT|MUSIC|WRITING|LINKS|RECORD|UI|{
     "EMPTY_RECYCLE_BIN","OPEN_TASK_MANAGER","SHOW_IP"})
 READS = frozenset({"SYSTEM_STATUS","ACTIVE_WINDOW_INFO","RECORDING_MENTION"})
 
+_SHELL_EXCLUDED_CLASSES = frozenset({
+    "Progman",
+    "Shell_TrayWnd",
+    "Shell_SecondaryTrayWnd",
+    "WorkerW",
+})
+_FRIENDLY_APP_NAMES = {
+    "notepad.exe": "Блокнот",
+    "browser.exe": "Яндекс Браузер",
+    "yandexbrowser.exe": "Яндекс Браузер",
+    "explorer.exe": "Проводник",
+    "telegram.exe": "Telegram",
+    "chrome.exe": "Google Chrome",
+    "msedge.exe": "Microsoft Edge",
+    "firefox.exe": "Firefox",
+    "opera.exe": "Opera",
+    "brave.exe": "Brave",
+    "calc.exe": "Калькулятор",
+    "calculatorapp.exe": "Калькулятор",
+    "calculator.exe": "Калькулятор",
+    "taskmgr.exe": "Диспетчер задач",
+    "discord.exe": "Discord",
+    "yandexmusic.exe": "Яндекс Музыка",
+    "яндекс музыка.exe": "Яндекс Музыка",
+    "code.exe": "VS Code",
+    "cmd.exe": "Командная строка",
+    "powershell.exe": "PowerShell",
+    "pwsh.exe": "PowerShell",
+    "windowsterminal.exe": "Терминал",
+    "winword.exe": "Word",
+    "excel.exe": "Excel",
+    "powerpnt.exe": "PowerPoint",
+    "mspaint.exe": "Paint",
+    "vlc.exe": "VLC",
+    "spotify.exe": "Spotify",
+    "steam.exe": "Steam",
+    "obs64.exe": "OBS Studio",
+    "obs32.exe": "OBS Studio",
+    "pycharm64.exe": "PyCharm",
+    "skynetvs.exe": "SkynetVS",
+}
+
+
+def _is_dwm_cloaked(hwnd) -> bool:
+    try:
+        dwm = win.c.WinDLL("dwmapi",use_last_error=True)
+        cloaked = win.w.DWORD(0)
+        rc = dwm.DwmGetWindowAttribute(win.PTR(hwnd),14,win.c.byref(cloaked),win.c.sizeof(cloaked))
+        return rc==0 and bool(cloaked.value)
+    except Exception:
+        return False
+
+
+def friendly_app_name(exe_name: str,*,hwnd=None,pid=None) -> str:
+    """Return a safe human-readable app name without paths, arguments, or document titles."""
+    raw = str(exe_name or "").strip()
+    leaf = Path(raw.replace("\\","/")).name.strip() if raw else ""
+    low = leaf.lower()
+    if low=="applicationframehost.exe" and hwnd is not None and pid is not None:
+        try:
+            import psutil
+            h_pid = applications.hosted_pid([hwnd,pid,0.0,"ApplicationFrameWindow","applicationframehost.exe"])
+            if h_pid and h_pid!=pid:
+                hosted = psutil.Process(h_pid).name().strip()
+                if hosted:
+                    leaf = Path(hosted.replace("\\","/")).name.strip()
+                    low = leaf.lower()
+        except Exception:
+            pass
+    if low in _FRIENDLY_APP_NAMES:
+        return _FRIENDLY_APP_NAMES[low]
+    stem = Path(leaf).stem if leaf else ""
+    cleaned = " ".join(
+        "".join(ch if (ch.isalnum() or ch in " -") else " " for ch in stem.replace("_"," ")).split()
+    )
+    if not cleaned:
+        return "Приложение"
+    if len(cleaned)>40:
+        cleaned = cleaned[:40].rstrip()
+    if cleaned.islower():
+        cleaned = cleaned[0].upper()+cleaned[1:]
+    return cleaned
+
+
+def last_external_foreground():
+    """Find the top-most visible non-minimized user window in Z-order excluding SkynetVS & shell."""
+    found = []
+    own_pid = os.getpid()
+
+    @win.callback
+    def collect(hwnd,_):
+        if found:
+            return False
+        try:
+            handle = win.PTR(hwnd)
+            if not win.u.IsWindowVisible(handle) or win.u.IsIconic(handle):
+                return True
+            ex_style = win.u.GetWindowLongW(handle,-20)
+            if (ex_style & 0x80) and not (ex_style & 0x40000):
+                return True
+            pid = win.w.DWORD()
+            thread = win.u.GetWindowThreadProcessId(handle,win.c.byref(pid))
+            if not thread or not pid.value or pid.value==own_pid:
+                return True
+            buf = win.c.create_unicode_buffer(256)
+            if not win.u.GetClassNameW(handle,buf,len(buf)) or buf.value in _SHELL_EXCLUDED_CLASSES:
+                return True
+            if _is_dwm_cloaked(hwnd):
+                return True
+            cls = buf.value
+            if cls.lower() not in win.EDIT_CLASSES and not win.title(hwnd).strip():
+                return True
+            key = win._focus_key(hwnd)
+            found.append(key)
+            return False
+        except Exception:
+            return True
+
+    win.u.EnumWindows(collect,0)
+    return found[0] if found else None
+
+
+def describe_foreground_ergonomic(before=None,*,observed=None):
+    """Return (full_screen_text, safe_app_label, resolved_key), bypassing SkynetVS's own window."""
+    check(before is None or before,"no_observation")
+    current = None
+    try:
+        current = win.foreground()
+    except Exception:
+        current = None
+    if observed is not None and current is not None:
+        check(observed==current,"no_observation")
+    key = current if before is None else before
+    if key is None or key[2]==os.getpid():
+        ext = last_external_foreground()
+        if ext is not None:
+            key = ext
+    check(key,"no_observation")
+    hwnd,_,pid,birth,cls = key
+    target = win.identity(hwnd)
+    check(target[:4]==[hwnd,pid,birth,cls] and win._focus_key(hwnd)==key,"no_observation")
+    if pid==os.getpid():
+        app_label = "SkynetVS"
+        return (f"На переднем плане окно SkynetVS · #{hwnd:X}.",app_label,key)
+    exe_name = target[4]
+    check(exe_name and exe_name.isprintable() and len(exe_name)<=255,"no_observation")
+    app_label = friendly_app_name(exe_name,hwnd=hwnd,pid=pid)
+    raw_title = "" if cls.lower() in win.EDIT_CLASSES else str(win.title(hwnd) or "")
+    clean_title = " ".join("".join(ch if ch.isprintable() else " " for ch in raw_title).split())
+    if len(clean_title)>160:
+        clean_title = clean_title[:159].rstrip()+"…"
+    if clean_title:
+        screen = f"Активное окно: {app_label} ({exe_name} · #{hwnd:X}) — {clean_title}"
+    else:
+        screen = f"Активное окно: {app_label} ({exe_name} · #{hwnd:X})."
+    return (screen,app_label,key)
+
 
 @dataclass
 class Plan:
@@ -80,6 +237,7 @@ class Windows:
         self.on_background_done = None
         self.background = None
         self.response = None
+        self._last_window_label = None
 
     @property
     def target(self):
@@ -198,6 +356,11 @@ class Windows:
 
     def read(self,skill,*,focus=None):
         if skill=="ACTIVE_WINDOW_INFO":
+            if self.ergonomic:
+                text,app_label,_ = describe_foreground_ergonomic(focus)
+                self._last_window_label = app_label
+                return text
+            self._last_window_label = None
             return win.describe_foreground(focus)
         check(skill=="RECORDING_MENTION","unknown_read")
         return "Упоминание записи. Захват не запущен."
@@ -296,9 +459,18 @@ class Windows:
     def observe_window(self,focus):
         check(not self.background,"no_observation")
         check(focus is None or focus,"no_observation")
-        observed = win.foreground()
-        def inspect():
-            return observed,focus or observed,win.describe_foreground(focus,observed=observed)
+        if self.ergonomic:
+            try:
+                observed = win.foreground()
+            except Exception:
+                observed = None
+            def inspect():
+                text,app_label,key = describe_foreground_ergonomic(focus,observed=observed)
+                return observed,key,text,app_label
+        else:
+            observed = win.foreground()
+            def inspect():
+                return observed,focus or observed,win.describe_foreground(focus,observed=observed)
         job = Lookup("ACTIVE_WINDOW_INFO",inspect=inspect,generation=self.generation,
                      on_done=self._notify_background_done)
         job.start()
@@ -307,9 +479,24 @@ class Windows:
 
     def observation(self,job):
         try:
-            observed,key,value = job.result
+            res = job.result
+            if isinstance(res,tuple) and len(res)==4:
+                observed,key,value,app_label = res
+                if self.generation==job.generation and win._focus_key(key[0])==key:
+                    if observed is not None:
+                        try:
+                            cur = win.foreground()
+                        except Exception:
+                            cur = None
+                        if cur is not None and cur!=observed and cur[2]!=os.getpid():
+                            return None
+                    self._last_window_label = app_label
+                    return value
+                return None
+            observed,key,value = res
             if (self.generation==job.generation and win._focus_key(key[0])==key
                     and win.foreground()==observed):
+                self._last_window_label = None
                 return value
         except Exception:
             pass
@@ -334,7 +521,8 @@ class Windows:
             job.chosen_target = explicit
         elif skill in MUSIC:
             target = value if value in MEDIA_TARGETS else "strict"
-            job = Lookup(skill,media_target=target,on_done=self._notify_background_done)
+            job = Lookup(skill,media_target=target,ergonomic=self.ergonomic,
+                         on_done=self._notify_background_done)
         elif skill=="OPEN_TASK_MANAGER" or skill=="OPEN_APP" and value!="explorer":
             code = "taskmgr" if skill=="OPEN_TASK_MANAGER" else applications.code_for(value)
             job = Lookup(skill,code=code,pin=self.pin,generation=self.generation,ergonomic=self.ergonomic,
@@ -399,7 +587,11 @@ class Windows:
             caption += "\nПерейти к началу этого трека, сохранив режим воспроизведения."
         # The host may wrap this guard with a SQLite-backed check of a personal phrase.
         # Only the worker samples the player when the desktop is present.
-        timeout = 3 if getattr(action,"target","strict")=="strict" else 5
+        timeout = (
+            8.5 if getattr(action,"launch_mode",False)
+            else 3 if getattr(action,"target","strict")=="strict"
+            else 5
+        )
         return Plan(skill,caption,[action.ticket,asdict(action.before)],(lambda:True) if deferred else action.fresh,
                     action.apply,lambda:win.wait_until(action.verified,timeout),
                     media=action if deferred else None,media_action=action)
@@ -437,7 +629,11 @@ class Windows:
         if skill in MUSIC:
             check(self.ui is None,"media_busy")
             target = value if value in MEDIA_TARGETS else "strict"
-            return self.music_plan(_make_media_action(MediaAction,skill,target),deferred=False)
+            allow_launch = bool(self.ergonomic and skill=="MUSIC_PLAY" and target=="yandex_music")
+            return self.music_plan(
+                _make_media_action(MediaAction,skill,target,allow_launch=allow_launch),
+                deferred=False,
+            )
         if skill=="DICTATION_MODE_OFF":
             old = self.dictation
             check(old is not None,"unchanged")
@@ -645,8 +841,16 @@ class Windows:
         if skill=="LOCK_SCREEN":
             check(self.options.get("system") is True,"system_disabled")
             def idle():
-                return (self.recorder.proc is None and self.dictation is None
-                        and (self.ui is None or self.ui.worker is None))
+                if self.recorder.proc is not None or self.dictation is not None:
+                    return False
+                if self.ui is None or self.ui.worker is None:
+                    return True
+                if self.ergonomic:
+                    run = getattr(self.ui,"stop_event",None)
+                    kind = getattr(run,"kind",None) if run is not None else None
+                    if kind in ("address","listen","speak","prepare") or getattr(self.ui,"standby",False):
+                        return True
+                return False
             check(idle(),"console_busy")
             identity,locked = win.console_lock()
             check(not locked,"console_locked")
@@ -654,6 +858,10 @@ class Windows:
                 return self.options.get("system") is True and idle() and win.console_lock()==(identity,False)
             def lock():
                 check(unlocked(),"changed_target")
+                if self.ergonomic and self.ui is not None and self.ui.worker is not None:
+                    pause_fn = getattr(self.ui,"pause_audio_for_lock",None)
+                    if callable(pause_fn):
+                        pause_fn(join_timeout=0.6)
                 win.request_lock()
             def observed():
                 current,locked = win.console_lock()
@@ -959,7 +1167,8 @@ class Windows:
         try:
             with transaction(self.p.db) as db:
                 db.execute("INSERT INTO external VALUES(?,?,?,'ARMED',?)",(op,skill,binding,clock()))
-            ttl = min(10000,max(1,(expires-clock())*1000))
+            is_ym_launch = bool(job and job.media and getattr(job.media,"launch_mode",False))
+            ttl = min(14000 if is_ym_launch else 10000,max(1,(expires-clock())*1000))
             grant = authority.issue(request,ttl_ms=ttl)
             if job:
                 threading.Thread(target=job.run,args=(broker,request,grant,authority),daemon=True).start()
@@ -972,7 +1181,7 @@ class Windows:
                     # Confirmed and ARMED. The exact input may finish naturally before
                     # reservation. No result from it can start a new listening turn.
                     job.audio.retire_input = True
-                code = ("capture_start" if job.capture else "audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "media_busy" if job.media else
+                code = ("capture_start" if job.capture else "audio_busy" if job.audio else "close_busy" if job.closing else "launch_busy" if job.launch else "yandex_music_launch" if is_ym_launch else "media_busy" if job.media else
                         "copy_busy" if job.transfer else "network_busy")
                 return dict(status="WAITING",skill=skill,operation=op,code=code)
             result = broker.execute(request,grant)

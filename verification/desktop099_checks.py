@@ -266,8 +266,9 @@ def check_group1_audio_ducker_and_settings(
     td_path: Path,
     modal_guard: _ModalGuard,
 ) -> dict:
-    assert lab_release.VERSION == "0.9.9", f"Expected VERSION == '0.9.9', got {lab_release.VERSION}"
-    assert "0.9.9" in APP_VERSION, f"Expected 0.9.9 in APP_VERSION, got {APP_VERSION}"
+    ver_tuple = tuple(int(p) for p in lab_release.VERSION.split("."))
+    assert ver_tuple >= (0, 9, 9), f"Expected VERSION >= 0.9.9, got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     git_diff_kernel = subprocess.check_output(
         ["git", "diff", "2217901c5093e350b5c5d84473ad7df42ba29149", "--", "src/skynet/kernel"],
@@ -559,6 +560,8 @@ def check_group1_audio_ducker_and_settings(
             patch.object(desk_u.speech, "wait_address", side_effect=_idle_wait_address),
         ):
             # Start Standby (Mic.ADDRESS) -> idle standby MUST NOT duck background music!
+            # Disable 0.9.10 Command Window in this 0.9.9 single-turn ducking regression check.
+            desk_u.set_command_window(False)
             desk_u.standby = True
             desk_u.resume_audio()
             _pump(app, 4)

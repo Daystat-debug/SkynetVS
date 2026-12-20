@@ -8,15 +8,20 @@ from . import applications
 from .music import MediaAction
 
 
-def _make_media_action(cls,skill,target="strict"):
+def _make_media_action(cls,skill,target="strict",*,allow_launch=False):
     try:
         sig = inspect.signature(cls)
-        accepts_target = "target" in sig.parameters or any(
-            p.kind==inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
-        )
+        has_kw = any(p.kind==inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+        accepts_target = "target" in sig.parameters or has_kw
+        accepts_launch = "allow_launch" in sig.parameters or has_kw
     except (TypeError,ValueError):
-        accepts_target = True
-    return cls(skill,target=target) if accepts_target else cls(skill)
+        accepts_target = accepts_launch = True
+    kwargs = {}
+    if accepts_target:
+        kwargs["target"] = target
+    if accepts_launch and allow_launch:
+        kwargs["allow_launch"] = True
+    return cls(skill,**kwargs)
 
 
 @contextmanager
@@ -71,7 +76,12 @@ class Lookup:
                         self.result = (applications.Launch(self.code,self.pin,ergonomic=True)
                                        if self.ergonomic else applications.Launch(self.code,self.pin))
                     else:
-                        self.result = _make_media_action(MediaAction,self.skill,self.media_target)
+                        allow_launch = bool(
+                            self.ergonomic and self.skill=="MUSIC_PLAY" and self.media_target=="yandex_music"
+                        )
+                        self.result = _make_media_action(
+                            MediaAction,self.skill,self.media_target,allow_launch=allow_launch
+                        )
         except ValueError as exc:
             self.error = str(exc)
         except Exception:

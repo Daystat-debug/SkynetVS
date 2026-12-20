@@ -26,7 +26,7 @@ DESKTOP31 = {
     "skynet/ui/__init__.py":"22fd30efcce2720654ecfa154ff496750f249649a334a2b89f49a5e5fdbb6289",
     "skynet/ui/compact.py":"5592c9b4cd2c3cf16155d2f0ae57b1f086d2e04372b1d59458458718052ce362",
     "skynet/ui/coordinator.py":"6fac3df871b5a0893f08872eac5f82374f46a1a9e3fe6ce7f7a3f23f94ed00da",
-    "skynet/ui/desktop_shell.py":"0a7c2e3edf10b46b81cba3a16dd34a219aaa322b39e68a03d74513b635c977ba",
+    "skynet/ui/desktop_shell.py":"395b81c7d7f65c439786be47f45abbd2c6d27f17d04996fd470270ab5306bc8a",
     "skynet/ui/hotkey.py":"272b1357d156c7066bd1b08242cbcb3b0f2234e125ef374fc77de33d023e3ac6",
     "skynet/ui/icons.py":"912e32dc77f784a4919d26b0045c6fc1fa65fea981f176a10e231b7489baeab8",
     "skynet/ui/orb/__init__.py":"aaab12247b452aac5bbe162d6b5383d9f1f09855ef1c57b458c9194f3472db8d",
@@ -36,11 +36,11 @@ DESKTOP31 = {
     "skynet/ui/orb/motion.py":"c3681c252f02ee312719fd538b3377251e7e898f16d9495350ab8c60848317d8",
     "skynet/ui/orb/orb.py":"f0645863aba1ad7b9d615f85a0729c4fd4b6afa800ef9776c8183785958ee70d",
     "skynet/ui/orb/volume.py":"4070968bf6fab0bb7f6ef3fc62111704006e36279973098342628f4e2d0ac7c3",
-    "skynet/ui/pages.py":"344ae56fa0cbcc5e0cee2e28b6e80e1e3d992287839d51ad2744f7ba874717e4",
+    "skynet/ui/pages.py":"23a8f273976b522ba42e5bebac16d481ead263fbc645667e100dd8764f79cd1c",
     "skynet/ui/service.py":"c4b732f76842fbf4e1bc298c3ed17c375307bd4fa5edc9aa5aa1c54a098c122c",
-    "skynet/ui/state.py":"d21ffd62febc5a1b4240a490e6c71d0f4583177c678b1a92625b25cbb9073588",
+    "skynet/ui/state.py":"ebca631da96c49cb82fd3117fddc7bfda054a8aa95307332ae1af079b1ec9e3b",
     "skynet/ui/theme.py":"a2e0bfed0b931286519a0eeea65497f56fd3941fe22d68e9c565c1bc42883a3c",
-    "skynet/ui/window.py":"7934310f4fa1ff441fb00fe3efa5d852bfd5b9b83242505c5f24f7277964dc90",
+    "skynet/ui/window.py":"68ccd317a3a3b4c720bb76c876460c31fb6cae1d83dd4c667597515fd3ea4dac",
     "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
 }
 
@@ -113,43 +113,45 @@ def package():
         "skynet/assets.py":("764c158c194fb5b044bdb98e899acb6616a7b593781be3ef35104f0e9b4b5b71",
                             "233af1534a69e7c73d4f98fe22b8345d19d06b6aeeb7646a9418d4d9a88a18e0"),
         "skynet/background.py":("6d2fd9790b2cb5dcff00ba82980f7e3c4a7c9ef89bf3f80f8c076eccc7310649",
-                                "56db30a3d2e3302c80b8595033ca080cead90533097fff0ea61b1ea64955d439"),
+                                "a27258a197ce6ede532bd7b96b428df569a8afed5d507f7265f72818f47ef8a0"),
         "skynet/dialogue.py":("41474370b49245ae1d1a5aba8677cc56a44123e831ab8ea9733c3b4b67bc8e38",
                               "97e199e1aae80d5ceb8d5b1092131de5ac77bc89f4c254d8c688a499b34c7c70"),
         "skynet/host.py":("c25e8d1ed55464b8b271ae863cad60f490ca5bd398faa3479cc1ea62d91e3bf5",
-                          "89aed707b62c4c115eb09ab1e0f619cb846902fef48476532313390bdcf141b2"),
+                          "434adaf93c3d1de7c0fc1b6ecd61eac30d47cced7d6f1d99fd41fba78c9a200e"),
         "skynet/intents.py":("0af7a8e7521586e6f7b73d023837f341b3562cecfde2ea7e537f286cf4008bba",
                              "08a91335cc328175c857de61cecc540c572762dff06c6d42dbabc9c1cc04e783"),
         "skynet/interface.py":("0f778eb2d5be7520291ebb8a0e3766562912e8d9dc4c3cc7b056312714113218",
-                               "1b324ffd371a030530cedfda74ef5f61042086675956495d2316a66165309344"),
+                               "3613ea21bdbd849e224fb1512a927c37e65e10ad0df383bcefc0c8d8171445a5"),
         "skynet/language.py":("665a1b570b2190990e402c7cd43bebd4696df8be2eaaa5be33725a9a0667e154",
-                              "78f0400156f45dd8a8a04fcf1583d97a1118df7cc488ea22a5ab204773c33678"),
+                              "c10d6ada1c3ee7175d36fadde04f062762d5dabf55f04db7f234016f5341233e"),
         "skynet/music.py":("598b9185c40cc27a5b037d13f37bb239091bd147eae97ec1ff8591223c651d5f",
-                           "4716f27a16a4f41b2394c8a46517d218b59426ebe638e3397c79cc3696c7d572"),
+                           "f7adb072808ebcf5f267644e8a2b5b41a190fced48aa5fdbd9c2e792307dfc8c"),
         "skynet/responses.py":("6e2fdc4ee3d03ddb1ab95200cde5e90e31b1e6096637fa17107966c397923d68",
-                               "dc9c60f3056598684f727e63290900472e4a27b7096872635fd352d9c88c799c"),
+                               "8c329d025db6d6f29a0fad1f79c1b6570a29b0ce7cb2016e5da6198e343eac9d"),
         "skynet/voice.py":("5f6b031fd2d5a557580e4c0b7acce6f133ff05363db84be5456acaae43412a30",
-                          "256aab4ed918805e5b72f2cdfd4bb05f5bd01d33b914b82600bf8ca3dfe79306"),
+                           "356d35916e5a77c7de83a5430746e846c8c4a7b4f5176e02bbab07f27b084fc7"),
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
                           "c712f01dd83bf17002ad617242d9271fa50a8ead958c8fafe7d491ea948e5705"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
-                          "27727b7c352946c9c04aeac95061f4dec491c57a4c9dfeb07c7a1bc471c4db3f"),
+                          "c29dbd8106c56c7fef7cf50c1706035a87085bd184c6f042dd9e78fc244fa86e"),
         "skynet/main.py":("bd610c21f369692e427cece913b0407ac978e755c5fa1188a730ca157bd06e37",
-                          "238c243ec3690ac0d8fd96a7f4909742365b8dac336957d376cc35168f285b89"),
+                          "df460b7610373cc3dccf853c80ae1176ea351841572a7ac59ddc9b7e60997977"),
         "skynet/media_check.cpp":("23616d079c9e57d507847c091d503db6a8c219e8592382a70997dd56081f425e",
                                   "54be507a894112a610ba8ec0c6646734543fe6d54b56bb4439d8f084d043fe26"),
         "skynet/native.py":("480172cce750e13beb8702ee88e51a91e5a1f315623f8a81066cfef359899fe0",
-                            "e6d43048ef50a7d4aa46ff7258938ab5194348a55994e0c40814eb1b459f2d88"),
+                            "ef64274c102afdc1d0109fc1ed3c1857e476f9c351dac84da1e26447dd2cf8f0"),
         "skynet/profile.py":("35999e4cb059c465be7f21fdf5f283a9695f03519699e6e14c4293a7ccb9c263",
                              "067a54f63e8ba943f01308b3228559b3be55a27e0ad71f7519a3b38fd5be3e33"),
         "skynet/recording.py":("643f02060da4de8c277105eff9edefdac4b81f14905c86028e8b7d49fca1c793",
                                "7520555036b3ebd9d63fa667054af587a7a224c1f081e1c35f4ae73d339b32a4"),
+        "skynet/recycle.py":("e87c1ef8838c4361fb8536124b0907c63529ec338b08e155b79944e4b4044ffb",
+                             "2d8123bd94ccbc63ac30d2a4db2df0df1c35beed639e4ecdb3e467232e973f22"),
         "skynet/resources.json":("3a0eac8ab4af125f6e785430e96dfdb19e2c7d232abe38a1a04dd674242c737f",
                                  "18efcb4d33d0f3b56787e92c80490ac52e8f55d0c0af8493b420b77ad3bd11f9"),
         "skynet/snapshots.py":("29535548568afda8eb1271f1708cf7321e3b0732f5d16fb30fa6e11e17292aab",
                                "c171fdd6d6abb7c0e125fc15417ce71711fc8f76bd596142f39f3413e1af43f7"),
         "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
-                           "4ec20cb8674f8e171847d84c4a940d17c864dd449c1511f504622dd57b4c740d"),
+                           "168ab7c9b51ee28c4d942a6fead2d4518fd1dfc17d4879e1dd192a4cfeae8228"),
         "skynet/teaching.py":("abac314cf76c9dafd359104f0fe9cae5faf6d5f742da93ba5aa615cb50665f3f",
                               "a67fefd8eb7603a357deab74615127fe9b5cd85c49aecdd84c67647fdfdb6d01"),
         "skynet/transfer.py":("698a3025b51bb5f05056cc3973c1d4514dcf15e1da918a5484626af2343be79d",
@@ -158,8 +160,8 @@ def package():
                                "c7586b87a99b92481c3b34fd3a63f574678ff30782d6edf3b0354d171e1bec35"),
         "skynet/ducking.py":(None,"c2d836176edf13cd0551008cfdcc64c56ded88d95d547b285f9da06d4bca1527"),
         "skynet/indication.py":(None,R40["indication.py"]),
-        "skynet/lab_release.py":(None,"3da79a7a2010a7a04eb6ed2edb5781bb45410ccc11d70417f19b4eb0a683a950"),
-        "skynet/lab_runtime.py":(None,"308ff0d58ea7762e3e3e4ab0fe10a8aec57a6aa47fc3b1baacceaa278700461d"),
+        "skynet/lab_release.py":(None,"81a0218706c57a81918e6d1454e08846cc3835cfb33c539f313a94f73da67022"),
+        "skynet/lab_runtime.py":(None,"27afd107804547bc0f0da2fd305690d6949fda7a48fb768fc497b4db3fa3518a"),
         "skynet/lab_updates.py":(None,"a26165d7739f16c4ff8db53a24bef402b08f58168a172fb741faf39a36d28c1f"),
         "skynet/media_phrases.py":(None,"8d5d6cc0e58449f4c3969c98a3ee2301b8fac50937c12b1eb8ea77929356557b"),
         "skynet/mp3_acm.py":(None,"ba1d5f8587a6addcda91d0d2b87c8d0a6759774d5103dd58a72444b44df34986"),
@@ -1722,8 +1724,41 @@ def frames_transfer():
     lang_raw = (ROOT/"src/skynet/language.py").read_bytes()
     lang_imp = b"from .media_phrases import request as media_request\n"
     lang_call = b"    if media:=media_request(s):\n        return media\n"
+    lang_rem_imp = b"from .intents import Intent,ReminderQuery,interpret\n"
+    lang_rem_fn = (
+        b"\n\ndef reminder_day_request(s,now=None):\n"
+        b"    from datetime import datetime,timedelta\n"
+        b"    m = re.fullmatch(\n"
+        b'        r"(?:\xd0\xba\xd0\xb0\xd0\xba\xd0\xb8\xd0\xb5 (?:\xd1\x83 \xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f )?\xd0\xbd\xd0\xb0\xd0\xbf\xd0\xbe\xd0\xbc\xd0\xb8\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f|\xd1\x81\xd0\xbf\xd0\xb8\xd1\x81\xd0\xbe\xd0\xba \xd0\xbd\xd0\xb0\xd0\xbf\xd0\xbe\xd0\xbc\xd0\xb8\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xb8\xd0\xb9|\xd0\xbc\xd0\xbe\xd0\xb8 \xd0\xbd\xd0\xb0\xd0\xbf\xd0\xbe\xd0\xbc\xd0\xb8\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f|\xd0\xbd\xd0\xb0\xd0\xbf\xd0\xbe\xd0\xbc\xd0\xb8\xd0\xbd\xd0\xb0\xd0\xbd\xd0\xb8\xd1\x8f)"\n'
+        b'        r" \xd0\xbd\xd0\xb0 (\xd1\x81\xd0\xb5\xd0\xb3\xd0\xbe\xd0\xb4\xd0\xbd\xd1\x8f|\xd0\xb7\xd0\xb0\xd0\xb2\xd1\x82\xd1\x80\xd0\xb0|\xd0\xbf\xd0\xbe\xd1\x81\xd0\xbb\xd0\xb5\xd0\xb7\xd0\xb0\xd0\xb2\xd1\x82\xd1\x80\xd0\xb0)(?: \xd0\xbf\xd1\x80\xd0\xbe (.+))?",\n'
+        b'        s.removesuffix("?"),\n'
+        b"    )\n"
+        b"    if not m:\n"
+        b"        return None\n"
+        b"    day_word,phrase = m.groups()\n"
+        b"    if phrase is not None and (not 1<=len(phrase)<=120 or\n"
+        b'            not re.fullmatch(r"[\xd0\xb0-\xd1\x8fa-z0-9]+(?:[ -][\xd0\xb0-\xd1\x8fa-z0-9]+)*",phrase) or\n'
+        b'            re.search(r"\\b(?:\xd0\xbd\xd0\xb5|\xd0\xbd\xd0\xb5\xd1\x82|\xd0\xbd\xd0\xb8|\xd0\xb5\xd1\x81\xd0\xbb\xd0\xb8|\xd0\xb8\xd0\xbb\xd0\xb8|\xd0\xbb\xd0\xb8\xd0\xb1\xd0\xbe|\xd0\xba\xd1\x80\xd0\xbe\xd0\xbc\xd0\xb5|\xd0\xb2\xd1\x81\xd0\xb5|\xd0\xb2\xd1\x81\xd0\xb5\xd1\x85|\xd0\xb2\xd0\xbc\xd0\xb5\xd1\x81\xd1\x82\xd0\xbe|\xd0\xbd\xd0\xbe|\xd0\xbf\xd0\xbe\xd1\x82\xd0\xbe\xd0\xbc|\xd0\xb7\xd0\xb0\xd1\x82\xd0\xb5\xd0\xbc|"\n'
+        b'                      r"\xd0\xbf\xd1\x80\xd0\xb8\xd0\xbc\xd0\xb5\xd1\x80|\xd1\x86\xd0\xb8\xd1\x82\xd0\xb0\xd1\x82\xd0\xb0|\xd1\x81\xd0\xba\xd0\xb0\xd0\xb7\xd0\xb0\\w*|\xd0\xbe\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb8|\xd1\x83\xd0\xb4\xd0\xb0\xd0\xbb\xd0\xb8|\xd1\x81\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb8|\xd0\xb4\xd0\xb0|\xd0\xbf\xd1\x80\xd0\xbe|\xd0\xb8)\\b",phrase)):\n'
+        b'        return Intent("DENY")\n'
+        b"    try:\n"
+        b"        today = (datetime.fromtimestamp(now) if now is not None else datetime.now()).date()\n"
+        b'        day = (today+timedelta(days=("\xd1\x81\xd0\xb5\xd0\xb3\xd0\xbe\xd0\xb4\xd0\xbd\xd1\x8f","\xd0\xb7\xd0\xb0\xd0\xb2\xd1\x82\xd1\x80\xd0\xb0","\xd0\xbf\xd0\xbe\xd1\x81\xd0\xbb\xd0\xb5\xd0\xb7\xd0\xb0\xd0\xb2\xd1\x82\xd1\x80\xd0\xb0").index(day_word))).isoformat()\n'
+        b"    except (OverflowError,ValueError,OSError):\n"
+        b'        return Intent("DENY")\n'
+        b'    return Intent("LIST_REMINDERS",ReminderQuery(phrase or "",day,False))\n'
+    )
+    lang_rem_call = b"    if reminder_day:=reminder_day_request(s,now):\n        return reminder_day\n"
     check(lang_raw.count(lang_imp)==1 and lang_raw.count(lang_call)==1,"0.9.2 media phrases hook")
-    lang_prior = sha256(lang_raw.replace(lang_imp,b"",1).replace(lang_call,b"",1)).hexdigest()
+    check(lang_raw.count(lang_rem_imp)==1 and lang_raw.count(lang_rem_fn)==1 and lang_raw.count(lang_rem_call)==1,"0.9.10 reminder day hook")
+    lang_prior = sha256(
+        lang_raw
+        .replace(lang_imp,b"",1)
+        .replace(lang_call,b"",1)
+        .replace(lang_rem_imp,b"from .intents import Intent,interpret\n",1)
+        .replace(lang_rem_fn,b"",1)
+        .replace(lang_rem_call,b"",1)
+    ).hexdigest()
     rec_raw = (ROOT/"src/skynet/recording.py").read_bytes()
     rec_head = (b"from . import profile as _profile\nfrom .assets import sha\n"
                 b"from .profile import check,token")

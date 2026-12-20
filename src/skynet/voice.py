@@ -85,6 +85,83 @@ VOICE_REJECT_PHRASES = frozenset({
 })
 RECYCLE_VOICE_CONFIRM_HINT = "Для очистки корзины скажите «Подтверждаю очистку» или «Отмена»."
 
+COMMAND_WINDOW_CLOSE_PHRASES = frozenset({
+    "спасибо",
+    "все",
+    "достаточно",
+    "хватит",
+    "отбой",
+    "все спасибо",
+})
+COMMAND_WINDOW_THANK_PHRASES = frozenset({
+    "спасибо",
+    "все спасибо",
+})
+
+
+def normalize_command_window_close(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    body = address(text)
+    raw = body if body is not None else text
+    norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
+    if norm in COMMAND_WINDOW_THANK_PHRASES:
+        return "thanks"
+    if norm in COMMAND_WINDOW_CLOSE_PHRASES:
+        return "close"
+    return None
+
+
+REMINDERS_SPEAK_TODAY_PHRASES = frozenset({
+    "на сегодня",
+    "сегодня",
+    "сегодняшние",
+    "только на сегодня",
+    "только сегодня",
+    "за сегодня",
+    "today",
+})
+REMINDERS_SPEAK_ALL_PHRASES = frozenset({
+    "все",
+    "все напоминания",
+    "озвучь все",
+    "прочитай все",
+    "читай все",
+    "давай все",
+    "all",
+})
+REMINDERS_SPEAK_NONE_PHRASES = frozenset({
+    "не надо",
+    "не нужно",
+    "не озвучивать",
+    "не озвучивай",
+    "не читай",
+    "отмена",
+    "отменить",
+    "нет",
+    "ничего",
+    "стоп",
+    "отбой",
+    "хватит",
+    "спасибо",
+    "none",
+})
+
+
+def normalize_reminders_speak_choice(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    body = address(text)
+    raw = body if body is not None else text
+    norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
+    if norm in REMINDERS_SPEAK_TODAY_PHRASES:
+        return "today"
+    if norm in REMINDERS_SPEAK_ALL_PHRASES:
+        return "all"
+    if norm in REMINDERS_SPEAK_NONE_PHRASES:
+        return "none"
+    return None
+
 
 def normalize_voice_decision(text: str, *, skill: str = "") -> str | None:
     if type(text) is not str:

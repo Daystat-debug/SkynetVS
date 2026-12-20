@@ -246,6 +246,7 @@ def wait_and_relaunch(
     relaunch_exe: Path,
     profile: Path | str | None = None,
     *,
+    relaunch_args: list[str] | tuple[str, ...] | None = None,
     timeout_ms: int = 15000,
 ) -> None:
     """Wait for the exiting supervisor PID up to timeout_ms, then relaunch the base launcher."""
@@ -267,12 +268,15 @@ def wait_and_relaunch(
     if not exe.is_file() or exe.name.lower() != "skynetvs.exe":
         raise ValueError("Недопустимый исполняемый файл перезапуска.")
     cmd = [str(exe)]
+    if relaunch_args is not None:
+        cmd.extend(str(a) for a in relaunch_args)
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
     if profile is not None and str(profile) and str(profile) != "desk-b":
-        cmd.extend(["--profile", str(profile)])
+        env["SKYNETVS_DESKTOP_PROFILE"] = str(profile)
     subprocess.Popen(
         cmd,
         cwd=exe.parent,
-        env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"),
+        env=env,
     )
 
 

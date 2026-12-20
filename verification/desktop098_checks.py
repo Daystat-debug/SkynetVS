@@ -909,7 +909,7 @@ def check_group3_svetlana_cache_prewarm_and_socket_hygiene(
         orig_wait = run_tok.wait
 
         def _spy_wait(timeout=None):
-            if timeout is not None and abs(float(timeout) - 0.55) < 0.05:
+            if timeout is not None and abs(float(timeout) - 0.35) < 0.05:
                 wait_durations.append(float(timeout))
                 return False
             return orig_wait(timeout)
@@ -937,9 +937,9 @@ def check_group3_svetlana_cache_prewarm_and_socket_hygiene(
         ):
             ok_play = speech.play("Динамическая фраза при сбое 1006.", opts_edge, run_tok)
         assert ok_play is True
-        assert stream_calls[0] == 1, f"Expected 1 pure stream attempt after 1 warm attempt (2 total), got {stream_calls[0]}"
-        assert len(wait_durations) == 1 and abs(wait_durations[0] - 0.55) < 1e-6
-        assert legacy_save_calls[0] == 0, "Speech.online() MUST NOT invoke 3rd _online_legacy network attempt!"
+        assert stream_calls[0] == 2, f"Expected 2 pure stream attempts after 1 warm attempt (3 total), got {stream_calls[0]}"
+        assert len(wait_durations) == 2 and all(abs(d - 0.35) < 1e-6 for d in wait_durations)
+        assert legacy_save_calls[0] == 0, "Speech.online() MUST NOT invoke _online_legacy network attempt!"
         assert ruslan_used == ["ruslan"]
     finally:
         speech.stop_edge_prewarm()

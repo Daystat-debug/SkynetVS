@@ -3401,6 +3401,20 @@ class SettingsPage(QWidget):
             "audio_ducking",
             "Приглушать другие приложения во время слушания и речи",
         )
+        add_check(
+            c1_card,
+            form_voice,
+            "command_window",
+            "Окно команд: слушать следующие команды без повтора «Скайнет»",
+        )
+        add_spin(
+            c1_card,
+            form_voice,
+            "command_window_sec",
+            "Таймаут тишины окна команд, с",
+            4,
+            20,
+        )
 
         spoken_chk = _ThemedCheckBox("Озвучивать ответы", c1_card)
         spoken_chk.hide()
@@ -3643,6 +3657,10 @@ class SettingsPage(QWidget):
                 saved = bool(opts.get("global_hotkey", True))
             elif key == "audio_ducking":
                 saved = bool(opts.get("audio_ducking", True))
+            elif key == "command_window":
+                saved = bool(opts.get("command_window", True))
+            elif key == "command_window_sec":
+                saved = int(opts.get("command_window_sec", 8))
             elif key == "music_target":
                 saved = opts.get("music_target", "yandex_music")
             elif key in ("device", "headphones", "speakers", "city"):
@@ -3692,6 +3710,10 @@ class SettingsPage(QWidget):
                     val = opts.get("global_hotkey", True)
                 elif key == "audio_ducking":
                     val = opts.get("audio_ducking", True)
+                elif key == "command_window":
+                    val = opts.get("command_window", True)
+                elif key == "command_window_sec":
+                    val = int(opts.get("command_window_sec", 8))
                 elif key == "music_target":
                     val = opts.get("music_target", "yandex_music")
                 else:
@@ -3814,12 +3836,16 @@ class SettingsPage(QWidget):
             d.widgets["spoken"].setChecked(mode != "off")
         hotkey_enabled = bool(self._controls["global_hotkey"].isChecked())
         ducking_enabled = bool(self._controls["audio_ducking"].isChecked())
+        cw_enabled = bool(self._controls["command_window"].isChecked())
+        cw_sec = int(self._controls["command_window_sec"].value())
         d.options_pending_ui = {
             "ui_mode": self._controls["ui_mode"].currentData(),
             "compact_mode": self._controls["compact_mode"].currentData(),
             "spoken_mode": mode,
             "global_hotkey": hotkey_enabled,
             "audio_ducking": ducking_enabled,
+            "command_window": cw_enabled,
+            "command_window_sec": cw_sec,
             "music_target": self._controls["music_target"].currentData(),
         }
         d.save(recording=False)

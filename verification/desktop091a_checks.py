@@ -1503,12 +1503,12 @@ def check_group6_waiting_background_completion(
         def gated_describe(focus, observed=None):
             entered_cancel_obs.set()
             cancel_gate.wait(5.0)
-            return "Блокнот · #101D1."
+            return ("Блокнот · #101D1.", "Блокнот", fake_fg)
 
         with (
             patch.object(skynet_win32, "foreground", return_value=fake_fg),
             patch.object(skynet_win32, "_focus_key", return_value=fake_fg),
-            patch.object(skynet_win32, "describe_foreground", side_effect=gated_describe),
+            patch.object(skynet_native, "describe_foreground_ergonomic", side_effect=gated_describe),
         ):
             _enter(app, shell.expanded.cmd_input, "активное окно")
             _wait_until(app, entered_cancel_obs.is_set, label="waiting obs entered")
@@ -1530,7 +1530,7 @@ def check_group6_waiting_background_completion(
         with (
             patch.object(skynet_win32, "foreground", return_value=fake_fg),
             patch.object(skynet_win32, "_focus_key", return_value=fake_fg),
-            patch.object(skynet_win32, "describe_foreground", return_value="Блокнот · #101D1."),
+            patch.object(skynet_native, "describe_foreground_ergonomic", return_value=("Блокнот · #101D1.", "Блокнот", fake_fg)),
         ):
             _enter(app, shell.expanded.cmd_input, "активное окно")
             assert desk.background_epoch == host.epoch

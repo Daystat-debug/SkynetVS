@@ -2,7 +2,7 @@
 import re
 
 from . import targets,search
-from .intents import Intent,interpret
+from .intents import Intent,ReminderQuery,interpret
 from .temporal import temporal,quantity
 from .recording import request as capture_request
 from .media_phrases import request as media_request
@@ -173,6 +173,29 @@ def dictated(text):
     return Intent("APPEND_DRAFT",text)
 
 
+def reminder_day_request(s,now=None):
+    from datetime import datetime,timedelta
+    m = re.fullmatch(
+        r"(?:какие (?:у меня )?напоминания|список напоминаний|мои напоминания|напоминания)"
+        r" на (сегодня|завтра|послезавтра)(?: про (.+))?",
+        s.removesuffix("?"),
+    )
+    if not m:
+        return None
+    day_word,phrase = m.groups()
+    if phrase is not None and (not 1<=len(phrase)<=120 or
+            not re.fullmatch(r"[а-яa-z0-9]+(?:[ -][а-яa-z0-9]+)*",phrase) or
+            re.search(r"\b(?:не|нет|ни|если|или|либо|кроме|все|всех|вместо|но|потом|затем|"
+                      r"пример|цитата|сказа\w*|отмени|удали|сними|да|про|и)\b",phrase)):
+        return Intent("DENY")
+    try:
+        today = (datetime.fromtimestamp(now) if now is not None else datetime.now()).date()
+        day = (today+timedelta(days=("сегодня","завтра","послезавтра").index(day_word))).isoformat()
+    except (OverflowError,ValueError,OSError):
+        return Intent("DENY")
+    return Intent("LIST_REMINDERS",ReminderQuery(phrase or "",day,False))
+
+
 def parse(text,now=None):
     if not text.isprintable() or not 1<=len(text)<=256:
         return Intent("DENY")
@@ -183,6 +206,8 @@ def parse(text,now=None):
         return intent
     if capture:=capture_request(s):
         return capture
+    if reminder_day:=reminder_day_request(s,now):
+        return reminder_day
     if m:=re.fullmatch(r"(?:сделай )?(?:скриншот|снимок) (выбранного окна|основного экрана|всех экранов|всего рабочего стола)",s):
         return Intent("SCREENSHOT",{"выбранного окна":"window","основного экрана":"primary"}.get(m[1],"all"))
     if s=="закрой активное окно":

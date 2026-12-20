@@ -1,5 +1,6 @@
 """Qt adapter. Only Host may turn a proposal into a Windows request."""
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -42,6 +43,7 @@ ERGONOMIC_BOOL_PREF_KEYS = (
     "tray",
     "global_hotkey",
     "audio_ducking",
+    "command_window",
     "imported_089",
 )
 ERGONOMIC_PREF_KEYS = (
@@ -62,9 +64,18 @@ ERGONOMIC_PREF_KEYS = (
     "compact_pos",
     "global_hotkey",
     "audio_ducking",
+    "command_window",
+    "command_window_sec",
     "imported_089",
     "music_target",
 )
+_UNDUCK_AFTER_REPLY_SKILLS = frozenset({
+    "MUSIC_PLAY",
+    "VOLUME_UP",
+    "VOLUME_DOWN",
+    "SET_VOLUME",
+    "UNMUTE",
+})
 
 
 def _validate_ergonomic_prefs(raw) -> dict:
@@ -91,6 +102,8 @@ def _validate_ergonomic_prefs(raw) -> dict:
             loaded["compact_pos"] = [pos[0],pos[1]]
     if "music_target" in raw and raw["music_target"] in ("yandex_music","non_browser"):
         loaded["music_target"] = raw["music_target"]
+    if "command_window_sec" in raw and type(raw["command_window_sec"]) is int and 4<=raw["command_window_sec"]<=20:
+        loaded["command_window_sec"] = raw["command_window_sec"]
     return loaded
 
 
@@ -115,6 +128,8 @@ def load_ergonomic_prefs(path,options=None) -> dict:
                 options["spoken_mode"] = "always"
         options.setdefault("global_hotkey",True)
         options.setdefault("audio_ducking",True)
+        options.setdefault("command_window",True)
+        options.setdefault("command_window_sec",8)
         options.setdefault("imported_089",False)
         options.setdefault("music_target","yandex_music")
     return loaded
@@ -278,6 +293,21 @@ class Desktop(QMainWindow):
         self._processing_voice_turn = False
         self._direct_decision_nonce = None
         self._consumed_decision_nonce = None
+        self._direct_clarify_nonce = None
+        self._consumed_clarify_nonce = None
+        self._command_window_open = False
+        self._command_window_paused = False
+        self._command_window_remaining = 0.0
+        self._command_window_last_ts = 0.0
+        self._command_window_listening = False
+        self._command_window_suppress_duck = False
+        self._unduck_after_reply = False
+        self._cw_slice_seconds = 0.0
+        self._cw_slice_started = 0.0
+        self._cw_clock = time.monotonic
+        self._command_window_timer = QTimer(self)
+        self._command_window_timer.setInterval(200)
+        self._command_window_timer.timeout.connect(self._tick_command_window)
         self.listening_generation = 0
         self.shown = set()
         self.announcements = []
@@ -879,6 +909,8 @@ class Desktop(QMainWindow):
         pending_spoken_mode = False
         pending_global_hotkey = None
         pending_audio_ducking = None
+        pending_command_window = None
+        pending_command_window_sec = None
         if not recording and self.options_pending_ui:
             for k,v in self.options_pending_ui.items():
                 if k=="ui_mode" and v in ("classic","modern"):
@@ -893,6 +925,10 @@ class Desktop(QMainWindow):
                     pending_global_hotkey = bool(v)
                 elif k=="audio_ducking":
                     pending_audio_ducking = bool(v)
+                elif k=="command_window":
+                    pending_command_window = bool(v)
+                elif k=="command_window_sec" and type(v) is int and 4<=v<=20:
+                    pending_command_window_sec = int(v)
                 elif k=="music_target" and v in ("yandex_music","non_browser"):
                     updated["music_target"] = v
             self.options_pending_ui = None
@@ -959,6 +995,15 @@ class Desktop(QMainWindow):
                     user_prefs["audio_ducking"] = bool(pending_audio_ducking)
                 elif "audio_ducking" in self.options and type(self.options["audio_ducking"]) is bool:
                     user_prefs["audio_ducking"] = self.options["audio_ducking"]
+                if pending_command_window is not None:
+                    user_prefs["command_window"] = bool(pending_command_window)
+                elif "command_window" in self.options and type(self.options["command_window"]) is bool:
+                    user_prefs["command_window"] = self.options["command_window"]
+                if pending_command_window_sec is not None:
+                    user_prefs["command_window_sec"] = int(pending_command_window_sec)
+                elif ("command_window_sec" in self.options and type(self.options["command_window_sec"]) is int
+                      and 4<=self.options["command_window_sec"]<=20):
+                    user_prefs["command_window_sec"] = int(self.options["command_window_sec"])
             user_prefs.pop("recycle",None)
             payload["user_prefs"] = user_prefs
         ok,cleaned = self._atomic_write_settings(payload)
@@ -989,6 +1034,17 @@ class Desktop(QMainWindow):
             self.options["global_hotkey"] = bool(pending_global_hotkey)
         if pending_audio_ducking is not None:
             self.options["audio_ducking"] = bool(pending_audio_ducking)
+        if pending_command_window is not None:
+            self.options["command_window"] = bool(pending_command_window)
+            if not self.options["command_window"] and self._command_window_open:
+                self.close_command_window(reset_duck=True)
+        if pending_command_window_sec is not None:
+            self.options["command_window_sec"] = int(pending_command_window_sec)
+            if self._command_window_open:
+                self._command_window_remaining = min(
+                    self._command_window_remaining,
+                    float(self.options["command_window_sec"]),
+                )
         if not self.options.get("audio_ducking",False):
             self._voice_duck_turn = False
             self.ducker.restore(instant=True)
@@ -1212,6 +1268,7 @@ class Desktop(QMainWindow):
                      "window_lookup":"Отменить проверку окна","close_lookup":"Отменить проверку программы",
                      "launch_lookup":"Отменить подготовку запуска","launch_busy":"Отменить до запуска",
                      "copy_busy":"Отменить копию","media_lookup":"Отменить поиск плеера",
+                     "yandex_music_launch":"Запускаю Яндекс Музыку…",
                      "media_busy":"Отменить до отправки"}.get(result.get("code"),"Не ждать ответ")
             self.stop_request.setText(label)
             self.stop_request.setEnabled(True)
@@ -1236,8 +1293,9 @@ class Desktop(QMainWindow):
         if (not control and self.should_speak_result(result,source="voice" if voice else "text")
                 and (question or not self.host.pending)):
             from .responses import spoken_reply
-            phrase = spoken_reply(result,answer)
-            self.speak_reply(phrase,skill=result.get("skill"))
+            ergo = bool(self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic")
+            phrase = spoken_reply(result,answer,ergonomic=ergo)
+            self.speak_reply(phrase,skill=result.get("skill") or result.get("action"))
         return result
 
     def get_spoken_mode(self) -> str:
@@ -1360,6 +1418,225 @@ class Desktop(QMainWindow):
             self._sync_audio_ducking()
         return val
 
+    def is_command_window_enabled(self) -> bool:
+        if self.exiting or self.host.closed:
+            return False
+        if not (self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic"):
+            return False
+        return bool(self.options.get("command_window",True))
+
+    def command_window_seconds(self) -> int:
+        raw = self.options.get("command_window_sec",8)
+        if type(raw) is int and 4<=raw<=20:
+            return raw
+        return 8
+
+    def is_command_window_open(self) -> bool:
+        return bool(
+            self._command_window_open
+            and self.standby
+            and not self.exiting
+            and not self.host.closed
+            and not self.host.dictating()
+        )
+
+    def set_command_window(self,enabled: bool,seconds: int | None = None,*,persist: bool = False) -> tuple[bool,int]:
+        val = bool(enabled)
+        self.options["command_window"] = val
+        updates = {"command_window":val}
+        if seconds is not None and type(seconds) is int and 4<=seconds<=20:
+            self.options["command_window_sec"] = int(seconds)
+            updates["command_window_sec"] = int(seconds)
+        if persist and (self.modern_active or self.lab_installed or self.options.get("ui_mode")=="modern"):
+            self.save_user_prefs(updates)
+        if not val and self._command_window_open:
+            self.close_command_window(reset_duck=True)
+        elif val and self._command_window_open:
+            self._command_window_remaining = min(
+                self._command_window_remaining,
+                float(self.command_window_seconds()),
+            )
+        if self.modern_shell is not None:
+            sp = getattr(self.modern_shell,"settings_page",None)
+            controls = getattr(sp,"_controls",None)
+            if sp is not None and isinstance(controls,dict):
+                prev_sync = getattr(sp,"_syncing",False)
+                sp._syncing = True
+                try:
+                    chk = controls.get("command_window")
+                    if isinstance(chk,QCheckBox) and chk.isChecked()!=val:
+                        chk.setChecked(val)
+                    spin = controls.get("command_window_sec")
+                    if isinstance(spin,QSpinBox) and spin.value()!=self.command_window_seconds():
+                        spin.setValue(self.command_window_seconds())
+                finally:
+                    sp._syncing = prev_sync
+        return (val,self.command_window_seconds())
+
+    def _is_user_speaking_in_cw(self) -> bool:
+        if not (self._command_window_listening and self.worker is not None and self.stop_event is not None):
+            return False
+        if self.stop_event.kind!="listen" or not self.stop_event.available():
+            return False
+        if bool(getattr(self.stop_event,"user_speaking",False)):
+            return True
+        return float(getattr(self.stop_event,"level",0.0))>=0.05
+
+    def _command_window_has_blocking_state(self) -> bool:
+        if QApplication.activeModalWidget() is not None:
+            return True
+        if self.host.pending is not None:
+            return True
+        bg = self.port.background
+        if bg is not None and not getattr(bg,"capture",None) and not bg.cancelled.is_set():
+            return True
+        if self.modern_shell is not None:
+            st = getattr(self.modern_shell,"state",None)
+            if st is not None and (
+                st.has_active_decision()
+                or st.has_active_clarification()
+                or bool(getattr(st,"waiting_label",""))
+                or getattr(st,"pending_dictation",None) is not None
+            ):
+                return True
+        return False
+
+    def _command_window_should_pause(self) -> bool:
+        if not self._command_window_open:
+            return False
+        if self._command_window_paused or self._processing_voice_turn:
+            return True
+        if self.deferred_reply is not None and self.get_spoken_mode()!="off":
+            return True
+        if (self.worker is not None and self.stop_event is not None
+                and self.stop_event.kind in ("speak","preview","prepare","sample","example")):
+            return True
+        if self._command_window_has_blocking_state():
+            return True
+        if self._is_user_speaking_in_cw():
+            return True
+        return False
+
+    def _advance_command_window_clock(self) -> None:
+        if not self._command_window_open:
+            return
+        now = float(self._cw_clock())
+        if self._command_window_should_pause():
+            self._command_window_last_ts = now
+            return
+        dt = max(0.0,now-self._command_window_last_ts)
+        self._command_window_last_ts = now
+        self._command_window_remaining = max(0.0,self._command_window_remaining-dt)
+
+    def command_window_status(self) -> tuple[bool,int,bool]:
+        if not self.is_command_window_open():
+            return (False,0,False)
+        self._advance_command_window_clock()
+        paused = self._command_window_should_pause()
+        rem = min(self.command_window_seconds(),max(0,int(math.ceil(self._command_window_remaining))))
+        return (True,rem,paused)
+
+    def open_command_window(self,*,paused: bool = True) -> bool:
+        if (not self.is_command_window_enabled() or not self.standby
+                or self.exiting or self.host.closed or self.host.dictating()):
+            return False
+        self._command_window_open = True
+        self._command_window_paused = bool(paused)
+        self._command_window_remaining = float(self.command_window_seconds())
+        self._command_window_last_ts = float(self._cw_clock())
+        if not paused and not self._command_window_timer.isActive():
+            self._command_window_timer.start()
+        return True
+
+    def pause_command_window(self) -> None:
+        if not self._command_window_open:
+            return
+        self._advance_command_window_clock()
+        self._command_window_paused = True
+        self._command_window_last_ts = float(self._cw_clock())
+
+    def reset_command_window_timer(self) -> bool:
+        if (not self._command_window_open or not self.is_command_window_enabled()
+                or not self.standby or self.exiting or self.host.closed or self.host.dictating()):
+            return False
+        self._command_window_paused = False
+        self._command_window_remaining = float(self.command_window_seconds())
+        self._command_window_last_ts = float(self._cw_clock())
+        if not self._command_window_timer.isActive():
+            self._command_window_timer.start()
+        return True
+
+    def close_command_window(self,*,reset_duck: bool = True) -> None:
+        self._command_window_open = False
+        self._command_window_paused = False
+        self._command_window_remaining = 0.0
+        self._command_window_last_ts = 0.0
+        self._command_window_listening = False
+        self._cw_slice_seconds = 0.0
+        self._cw_slice_started = 0.0
+        self._command_window_suppress_duck = False
+        self._unduck_after_reply = False
+        if self._command_window_timer.isActive():
+            self._command_window_timer.stop()
+        if reset_duck:
+            self._voice_duck_turn = False
+            self._sync_audio_ducking()
+
+    def mark_unduck_after_reply(self,skill: str | None) -> bool:
+        if str(skill or "") in _UNDUCK_AFTER_REPLY_SKILLS:
+            self._unduck_after_reply = True
+            return True
+        return False
+
+    def _open_command_window_listen(self) -> bool:
+        if (not self.is_command_window_open() or self.stopping() or self.worker is not None):
+            return False
+        self._advance_command_window_clock()
+        if self._command_window_should_pause():
+            return False
+        if self._command_window_remaining<=0.25:
+            self.close_command_window(reset_duck=True)
+            return False
+        slice_sec = max(1,min(9,int(math.ceil(self._command_window_remaining))))
+        opts = dict(self.options,seconds=slice_sec)
+        self.warm_edge_socket_if_ready()
+        self.client.voice.awaiting = None
+        self._cw_slice_seconds = float(slice_sec)
+        self._cw_slice_started = float(self._cw_clock())
+        self._command_window_listening = True
+        choices = not self.host.pending and not self.host.dictating()
+        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=choices),wake=False)
+        if self.worker is None:
+            self._command_window_listening = False
+            self._cw_slice_seconds = 0.0
+            self._cw_slice_started = 0.0
+            return False
+        return True
+
+    def _tick_command_window(self) -> None:
+        if not self.is_command_window_open():
+            if self._command_window_open or self._command_window_timer.isActive():
+                self.close_command_window(reset_duck=False)
+            return
+        self._advance_command_window_clock()
+        if self._command_window_should_pause():
+            return
+        if self._command_window_remaining<=0.0:
+            was_listening = bool(
+                self._command_window_listening
+                and self.worker is not None
+                and self.stop_event is not None
+                and self.stop_event.kind=="listen"
+            )
+            self.close_command_window(reset_duck=True)
+            if was_listening:
+                self.ticket = None
+                self.client.voice.window = None
+                self.stop_event.set()
+                self.refresh_audio()
+            elif self.worker is None and self.standby:
+                self.schedule_resume(40)
+
     def _audio_ducking_allowed(self) -> bool:
         if self.exiting or self.host.closed:
             return False
@@ -1435,6 +1712,45 @@ class Desktop(QMainWindow):
         self.refresh_audio()
         return True
 
+    def pause_audio_for_lock(self,*,join_timeout: float = 0.6) -> bool:
+        """Pause active audio/standby worker synchronously before LOCK_SCREEN while keeping standby=True."""
+        self.deferred_reply = None
+        self._pending_ptt = False
+        self._ptt_cancelled = False
+        self._direct_decision_nonce = None
+        self._direct_clarify_nonce = None
+        if self._command_window_open:
+            self.close_command_window(reset_duck=False)
+        worker = self.worker
+        stop_evt = self.stop_event
+        if worker is not None:
+            self.ticket = None
+            if stop_evt is not None:
+                if stop_evt.kind=="address":
+                    self.client.voice.listener = None
+                elif stop_evt.kind=="listen":
+                    self.client.voice.window = None
+                    if hasattr(self.client.voice,"discard_preview"):
+                        self.client.voice.discard_preview()
+                elif stop_evt.kind in ("speak","preview"):
+                    self.client.voice.output = None
+                    self.skip_reply.setEnabled(False)
+                stop_evt.set()
+            if isinstance(worker,threading.Thread):
+                if worker.is_alive() and worker is not threading.current_thread():
+                    worker.join(timeout=max(0.0,float(join_timeout)))
+                if not worker.is_alive():
+                    self.worker = None
+                    self.audio_id = None
+                    self.indicator.stop()
+            else:
+                self.worker = None
+                self.audio_id = None
+                self.indicator.stop()
+        self.refresh_audio()
+        self._sync_audio_ducking(instant_restore=True)
+        return self.worker is None
+
     def open_decision_direct_listen(self,*,seconds: int = 7) -> bool:
         if self.exiting or self.stopping() or self.host.closed or not self._has_unconsumed_decision_direct_listen():
             return False
@@ -1460,21 +1776,75 @@ class Desktop(QMainWindow):
         self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=False),wake=False)
         return bool(self.worker is not None)
 
+    def _has_unconsumed_clarify_direct_listen(self) -> bool:
+        if not self._direct_clarify_nonce or self.host.closed:
+            return False
+        if getattr(self.host,"policy","strict_lab")!="ergonomic":
+            return False
+        if self.modern_shell is None:
+            return False
+        clar = getattr(getattr(self.modern_shell,"state",None),"pending_clarification",None)
+        return bool(
+            clar is not None
+            and clar.nonce==self._direct_clarify_nonce
+            and clar.code=="reminders_speak"
+            and self.host.clock()<clar.until
+        )
+
+    def arm_clarify_direct_listen(self,nonce: str) -> bool:
+        if not nonce or self.host.closed or getattr(self.host,"policy","strict_lab")!="ergonomic":
+            return False
+        if self._consumed_clarify_nonce==nonce:
+            return False
+        self._direct_clarify_nonce = nonce
+        return True
+
+    def open_clarify_direct_listen(self,*,seconds: int = 7) -> bool:
+        if self.exiting or self.stopping() or self.host.closed or not self._has_unconsumed_clarify_direct_listen():
+            return False
+        if self.worker is not None:
+            if self.stop_event is not None and self.stop_event.kind=="address":
+                self.pause_standby_address()
+            if self.worker is not None:
+                return False
+        nonce = self._direct_clarify_nonce
+        self._direct_clarify_nonce = None
+        self._consumed_clarify_nonce = nonce
+        opts = dict(self.options,seconds=max(2,min(9,int(seconds))))
+        if self.speech.name!=opts["model"]:
+            self._direct_clarify_nonce = nonce
+            self._consumed_clarify_nonce = None
+            def load(cancel):
+                self.speech.load(opts["model"])
+                return not cancel.is_set()
+            self.audio("prepare",load)
+            return bool(self.worker is not None)
+        self.warm_edge_socket_if_ready()
+        self._voice_duck_turn = True
+        self.audio("listen",lambda cancel:self.speech.hear(opts,cancel,choices=False),wake=False)
+        return bool(self.worker is not None)
+
     def _should_hold_ducking(self) -> bool:
         if not self._audio_ducking_allowed():
             return False
         active_kind = self.stop_event.kind if (self.worker is not None and self.stop_event is not None) else ""
-        if active_kind in ("speak","preview","listen","sample","example"):
+        if active_kind in ("speak","preview","sample","example"):
+            return True
+        if active_kind=="listen":
+            if self._command_window_listening and self._command_window_suppress_duck:
+                return False
             return True
         if active_kind=="prepare" and (
-            self._voice_duck_turn or self._pending_ptt or self._has_unconsumed_decision_direct_listen()
+            self._voice_duck_turn or self._pending_ptt
+            or self._has_unconsumed_decision_direct_listen()
+            or self._has_unconsumed_clarify_direct_listen()
         ):
             return True
         if self.deferred_reply is not None and self.get_spoken_mode()!="off":
             return True
         if self._pending_ptt or self._processing_voice_turn:
             return True
-        if self._has_unconsumed_decision_direct_listen():
+        if self._has_unconsumed_decision_direct_listen() or self._has_unconsumed_clarify_direct_listen():
             return True
         follow = self.client.voice.awaiting
         if follow and follow[0]==self.host.epoch and self.host.clock()<follow[1]:
@@ -1511,7 +1881,7 @@ class Desktop(QMainWindow):
             return False
         if result.get("status")=="WAITING":
             return False
-        if result.get("skill") in {"STOP_TALKING","STOP_LISTEN","LOCK_SCREEN","EXIT_SKYNETVS","RESTART_SKYNETVS"}:
+        if result.get("skill") in {"STOP_TALKING","STOP_LISTEN","LOCK_SCREEN","EXIT_SKYNETVS","RESTART_SKYNETVS","MUTE"}:
             return False
         if result.get("code") in {"no_listener","no_playback","audio_busy","no_audio","ambiguous_stop"}:
             return False
@@ -1770,7 +2140,8 @@ class Desktop(QMainWindow):
                 and not self.client.voice.window and not self.client.voice.listener
                 and not QApplication.activeModalWidget()):
             from .responses import spoken_reply
-            self.say(spoken_reply(result,answer),skill=result.get("skill"))
+            ergo = bool(self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic")
+            self.say(spoken_reply(result,answer,ergonomic=ergo),skill=result.get("skill") or result.get("action"))
 
     def dismiss_question(self):
         self.cancel_background()
@@ -2086,7 +2457,10 @@ class Desktop(QMainWindow):
         self.worker = threading.Thread(target=run,daemon=True)
         self.last_indication = None
         self.refresh_audio()
-        self._sync_audio_ducking(engage_turn=kind in ("listen","sample","example"))
+        engage_duck = kind in ("listen","sample","example") and not (
+            kind=="listen" and self._command_window_listening and self._command_window_suppress_duck
+        )
+        self._sync_audio_ducking(engage_turn=engage_duck)
         self.indicator.start(40)
         self.worker.start()
 
@@ -2121,6 +2495,8 @@ class Desktop(QMainWindow):
                 self._pending_ptt = False
                 self._ptt_cancelled = True
                 self._voice_duck_turn = False
+                if self._command_window_open:
+                    self.close_command_window(reset_duck=False)
                 self.ticket = None
                 self.stop_event.set()
                 self.client.voice.window = None
@@ -2221,6 +2597,14 @@ class Desktop(QMainWindow):
         if ergonomic_decision and self._has_unconsumed_decision_direct_listen():
             self.open_decision_direct_listen()
             return
+        if self._has_unconsumed_clarify_direct_listen():
+            self.open_clarify_direct_listen()
+            return
+        if (self.standby and self._command_window_open and not self.host.dictating()
+                and not self.host.pending and not ergonomic_decision
+                and not self._command_window_has_blocking_state()):
+            if self._open_command_window_listen():
+                return
         if (self.standby and not self.host.dictating() and not self.client.voice.awaiting
                 and (not self.host.pending or ergonomic_decision)):
             self.audio("address",lambda cancel:self.speech.wait_address(opts,cancel))
@@ -2443,6 +2827,13 @@ class Desktop(QMainWindow):
     def completed(self,kind,ticket,result):
         if not ticket or ticket!=(self.audio_id or self.ticket):
             return
+        was_cw_listen = bool(kind=="listen" and self._command_window_listening)
+        cw_slice_secs = self._cw_slice_seconds
+        cw_slice_started = self._cw_slice_started
+        if kind=="listen":
+            self._command_window_listening = False
+            self._cw_slice_seconds = 0.0
+            self._cw_slice_started = 0.0
         self.worker = self.audio_id = None
         self.indicator.stop()
         if self.stop_event and self.stop_event.activity.mic==Mic.UNKNOWN:
@@ -2464,6 +2855,7 @@ class Desktop(QMainWindow):
             self._ptt_cancelled = False
             self._voice_duck_turn = False
             self._direct_decision_nonce = None
+            self._direct_clarify_nonce = None
             if self.standby or self.client.voice.window or self.client.voice.listener:
                 self.end_listening(self.stop_event)
             self._sync_audio_ducking()
@@ -2510,6 +2902,8 @@ class Desktop(QMainWindow):
                     self._start_ptt_listen()
                 elif self._has_unconsumed_decision_direct_listen():
                     self.open_decision_direct_listen()
+                elif self._has_unconsumed_clarify_direct_listen():
+                    self.open_clarify_direct_listen()
                 elif self.standby:
                     self.resume_audio()
                 elif not QApplication.activeModalWidget():
@@ -2559,8 +2953,24 @@ class Desktop(QMainWindow):
                 self.open_decision_direct_listen()
                 self._sync_audio_ducking()
                 return
+            elif not self.exiting and not self.stopping() and self._has_unconsumed_clarify_direct_listen():
+                if result:
+                    self.warm_edge_socket_if_ready()
+                self.open_clarify_direct_listen()
+                self._sync_audio_ducking()
+                return
             elif result:
                 self.warm_edge_socket_if_ready()
+            if result is not None and self._unduck_after_reply:
+                self._command_window_suppress_duck = True
+                self._unduck_after_reply = False
+                self._voice_duck_turn = False
+            if (result is not None and self.standby and self._command_window_open
+                    and not self.exiting and not self.stopping()
+                    and not self.host.closed and not self.host.dictating()
+                    and not self._command_window_has_blocking_state()):
+                self.client.voice.awaiting = None
+                self.reset_command_window_timer()
         else:
             if kind=="address":
                 if result:
@@ -2573,11 +2983,21 @@ class Desktop(QMainWindow):
                 ):
                     self._sync_audio_ducking(engage_turn=True)
             else:
+                if was_cw_listen and self._command_window_open:
+                    self._advance_command_window_clock()
+                    if result=="" and not (current and current.is_set()):
+                        elapsed = max(0.0,float(self._cw_clock())-cw_slice_started)
+                        if cw_slice_secs>0.0 and not self._command_window_should_pause() and elapsed<cw_slice_secs:
+                            self._command_window_remaining = max(
+                                0.0,self._command_window_remaining-(cw_slice_secs-elapsed)
+                            )
+                        if self._command_window_remaining<=0.25:
+                            self.close_command_window(reset_duck=True)
                 r = self.client.invoke("final",ticket,result or "")
             if self.modern_active and self.modern_shell is not None:
                 self._processing_voice_turn = True
                 try:
-                    self.modern_shell.handle_voice_result(r,raw_result=result)
+                    self.modern_shell.handle_voice_result(r,raw_result=result,from_command_window=was_cw_listen)
                 finally:
                     self._processing_voice_turn = False
             elif r.get("status")=="WAKE":
@@ -2630,6 +3050,8 @@ class Desktop(QMainWindow):
         self._ptt_cancelled = False
         self._voice_duck_turn = False
         self._direct_decision_nonce = None
+        self._direct_clarify_nonce = None
+        self.close_command_window(reset_duck=False)
         self.listening_generation += 1
         self.standby = False
         self.yield_to_alert = False
@@ -2714,6 +3136,7 @@ class Desktop(QMainWindow):
         self.standby = False
         self._pending_ptt = False
         self._ptt_cancelled = False
+        self.close_command_window(reset_duck=False)
         voice = self.client.voice
         voice.awaiting = voice.listener = voice.window = None
         self.monitor.setText("Дежурный режим")
@@ -2806,6 +3229,8 @@ class Desktop(QMainWindow):
             self.options["recycle"] = False
             self.options.setdefault("global_hotkey",True)
             self.options.setdefault("audio_ducking",True)
+            self.options.setdefault("command_window",True)
+            self.options.setdefault("command_window_sec",8)
             self.options.setdefault("imported_089",False)
             self.options.setdefault("music_target","yandex_music")
             if self.options.get("spoken") and self.options.get("spoken_mode","off")=="off":
@@ -2843,6 +3268,8 @@ class Desktop(QMainWindow):
         self.modern_active = False
         self._voice_duck_turn = False
         self._direct_decision_nonce = None
+        self._direct_clarify_nonce = None
+        self.close_command_window(reset_duck=False)
         self.ducker.restore(instant=True)
         self.speech.stop_edge_prewarm()
         if hasattr(self.host,"set_policy"):
@@ -2959,6 +3386,7 @@ class Desktop(QMainWindow):
         self.stop_audio()
         self._voice_duck_turn = False
         self._direct_decision_nonce = None
+        self._direct_clarify_nonce = None
         self.ducker.restore(instant=True)
         if not self.finish_capture_on_exit():
             self.setEnabled(False)
@@ -2977,10 +3405,14 @@ class Desktop(QMainWindow):
             # A stalled system call cannot hold exit forever. An unfinished ARMED
             # operation will be recovered as UNKNOWN without another dispatch.
         if self.worker:
-            self.setEnabled(False)
-            self.tray.hide()
-            event.ignore()
-            return
+            if isinstance(self.worker,threading.Thread) and not self.worker.is_alive():
+                self.worker = None
+            else:
+                self.setEnabled(False)
+                self.tray.hide()
+                event.ignore()
+                QTimer.singleShot(60,self.close)
+                return
         if self.modern_shell is not None:
             self.modern_shell.shutdown()
             self.modern_shell = None

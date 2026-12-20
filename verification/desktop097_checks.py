@@ -680,7 +680,6 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
         ("VOLUME_UP", {"status": "SUCCEEDED", "skill": "VOLUME_UP", "message": "Сделала громче."}),
         ("VOLUME_DOWN", {"status": "SUCCEEDED", "skill": "VOLUME_DOWN", "message": "Сделала тише."}),
         ("SET_VOLUME", {"status": "SUCCEEDED", "skill": "SET_VOLUME", "message": "Громкость установлена."}),
-        ("MUTE", {"status": "SUCCEEDED", "skill": "MUTE", "message": "Звук выключен."}),
         ("UNMUTE", {"status": "SUCCEEDED", "skill": "UNMUTE", "message": "Звук включён."}),
         ("AUDIO_OUTPUT_TOGGLE", {"status": "SUCCEEDED", "skill": "AUDIO_OUTPUT_TOGGLE", "message": "Аудиовыход изменён."}),
         ("AUDIO_OUTPUT_HEADPHONES", {"status": "SUCCEEDED", "skill": "AUDIO_OUTPUT_HEADPHONES", "message": "Звук переключён на наушники."}),
@@ -750,6 +749,10 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
             assert desk_s.should_speak_result(raw, source="text") is True, f"Skill {label} was silenced unexpectedly"
             shell._maybe_speak(raw, raw["message"], source="text")
             _wait_until(app, lambda: desk_s.worker is None, timeout=4.0, label=f"speak {label}")
+        assert desk_s.should_speak_result(
+            {"status": "SUCCEEDED", "skill": "MUTE", "message": "Звук выключен."},
+            source="text",
+        ) is False, "MUTE must be silent in 0.9.10+!"
 
         # Verify SHOW_IP cached static placeholder (second call produces 0 new network fetches)
         net_before_second_ip = len(spoken_online_texts)

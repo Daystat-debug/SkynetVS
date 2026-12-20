@@ -241,6 +241,8 @@ def message(result,default,*,ergonomic=False):
         return "Остановка не подтверждена. Проверьте звук и диагностику. Повтора не было."
     if result.get("code")=="media_lookup":
         return "Проверяю трек и доступные команды. Для действия потребуется подтверждение."
+    if result["status"]=="WAITING" and result.get("code")=="yandex_music_launch":
+        return "Запускаю Яндекс Музыку…"
     if result["status"]=="WAITING" and result.get("code")=="media_busy":
         return "Сверяю плеер перед отправкой. После отправки отмена недоступна."
     if result.get("code")=="bin_not_sent":
@@ -307,8 +309,68 @@ def message(result,default,*,ergonomic=False):
     return default
 
 
-def spoken_reply(result,display):
+_MONTHS_GEN = (
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря",
+)
+
+
+def filter_today_reminders(items,*,now=None):
+    from datetime import datetime
+    ref_date = (datetime.fromtimestamp(now) if now is not None else datetime.now()).date()
+    return [it for it in items if datetime.fromtimestamp(it["deadline"]).date()==ref_date]
+
+
+def format_reminders_spoken(items,*,now=None,limit=380):
+    from datetime import datetime
+    if not items:
+        return "Напоминаний нет."
+    ref_date = (datetime.fromtimestamp(now) if now is not None else datetime.now()).date()
+    parts = []
+    for item in items:
+        dt = datetime.fromtimestamp(item["deadline"])
+        delta = (dt.date()-ref_date).days
+        if delta==0:
+            day_label = "Сегодня"
+        elif delta==1:
+            day_label = "Завтра"
+        elif delta==2:
+            day_label = "Послезавтра"
+        else:
+            day_label = f"{dt.day} {_MONTHS_GEN[dt.month-1]}"
+        body = str(item.get("body") or "").strip().rstrip(".")
+        sentence = f"{day_label} в {dt.hour:02}:{dt.minute:02} — {body}."
+        candidate = (" ".join(parts)+" "+sentence) if parts else sentence
+        if len(candidate)<=limit:
+            parts.append(sentence)
+        else:
+            if not parts:
+                parts.append(sentence[:max(1,limit-1)].rstrip()+"…")
+            break
+    return " ".join(parts)
+
+
+def spoken_reply(result,display,*,ergonomic=False):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if ergonomic and result.get("status")=="SUCCEEDED":
+        skill = result.get("skill")
+        action = result.get("action")
+        if action=="SET_TIMER" or skill=="SET_TIMER":
+            return "Таймер запущен."
+        if action=="CREATE_REMINDER" or skill=="CREATE_REMINDER":
+            return VERIFIED["CREATE_REMINDER"]
+        if action=="CANCEL_REMINDER" or skill=="CANCEL_REMINDER":
+            return VERIFIED["CANCEL_REMINDER"]
     if result.get("skill")=="SCREENSHOT" and result["status"]=="SUCCEEDED":
         return VERIFIED["SCREENSHOT"]
     if result.get("code")=="ask_window" or result.get("followup",{}).get("code")=="ask_window":
@@ -332,6 +394,10 @@ def spoken_reply(result,display):
                 return text
         return "Назовите номер из списка на экране."
     if result.get("skill")=="ACTIVE_WINDOW_INFO" and result.get("status")=="ANSWER":
+        if ergonomic:
+            app_label = str(result.get("app_label") or "").strip()
+            if app_label:
+                return f"Активно окно: {app_label}."
         return "Сведения об окне показаны в помощнике."
     if result.get("skill")=="SYSTEM_STATUS" and result.get("status")=="ANSWER":
         return result["summary"]
@@ -339,12 +405,19 @@ def spoken_reply(result,display):
         return "Результат показан в окне помощника."
     if result.get("status")=="ANSWER" and result.get("skill")=="LIST_REMINDERS":
         items = result["value"]
+        if ergonomic:
+            if not items:
+                return "По этому запросу напоминаний нет." if result.get("filtered") else "Напоминаний нет."
+            now_ts = result.get("clock_now")
+            if len(items)<=3 or result.get("filtered"):
+                return format_reminders_spoken(items,now=now_ts,limit=380)
+            today_count = len(filter_today_reminders(items,now=now_ts))
+            return f"Всего напоминаний — {len(items)}, на сегодня — {today_count}. Озвучить на сегодня или все?"
         if items:
             import time
             first = items[0]  # Host orders the single snapshot by deadline.
             local = time.localtime(first["deadline"])
-            month = ("января февраля марта апреля мая июня июля августа сентября октября ноября декабря"
-                     .split()[local.tm_mon-1])
+            month = _MONTHS_GEN[local.tm_mon-1]
             when = f"{local.tm_mday} {month} в {local.tm_hour:02}:{local.tm_min:02}:{local.tm_sec:02}"
             prefix = "Напоминание" if len(items)==1 else f"Всего напоминаний — {len(items)}. Первое в списке"
             return f"{prefix} на {when}. {first['body']}"

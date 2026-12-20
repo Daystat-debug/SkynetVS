@@ -596,10 +596,13 @@ def check_scenarios_1_to_5_and_prefs(app: QApplication, assets: Assets, stand: P
                 assert shell.state.journal[0].subtitle == "Браузер · Обзор архитектуры"
                 assert spoken_log[-1] == "Видео поставлено на паузу." and "Обзор архитектуры" not in spoken_log[-1]
 
-            # --- Scenario 3: Only Chrome open, Yandex Music closed -> "включи музыку" -> DENIED ---
+            # --- Scenario 3: Only Chrome open, Yandex Music closed & not installed -> "включи музыку" -> DENIED ---
             chrome_only = _PlayerBackend("Chrome", title="Видео в хроме", state="Paused")
             mgr3 = _FreshWinRTManager(tracker, [chrome_only], current=chrome_only)
-            with patch.object(winrt_control, "GlobalSystemMediaTransportControlsSessionManager", mgr3):
+            with (
+                patch.object(winrt_control, "GlobalSystemMediaTransportControlsSessionManager", mgr3),
+                patch("skynet.music.find_yandex_music_launcher", return_value=None),
+            ):
                 _enter(app, shell.expanded.cmd_input, "включи музыку")
                 _poll_bg(app, desk)
             assert chrome_only.calls == [] and chrome_only.read_count == 0

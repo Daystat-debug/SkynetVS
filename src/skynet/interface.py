@@ -28,6 +28,7 @@ def describe(r,*,ergonomic=False):
             "launch_busy": "Запускаю программу…",
             "media_lookup": "Проверяю проигрыватель…",
             "media_busy": "Выполняю команду проигрывателя…",
+            "yandex_music_launch": "Запускаю Яндекс Музыку…",
             "window_lookup": "Проверяю активное окно…",
             "close_lookup": "Сверяю окно и программу…",
             "close_busy": "Проверяю закрытие окна…",

@@ -2,6 +2,10 @@
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime,timezone
+import os
+from pathlib import Path
+import subprocess
+import time
 import unicodedata
 
 from .profile import check,token
@@ -15,6 +19,15 @@ ACTIONS = {
 }
 MEDIA_TARGETS = frozenset({"strict","yandex_music","non_browser","browser"})
 TICKS = 10_000_000
+_YANDEX_MUSIC_AUMID = "ru.yandex.desktop.music"
+_YANDEX_LAUNCH_WAIT_S = 8.0
+_YANDEX_LAUNCH_POLL_S = 0.25
+_YANDEX_WINDOW_PLAY_DELAY_S = 0.6
+_RELAXED_STEP_SETTLE_S = 0.16
+_PREV_SAME_TRACK_GRACE_S = 0.45
+_WM_APPCOMMAND = 0x0319
+_APPCOMMAND_MEDIA_PLAY_PAUSE = 14
+_APPCOMMAND_MEDIA_PLAY = 46
 
 
 def _norm_source(source: str) -> tuple[str,str]:
@@ -88,6 +101,138 @@ def _unavailable_code(target: str) -> str:
     if target=="browser":
         return "browser_media_unavailable"
     return "media_session_unavailable"
+
+
+def _yandex_aumid_installed() -> str | None:
+    try:
+        import winreg
+        for root in (winreg.HKEY_CURRENT_USER,winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(root,r"Software\Classes\AppUserModelId\ru.yandex.desktop.music"):
+                    return _YANDEX_MUSIC_AUMID
+            except OSError:
+                pass
+    except Exception:
+        pass
+    try:
+        from comtypes.client import CreateObject
+        shell = CreateObject("Shell.Application",dynamic=True)
+        folder = shell.NameSpace("shell:AppsFolder")
+        if folder is not None:
+            for item in folder.Items():
+                try:
+                    path = str(getattr(item,"Path","") or "")
+                    if path.casefold()==_YANDEX_MUSIC_AUMID:
+                        return _YANDEX_MUSIC_AUMID
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return None
+
+
+def find_yandex_music_launcher() -> tuple[str,str] | None:
+    """Locate desktop Yandex Music installation (EXE, Start Menu shortcut, or AppsFolder AUMID)."""
+    local_app = os.environ.get("LOCALAPPDATA")
+    if local_app:
+        ym_dir = Path(local_app)/"Programs"/"YandexMusic"
+        for exe_name in ("Яндекс Музыка.exe","YandexMusic.exe"):
+            cand = ym_dir/exe_name
+            try:
+                if cand.is_file() and not cand.is_symlink():
+                    return ("exe",str(cand))
+            except OSError:
+                continue
+    start_roots = []
+    for env_key in ("APPDATA","PROGRAMDATA"):
+        raw = os.environ.get(env_key)
+        if raw:
+            start_roots.append(Path(raw)/"Microsoft"/"Windows"/"Start Menu"/"Programs")
+    for root in start_roots:
+        try:
+            if not root.is_dir():
+                continue
+        except OSError:
+            continue
+        direct_candidates = [
+            root/"Яндекс Музыка.lnk",
+            root/"Yandex Music.lnk",
+            root/"YandexMusic.lnk",
+            root/"Яндекс Музыка"/"Яндекс Музыка.lnk",
+            root/"YandexMusic"/"Яндекс Музыка.lnk",
+            root/"YandexMusic"/"Yandex Music.lnk",
+        ]
+        for lnk in direct_candidates:
+            try:
+                if lnk.is_file() and not lnk.is_symlink():
+                    return ("shortcut",str(lnk))
+            except OSError:
+                continue
+        try:
+            for entry in root.iterdir():
+                name_cf = entry.name.casefold()
+                if entry.is_file() and entry.suffix.casefold()==".lnk" and (
+                    ("яндекс" in name_cf and "музык" in name_cf) or ("yandex" in name_cf and "music" in name_cf)
+                ):
+                    return ("shortcut",str(entry))
+        except OSError:
+            continue
+    aumid = _yandex_aumid_installed()
+    if aumid:
+        return ("aumid",aumid)
+    return None
+
+
+def _launch_yandex_music(launcher: tuple[str,str]) -> None:
+    kind,target = launcher
+    if kind=="exe":
+        subprocess.Popen([target],close_fds=True)
+    elif kind=="shortcut":
+        os.startfile(target)
+    elif kind=="aumid":
+        try:
+            from . import applications
+            mgr = applications.activation_manager()
+            mgr.ActivateApplication(target,"",0)
+        except Exception:
+            os.startfile(f"shell:AppsFolder\\{target}")
+    else:
+        raise ValueError("yandex_music_unavailable")
+
+
+def _find_yandex_music_windows() -> list:
+    from . import win32 as win
+    found = []
+    try:
+        for w_item in win.windows():
+            exe = str(w_item[4] if len(w_item)>4 else "").casefold()
+            if is_browser_source(exe):
+                continue
+            if is_yandex_music_source(exe):
+                found.append(w_item)
+                continue
+            try:
+                title = str(win.title(w_item[0]) or "")
+            except Exception:
+                title = ""
+            if is_yandex_music_source(title):
+                found.append(w_item)
+    except Exception:
+        return []
+    return found
+
+
+def _send_play_to_yandex_music_window() -> bool:
+    """Send targeted WM_APPCOMMAND play strictly to the Yandex Music window HWND (no global media keys)."""
+    from . import win32 as win
+    wins = _find_yandex_music_windows()
+    if not wins:
+        return False
+    hwnd = wins[0][0]
+    sent = bool(win.u.PostMessageW(win.PTR(hwnd),_WM_APPCOMMAND,win.PTR(hwnd),_APPCOMMAND_MEDIA_PLAY<<16))
+    if not sent:
+        sent = bool(win.u.PostMessageW(win.PTR(hwnd),_WM_APPCOMMAND,win.PTR(hwnd),_APPCOMMAND_MEDIA_PLAY_PAUSE<<16))
+    return sent
 
 
 def ticks(delta):
@@ -165,7 +310,8 @@ class Sample:
                 return ((self.track.title,self.track.artist,self.track.album,self.track.number)!=
                         (after.track.title,after.track.artist,after.track.album,after.track.number))
             if skill=="MUSIC_RESTART":
-                if (self.track!=after.track or self.status!=after.status
+                if (self.track!=after.track
+                        or (self.status!=after.status and after.status!="Playing")
                         or self.timeline is None or after.timeline is None):
                     return False
                 at = after.timeline
@@ -189,9 +335,9 @@ def stamp():
     return ticks(datetime.now(timezone.utc)-datetime(1970,1,1,tzinfo=timezone.utc))
 
 
-def run(task):
+def run(task,*,timeout=3):
     async def bounded():
-        return await asyncio.wait_for(task,timeout=3)
+        return await asyncio.wait_for(task,timeout=timeout)
     return asyncio.run(bounded())
 
 
@@ -203,7 +349,7 @@ async def manager():
 class MediaAction:
     """Strict mode holds one session; ergonomic targets re-bind fresh wrappers per apartment."""
 
-    def __init__(self,skill,*,target="strict"):
+    def __init__(self,skill,*,target="strict",allow_launch=False):
         check(target in MEDIA_TARGETS,"media_target")
         self.skill = skill
         self.target = target
@@ -214,6 +360,11 @@ class MediaAction:
         self.accepted = False
         self.pinned_source = None
         self._sibling_tracks = frozenset()
+        self.launch_mode = False
+        self.launcher = None
+        self._sent_mono = 0.0
+        self._prev_sent_count = 0
+        self._restart_via_prev = False
         if target=="strict":
             self.manager = run(manager())
             self.session = self.manager.get_current_session()
@@ -228,13 +379,30 @@ class MediaAction:
         self.manager = None
         self.session = None
         self.listed = False
-        chosen,siblings = run(self._select_target_sample())
+        try:
+            chosen,siblings = run(self._select_target_sample())
+        except ValueError as exc:
+            if (allow_launch and skill=="MUSIC_PLAY" and target=="yandex_music"
+                    and str(exc)=="yandex_music_unavailable"):
+                launcher = find_yandex_music_launcher()
+                if launcher is not None:
+                    self.launch_mode = True
+                    self.launcher = launcher
+                    self.pinned_source = _YANDEX_MUSIC_AUMID
+                    self.before = Sample(
+                        Track(_YANDEX_MUSIC_AUMID,"Яндекс Музыка","","",0),
+                        "Paused",
+                        True,
+                        None,
+                    )
+                    return
+            raise
         self.before = chosen
         self.pinned_source = chosen.track.source
         self._sibling_tracks = siblings
         self.before.require(skill,strict=False)
 
-    async def _read_relaxed_sample(self,session):
+    async def _read_relaxed_sample(self,session,*,allow_empty_title=False):
         source = getattr(session,"source_app_user_model_id",None)
         if type(source) is not str or not source.strip() or len(source)>512:
             return None
@@ -245,15 +413,30 @@ class MediaAction:
         album = _clean_meta(getattr(props,"album_title",""))
         raw_num = getattr(props,"track_number",0)
         number = raw_num if type(raw_num) is int else 0
-        if not title or len(title)>512:
+        if not title:
+            if allow_empty_title:
+                title = "Яндекс Музыка"
+            else:
+                return None
+        if len(title)>512:
             return None
         track = Track(source,title,artist,album,number)
-        timeline = Timeline.read(session) if self.skill=="MUSIC_RESTART" else None
-        enabled = getattr(info.controls,ACTIONS[self.skill][0],False)
+        timeline = None
+        if self.skill in ("MUSIC_RESTART","MUSIC_PREV"):
+            try:
+                timeline = Timeline.read(session)
+            except Exception:
+                timeline = None
+        enabled = getattr(info.controls,ACTIONS[self.skill][0],False) is True
+        if self.skill=="MUSIC_RESTART" and not enabled:
+            prev_enabled = getattr(info.controls,"is_previous_enabled",False) is True
+            if (prev_enabled and timeline is not None and 0<=timeline.start<timeline.end
+                    and timeline.position-timeline.start>3*TICKS):
+                enabled = True
         status = info.playback_status.name.title()
-        return Sample(track,status,enabled is True,timeline)
+        return Sample(track,status,enabled,timeline)
 
-    async def _query_target_sessions(self,*,pinned_only=False):
+    async def _query_target_sessions(self,*,pinned_only=False,allow_empty_title=False):
         mgr = await manager()
         cur = mgr.get_current_session()
         cur_source = getattr(cur,"source_app_user_model_id",None) if cur is not None else None
@@ -273,7 +456,7 @@ class MediaAction:
                 continue
             matched_any = True
             try:
-                sample = await self._read_relaxed_sample(sess)
+                sample = await self._read_relaxed_sample(sess,allow_empty_title=allow_empty_title)
             except Exception:
                 continue
             if sample is None:
@@ -376,6 +559,11 @@ class MediaAction:
     def fresh(self):
         if self.sent is not None:
             return False
+        if self.launch_mode:
+            if self.launcher is None:
+                return False
+            self.latest = self.before
+            return True
         if self.target=="strict":
             now = run(self.sample())
             now.require(self.skill)
@@ -421,6 +609,65 @@ class MediaAction:
             run(send())
             return
 
+        if self.launch_mode:
+            async def launch_and_play():
+                check(self.sent is None and self.launcher is not None,"changed_session")
+                if claim is not None and not claim():
+                    return
+                self.sent = self.before
+                self.issued = stamp()
+                self._sent_mono = time.monotonic()
+                _launch_yandex_music(self.launcher)
+                deadline = time.monotonic()+float(_YANDEX_LAUNCH_WAIT_S)
+                window_play_sent = False
+                play_attempted = False
+                while time.monotonic()<deadline:
+                    try:
+                        _,entries,_ = await self._query_target_sessions(pinned_only=False,allow_empty_title=True)
+                    except Exception:
+                        entries = []
+                    for sess,s in entries:
+                        if s.status=="Playing":
+                            self.pinned_source = s.track.source
+                            self.after = s
+                            self.accepted = True
+                            return
+                    played_smtc = False
+                    for sess,s in entries:
+                        if s.available and s.status in ("Paused","Stopped","Opened","Closed"):
+                            try:
+                                ok = await sess.try_play_async() is True
+                            except Exception:
+                                ok = False
+                            if ok:
+                                self.pinned_source = s.track.source
+                                self.accepted = True
+                                played_smtc = True
+                                play_attempted = True
+                                break
+                    if played_smtc:
+                        await asyncio.sleep(min(0.25,max(0.02,float(_YANDEX_LAUNCH_POLL_S))))
+                        try:
+                            _,entries2,_ = await self._query_target_sessions(pinned_only=False,allow_empty_title=True)
+                        except Exception:
+                            entries2 = []
+                        for _,s2 in entries2:
+                            if s2.status=="Playing":
+                                self.pinned_source = s2.track.source
+                                self.after = s2
+                                return
+                        return
+                    elapsed = time.monotonic()-self._sent_mono
+                    if not window_play_sent and (entries or elapsed>=float(_YANDEX_WINDOW_PLAY_DELAY_S)):
+                        if _send_play_to_yandex_music_window():
+                            window_play_sent = True
+                            self.accepted = True
+                    await asyncio.sleep(max(0.01,min(float(_YANDEX_LAUNCH_POLL_S),max(0.01,deadline-time.monotonic()))))
+                if not self.accepted and not play_attempted:
+                    check(window_play_sent,"media_refused")
+            run(launch_and_play(),timeout=max(5.0,float(_YANDEX_LAUNCH_WAIT_S)+2.5))
+            return
+
         async def send_relaxed():
             check(self.sent is None and self.latest is not None,"changed_session")
             _,entries,_ = await self._query_target_sessions(pinned_only=True)
@@ -435,19 +682,121 @@ class MediaAction:
             self._sibling_tracks = frozenset(
                 s.track for _,s in entries if s.track!=point.track
             )
-            args = (point.timeline.start,) if self.skill=="MUSIC_RESTART" else ()
+            if self.skill=="MUSIC_RESTART":
+                live_info = live_session.get_playback_info()
+                seek_enabled = getattr(live_info.controls,"is_playback_position_enabled",False) is True
+                prev_enabled = getattr(live_info.controls,"is_previous_enabled",False) is True
+                pos_gt_3s = (point.timeline is not None and point.timeline.position-point.timeline.start>3*TICKS)
+                check(seek_enabled or (prev_enabled and pos_gt_3s),"media_unsupported")
+                if claim is not None and not claim():
+                    return
+                self.sent = point
+                self.issued = stamp()
+                self._sent_mono = time.monotonic()
+                ok = False
+                need_prev_fallback = False
+                if seek_enabled:
+                    try:
+                        ok = await live_session.try_change_playback_position_async(point.timeline.start) is True
+                    except Exception:
+                        ok = False
+                    if ok and prev_enabled and pos_gt_3s:
+                        await asyncio.sleep(max(0.0,float(_RELAXED_STEP_SETTLE_S)))
+                        _,mid_entries,_ = await self._query_target_sessions(pinned_only=True)
+                        moved = any(
+                            point.confirms("MUSIC_RESTART",s,self.issued,stamp(),strict=False)
+                            for _,s in mid_entries
+                        )
+                        if not moved:
+                            need_prev_fallback = True
+                            if mid_entries:
+                                live_session = mid_entries[0][0]
+                    elif not ok and prev_enabled and pos_gt_3s:
+                        need_prev_fallback = True
+                else:
+                    need_prev_fallback = True
+                if need_prev_fallback:
+                    self._restart_via_prev = True
+                    ok = await live_session.try_skip_previous_async() is True
+                self.accepted = ok
+                check(self.accepted,"media_refused")
+                return
+
+            if self.skill=="MUSIC_PREV":
+                action = getattr(live_session,ACTIONS[self.skill][1])
+                if claim is not None and not claim():
+                    return
+                self.sent = point
+                self.issued = stamp()
+                self._sent_mono = time.monotonic()
+                ok1 = await action() is True
+                self._prev_sent_count = 1
+                self.accepted = ok1
+                check(self.accepted,"media_refused")
+                pos_gt_3s = (point.timeline is not None and point.timeline.position-point.timeline.start>3*TICKS)
+                await asyncio.sleep(max(0.0,float(_RELAXED_STEP_SETTLE_S)))
+                _,mid_entries,_ = await self._query_target_sessions(pinned_only=True)
+                mid_pool = [
+                    (sess,s) for sess,s in mid_entries if s.track not in self._sibling_tracks
+                ]
+                changed_already = any(
+                    point.confirms("MUSIC_PREV",s,self.issued,stamp(),strict=False)
+                    for _,s in mid_pool
+                )
+                if not changed_already and mid_pool:
+                    mid_sess,mid_sample = mid_pool[0]
+                    reset_near_start = bool(
+                        mid_sample.timeline is not None
+                        and 0<=mid_sample.timeline.position-mid_sample.timeline.start<=5*TICKS
+                    )
+                    if pos_gt_3s or reset_near_start:
+                        try:
+                            ok2 = await mid_sess.try_skip_previous_async() is True
+                        except Exception:
+                            ok2 = False
+                        if ok2:
+                            self._prev_sent_count = 2
+                return
+
+            args = ()
             # Resolve the method on the fresh apartment wrapper before claim().
             action = getattr(live_session,ACTIONS[self.skill][1])
             if claim is not None and not claim():
                 return
             self.sent = point
             self.issued = stamp()
+            self._sent_mono = time.monotonic()
             self.accepted = await action(*args) is True
             check(self.accepted,"media_refused")
         run(send_relaxed())
 
     def verified(self):
         if not self.accepted:
+            return False
+        if self.launch_mode:
+            if self.after is not None and self.after.status=="Playing":
+                return True
+            async def check_launched():
+                _,entries,_ = await self._query_target_sessions(pinned_only=False,allow_empty_title=True)
+                for _,s in entries:
+                    if s.status=="Playing":
+                        return s
+                for sess,s in entries:
+                    if s.available and s.status in ("Paused","Stopped"):
+                        try:
+                            await sess.try_play_async()
+                        except Exception:
+                            pass
+                        break
+                return None
+            try:
+                found = run(check_launched())
+            except Exception:
+                return False
+            if found is not None:
+                self.pinned_source = found.track.source
+                self.after = found
+                return True
             return False
         if self.target=="strict":
             after = run(self.sample())
@@ -476,4 +825,13 @@ class MediaAction:
             if self.sent.confirms(self.skill,after,self.issued,now_stamp,strict=False):
                 self.after = after
                 return True
+        if (self.skill=="MUSIC_PREV" and self.accepted
+                and time.monotonic()-self._sent_mono>=float(_PREV_SAME_TRACK_GRACE_S)):
+            for after in pool:
+                if (after.track==self.sent.track and after.status in ("Playing","Paused")
+                        and after.timeline is not None
+                        and 0<=after.timeline.start<after.timeline.end
+                        and 0<=after.timeline.position-after.timeline.start<=5*TICKS):
+                    self.after = after
+                    return True
         return False

@@ -452,7 +452,7 @@ def check_group2_streaming_before_turn_end_and_fallbacks(assets: Assets) -> dict
         patch.object(speech, "render", side_effect=lambda txt, v, spd=100, cancel=None: (ruslan_calls.append(v), _make_wav_bytes())[1]),
     ):
         ok_off = speech.play("Полный офлайн в 0.9.3.", opts, AudioRun("speak"))
-    assert ok_off is True and offline_attempts[0] == 2 and ruslan_calls == ["ruslan"]
+    assert ok_off is True and offline_attempts[0] == 3 and ruslan_calls == ["ruslan"]
 
     return {
         "pass": True,
