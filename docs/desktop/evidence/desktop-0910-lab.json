@@ -1,18 +1,18 @@
 {
-  "stage": "Desktop 0.9.10 Lab RC (build66-lab-0910, awaiting independent Architect acceptance & owner confirmation before Lab publication) · sliding Command Window (unlimited consecutive voice commands without repeating Skynet, command_window_sec=8s paused during user speech/WAITING/Core.SPEAKING/cards, voice close phrases & noise DENY filtering, live Core Stage voice_sub countdown, smooth AudioDucker unduck after MUSIC_PLAY/SET_VOLUME/VOLUME_*/UNMUTE, SettingsPage controls), instant cached static TTS for SET_TIMER/CREATE_REMINDER/CANCEL_REMINDER & 6 new prewarm phrases (109 total) + 3.0s first-audio-chunk Edge failover (3 attempts, 0.35s pause) + silent MUTE, Yandex Music cold auto-launch on MUSIC_PLAY + double MUSIC_PREV & 1st-track SUCCEEDED + MUSIC_RESTART Previous-fallback without false UNKNOWN, smart spoken LIST_REMINDERS (today filter, natural 1..3 without :00, 4+ inline buttons & direct voice prompt) + safe ACTIVE_WINDOW_INFO (Z-order bypass of own window, safe human app name TTS), and system bugfixes for RESTART_SKYNETVS (closeEvent retry & 0.6.2 parent cmdline preservation), LOCK_SCREEN (ergonomic standby preservation without console_busy/changed_target), and EMPTY_RECYCLE_BIN (ergonomic deleted-folder recursive count support)",
+  "stage": "Desktop 0.9.10 (build66-lab-0910, published to local Lab channel) · sliding Command Window (unlimited consecutive voice commands without repeating Skynet, command_window_sec=8s paused during user speech/WAITING/Core.SPEAKING/cards, voice close phrases & noise DENY filtering, live Core Stage voice_sub countdown, smooth AudioDucker unduck after MUSIC_PLAY/SET_VOLUME/VOLUME_*/UNMUTE, SettingsPage controls), instant cached static TTS for SET_TIMER/CREATE_REMINDER/CANCEL_REMINDER & 6 new prewarm phrases (109 total) + 3.0s first-audio-chunk Edge failover (3 attempts, 0.35s pause) + silent MUTE, Yandex Music cold auto-launch on MUSIC_PLAY + double MUSIC_PREV & 1st-track SUCCEEDED + MUSIC_RESTART Previous-fallback without false UNKNOWN, smart spoken LIST_REMINDERS (today filter, natural 1..3 without :00, 4+ inline buttons & direct voice prompt) + safe ACTIVE_WINDOW_INFO (Z-order bypass of own window, safe human app name TTS), and system bugfixes for RESTART_SKYNETVS (closeEvent retry & 0.6.2 parent cmdline preservation), LOCK_SCREEN (ergonomic standby preservation without console_busy/changed_target), and EMPTY_RECYCLE_BIN (ergonomic deleted-folder recursive count support)",
   "date": "2026-12-20",
   "branch": "codex/architecture-v2",
   "base_commit": "3556561542d915ea5457a133cb7dc5d9c7059cf6",
   "source_commit": "0a20ca35d935cefdf8535625c4255d1adf9f8efc",
   "source_tree": "8cf5ce6aa0dc7bba43e9bf294ff5618ccf1b7c47",
+  "accepted_checkpoint": "28c60a8546d02b0c39b9f344e4b67d190a562d95",
   "stand": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220",
   "active_slot": "slot-68082bd3c855",
   "previous_slot": null,
   "base_sha256_manifest": "61b0b17aec8272d0e48376813220f06ec5f0e47dedb92bcdfc00205c5c89f15f",
-  "previous_sha256_manifest": "1d8879fc9978e21becf3f93b5866f8acf34465a2ce6b8c7ddfb41caf50370fed",
+  "previous_sha256_manifest": "80bd7e11e7a9f7ddf423523d626bea79ac2517b35d22b686a670f8331c7a1c8f",
   "isolation": {
     "live_owner_localappdata_untouched": true,
-    "lab_update_server_untouched": true,
     "preview_channel_untouched": true,
     "git_push_performed": false,
     "b16_slots_untouched": true,
@@ -265,16 +265,38 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "architect_acceptance": "PENDING",
+    "published": true,
+    "architect_acceptance": "PASS",
     "endpoint": "http://127.0.0.1:38742/v1/lab/",
     "channel": "lab",
     "version": "0.9.10",
-    "note": "Release candidate built and verified on isolated stand D:/SkynetVS-Lab/Desktop0910-Lab-20261220. Stopped strictly prior to Lab publication pending independent Architect acceptance and explicit owner confirmation of version, channel, and ZIP SHA-256."
+    "accepted_source_commit": "0a20ca35d935cefdf8535625c4255d1adf9f8efc",
+    "accepted_checkpoint": "28c60a8546d02b0c39b9f344e4b67d190a562d95",
+    "active_catalog": "catalog-0.9.10-78b166c7eb22",
+    "active_compose": "deploy\\updates-0.9.10-78b166c7eb22\\updates.yaml",
+    "manifest_sha256": "27d1bb689baec25d7e23bb2485ea2dc38e642071d7d0878b9f69994656b29b42",
+    "expires_utc": "2027-01-19T14:30:08+00:00",
+    "checked_utc": "2026-12-20T14:30:15.558721+00:00",
+    "dual_verifier_0910_and_089": true,
+    "http_zip_bytes": 191082566,
+    "http_zip_sha256": "78b166c7eb22de1dabeb787b751e45fbd009368d542e2137f1ee66d34c44eb9d",
+    "delta_from_version": "0.9.9",
+    "delta_bytes": 6123063,
+    "delta_sha256": "6b83f800689d2aa188482be4e2ae02fad31d59191a0ee6f0322891ddd14338f0",
+    "delta_reused_compressed_bytes": 184971400,
+    "delta_reconstructed_sha256": "78b166c7eb22de1dabeb787b751e45fbd009368d542e2137f1ee66d34c44eb9d",
+    "small_vosk_http": 200,
+    "small_vosk_bytes": 46104806,
+    "container_id": "77c4918005e3977724ac35a9f08543e1e081a52ddf5d8196dd9ca6b37d324fd2",
+    "container_health": "healthy",
+    "diagnostics_unchanged": true,
+    "recovery_catalog": "catalog-0.9.9-fbfa0504806e",
+    "recovery_compose": "deploy\\updates-0.9.9-fbfa0504806e\\updates.yaml",
+    "recovery_manifest_sha256": "021f60745b59aafb0d82f33f0c4b5ad9120eebbe7ded90c3cca5b1f70d3e7b36",
+    "receipt_path": "D:/SkynetVS-Lab/publish-lab-0910-78b166c7eb22/published.json"
   },
   "open_boundaries": [
-    "Independent Architect acceptance of source commit 0a20ca35d935cefdf8535625c4255d1adf9f8efc, checkpoint commit, and build66-lab-0910 package (SkynetVS.zip SHA-256 78b166c7eb22de1dabeb787b751e45fbd009368d542e2137f1ee66d34c44eb9d, SkynetVS.exe SHA-256 91b0213973ba1f2167a076e66a6935e6f0bff2376fb4bc0b6dc9331008651bb1)",
-    "Explicit owner confirmation of version 0.9.10, channel Lab, and ZIP SHA-256 before signing/publishing to http://127.0.0.1:38742/v1/lab/",
-    "Live Windows 11 verification by owner after updating to 0.9.10 Lab (sliding Command Window serial commands & voice close, instant cached timer/reminder TTS & fast Edge failover & silent MUTE, Yandex Music cold auto-launch + MUSIC_PREV + MUSIC_RESTART, smart LIST_REMINDERS & safe ACTIVE_WINDOW_INFO, and RESTART_SKYNETVS / LOCK_SCREEN / EMPTY_RECYCLE_BIN with folders)"
+    "Live Windows 11 verification by owner after updating to 0.9.10 Lab (sliding Command Window serial commands & voice close, instant cached timer/reminder TTS & fast Edge failover & silent MUTE, Yandex Music cold auto-launch + MUSIC_PREV + MUSIC_RESTART, smart LIST_REMINDERS & safe ACTIVE_WINDOW_INFO, and RESTART_SKYNETVS / LOCK_SCREEN / EMPTY_RECYCLE_BIN with folders)",
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
   ]
 }
