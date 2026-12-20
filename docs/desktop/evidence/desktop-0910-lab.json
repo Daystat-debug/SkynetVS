@@ -1,0 +1,280 @@
+{
+  "stage": "Desktop 0.9.10 Lab RC (build66-lab-0910, awaiting independent Architect acceptance & owner confirmation before Lab publication) · sliding Command Window (unlimited consecutive voice commands without repeating Skynet, command_window_sec=8s paused during user speech/WAITING/Core.SPEAKING/cards, voice close phrases & noise DENY filtering, live Core Stage voice_sub countdown, smooth AudioDucker unduck after MUSIC_PLAY/SET_VOLUME/VOLUME_*/UNMUTE, SettingsPage controls), instant cached static TTS for SET_TIMER/CREATE_REMINDER/CANCEL_REMINDER & 6 new prewarm phrases (109 total) + 3.0s first-audio-chunk Edge failover (3 attempts, 0.35s pause) + silent MUTE, Yandex Music cold auto-launch on MUSIC_PLAY + double MUSIC_PREV & 1st-track SUCCEEDED + MUSIC_RESTART Previous-fallback without false UNKNOWN, smart spoken LIST_REMINDERS (today filter, natural 1..3 without :00, 4+ inline buttons & direct voice prompt) + safe ACTIVE_WINDOW_INFO (Z-order bypass of own window, safe human app name TTS), and system bugfixes for RESTART_SKYNETVS (closeEvent retry & 0.6.2 parent cmdline preservation), LOCK_SCREEN (ergonomic standby preservation without console_busy/changed_target), and EMPTY_RECYCLE_BIN (ergonomic deleted-folder recursive count support)",
+  "date": "2026-12-20",
+  "branch": "codex/architecture-v2",
+  "base_commit": "3556561542d915ea5457a133cb7dc5d9c7059cf6",
+  "source_commit": "0a20ca35d935cefdf8535625c4255d1adf9f8efc",
+  "source_tree": "8cf5ce6aa0dc7bba43e9bf294ff5618ccf1b7c47",
+  "stand": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220",
+  "active_slot": "slot-68082bd3c855",
+  "previous_slot": null,
+  "base_sha256_manifest": "61b0b17aec8272d0e48376813220f06ec5f0e47dedb92bcdfc00205c5c89f15f",
+  "previous_sha256_manifest": "1d8879fc9978e21becf3f93b5866f8acf34465a2ce6b8c7ddfb41caf50370fed",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "lab_update_server_untouched": true,
+    "preview_channel_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop099_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "frozen_kernel_diff_bytes": 0,
+    "r38_win32_untouched": true,
+    "r38_win32_diff_bytes": 0,
+    "live_network_or_devices_accessed": false,
+    "foundation_profile_subdirs_created": 0,
+    "tts_and_runtime_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build66-lab-0910",
+    "version": "0.9.10",
+    "desktop_build_version": "Desktop Preview 0.9.10",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 191082566,
+    "zip_sha256": "78b166c7eb22de1dabeb787b751e45fbd009368d542e2137f1ee66d34c44eb9d",
+    "exe_bytes": 5743096,
+    "exe_sha256": "91b0213973ba1f2167a076e66a6935e6f0bff2376fb4bc0b6dc9331008651bb1",
+    "manifest_bytes": 95031,
+    "manifest_sha256": "d2f10e71e77d379ba7de405046a5340ed57ffcbf999fe728a7ec5a1da936f171",
+    "inspector_exe_bytes": 151040,
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "1d8b651dd40e9f39accd96ee9d879609a5dde2a2ec2d23bd19505c4112ae2b54",
+    "files_count": 687,
+    "sources_count": 83,
+    "pyz_modules_count": 654,
+    "pyz_contains_ducking": true,
+    "pyz_contains_ui_icons": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "sliding_command_window_unlimited_serial_commands_without_repeat_wake_word": true,
+    "command_window_timer_paused_during_speaking_waiting_speech_and_cards_reset_on_completion": true,
+    "command_window_voice_close_phrases_keep_standby_while_stop_listen_disables_standby": true,
+    "command_window_noise_deny_suppressed_without_draft_card_clutter": true,
+    "command_window_live_voice_sub_countdown_and_settings_controls_dirty_reset_wired": true,
+    "command_window_audio_ducker_smooth_unduck_after_music_play_and_volume_skills": true,
+    "ergonomic_cached_static_tts_for_timer_and_reminders_screen_keeps_exact_deadline": true,
+    "edge_first_chunk_timeout_3s_and_3_fast_attempts_without_ruslan_fallback": true,
+    "mute_silent_without_blocking_mic_unmute_remains_spoken": true,
+    "yandex_music_cold_auto_launch_on_music_play_with_targeted_window_fallback": true,
+    "yandex_music_double_prev_above_3s_and_first_track_rewind_succeeded_no_unknown": true,
+    "yandex_music_restart_previous_fallback_when_seek_unavailable_no_unknown": true,
+    "list_reminders_today_filter_1_to_3_natural_no_seconds_and_4_plus_inline_buttons_voice": true,
+    "active_window_info_z_order_bypass_self_full_screen_info_and_safe_app_name_tts": true,
+    "restart_skynetvs_closeevent_retry_with_live_worker_and_062_parent_args_preserved": true,
+    "lock_screen_ergonomic_pauses_resumes_standby_without_console_busy_or_changed_target": true,
+    "empty_recycle_bin_ergonomic_deleted_folders_recursive_count_strict_lab_1to1": true
+  },
+  "verification": {
+    "desktop0910_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/desktop0910-checks.json",
+      "group1_command_window_and_settings": {
+        "pass": true,
+        "version": "0.9.10",
+        "kernel_diff_bytes": 0,
+        "serial_4_commands_ok": true,
+        "long_tts_pause_verified": true,
+        "voice_sub_countdown_verified": true,
+        "noise_deny_suppressed": true,
+        "voice_close_and_stop_listen_ok": true,
+        "unduck_after_volume_ok": true,
+        "unduck_after_music_play_ok": true,
+        "settings_dirty_reset_save_ok": true
+      },
+      "group2_tts_cache_failover_and_mute": {
+        "pass": true,
+        "prewarm_count": 109,
+        "cached_timer_phrases_0_network": true,
+        "first_chunk_timeout_s": 3.0,
+        "failover_elapsed_s": 3.38,
+        "mute_silent_unmute_spoken": true
+      },
+      "group3_yandex_music": {
+        "pass": true,
+        "launcher_discovery_exe_lnk_aumid": true,
+        "cold_launch_smtc_and_window_ok": true,
+        "double_music_prev_ok": true,
+        "first_track_music_prev_succeeded": true,
+        "music_restart_prev_fallback_ok": true
+      },
+      "group4_reminders_and_active_window": {
+        "pass": true,
+        "today_filter_phrases_ok": true,
+        "reminders_1_to_3_natural_no_seconds": true,
+        "reminders_4_plus_clarify_and_voice_ok": true,
+        "active_window_bypasses_self_and_safe_tts": true
+      },
+      "group5_restart_lock_recycle": {
+        "pass": true,
+        "restart_closeevent_retry_ok": true,
+        "restart_062_no_extra_profile_ok": true,
+        "lock_screen_ergonomic_keeps_standby_ok": true,
+        "lock_screen_strict_lab_console_busy_ok": true,
+        "recycle_bin_folders_ergonomic_and_strict_ok": true
+      }
+    },
+    "desktop099_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "version": "0.9.10",
+      "orb_textures_checked": 45,
+      "max_perimeter_alpha": 0
+    },
+    "desktop098_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "prewarm_phrases_count": 109
+    },
+    "desktop097_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7,
+      "version": "0.9.10",
+      "prewarm_phrases_count": 109,
+      "speaking_skills_swept": 51,
+      "ruslan_fallbacks_during_sweep": 0
+    },
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/desktop096-checks.json",
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/slot-68082bd3c855/SkynetVS.exe",
+        "launch1_ready_ms": 2109.0,
+        "launch2_ready_ms": 1109.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "prewarm_phrases_cached": 109,
+      "profile_reopen_and_inventory_pass": true
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop32_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true,
+      "preflight_checked": true,
+      "mutex_checked": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 12.9538
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_disputes": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/disputes-0f092b496071.json"
+    },
+    "sv_continuity": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/continuity-343f4af206d9.json"
+    },
+    "sv_diagnose": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/desk-a4087cb339d3.json"
+    },
+    "sv_playback": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/playback-dc0df3474bf1.json"
+    },
+    "sv_recycle": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/recycle-65503e0ef7ed.json"
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "contents_report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/contents-7af5d18f13a9.json",
+      "probe": true,
+      "probe_report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/desk-probe-96299c7277.json",
+      "cycle": {
+        "pass": true,
+        "report": "D:/SkynetVS-Lab/Desktop0910-Lab-20261220/desk-cycle-9ce7add98d502b366ad41fb3.json",
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "architect_acceptance": "PENDING",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "channel": "lab",
+    "version": "0.9.10",
+    "note": "Release candidate built and verified on isolated stand D:/SkynetVS-Lab/Desktop0910-Lab-20261220. Stopped strictly prior to Lab publication pending independent Architect acceptance and explicit owner confirmation of version, channel, and ZIP SHA-256."
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of source commit 0a20ca35d935cefdf8535625c4255d1adf9f8efc, checkpoint commit, and build66-lab-0910 package (SkynetVS.zip SHA-256 78b166c7eb22de1dabeb787b751e45fbd009368d542e2137f1ee66d34c44eb9d, SkynetVS.exe SHA-256 91b0213973ba1f2167a076e66a6935e6f0bff2376fb4bc0b6dc9331008651bb1)",
+    "Explicit owner confirmation of version 0.9.10, channel Lab, and ZIP SHA-256 before signing/publishing to http://127.0.0.1:38742/v1/lab/",
+    "Live Windows 11 verification by owner after updating to 0.9.10 Lab (sliding Command Window serial commands & voice close, instant cached timer/reminder TTS & fast Edge failover & silent MUTE, Yandex Music cold auto-launch + MUSIC_PREV + MUSIC_RESTART, smart LIST_REMINDERS & safe ACTIVE_WINDOW_INFO, and RESTART_SKYNETVS / LOCK_SCREEN / EMPTY_RECYCLE_BIN with folders)"
+  ]
+}
