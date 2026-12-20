@@ -1,0 +1,276 @@
+{
+  "stage": "Desktop 0.9.9 (candidate build65-lab-099 for independent Architect acceptance) · seamless WASAPI per-session AudioDucker (duck_factor 0.22, 4-step 168 ms smooth restore, runtime duck_state.json crash recovery & SettingsPage audio_ducking toggle), two-level mouse-free ergonomic voice confirmation (auto ~7 s direct listen without wake word, safe return to wait_address on silence, explicit Level-2 phrase gate for EMPTY_RECYCLE_BIN), ergonomic repeat timer auto-acknowledge without ack_timer_first & 1-click Ponyatno due-alert action, LearningPage & [Обучить на этой фразе] seamless pause/resume of active Standby address listener without meaning_combo reset, and zero-seam ExpandedWindow radial gradient + circular aura edgeMask (alpha == 0/255 across 1 px perimeter in all 9 Core states)",
+  "date": "2026-12-20",
+  "branch": "codex/architecture-v2",
+  "base_commit": "2217901c5093e350b5c5d84473ad7df42ba29149",
+  "source_commit": "2336e5c32ca988339ca553237c79b2e29bd2d7af",
+  "source_tree": "d969a9777e61e40d1414a2cbea2c952c00555623",
+  "stand": "D:/SkynetVS-Lab/Desktop099-Lab-20261219",
+  "active_slot": "slot-ed124951f785",
+  "previous_slot": null,
+  "base_sha256_manifest": "05c26410ec34f9ad25d0f23214a14154be44a421b304d1122a6adf0be9cc2f37",
+  "previous_sha256_manifest": "4cb7b351b8bbf1ebcabcbe4d240b7ec7d0ba32ed81c8c2f897a90a97758eb9f6",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "live_port_38742_untouched": true,
+    "preview_channel_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "desktop098_stand_untouched": true,
+    "desktop097_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "frozen_kernel_diff_bytes": 0,
+    "live_network_or_devices_accessed": false,
+    "tts_and_runtime_dirs_created_in_probe_cycle": 0
+  },
+  "package": {
+    "build_folder": "build65-lab-099",
+    "version": "0.9.9",
+    "desktop_build_version": "Desktop Preview 0.9.9",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 191045747,
+    "zip_sha256": "fbfa0504806ef7fd7e487fc7d497d01486504e6ec1b9e122477e96d23cb2b609",
+    "exe_bytes": 5704679,
+    "exe_sha256": "02fe7f3fb51998be1e53e95f5ffa2ba6d26d7f6eb42fd2f933392aa100e6155e",
+    "manifest_bytes": 95031,
+    "manifest_sha256": "2648409f5517862520179d956d88678d4927270c92a293a659780600433fb79f",
+    "inspector_exe_bytes": 151040,
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "cedc3c4c00d9d659d59428d35489689165fe4efff42fdf46c3e98fecefcd0fcb",
+    "files_count": 687,
+    "sources_count": 83,
+    "pyz_modules_count": 654,
+    "pyz_contains_ducking": true,
+    "pyz_contains_ui_icons": true,
+    "pyz_contains_mp3_acm": true,
+    "pyz_contains_media_phrases": true,
+    "pyz_contains_hotkey": true,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "wasapi_per_session_ducker_excludes_own_and_child_pids_never_touches_endpoint_master_volume": true,
+    "wasapi_ducker_proportional_022_only_above_002_never_amplifies_quiet_or_muted_sessions": true,
+    "wasapi_ducker_continuous_hold_across_voice_turn_zero_volume_swings": true,
+    "wasapi_ducker_smooth_4step_168ms_restore_preserves_external_volume_changes": true,
+    "wasapi_ducker_atomic_sibling_runtime_duck_state_json_crash_recovery_zero_profile_subdirs": true,
+    "settings_audio_ducking_checkbox_default_true_ergonomic_dirty_and_reset_wired": true,
+    "two_level_voice_confirmation_auto_7s_direct_listen_without_repeat_wake_word": true,
+    "two_level_voice_confirmation_silence_returns_to_standby_preserving_decision_card": true,
+    "two_level_voice_confirmation_empty_recycle_bin_blocks_lone_da_with_spoken_hint": true,
+    "diagnostics_unknown_dispute_review_remains_strictly_button_only": true,
+    "ergonomic_repeat_timer_auto_acknowledges_expired_due_alert_preserving_strict_lab_ack_timer_first": true,
+    "core_stage_ponyatno_quick_action_acknowledges_due_notices_in_one_click": true,
+    "learning_page_and_teach_phrase_button_seamlessly_pause_and_resume_standby_address": true,
+    "learning_page_phrase_input_edit_preserves_selected_meaning_combo": true,
+    "expanded_window_orb_center_shift_triggers_full_rect_repaint_zero_slot_boundary_seam": true,
+    "orb_large_and_compact_shaders_edge_mask_zero_alpha_across_entire_1px_perimeter_all_9_states": true
+  },
+  "screenshots": [
+    {
+      "path": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/screenshots/d099_01_stage_standby_cold_start_seamless.png",
+      "bytes": 152076,
+      "sha256": "57b9b846ca4536b80bb8ee04b6c3da19d5f8baba465ae71bf1b30595e78175c2"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/screenshots/d099_02_stage_due_alert_ponyatno_button.png",
+      "bytes": 105220,
+      "sha256": "51e1d3ce954435713fd87c999f83de39c2caeed53b888307d1d4f514253b0b96"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/screenshots/d099_03_stage_recycle_two_level_voice_hint.png",
+      "bytes": 147227,
+      "sha256": "7854c5c296452c916fba2fc0cf6809dd1c75f5e42f514be2a96dff98d361dd84"
+    },
+    {
+      "path": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/screenshots/d099_04_settings_audio_ducking.png",
+      "bytes": 83525,
+      "sha256": "a21821f7aef76e818c4505ab059b7de1ddf5a83f90f62aa19849bcadbcc04284"
+    }
+  ],
+  "verification": {
+    "desktop099_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "group1_audio_ducker_and_settings": {
+        "pass": true,
+        "version": "0.9.9",
+        "kernel_diff_bytes": 0,
+        "duck_factor": 0.22,
+        "min_duck_volume": 0.02,
+        "external_change_tolerance": 0.04,
+        "fade_steps": 4,
+        "fade_ms": 168.0,
+        "seamless_voice_turn_zero_swings": true,
+        "spoken_text_turn_ducked": true,
+        "crash_recovery_verified": true,
+        "settings_checkbox_dirty_reset_save_ok": true
+      },
+      "group2_two_level_voice_confirmation": {
+        "pass": true,
+        "level1_approve_count": 11,
+        "level2_recycle_approve_count": 4,
+        "reject_count": 7,
+        "auto_7s_direct_listen_verified": true,
+        "silence_returns_to_standby_preserving_card": true,
+        "recycle_lone_da_blocked_with_spoken_hint": true,
+        "voice_reject_speaks_otmeneno": true
+      },
+      "group3_repeat_timer_and_ponyatno_button": {
+        "pass": true,
+        "strict_lab_ack_timer_first_preserved": true,
+        "ergonomic_repeat_set_timer_auto_acks": true,
+        "ponyatno_quick_button_one_click_ack": true
+      },
+      "group4_learning_with_active_standby": {
+        "pass": true,
+        "teach_phrase_transfer_with_standby_ok": true,
+        "meaning_combo_preserved_on_text_edit": true,
+        "bind_phrase_and_short_with_standby_ok": true,
+        "example_queue_with_standby_ok": true
+      },
+      "group5_orb_seam_shader_alpha_and_screenshots": {
+        "pass": true,
+        "orb_textures_checked": 45,
+        "max_perimeter_alpha": 0,
+        "cold_start_orb_shift_px": 9,
+        "max_slot_boundary_rgb_delta": 1,
+        "screenshots_saved": 4
+      }
+    },
+    "desktop098_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "prewarm_phrases_count": 103
+    },
+    "desktop097_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7,
+      "version": "0.9.9",
+      "prewarm_phrases_count": 103,
+      "speaking_skills_swept": 52,
+      "ruslan_fallbacks_during_sweep": 0
+    },
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/slot-ed124951f785/SkynetVS.exe",
+        "launch1_ready_ms": 2171.0,
+        "launch2_ready_ms": 1109.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "prewarm_phrases_cached": 103,
+      "profile_reopen_and_inventory_pass": true
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "dpi_100_clipping_issues": 0,
+      "dpi_125_clipping_issues": 0
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop32_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true,
+      "preflight_checked": true,
+      "mutex_checked": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 9.2575
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_disputes": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/disputes-1bc0eae6e995.json"
+    },
+    "sv_continuity": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/continuity-6314a314786f.json"
+    },
+    "sv_diagnose": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop099-Lab-20261219/desk-80bbcfe7ac8c.json"
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "probe": true,
+      "cycle": {
+        "pass": true,
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "architect_acceptance": "PENDING",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/"
+  },
+  "open_boundaries": [
+    "Independent acceptance by the Architect of candidate build65-lab-099 (ZIP SHA-256 fbfa0504806ef7fd7e487fc7d497d01486504e6ec1b9e122477e96d23cb2b609)",
+    "Explicit owner confirmation of version 0.9.9, channel Lab, and full SHA-256 before signing with lab.dpapi or publishing to 127.0.0.1:38742",
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
+  ]
+}
