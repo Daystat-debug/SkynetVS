@@ -87,6 +87,17 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Текст вставлен.",
     "Откройте окно программы, куда нужно ввести текст.",
     "Завершённых записей пока нет.",
+    "Все команды выполнены.",
+    "Очередь остановлена.",
+    "Открываю папку снимков.",
+    "Открываю папку записей.",
+    "Очистить корзину безвозвратно? Скажите «Подтверждаю очистку» или «Отмена».",
+    "Перезапустить помощника?",
+    "Активно окно: Антигравити.",
+    "Активно окно: Гугл Хром.",
+    "Активно окно: Ви Эс Код.",
+    "Активно окно: Телеграм.",
+    "Активно окно: Дискорд.",
     "Активно окно: Блокнот.",
     "Активно окно: Проводник.",
     "Активно окно: Калькулятор.",
@@ -166,7 +177,6 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Очистить корзину безвозвратно?",
     "Заблокировать экран Windows?",
     "Завершить работу помощника?",
-    "Перезапустить помощника?",
     "Начать запись экрана?",
     "Начать запись звука?",
     "Сохранить копию записи?",
@@ -1336,12 +1346,14 @@ def input_binding(name):
 
 class CaptureLimit:
     """One bounded turn. Activity can buy time, never an interpretation."""
-    def __init__(self,seconds,extend=False):
+    def __init__(self,seconds,extend=False,*,max_seconds=9):
         from collections import deque
-        check(seconds is None or 0<seconds<=9,"duration")
+        cap = 18 if max_seconds == 18 else 9
+        check(seconds is None or 0<seconds<=cap,"duration")
+        self.max_seconds = cap
         self.seconds = seconds or float("inf")
         self.remaining = int(seconds*32000) if seconds else float("inf")
-        self.activity = deque(maxlen=20) if extend and self.seconds<9 else None
+        self.activity = deque(maxlen=20) if extend and self.seconds<cap else None
 
     def take(self,data,elapsed):
         if not self.remaining or elapsed>=self.seconds:
@@ -1352,8 +1364,8 @@ class CaptureLimit:
             samples = memoryview(data).cast("h")
             self.activity.append(sum(x*x for x in samples)>=len(samples)*160**2)
             if (self.remaining<=len(data) or elapsed>=self.seconds-.1) and sum(self.activity)>=2:
-                self.remaining += int((9-self.seconds)*32000)
-                self.seconds = 9
+                self.remaining += int((self.max_seconds-self.seconds)*32000)
+                self.seconds = self.max_seconds
                 self.activity = None
         piece = data if self.remaining>=len(data) else data[:self.remaining]
         self.remaining -= len(piece)
@@ -1409,9 +1421,9 @@ def playback(cancel):
             activity.playing = False
 
 
-def blocks(seconds,cancel,device=None,*,extend=False):
+def blocks(seconds,cancel,device=None,*,extend=False,max_seconds=9):
     import sounddevice as sd
-    limit = CaptureLimit(seconds,extend)
+    limit = CaptureLimit(seconds,extend,max_seconds=max_seconds)
     chunks = queue.Queue(maxsize=20)
     overflow = threading.Event()
     finished = threading.Event()
@@ -1595,14 +1607,15 @@ class Speech:
             pass
         return text
 
-    def utterance(self,chunks,cancel=None,*,choices=False):
+    def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
         rec = vosk.KaldiRecognizer(self.model,16000)
         buffer = bytearray()
+        buf_limit = max(12,int(max_seconds))*32000
         for block in chunks:
             check(cancel is None or not cancel.is_set(),"cancelled")
-            if (self.name=="large" or choices) and len(buffer)<=12*32000:
+            if (self.name=="large" or choices) and len(buffer)<=buf_limit:
                 buffer.extend(block)
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
@@ -1615,7 +1628,7 @@ class Speech:
         # A time limit is not a speech boundary. A prefix can be a valid but different command.
         return ""
 
-    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False):
+    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False,max_duration=9.0):
         """Keep Vosk running over silent intervals and unaddressed utterances.
         Only an endpoint with word timing can enter the short review channel.
         """
@@ -1623,7 +1636,9 @@ class Speech:
         rec = vosk.KaldiRecognizer(self.model,16000)
         rec.SetWords(True)
         from collections import deque
-        recent = deque(maxlen=240)
+        max_dur = 18.0 if float(max_duration) > 9.0 else 9.0
+        max_text = 384 if max_dur > 9.0 else 256
+        recent = deque(maxlen=max(240,int(max_dur*20)+40))
         last = time.monotonic()
         for block in chunks:
             check(not cancel.is_set(),"cancelled")
@@ -1642,7 +1657,7 @@ class Speech:
                 if stop_only and not interruption(text):
                     continue
                 duration = words[-1]["end"]-words[0]["start"]
-                if 0<duration<=9 and len(text)<=256:
+                if 0<duration<=max_dur and len(text)<=max_text:
                     check(validate() and not cancel.is_set(),"changed")
                     end = time.monotonic()
                     close_input(chunks,cancel)
@@ -1661,8 +1676,9 @@ class Speech:
         device = binding[0]
         def valid():
             return input_binding(options["device"])==binding
+        max_dur = 18.0 if options.get("ergonomic_chain") else 9.0
         with closing(blocks(None,cancel,device)) as stream:
-            endpoint = self.addressed(stream,cancel,valid,choices=True)
+            endpoint = self.addressed(stream,cancel,valid,choices=True,max_duration=max_dur)
         check(not cancel.is_set(),"cancelled")
         check(endpoint is not None and valid(),"changed")
         return endpoint
@@ -1672,8 +1688,9 @@ class Speech:
         check(not cancel.is_set(),"cancelled")
         binding = input_binding(options["device"])
         extend = options.get("finish_phrase") is True
-        with closing(blocks(options["seconds"],cancel,binding[0],extend=extend)) as stream:
-            text = self.utterance(stream,cancel,choices=choices)
+        max_sec = 18 if options.get("ergonomic_chain") else 9
+        with closing(blocks(options["seconds"],cancel,binding[0],extend=extend,max_seconds=max_sec)) as stream:
+            text = self.utterance(stream,cancel,choices=choices,max_seconds=max_sec)
         check(not cancel.is_set(),"cancelled")
         check(binding==input_binding(options["device"]),"changed")
         return text

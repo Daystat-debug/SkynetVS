@@ -381,6 +381,15 @@ def format_reminders_spoken(items,*,now=None,limit=380):
 
 def spoken_reply(result,display,*,ergonomic=False):
     """Keep long lists on the screen. Only a bounded utterance can enter TTS."""
+    if ergonomic and result.get("status")=="ASK" and result.get("code")=="windows":
+        preview = result.get("preview") if isinstance(result.get("preview"),dict) else {}
+        ask_skill = str(preview.get("skill") or result.get("skill") or "")
+        if ask_skill=="EMPTY_RECYCLE_BIN":
+            return "Очистить корзину безвозвратно? Скажите «Подтверждаю очистку» или «Отмена»."
+        if ask_skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW") and isinstance(display,str):
+            if any("A"<=ch<="Z" or "a"<=ch<="z" for ch in display):
+                from .native import spoken_app_name_ru
+                return spoken_app_name_ru(display)
     if ergonomic and result.get("status")=="SUCCEEDED":
         skill = result.get("skill")
         action = result.get("action")
@@ -416,7 +425,8 @@ def spoken_reply(result,display,*,ergonomic=False):
         if ergonomic:
             app_label = str(result.get("app_label") or "").strip()
             if app_label:
-                return f"Активно окно: {app_label}."
+                from .native import spoken_app_name_ru
+                return f"Активно окно: {spoken_app_name_ru(app_label)}."
         return "Сведения об окне показаны в помощнике."
     if result.get("skill")=="SYSTEM_STATUS" and result.get("status")=="ANSWER":
         return result["summary"]

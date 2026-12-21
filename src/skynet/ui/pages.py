@@ -3317,6 +3317,7 @@ class SettingsPage(QWidget):
         self._controls: dict[str, QWidget] = {}
         self._control_labels: dict[str, str] = {}
         self._import_manually_expanded = False
+        self._recycle_toggled_off = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 12, 16, 12)
@@ -3553,7 +3554,8 @@ class SettingsPage(QWidget):
 
         add_check(c3_card, form_sys, "network", "Разрешить веб и погоду")
         add_check(c3_card, form_sys, "system", "Разрешить блокировку компьютера")
-        add_check(c3_card, form_sys, "recycle", "Разрешить просмотр состава и очистку корзины на сеанс")
+        recycle_chk = add_check(c3_card, form_sys, "recycle", "Разрешить просмотр состава и очистку корзины на сеанс")
+        recycle_chk.toggled.connect(self._on_recycle_toggled)
         recycle_note = QLabel(
             "Разрешение для корзины действует только до выхода из помощника ради безопасности.",
             c3_card,
@@ -3800,6 +3802,7 @@ class SettingsPage(QWidget):
                 elif isinstance(w, QLineEdit):
                     w.setText(str(val or ""))
             self.sites_edit.setText(" ".join(sorted(self.desktop.port.sites)))
+            self._recycle_toggled_off = False
             self._clear_dirty_ui()
             self.pack_view.refresh()
             if self._is_089_imported() and not self._import_manually_expanded:
@@ -3811,6 +3814,11 @@ class SettingsPage(QWidget):
                 self.import_wizard.show()
         finally:
             self._syncing = False
+
+    def _on_recycle_toggled(self, checked: bool) -> None:
+        if self._syncing:
+            return
+        self._recycle_toggled_off = not bool(checked)
 
     def _on_spoken_mode_changed(self) -> None:
         if self._syncing:
@@ -3900,6 +3908,7 @@ class SettingsPage(QWidget):
         """Atomic R39 save via Desktop.save(recording=False). Header VoiceState is never overwritten."""
         self._push_to_desktop_widgets()
         d = self.desktop
+        was_recycle = bool(d.options.get("recycle", False))
         mode = str(self._controls["spoken_mode"].currentData() or "off")
         if mode not in ("always", "voice_only", "off"):
             mode = "off"
@@ -3934,6 +3943,13 @@ class SettingsPage(QWidget):
             if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "state"):
                 if hasattr(d.modern_shell.state, "spoken_mode"):
                     d.modern_shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
+                if hasattr(d.modern_shell, "_recycle_manually_disabled_in_session"):
+                    now_recycle = bool(d.options.get("recycle", False))
+                    if now_recycle:
+                        d.modern_shell._recycle_manually_disabled_in_session = False
+                    elif was_recycle or self._recycle_toggled_off:
+                        d.modern_shell._recycle_manually_disabled_in_session = True
+            self._recycle_toggled_off = False
             self.compact_mode_changed.emit(str(d.options.get("compact_mode", "B")))
             self.global_hotkey_changed.emit(bool(d.options.get("global_hotkey", hotkey_enabled)))
 

@@ -264,6 +264,20 @@ def enqueue(items,owner,receipts,*,ergonomic=False):
     return batch
 
 
+def format_recycle_size(size_bytes: int) -> str:
+    size = max(0, int(size_bytes))
+    if size < 1024:
+        return f"{size} байт"
+    kb = size / 1024.0
+    if kb < 1024.0:
+        return f"{kb:.1f}".replace(".", ",") + " КБ"
+    mb = kb / 1024.0
+    if mb < 1024.0:
+        return f"{mb:.1f}".replace(".", ",") + " МБ"
+    gb = mb / 1024.0
+    return f"{gb:.2f}".replace(".", ",") + " ГБ"
+
+
 class Empty:
     def __init__(self,port):
         self.port = port
@@ -278,10 +292,11 @@ class Empty:
             size,keys = self.before[-1]
             total_count = len(keys)
         check(keys,"bin_empty")
+        size_label = format_recycle_size(size) if self.ergonomic else f"{size} байт"
         count_line = (
-            f"Объектов — {len(keys)} (включая вложенные — {total_count}). Объём по данным Windows — {size} байт.\n"
+            f"Объектов — {len(keys)} (включая вложенные — {total_count}). Объём по данным Windows — {size_label}.\n"
             if self.ergonomic and total_count>len(keys)
-            else f"Объектов — {len(keys)}. Объём по данным Windows — {size} байт.\n"
+            else f"Объектов — {len(keys)}. Объём по данным Windows — {size_label}.\n"
         )
         self.caption = ("Удалить безвозвратно содержимое корзины на всех дисках?\n"
                         +count_line

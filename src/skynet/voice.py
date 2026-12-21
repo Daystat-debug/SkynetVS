@@ -217,6 +217,248 @@ def normalize_voice_update_decision(text: str) -> str | None:
     return None
 
 
+OPEN_SCREENSHOTS_DIR_PHRASES = frozenset({
+    "открой папку снимков",
+    "открой папку скриншотов",
+    "покажи папку снимков",
+    "покажи папку скриншотов",
+    "покажи снимки",
+    "покажи скриншоты",
+    "открой снимки",
+    "открой скриншоты",
+})
+OPEN_RECORDINGS_DIR_PHRASES = frozenset({
+    "открой папку записей",
+    "покажи папку записей",
+    "открой мои записи",
+    "покажи мои записи",
+})
+TIME_QUERY_PHRASES = frozenset({
+    "который час",
+    "сколько времени",
+    "сколько сейчас времени",
+    "подскажи время",
+    "скажи время",
+    "текущее время",
+})
+DATE_QUERY_PHRASES = frozenset({
+    "какая сегодня дата",
+    "какое сегодня число",
+    "какой сегодня день",
+    "сегодняшняя дата",
+    "назови дату",
+})
+_RU_WEEKDAYS = (
+    "понедельник",
+    "вторник",
+    "среда",
+    "четверг",
+    "пятница",
+    "суббота",
+    "воскресенье",
+)
+_RU_MONTHS_GEN = (
+    "января",
+    "февраля",
+    "марта",
+    "апреля",
+    "мая",
+    "июня",
+    "июля",
+    "августа",
+    "сентября",
+    "октября",
+    "ноября",
+    "декабря",
+)
+
+
+def normalize_open_folder_shortcut(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    clean = _strip_politeness_and_address(text)
+    if clean in OPEN_SCREENSHOTS_DIR_PHRASES:
+        return "screenshots"
+    if clean in OPEN_RECORDINGS_DIR_PHRASES:
+        return "recordings"
+    return None
+
+
+def normalize_time_date_command(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    clean = _strip_politeness_and_address(text)
+    if clean in TIME_QUERY_PHRASES:
+        return "time"
+    if clean in DATE_QUERY_PHRASES:
+        return "date"
+    return None
+
+
+def format_local_time_date(kind: str, *, now: float | None = None) -> str:
+    from datetime import datetime
+    dt = datetime.fromtimestamp(now) if now is not None else datetime.now()
+    if kind == "time":
+        return f"Сейчас {dt.hour:02d}:{dt.minute:02d}."
+    if kind == "date":
+        wd = _RU_WEEKDAYS[dt.weekday()]
+        mon = _RU_MONTHS_GEN[dt.month - 1]
+        return f"Сегодня {wd}, {dt.day} {mon} {dt.year} года."
+    raise ValueError("clock_kind")
+
+
+_CHAIN_MAX_STEPS = 5
+_STRONG_CHAIN_SEP_RE = re.compile(
+    r"(?:\s*;\s*|(?:,\s*|\s+)(?:(?:а|и)\s+(?:потом|затем|после\s+этого|после\s+чего|дальше|далее)|после\s+этого|после\s+чего|затем|потом|дальше|далее)(?:,\s*|\s+))",
+    re.I,
+)
+_AND_CHAIN_SEP_RE = re.compile(r"(?:,\s*|\s+)и\s+", re.I)
+_CHAIN_COMMAND_HEADS = frozenset({
+    "открой", "запусти", "закрой", "включи", "включай", "выключи", "отключи",
+    "покажи", "найди", "поищи", "ищи", "поиск", "погугли", "загугли",
+    "напиши", "напечатай", "введи", "поставь", "установи", "выставь", "заведи",
+    "сделай", "увеличь", "добавь", "прибавь", "подними", "уменьши", "убавь",
+    "понизь", "снизь", "верни", "восстанови", "разблокируй", "заглуши", "убери",
+    "переключи", "продолжи", "возобнови", "воспроизведи", "играй", "останови",
+    "остановись", "приостанови", "тормозни", "пропусти", "скипни", "повтори",
+    "начни", "начинай", "закончи", "заверши", "прекрати", "выйди", "перейди",
+    "нажми", "вставь", "сотри", "удали", "стереть", "отмени", "сними",
+    "напомни", "создай", "проверь", "проверить", "обнови", "обновись",
+    "сохрани", "запиши", "записывай", "заблокируй", "очисти",
+    "перезапусти", "перезапустись", "перезагрузи", "перезагрузись",
+    "скажи", "расскажи", "подскажи", "назови", "определи",
+    "привет", "здравствуй", "добрый", "алло", "ты",
+    "громче", "тише", "громкость", "звук", "пауза", "музыку", "песню", "трек",
+    "видео", "ролик", "следующий", "следующая", "следующее",
+    "предыдущий", "предыдущая", "предыдущее", "прошлый", "прошлая", "прошлое",
+    "назад", "с", "таймер", "статус", "состояние", "диагностика", "отчет",
+    "список", "мои", "напоминания", "погода", "какая", "какое", "какой",
+    "какие", "что", "сколько", "который", "текущее", "сегодняшняя", "есть",
+    "мой", "ip", "айпи", "ай", "скрин", "скриншот", "снимок", "активное",
+    "режим", "новая", "перенос", "ввод", "enter", "энтер", "таб", "tab",
+    "стоп", "хватит", "замолчи", "ютуб", "youtube", "сейчас",
+})
+
+
+def _starts_with_command_head(text: str) -> bool:
+    norm = " ".join(text.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
+    norm = re.sub(r"^пожалуйста[, ]+", "", norm)
+    if not norm:
+        return False
+    first = norm.split(" ", 1)[0].strip(" .,!?;:—-«»\"'„“")
+    return first in _CHAIN_COMMAND_HEADS
+
+
+def is_ergonomic_shell_command(text: str) -> bool:
+    return bool(
+        normalize_voice_update_command(text)
+        or normalize_open_folder_shortcut(text) is not None
+        or normalize_time_date_command(text) is not None
+    )
+
+
+def _classify_chain_step(seg: str, *, now=None) -> tuple[bool, bool]:
+    """Return (is_valid_step, is_free_text_argument_command)."""
+    clean = seg.strip().rstrip(",;").strip()
+    if not clean or len(clean) > 256 or not clean.isprintable():
+        return (False, False)
+    if is_ergonomic_shell_command(clean):
+        return (True, False)
+    from .language import parse
+    intent = parse(clean, now)
+    if intent.skill == "DENY":
+        return (False, False)
+    if intent.skill in ("APPEND_DRAFT", "SEARCH_WEB", "SEARCH_YOUTUBE", "CREATE_REMINDER"):
+        return (True, True)
+    if intent.skill in ("LIST_REMINDERS", "CANCEL_REMINDER") and bool(getattr(intent.value, "phrase", "")):
+        return (True, True)
+    return (True, False)
+
+
+def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAIN_MAX_STEPS) -> list[str]:
+    """Split a multi-command ergonomic Russian utterance into 2..5 validated standalone commands.
+
+    Returns a single-element list [cleaned] for single commands, invalid splits, or chains exceeding max_steps.
+    """
+    if type(text) is not str or not text.isprintable():
+        return []
+    raw = " ".join(text.split()).strip()
+    if not raw or len(raw) > 512:
+        return []
+    body = address(raw)
+    if body == "":
+        return [raw]
+    cleaned = body.strip() if body is not None else raw
+    if not cleaned:
+        return []
+
+    strong_spans: list[tuple[int, int, bool]] = [
+        (m.start(), m.end(), True) for m in _STRONG_CHAIN_SEP_RE.finditer(cleaned)
+    ]
+    weak_spans: list[tuple[int, int, bool]] = []
+    for m in _AND_CHAIN_SEP_RE.finditer(cleaned):
+        ms, me = m.start(), m.end()
+        if any(not (me <= ss or ms >= se) for ss, se, _ in strong_spans):
+            continue
+        weak_spans.append((ms, me, False))
+    candidates = sorted(strong_spans + weak_spans, key=lambda item: item[0])
+    if not candidates:
+        return [cleaned]
+
+    step_cache: dict[str, tuple[bool, bool]] = {}
+
+    def classify(segment: str) -> tuple[bool, bool]:
+        res = step_cache.get(segment)
+        if res is None:
+            res = _classify_chain_step(segment, now=now)
+            step_cache[segment] = res
+        return res
+
+    memo: dict[tuple[int, int], list[str] | None] = {}
+    hard_cap = max(max_steps + 2, 8)
+
+    def solve(pos: int, depth: int) -> list[str] | None:
+        key = (pos, depth)
+        if key in memo:
+            return memo[key]
+        rem = cleaned[pos:].strip().rstrip(",;").strip()
+        if not rem:
+            memo[key] = None
+            return None
+        best: list[str] | None = None
+        if depth < hard_cap:
+            for sep_start, sep_end, is_strong in candidates:
+                if sep_start <= pos:
+                    continue
+                left = cleaned[pos:sep_start].strip().rstrip(",;").strip()
+                if not left:
+                    continue
+                right_raw = cleaned[sep_end:].strip()
+                if not right_raw or not _starts_with_command_head(right_raw):
+                    continue
+                left_ok, left_free = classify(left)
+                if not left_ok:
+                    continue
+                if not is_strong and left_free:
+                    continue
+                tail = solve(sep_end, depth + 1)
+                if tail is not None:
+                    cand = [left, *tail]
+                    if best is None or len(cand) > len(best):
+                        best = cand
+        if best is not None:
+            memo[key] = best
+            return best
+        rem_ok, _ = classify(rem)
+        memo[key] = [rem] if rem_ok else None
+        return memo[key]
+
+    result = solve(0, 0)
+    if result is not None and 2 <= len(result) <= max_steps:
+        return result
+    return [cleaned]
+
+
 def normalize_voice_decision(text: str, *, skill: str = "") -> str | None:
     if type(text) is not str:
         return None
@@ -427,7 +669,8 @@ class Voice:
             self.binding = self.host.platform.generation
             self.field_input = self.host.dictating()
             self.require_address = wake and not (active or answer or self.host.dictating())
-            expires = min(now+12,follow[1]) if active else now+12
+            span = 22 if getattr(self.host, "policy", "strict_lab") == "ergonomic" else 12
+            expires = min(now+span,follow[1]) if active else now+span
             if answer or decision:
                 expires = min(expires,p[1])
             self.window = Window(token(),self.host.epoch,expires,self.device)
@@ -455,10 +698,11 @@ class Voice:
                 return None
             self.listener = None
             decision = self._ergonomic_decision_pending()
+            max_dur = 18.0 if getattr(self.host, "policy", "strict_lab") == "ergonomic" else 9.0
             if (not isinstance(result,Endpoint) or self.output or (self.host.pending and not decision) or self.awaiting
                     or self.host.epoch!=ticket[1] or self.host.platform.generation!=ticket[2]
                     or self.device!=ticket[3] or self.host.dictating()
-                    or not 0<result.duration<=9 or result.finished<ticket[4]
+                    or not 0<result.duration<=max_dur or result.finished<ticket[4]
                     or not 0<=time.monotonic()-result.finished<1):
                 return None
             window = self.open(wake=True)
@@ -476,8 +720,10 @@ class Voice:
             pair = text if isinstance(text,Disagreement) else None
             if pair:
                 text = pair.small
+            ergo_policy = getattr(self.host, "policy", "strict_lab") == "ergonomic"
+            max_len = 384 if ergo_policy else 256
             if (self.host.epoch!=w.epoch or self.host.ready()>=w.expires or w.device!=self.device
-                    or type(text) is not str or len(text)>256 or not text.isprintable()
+                    or type(text) is not str or len(text)>max_len or not text.isprintable()
                     or len(variants)>5 or any(v!=text for v in variants)
                     or not text.strip()):
                 return None
@@ -526,13 +772,22 @@ class Voice:
                 return dict(status="WAKE")
             if prefix:
                 text = prefix
-            if (
-                getattr(self.host, "policy", "strict_lab") == "ergonomic"
-                and not p
-                and not self.host.dictating()
-                and normalize_voice_update_command(text)
-            ):
-                return dict(status="VOICE_UPDATE_CHECK", text=text)
+            if ergo_policy and not p and not self.host.dictating():
+                chain_steps = split_ergonomic_command_chain(text, now=self.host.ready())
+                if len(chain_steps) >= 2:
+                    return dict(status="VOICE_COMMAND_CHAIN", steps=chain_steps, text=text)
+                if len(text) > 256:
+                    return None
+                if normalize_voice_update_command(text):
+                    return dict(status="VOICE_UPDATE_CHECK", text=text)
+                folder_target = normalize_open_folder_shortcut(text)
+                if folder_target is not None:
+                    return dict(status="VOICE_SHELL_COMMAND", kind="folder", target=folder_target, text=text)
+                clock_target = normalize_time_date_command(text)
+                if clock_target is not None:
+                    return dict(status="VOICE_SHELL_COMMAND", kind="clock", target=clock_target, text=text)
+            elif len(text) > 256:
+                return None
             command = None
             if p and p[2] in QUESTIONS:
                 reply = p[0]

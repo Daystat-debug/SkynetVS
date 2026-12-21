@@ -241,8 +241,8 @@ def _assert_zero_foundation_subdirs(profile_path: Path) -> None:
 # GROUP 1: Block 1 — AudioDucker child filtering & detached Yandex Music launch
 # =============================================================================
 def check_group1_audio_ducker_and_detached_music(td_path: Path, modal_guard: _ModalGuard) -> dict:
-    assert lab_release.VERSION == "0.9.12", f"Expected VERSION == '0.9.12', got {lab_release.VERSION}"
-    assert "0.9.12" in APP_VERSION, f"Expected 0.9.12 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.12", "0.9.13"), f"Expected VERSION in ('0.9.12', '0.9.13'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
     assert len(all_skills) == 53, f"Total skills must remain 53, got {len(all_skills)}"
@@ -522,22 +522,22 @@ def check_group2_voice_update_and_standby_resume(
             assert shell.state.last_result_text == "Не удалось проверить обновления."
             assert "Не удалось проверить обновления." in spoken_log
 
-            # (d) Up-to-date (0.9.12)
+            # (d) Up-to-date (current VERSION)
             spoken_log.clear()
-            panel.set_client_factory(lambda: _FakeUpdateClient(offered=_FakeRelease("0.9.12", "a" * 64)))
+            panel.set_client_factory(lambda: _FakeUpdateClient(offered=_FakeRelease(lab_release.VERSION, "a" * 64)))
             shell.submit_command("есть ли обновления")
             _wait_until(app, lambda: panel.job is None and shell._voice_update_state == "", label="up to date")
-            assert shell.state.last_result_text == "Установлена актуальная версия 0.9.12."
+            assert shell.state.last_result_text == f"Установлена актуальная версия {lab_release.VERSION}."
             assert "Установлена актуальная версия." in spoken_log
 
-            # (e) Newer version 0.9.13 in stand mode (lab_link is None)
+            # (e) Newer version 0.9.14 in stand mode (lab_link is None)
             spoken_log.clear()
-            rel_0913 = _FakeRelease("0.9.13", "b5" * 32)
-            panel.set_client_factory(lambda: _FakeUpdateClient(offered=rel_0913, out_dir=dl_dir))
+            rel_0914 = _FakeRelease("0.9.14", "b5" * 32)
+            panel.set_client_factory(lambda: _FakeUpdateClient(offered=rel_0914, out_dir=dl_dir))
             shell.submit_command("проверь обновление")
             _wait_until(app, lambda: panel.job is None and shell._voice_update_state == "", label="stand offer")
             assert shell.state.last_result_text == (
-                "Доступно обновление 0.9.13 (установка слота доступна в установленном режиме Lab)."
+                "Доступно обновление 0.9.14 (установка слота доступна в установленном режиме Lab)."
             ), f"Unexpected stand-mode offer text: {shell.state.last_result_text!r}"
             assert "Доступна новая версия, но сейчас запущен стендовый режим." in spoken_log
 
@@ -554,10 +554,10 @@ def check_group2_voice_update_and_standby_resume(
                 label="voice_update_confirm card",
             )
             clar = shell.state.pending_clarification
-            assert "0.9.13" in clar.prompt and "Запустить обновление?" in clar.prompt
+            assert "0.9.14" in clar.prompt and "Запустить обновление?" in clar.prompt
             assert desk._direct_clarify_nonce == clar.nonce, "7s direct voice confirmation window must be armed!"
             assert desk._has_unconsumed_clarify_direct_listen() is True
-            assert f"Вышло новое обновление 0.9.13. Запустить обновление?" in spoken_log
+            assert f"Вышло новое обновление 0.9.14. Запустить обновление?" in spoken_log
 
             # Reject by voice
             spoken_log.clear()
@@ -581,7 +581,7 @@ def check_group2_voice_update_and_standby_resume(
             ep_approve = Endpoint(text="Скайнет, желаю", finished=time.monotonic(), duration=1.0)
             shell.handle_voice_result({"status": "IGNORED"}, raw_result=ep_approve)
             _wait_until(app, lambda: len(fake_link.sent) == 1, timeout=8.0, label="single-confirm install IPC")
-            assert fake_link.sent == [("install", rel_0913.digest)], f"Unexpected IPC: {fake_link.sent}"
+            assert fake_link.sent == [("install", rel_0914.digest)], f"Unexpected IPC: {fake_link.sent}"
             assert "Скачиваю и устанавливаю обновление." in spoken_log
             assert desk.standby is False, "Standby must be cleanly stopped before confirm_and_apply!"
 

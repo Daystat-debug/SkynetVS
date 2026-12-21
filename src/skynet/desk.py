@@ -1598,7 +1598,7 @@ class Desktop(QMainWindow):
             self.close_command_window(reset_duck=True)
             return False
         slice_sec = max(1,min(9,int(math.ceil(self._command_window_remaining))))
-        opts = dict(self.options,seconds=slice_sec)
+        opts = dict(self.options,seconds=slice_sec,finish_phrase=True,ergonomic_chain=True)
         self.warm_edge_socket_if_ready()
         self.client.voice.awaiting = None
         self._cw_slice_seconds = float(slice_sec)
@@ -1850,6 +1850,12 @@ class Desktop(QMainWindow):
         if follow and follow[0]==self.host.epoch and self.host.clock()<follow[1]:
             return True
         if self._voice_duck_turn:
+            if (
+                self.modern_shell is not None
+                and hasattr(self.modern_shell,"is_command_queue_active")
+                and self.modern_shell.is_command_queue_active()
+            ):
+                return True
             bg = self.port.background
             if bg is not None and not getattr(bg,"capture",None) and not bg.cancelled.is_set():
                 return True
@@ -1882,6 +1888,14 @@ class Desktop(QMainWindow):
         if result.get("status")=="WAITING":
             return False
         if result.get("skill") in {"STOP_TALKING","STOP_LISTEN","LOCK_SCREEN","EXIT_SKYNETVS","RESTART_SKYNETVS","MUTE"}:
+            return False
+        if (
+            getattr(self.host,"policy","strict_lab")=="ergonomic"
+            and self.host.dictating()
+            and getattr(self.port,"dictation",None)==("ergonomic_free",)
+            and result.get("status")=="SUCCEEDED"
+            and result.get("skill") in {"APPEND_DRAFT","PRESS_ENTER","PRESS_TAB","PRESS_BACKSPACE"}
+        ):
             return False
         if result.get("code") in {"no_listener","no_playback","audio_busy","no_audio","ambiguous_stop"}:
             return False
@@ -2979,7 +2993,10 @@ class Desktop(QMainWindow):
                 if (
                     r.get("status")=="WAKE"
                     or "review" in r
-                    or r.get("status") in ("CORRECTION","DISAGREEMENT","DRAFT","DECISION_IGNORED","VOICE_UPDATE_CHECK")
+                    or r.get("status") in (
+                        "CORRECTION","DISAGREEMENT","DRAFT","DECISION_IGNORED",
+                        "VOICE_UPDATE_CHECK","VOICE_SHELL_COMMAND","VOICE_COMMAND_CHAIN"
+                    )
                 ):
                     self._sync_audio_ducking(engage_turn=True)
             else:
@@ -3333,6 +3350,7 @@ class Desktop(QMainWindow):
             finally:
                 self.screens.blockSignals(False)
             self.options["recycle"] = False
+            self.options["ergonomic_chain"] = True
             self.options.setdefault("global_hotkey",True)
             self.options.setdefault("audio_ducking",True)
             self.options.setdefault("command_window",True)
@@ -3363,6 +3381,7 @@ class Desktop(QMainWindow):
                 self.modern_shell = None
             self.options.clear()
             self.options.update(prev_options)
+            self.options.pop("ergonomic_chain",None)
             self.options["ui_mode"] = "classic"
             self.port.screens = False
             self.screens.blockSignals(True)
@@ -3387,6 +3406,7 @@ class Desktop(QMainWindow):
         self.speech.stop_edge_prewarm()
         if hasattr(self.host,"set_policy"):
             self.host.set_policy("strict_lab")
+        self.options.pop("ergonomic_chain",None)
         self.port.screens = False
         self.screens.blockSignals(True)
         try:

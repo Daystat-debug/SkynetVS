@@ -40,7 +40,7 @@ FORMS = {
     "START_LEARNING":"начни обучение|режим обучения",
     "OPEN_DEVELOPER_TASK":"открой режим разработки|запусти режим разработки",
     "EXIT_SKYNETVS":"заверши свою работу|заверши работу скайнет|закрой скайнет",
-    "RESTART_SKYNETVS":"перезапусти себя|перезапусти скайнет",
+    "RESTART_SKYNETVS":"перезапусти себя|перезапусти скайнет|перезапусти помощник|перезапусти помощника|перезагрузи скайнет|перезагрузи помощник|перезагрузи помощника|перезапустись|перезагрузись",
     "EXPORT_RECORDING":"сохрани копию записи",
     "RECORDING_MENTION":"найди запись экрана|найди аудиозапись",
 }
@@ -196,6 +196,13 @@ def reminder_day_request(s,now=None):
     return Intent("LIST_REMINDERS",ReminderQuery(phrase or "",day,False))
 
 
+def browser_search_request(original):
+    if (re.fullmatch(r"(?:найди|поищи|ищи|поиск) .+",original,re.I)
+            and re.search(r"(?<!\w)в браузере(?!\w)",original,re.I)):
+        return search.request(re.sub(r"(?<!\w)в браузере(?!\w)","в интернете",original,flags=re.I))
+    return None
+
+
 def parse(text,now=None):
     if not text.isprintable() or not 1<=len(text)<=256:
         return Intent("DENY")
@@ -229,6 +236,8 @@ def parse(text,now=None):
     original = re.sub(r"^скайнет[, ]+","",original,flags=re.I)
     original = re.sub(r"^пожалуйста[, ]+","",original,flags=re.I)
     original = re.sub(r"[, ]+пожалуйста$","",original,flags=re.I)
+    if intent:=browser_search_request(original):
+        return intent
     if intent:=search.request(original):
         return intent
 

@@ -5,6 +5,7 @@ from dataclasses import asdict,dataclass
 import json
 import os
 from pathlib import Path
+import re
 import time
 import threading
 from urllib.parse import quote_plus
@@ -199,7 +200,7 @@ def _ensure_external_focus(key, target, *, timeout: float = 0.25) -> bool:
     )
 
 
-def send_unicode_text(text: str, *, char_delay: float = 0.008) -> int:
+def send_unicode_text(text: str, *, char_delay: float = 0.012) -> int:
     check(type(text) is str and bool(text) and text.isprintable() and len(text) <= 256, "empty")
     raw = text.encode("utf-16-le")
     u32 = _get_send_user32()
@@ -269,6 +270,132 @@ _FRIENDLY_APP_NAMES = {
     "pycharm64.exe": "PyCharm",
     "skynetvs.exe": "SkynetVS",
 }
+
+_SPOKEN_APP_NAMES_RU: dict[str, str] = {
+    "antigravity": "Антигравити",
+    "google chrome": "Гугл Хром",
+    "chrome": "Хром",
+    "microsoft edge": "Майкрософт Эдж",
+    "edge": "Эдж",
+    "firefox": "Файрфокс",
+    "opera": "Опера",
+    "brave": "Брейв",
+    "telegram": "Телеграм",
+    "discord": "Дискорд",
+    "vs code": "Ви Эс Код",
+    "cursor": "Курсор",
+    "pycharm": "Пайчарм",
+    "obsidian": "Обсидиан",
+    "steam": "Стим",
+    "spotify": "Спотифай",
+    "vlc": "Ви Эл Си",
+    "obs studio": "О Би Эс Студио",
+    "powershell": "Пауэршелл",
+    "word": "Ворд",
+    "excel": "Эксель",
+    "powerpoint": "Пауэрпоинт",
+    "paint": "Пейнт",
+    "blender": "Блендер",
+    "skynetvs": "Скайнет",
+}
+
+_LATIN_TOKEN_RE = re.compile(r"[A-Za-z]+")
+_LATIN_DIGRAPHS: tuple[tuple[str, str], ...] = (
+    ("tion", "шн"),
+    ("sion", "жн"),
+    ("sch", "ш"),
+    ("tch", "ч"),
+    ("sh", "ш"),
+    ("ch", "ч"),
+    ("th", "т"),
+    ("ph", "ф"),
+    ("ck", "к"),
+    ("qu", "кв"),
+    ("ee", "и"),
+    ("oo", "у"),
+    ("ya", "я"),
+    ("yu", "ю"),
+    ("yo", "ё"),
+    ("ye", "е"),
+    ("zh", "ж"),
+    ("kh", "х"),
+    ("ts", "ц"),
+    ("ai", "ай"),
+    ("ay", "эй"),
+    ("ea", "и"),
+    ("gh", "г"),
+    ("ng", "нг"),
+)
+_LATIN_SINGLE: dict[str, str] = {
+    "a": "а",
+    "b": "б",
+    "c": "к",
+    "d": "д",
+    "e": "е",
+    "f": "ф",
+    "g": "г",
+    "h": "х",
+    "i": "и",
+    "j": "дж",
+    "k": "к",
+    "l": "л",
+    "m": "м",
+    "n": "н",
+    "o": "о",
+    "p": "п",
+    "q": "к",
+    "r": "р",
+    "s": "с",
+    "t": "т",
+    "u": "у",
+    "v": "в",
+    "w": "в",
+    "x": "кс",
+    "y": "и",
+    "z": "з",
+}
+
+
+def _transliterate_latin_token_ru(token: str) -> str:
+    low = token.lower()
+    if low in _SPOKEN_APP_NAMES_RU:
+        return _SPOKEN_APP_NAMES_RU[low]
+    out: list[str] = []
+    idx = 0
+    n = len(low)
+    while idx < n:
+        matched = False
+        for src, dst in _LATIN_DIGRAPHS:
+            if low.startswith(src, idx):
+                out.append(dst)
+                idx += len(src)
+                matched = True
+                break
+        if matched:
+            continue
+        ch = low[idx]
+        if ch == "c" and idx + 1 < n and low[idx + 1] in ("e", "i", "y"):
+            out.append("с")
+        else:
+            out.append(_LATIN_SINGLE.get(ch, ""))
+        idx += 1
+    res = "".join(out)
+    if res and token[0].isupper():
+        res = res[0].upper() + res[1:]
+    return res
+
+
+def spoken_app_name_ru(app_name: str) -> str:
+    """Return a Russian TTS-safe pronunciation for an application name without any ASCII Latin letters."""
+    text = str(app_name or "").strip()
+    if not text:
+        return "Приложение"
+    exact = _SPOKEN_APP_NAMES_RU.get(text.casefold())
+    if exact:
+        return exact
+    if not _LATIN_TOKEN_RE.search(text):
+        return text
+    return _LATIN_TOKEN_RE.sub(lambda m: _transliterate_latin_token_ru(m.group(0)), text)
 
 
 def _is_dwm_cloaked(hwnd) -> bool:
