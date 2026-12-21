@@ -35,6 +35,7 @@ env/
 
 .DS_Store
 Thumbs.db
+NVIDIA Corporation/
 
 # =========================
 # Trained / downloaded models

@@ -73,7 +73,7 @@
 
 ## 3. Инструментарий `ops/` и проверки `verification/`
 
-- `sv.py`, `ops/context.py`, `ops/nav.py`, `ops/package.py`, `ops/slots.py`, `ops/prepare.py`, `ops/vault.py`, `ops/fit.py`, `ops/media.py`, `ops/history.py` — операторский CLI, роутер доменов, AST-навигатор, сборка/подпись PyInstaller, слоты, ассеты, хранилище моделей, обучение, `media_check.exe`, сверка Git.
+- `sv.py`, `ops/context.py`, `ops/cleanup_lab.py`, `ops/nav.py`, `ops/package.py`, `ops/slots.py`, `ops/prepare.py`, `ops/vault.py`, `ops/fit.py`, `ops/media.py`, `ops/history.py` — операторский CLI, роутер доменов, штатная гигиена `D:\SkynetVS-Lab` (`--dry-run`/`--apply`), AST-навигатор, сборка/подпись PyInstaller, слоты, ассеты, хранилище моделей, обучение, `media_check.exe`, сверка Git.
 - `verification/audit.py` — ведомость `sv.py evidence` (`inventory()`, `lab_recheck()`, `task_register()`, `package()`).
 - `verification/desktop0916_checks.py`..`desktop091a_checks.py`, `modern_release_checks.py`, `r36_unit_checks.py`, `desktop32_checks.py`, `desktop321_checks.py`, `desktop31_review.py` — регрессии `0.9.0–0.9.16`.
 - `verification/contracts.py` + `runtime.py` (`sv.py test`, `161 980` кейсов), `turns.py`, `close_guard.py`, `recycle_trials.py`, `snapshot_trials.py`, `music_trials.py`, `interruptions.py`, `voice_cycle.py`, `passage.py`, `replay.py`, `continuity.py`, `recovery.py`.
