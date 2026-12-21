@@ -2404,9 +2404,14 @@ class Desktop(QMainWindow):
         if self.smoke or not self.modern_active:
             self.speech.stop_edge_prewarm()
             return
+        from .sound import EDGE_PREWARM_PHRASES
+        from .voice import format_local_time_date
+        today_phrase = format_local_time_date("date")
+        phrases = (EDGE_PREWARM_PHRASES[0], today_phrase, *EDGE_PREWARM_PHRASES[1:])
         self.speech.start_edge_prewarm(
             speed=int(self.options.get("speed",100)),
             cache_dir=tts_cache_dir(self.host.profile.path),
+            phrases=phrases,
         )
 
     def refresh_audio(self):
@@ -3363,6 +3368,12 @@ class Desktop(QMainWindow):
                 from .ui.desktop_shell import ProductionDesktopShell
                 self.modern_shell = ProductionDesktopShell(self,orb_backend=orb_backend,animated=animated)
             self.modern_active = True
+            from .voice import get_voice_trace
+            get_voice_trace().configure(
+                runtime_dir(self.host.profile.path)/"voice_nlu_trace.log",
+                disk_enabled=(not self.smoke),
+                owner=self,
+            )
             self.maybe_recover_audio_ducking()
             self.hide()
             self.modern_shell.activate()
@@ -3398,6 +3409,8 @@ class Desktop(QMainWindow):
     def open_classic_ui(self):
         """Return to the verified classic Desktop window without closing Host or losing data."""
         self.modern_active = False
+        from .voice import get_voice_trace
+        get_voice_trace().configure(None,disk_enabled=False,owner=self)
         self._voice_duck_turn = False
         self._direct_decision_nonce = None
         self._direct_clarify_nonce = None
@@ -3556,6 +3569,8 @@ class Desktop(QMainWindow):
             self.modern_shell.shutdown()
             self.modern_shell = None
             self.modern_active = False
+        from .voice import get_voice_trace
+        get_voice_trace().configure(None,disk_enabled=False,owner=self)
         self.pack.shutdown()
         self.speech.secondary.shutdown()
         if self.chat:

@@ -4593,6 +4593,45 @@ class DiagnosticsPage(QWidget):
         hl.addWidget(self.health_view, 1)
         root.addWidget(h_card, 1)
 
+        # Live Flight Recorder trace card (speech / NLU / queue / execution / TTS)
+        trace_card, tl = _card(body, spacing=6)
+        tl_cap = QLabel("ЖИВОЙ ЖУРНАЛ РЕЧИ, КОМАНД И ОЗВУЧКИ", trace_card)
+        tl_cap.setObjectName("SectionCap")
+        self.trace_view = QPlainTextEdit(trace_card)
+        self.trace_view.setReadOnly(True)
+        self.trace_view.setMinimumHeight(180)
+        self.trace_view.setMaximumHeight(220)
+        self.trace_view.setPlaceholderText("Здесь в реальном времени отображаются распознавание речи, разбор NLU, очередь команд и озвучка.")
+        self.trace_view.setStyleSheet(
+            "QPlainTextEdit { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; "
+            "font-size: 11px; background: #0c171b; color: #cfe6e2; border: 1px solid #1e3740; "
+            "border-radius: 8px; padding: 6px; }"
+        )
+        t_btns = QHBoxLayout()
+        t_btns.setSpacing(8)
+        self.btn_trace_copy = QPushButton("Скопировать лог", trace_card)
+        self.btn_trace_open = QPushButton("Открыть файл лога", trace_card)
+        self.btn_trace_clear = QPushButton("Очистить журнал", trace_card)
+        self.trace_status_label = QLabel("", trace_card)
+        self.trace_status_label.setObjectName("MutedNote")
+        self.trace_status_label.setTextFormat(Qt.PlainText)
+        t_btns.addWidget(self.btn_trace_copy)
+        t_btns.addWidget(self.btn_trace_open)
+        t_btns.addWidget(self.btn_trace_clear)
+        t_btns.addWidget(self.trace_status_label, 1)
+        tl.addWidget(tl_cap)
+        tl.addWidget(self.trace_view)
+        tl.addLayout(t_btns)
+        root.addWidget(trace_card)
+
+        self._last_trace_seq: int = -1
+        self._trace_timer = QTimer(self)
+        self._trace_timer.setInterval(400)
+        self._trace_timer.timeout.connect(self.refresh_trace)
+        self.btn_trace_copy.clicked.connect(self.copy_trace_log)
+        self.btn_trace_open.clicked.connect(self.open_trace_log_file)
+        self.btn_trace_clear.clicked.connect(self.clear_trace_log)
+
         # Compact reserve card for debug fallback to Classic UI
         reserve_card, rl = _card(body, spacing=6)
         rl_cap = QLabel("РЕЗЕРВНЫЙ ИНТЕРФЕЙС ОТЛАДКИ", reserve_card)
@@ -4654,8 +4693,79 @@ class DiagnosticsPage(QWidget):
             f"Python {py_ver}  ·  PySide6 {PYSIDE_VERSION}"
         )
 
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.refresh_trace(force=True)
+        if not self._trace_timer.isActive():
+            self._trace_timer.start()
+
+    def hideEvent(self, event) -> None:
+        if self._trace_timer.isActive():
+            self._trace_timer.stop()
+        super().hideEvent(event)
+
+    def shutdown_trace(self) -> None:
+        if self._trace_timer.isActive():
+            self._trace_timer.stop()
+
+    def refresh_trace(self, force: bool = False) -> None:
+        from skynet.voice import get_voice_trace
+
+        trace = get_voice_trace()
+        seq = trace.seq()
+        if not force and seq == self._last_trace_seq:
+            return
+        self._last_trace_seq = seq
+        sb = self.trace_view.verticalScrollBar()
+        was_at_bottom = (sb.value() >= sb.maximum() - 4) if sb is not None else True
+        prev_val = sb.value() if sb is not None else 0
+        self.trace_view.setPlainText(trace.format_text())
+        if sb is not None:
+            sb.setValue(sb.maximum() if was_at_bottom else min(prev_val, sb.maximum()))
+
+    def copy_trace_log(self) -> int:
+        from skynet.voice import get_voice_trace
+
+        lines = get_voice_trace().tail(120)
+        text = "\n".join(lines)
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(text)
+        self.trace_status_label.setText(
+            f"Скопировано строк: {len(lines)}." if lines else "Журнал пуст — скопирована пустая строка."
+        )
+        return len(lines)
+
+    def open_trace_log_file(self) -> bool:
+        from skynet.profile import runtime_dir
+        from skynet.voice import get_voice_trace
+
+        path = get_voice_trace().log_path
+        if path is None and not self.desktop.host.closed:
+            path = runtime_dir(self.desktop.host.profile.path) / "voice_nlu_trace.log"
+        if path is None or not path.is_file():
+            self.trace_status_label.setText("Файл журнала ещё не создан.")
+            return False
+        try:
+            os.startfile(str(path))
+            self.trace_status_label.setText(f"Открыт файл: {path.name}")
+            return True
+        except OSError:
+            self.trace_status_label.setText("Не удалось открыть файл журнала.")
+            return False
+
+    def clear_trace_log(self) -> None:
+        from skynet.voice import get_voice_trace
+
+        trace = get_voice_trace()
+        trace.clear()
+        self._last_trace_seq = trace.seq()
+        self.trace_view.clear()
+        self.trace_status_label.setText("Журнал очищен.")
+
     def refresh(self) -> None:
         self.update_panel.refresh_context()
+        self.refresh_trace(force=True)
         d = self.desktop
         if d.host.closed:
             self._hide_review_card()

@@ -1,0 +1,375 @@
+{
+  "stage": "Desktop 0.9.14 Lab candidate (build70-lab-0914, awaiting independent Architect acceptance · NOT pushed to origin and NOT published to 127.0.0.1:38742) · 4 feature/fix blocks verified in Stage A (isolated stand + real EXE) and Stage B (authorized live Windows 11 acceptance run): (1) Live Flight Recorder (thread-safe deque(maxlen=300) ring buffer + UTF-8 HH:MM:SS.mmm log to sibling runtime-<profile>/voice_nlu_trace.log with atomic >2 MiB rotation to voice_nlu_trace.prev.log, disk writes suppressed in smoke/probe/cycle so foundation-* stays 0-subdir / 0-log R42-clean; structured Russian tags [VOSK]/[VOSK · ОТБРОШЕНО], [VOICE], [NLU / ОЧЕРЕДЬ], [ИСПОЛНЕНИЕ] with SHOW_IP masking and EMPTY_RECYCLE_BIN COM details, [TTS], [МОНИТОР]; DiagnosticsPage card ЖИВОЙ ЖУРНАЛ РЕЧИ, КОМАНД И ОЗВУЧКИ with 400 ms scroll-preserving auto-refresh, Copy 120 lines / Open log / Clear buttons); (2) 1-second voice endpoint killer & Standby drop / red orb fix (Speech.readings fast-path skips KaldiRecognizer(SetMaxAlternatives(8)) when text is already a valid shell command or 2..5-step chain and raises ergonomic fallback cap to 18s/384 chars; Speech.addressed timestamps Endpoint.finished after readings/secondary compare; Voice.endpoint uses 4.0s freshness window in ergonomic vs 1.0s in strict_lab; soft ergonomic Vosk wake variants скайнет/скай нет/скайнэт/скай нэт/сайнет strictly at utterance start; blocks() expands to maxsize=80 / stale_limit=2.5s for monitor/ergonomic while keeping maxsize=20 / 0.7s in strict_lab; Speech.speak() in ergonomic suppresses transient monitor faults from aborting playback or raising monitor_unavailable so Standby stays ON without Core.ERROR); (3) Multi-command queue read accumulation, punctuationless Vosk splitting & today-date prewarm (ProductionDesktopShell._queue_read_answers accumulates all _QUEUE_READ_SKILLS answers across any step and speaks concatenated replies + «Все команды выполнены.» in <=360 chars; 15 TIME_QUERY_PHRASES & 15 DATE_QUERY_PHRASES; strong compound connectors + punctuationless split after closed commands while strictly protecting free-text payloads, verified on exact Vosk string «скайнет скажи который час какая погода и затем запусти музыку» -> 3 steps; Desktop.sync_edge_prewarm injects dynamic format_local_time_date('date') right after «Слушаю.»; EDGE_PREWARM_PHRASES=160 unique cacheable phrases <=160 including Recycle Bin empty & UNKNOWN strings); (4) Windows 11 Recycle Bin COM 0x00270008 fix & Level-2 voice confirmation (6 new phrases in VOICE_RECYCLE_APPROVE_PHRASES, 10 total; ergonomic-only Receipts/Empty.dispatch/Empty.verify accepting non-negative COM HRESULT including COPYENGINE_S_DONT_PROCESS_CHILDREN 0x00270008, _last_started post-delete identify fallback, and up to 8x60ms SHQueryRecycleBinW lag retries while keeping strict_lab 100% unchanged) · 0 bytes diff in src/skynet/kernel/*, src/skynet/win32.py, and src/skynet/search.py, 0 new top-level src/skynet/*.py modules, 50 PYZ top-level skynet modules, 43 Windows.skills / 53 total skills, 100% strict_lab & R42 preserved",
+  "date": "2026-12-21",
+  "branch": "codex/architecture-v2",
+  "base_commit": "4f64d4e9365eccf89f5dd506685bdd2d1f937e74",
+  "release_0913_commit": "4f64d4e9365eccf89f5dd506685bdd2d1f937e74",
+  "package_receipt_tree": "f26bc31dcf432fb3866fdbb893d780a5a0248831",
+  "stand": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221",
+  "active_slot": "slot-355fcda26003",
+  "previous_slot": null,
+  "previous_sha256_manifest": "da13b4efd6cd052e75999a4f2291cf9ac239d7ee4edf25e4a9f597b84c188e11",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_restored": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "diagnostics_container_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "desktop0913_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "frozen_kernel_diff_bytes": 0,
+    "r38_win32_untouched": true,
+    "r38_win32_diff_bytes": 0,
+    "sealed_search_py_untouched": true,
+    "sealed_search_py_diff_bytes": 0,
+    "new_top_level_skynet_modules": 0,
+    "skynet_top_level_pyz_modules": 50,
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true
+  },
+  "package": {
+    "build_folder": "build70-lab-0914",
+    "version": "0.9.14",
+    "desktop_build_version": "Desktop Preview 0.9.14",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 191164045,
+    "zip_sha256": "dcb750f4d31f14bef60152945f87f190a00ba0dbcbbc78197b8a7db3c1d5ec99",
+    "exe_bytes": 5823874,
+    "exe_sha256": "819bff5106e0c365e16410c3b6831d94bd96f5ea0ad0f8791a00474d1b8b64a0",
+    "manifest_bytes": 95031,
+    "manifest_sha256": "dbb0b47bc3c96cd0807084061aeb7c0bdc536ceeec739880d1736f696b8f87c2",
+    "inspector_exe_bytes": 151040,
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "ced964af1d99bc22f86d8b0eae9b8b4d01fcff8309b6cd244b9b82e90cea0d29",
+    "files_count": 687,
+    "sources_count": 83,
+    "pyz_modules_count": 654,
+    "skynet_top_level_pyz_modules": 50,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "flight_recorder_ring300_sibling_log_2mb_rotation_and_diagnostics_card": true,
+    "flight_recorder_r42_zero_foundation_files_and_smoke_disk_suppression": true,
+    "voice_endpoint_4s_ergonomic_readings_fast_path_and_soft_vosk_wake": true,
+    "monitor_resilience_preserves_standby_and_prevents_red_orb_on_transient_fault": true,
+    "queue_read_accumulation_screen_and_spoken_summary_with_punctuationless_vosk_split": true,
+    "dynamic_today_date_prewarm_and_160_unique_edge_prewarm_phrases": true,
+    "recycle_com_0x00270008_post_delete_fallback_verify_retries_and_10_l2_phrases": true,
+    "strict_lab_1s_endpoint_20_block_queue_and_strict_recycle_receipts_preserved": true
+  },
+  "verification": {
+    "desktop0914_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/desktop0914-checks.json",
+      "group1_invariants_and_flight_recorder": {
+        "pass": true,
+        "version": "0.9.14",
+        "kernel_diff_bytes": 0,
+        "win32_diff_bytes": 0,
+        "search_diff_bytes": 0,
+        "top_level_py_unchanged": true,
+        "windows_skills_count": 43,
+        "ring_buffer_300_and_2mb_rotation_ok": true,
+        "smoke_zero_disk_write_ok": true,
+        "live_trace_all_tags_and_ui_card_ok": true,
+        "r42_zero_foundation_files_ok": true
+      },
+      "group2_endpoint_timer_soft_wake_and_monitor": {
+        "pass": true,
+        "soft_vosk_wake_variants_ok": true,
+        "readings_fast_path_zero_kaldi_ok": true,
+        "endpoint_4s_ergonomic_vs_1s_strict_ok": true,
+        "blocks_relaxed_80_vs_strict_20_ok": true,
+        "monitor_resilience_preserves_standby_and_no_core_error_ok": true,
+        "real_interruption_still_works_ok": true
+      },
+      "group3_queue_reads_vosk_split_and_date_prewarm": {
+        "pass": true,
+        "time_phrases_count": 15,
+        "date_phrases_count": 15,
+        "vosk_punctuationless_split_ok": true,
+        "queue_read_answers_accumulated_and_spoken_ok": true,
+        "dynamic_today_date_prewarm_index_1_ok": true,
+        "prewarm_count": 160
+      },
+      "group4_recycle_com_0x00270008_and_l2_voice": {
+        "pass": true,
+        "l2_recycle_phrases_count": 10,
+        "strict_receipts_rejects_0x00270008_ok": true,
+        "ergonomic_receipts_accepts_0x00270008_and_post_delete_identify_fallback_ok": true,
+        "empty_verify_retries_on_shquery_lag_ok": true,
+        "empty_verify_immediate_false_when_nonempty_ok": true
+      }
+    },
+    "desktop0913_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "version": "0.9.14",
+      "prewarm_count": 160
+    },
+    "desktop0912_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "version": "0.9.14",
+      "prewarm_count": 160
+    },
+    "desktop0911_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "version": "0.9.14",
+      "prewarm_count": 160
+    },
+    "desktop0910_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "version": "0.9.14",
+      "prewarm_count": 160
+    },
+    "desktop099_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "version": "0.9.14"
+    },
+    "desktop098_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "prewarm_phrases_count": 160
+    },
+    "desktop097_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7,
+      "version": "0.9.14",
+      "prewarm_phrases_count": 160
+    },
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/desktop096-checks.json",
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/slot-355fcda26003/SkynetVS.exe",
+        "launch1_ready_ms": 2000.0,
+        "launch2_ready_ms": 1109.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop094_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5
+    },
+    "desktop093_checks": {
+      "pass": true,
+      "groups_passed": 5,
+      "groups_total": 5,
+      "prewarm_phrases_cached": 160
+    },
+    "desktop092_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4
+    },
+    "desktop091b_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6
+    },
+    "desktop091a_checks": {
+      "pass": true,
+      "groups_passed": 7,
+      "groups_total": 7
+    },
+    "desktop321_checks": {
+      "pass": true
+    },
+    "desktop32_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6
+    },
+    "desktop31_review_desktop": {
+      "pass": true
+    },
+    "modern_release_checks": {
+      "pass": true,
+      "features_passed": 5,
+      "features_total": 5
+    },
+    "r36_unit_checks": {
+      "pass": true,
+      "preflight_checked": true,
+      "mutex_checked": true
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 8.0519,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/contracts-55aba0fe61a5.json.gz"
+    },
+    "sv_recycle": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/recycle-d6046163063e.json"
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/r38-15017aa89b81/close-guard.json"
+    },
+    "sv_snapshots": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/snapshots-52cd76191745.json"
+    },
+    "sv_disputes": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/disputes-a842c21c6a15.json"
+    },
+    "sv_continuity": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/continuity-ac222ec0f8cb.json"
+    },
+    "sv_diagnose": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/desk-b777ecf9b6a4.json"
+    },
+    "sv_playback": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/playback-648a0055037b.json"
+    },
+    "sv_interruptions": {
+      "pass": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/interruptions-f001532ebf6b.json"
+    },
+    "verification_turns": {
+      "pass": true,
+      "keys": ["callback", "events_before_question", "expired", "limits", "rows"],
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/turns-0914.json"
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "contents_report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/contents-316ca7cb2605.json",
+      "probe": true,
+      "probe_report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/desk-probe-d411c93103.json",
+      "cycle": {
+        "pass": true,
+        "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/desk-cycle-d4a4609cfa1cd286a0ba6d36.json",
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    },
+    "live_windows11_acceptance": {
+      "pass": true,
+      "authorized_by_owner": true,
+      "report": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/live-acceptance-0914.json",
+      "started_utc": "2026-12-21T13:54:57.780047+00:00",
+      "total_elapsed_s": 59.39,
+      "external_edge_tts_observation": "During live acceptance on 2026-12-21 (~16:46-16:56 MSK), Microsoft's external ru-RU-SvetlanaNeural cold-synthesis cluster returned WSMsgType.CLOSED (1006) / NoAudioReceived after ~2.4-3.1s on uncached Russian phrases (verified independently via raw edge_tts.Communicate: «Сегодня понедельник, 21 декабря.» at +0% succeeded 3/3 in ~1.0s from Microsoft CDN cache while the exact same string at +1% dropped with NoAudioReceived in 3.28s, and en-US-AriaNeural cold-synthesized cleanly in 1.17s). Static prewarmed Russian phrases (up to 29 MP3s cached live) played via Светлана · кэш with 0 Ruslan fallbacks, while uncached dynamic date/time replies fell back cleanly to Ruslan (piper.exe) with Flight Recorder logging the exact external Microsoft cause and keeping Standby=True with 0 Core.ERROR.",
+      "test1a_live_prewarm_date_and_standby": {
+        "pass": true,
+        "today_date_phrase": "Сегодня понедельник, 21 декабря 2026 года.",
+        "prewarm_wait_ms": 11969.0,
+        "prewarm_mp3_count": 5,
+        "date_mp3_prewarmed_live": false,
+        "external_microsoft_ru_cold_degraded": true,
+        "live_svetlana_cache_command_ok": true,
+        "live_svetlana_cache_trace": "16:55:17.437 [TTS] «Активного таймера нет.» -> Светлана · кэш (2907 мс)",
+        "date_command_screen_ok": true,
+        "date_ruslan_fallback_due_to_external_edge": true,
+        "standby_still_true": true,
+        "core_errors_seen": []
+      },
+      "test1b_forced_piper_and_monitor_hiccup": {
+        "pass": true,
+        "spoken_done": true,
+        "standby_resumed": true,
+        "standby_still_true": true,
+        "core_state": "standby",
+        "monitor_fault_injected": true,
+        "ruslan_fallback_logged": true,
+        "monitor_warn_logged": true,
+        "core_errors_seen": []
+      },
+      "test2_live_punctuationless_3step_queue": {
+        "pass": true,
+        "command": "скажи который час какое сегодня число и затем открой блокнот",
+        "has_3_steps_in_trace": true,
+        "screen_result": "Сейчас 16:55. Сегодня понедельник, 21 декабря 2026 года. Все команды выполнены (3 из 3).",
+        "tts_has_time_date_and_done": true,
+        "tts_ruslan_fallback_due_to_external_edge": true,
+        "new_notepad_count": 1,
+        "temp_notepad_closed": true
+      },
+      "test3_diagnostics_flight_recorder_and_r42": {
+        "pass": true,
+        "trace_view_chars": 2368,
+        "trace_view_has_all_tags": true,
+        "trace_file_exists": true,
+        "trace_file_bytes": 3507,
+        "trace_file_has_all_tags": true,
+        "clipboard_copied_chars": 2368,
+        "clipboard_has_all_tags": true,
+        "clipboard_restored": true,
+        "copy_status_label": "Скопировано строк: 20.",
+        "r42_subdirs": [],
+        "r42_log_files": []
+      },
+      "test4_built_exe_live_launch": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0914-Lab-20261221/slot-355fcda26003/SkynetVS.exe",
+        "pid": 11536,
+        "window_title": "SkynetVS Desktop 0.9.14 Lab · foundation-desk-liveexe0914-4937de7e",
+        "window_ready_ms": 1469.0,
+        "exit_code": 0,
+        "r42_subdirs": [],
+        "r42_log_files": [],
+        "temp_dirs_cleaned": true
+      }
+    }
+  },
+  "open_boundaries": [
+    "Independent Architect review of candidate commit and build70-lab-0914 (SkynetVS.zip SHA-256 dcb750f4d31f14bef60152945f87f190a00ba0dbcbbc78197b8a7db3c1d5ec99) before any Lab update publication or git push",
+    "Live uncached ru-RU-SvetlanaNeural synthesis of dynamic today-date and queue summary strings once Microsoft's external ru-RU cold-synthesis cluster recovers from WSMsgType.CLOSED (1006) / NoAudioReceived",
+    "Live microphone end-to-end 10-15s spoken multi-step voice chains and soft Vosk wake variants in everyday Windows 11 owner usage",
+    "Live non-empty Recycle Bin COM deletion with COPYENGINE_S_DONT_PROCESS_CHILDREN (0x00270008) on a disposable Windows 11 test system (owner's real Recycle Bin files were intentionally untouched)"
+  ]
+}

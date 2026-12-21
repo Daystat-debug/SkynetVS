@@ -1,5 +1,9 @@
 """Only an owner review can submit a voice event. No command authority during playback."""
+from collections import deque
+import os
+from pathlib import Path
 import re
+import threading
 import time
 from dataclasses import dataclass, replace
 from io import BytesIO
@@ -7,6 +11,108 @@ import wave
 
 from .intents import QUESTIONS
 from .profile import token,check
+
+
+class VoiceTraceRecorder:
+    """Thread-safe Flight Recorder: ring buffer (300 lines) + optional rotating UTF-8 log outside foundation-*."""
+
+    MAX_LINES = 300
+    MAX_FILE_BYTES = 2 * 1024 * 1024
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._lines: deque[str] = deque(maxlen=self.MAX_LINES)
+        self._seq: int = 0
+        self._log_path: Path | None = None
+        self._disk_enabled: bool = False
+        self._owner_token: object | None = None
+
+    @property
+    def log_path(self) -> Path | None:
+        with self._lock:
+            return self._log_path
+
+    @property
+    def disk_enabled(self) -> bool:
+        with self._lock:
+            return self._disk_enabled
+
+    def configure(
+        self,
+        log_path: Path | None,
+        *,
+        disk_enabled: bool = False,
+        owner: object | None = None,
+    ) -> None:
+        with self._lock:
+            if log_path is None and owner is not None and self._owner_token is not None and self._owner_token is not owner:
+                return
+            self._log_path = Path(log_path) if log_path is not None else None
+            self._disk_enabled = bool(disk_enabled and self._log_path is not None)
+            self._owner_token = owner if log_path is not None else None
+
+    def record(self, tag: str, message: str) -> str:
+        clean_tag = str(tag or "[TRACE]").strip()
+        clean_msg = " ".join(str(message or "").splitlines()).strip()
+        now_t = time.time()
+        lt = time.localtime(now_t)
+        ms = int((now_t - int(now_t)) * 1000.0) % 1000
+        line = f"{lt.tm_hour:02d}:{lt.tm_min:02d}:{lt.tm_sec:02d}.{ms:03d} {clean_tag} {clean_msg}"
+        with self._lock:
+            self._lines.append(line)
+            self._seq += 1
+            path = self._log_path if self._disk_enabled else None
+            if path is not None:
+                self._append_disk_locked(path, line)
+        return line
+
+    def _append_disk_locked(self, path: Path, line: str) -> None:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.is_file():
+                try:
+                    size = path.stat().st_size
+                except OSError:
+                    size = 0
+                if size > self.MAX_FILE_BYTES:
+                    prev_path = path.with_name("voice_nlu_trace.prev.log")
+                    os.replace(path, prev_path)
+            with path.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(line + "\n")
+        except OSError:
+            pass
+
+    def seq(self) -> int:
+        with self._lock:
+            return self._seq
+
+    def tail(self, count: int = MAX_LINES) -> list[str]:
+        n = max(0, int(count))
+        with self._lock:
+            if n == 0:
+                return []
+            if n >= len(self._lines):
+                return list(self._lines)
+            return list(self._lines)[-n:]
+
+    def format_text(self, count: int = MAX_LINES) -> str:
+        return "\n".join(self.tail(count))
+
+    def clear(self) -> None:
+        with self._lock:
+            self._lines.clear()
+            self._seq += 1
+
+
+VOICE_TRACE = VoiceTraceRecorder()
+
+
+def get_voice_trace() -> VoiceTraceRecorder:
+    return VOICE_TRACE
+
+
+def trace_log(tag: str, message: str) -> str:
+    return VOICE_TRACE.record(tag, message)
 
 
 @dataclass(frozen=True)
@@ -43,9 +149,14 @@ class Endpoint:
     duration: float
 
 
-def address(text):
+_STRICT_ADDRESS_RE = re.compile(r"(?:скай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
+_ERGONOMIC_ADDRESS_RE = re.compile(r"(?:скай ?н[еэ]т|сай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
+
+
+def address(text, *, ergonomic: bool = False):
     """Return None for a missing prefix, empty text for a standalone address."""
-    m = re.fullmatch(r"(?:скай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?",text.strip(),re.I)
+    rx = _ERGONOMIC_ADDRESS_RE if ergonomic else _STRICT_ADDRESS_RE
+    m = rx.fullmatch(text.strip())
     return (m[1] or "").strip() if m else None
 
 
@@ -71,6 +182,12 @@ VOICE_APPROVE_PHRASES = frozenset({
 VOICE_RECYCLE_APPROVE_PHRASES = frozenset({
     "подтверждаю очистку",
     "подтверждаю удаление",
+    "подтвердить очистку",
+    "подтвердить удаление",
+    "да подтверждаю очистку",
+    "да подтвердить очистку",
+    "да очисти корзину",
+    "да очистить корзину",
     "очистить корзину",
     "очисти корзину",
 })
@@ -102,7 +219,7 @@ COMMAND_WINDOW_THANK_PHRASES = frozenset({
 def normalize_command_window_close(text: str) -> str | None:
     if type(text) is not str:
         return None
-    body = address(text)
+    body = address(text, ergonomic=True)
     raw = body if body is not None else text
     norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
     if norm in COMMAND_WINDOW_THANK_PHRASES:
@@ -151,7 +268,7 @@ REMINDERS_SPEAK_NONE_PHRASES = frozenset({
 def normalize_reminders_speak_choice(text: str) -> str | None:
     if type(text) is not str:
         return None
-    body = address(text)
+    body = address(text, ergonomic=True)
     raw = body if body is not None else text
     norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
     if norm in REMINDERS_SPEAK_TODAY_PHRASES:
@@ -192,7 +309,7 @@ VOICE_UPDATE_APPROVE_PHRASES = frozenset({
 
 
 def _strip_politeness_and_address(text: str) -> str:
-    body = address(text)
+    body = address(text, ergonomic=True)
     raw = body if body is not None else text
     norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
     parts = [p.strip(" .,!?;:—-«»\"'„“") for p in norm.split()]
@@ -240,6 +357,15 @@ TIME_QUERY_PHRASES = frozenset({
     "подскажи время",
     "скажи время",
     "текущее время",
+    "скажи который час",
+    "подскажи который час",
+    "скажи сколько времени",
+    "скажи сколько сейчас времени",
+    "подскажи сколько времени",
+    "назови время",
+    "сколько время",
+    "время скажи",
+    "время подскажи",
 })
 DATE_QUERY_PHRASES = frozenset({
     "какая сегодня дата",
@@ -247,6 +373,16 @@ DATE_QUERY_PHRASES = frozenset({
     "какой сегодня день",
     "сегодняшняя дата",
     "назови дату",
+    "скажи какая сегодня дата",
+    "скажи какое сегодня число",
+    "скажи какой сегодня день",
+    "подскажи какая сегодня дата",
+    "подскажи какое сегодня число",
+    "подскажи дату",
+    "скажи дату",
+    "число сегодня какое",
+    "какое число",
+    "какая дата",
 })
 _RU_WEEKDAYS = (
     "понедельник",
@@ -309,10 +445,11 @@ def format_local_time_date(kind: str, *, now: float | None = None) -> str:
 
 _CHAIN_MAX_STEPS = 5
 _STRONG_CHAIN_SEP_RE = re.compile(
-    r"(?:\s*;\s*|(?:,\s*|\s+)(?:(?:а|и)\s+(?:потом|затем|после\s+этого|после\s+чего|дальше|далее)|после\s+этого|после\s+чего|затем|потом|дальше|далее)(?:,\s*|\s+))",
+    r"(?:\s*;\s*|(?:,\s*|\s+)(?:(?:а|и)\s+(?:потом|затем|после\s+этого|после\s+чего|дальше|далее)|а\s+также|после\s+этого|после\s+чего|затем|потом|дальше|далее)(?:,\s*|\s+))",
     re.I,
 )
 _AND_CHAIN_SEP_RE = re.compile(r"(?:,\s*|\s+)и\s+", re.I)
+_SPACE_CHAIN_SEP_RE = re.compile(r"(?:,\s*|\s+)")
 _CHAIN_COMMAND_HEADS = frozenset({
     "открой", "запусти", "закрой", "включи", "включай", "выключи", "отключи",
     "покажи", "найди", "поищи", "ищи", "поиск", "погугли", "загугли",
@@ -334,6 +471,7 @@ _CHAIN_COMMAND_HEADS = frozenset({
     "назад", "с", "таймер", "статус", "состояние", "диагностика", "отчет",
     "список", "мои", "напоминания", "погода", "какая", "какое", "какой",
     "какие", "что", "сколько", "который", "текущее", "сегодняшняя", "есть",
+    "время", "число", "дата",
     "мой", "ip", "айпи", "ай", "скрин", "скриншот", "снимок", "активное",
     "режим", "новая", "перенос", "ввод", "enter", "энтер", "таб", "tab",
     "стоп", "хватит", "замолчи", "ютуб", "youtube", "сейчас",
@@ -357,22 +495,41 @@ def is_ergonomic_shell_command(text: str) -> bool:
     )
 
 
-def _classify_chain_step(seg: str, *, now=None) -> tuple[bool, bool]:
-    """Return (is_valid_step, is_free_text_argument_command)."""
+_INCOMPLETE_IF_EMPTY_SKILLS = frozenset({
+    "OPEN_APP", "CLOSE_APP", "OPEN_FOLDER", "OPEN_URL", "OPEN_SETTINGS", "SET_VOLUME", "ASK_PROVIDER",
+})
+
+
+def _classify_chain_step_ex(seg: str, *, now=None) -> tuple[bool, bool, bool]:
+    """Return (is_valid_step, is_free_text_argument_command, is_complete_closed_command)."""
     clean = seg.strip().rstrip(",;").strip()
     if not clean or len(clean) > 256 or not clean.isprintable():
-        return (False, False)
+        return (False, False, False)
     if is_ergonomic_shell_command(clean):
-        return (True, False)
+        return (True, False, True)
     from .language import parse
     intent = parse(clean, now)
     if intent.skill == "DENY":
-        return (False, False)
+        return (False, False, False)
     if intent.skill in ("APPEND_DRAFT", "SEARCH_WEB", "SEARCH_YOUTUBE", "CREATE_REMINDER"):
-        return (True, True)
+        return (True, True, False)
     if intent.skill in ("LIST_REMINDERS", "CANCEL_REMINDER") and bool(getattr(intent.value, "phrase", "")):
-        return (True, True)
-    return (True, False)
+        return (True, True, False)
+    complete = True
+    if intent.lookup or intent.skill == "ASK_PROVIDER":
+        complete = False
+    elif intent.skill in _INCOMPLETE_IF_EMPTY_SKILLS and not intent.value:
+        complete = False
+    elif intent.skill == "SET_TIMER":
+        from .kernel.language import parse as kparse
+        complete = bool(intent.value and kparse(intent.value).act == "set")
+    return (True, False, complete)
+
+
+def _classify_chain_step(seg: str, *, now=None) -> tuple[bool, bool]:
+    """Return (is_valid_step, is_free_text_argument_command)."""
+    ok, is_free, _ = _classify_chain_step_ex(seg, now=now)
+    return (ok, is_free)
 
 
 def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAIN_MAX_STEPS) -> list[str]:
@@ -385,32 +542,45 @@ def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAI
     raw = " ".join(text.split()).strip()
     if not raw or len(raw) > 512:
         return []
-    body = address(raw)
+    body = address(raw, ergonomic=True)
     if body == "":
         return [raw]
     cleaned = body.strip() if body is not None else raw
     if not cleaned:
         return []
 
-    strong_spans: list[tuple[int, int, bool]] = [
-        (m.start(), m.end(), True) for m in _STRONG_CHAIN_SEP_RE.finditer(cleaned)
+    # kind: 2 = strong connector, 1 = weak conjunction «и», 0 = punctuationless boundary after closed command
+    strong_spans: list[tuple[int, int, int]] = [
+        (m.start(), m.end(), 2) for m in _STRONG_CHAIN_SEP_RE.finditer(cleaned)
     ]
-    weak_spans: list[tuple[int, int, bool]] = []
+    weak_spans: list[tuple[int, int, int]] = []
     for m in _AND_CHAIN_SEP_RE.finditer(cleaned):
         ms, me = m.start(), m.end()
         if any(not (me <= ss or ms >= se) for ss, se, _ in strong_spans):
             continue
-        weak_spans.append((ms, me, False))
-    candidates = sorted(strong_spans + weak_spans, key=lambda item: item[0])
+        weak_spans.append((ms, me, 1))
+    explicit_spans = sorted(strong_spans + weak_spans, key=lambda item: item[0])
+
+    space_spans: list[tuple[int, int, int]] = []
+    for m in _SPACE_CHAIN_SEP_RE.finditer(cleaned):
+        ms, me = m.start(), m.end()
+        if ms <= 0 or me >= len(cleaned):
+            continue
+        if any(not (me <= ss or ms >= se) for ss, se, _ in explicit_spans):
+            continue
+        if _starts_with_command_head(cleaned[me:]):
+            space_spans.append((ms, me, 0))
+
+    candidates = sorted(explicit_spans + space_spans[:28], key=lambda item: item[0])
     if not candidates:
         return [cleaned]
 
-    step_cache: dict[str, tuple[bool, bool]] = {}
+    step_cache: dict[str, tuple[bool, bool, bool]] = {}
 
-    def classify(segment: str) -> tuple[bool, bool]:
+    def classify(segment: str) -> tuple[bool, bool, bool]:
         res = step_cache.get(segment)
         if res is None:
-            res = _classify_chain_step(segment, now=now)
+            res = _classify_chain_step_ex(segment, now=now)
             step_cache[segment] = res
         return res
 
@@ -425,10 +595,13 @@ def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAI
         if not rem:
             memo[key] = None
             return None
+        rem_ok, _, _ = classify(rem)
         best: list[str] | None = None
         if depth < hard_cap:
-            for sep_start, sep_end, is_strong in candidates:
+            for sep_start, sep_end, sep_kind in candidates:
                 if sep_start <= pos:
+                    continue
+                if sep_kind == 0 and rem_ok:
                     continue
                 left = cleaned[pos:sep_start].strip().rstrip(",;").strip()
                 if not left:
@@ -436,10 +609,12 @@ def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAI
                 right_raw = cleaned[sep_end:].strip()
                 if not right_raw or not _starts_with_command_head(right_raw):
                     continue
-                left_ok, left_free = classify(left)
+                left_ok, left_free, left_complete = classify(left)
                 if not left_ok:
                     continue
-                if not is_strong and left_free:
+                if sep_kind == 1 and left_free:
+                    continue
+                if sep_kind == 0 and (left_free or not left_complete):
                     continue
                 tail = solve(sep_end, depth + 1)
                 if tail is not None:
@@ -449,7 +624,6 @@ def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAI
         if best is not None:
             memo[key] = best
             return best
-        rem_ok, _ = classify(rem)
         memo[key] = [rem] if rem_ok else None
         return memo[key]
 
@@ -459,10 +633,53 @@ def split_ergonomic_command_chain(text: str, *, now=None, max_steps: int = _CHAI
     return [cleaned]
 
 
+def diagnose_ergonomic_chain_failure(text: str, *, now=None) -> str | None:
+    """When text contains chain connectors but did not split into 2..5 steps, return human-readable Russian diagnosis."""
+    if type(text) is not str:
+        return None
+    raw = " ".join(text.split()).strip()
+    if not raw:
+        return None
+    body = address(raw, ergonomic=True)
+    cleaned = body.strip() if body is not None else raw
+    if not cleaned:
+        return None
+    strong_spans = [(m.start(), m.end(), True, m.group(0).strip()) for m in _STRONG_CHAIN_SEP_RE.finditer(cleaned)]
+    weak_spans = []
+    for m in _AND_CHAIN_SEP_RE.finditer(cleaned):
+        ms, me = m.start(), m.end()
+        if any(not (me <= ss or ms >= se) for ss, se, _, _ in strong_spans):
+            continue
+        weak_spans.append((ms, me, False, m.group(0).strip()))
+    seps = sorted(strong_spans + weak_spans, key=lambda item: item[0])
+    if not seps:
+        return None
+    parts: list[tuple[str, bool | None, str]] = []
+    cursor = 0
+    for s_start, s_end, is_strong, sep_txt in seps:
+        seg = cleaned[cursor:s_start].strip().rstrip(",;").strip()
+        parts.append((seg, is_strong, sep_txt))
+        cursor = s_end
+    parts.append((cleaned[cursor:].strip().rstrip(",;").strip(), None, ""))
+    if len(parts) > _CHAIN_MAX_STEPS:
+        return f"превышен лимит {_CHAIN_MAX_STEPS} шагов (найдено {len(parts)} сегментов по связкам)"
+    for idx, (seg, next_strong, sep_txt) in enumerate(parts, 1):
+        if not seg:
+            return f"пустой сегмент #{idx} около связки «{sep_txt}»"
+        ok, is_free, _ = _classify_chain_step_ex(seg, now=now)
+        if not ok:
+            return f"сегмент #{idx} «{seg}» не прошёл проверку команды (DENY)"
+        if next_strong is False and is_free:
+            return f"связка «и» защищена внутри свободного текста команды «{seg}»"
+        if idx > 1 and not _starts_with_command_head(seg):
+            return f"сегмент #{idx} «{seg}» не начинается с известного слова команды"
+    return "комбинация сегментов не прошла полную валидацию цепочки"
+
+
 def normalize_voice_decision(text: str, *, skill: str = "") -> str | None:
     if type(text) is not str:
         return None
-    body = address(text)
+    body = address(text, ergonomic=True)
     raw = body if body is not None else text
     norm = " ".join(raw.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
     if norm in VOICE_REJECT_PHRASES:
@@ -695,15 +912,48 @@ class Voice:
         with self.host.lock:
             ticket = self.listener
             if ticket is None or uid!=ticket[0]:
+                if isinstance(result, Endpoint):
+                    trace_log("[VOICE]", "отклонено в endpoint: неактивный или устаревший тикет слушателя (IGNORED)")
                 return None
             self.listener = None
             decision = self._ergonomic_decision_pending()
-            max_dur = 18.0 if getattr(self.host, "policy", "strict_lab") == "ergonomic" else 9.0
-            if (not isinstance(result,Endpoint) or self.output or (self.host.pending and not decision) or self.awaiting
-                    or self.host.epoch!=ticket[1] or self.host.platform.generation!=ticket[2]
-                    or self.device!=ticket[3] or self.host.dictating()
-                    or not 0<result.duration<=max_dur or result.finished<ticket[4]
-                    or not 0<=time.monotonic()-result.finished<1):
+            ergo_policy = getattr(self.host, "policy", "strict_lab") == "ergonomic"
+            max_dur = 18.0 if ergo_policy else 9.0
+            fresh_limit = 4.0 if ergo_policy else 1.0
+            if not isinstance(result,Endpoint):
+                if result is not None:
+                    trace_log("[VOICE]", f"отклонено в endpoint: неожиданный тип результата {type(result).__name__} (IGNORED)")
+                return None
+            now_m = time.monotonic()
+            age_s = now_m - result.finished
+            reject_reason = None
+            if self.output:
+                reject_reason = "активно озвучивание (echo)"
+            elif self.host.pending and not decision:
+                reject_reason = "есть незакрытое ожидание в Host"
+            elif self.awaiting:
+                reject_reason = "уже открыто окно пробуждения"
+            elif self.host.epoch != ticket[1]:
+                reject_reason = f"не совпал epoch ({ticket[1]} != {self.host.epoch})"
+            elif self.host.platform.generation != ticket[2]:
+                reject_reason = "сменилось поколение платформы"
+            elif self.device != ticket[3]:
+                reject_reason = "сменилось устройство микрофона"
+            elif self.host.dictating():
+                reject_reason = "активен режим диктовки"
+            elif not 0 < result.duration <= max_dur:
+                reject_reason = f"длительность речи {result.duration:.2f} с вне лимита {max_dur:.1f} с"
+            elif result.finished < ticket[4]:
+                reject_reason = "метка окончания фразы раньше старта слушателя"
+            elif not 0 <= age_s < fresh_limit:
+                reject_reason = f"истекло окно доставки endpoint ({age_s:.2f} с >= {fresh_limit:.1f} с)"
+            if reject_reason is not None:
+                raw_txt = (
+                    result.text.first if isinstance(result.text, Readings)
+                    else result.text.small if isinstance(result.text, Disagreement)
+                    else str(result.text)
+                )
+                trace_log("[VOICE]", f"отклонено в endpoint «{raw_txt[:100]}» — причина: {reject_reason} (IGNORED)")
                 return None
             window = self.open(wake=True)
             return self.receive(window.id,result.text,final=True)
@@ -712,6 +962,9 @@ class Voice:
         with self.host.lock:
             w = self.window
             if not w or w.id!=uid or self.output or final is not True:
+                if isinstance(text, str) and text.strip():
+                    reason = "активно озвучивание (echo)" if self.output else "неактивное окно ввода или нефинальный результат"
+                    trace_log("[VOICE]", f"отклонено в receive «{text[:100]}» — причина: {reason} (IGNORED)")
                 return None
             self.window = None
             readings = text if isinstance(text,Readings) else None
@@ -726,27 +979,45 @@ class Voice:
                     or type(text) is not str or len(text)>max_len or not text.isprintable()
                     or len(variants)>5 or any(v!=text for v in variants)
                     or not text.strip()):
+                if type(text) is str and text.strip():
+                    if self.host.epoch != w.epoch:
+                        r_txt = f"не совпал epoch ({w.epoch} != {self.host.epoch})"
+                    elif self.host.ready() >= w.expires:
+                        r_txt = "истёк срок окна ввода"
+                    elif w.device != self.device:
+                        r_txt = "сменилось устройство микрофона"
+                    elif len(text) > max_len:
+                        r_txt = f"длина фразы {len(text)} > лимита {max_len}"
+                    else:
+                        r_txt = "некорректные символы или варианты расшифровки"
+                    trace_log("[VOICE]", f"отклонено в receive «{text[:100]}» — причина: {r_txt} (IGNORED)")
                 return None
             if pair:
                 # A disagreement can only fill an editable draft after a local click.
                 if (self.binding!=self.host.platform.generation or self.host.pending
                         or self.host.dictating() or type(pair.large) is not str or not pair.large.isprintable()
                         or not 1<=len(pair.large)<=256 or pair.large==text):
+                    trace_log("[VOICE]", f"отклонено расхождение моделей для «{text[:80]}» (IGNORED)")
                     return None
-                first,second = address(text),address(pair.large)
+                first,second = address(text, ergonomic=ergo_policy),address(pair.large, ergonomic=ergo_policy)
                 if self.require_address and (not first or not second):
+                    trace_log("[VOICE]", f"отклонено расхождение моделей «{text[:80]}» — нет обращения «Скайнет» (IGNORED)")
                     return None
                 if (first is None)!=(second is None) or first=="" or second=="":
+                    trace_log("[VOICE]", f"отклонено расхождение моделей «{text[:80]}» — несовпадение обращения (IGNORED)")
                     return None
+                trace_log("[VOICE]", f"расхождение моделей: «{first or text}» / «{second or pair.large}» (DISAGREEMENT)")
                 return dict(status="DISAGREEMENT",text=first or text,suggestion=second or pair.large)
             reply = ""
             from .language import interpret_request
             from .search import protected
             p = self.host.pending
             if self.binding!=self.host.platform.generation or self.field_input!=self.host.dictating():
+                trace_log("[VOICE]", f"отклонено в receive «{text[:100]}» — причина: сменилось поколение платформы или режим диктовки (IGNORED)")
                 return None
-            prefix = address(text)
+            prefix = address(text, ergonomic=ergo_policy)
             if self.require_address and prefix is None:
+                trace_log("[VOICE]", f"отклонено в receive «{text[:100]}» — причина: требуется стартовое обращение «Скайнет» (IGNORED)")
                 return None
             if self._ergonomic_decision_pending():
                 spoken = prefix if prefix else text
@@ -755,20 +1026,25 @@ class Voice:
                 if dec_action in ("approve", "reject"):
                     event = self.host.event(spoken, "", uid=w.id)
                     self.preview = (token(), w, event, None)
+                    trace_log("[VOICE]", f"голосовое решение для {pending_skill}: «{spoken}» -> {dec_action}")
                     return dict(
                         text=spoken,
                         review=self.preview[0],
                         decision_voice=dec_action,
                         decision_skill=pending_skill,
                     )
+                trace_log("[VOICE]", f"голосовое решение не распознано для {pending_skill}: «{spoken}» (DECISION_IGNORED)")
                 return dict(status="DECISION_IGNORED", text=spoken, decision_skill=pending_skill)
             if readings and (p or self.host.dictating() or prefix=="" or
                              interpret_request(prefix or text,self.host.ready()).skill!="DENY"):
+                trace_log("[VOICE]", f"отклонено Readings для «{text[:100]}» — контекст изменился или фраза уже распознана (IGNORED)")
                 return None
             if prefix=="":
                 if p:
+                    trace_log("[VOICE]", "отклонено одиночное обращение «Скайнет» при активном вопросе (IGNORED)")
                     return None
                 self.awaiting = (w.epoch,self.host.ready()+15)
+                trace_log("[VOICE]", "пробуждение по обращению «Скайнет» (WAKE)")
                 return dict(status="WAKE")
             if prefix:
                 text = prefix
@@ -777,6 +1053,7 @@ class Voice:
                 if len(chain_steps) >= 2:
                     return dict(status="VOICE_COMMAND_CHAIN", steps=chain_steps, text=text)
                 if len(text) > 256:
+                    trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 для одиночной команды (IGNORED)")
                     return None
                 if normalize_voice_update_command(text):
                     return dict(status="VOICE_UPDATE_CHECK", text=text)
@@ -787,6 +1064,7 @@ class Voice:
                 if clock_target is not None:
                     return dict(status="VOICE_SHELL_COMMAND", kind="clock", target=clock_target, text=text)
             elif len(text) > 256:
+                trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 (IGNORED)")
                 return None
             command = None
             if p and p[2] in QUESTIONS:
@@ -794,7 +1072,11 @@ class Voice:
             elif not self.host.dictating():
                 command = interpret_request(text,self.host.ready())
             if command and command.skill=="DENY":
+                chain_diag = diagnose_ergonomic_chain_failure(text, now=self.host.ready()) if ergo_policy else None
+                if chain_diag:
+                    trace_log("[NLU / ОЧЕРЕДЬ]", f"вход (voice): «{text}» -> цепочка не разбилась: {chain_diag}")
                 if protected(text):
+                    trace_log("[VOICE]", f"отклонено «{text[:100]}» — причина: защищённая фраза (DENY / IGNORED)")
                     return None
                 evidence = self.host.personal(text)
                 if evidence.state!="unique":
@@ -804,12 +1086,16 @@ class Voice:
                             if alternative:
                                 phrase,skill = alternative
                                 if self.host.blocked(skill):
+                                    trace_log("[VOICE]", f"отклонено исправление «{phrase}» — навык {skill} заблокирован (IGNORED)")
                                     return None
                                 self.edit = (token(),w,phrase,skill)
+                                trace_log("[VOICE]", f"предложено исправление: «{text}» -> «{phrase}» ({skill}, CORRECTION)")
                                 return dict(status="CORRECTION",text=text,suggestion=phrase,edit=self.edit[0])
                         suggestion = self.host.platform.language.draft(text)
                         if suggestion:
+                            trace_log("[VOICE]", f"фраза не распознана NLU (DENY), черновик: «{text}» -> «{suggestion}» (DRAFT)")
                             return dict(status="DRAFT",suggestion=suggestion,text=text)
+                    trace_log("[VOICE]", f"фраза не распознана NLU (DENY): «{text[:100]}» (IGNORED)")
                     return None
             focus = None
             if (command and command.skill=="ACTIVE_WINDOW_INFO"

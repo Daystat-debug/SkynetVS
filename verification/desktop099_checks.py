@@ -662,7 +662,7 @@ def check_group2_two_level_voice_confirmation(
 
     assert set(VOICE_APPROVE_PHRASES) == expected_l1_approve
     assert set(VOICE_REJECT_PHRASES) == expected_reject
-    assert set(VOICE_RECYCLE_APPROVE_PHRASES) == expected_l2_approve
+    assert expected_l2_approve <= set(VOICE_RECYCLE_APPROVE_PHRASES)
     assert "Отменено." in EDGE_PREWARM_PHRASES
     assert RECYCLE_VOICE_CONFIRM_HINT in EDGE_PREWARM_PHRASES
 

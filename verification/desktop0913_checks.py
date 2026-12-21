@@ -238,8 +238,8 @@ def check_group1_invariants_search_splitter_and_18s_voice(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Version, skills count & hard invariant diffs
-    assert lab_release.VERSION == "0.9.13", f"Expected VERSION == '0.9.13', got {lab_release.VERSION}"
-    assert "0.9.13" in APP_VERSION, f"Expected 0.9.13 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.13", "0.9.14"), f"Expected VERSION in ('0.9.13', '0.9.14'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
     assert len(all_skills) == 53, f"Total skills must remain 53, got {len(all_skills)}"
@@ -552,7 +552,7 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
             assert append_ts - focus_ts >= 0.12, f"Stabilization delay too short: {append_ts - focus_ts:.3f}s"
             assert any("Очередь команд · шаг 1 из 3" in lbl for lbl in waiting_labels_seen), waiting_labels_seen
             assert any("Очередь команд · шаг 2 из 3" in lbl for lbl in waiting_labels_seen), waiting_labels_seen
-            assert spoken_log == ["Все команды выполнены."], f"Expected single cached summary reply, got {spoken_log}"
+            assert len(spoken_log) == 1 and "Все команды выполнены." in spoken_log[0] and "Сейчас 12:34." in spoken_log[0], f"Expected single summary reply with clock answer, got {spoken_log}"
             assert "Все команды выполнены (3 из 3)." in shell.state.last_result_text
             assert "Сейчас 12:34." in shell.state.last_result_text
 
@@ -643,8 +643,7 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
                 shell.approve_decision(ask_nonce, source="voice")
                 _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=3.0, label="resume after ASK")
             assert approved_steps == ["CLOSE_APP_APPROVED"]
-            assert spoken_log == ["Все команды выполнены."]
-            assert "Сейчас 12:34." in shell.state.last_result_text
+            assert len(spoken_log) == 1 and "Все команды выполнены." in spoken_log[0] and "Сейчас 12:34." in spoken_log[0], spoken_log
 
             # 2.5 Queue pauses on ASK card -> reject stops tail and speaks «Очередь остановлена.»!
             spoken_log.clear()
@@ -766,8 +765,8 @@ def check_group3_quiet_dictation_folders_and_clock(
     # 3.1 Pure phrase normalization & formatting checks
     assert len(OPEN_SCREENSHOTS_DIR_PHRASES) == 8
     assert len(OPEN_RECORDINGS_DIR_PHRASES) == 4
-    assert len(TIME_QUERY_PHRASES) == 6
-    assert len(DATE_QUERY_PHRASES) == 5
+    assert len(TIME_QUERY_PHRASES) >= 6
+    assert len(DATE_QUERY_PHRASES) >= 5
     for p in OPEN_SCREENSHOTS_DIR_PHRASES:
         assert normalize_open_folder_shortcut(p) == "screenshots", p
         assert normalize_open_folder_shortcut(f"Скайнет, {p}!") == "screenshots", p

@@ -121,6 +121,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_source: str = "text"
         self._queue_state: str = ""
         self._queue_completed: list[str] = []
+        self._queue_read_answers: list[str] = []
+        self._queue_screen_answers: list[str] = []
         self._queue_last_skill: str = ""
         self._queue_last_message: str = ""
         self._queue_had_audio_skill: bool = False
@@ -889,6 +891,97 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         outcome = self._postprocess_screenshot_outcome(outcome)
         super()._consume_outcome(command, outcome, independent=independent, source=source)
 
+    def _trace_nlu_single(self, text: str, *, source: str = "text", route: str | None = None) -> None:
+        from skynet import voice as skynet_voice
+        from skynet.language import parse
+
+        clean = " ".join(str(text or "").split()).strip()
+        if not clean:
+            return
+        now_ts = self.desktop.host.ready() if not self.desktop.host.closed else None
+        if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic":
+            diag = skynet_voice.diagnose_ergonomic_chain_failure(clean, now=now_ts)
+            if diag:
+                skynet_voice.trace_log(
+                    "[NLU / ОЧЕРЕДЬ]",
+                    f"вход ({source}): «{clean}» -> цепочка не разбилась: {diag}",
+                )
+        if route:
+            skynet_voice.trace_log(
+                "[NLU / ОЧЕРЕДЬ]",
+                f"вход ({source}): «{clean}» -> shell-маршрут {route}",
+            )
+            return
+        try:
+            intent = parse(clean, now_ts)
+            skynet_voice.trace_log(
+                "[NLU / ОЧЕРЕДЬ]",
+                f"вход ({source}): «{clean}» -> Intent({intent.skill}, {intent.value!r})",
+            )
+        except Exception as exc:
+            skynet_voice.trace_log(
+                "[NLU / ОЧЕРЕДЬ]",
+                f"вход ({source}): «{clean}» -> ошибка разбора ({type(exc).__name__})",
+            )
+
+    def _trace_execution(self, skill: str, status: str, message: str, *, code: str = "") -> None:
+        from skynet import voice as skynet_voice
+
+        sk = str(skill or "CMD")
+        st = str(status or "")
+        cd = str(code or "")
+        safe_msg = (
+            "IP-адрес скрыт (показан на экране)"
+            if sk == "SHOW_IP"
+            else " ".join(str(message or "").splitlines()).strip()[:160]
+        )
+        status_tag = f"{st}: {cd}" if (cd and st in ("DENIED", "REFUSED", "ASK", "UNKNOWN", "FAILED")) else st
+        skynet_voice.trace_log(
+            "[ИСПОЛНЕНИЕ]",
+            f"{sk} · {status_tag} · «{safe_msg}»",
+        )
+
+    @staticmethod
+    def _compose_queue_spoken_summary(answers: list[str], *, limit: int = 360) -> str:
+        tail = "Все команды выполнены."
+        if not answers:
+            return tail
+        max_body = max(0, int(limit) - len(tail) - 1)
+        parts: list[str] = []
+        used = 0
+        for raw_ans in answers:
+            piece = " ".join(str(raw_ans or "").split()).strip()
+            if not piece:
+                continue
+            if not piece.endswith((".", "!", "?", "…")):
+                piece += "."
+            add_len = len(piece) + (1 if parts else 0)
+            if used + add_len <= max_body:
+                parts.append(piece)
+                used += add_len
+            else:
+                rem = max_body - used - (1 if parts else 0)
+                if rem >= 16:
+                    clipped = piece[: rem - 1].rstrip(" ,;:-") + "…"
+                    parts.append(clipped)
+                break
+        if not parts:
+            return tail
+        return " ".join(parts) + " " + tail
+
+    def _spoken_answer_for_queue_step(self, skill: str, raw: dict, fallback_msg: str) -> str:
+        if skill not in _QUEUE_READ_SKILLS:
+            return ""
+        spoken_override = str(raw.get("spoken_phrase") or "").strip() if isinstance(raw, dict) else ""
+        if spoken_override:
+            return spoken_override
+        if isinstance(raw, dict) and raw:
+            from skynet.responses import spoken_reply
+
+            ergo = bool(self.desktop.modern_active or getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic")
+            return str(spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo) or "").strip()
+        return str(fallback_msg or "").strip()
+
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
         raw = getattr(outcome, "raw", None) or {}
         if outcome.kind == "waiting":
@@ -899,7 +992,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.waiting_cancellable = False
             self._sync_windows_waiting()
         skill = str(raw.get("skill") or raw.get("action") or "")
-        status = str(raw.get("status") or "")
+        status = str(raw.get("status") or outcome.kind.upper())
+        code = str(raw.get("code") or "")
+        if not skill and isinstance(raw.get("preview"), dict):
+            skill = str(raw["preview"].get("skill") or "")
+        trace_status = "REFUSED" if status == "DENIED" else status
+        self._trace_execution(skill, trace_status, str(outcome.message or raw.get("message") or ""), code=code)
         if skill.startswith("AUDIO_OUTPUT_"):
             try:
                 self.desktop.enumerate_outputs()
@@ -1020,18 +1118,24 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             )
         elif choice == "all":
             spoken = format_reminders_spoken(items, now=now_ts, limit=380)
+        in_queue = self._queue_state == "paused_clarify"
         mode = self.desktop.get_spoken_mode()
-        will_speak = bool(spoken) and (mode == "always" or (mode == "voice_only" and source == "voice"))
+        will_speak = (not in_queue) and bool(spoken) and (mode == "always" or (mode == "voice_only" and source == "voice"))
         if will_speak:
             self.desktop.speak_reply(spoken, skill="LIST_REMINDERS")
-        elif self.desktop.is_command_window_open():
+        elif not in_queue and self.desktop.is_command_window_open():
             self.desktop.client.voice.awaiting = None
             self.desktop.reset_command_window_timer()
             if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
                 self.desktop.schedule_resume(80)
-        if self._queue_state == "paused_clarify":
+        if in_queue:
             step_txt = self._current_queue_step_text() or clar.command
-            self._on_queue_step_succeeded(step_txt, skill="LIST_REMINDERS", message=spoken or "Напоминания показаны.")
+            self._on_queue_step_succeeded(
+                step_txt,
+                skill="LIST_REMINDERS",
+                message=spoken or "Напоминания показаны.",
+                spoken_answer=spoken,
+            )
             return True
         self.poll_voice(force=True)
         return True
@@ -1106,6 +1210,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         except OSError:
             self.state.last_result_text = err_msg
             self.state.add_journal(cmd, "Ошибка", "err", err_msg, source=source)
+            self._trace_execution("OPEN_FOLDER_SHORTCUT", "REFUSED", err_msg, code="folder_open_failed")
             if speak:
                 self._speak_shell_phrase(err_msg, source=source)
             self.poll_voice(force=True)
@@ -1113,6 +1218,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         msg = f"{ok_prefix}: {folder}"
         self.state.last_result_text = msg
         self.state.add_journal(cmd, "Выполнено", "ok", msg, source=source)
+        self._trace_execution("OPEN_FOLDER_SHORTCUT", "SUCCEEDED", msg)
         if speak:
             will_speak = self._speak_shell_phrase(spoken, source=source)
             if self.desktop.is_command_window_open():
@@ -1143,6 +1249,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.quick_actions = []
         self.state.last_result_text = msg
         self.state.add_journal(cmd, "Выполнено", "ok", msg, source=source)
+        self._trace_execution("CLOCK_TIME" if target == "time" else "CLOCK_DATE", "SUCCEEDED", msg)
         if speak:
             will_speak = self._speak_shell_phrase(msg, source=source)
             if self.desktop.is_command_window_open():
@@ -1184,6 +1291,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_index = -1
         self._queue_state = ""
         self._queue_completed = []
+        self._queue_read_answers = []
+        self._queue_screen_answers = []
         self._queue_last_skill = ""
         self._queue_last_message = ""
         self._queue_had_audio_skill = False
@@ -1211,7 +1320,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             source_override=source,
         )
 
-    def start_command_queue(self, steps: list[str], *, source: str = "text") -> None:
+    def start_command_queue(self, steps: list[str], *, source: str = "text", raw_input: str = "") -> None:
+        from skynet import voice as skynet_voice
+
         if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
             return
         clean_steps = [str(s).strip() for s in steps if str(s).strip()]
@@ -1222,6 +1333,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_index = 0
         self._queue_source = source or "text"
         self._queue_state = "running"
+        steps_desc = " | ".join(f"{i}. «{s}»" for i, s in enumerate(clean_steps, 1))
+        src_txt = str(raw_input or " → ".join(clean_steps)).strip()
+        skynet_voice.trace_log(
+            "[NLU / ОЧЕРЕДЬ]",
+            f"вход ({self._queue_source}): «{src_txt}» -> очередь {len(clean_steps)} шагов: {steps_desc}",
+        )
         self.state.last_user_text = " → ".join(clean_steps)
         self.state.blocked_second_request = None
         self.state.teachable_phrase = None
@@ -1388,7 +1505,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             ok, msg = self._run_time_date_command(clock_target, step_text, source=self._queue_source, speak=False)
             skill_tag = "CLOCK_TIME" if clock_target == "time" else "CLOCK_DATE"
             if ok:
-                self._on_queue_step_succeeded(step_text, skill=skill_tag, message=msg)
+                self._on_queue_step_succeeded(step_text, skill=skill_tag, message=msg, spoken_answer=msg)
             else:
                 self._stop_queue_on_failure(step_text, msg)
             return
@@ -1448,7 +1565,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._apply_all()
                 return
             skill = str(raw.get("skill") or raw.get("action") or "")
-            self._on_queue_step_succeeded(step_text, skill=skill, message=str(outcome.message or ""))
+            step_msg = str(outcome.message or "")
+            spoken_ans = self._spoken_answer_for_queue_step(skill, raw, step_msg)
+            self._on_queue_step_succeeded(step_text, skill=skill, message=step_msg, spoken_answer=spoken_ans)
             return
         self._queue_suppress_tts = True
         try:
@@ -1457,7 +1576,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._queue_suppress_tts = False
         self._stop_queue_on_failure(step_text, str(outcome.message or "Команда не выполнена."))
 
-    def _on_queue_step_succeeded(self, step_text: str, *, skill: str = "", message: str = "") -> None:
+    def _on_queue_step_succeeded(
+        self,
+        step_text: str,
+        *,
+        skill: str = "",
+        message: str = "",
+        spoken_answer: str = "",
+    ) -> None:
         from skynet.language import parse
 
         if not self.is_command_queue_active():
@@ -1465,6 +1591,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_completed.append(step_text)
         self._queue_last_skill = skill
         self._queue_last_message = message
+        if skill in _QUEUE_READ_SKILLS:
+            clean_screen = " ".join(str(message or "").split()).strip()
+            clean_spoken = " ".join(str(spoken_answer or clean_screen).split()).strip()
+            if clean_screen:
+                self._queue_screen_answers.append(clean_screen)
+            if clean_spoken:
+                self._queue_read_answers.append(clean_spoken)
         if skill in _QUEUE_AUDIO_UNDUCK_SKILLS:
             self._queue_had_audio_skill = True
         if skill == "OPEN_APP" and self._queue_current_open_app_code:
@@ -1495,17 +1628,22 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def _complete_command_queue(self) -> None:
         completed = list(self._queue_completed)
+        read_answers = list(self._queue_read_answers)
+        screen_answers = list(self._queue_screen_answers)
         total = len(self._queue_steps) or len(completed)
         source = self._queue_source
         last_skill = self._queue_last_skill
-        last_msg = self._queue_last_message
         had_audio = self._queue_had_audio_skill
         self._clear_queue_state()
         self.state.waiting_label = ""
         self.state.waiting_cancellable = False
         self._sync_windows_waiting()
-        if last_skill in _QUEUE_READ_SKILLS and last_msg:
-            summary = f"Все команды выполнены ({len(completed)} из {total}). {last_msg}"
+        if screen_answers:
+            joined_screen = " ".join(
+                ans if ans.endswith((".", "!", "?", "…")) else f"{ans}."
+                for ans in screen_answers
+            )
+            summary = f"{joined_screen} Все команды выполнены ({len(completed)} из {total})."
         else:
             summary = f"Все команды выполнены ({len(completed)} из {total})."
         self.state.last_result_text = summary
@@ -1516,6 +1654,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             summary,
             source=source,
         )
+        self._trace_execution("COMMAND_QUEUE", "SUCCEEDED", summary)
         mode = self.desktop.get_spoken_mode()
         will_speak = (
             last_skill != "MUTE"
@@ -1530,7 +1669,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop._voice_duck_turn = False
                 self.desktop._sync_audio_ducking()
         if will_speak:
-            self.desktop.speak_reply("Все команды выполнены.")
+            spoken_summary = self._compose_queue_spoken_summary(read_answers, limit=360)
+            self.desktop.speak_reply(spoken_summary)
         elif self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
             self.desktop.reset_command_window_timer()
@@ -1571,6 +1711,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             summary,
             source=source,
         )
+        self._trace_execution("COMMAND_QUEUE", "REFUSED", summary, code="cancelled" if cancelled else "stopped")
         will_speak = speak and self._speak_shell_phrase("Очередь остановлена.", source=source)
         if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
@@ -1941,23 +2082,29 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             steps = skynet_voice.split_ergonomic_command_chain(clean, now=self.desktop.host.ready())
             if len(steps) >= 2:
                 self.state.draft_text = ""
-                self.start_command_queue(steps, source="text")
+                self.start_command_queue(steps, source="text", raw_input=clean)
                 return
             if skynet_voice.normalize_voice_update_command(clean):
+                self._trace_nlu_single(clean, source="text", route="VOICE_UPDATE_CHECK")
                 self.state.draft_text = ""
                 self.start_voice_update_check(clean, source="text")
                 return
             folder_target = skynet_voice.normalize_open_folder_shortcut(clean)
             if folder_target is not None:
+                self._trace_nlu_single(clean, source="text", route=f"OPEN_FOLDER_SHORTCUT ({folder_target})")
                 self.state.draft_text = ""
                 self._run_folder_shortcut(folder_target, clean, source="text", speak=True)
                 return
             clock_target = skynet_voice.normalize_time_date_command(clean)
             if clock_target is not None:
+                self._trace_nlu_single(clean, source="text", route=f"CLOCK ({clock_target})")
                 self.state.draft_text = ""
                 self._run_time_date_command(clock_target, clean, source="text", speak=True)
                 return
+            self._trace_nlu_single(clean, source="text")
             self._maybe_enable_session_recycle(clean)
+        elif clean and not self.desktop.host.dictating() and not self.state.has_active_clarification():
+            self._trace_nlu_single(clean, source="text")
         super().submit_command(text, card_id=card_id)
 
     def answer_clarification(self, reply_text: str, card_id: str) -> None:
@@ -2012,7 +2159,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             raw_spoken = raw_val
         else:
             raw_spoken = ""
-        had_prefix = bool(raw_spoken and skynet_voice.address(raw_spoken) is not None)
+        had_prefix = bool(raw_spoken and skynet_voice.address(raw_spoken, ergonomic=True) is not None)
         cw_active = bool(from_command_window or self.desktop.is_command_window_open())
 
         if status == "WAKE":
@@ -2132,7 +2279,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if status == "VOICE_COMMAND_CHAIN":
             steps = list(r.get("steps") or ())
             if len(steps) >= 2:
-                self.start_command_queue(steps, source="voice")
+                self.start_command_queue(
+                    steps,
+                    source="voice",
+                    raw_input=str(r.get("text") or raw_spoken or "").strip(),
+                )
                 return
 
         if status == "VOICE_SHELL_COMMAND":
@@ -2140,14 +2291,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             target = str(r.get("target") or "")
             spoken_cmd = str(r.get("text") or raw_spoken or "").strip()
             if kind == "folder" and target in ("screenshots", "recordings"):
+                self._trace_nlu_single(spoken_cmd, source="voice", route=f"OPEN_FOLDER_SHORTCUT ({target})")
                 self._run_folder_shortcut(target, spoken_cmd, source="voice", speak=True)
                 return
             if kind == "clock" and target in ("time", "date"):
+                self._trace_nlu_single(spoken_cmd, source="voice", route=f"CLOCK ({target})")
                 self._run_time_date_command(target, spoken_cmd, source="voice", speak=True)
                 return
 
         if status == "VOICE_UPDATE_CHECK":
-            self.start_voice_update_check(str(r.get("text") or raw_spoken or "проверь обновления"), source="voice")
+            upd_cmd = str(r.get("text") or raw_spoken or "проверь обновления")
+            self._trace_nlu_single(upd_cmd, source="voice", route="VOICE_UPDATE_CHECK")
+            self.start_voice_update_check(upd_cmd, source="voice")
             return
 
         if self.is_command_queue_active() and self._queue_state not in ("paused_ask", "paused_clarify"):
@@ -2295,6 +2450,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     )
                     self.poll_voice(force=True)
                     return
+            self._trace_nlu_single(text, source="voice")
             self._maybe_enable_session_recycle(text)
             res = self.desktop.client.invoke("review", uid)
             self.desktop._command_window_suppress_duck = False
@@ -2555,17 +2711,35 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self._apply_all()
                     elif outcome.kind in ("completed", "submitted"):
                         skill = str(raw.get("skill") or raw.get("action") or dec.skill or "")
+                        step_msg = str(outcome.message or "")
+                        self._trace_execution(skill, str(raw.get("status") or outcome.kind.upper()), step_msg)
+                        spoken_ans = self._spoken_answer_for_queue_step(skill, raw, step_msg)
                         self._on_queue_step_succeeded(
                             queue_step_txt or dec.command,
                             skill=skill,
-                            message=str(outcome.message or ""),
+                            message=step_msg,
+                            spoken_answer=spoken_ans,
                         )
                     else:
+                        self._trace_execution(
+                            str(raw.get("skill") or dec.skill or ""),
+                            str(raw.get("status") or "REFUSED"),
+                            str(outcome.message or "Действие не выполнено."),
+                            code=str(raw.get("code") or ""),
+                        )
                         self._stop_queue_on_failure(
                             queue_step_txt or dec.command,
                             str(outcome.message or "Действие не выполнено."),
                         )
                     return
+                if outcome.kind != "waiting":
+                    raw_status = str(raw.get("status") or outcome.kind.upper())
+                    self._trace_execution(
+                        str(raw.get("skill") or raw.get("action") or dec.skill or ""),
+                        "REFUSED" if raw_status == "DENIED" else raw_status,
+                        str(outcome.message or raw.get("message") or ""),
+                        code=str(raw.get("code") or ""),
+                    )
                 if outcome.kind == "waiting":
                     self._enter_waiting(raw, command=dec.command, source=source)
                 elif dec.code == "learn" and raw.get("status") == "LEARNED":
@@ -2617,6 +2791,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         queue_step_txt = self._current_queue_step_text() if was_queue_ask else ""
         super().reject_decision(card_id, source=source)
         if dec_before is not None and self.state.pending_decision is None:
+            self._trace_execution(dec_before.skill, "REFUSED", "Отменено владельцем.", code="cancelled")
             if dec_before.skill == "EXPORT_RECORDING":
                 self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
             if was_queue_ask:
@@ -2721,6 +2896,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.orb.set_animated(False)
         self.chat_page.shutdown()
         self.settings_page.pack_view.shutdown()
+        self.diagnostics_page.shutdown_trace()
         self.diagnostics_page.update_panel.shutdown()
         self.expanded._close_handler = None
         self.close_all()

@@ -24,7 +24,7 @@ import wave
 from .profile import check
 from .indication import Activity,Mic
 from .mp3_acm import _AcmMp3Decoder,get_msacm32
-from .voice import address,interruption,Endpoint
+from .voice import address,interruption,Endpoint,trace_log
 from .decoder import Decoder
 from .winvoice import command,edge_text,ssml
 
@@ -216,6 +216,7 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "В корзине нет объектов для удаления.",
     "Очистка корзины отключена. Для неё нужно отдельное разрешение в настройках.",
     "Для очистки корзины скажите «Подтверждаю очистку» или «Отмена».",
+    "Очистка не подтверждена. Часть объектов могла быть удалена. Проверьте корзину и диагностику. Повтора не было.",
 )
 
 
@@ -1424,7 +1425,13 @@ def playback(cancel):
 def blocks(seconds,cancel,device=None,*,extend=False,max_seconds=9):
     import sounddevice as sd
     limit = CaptureLimit(seconds,extend,max_seconds=max_seconds)
-    chunks = queue.Queue(maxsize=20)
+    is_relaxed = (
+        getattr(cancel,"kind","")=="monitor"
+        or int(max_seconds)>9
+        or bool(getattr(cancel,"relaxed_audio",False))
+    )
+    chunks = queue.Queue(maxsize=80 if is_relaxed else 20)
+    stale_limit = 2.5 if is_relaxed else 0.7
     overflow = threading.Event()
     finished = threading.Event()
     def feed(data,frames,timing,status):
@@ -1465,7 +1472,7 @@ def blocks(seconds,cancel,device=None,*,extend=False,max_seconds=9):
                         break
                     continue
                 last = time.monotonic()
-                check(not cancel.is_set() and last-at<0.7,"stale_audio")
+                check(not cancel.is_set() and last-at<stale_limit,"stale_audio")
                 check(not overflow.is_set(),"input_overrun")
                 size += len(block)
                 if cancel is not None:
@@ -1581,14 +1588,19 @@ class Speech:
         pieces.append(json.loads(rec.FinalResult())["text"])
         return " ".join(v for v in pieces if v).strip()
 
-    def readings(self,data,text,cancel,deadline):
+    def readings(self,data,text,cancel,deadline,*,ergonomic=False):
         """One completed utterance only. Failure leaves the original text untouched."""
         import vosk
-        from .voice import Readings
+        from .voice import Readings,is_ergonomic_shell_command,split_ergonomic_command_chain
         from .language import interpret_request
-        body = address(text)
-        if (not data or len(data)>12*32000 or body=="" or len(text)>120 or
-                interpret_request(body or text).skill!="DENY"):
+        body = address(text,ergonomic=ergonomic)
+        candidate = body or text
+        max_buf = 18*32000 if ergonomic else 12*32000
+        max_len = 384 if ergonomic else 120
+        if (not data or len(data)>max_buf or body=="" or len(text)>max_len or
+                interpret_request(candidate).skill!="DENY" or
+                is_ergonomic_shell_command(candidate) or
+                len(split_ergonomic_command_chain(candidate))>=2):
             return text
         try:
             rec = vosk.KaldiRecognizer(self.model,16000)
@@ -1607,37 +1619,56 @@ class Speech:
             pass
         return text
 
-    def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9):
+    def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9,ergonomic=False):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
+        from .voice import Disagreement,Readings
         rec = vosk.KaldiRecognizer(self.model,16000)
         buffer = bytearray()
+        ergo = bool(ergonomic or int(max_seconds)>9)
         buf_limit = max(12,int(max_seconds))*32000
+        utterance_bytes = 0
         for block in chunks:
             check(cancel is None or not cancel.is_set(),"cancelled")
+            utterance_bytes += len(block)
             if (self.name=="large" or choices) and len(buffer)<=buf_limit:
                 buffer.extend(block)
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
                 if text:
+                    dur = utterance_bytes/32000.0
                     close_input(chunks,cancel)
+                    t_dec = time.monotonic()
                     if choices and self.name=="small":
-                        return self.readings(buffer,text,cancel,time.monotonic()+1)
-                    return self.secondary.compare(buffer,text,cancel)
+                        out = self.readings(buffer,text,cancel,time.monotonic()+1,ergonomic=ergo)
+                    else:
+                        out = self.secondary.compare(buffer,text,cancel)
+                    dec_ms = (time.monotonic()-t_dec)*1000.0
+                    extra = ""
+                    if isinstance(out,Readings) and out.alternatives:
+                        alts = ", ".join(f"«{a}»" for a in out.alternatives[:5])
+                        extra = f" · альтернативы: [{alts}]"
+                    elif isinstance(out,Disagreement):
+                        extra = f" · большая модель: «{out.large}»"
+                    trace_log("[VOSK]",f"utterance · dur={dur:.2f} с · decode={dec_ms:.0f} мс · «{text}»{extra}")
+                    return out
                 buffer.clear()
+                utterance_bytes = 0
         # A time limit is not a speech boundary. A prefix can be a valid but different command.
         return ""
 
-    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False,max_duration=9.0):
+    def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False,max_duration=9.0,ergonomic=False):
         """Keep Vosk running over silent intervals and unaddressed utterances.
         Only an endpoint with word timing can enter the short review channel.
         """
         import vosk
+        from .voice import Disagreement,Readings
         rec = vosk.KaldiRecognizer(self.model,16000)
         rec.SetWords(True)
         from collections import deque
-        max_dur = 18.0 if float(max_duration) > 9.0 else 9.0
-        max_text = 384 if max_dur > 9.0 else 256
+        ergo = bool(ergonomic or float(max_duration)>9.0)
+        max_dur = 18.0 if float(max_duration)>9.0 else 9.0
+        max_text = 384 if max_dur>9.0 else 256
         recent = deque(maxlen=max(240,int(max_dur*20)+40))
         last = time.monotonic()
         for block in chunks:
@@ -1651,22 +1682,48 @@ class Speech:
                 result = json.loads(rec.Result())
                 text = result.get("text","").strip()
                 words = result.get("result")
-                if not words or not text or address(text) is None:
+                if not text:
+                    recent.clear()
+                    continue
+                duration = (words[-1]["end"]-words[0]["start"]) if words else 0.0
+                if not words:
+                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» — причина: нет временных меток слов")
+                    recent.clear()
+                    continue
+                if address(text,ergonomic=ergo) is None:
+                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» (dur={duration:.2f} с) — причина: нет стартового обращения «Скайнет»")
                     recent.clear()
                     continue
                 if stop_only and not interruption(text):
+                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» (dur={duration:.2f} с) — причина: во время озвучки принимается только «Скайнет, замолчи»")
                     continue
-                duration = words[-1]["end"]-words[0]["start"]
-                if 0<duration<=max_dur and len(text)<=max_text:
-                    check(validate() and not cancel.is_set(),"changed")
-                    end = time.monotonic()
-                    close_input(chunks,cancel)
-                    if recent and self.name=="small":
-                        text = self.readings(b"".join(recent),text,cancel,end+.70)
-                    elif recent:
-                        text = self.secondary.compare(b"".join(recent),text,cancel,timeout=.70)
-                    return Endpoint(text,end,duration)
-                recent.clear()
+                if not 0<duration<=max_dur:
+                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» — причина: длительность {duration:.2f} с > лимита {max_dur:.1f} с")
+                    recent.clear()
+                    continue
+                if len(text)>max_text:
+                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text[:100]}…» (dur={duration:.2f} с) — причина: длина {len(text)} > лимита {max_text}")
+                    recent.clear()
+                    continue
+                check(validate() and not cancel.is_set(),"changed")
+                end = time.monotonic()
+                close_input(chunks,cancel)
+                raw_text = text
+                t_dec = time.monotonic()
+                if recent and self.name=="small":
+                    text = self.readings(b"".join(recent),text,cancel,end+.70,ergonomic=ergo)
+                elif recent:
+                    text = self.secondary.compare(b"".join(recent),text,cancel,timeout=.70)
+                dec_ms = (time.monotonic()-t_dec)*1000.0
+                finished_ts = time.monotonic()
+                extra = ""
+                if isinstance(text,Readings) and text.alternatives:
+                    alts = ", ".join(f"«{a}»" for a in text.alternatives[:5])
+                    extra = f" · альтернативы: [{alts}]"
+                elif isinstance(text,Disagreement):
+                    extra = f" · большая модель: «{text.large}»"
+                trace_log("[VOSK]",f"addressed · dur={duration:.2f} с · decode={dec_ms:.0f} мс · «{raw_text}»{extra}")
+                return Endpoint(text,finished_ts,duration)
         # No FinalResult on a broken stream, stopped microphone or partial tail.
         return None
 
@@ -1676,9 +1733,15 @@ class Speech:
         device = binding[0]
         def valid():
             return input_binding(options["device"])==binding
-        max_dur = 18.0 if options.get("ergonomic_chain") else 9.0
+        ergo = bool(options.get("ergonomic_chain"))
+        max_dur = 18.0 if ergo else 9.0
+        if ergo and cancel is not None:
+            try:
+                setattr(cancel,"relaxed_audio",True)
+            except (AttributeError,TypeError):
+                pass
         with closing(blocks(None,cancel,device)) as stream:
-            endpoint = self.addressed(stream,cancel,valid,choices=True,max_duration=max_dur)
+            endpoint = self.addressed(stream,cancel,valid,choices=True,max_duration=max_dur,ergonomic=ergo)
         check(not cancel.is_set(),"cancelled")
         check(endpoint is not None and valid(),"changed")
         return endpoint
@@ -1688,9 +1751,10 @@ class Speech:
         check(not cancel.is_set(),"cancelled")
         binding = input_binding(options["device"])
         extend = options.get("finish_phrase") is True
-        max_sec = 18 if options.get("ergonomic_chain") else 9
+        ergo = bool(options.get("ergonomic_chain"))
+        max_sec = 18 if ergo else 9
         with closing(blocks(options["seconds"],cancel,binding[0],extend=extend,max_seconds=max_sec)) as stream:
-            text = self.utterance(stream,cancel,choices=choices,max_seconds=max_sec)
+            text = self.utterance(stream,cancel,choices=choices,max_seconds=max_sec,ergonomic=ergo)
         check(not cancel.is_set(),"cancelled")
         check(binding==input_binding(options["device"]),"changed")
         return text
@@ -1704,6 +1768,7 @@ class Speech:
         # It can only cancel this playback. The microphone closes before normal listening resumes.
         finished = threading.Event()
         errors = []
+        ergo_soft_monitor = bool(options.get("edge_direct") or options.get("ergonomic_chain"))
         reader_stop = getattr(cancel,"monitor",None)
         class Stop:
             kind = "monitor"
@@ -1739,12 +1804,16 @@ class Speech:
             except Exception as exc:
                 stopped = Stop.is_set() and isinstance(exc,ValueError) and str(exc)=="cancelled"
                 if not stopped:
-                    errors.append("monitor")
+                    raw_reason = str(exc) if isinstance(exc,ValueError) else type(exc).__name__
+                    reason = raw_reason if raw_reason in (
+                        "input_stalled","input_overrun","stale_audio","changed") else "monitor"
+                    errors.append(reason)
                     if reader_stop:
-                        reason = str(exc) if isinstance(exc,ValueError) else ""
-                        reader_stop.fault = reason if reason in (
-                            "input_stalled","input_overrun","stale_audio","changed") else "monitor"
-                    cancel.set()
+                        reader_stop.fault = reason
+                    if ergo_soft_monitor and reason in ("input_overrun","stale_audio","input_stalled","monitor"):
+                        trace_log("[МОНИТОР]",f"транзиентная заминка монитора перебивания ({reason}: {raw_reason}) — живая озвучка продолжена")
+                    else:
+                        cancel.set()
             finally:
                 if reader_stop:
                     reader_stop.finish(stopped)
@@ -1758,7 +1827,14 @@ class Speech:
                 reader_stop.set()
             finished.set()
             reader.join()
-        check(not errors,"monitor_unavailable")
+        if errors:
+            if ergo_soft_monitor and ok and not cancel.is_set():
+                act = getattr(cancel,"activity",None)
+                if act is not None and act.mic==Mic.ERROR:
+                    act.mic = Mic.OFF
+                trace_log("[МОНИТОР]",f"предупреждение монитора перебивания ({', '.join(errors)}) после речи — дежурство сохранено")
+                return ok
+            check(not errors,"monitor_unavailable")
         return ok
 
     def render(self,text,voice,speed=100,*,cancel=None):
@@ -2433,8 +2509,10 @@ class Speech:
         if cancel.is_set():
             return False
         import edge_tts
+        t_start = time.monotonic()
         skill = options.get("speech_skill")
         sanitized = sanitize_for_cloud_tts(text, skill)
+        preview = sanitized[:120] + ("…" if len(sanitized) > 120 else "")
         check(
             options.get("online_once")
             and (options.get("network") or options.get("edge_direct"))
@@ -2446,7 +2524,11 @@ class Speech:
         has_stream_api = callable(getattr(comm_cls, "stream", None))
         use_streaming = bool(has_stream_api and get_msacm32() is not None and _sounddevice_available())
         if not use_streaming:
-            return self._online_legacy(edge_tts, rendered_text, options, cancel)
+            ok_leg = self._online_legacy(edge_tts, rendered_text, options, cancel)
+            if ok_leg:
+                ms = (time.monotonic() - t_start) * 1000.0
+                trace_log("[TTS]", f"«{preview}» -> Светлана · облако ({ms:.0f} мс, legacy)")
+            return ok_leg
 
         speed = int(options["speed"])
         gain = int(options["gain"])
@@ -2458,7 +2540,11 @@ class Speech:
             cached_mp3 = self._edge_cache.get(cache_key, disk_dir=disk_dir)
             if cached_mp3 is not None:
                 try:
-                    return self._play_cached_mp3_acm(cached_mp3, gain, cancel)
+                    ok_cache = self._play_cached_mp3_acm(cached_mp3, gain, cancel)
+                    if ok_cache:
+                        ms = (time.monotonic() - t_start) * 1000.0
+                        trace_log("[TTS]", f"«{preview}» -> Светлана · кэш ({ms:.0f} мс)")
+                    return ok_cache
                 except ValueError as exc:
                     if str(exc) in ("invalid_mp3_header", "pcm_decode"):
                         self._edge_cache.evict(cache_key, disk_dir=disk_dir)
@@ -2467,7 +2553,11 @@ class Speech:
                 except Exception:
                     if cancel.is_set():
                         return False
-                    return self._play_mp3_buffer_fallback(cached_mp3, cancel)
+                    ok_fb = self._play_mp3_buffer_fallback(cached_mp3, cancel)
+                    if ok_fb:
+                        ms = (time.monotonic() - t_start) * 1000.0
+                        trace_log("[TTS]", f"«{preview}» -> Светлана · кэш ({ms:.0f} мс)")
+                    return ok_fb
 
         circuit_open = self._edge_circuit_is_open()
         if circuit_open:
@@ -2502,6 +2592,9 @@ class Speech:
                 phase1_deadline_s=phase1_t,
             )
             if err is None:
+                if played:
+                    ms = (time.monotonic() - t_start) * 1000.0
+                    trace_log("[TTS]", f"«{preview}» -> Светлана · облако ({ms:.0f} мс, попытка {attempt + 1})")
                 return played
             if cancel.is_set():
                 return False
@@ -2517,8 +2610,13 @@ class Speech:
     def play(self,text,options,cancel):
         if cancel.is_set():
             return False
+        t_start = time.monotonic()
+        sanitized_preview = sanitize_for_cloud_tts(str(text or ""), options.get("speech_skill"))
+        preview = sanitized_preview[:120] + ("…" if len(sanitized_preview) > 120 else "")
+        fallback_reason: str | None = None
         if options["voice"]=="edge":
             if options.get("online_once") and (options.get("network") or options.get("edge_direct")):
+                circuit_was_open = self._edge_circuit_is_open()
                 try:
                     return self.online(text,options,cancel)
                 except Exception as exc:
@@ -2526,6 +2624,13 @@ class Speech:
                         raise
                     if cancel.is_set():
                         return False
+                    err_desc = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+                    if circuit_was_open or self._edge_circuit_is_open():
+                        fallback_reason = f"{err_desc}; открыт Circuit Breaker"
+                    else:
+                        fallback_reason = err_desc
+            else:
+                fallback_reason = "отсутствует разрешение сети/edge_direct"
             options = dict(options,voice="ruslan")
         import sounddevice as sd
         data = self.render(text,options["voice"],options["speed"],cancel=cancel)
@@ -2550,4 +2655,10 @@ class Speech:
                     out.abort(ignore_errors=False)
                     return False
                 out.stop(ignore_errors=False)
+        ms = (time.monotonic() - t_start) * 1000.0
+        if fallback_reason is not None:
+            trace_log("[TTS]", f"«{preview}» -> Руслан · фолбэк ({ms:.0f} мс, причина: {fallback_reason})")
+        else:
+            v_label = {"ruslan": "Руслан", "irina": "Ирина", "pavel": "Павел"}.get(options["voice"], options["voice"])
+            trace_log("[TTS]", f"«{preview}» -> {v_label} ({ms:.0f} мс)")
         return True

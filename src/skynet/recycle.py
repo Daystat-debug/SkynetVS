@@ -4,11 +4,13 @@ import ctypes as c
 from ctypes import wintypes as w
 from hashlib import sha256
 import sys
+import time
 
 import comtypes as com
 
 from . import win32 as win
 from .profile import check
+from .voice import trace_log
 
 BIN = com.GUID("{B7534046-3ECB-4C18-BE4E-64CD4CB7D6AC}")
 ENUM = com.GUID("{94F60519-2850-4924-AA5A-D15E84868039}")
@@ -103,15 +105,22 @@ class Sink(com.IUnknown):
         method("UpdateProgress",w.UINT,w.UINT),method("ResetTimer"),method("PauseTimer"),method("ResumeTimer")]
 
 
+def _com_failed(hr) -> bool:
+    val = int(hr)
+    return val < 0 or (val & 0x80000000) != 0
+
+
 class Receipts(com.COMObject):
     """Observe actual per-item results, including the case where the bin is empty for another reason."""
     _com_interfaces_ = [Sink]
 
-    def __init__(self,expected,identify,valid):
+    def __init__(self,expected,identify,valid,*,ergonomic=False):
         super().__init__()
         self.expected = frozenset(expected)
         self.identify,self.valid = identify,valid
+        self.ergonomic = bool(ergonomic)
         self.started,self.done = set(),set()
+        self._last_started = None
         self.failed = False
 
     def abort(self):
@@ -122,26 +131,59 @@ class Receipts(com.COMObject):
         try:
             identity = self.identify(item)
             if (self.failed or identity not in self.expected or identity in self.started or not self.valid()):
+                if self.ergonomic:
+                    trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · PreDeleteItem(ABORT, id={str(identity)[:8]}…)")
                 return self.abort()
             self.started.add(identity)
+            self._last_started = identity
+            if self.ergonomic:
+                trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · PreDeleteItem({len(self.started)}/{len(self.expected)}, id={identity[:8]}…, hr=0x00000000)")
             return 0
-        except Exception:
+        except Exception as exc:
+            if self.ergonomic:
+                trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · PreDeleteItem(ABORT, err={type(exc).__name__})")
             return self.abort()
 
     def PostDeleteItem(self,this,flags,item,status,created):
         try:
+            if self.ergonomic:
+                hr = int(status)
+                identity = None
+                try:
+                    cand = self.identify(item)
+                    if cand in self.started and cand not in self.done:
+                        identity = cand
+                except Exception:
+                    identity = None
+                if identity is None and self._last_started in self.started and self._last_started not in self.done:
+                    identity = self._last_started
+                bad = self.failed or _com_failed(hr) or bool(created) or identity is None or identity not in self.started or identity in self.done
+                trace_log(
+                    "[ИСПОЛНЕНИЕ]",
+                    f"EMPTY_RECYCLE_BIN · PostDeleteItem(hr=0x{hr & 0xFFFFFFFF:08X}, created={int(bool(created))}, id={identity[:8] if identity else 'none'}…, ok={not bad})",
+                )
+                if bad:
+                    return self.abort()
+                self.done.add(identity)
+                return 0
             identity = self.identify(item)
             if self.failed or status or created or identity not in self.started or identity in self.done:
                 return self.abort()
             self.done.add(identity)
             return 0
-        except Exception:
+        except Exception as exc:
+            if self.ergonomic:
+                trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · PostDeleteItem(ABORT, err={type(exc).__name__})")
             return self.abort()
 
     def StartOperations(self,this):
         return 0
 
     def FinishOperations(self,this,status):
+        if self.ergonomic:
+            hr = int(status)
+            trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · FinishOperations(hr=0x{hr & 0xFFFFFFFF:08X})")
+            return self.abort() if _com_failed(hr) else 0
         return self.abort() if status else 0
 
     def UpdateProgress(self,this,total,current):
@@ -323,7 +365,7 @@ class Empty:
         def valid():
             return (self.sent and self.enabled() and self.port.generation==self.before[1]
                     and session()==self.before[0] and authorized(callback=True))
-        receipts = Receipts(items,identify,valid)
+        receipts = Receipts(items,identify,valid,ergonomic=True) if self.ergonomic else Receipts(items,identify,valid)
         if self.ergonomic:
             try:
                 batch = enqueue(items,owner,receipts,ergonomic=True)
@@ -331,6 +373,8 @@ class Empty:
                 batch = enqueue(items,owner,receipts)
                 if hasattr(batch,"SetOperationFlags"):
                     check(batch.SetOperationFlags(_ERGONOMIC_OPERATION_FLAGS)==0,"recycle_bin")
+            size_b,total_b,keys_b = self.before[-1]
+            trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · before=(size={size_b}, count={total_b}, items={len(keys_b)})")
         else:
             batch = enqueue(items,owner,receipts)
         # DeleteItem only stages. Reacquire independently after staging and before the sole call.
@@ -339,14 +383,47 @@ class Empty:
         status = batch.PerformOperations()
         aborted = w.BOOL(True)
         observed = batch.GetAnyOperationsAborted(c.byref(aborted))
-        self.completed = status==0 and observed==0 and not aborted.value and receipts.verified()
+        if self.ergonomic:
+            self.completed = (not _com_failed(status)) and observed==0 and not aborted.value and receipts.verified()
+            trace_log(
+                "[ИСПОЛНЕНИЕ]",
+                f"EMPTY_RECYCLE_BIN · PerformOperations(hr=0x{int(status) & 0xFFFFFFFF:08X}, "
+                f"aborted_rc={int(observed)}, aborted={bool(aborted.value)}, verified={receipts.verified()})",
+            )
+        else:
+            self.completed = status==0 and observed==0 and not aborted.value and receipts.verified()
 
     def verify(self):
         if not self.completed:
+            if self.ergonomic:
+                trace_log("[ИСПОЛНЕНИЕ]","EMPTY_RECYCLE_BIN · verify(ok=False, reason=not_completed)")
             return False
         empty_state = (0,0,()) if self.ergonomic else (0,())
         expected = (*self.before[:2],empty_state)
+        if not self.ergonomic:
+            for _ in range(2):
+                if self.read()[0]!=expected:
+                    return False
+            return True
+        retries = 0
         for _ in range(2):
-            if self.read()[0]!=expected:
+            while True:
+                try:
+                    cur = self.read()[0]
+                except ValueError as exc:
+                    if str(exc)=="recycle_bin" and retries<8 and len(children(root()))==0:
+                        retries += 1
+                        time.sleep(0.06)
+                        continue
+                    trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · verify(ok=False, retries={retries}, err={exc})")
+                    raise
+                if cur==expected:
+                    break
+                if retries<8 and len(children(root()))==0:
+                    retries += 1
+                    time.sleep(0.06)
+                    continue
+                trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · verify(ok=False, retries={retries}, state={cur[-1]})")
                 return False
+        trace_log("[ИСПОЛНЕНИЕ]",f"EMPTY_RECYCLE_BIN · verify(ok=True, retries={retries}, state={empty_state})")
         return True
