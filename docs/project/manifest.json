@@ -1,0 +1,330 @@
+{
+  "schema": 1,
+  "project": "SkynetVS",
+  "branch": "codex/architecture-v2",
+  "domains": {
+    "nlu": {
+      "description": "Русский NLU v2 (морфология, анти-шум Vosk, Умная очередь 2.0), разбор намерений, классификатор и сущности",
+      "read_first": [
+        "src/skynet/nlu/__init__.py",
+        "src/skynet/nlu/asr_heal.py",
+        "src/skynet/nlu/morphology.py",
+        "src/skynet/nlu/chains_v2.py",
+        "src/skynet/entities.json",
+        "src/skynet/intents.py"
+      ],
+      "file_patterns": [
+        "src/skynet/nlu/*",
+        "src/skynet/intents.py",
+        "src/skynet/targets.py",
+        "src/skynet/entities.json",
+        "src/skynet/classifier.py",
+        "src/skynet/dialogue.py",
+        "src/skynet/media_phrases.py",
+        "src/skynet/responses.py",
+        "src/skynet/language.py",
+        "src/skynet/search.py",
+        "verification/desktop0916_checks.py",
+        "verification/intents.json"
+      ],
+      "rules_doc": "docs/project/rules/voice-dialogue-media.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/language.py",
+        "src/skynet/search.py"
+      ],
+      "audit_pins": [
+        "verification/audit.py:NLU_V2",
+        "verification/audit.py:package()->changes",
+        "verification/audit.py:frames_transfer() (не трогать language.py и search.py)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0916_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0913_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py passage",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py targets"
+      ],
+      "live_check_required": false
+    },
+    "voice-tts": {
+      "description": "Голосовой цикл, Vosk STT, Edge TTS (кэш 160 фраз, тёплый WS, DLP), фолбэк Piper, Flight Recorder и прерывания",
+      "read_first": [
+        "src/skynet/sound.py",
+        "src/skynet/voice.py",
+        "src/skynet/mp3_acm.py",
+        "src/skynet/winvoice.py",
+        "src/skynet/indication.py",
+        "src/skynet/desk.py"
+      ],
+      "file_patterns": [
+        "src/skynet/sound.py",
+        "src/skynet/voice.py",
+        "src/skynet/mp3_acm.py",
+        "src/skynet/winvoice.py",
+        "src/skynet/indication.py",
+        "src/skynet/decoder.py",
+        "src/skynet/vosk_pack.py",
+        "src/skynet/vosk_ru.json",
+        "src/skynet/pack_ui.py",
+        "verification/desktop0914_checks.py",
+        "verification/desktop097_checks.py",
+        "verification/turns.py"
+      ],
+      "rules_doc": "docs/project/rules/voice-dialogue-media.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/win32.py",
+        "src/skynet/language.py"
+      ],
+      "audit_pins": [
+        "verification/audit.py:package()->changes (skynet/sound.py, skynet/voice.py, skynet/desk.py, skynet/mp3_acm.py)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0914_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0915_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/turns.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py interruptions"
+      ],
+      "live_check_required": true
+    },
+    "ui-stage": {
+      "description": "UI 3.0 «Сцена Ядра», ProductionDesktopShell, 3D-сфера CompactCompanion, вкладки pages.py, орба OpenGL/CPU и хоткей",
+      "read_first": [
+        "src/skynet/ui/desktop_shell.py",
+        "src/skynet/ui/window.py",
+        "src/skynet/ui/pages.py",
+        "src/skynet/ui/compact.py",
+        "src/skynet/ui/coordinator.py",
+        "src/skynet/ui/service.py"
+      ],
+      "file_patterns": [
+        "src/skynet/ui/*",
+        "src/skynet/ui/orb/*",
+        "src/skynet/desk.py",
+        "src/skynet/ui_lab.py",
+        "src/skynet/chat.py",
+        "verification/modern_release_checks.py",
+        "verification/desktop0911_checks.py",
+        "verification/desktop094_checks.py"
+      ],
+      "rules_doc": "docs/project/rules/voice-dialogue-media.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/win32.py"
+      ],
+      "audit_pins": [
+        "verification/audit.py:DESKTOP31",
+        "verification/audit.py:package()->changes (skynet/desk.py, skynet/chat.py)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/modern_release_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0914_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0911_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop321_checks.py"
+      ],
+      "live_check_required": true
+    },
+    "windows-apps": {
+      "description": "Адаптеры Windows 11: запуск/закрытие программ, фокус, SendInput-диктовка, корзина, снимки, блокировка, сеть и Host",
+      "read_first": [
+        "src/skynet/host.py",
+        "src/skynet/native.py",
+        "src/skynet/applications.py",
+        "src/skynet/recycle.py",
+        "src/skynet/snapshots.py",
+        "src/skynet/background.py"
+      ],
+      "file_patterns": [
+        "src/skynet/host.py",
+        "src/skynet/interface.py",
+        "src/skynet/native.py",
+        "src/skynet/applications.py",
+        "src/skynet/background.py",
+        "src/skynet/recycle.py",
+        "src/skynet/snapshots.py",
+        "src/skynet/services.py",
+        "src/skynet/win32.py",
+        "verification/desktop0912_checks.py",
+        "verification/desktop0910_checks.py",
+        "verification/desktop098_checks.py"
+      ],
+      "rules_doc": "docs/project/rules/desktop-windows.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/win32.py",
+        "src/skynet/search.py"
+      ],
+      "audit_pins": [
+        "verification/audit.py:package()->changes (skynet/host.py, skynet/native.py, skynet/applications.py, skynet/recycle.py, skynet/snapshots.py)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0912_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0914_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py close-guard",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py recycle",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py snapshots"
+      ],
+      "live_check_required": true
+    },
+    "media-ducking": {
+      "description": "Anti-Ratchet AudioDucker 2.0 (WASAPI), музыка WinRT SMTC (Яндекс Музыка), аудиовыходы, запись экрана/аудио и экспорт",
+      "read_first": [
+        "src/skynet/ducking.py",
+        "src/skynet/music.py",
+        "src/skynet/output.py",
+        "src/skynet/recording.py",
+        "src/skynet/media_check.cpp"
+      ],
+      "file_patterns": [
+        "src/skynet/ducking.py",
+        "src/skynet/music.py",
+        "src/skynet/output.py",
+        "src/skynet/recording.py",
+        "src/skynet/media_check.cpp",
+        "ops/media.py",
+        "verification/desktop0915_checks.py",
+        "verification/desktop0911_checks.py",
+        "verification/desktop099_checks.py"
+      ],
+      "rules_doc": "docs/project/rules/desktop-windows.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/win32.py"
+      ],
+      "audit_pins": [
+        "verification/audit.py:package()->changes (skynet/ducking.py, skynet/music.py, skynet/recording.py, skynet/media_check.cpp)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0915_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0911_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop099_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py playback"
+      ],
+      "live_check_required": true
+    },
+    "reminders-timers": {
+      "description": "Напоминания, календарные правки I06, таймеры, очередь уведомлений Inbox и спорные исходы после сбоя",
+      "read_first": [
+        "src/skynet/civil.py",
+        "src/skynet/temporal.py",
+        "src/skynet/reminder_edit.py",
+        "src/skynet/workspace.py",
+        "src/skynet/inbox.py",
+        "src/skynet/effects.py"
+      ],
+      "file_patterns": [
+        "src/skynet/civil.py",
+        "src/skynet/temporal.py",
+        "src/skynet/reminder_edit.py",
+        "src/skynet/workspace.py",
+        "src/skynet/inbox.py",
+        "src/skynet/effects.py",
+        "src/skynet/clockwork.py",
+        "verification/desktop32_checks.py",
+        "verification/dispute_cases.py"
+      ],
+      "rules_doc": "docs/project/rules/models-recovery-disputes.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/language.py"
+      ],
+      "audit_pins": [
+        "verification/audit.py:DESKTOP31 (skynet/reminder_edit.py)",
+        "verification/audit.py:package()->changes (skynet/civil.py)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop32_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0916_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py disputes"
+      ],
+      "live_check_required": false
+    },
+    "memory-learning": {
+      "description": "Личные фразы, память уроков A4, очередь голосовых примеров, перенос профиля 0.8.9 и обучение моделей NLU",
+      "read_first": [
+        "src/skynet/knowledge.py",
+        "src/skynet/memory.py",
+        "src/skynet/teaching.py",
+        "src/skynet/examples.py",
+        "src/skynet/transfer.py",
+        "docs/desktop/models.md"
+      ],
+      "file_patterns": [
+        "src/skynet/knowledge.py",
+        "src/skynet/memory.py",
+        "src/skynet/teaching.py",
+        "src/skynet/examples.py",
+        "src/skynet/corpus_keys.json",
+        "src/skynet/transfer.py",
+        "ops/fit.py",
+        "ops/vault.py",
+        "verification/personal.py",
+        "verification/example_trials.py"
+      ],
+      "rules_doc": "docs/project/rules/voice-dialogue-media.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "models/* (не перезаписывать старые веса и не загружать архивные joblib)"
+      ],
+      "audit_pins": [
+        "verification/audit.py:package()->changes (skynet/teaching.py, skynet/transfer.py)",
+        "verification/audit.py:language() (ops/fit.py, verification/intents.json, verification/nlu_recipe.json)"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop099_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py migration",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py models"
+      ],
+      "live_check_required": false
+    },
+    "release-lab": {
+      "description": "Сборка SkynetVS.exe, слоты, Ed25519/дельта-обновления Lab, R42-изоляция профиля, ведомость sha256.json и документация",
+      "read_first": [
+        "src/skynet/lab_release.py",
+        "src/skynet/lab_updates.py",
+        "src/skynet/lab_runtime.py",
+        "src/skynet/profile.py",
+        "ops/package.py",
+        "ops/slots.py"
+      ],
+      "file_patterns": [
+        "src/skynet/lab_release.py",
+        "src/skynet/lab_updates.py",
+        "src/skynet/lab_runtime.py",
+        "src/skynet/profile.py",
+        "src/skynet/main.py",
+        "src/skynet/assets.py",
+        "src/skynet/resources.json",
+        "ops/*",
+        "sv.py",
+        "AGENTS.md",
+        "docs/project/*",
+        "docs/project/rules/*",
+        "docs/project/history/*",
+        "verification/audit.py",
+        "verification/r36_unit_checks.py",
+        "verification/desktop096_checks.py"
+      ],
+      "rules_doc": "docs/project/rules/stands-and-cleanup.md",
+      "frozen_do_not_touch": [
+        "src/skynet/kernel/*",
+        "src/skynet/win32.py",
+        "src/skynet/search.py",
+        "docs/desktop/parity.md (не менять без пересчёта матрицы)"
+      ],
+      "audit_pins": [
+        "verification/audit.py:inventory()",
+        "verification/audit.py:task_register()",
+        "verification/audit.py:package()->changes",
+        "docs/desktop/evidence/sha256.json"
+      ],
+      "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py evidence",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/r36_unit_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop096_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py slots"
+      ],
+      "live_check_required": true
+    }
+  }
+}
