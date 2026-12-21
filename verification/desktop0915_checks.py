@@ -293,7 +293,7 @@ class _FakeWasapiSession:
 # =============================================================================
 def check_group1_invariants_and_anti_ratchet(td_path: Path, modal_guard: _ModalGuard) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION in ("0.9.15", "0.9.16"), f"Expected VERSION in ('0.9.15', '0.9.16'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.15", "0.9.16", "0.9.17"), f"Expected VERSION in ('0.9.15', '0.9.16', '0.9.17'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -840,7 +840,7 @@ def check_group4_update_phrase_and_speaker_echo_tag(
         shell_u = _open_modern(app, d_u, workarea=QRect(0, 0, 1280, 720))
         link = _FakeLink()
         d_u.configure_lab_context(installed=True, link=link, outer_profile=td_path / "outer-u", install_dir=td_path)
-        rel_next = _FakeRelease("0.9.17", "c5" * 32)
+        rel_next = _FakeRelease("0.9.99", "c5" * 32)
         shell_u.diagnostics_page.update_panel.set_client_factory(lambda: _FakeClient(rel_next, td_path / "dl-u"))
         with patch.object(d_u, "speak_reply", side_effect=lambda phrase, **_kw: spoken_log.append(str(phrase))):
             shell_u.handle_voice_result({"status": "VOICE_UPDATE_CHECK", "text": "обновись"}, raw_result="обновись")

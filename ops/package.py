@@ -104,6 +104,8 @@ def assemble(stand,work,folder):
             "--exclude-module","numpy","--exclude-module","tkinter","--exclude-module","PyQt6"]
     for f in (src/"skynet").glob("*.json"):
         args.extend(["--add-data",str(f)+";skynet"])
+    for f in (src/"skynet/nlu").glob("*.json"):
+        args.extend(["--add-data",str(f)+";skynet/nlu"])
     for f in (src/"skynet/ui/orb").glob("*.frag"):
         args.extend(["--add-data",str(f)+";skynet/ui/orb"])
     if sw_gl.is_file():

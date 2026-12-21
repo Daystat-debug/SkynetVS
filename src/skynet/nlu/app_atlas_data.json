@@ -1,0 +1,7653 @@
+{
+  "schema": "sv-app-atlas-1",
+  "version": "0.9.17",
+  "entries": [
+    {
+      "id": "league_of_legends",
+      "title": "League of Legends",
+      "spoken_ru": "Лига Легенд",
+      "kind": "game",
+      "aliases": [
+        "лига легенд",
+        "лигу легенд",
+        "лиги легенд",
+        "лига",
+        "лигу",
+        "лиги",
+        "лол",
+        "лолку",
+        "лолка",
+        "lol",
+        "league of legends",
+        "лиг оф леджендс"
+      ],
+      "exe_names": [
+        "LeagueClient.exe",
+        "LeagueClientUx.exe",
+        "RiotClientServices.exe"
+      ],
+      "window_images": [
+        "LeagueClientUx.exe",
+        "LeagueClient.exe",
+        "League of Legends.exe",
+        "RiotClientUx.exe",
+        "RiotClientServices.exe"
+      ],
+      "riot_product": "league_of_legends"
+    },
+    {
+      "id": "dota_2",
+      "title": "Dota 2",
+      "spoken_ru": "Дота 2",
+      "kind": "game",
+      "aliases": [
+        "дота",
+        "доту",
+        "доты",
+        "дота 2",
+        "доту 2",
+        "дота два",
+        "доту два",
+        "дотка",
+        "дотку",
+        "dota",
+        "dota 2"
+      ],
+      "exe_names": [
+        "dota2.exe"
+      ],
+      "window_images": [
+        "dota2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 570
+    },
+    {
+      "id": "counter_strike_2",
+      "title": "Counter-Strike 2",
+      "spoken_ru": "Контр-Страйк 2",
+      "kind": "game",
+      "aliases": [
+        "кс",
+        "кс 2",
+        "кс два",
+        "кс2",
+        "кс го",
+        "ксго",
+        "контра",
+        "контру",
+        "контры",
+        "каунтер страйк",
+        "контр страйк",
+        "counter strike",
+        "counter strike 2",
+        "cs2",
+        "cs go",
+        "csgo"
+      ],
+      "exe_names": [
+        "cs2.exe"
+      ],
+      "window_images": [
+        "cs2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 730
+    },
+    {
+      "id": "valorant",
+      "title": "Valorant",
+      "spoken_ru": "Валорант",
+      "kind": "game",
+      "aliases": [
+        "валорант",
+        "валоранта",
+        "валик",
+        "valorant"
+      ],
+      "exe_names": [
+        "VALORANT.exe",
+        "VALORANT-Win64-Shipping.exe",
+        "RiotClientServices.exe"
+      ],
+      "window_images": [
+        "VALORANT-Win64-Shipping.exe",
+        "VALORANT.exe",
+        "RiotClientUx.exe",
+        "RiotClientServices.exe"
+      ],
+      "riot_product": "valorant"
+    },
+    {
+      "id": "world_of_tanks",
+      "title": "Мир танков",
+      "spoken_ru": "Мир танков",
+      "kind": "game",
+      "aliases": [
+        "мир танков",
+        "танки",
+        "танчики",
+        "ворлд оф танкс",
+        "world of tanks",
+        "вот",
+        "wot"
+      ],
+      "exe_names": [
+        "WorldOfTanks.exe",
+        "Tanki.exe"
+      ],
+      "window_images": [
+        "WorldOfTanks.exe",
+        "Tanki.exe",
+        "lgc.exe",
+        "wgc.exe"
+      ]
+    },
+    {
+      "id": "world_of_warships",
+      "title": "Мир кораблей",
+      "spoken_ru": "Мир кораблей",
+      "kind": "game",
+      "aliases": [
+        "мир кораблей",
+        "корабли",
+        "кораблики",
+        "ворлд оф варшипс",
+        "world of warships",
+        "wows"
+      ],
+      "exe_names": [
+        "WorldOfWarships.exe",
+        "WorldOfWarships64.exe"
+      ],
+      "window_images": [
+        "WorldOfWarships64.exe",
+        "WorldOfWarships.exe",
+        "lgc.exe",
+        "wgc.exe"
+      ]
+    },
+    {
+      "id": "minecraft",
+      "title": "Minecraft",
+      "spoken_ru": "Майнкрафт",
+      "kind": "game",
+      "aliases": [
+        "майнкрафт",
+        "майнкрафта",
+        "майн",
+        "майна",
+        "майник",
+        "minecraft",
+        "майнкрафт лаунчер",
+        "т лаунчер",
+        "тлаунчер",
+        "tlauncher"
+      ],
+      "exe_names": [
+        "Minecraft.exe",
+        "MinecraftLauncher.exe",
+        "TLauncher.exe",
+        "javaw.exe"
+      ],
+      "window_images": [
+        "Minecraft.exe",
+        "MinecraftLauncher.exe",
+        "TLauncher.exe",
+        "javaw.exe"
+      ]
+    },
+    {
+      "id": "genshin_impact",
+      "title": "Genshin Impact",
+      "spoken_ru": "Геншин Импакт",
+      "kind": "game",
+      "aliases": [
+        "геншин",
+        "геншина",
+        "геншин импакт",
+        "genshin",
+        "genshin impact"
+      ],
+      "exe_names": [
+        "GenshinImpact.exe",
+        "launcher.exe"
+      ],
+      "window_images": [
+        "GenshinImpact.exe",
+        "HYP.exe",
+        "launcher.exe"
+      ]
+    },
+    {
+      "id": "honkai_star_rail",
+      "title": "Honkai: Star Rail",
+      "spoken_ru": "Хонкай Стар Рейл",
+      "kind": "game",
+      "aliases": [
+        "хонкай",
+        "хонкая",
+        "хонкай стар рейл",
+        "стар рейл",
+        "хср",
+        "hsr",
+        "honkai",
+        "honkai star rail"
+      ],
+      "exe_names": [
+        "StarRail.exe"
+      ],
+      "window_images": [
+        "StarRail.exe",
+        "HYP.exe"
+      ]
+    },
+    {
+      "id": "zenless_zone_zero",
+      "title": "Zenless Zone Zero",
+      "spoken_ru": "Зенлесс Зон Зеро",
+      "kind": "game",
+      "aliases": [
+        "зенлесс",
+        "зенлесс зон зеро",
+        "ззз",
+        "zzz",
+        "zenless zone zero"
+      ],
+      "exe_names": [
+        "ZenlessZoneZero.exe"
+      ],
+      "window_images": [
+        "ZenlessZoneZero.exe",
+        "HYP.exe"
+      ]
+    },
+    {
+      "id": "wuthering_waves",
+      "title": "Wuthering Waves",
+      "spoken_ru": "Вузеринг Вейвс",
+      "kind": "game",
+      "aliases": [
+        "вува",
+        "вуву",
+        "вузеринг вейвс",
+        "wuthering waves"
+      ],
+      "exe_names": [
+        "Client-Win64-Shipping.exe",
+        "launcher.exe"
+      ],
+      "window_images": [
+        "Client-Win64-Shipping.exe"
+      ]
+    },
+    {
+      "id": "cyberpunk_2077",
+      "title": "Cyberpunk 2077",
+      "spoken_ru": "Киберпанк 2077",
+      "kind": "game",
+      "aliases": [
+        "киберпанк",
+        "киберпанка",
+        "киберпанк 2077",
+        "cyberpunk",
+        "cyberpunk 2077"
+      ],
+      "exe_names": [
+        "Cyberpunk2077.exe"
+      ],
+      "window_images": [
+        "Cyberpunk2077.exe",
+        "REDprelauncher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1091500
+    },
+    {
+      "id": "witcher_3",
+      "title": "Ведьмак 3",
+      "spoken_ru": "Ведьмак 3",
+      "kind": "game",
+      "aliases": [
+        "ведьмак",
+        "ведьмака",
+        "ведьмак 3",
+        "ведьмак три",
+        "ведьмака 3",
+        "витчер",
+        "витчер 3",
+        "witcher",
+        "witcher 3",
+        "the witcher 3"
+      ],
+      "exe_names": [
+        "witcher3.exe"
+      ],
+      "window_images": [
+        "witcher3.exe",
+        "REDprelauncher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 292030
+    },
+    {
+      "id": "gta_v",
+      "title": "GTA V",
+      "spoken_ru": "ГТА 5",
+      "kind": "game",
+      "aliases": [
+        "гта",
+        "гта 5",
+        "гта пять",
+        "гта онлайн",
+        "gta",
+        "gta 5",
+        "gta v",
+        "grand theft auto v",
+        "grand theft auto 5"
+      ],
+      "exe_names": [
+        "GTA5.exe",
+        "PlayGTAV.exe"
+      ],
+      "window_images": [
+        "GTA5.exe",
+        "PlayGTAV.exe",
+        "Launcher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 271590
+    },
+    {
+      "id": "rdr2",
+      "title": "Red Dead Redemption 2",
+      "spoken_ru": "Ред Дед Редемпшн 2",
+      "kind": "game",
+      "aliases": [
+        "рдр",
+        "рдр 2",
+        "рдр два",
+        "ред дед",
+        "ред дед редемпшн",
+        "ред дед редемпшн 2",
+        "rdr2",
+        "red dead redemption 2"
+      ],
+      "exe_names": [
+        "RDR2.exe"
+      ],
+      "window_images": [
+        "RDR2.exe",
+        "Launcher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1174180
+    },
+    {
+      "id": "pubg",
+      "title": "PUBG: BATTLEGROUNDS",
+      "spoken_ru": "Пабг",
+      "kind": "game",
+      "aliases": [
+        "пабг",
+        "пубг",
+        "пабга",
+        "пубга",
+        "pubg",
+        "pubg battlegrounds"
+      ],
+      "exe_names": [
+        "TslGame.exe"
+      ],
+      "window_images": [
+        "TslGame.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 578080
+    },
+    {
+      "id": "apex_legends",
+      "title": "Apex Legends",
+      "spoken_ru": "Апекс Леджендс",
+      "kind": "game",
+      "aliases": [
+        "апекс",
+        "апекса",
+        "апекс леджендс",
+        "эпекс",
+        "apex",
+        "apex legends"
+      ],
+      "exe_names": [
+        "r5apex.exe",
+        "r5apex_dx12.exe"
+      ],
+      "window_images": [
+        "r5apex.exe",
+        "r5apex_dx12.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1172470
+    },
+    {
+      "id": "fortnite",
+      "title": "Fortnite",
+      "spoken_ru": "Фортнайт",
+      "kind": "game",
+      "aliases": [
+        "фортнайт",
+        "фортнайта",
+        "форт",
+        "фортик",
+        "фортика",
+        "fortnite"
+      ],
+      "exe_names": [
+        "FortniteClient-Win64-Shipping.exe",
+        "FortniteLauncher.exe"
+      ],
+      "window_images": [
+        "FortniteClient-Win64-Shipping.exe",
+        "FortniteLauncher.exe",
+        "EpicGamesLauncher.exe"
+      ]
+    },
+    {
+      "id": "overwatch_2",
+      "title": "Overwatch 2",
+      "spoken_ru": "Овервотч 2",
+      "kind": "game",
+      "aliases": [
+        "овервотч",
+        "овервотча",
+        "овервотч 2",
+        "овервотч два",
+        "овер",
+        "overwatch",
+        "overwatch 2"
+      ],
+      "exe_names": [
+        "Overwatch.exe"
+      ],
+      "window_images": [
+        "Overwatch.exe",
+        "Battle.net.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2357570
+    },
+    {
+      "id": "hearthstone",
+      "title": "Hearthstone",
+      "spoken_ru": "Хартстоун",
+      "kind": "game",
+      "aliases": [
+        "хартстоун",
+        "хартстоуна",
+        "хс",
+        "hearthstone"
+      ],
+      "exe_names": [
+        "Hearthstone.exe"
+      ],
+      "window_images": [
+        "Hearthstone.exe",
+        "Battle.net.exe"
+      ]
+    },
+    {
+      "id": "world_of_warcraft",
+      "title": "World of Warcraft",
+      "spoken_ru": "Ворлд оф Варкрафт",
+      "kind": "game",
+      "aliases": [
+        "вов",
+        "вовку",
+        "вовка",
+        "варкрафт",
+        "ворлд оф варкрафт",
+        "wow",
+        "world of warcraft"
+      ],
+      "exe_names": [
+        "Wow.exe",
+        "WowClassic.exe"
+      ],
+      "window_images": [
+        "Wow.exe",
+        "WowClassic.exe",
+        "Battle.net.exe"
+      ]
+    },
+    {
+      "id": "path_of_exile",
+      "title": "Path of Exile",
+      "spoken_ru": "Пас оф Экзайл",
+      "kind": "game",
+      "aliases": [
+        "пое",
+        "пас оф экзайл",
+        "паф оф экзайл",
+        "path of exile",
+        "poe"
+      ],
+      "exe_names": [
+        "PathOfExile.exe",
+        "PathOfExileSteam.exe",
+        "PathOfExile_x64.exe"
+      ],
+      "window_images": [
+        "PathOfExile.exe",
+        "PathOfExileSteam.exe",
+        "PathOfExile_x64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 238960
+    },
+    {
+      "id": "path_of_exile_2",
+      "title": "Path of Exile 2",
+      "spoken_ru": "Пас оф Экзайл 2",
+      "kind": "game",
+      "aliases": [
+        "пое 2",
+        "пое два",
+        "пое2",
+        "пас оф экзайл 2",
+        "path of exile 2",
+        "poe 2",
+        "poe2"
+      ],
+      "exe_names": [
+        "PathOfExile.exe",
+        "PathOfExileSteam.exe"
+      ],
+      "window_images": [
+        "PathOfExile.exe",
+        "PathOfExileSteam.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2694490
+    },
+    {
+      "id": "diablo_4",
+      "title": "Diablo IV",
+      "spoken_ru": "Диабло 4",
+      "kind": "game",
+      "aliases": [
+        "диабло",
+        "диабло 4",
+        "диабло четыре",
+        "дьябло",
+        "дьябло 4",
+        "diablo",
+        "diablo 4",
+        "diablo iv"
+      ],
+      "exe_names": [
+        "Diablo IV.exe"
+      ],
+      "window_images": [
+        "Diablo IV.exe",
+        "Battle.net.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2344520
+    },
+    {
+      "id": "baldurs_gate_3",
+      "title": "Baldur's Gate 3",
+      "spoken_ru": "Балдурс Гейт 3",
+      "kind": "game",
+      "aliases": [
+        "балдурс гейт",
+        "балдурс гейт 3",
+        "балдурс гейт три",
+        "балдура",
+        "балдуру",
+        "бг 3",
+        "бг3",
+        "bg3",
+        "baldurs gate 3",
+        "baldur's gate 3"
+      ],
+      "exe_names": [
+        "bg3.exe",
+        "bg3_dx11.exe"
+      ],
+      "window_images": [
+        "bg3.exe",
+        "bg3_dx11.exe",
+        "LariLauncher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1086940
+    },
+    {
+      "id": "elden_ring",
+      "title": "Elden Ring",
+      "spoken_ru": "Элден Ринг",
+      "kind": "game",
+      "aliases": [
+        "элден ринг",
+        "елден ринг",
+        "элден",
+        "елден",
+        "elden ring"
+      ],
+      "exe_names": [
+        "eldenring.exe"
+      ],
+      "window_images": [
+        "eldenring.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1245620
+    },
+    {
+      "id": "helldivers_2",
+      "title": "Helldivers 2",
+      "spoken_ru": "Хеллдайверс 2",
+      "kind": "game",
+      "aliases": [
+        "хеллдайверс",
+        "хелдайверс",
+        "хеллдайверс 2",
+        "хелдайверс 2",
+        "helldivers",
+        "helldivers 2"
+      ],
+      "exe_names": [
+        "helldivers2.exe"
+      ],
+      "window_images": [
+        "helldivers2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 553850
+    },
+    {
+      "id": "rust",
+      "title": "Rust",
+      "spoken_ru": "Раст",
+      "kind": "game",
+      "aliases": [
+        "раст",
+        "раста",
+        "расту",
+        "rust"
+      ],
+      "exe_names": [
+        "RustClient.exe",
+        "Rust.exe"
+      ],
+      "window_images": [
+        "RustClient.exe",
+        "Rust.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 252490
+    },
+    {
+      "id": "terraria",
+      "title": "Terraria",
+      "spoken_ru": "Террария",
+      "kind": "game",
+      "aliases": [
+        "террария",
+        "террарию",
+        "террарии",
+        "терария",
+        "терарию",
+        "terraria"
+      ],
+      "exe_names": [
+        "Terraria.exe"
+      ],
+      "window_images": [
+        "Terraria.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 105600
+    },
+    {
+      "id": "stardew_valley",
+      "title": "Stardew Valley",
+      "spoken_ru": "Стардью Валли",
+      "kind": "game",
+      "aliases": [
+        "стардью",
+        "стардью валли",
+        "стардью вэлли",
+        "stardew",
+        "stardew valley"
+      ],
+      "exe_names": [
+        "Stardew Valley.exe"
+      ],
+      "window_images": [
+        "Stardew Valley.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 413150
+    },
+    {
+      "id": "factorio",
+      "title": "Factorio",
+      "spoken_ru": "Факторио",
+      "kind": "game",
+      "aliases": [
+        "факторио",
+        "факторка",
+        "факторку",
+        "factorio"
+      ],
+      "exe_names": [
+        "factorio.exe"
+      ],
+      "window_images": [
+        "factorio.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 427520
+    },
+    {
+      "id": "satisfactory",
+      "title": "Satisfactory",
+      "spoken_ru": "Сатисфактори",
+      "kind": "game",
+      "aliases": [
+        "сатисфактори",
+        "satisfactory"
+      ],
+      "exe_names": [
+        "FactoryGameSteam-Win64-Shipping.exe",
+        "FactoryGame.exe"
+      ],
+      "window_images": [
+        "FactoryGameSteam-Win64-Shipping.exe",
+        "FactoryGame.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 526870
+    },
+    {
+      "id": "civilization_6",
+      "title": "Civilization VI",
+      "spoken_ru": "Цивилизация 6",
+      "kind": "game",
+      "aliases": [
+        "цивилизация",
+        "цивилизацию",
+        "цивилизации",
+        "цивилизация 6",
+        "цивилизацию 6",
+        "цива",
+        "циву",
+        "цива 6",
+        "циву 6",
+        "civ 6",
+        "civilization 6",
+        "civilization vi"
+      ],
+      "exe_names": [
+        "CivilizationVI.exe",
+        "CivilizationVI_DX12.exe"
+      ],
+      "window_images": [
+        "CivilizationVI.exe",
+        "CivilizationVI_DX12.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 289070
+    },
+    {
+      "id": "roblox",
+      "title": "Roblox",
+      "spoken_ru": "Роблокс",
+      "kind": "game",
+      "aliases": [
+        "роблокс",
+        "роблокса",
+        "roblox",
+        "roblox player"
+      ],
+      "exe_names": [
+        "RobloxPlayerBeta.exe",
+        "RobloxPlayerLauncher.exe"
+      ],
+      "window_images": [
+        "RobloxPlayerBeta.exe"
+      ]
+    },
+    {
+      "id": "deadlock",
+      "title": "Deadlock",
+      "spoken_ru": "Дедлок",
+      "kind": "game",
+      "aliases": [
+        "дедлок",
+        "дедлока",
+        "дэдлок",
+        "deadlock"
+      ],
+      "exe_names": [
+        "project8.exe",
+        "deadlock.exe"
+      ],
+      "window_images": [
+        "project8.exe",
+        "deadlock.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1422450
+    },
+    {
+      "id": "escape_from_tarkov",
+      "title": "Escape from Tarkov",
+      "spoken_ru": "Побег из Таркова",
+      "kind": "game",
+      "aliases": [
+        "тарков",
+        "таркова",
+        "побег из таркова",
+        "tarkov",
+        "escape from tarkov",
+        "eft"
+      ],
+      "exe_names": [
+        "EscapeFromTarkov.exe",
+        "BsgLauncher.exe"
+      ],
+      "window_images": [
+        "EscapeFromTarkov.exe",
+        "BsgLauncher.exe"
+      ]
+    },
+    {
+      "id": "war_thunder",
+      "title": "War Thunder",
+      "spoken_ru": "Вар Тандер",
+      "kind": "game",
+      "aliases": [
+        "вар тандер",
+        "вартандер",
+        "тундра",
+        "тундру",
+        "тундры",
+        "war thunder"
+      ],
+      "exe_names": [
+        "aces.exe",
+        "launcher.exe"
+      ],
+      "window_images": [
+        "aces.exe",
+        "launcher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 236390
+    },
+    {
+      "id": "team_fortress_2",
+      "title": "Team Fortress 2",
+      "spoken_ru": "Тим Фортресс 2",
+      "kind": "game",
+      "aliases": [
+        "тим фортресс",
+        "тим фортресс 2",
+        "тф 2",
+        "тф2",
+        "tf2",
+        "team fortress 2"
+      ],
+      "exe_names": [
+        "tf_win64.exe",
+        "hl2.exe"
+      ],
+      "window_images": [
+        "tf_win64.exe",
+        "hl2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 440
+    },
+    {
+      "id": "left_4_dead_2",
+      "title": "Left 4 Dead 2",
+      "spoken_ru": "Лефт фо Дед 2",
+      "kind": "game",
+      "aliases": [
+        "лефт фо дед",
+        "лефт фо дед 2",
+        "л4д2",
+        "l4d2",
+        "left 4 dead 2"
+      ],
+      "exe_names": [
+        "left4dead2.exe"
+      ],
+      "window_images": [
+        "left4dead2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 550
+    },
+    {
+      "id": "portal_2",
+      "title": "Portal 2",
+      "spoken_ru": "Портал 2",
+      "kind": "game",
+      "aliases": [
+        "портал 2",
+        "портал два",
+        "portal 2"
+      ],
+      "exe_names": [
+        "portal2.exe"
+      ],
+      "window_images": [
+        "portal2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 620
+    },
+    {
+      "id": "half_life_2",
+      "title": "Half-Life 2",
+      "spoken_ru": "Халф-Лайф 2",
+      "kind": "game",
+      "aliases": [
+        "халф лайф",
+        "халф лайф 2",
+        "халва",
+        "халву",
+        "half life 2",
+        "hl2"
+      ],
+      "exe_names": [
+        "hl2.exe"
+      ],
+      "window_images": [
+        "hl2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 220
+    },
+    {
+      "id": "garrys_mod",
+      "title": "Garry's Mod",
+      "spoken_ru": "Гаррис Мод",
+      "kind": "game",
+      "aliases": [
+        "гаррис мод",
+        "гарис мод",
+        "гмод",
+        "gmod",
+        "garrys mod",
+        "garry's mod"
+      ],
+      "exe_names": [
+        "gmod.exe",
+        "hl2.exe"
+      ],
+      "window_images": [
+        "gmod.exe",
+        "hl2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 4000
+    },
+    {
+      "id": "rainbow_six_siege",
+      "title": "Rainbow Six Siege",
+      "spoken_ru": "Радуга Шесть",
+      "kind": "game",
+      "aliases": [
+        "радуга",
+        "радугу",
+        "радуга 6",
+        "рейнбоу сикс",
+        "сидж",
+        "rainbow six",
+        "rainbow six siege",
+        "r6"
+      ],
+      "exe_names": [
+        "RainbowSix.exe",
+        "RainbowSix_Vulkan.exe"
+      ],
+      "window_images": [
+        "RainbowSix.exe",
+        "RainbowSix_Vulkan.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 359550
+    },
+    {
+      "id": "destiny_2",
+      "title": "Destiny 2",
+      "spoken_ru": "Дестини 2",
+      "kind": "game",
+      "aliases": [
+        "дестини",
+        "дестини 2",
+        "дестини два",
+        "destiny 2",
+        "destiny"
+      ],
+      "exe_names": [
+        "destiny2.exe"
+      ],
+      "window_images": [
+        "destiny2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1085660
+    },
+    {
+      "id": "warframe",
+      "title": "Warframe",
+      "spoken_ru": "Варфрейм",
+      "kind": "game",
+      "aliases": [
+        "варфрейм",
+        "варфрейма",
+        "варф",
+        "warframe"
+      ],
+      "exe_names": [
+        "Warframe.x64.exe",
+        "Warframe.exe"
+      ],
+      "window_images": [
+        "Warframe.x64.exe",
+        "Warframe.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 230410
+    },
+    {
+      "id": "dead_by_daylight",
+      "title": "Dead by Daylight",
+      "spoken_ru": "Дед бай Дейлайт",
+      "kind": "game",
+      "aliases": [
+        "дбд",
+        "дед бай дейлайт",
+        "dbd",
+        "dead by daylight"
+      ],
+      "exe_names": [
+        "DeadByDaylight-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "DeadByDaylight-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 381210
+    },
+    {
+      "id": "phasmophobia",
+      "title": "Phasmophobia",
+      "spoken_ru": "Фазмофобия",
+      "kind": "game",
+      "aliases": [
+        "фазмофобия",
+        "фазмофобию",
+        "фазма",
+        "фазму",
+        "phasmophobia"
+      ],
+      "exe_names": [
+        "Phasmophobia.exe"
+      ],
+      "window_images": [
+        "Phasmophobia.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 739630
+    },
+    {
+      "id": "lethal_company",
+      "title": "Lethal Company",
+      "spoken_ru": "Летал Компани",
+      "kind": "game",
+      "aliases": [
+        "летал компани",
+        "леталку",
+        "lethal company"
+      ],
+      "exe_names": [
+        "Lethal Company.exe"
+      ],
+      "window_images": [
+        "Lethal Company.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1966720
+    },
+    {
+      "id": "among_us",
+      "title": "Among Us",
+      "spoken_ru": "Амонг Ас",
+      "kind": "game",
+      "aliases": [
+        "амонг ас",
+        "амонгас",
+        "амогус",
+        "among us"
+      ],
+      "exe_names": [
+        "Among Us.exe"
+      ],
+      "window_images": [
+        "Among Us.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 945360
+    },
+    {
+      "id": "rocket_league",
+      "title": "Rocket League",
+      "spoken_ru": "Рокет Лига",
+      "kind": "game",
+      "aliases": [
+        "рокет лига",
+        "рокет лигу",
+        "rocket league"
+      ],
+      "exe_names": [
+        "RocketLeague.exe"
+      ],
+      "window_images": [
+        "RocketLeague.exe",
+        "EpicGamesLauncher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 252950
+    },
+    {
+      "id": "valheim",
+      "title": "Valheim",
+      "spoken_ru": "Вальхейм",
+      "kind": "game",
+      "aliases": [
+        "вальхейм",
+        "валхейм",
+        "valheim"
+      ],
+      "exe_names": [
+        "valheim.exe"
+      ],
+      "window_images": [
+        "valheim.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 892970
+    },
+    {
+      "id": "palworld",
+      "title": "Palworld",
+      "spoken_ru": "Палворлд",
+      "kind": "game",
+      "aliases": [
+        "палворлд",
+        "палворлда",
+        "palworld"
+      ],
+      "exe_names": [
+        "Palworld-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "Palworld-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1623730
+    },
+    {
+      "id": "enshrouded",
+      "title": "Enshrouded",
+      "spoken_ru": "Эншраудед",
+      "kind": "game",
+      "aliases": [
+        "эншраудед",
+        "еншраудед",
+        "enshrouded"
+      ],
+      "exe_names": [
+        "enshrouded.exe"
+      ],
+      "window_images": [
+        "enshrouded.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1203620
+    },
+    {
+      "id": "deep_rock_galactic",
+      "title": "Deep Rock Galactic",
+      "spoken_ru": "Дип Рок Галактик",
+      "kind": "game",
+      "aliases": [
+        "дип рок",
+        "дип рок галактик",
+        "дрг",
+        "drg",
+        "deep rock galactic"
+      ],
+      "exe_names": [
+        "FSD-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "FSD-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 548430
+    },
+    {
+      "id": "subnautica",
+      "title": "Subnautica",
+      "spoken_ru": "Сабнатика",
+      "kind": "game",
+      "aliases": [
+        "сабнатика",
+        "сабнатику",
+        "сабнотика",
+        "subnautica"
+      ],
+      "exe_names": [
+        "Subnautica.exe"
+      ],
+      "window_images": [
+        "Subnautica.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 264710
+    },
+    {
+      "id": "sons_of_the_forest",
+      "title": "Sons of the Forest",
+      "spoken_ru": "Сыновья Леса",
+      "kind": "game",
+      "aliases": [
+        "санс оф зе форест",
+        "сыновья леса",
+        "форест 2",
+        "sons of the forest"
+      ],
+      "exe_names": [
+        "SonsOfTheForest.exe"
+      ],
+      "window_images": [
+        "SonsOfTheForest.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1326470
+    },
+    {
+      "id": "the_forest",
+      "title": "The Forest",
+      "spoken_ru": "Зе Форест",
+      "kind": "game",
+      "aliases": [
+        "форест",
+        "зе форест",
+        "the forest"
+      ],
+      "exe_names": [
+        "TheForest.exe"
+      ],
+      "window_images": [
+        "TheForest.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 242760
+    },
+    {
+      "id": "project_zomboid",
+      "title": "Project Zomboid",
+      "spoken_ru": "Проджект Зомбоид",
+      "kind": "game",
+      "aliases": [
+        "зомбоид",
+        "проджект зомбоид",
+        "project zomboid"
+      ],
+      "exe_names": [
+        "ProjectZomboid64.exe"
+      ],
+      "window_images": [
+        "ProjectZomboid64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 108600
+    },
+    {
+      "id": "rimworld",
+      "title": "RimWorld",
+      "spoken_ru": "Римворлд",
+      "kind": "game",
+      "aliases": [
+        "римворлд",
+        "римку",
+        "римка",
+        "rimworld"
+      ],
+      "exe_names": [
+        "RimWorldWin64.exe"
+      ],
+      "window_images": [
+        "RimWorldWin64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 294100
+    },
+    {
+      "id": "hades",
+      "title": "Hades",
+      "spoken_ru": "Хейдес",
+      "kind": "game",
+      "aliases": [
+        "хейдес",
+        "хадес",
+        "аид",
+        "hades"
+      ],
+      "exe_names": [
+        "Hades.exe"
+      ],
+      "window_images": [
+        "Hades.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1145360
+    },
+    {
+      "id": "hades_2",
+      "title": "Hades II",
+      "spoken_ru": "Хейдес 2",
+      "kind": "game",
+      "aliases": [
+        "хейдес 2",
+        "хадес 2",
+        "hades 2",
+        "hades ii"
+      ],
+      "exe_names": [
+        "Hades2.exe"
+      ],
+      "window_images": [
+        "Hades2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1145350
+    },
+    {
+      "id": "hollow_knight",
+      "title": "Hollow Knight",
+      "spoken_ru": "Холлоу Найт",
+      "kind": "game",
+      "aliases": [
+        "холлоу найт",
+        "холоу найт",
+        "полый рыцарь",
+        "hollow knight"
+      ],
+      "exe_names": [
+        "hollow_knight.exe"
+      ],
+      "window_images": [
+        "hollow_knight.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 367520
+    },
+    {
+      "id": "vampire_survivors",
+      "title": "Vampire Survivors",
+      "spoken_ru": "Вампир Сурвайворс",
+      "kind": "game",
+      "aliases": [
+        "вампир сурвайворс",
+        "вампиры",
+        "vampire survivors"
+      ],
+      "exe_names": [
+        "VampireSurvivors.exe"
+      ],
+      "window_images": [
+        "VampireSurvivors.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1794680
+    },
+    {
+      "id": "slay_the_spire",
+      "title": "Slay the Spire",
+      "spoken_ru": "Слей зе Спайр",
+      "kind": "game",
+      "aliases": [
+        "слей зе спайр",
+        "шпиль",
+        "slay the spire"
+      ],
+      "exe_names": [
+        "SlayTheSpire.exe"
+      ],
+      "window_images": [
+        "SlayTheSpire.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 646570
+    },
+    {
+      "id": "balatro",
+      "title": "Balatro",
+      "spoken_ru": "Балатро",
+      "kind": "game",
+      "aliases": [
+        "балатро",
+        "balatro"
+      ],
+      "exe_names": [
+        "Balatro.exe"
+      ],
+      "window_images": [
+        "Balatro.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2379780
+    },
+    {
+      "id": "dark_souls_3",
+      "title": "Dark Souls III",
+      "spoken_ru": "Дарк Соулс 3",
+      "kind": "game",
+      "aliases": [
+        "дарк соулс",
+        "дарк соулс 3",
+        "дарк соулс три",
+        "дс 3",
+        "dark souls 3",
+        "dark souls iii"
+      ],
+      "exe_names": [
+        "DarkSoulsIII.exe"
+      ],
+      "window_images": [
+        "DarkSoulsIII.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 374320
+    },
+    {
+      "id": "sekiro",
+      "title": "Sekiro",
+      "spoken_ru": "Секиро",
+      "kind": "game",
+      "aliases": [
+        "секиро",
+        "sekiro"
+      ],
+      "exe_names": [
+        "sekiro.exe"
+      ],
+      "window_images": [
+        "sekiro.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 814380
+    },
+    {
+      "id": "skyrim",
+      "title": "Skyrim",
+      "spoken_ru": "Скайрим",
+      "kind": "game",
+      "aliases": [
+        "скайрим",
+        "скайрима",
+        "skyrim",
+        "the elder scrolls v skyrim"
+      ],
+      "exe_names": [
+        "SkyrimSE.exe",
+        "TESV.exe"
+      ],
+      "window_images": [
+        "SkyrimSE.exe",
+        "TESV.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 489830
+    },
+    {
+      "id": "fallout_4",
+      "title": "Fallout 4",
+      "spoken_ru": "Фоллаут 4",
+      "kind": "game",
+      "aliases": [
+        "фоллаут",
+        "фоллаут 4",
+        "фолаут",
+        "фолаут 4",
+        "фаллаут 4",
+        "fallout 4"
+      ],
+      "exe_names": [
+        "Fallout4.exe"
+      ],
+      "window_images": [
+        "Fallout4.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 377160
+    },
+    {
+      "id": "doom_eternal",
+      "title": "DOOM Eternal",
+      "spoken_ru": "Дум Этернал",
+      "kind": "game",
+      "aliases": [
+        "дум",
+        "дум этернал",
+        "дум етернал",
+        "doom",
+        "doom eternal"
+      ],
+      "exe_names": [
+        "DOOMEternalx64vk.exe"
+      ],
+      "window_images": [
+        "DOOMEternalx64vk.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 782330
+    },
+    {
+      "id": "metro_exodus",
+      "title": "Metro Exodus",
+      "spoken_ru": "Метро Исход",
+      "kind": "game",
+      "aliases": [
+        "метро исход",
+        "метро эксодус",
+        "метро",
+        "metro exodus"
+      ],
+      "exe_names": [
+        "MetroExodus.exe"
+      ],
+      "window_images": [
+        "MetroExodus.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 412020
+    },
+    {
+      "id": "stalker_2",
+      "title": "S.T.A.L.K.E.R. 2",
+      "spoken_ru": "Сталкер 2",
+      "kind": "game",
+      "aliases": [
+        "сталкер",
+        "сталкер 2",
+        "сталкер два",
+        "сталкера",
+        "stalker 2"
+      ],
+      "exe_names": [
+        "Stalker2-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "Stalker2-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1643320
+    },
+    {
+      "id": "atomic_heart",
+      "title": "Atomic Heart",
+      "spoken_ru": "Атомик Харт",
+      "kind": "game",
+      "aliases": [
+        "атомик харт",
+        "атомик",
+        "atomic heart"
+      ],
+      "exe_names": [
+        "AtomicHeart-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "AtomicHeart-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 668580
+    },
+    {
+      "id": "god_of_war",
+      "title": "God of War",
+      "spoken_ru": "Бог войны",
+      "kind": "game",
+      "aliases": [
+        "год оф вар",
+        "бог войны",
+        "god of war"
+      ],
+      "exe_names": [
+        "GoW.exe"
+      ],
+      "window_images": [
+        "GoW.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1593500
+    },
+    {
+      "id": "ghost_of_tsushima",
+      "title": "Ghost of Tsushima",
+      "spoken_ru": "Призрак Цусимы",
+      "kind": "game",
+      "aliases": [
+        "призрак цусимы",
+        "цусима",
+        "цусиму",
+        "ghost of tsushima"
+      ],
+      "exe_names": [
+        "GhostOfTsushima.exe"
+      ],
+      "window_images": [
+        "GhostOfTsushima.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2215430
+    },
+    {
+      "id": "hogwarts_legacy",
+      "title": "Hogwarts Legacy",
+      "spoken_ru": "Хогвартс Легаси",
+      "kind": "game",
+      "aliases": [
+        "хогвартс",
+        "хогвартс легаси",
+        "hogwarts legacy"
+      ],
+      "exe_names": [
+        "HogwartsLegacy.exe"
+      ],
+      "window_images": [
+        "HogwartsLegacy.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 990080
+    },
+    {
+      "id": "black_myth_wukong",
+      "title": "Black Myth: Wukong",
+      "spoken_ru": "Блэк Миф Вуконг",
+      "kind": "game",
+      "aliases": [
+        "вуконг",
+        "блэк миф вуконг",
+        "укун",
+        "black myth wukong",
+        "wukong"
+      ],
+      "exe_names": [
+        "b1-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "b1-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2358720
+    },
+    {
+      "id": "kingdom_come",
+      "title": "Kingdom Come: Deliverance",
+      "spoken_ru": "Кингдом Кам",
+      "kind": "game",
+      "aliases": [
+        "кингдом кам",
+        "kingdom come",
+        "kingdom come deliverance"
+      ],
+      "exe_names": [
+        "KingdomCome.exe"
+      ],
+      "window_images": [
+        "KingdomCome.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 379430
+    },
+    {
+      "id": "bannerlord",
+      "title": "Mount & Blade II: Bannerlord",
+      "spoken_ru": "Баннерлорд",
+      "kind": "game",
+      "aliases": [
+        "баннерлорд",
+        "банерлорд",
+        "маунт энд блейд",
+        "bannerlord",
+        "mount and blade"
+      ],
+      "exe_names": [
+        "Bannerlord.exe"
+      ],
+      "window_images": [
+        "Bannerlord.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 261550
+    },
+    {
+      "id": "hearts_of_iron_4",
+      "title": "Hearts of Iron IV",
+      "spoken_ru": "Хартс оф Айрон 4",
+      "kind": "game",
+      "aliases": [
+        "хойка",
+        "хойку",
+        "хойка 4",
+        "хартс оф айрон",
+        "hoi4",
+        "hearts of iron 4",
+        "hearts of iron iv"
+      ],
+      "exe_names": [
+        "hoi4.exe"
+      ],
+      "window_images": [
+        "hoi4.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 394360
+    },
+    {
+      "id": "crusader_kings_3",
+      "title": "Crusader Kings III",
+      "spoken_ru": "Крусейдер Кингс 3",
+      "kind": "game",
+      "aliases": [
+        "крусейдер кингс",
+        "крусейдер кингс 3",
+        "ск3",
+        "ck3",
+        "crusader kings 3"
+      ],
+      "exe_names": [
+        "ck3.exe"
+      ],
+      "window_images": [
+        "ck3.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1158310
+    },
+    {
+      "id": "stellaris",
+      "title": "Stellaris",
+      "spoken_ru": "Стелларис",
+      "kind": "game",
+      "aliases": [
+        "стелларис",
+        "стеларис",
+        "stellaris"
+      ],
+      "exe_names": [
+        "stellaris.exe"
+      ],
+      "window_images": [
+        "stellaris.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 281990
+    },
+    {
+      "id": "europa_universalis_4",
+      "title": "Europa Universalis IV",
+      "spoken_ru": "Европа Универсалис 4",
+      "kind": "game",
+      "aliases": [
+        "европа универсалис",
+        "европка",
+        "европку",
+        "eu4",
+        "europa universalis 4"
+      ],
+      "exe_names": [
+        "eu4.exe"
+      ],
+      "window_images": [
+        "eu4.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 236850
+    },
+    {
+      "id": "total_war_warhammer_3",
+      "title": "Total War: WARHAMMER III",
+      "spoken_ru": "Тотал Вар Вархаммер 3",
+      "kind": "game",
+      "aliases": [
+        "тотал вар",
+        "вархаммер 3",
+        "ваха",
+        "ваху",
+        "total war warhammer 3"
+      ],
+      "exe_names": [
+        "Warhammer3.exe"
+      ],
+      "window_images": [
+        "Warhammer3.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1142710
+    },
+    {
+      "id": "cities_skylines",
+      "title": "Cities: Skylines",
+      "spoken_ru": "Ситис Скайлайнс",
+      "kind": "game",
+      "aliases": [
+        "ситис скайлайнс",
+        "cities skylines"
+      ],
+      "exe_names": [
+        "Cities.exe",
+        "Cities2.exe"
+      ],
+      "window_images": [
+        "Cities.exe",
+        "Cities2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 255710
+    },
+    {
+      "id": "euro_truck_simulator_2",
+      "title": "Euro Truck Simulator 2",
+      "spoken_ru": "Евро Трак Симулятор 2",
+      "kind": "game",
+      "aliases": [
+        "евро трак",
+        "евро трак симулятор",
+        "етс 2",
+        "етс2",
+        "дальнобойщики",
+        "ets2",
+        "euro truck simulator 2"
+      ],
+      "exe_names": [
+        "eurotrucks2.exe"
+      ],
+      "window_images": [
+        "eurotrucks2.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 227300
+    },
+    {
+      "id": "beamng_drive",
+      "title": "BeamNG.drive",
+      "spoken_ru": "Бимка",
+      "kind": "game",
+      "aliases": [
+        "бимка",
+        "бимку",
+        "бим энджи",
+        "beamng",
+        "beamng drive"
+      ],
+      "exe_names": [
+        "BeamNG.drive.exe",
+        "BeamNG.drive.x64.exe"
+      ],
+      "window_images": [
+        "BeamNG.drive.exe",
+        "BeamNG.drive.x64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 284160
+    },
+    {
+      "id": "forza_horizon_5",
+      "title": "Forza Horizon 5",
+      "spoken_ru": "Форза Хорайзон 5",
+      "kind": "game",
+      "aliases": [
+        "форза",
+        "форзу",
+        "форза 5",
+        "форза хорайзон",
+        "форза хорайзон 5",
+        "forza",
+        "forza horizon 5"
+      ],
+      "exe_names": [
+        "ForzaHorizon5.exe"
+      ],
+      "window_images": [
+        "ForzaHorizon5.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1551360
+    },
+    {
+      "id": "assetto_corsa",
+      "title": "Assetto Corsa",
+      "spoken_ru": "Ассетто Корса",
+      "kind": "game",
+      "aliases": [
+        "ассетто корса",
+        "асетто корса",
+        "корса",
+        "assetto corsa"
+      ],
+      "exe_names": [
+        "acs.exe",
+        "AssettoCorsa.exe"
+      ],
+      "window_images": [
+        "acs.exe",
+        "AssettoCorsa.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 244210
+    },
+    {
+      "id": "snowrunner",
+      "title": "SnowRunner",
+      "spoken_ru": "Сноураннер",
+      "kind": "game",
+      "aliases": [
+        "сноураннер",
+        "сноуранер",
+        "snowrunner"
+      ],
+      "exe_names": [
+        "SnowRunner.exe"
+      ],
+      "window_images": [
+        "SnowRunner.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1465360
+    },
+    {
+      "id": "sims_4",
+      "title": "The Sims 4",
+      "spoken_ru": "Симс 4",
+      "kind": "game",
+      "aliases": [
+        "симс",
+        "симс 4",
+        "симс четыре",
+        "sims",
+        "sims 4",
+        "the sims 4"
+      ],
+      "exe_names": [
+        "TS4_x64.exe",
+        "TS4_DX9_x64.exe"
+      ],
+      "window_images": [
+        "TS4_x64.exe",
+        "TS4_DX9_x64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1222670
+    },
+    {
+      "id": "sea_of_thieves",
+      "title": "Sea of Thieves",
+      "spoken_ru": "Море воров",
+      "kind": "game",
+      "aliases": [
+        "море воров",
+        "си оф сивс",
+        "sea of thieves"
+      ],
+      "exe_names": [
+        "SoTGame.exe"
+      ],
+      "window_images": [
+        "SoTGame.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1172620
+    },
+    {
+      "id": "no_mans_sky",
+      "title": "No Man's Sky",
+      "spoken_ru": "Ноу Мэнс Скай",
+      "kind": "game",
+      "aliases": [
+        "ноу мэнс скай",
+        "ноу менс скай",
+        "no mans sky",
+        "no man's sky"
+      ],
+      "exe_names": [
+        "NMS.exe"
+      ],
+      "window_images": [
+        "NMS.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 275850
+    },
+    {
+      "id": "dayz",
+      "title": "DayZ",
+      "spoken_ru": "Дейзи",
+      "kind": "game",
+      "aliases": [
+        "дейзи",
+        "дейз",
+        "дэйзи",
+        "dayz"
+      ],
+      "exe_names": [
+        "DayZ_x64.exe",
+        "DayZLauncher.exe"
+      ],
+      "window_images": [
+        "DayZ_x64.exe",
+        "DayZLauncher.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 221100
+    },
+    {
+      "id": "hunt_showdown",
+      "title": "Hunt: Showdown",
+      "spoken_ru": "Хант Шоудаун",
+      "kind": "game",
+      "aliases": [
+        "хант",
+        "ханта",
+        "хант шоудаун",
+        "hunt",
+        "hunt showdown"
+      ],
+      "exe_names": [
+        "HuntGame.exe"
+      ],
+      "window_images": [
+        "HuntGame.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 594650
+    },
+    {
+      "id": "marvel_rivals",
+      "title": "Marvel Rivals",
+      "spoken_ru": "Марвел Райвалс",
+      "kind": "game",
+      "aliases": [
+        "марвел райвалс",
+        "марвел",
+        "marvel rivals"
+      ],
+      "exe_names": [
+        "Marvel-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "Marvel-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2767030
+    },
+    {
+      "id": "starcraft_2",
+      "title": "StarCraft II",
+      "spoken_ru": "Старкрафт 2",
+      "kind": "game",
+      "aliases": [
+        "старкрафт",
+        "старкрафт 2",
+        "ск 2",
+        "starcraft",
+        "starcraft 2"
+      ],
+      "exe_names": [
+        "SC2_x64.exe",
+        "SC2Switcher_x64.exe"
+      ],
+      "window_images": [
+        "SC2_x64.exe",
+        "Battle.net.exe"
+      ]
+    },
+    {
+      "id": "osu",
+      "title": "osu!",
+      "spoken_ru": "Осу",
+      "kind": "game",
+      "aliases": [
+        "осу",
+        "osu"
+      ],
+      "exe_names": [
+        "osu!.exe"
+      ],
+      "window_images": [
+        "osu!.exe"
+      ]
+    },
+    {
+      "id": "geometry_dash",
+      "title": "Geometry Dash",
+      "spoken_ru": "Геометри Дэш",
+      "kind": "game",
+      "aliases": [
+        "геометри дэш",
+        "геометри деш",
+        "гд",
+        "geometry dash"
+      ],
+      "exe_names": [
+        "GeometryDash.exe"
+      ],
+      "window_images": [
+        "GeometryDash.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 322170
+    },
+    {
+      "id": "dont_starve_together",
+      "title": "Don't Starve Together",
+      "spoken_ru": "Донт Старв",
+      "kind": "game",
+      "aliases": [
+        "донт старв",
+        "донт старв тугезер",
+        "дст",
+        "dst",
+        "dont starve",
+        "don't starve together"
+      ],
+      "exe_names": [
+        "dontstarve_steam_x64.exe"
+      ],
+      "window_images": [
+        "dontstarve_steam_x64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 322330
+    },
+    {
+      "id": "seven_days_to_die",
+      "title": "7 Days to Die",
+      "spoken_ru": "Семь дней до смерти",
+      "kind": "game",
+      "aliases": [
+        "7 дней до смерти",
+        "семь дней",
+        "севен дейс",
+        "7 days to die"
+      ],
+      "exe_names": [
+        "7DaysToDie.exe"
+      ],
+      "window_images": [
+        "7DaysToDie.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 251570
+    },
+    {
+      "id": "albion_online",
+      "title": "Albion Online",
+      "spoken_ru": "Альбион Онлайн",
+      "kind": "game",
+      "aliases": [
+        "альбион",
+        "альбион онлайн",
+        "albion",
+        "albion online"
+      ],
+      "exe_names": [
+        "Albion-Online.exe"
+      ],
+      "window_images": [
+        "Albion-Online.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 761890
+    },
+    {
+      "id": "black_desert",
+      "title": "Black Desert",
+      "spoken_ru": "Блэк Дезерт",
+      "kind": "game",
+      "aliases": [
+        "блэк дезерт",
+        "блек дезерт",
+        "бдо",
+        "bdo",
+        "black desert"
+      ],
+      "exe_names": [
+        "BlackDesert64.exe"
+      ],
+      "window_images": [
+        "BlackDesert64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 582660
+    },
+    {
+      "id": "final_fantasy_14",
+      "title": "Final Fantasy XIV",
+      "spoken_ru": "Финал Фэнтези 14",
+      "kind": "game",
+      "aliases": [
+        "финал фэнтези",
+        "финал фэнтези 14",
+        "финалка",
+        "финалку",
+        "ff14",
+        "final fantasy 14"
+      ],
+      "exe_names": [
+        "ffxiv_dx11.exe"
+      ],
+      "window_images": [
+        "ffxiv_dx11.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 39210
+    },
+    {
+      "id": "elder_scrolls_online",
+      "title": "The Elder Scrolls Online",
+      "spoken_ru": "Тесо",
+      "kind": "game",
+      "aliases": [
+        "тесо",
+        "тес онлайн",
+        "свитки онлайн",
+        "eso",
+        "elder scrolls online"
+      ],
+      "exe_names": [
+        "eso64.exe"
+      ],
+      "window_images": [
+        "eso64.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 306130
+    },
+    {
+      "id": "legends_of_runeterra",
+      "title": "Legends of Runeterra",
+      "spoken_ru": "Легенды Рунтерры",
+      "kind": "game",
+      "aliases": [
+        "рунтерра",
+        "рунтерру",
+        "легенды рунтерры",
+        "legends of runeterra",
+        "lor"
+      ],
+      "exe_names": [
+        "LoR.exe",
+        "RiotClientServices.exe"
+      ],
+      "window_images": [
+        "LoR.exe",
+        "RiotClientUx.exe"
+      ],
+      "riot_product": "bacon"
+    },
+    {
+      "id": "stalcraft",
+      "title": "STALCRAFT: X",
+      "spoken_ru": "Сталкрафт",
+      "kind": "game",
+      "aliases": [
+        "сталкрафт",
+        "сталкрафта",
+        "stalcraft"
+      ],
+      "exe_names": [
+        "stalcraft.exe"
+      ],
+      "window_images": [
+        "stalcraft.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1818450
+    },
+    {
+      "id": "crossout",
+      "title": "Crossout",
+      "spoken_ru": "Кроссаут",
+      "kind": "game",
+      "aliases": [
+        "кроссаут",
+        "кросаут",
+        "crossout"
+      ],
+      "exe_names": [
+        "Crossout.exe"
+      ],
+      "window_images": [
+        "Crossout.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 386180
+    },
+    {
+      "id": "enlisted",
+      "title": "Enlisted",
+      "spoken_ru": "Энлистед",
+      "kind": "game",
+      "aliases": [
+        "энлистед",
+        "енлистед",
+        "enlisted"
+      ],
+      "exe_names": [
+        "enlisted.exe"
+      ],
+      "window_images": [
+        "enlisted.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2051620
+    },
+    {
+      "id": "call_of_duty",
+      "title": "Call of Duty",
+      "spoken_ru": "Колда",
+      "kind": "game",
+      "aliases": [
+        "колда",
+        "колду",
+        "колл оф дьюти",
+        "варзон",
+        "варзону",
+        "cod",
+        "warzone",
+        "call of duty"
+      ],
+      "exe_names": [
+        "cod.exe"
+      ],
+      "window_images": [
+        "cod.exe",
+        "Battle.net.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1938090
+    },
+    {
+      "id": "battlefield_2042",
+      "title": "Battlefield 2042",
+      "spoken_ru": "Баттлфилд 2042",
+      "kind": "game",
+      "aliases": [
+        "батла",
+        "батлу",
+        "баттлфилд",
+        "батлфилд",
+        "баттлфилд 2042",
+        "bf2042",
+        "battlefield",
+        "battlefield 2042"
+      ],
+      "exe_names": [
+        "BF2042.exe"
+      ],
+      "window_images": [
+        "BF2042.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1517290
+    },
+    {
+      "id": "mortal_kombat_1",
+      "title": "Mortal Kombat 1",
+      "spoken_ru": "Мортал Комбат",
+      "kind": "game",
+      "aliases": [
+        "мортал комбат",
+        "мортал комбат 1",
+        "мк",
+        "мк 1",
+        "mortal kombat",
+        "mk1"
+      ],
+      "exe_names": [
+        "MK12.exe"
+      ],
+      "window_images": [
+        "MK12.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1971870
+    },
+    {
+      "id": "tekken_8",
+      "title": "TEKKEN 8",
+      "spoken_ru": "Теккен 8",
+      "kind": "game",
+      "aliases": [
+        "теккен",
+        "теккен 8",
+        "текен",
+        "tekken",
+        "tekken 8"
+      ],
+      "exe_names": [
+        "Polaris-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "Polaris-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1778820
+    },
+    {
+      "id": "dying_light_2",
+      "title": "Dying Light 2",
+      "spoken_ru": "Даинг Лайт 2",
+      "kind": "game",
+      "aliases": [
+        "даинг лайт",
+        "даинг лайт 2",
+        "dying light 2"
+      ],
+      "exe_names": [
+        "DyingLightGame_x64_rwdi.exe"
+      ],
+      "window_images": [
+        "DyingLightGame_x64_rwdi.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 534380
+    },
+    {
+      "id": "disco_elysium",
+      "title": "Disco Elysium",
+      "spoken_ru": "Диско Элизиум",
+      "kind": "game",
+      "aliases": [
+        "диско элизиум",
+        "диско елизиум",
+        "disco elysium"
+      ],
+      "exe_names": [
+        "disco.exe"
+      ],
+      "window_images": [
+        "disco.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 632470
+    },
+    {
+      "id": "frostpunk_2",
+      "title": "Frostpunk 2",
+      "spoken_ru": "Фростпанк 2",
+      "kind": "game",
+      "aliases": [
+        "фростпанк",
+        "фростпанк 2",
+        "frostpunk",
+        "frostpunk 2"
+      ],
+      "exe_names": [
+        "Frostpunk2-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "Frostpunk2-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1601580
+    },
+    {
+      "id": "manor_lords",
+      "title": "Manor Lords",
+      "spoken_ru": "Мэнор Лордс",
+      "kind": "game",
+      "aliases": [
+        "мэнор лордс",
+        "менор лордс",
+        "манор лордс",
+        "manor lords"
+      ],
+      "exe_names": [
+        "ManorLords-Win64-Shipping.exe"
+      ],
+      "window_images": [
+        "ManorLords-Win64-Shipping.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1363080
+    },
+    {
+      "id": "resident_evil_4",
+      "title": "Resident Evil 4",
+      "spoken_ru": "Резидент Ивил 4",
+      "kind": "game",
+      "aliases": [
+        "резидент ивил",
+        "резидент ивил 4",
+        "резик",
+        "резик 4",
+        "resident evil 4"
+      ],
+      "exe_names": [
+        "re4.exe"
+      ],
+      "window_images": [
+        "re4.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 2050650
+    },
+    {
+      "id": "it_takes_two",
+      "title": "It Takes Two",
+      "spoken_ru": "Ит Тейкс Ту",
+      "kind": "game",
+      "aliases": [
+        "ит тейкс ту",
+        "it takes two"
+      ],
+      "exe_names": [
+        "ItTakesTwo.exe"
+      ],
+      "window_images": [
+        "ItTakesTwo.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 1426210
+    },
+    {
+      "id": "cuphead",
+      "title": "Cuphead",
+      "spoken_ru": "Капхед",
+      "kind": "game",
+      "aliases": [
+        "капхед",
+        "капхэд",
+        "cuphead"
+      ],
+      "exe_names": [
+        "Cuphead.exe"
+      ],
+      "window_images": [
+        "Cuphead.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 268910
+    },
+    {
+      "id": "celeste",
+      "title": "Celeste",
+      "spoken_ru": "Селеста",
+      "kind": "game",
+      "aliases": [
+        "селеста",
+        "селесту",
+        "celeste"
+      ],
+      "exe_names": [
+        "Celeste.exe"
+      ],
+      "window_images": [
+        "Celeste.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 504230
+    },
+    {
+      "id": "undertale",
+      "title": "Undertale",
+      "spoken_ru": "Андертейл",
+      "kind": "game",
+      "aliases": [
+        "андертейл",
+        "undertale"
+      ],
+      "exe_names": [
+        "UNDERTALE.exe"
+      ],
+      "window_images": [
+        "UNDERTALE.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 391540
+    },
+    {
+      "id": "steam",
+      "title": "Steam",
+      "spoken_ru": "Стим",
+      "kind": "app",
+      "aliases": [
+        "стим",
+        "стима",
+        "стиму",
+        "steam"
+      ],
+      "exe_names": [
+        "steam.exe"
+      ],
+      "window_images": [
+        "steam.exe",
+        "steamwebhelper.exe"
+      ]
+    },
+    {
+      "id": "epic_games_launcher",
+      "title": "Epic Games Launcher",
+      "spoken_ru": "Эпик Геймс",
+      "kind": "app",
+      "aliases": [
+        "эпик",
+        "эпика",
+        "эпик геймс",
+        "эпик геймс лаунчер",
+        "епик",
+        "епик геймс",
+        "егс",
+        "egs",
+        "epic",
+        "epic games",
+        "epic games launcher"
+      ],
+      "exe_names": [
+        "EpicGamesLauncher.exe"
+      ],
+      "window_images": [
+        "EpicGamesLauncher.exe"
+      ]
+    },
+    {
+      "id": "riot_client",
+      "title": "Riot Client",
+      "spoken_ru": "Райот Клиент",
+      "kind": "app",
+      "aliases": [
+        "райот",
+        "райот клиент",
+        "риот",
+        "риот клиент",
+        "райот геймс",
+        "riot",
+        "riot client",
+        "riot games"
+      ],
+      "exe_names": [
+        "RiotClientServices.exe",
+        "RiotClientUx.exe"
+      ],
+      "window_images": [
+        "RiotClientUx.exe",
+        "RiotClientServices.exe"
+      ]
+    },
+    {
+      "id": "battlenet",
+      "title": "Battle.net",
+      "spoken_ru": "Баттлнет",
+      "kind": "app",
+      "aliases": [
+        "батл нет",
+        "баттл нет",
+        "баттлнет",
+        "батлнет",
+        "близзард",
+        "battle net",
+        "battle.net",
+        "battlenet"
+      ],
+      "exe_names": [
+        "Battle.net.exe",
+        "Battle.net Launcher.exe"
+      ],
+      "window_images": [
+        "Battle.net.exe"
+      ]
+    },
+    {
+      "id": "ea_app",
+      "title": "EA App",
+      "spoken_ru": "И Эй Эпп",
+      "kind": "app",
+      "aliases": [
+        "еа апп",
+        "еа эпп",
+        "и эй апп",
+        "и эй эпп",
+        "ориджин",
+        "origin",
+        "ea app",
+        "ea desktop"
+      ],
+      "exe_names": [
+        "EADesktop.exe",
+        "EALauncher.exe"
+      ],
+      "window_images": [
+        "EADesktop.exe"
+      ]
+    },
+    {
+      "id": "ubisoft_connect",
+      "title": "Ubisoft Connect",
+      "spoken_ru": "Юбисофт Коннект",
+      "kind": "app",
+      "aliases": [
+        "юбисофт",
+        "юбисофт коннект",
+        "юплей",
+        "uplay",
+        "ubisoft",
+        "ubisoft connect"
+      ],
+      "exe_names": [
+        "upc.exe",
+        "UbisoftConnect.exe"
+      ],
+      "window_images": [
+        "upc.exe",
+        "UbisoftConnect.exe"
+      ]
+    },
+    {
+      "id": "gog_galaxy",
+      "title": "GOG Galaxy",
+      "spoken_ru": "Гог Гэлакси",
+      "kind": "app",
+      "aliases": [
+        "гог",
+        "гог гэлакси",
+        "гог галакси",
+        "gog",
+        "gog galaxy"
+      ],
+      "exe_names": [
+        "GalaxyClient.exe"
+      ],
+      "window_images": [
+        "GalaxyClient.exe"
+      ]
+    },
+    {
+      "id": "xbox_app",
+      "title": "Xbox",
+      "spoken_ru": "Иксбокс",
+      "kind": "app",
+      "aliases": [
+        "иксбокс",
+        "икс бокс",
+        "xbox",
+        "гейм пасс",
+        "game pass"
+      ],
+      "exe_names": [
+        "XboxPcApp.exe"
+      ],
+      "window_images": [
+        "XboxPcApp.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.GamingApp"
+      ]
+    },
+    {
+      "id": "vk_play",
+      "title": "VK Play",
+      "spoken_ru": "ВК Плей",
+      "kind": "app",
+      "aliases": [
+        "вк плей",
+        "вк плэй",
+        "вк плей гейм центр",
+        "vk play",
+        "игровой центр"
+      ],
+      "exe_names": [
+        "GameCenter.exe"
+      ],
+      "window_images": [
+        "GameCenter.exe"
+      ]
+    },
+    {
+      "id": "lesta_game_center",
+      "title": "Lesta Game Center",
+      "spoken_ru": "Леста Гейм Центр",
+      "kind": "app",
+      "aliases": [
+        "леста",
+        "лесту",
+        "леста гейм центр",
+        "lesta",
+        "lesta game center"
+      ],
+      "exe_names": [
+        "lgc.exe"
+      ],
+      "window_images": [
+        "lgc.exe"
+      ]
+    },
+    {
+      "id": "rockstar_launcher",
+      "title": "Rockstar Games Launcher",
+      "spoken_ru": "Рокстар Лаунчер",
+      "kind": "app",
+      "aliases": [
+        "рокстар",
+        "рокстар лаунчер",
+        "рокстар геймс",
+        "rockstar",
+        "rockstar games launcher"
+      ],
+      "exe_names": [
+        "Launcher.exe",
+        "LauncherPatcher.exe"
+      ],
+      "window_images": [
+        "Launcher.exe"
+      ]
+    },
+    {
+      "id": "wargaming_center",
+      "title": "Wargaming.net Game Center",
+      "spoken_ru": "Варгейминг Центр",
+      "kind": "app",
+      "aliases": [
+        "варгейминг",
+        "варгейминг центр",
+        "wgc",
+        "wargaming"
+      ],
+      "exe_names": [
+        "wgc.exe"
+      ],
+      "window_images": [
+        "wgc.exe"
+      ]
+    },
+    {
+      "id": "playnite",
+      "title": "Playnite",
+      "spoken_ru": "Плейнайт",
+      "kind": "app",
+      "aliases": [
+        "плейнайт",
+        "playnite"
+      ],
+      "exe_names": [
+        "Playnite.DesktopApp.exe",
+        "Playnite.FullscreenApp.exe"
+      ],
+      "window_images": [
+        "Playnite.DesktopApp.exe",
+        "Playnite.FullscreenApp.exe"
+      ]
+    },
+    {
+      "id": "prism_launcher",
+      "title": "Prism Launcher",
+      "spoken_ru": "Призм Лаунчер",
+      "kind": "app",
+      "aliases": [
+        "призм",
+        "призм лаунчер",
+        "prism launcher"
+      ],
+      "exe_names": [
+        "prismlauncher.exe"
+      ],
+      "window_images": [
+        "prismlauncher.exe"
+      ]
+    },
+    {
+      "id": "curseforge",
+      "title": "CurseForge",
+      "spoken_ru": "Кёрсфордж",
+      "kind": "app",
+      "aliases": [
+        "керсфордж",
+        "курсфордж",
+        "curseforge"
+      ],
+      "exe_names": [
+        "CurseForge.exe"
+      ],
+      "window_images": [
+        "CurseForge.exe"
+      ]
+    },
+    {
+      "id": "itch",
+      "title": "itch",
+      "spoken_ru": "Итч",
+      "kind": "app",
+      "aliases": [
+        "итч",
+        "итч ио",
+        "itch",
+        "itch io"
+      ],
+      "exe_names": [
+        "itch.exe"
+      ],
+      "window_images": [
+        "itch.exe"
+      ]
+    },
+    {
+      "id": "telegram",
+      "title": "Telegram",
+      "spoken_ru": "Телеграм",
+      "kind": "app",
+      "aliases": [
+        "телеграм",
+        "телеграмм",
+        "телеграма",
+        "телеграмма",
+        "телега",
+        "телегу",
+        "телеги",
+        "тг",
+        "telegram",
+        "tg"
+      ],
+      "exe_names": [
+        "Telegram.exe",
+        "AyuGram.exe",
+        "Kotatogram.exe"
+      ],
+      "window_images": [
+        "Telegram.exe",
+        "AyuGram.exe",
+        "Kotatogram.exe"
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "title": "WhatsApp",
+      "spoken_ru": "Ватсап",
+      "kind": "app",
+      "aliases": [
+        "ватсап",
+        "вотсап",
+        "ватсапп",
+        "вотсапп",
+        "ватсапа",
+        "вацап",
+        "whatsapp"
+      ],
+      "exe_names": [
+        "WhatsApp.exe"
+      ],
+      "window_images": [
+        "WhatsApp.exe"
+      ],
+      "uwp_prefixes": [
+        "5319275A.WhatsAppDesktop"
+      ]
+    },
+    {
+      "id": "viber",
+      "title": "Viber",
+      "spoken_ru": "Вайбер",
+      "kind": "app",
+      "aliases": [
+        "вайбер",
+        "вайбера",
+        "viber"
+      ],
+      "exe_names": [
+        "Viber.exe"
+      ],
+      "window_images": [
+        "Viber.exe"
+      ]
+    },
+    {
+      "id": "zoom",
+      "title": "Zoom",
+      "spoken_ru": "Зум",
+      "kind": "app",
+      "aliases": [
+        "зум",
+        "зума",
+        "zoom"
+      ],
+      "exe_names": [
+        "Zoom.exe"
+      ],
+      "window_images": [
+        "Zoom.exe"
+      ]
+    },
+    {
+      "id": "microsoft_teams",
+      "title": "Microsoft Teams",
+      "spoken_ru": "Тимс",
+      "kind": "app",
+      "aliases": [
+        "тимс",
+        "тимса",
+        "майкрософт тимс",
+        "teams",
+        "microsoft teams"
+      ],
+      "exe_names": [
+        "ms-teams.exe",
+        "Teams.exe"
+      ],
+      "window_images": [
+        "ms-teams.exe",
+        "Teams.exe"
+      ]
+    },
+    {
+      "id": "slack",
+      "title": "Slack",
+      "spoken_ru": "Слэк",
+      "kind": "app",
+      "aliases": [
+        "слэк",
+        "слак",
+        "слэка",
+        "slack"
+      ],
+      "exe_names": [
+        "slack.exe"
+      ],
+      "window_images": [
+        "slack.exe"
+      ]
+    },
+    {
+      "id": "teamspeak",
+      "title": "TeamSpeak",
+      "spoken_ru": "Тимспик",
+      "kind": "app",
+      "aliases": [
+        "тимспик",
+        "тимспика",
+        "тс",
+        "тс3",
+        "teamspeak",
+        "ts3"
+      ],
+      "exe_names": [
+        "ts3client_win64.exe",
+        "TeamSpeak.exe"
+      ],
+      "window_images": [
+        "ts3client_win64.exe",
+        "TeamSpeak.exe"
+      ]
+    },
+    {
+      "id": "skype",
+      "title": "Skype",
+      "spoken_ru": "Скайп",
+      "kind": "app",
+      "aliases": [
+        "скайп",
+        "скайпа",
+        "skype"
+      ],
+      "exe_names": [
+        "Skype.exe"
+      ],
+      "window_images": [
+        "Skype.exe"
+      ]
+    },
+    {
+      "id": "element",
+      "title": "Element",
+      "spoken_ru": "Элемент",
+      "kind": "app",
+      "aliases": [
+        "элемент",
+        "element"
+      ],
+      "exe_names": [
+        "Element.exe"
+      ],
+      "window_images": [
+        "Element.exe"
+      ]
+    },
+    {
+      "id": "signal",
+      "title": "Signal",
+      "spoken_ru": "Сигнал",
+      "kind": "app",
+      "aliases": [
+        "сигнал",
+        "signal"
+      ],
+      "exe_names": [
+        "Signal.exe"
+      ],
+      "window_images": [
+        "Signal.exe"
+      ]
+    },
+    {
+      "id": "vk_messenger",
+      "title": "VK Мессенджер",
+      "spoken_ru": "ВК Мессенджер",
+      "kind": "app",
+      "aliases": [
+        "вк мессенджер",
+        "вк звонки",
+        "vk messenger"
+      ],
+      "exe_names": [
+        "VK Messenger.exe",
+        "VK Calls.exe"
+      ],
+      "window_images": [
+        "VK Messenger.exe",
+        "VK Calls.exe"
+      ]
+    },
+    {
+      "id": "yandex_telemost",
+      "title": "Яндекс Телемост",
+      "spoken_ru": "Яндекс Телемост",
+      "kind": "app",
+      "aliases": [
+        "телемост",
+        "яндекс телемост",
+        "telemost"
+      ],
+      "exe_names": [
+        "YandexTelemost.exe"
+      ],
+      "window_images": [
+        "YandexTelemost.exe"
+      ]
+    },
+    {
+      "id": "thunderbird",
+      "title": "Thunderbird",
+      "spoken_ru": "Тандербёрд",
+      "kind": "app",
+      "aliases": [
+        "тандерберд",
+        "громоптиц",
+        "thunderbird"
+      ],
+      "exe_names": [
+        "thunderbird.exe"
+      ],
+      "window_images": [
+        "thunderbird.exe"
+      ]
+    },
+    {
+      "id": "outlook",
+      "title": "Outlook",
+      "spoken_ru": "Аутлук",
+      "kind": "app",
+      "aliases": [
+        "аутлук",
+        "аутлука",
+        "оутлук",
+        "почта аутлук",
+        "outlook"
+      ],
+      "exe_names": [
+        "OUTLOOK.EXE",
+        "olk.exe"
+      ],
+      "window_images": [
+        "OUTLOOK.EXE",
+        "olk.exe"
+      ]
+    },
+    {
+      "id": "mattermost",
+      "title": "Mattermost",
+      "spoken_ru": "Маттермост",
+      "kind": "app",
+      "aliases": [
+        "маттермост",
+        "матермост",
+        "mattermost"
+      ],
+      "exe_names": [
+        "Mattermost.exe"
+      ],
+      "window_images": [
+        "Mattermost.exe"
+      ]
+    },
+    {
+      "id": "mumble",
+      "title": "Mumble",
+      "spoken_ru": "Мамбл",
+      "kind": "app",
+      "aliases": [
+        "мамбл",
+        "mumble"
+      ],
+      "exe_names": [
+        "mumble.exe"
+      ],
+      "window_images": [
+        "mumble.exe"
+      ]
+    },
+    {
+      "id": "yandex_browser",
+      "title": "Яндекс Браузер",
+      "spoken_ru": "Яндекс Браузер",
+      "kind": "app",
+      "aliases": [
+        "яндекс браузер",
+        "яндекс браузера",
+        "ябраузер",
+        "я браузер",
+        "yandex browser"
+      ],
+      "exe_names": [
+        "browser.exe",
+        "yandexbrowser.exe"
+      ],
+      "window_images": [
+        "browser.exe",
+        "yandexbrowser.exe"
+      ]
+    },
+    {
+      "id": "microsoft_edge",
+      "title": "Microsoft Edge",
+      "spoken_ru": "Эдж",
+      "kind": "app",
+      "aliases": [
+        "эдж",
+        "едж",
+        "майкрософт эдж",
+        "edge",
+        "microsoft edge"
+      ],
+      "exe_names": [
+        "msedge.exe"
+      ],
+      "window_images": [
+        "msedge.exe"
+      ]
+    },
+    {
+      "id": "firefox",
+      "title": "Firefox",
+      "spoken_ru": "Файрфокс",
+      "kind": "app",
+      "aliases": [
+        "файрфокс",
+        "фаерфокс",
+        "файрфокса",
+        "фаерфокса",
+        "мозила",
+        "мозилу",
+        "мозилла",
+        "мозиллу",
+        "лиса",
+        "лису",
+        "огнелис",
+        "firefox",
+        "mozilla"
+      ],
+      "exe_names": [
+        "firefox.exe"
+      ],
+      "window_images": [
+        "firefox.exe"
+      ]
+    },
+    {
+      "id": "opera",
+      "title": "Opera",
+      "spoken_ru": "Опера",
+      "kind": "app",
+      "aliases": [
+        "опера",
+        "оперу",
+        "оперы",
+        "opera"
+      ],
+      "exe_names": [
+        "opera.exe"
+      ],
+      "window_images": [
+        "opera.exe"
+      ]
+    },
+    {
+      "id": "opera_gx",
+      "title": "Opera GX",
+      "spoken_ru": "Опера Джи Икс",
+      "kind": "app",
+      "aliases": [
+        "опера джи икс",
+        "оперу джи икс",
+        "опера гх",
+        "оперу гх",
+        "opera gx"
+      ],
+      "exe_names": [
+        "opera.exe"
+      ],
+      "window_images": [
+        "opera.exe"
+      ]
+    },
+    {
+      "id": "brave",
+      "title": "Brave",
+      "spoken_ru": "Брейв",
+      "kind": "app",
+      "aliases": [
+        "брейв",
+        "брэйв",
+        "брейва",
+        "brave"
+      ],
+      "exe_names": [
+        "brave.exe"
+      ],
+      "window_images": [
+        "brave.exe"
+      ]
+    },
+    {
+      "id": "vivaldi",
+      "title": "Vivaldi",
+      "spoken_ru": "Вивальди",
+      "kind": "app",
+      "aliases": [
+        "вивальди",
+        "vivaldi"
+      ],
+      "exe_names": [
+        "vivaldi.exe"
+      ],
+      "window_images": [
+        "vivaldi.exe"
+      ]
+    },
+    {
+      "id": "tor_browser",
+      "title": "Tor Browser",
+      "spoken_ru": "Тор Браузер",
+      "kind": "app",
+      "aliases": [
+        "тор",
+        "тор браузер",
+        "тора",
+        "tor",
+        "tor browser"
+      ],
+      "exe_names": [
+        "firefox.exe",
+        "tor.exe"
+      ],
+      "window_images": [
+        "firefox.exe"
+      ]
+    },
+    {
+      "id": "arc_browser",
+      "title": "Arc",
+      "spoken_ru": "Арк Браузер",
+      "kind": "app",
+      "aliases": [
+        "арк",
+        "арк браузер",
+        "arc",
+        "arc browser"
+      ],
+      "exe_names": [
+        "Arc.exe"
+      ],
+      "window_images": [
+        "Arc.exe"
+      ]
+    },
+    {
+      "id": "chromium",
+      "title": "Chromium",
+      "spoken_ru": "Хромиум",
+      "kind": "app",
+      "aliases": [
+        "хромиум",
+        "chromium"
+      ],
+      "exe_names": [
+        "chrome.exe"
+      ],
+      "window_images": [
+        "chrome.exe"
+      ]
+    },
+    {
+      "id": "zen_browser",
+      "title": "Zen Browser",
+      "spoken_ru": "Зен Браузер",
+      "kind": "app",
+      "aliases": [
+        "зен браузер",
+        "дзен браузер",
+        "zen browser"
+      ],
+      "exe_names": [
+        "zen.exe"
+      ],
+      "window_images": [
+        "zen.exe"
+      ]
+    },
+    {
+      "id": "waterfox",
+      "title": "Waterfox",
+      "spoken_ru": "Вотерфокс",
+      "kind": "app",
+      "aliases": [
+        "вотерфокс",
+        "waterfox"
+      ],
+      "exe_names": [
+        "waterfox.exe"
+      ],
+      "window_images": [
+        "waterfox.exe"
+      ]
+    },
+    {
+      "id": "microsoft_word",
+      "title": "Microsoft Word",
+      "spoken_ru": "Ворд",
+      "kind": "app",
+      "aliases": [
+        "ворд",
+        "ворда",
+        "майкрософт ворд",
+        "word",
+        "microsoft word",
+        "ms word"
+      ],
+      "exe_names": [
+        "WINWORD.EXE"
+      ],
+      "window_images": [
+        "WINWORD.EXE"
+      ]
+    },
+    {
+      "id": "microsoft_excel",
+      "title": "Microsoft Excel",
+      "spoken_ru": "Эксель",
+      "kind": "app",
+      "aliases": [
+        "эксель",
+        "ексель",
+        "экселя",
+        "екселя",
+        "майкрософт эксель",
+        "excel",
+        "microsoft excel",
+        "таблицы эксель"
+      ],
+      "exe_names": [
+        "EXCEL.EXE"
+      ],
+      "window_images": [
+        "EXCEL.EXE"
+      ]
+    },
+    {
+      "id": "microsoft_powerpoint",
+      "title": "Microsoft PowerPoint",
+      "spoken_ru": "Пауэрпоинт",
+      "kind": "app",
+      "aliases": [
+        "пауэрпоинт",
+        "паверпоинт",
+        "поверпоинт",
+        "пауэр поинт",
+        "презентации",
+        "powerpoint",
+        "microsoft powerpoint"
+      ],
+      "exe_names": [
+        "POWERPNT.EXE"
+      ],
+      "window_images": [
+        "POWERPNT.EXE"
+      ]
+    },
+    {
+      "id": "microsoft_onenote",
+      "title": "OneNote",
+      "spoken_ru": "Ванноут",
+      "kind": "app",
+      "aliases": [
+        "ванноут",
+        "ван ноут",
+        "onenote"
+      ],
+      "exe_names": [
+        "ONENOTE.EXE"
+      ],
+      "window_images": [
+        "ONENOTE.EXE"
+      ]
+    },
+    {
+      "id": "microsoft_access",
+      "title": "Microsoft Access",
+      "spoken_ru": "Аксесс",
+      "kind": "app",
+      "aliases": [
+        "аксесс",
+        "аксес",
+        "ms access",
+        "microsoft access"
+      ],
+      "exe_names": [
+        "MSACCESS.EXE"
+      ],
+      "window_images": [
+        "MSACCESS.EXE"
+      ]
+    },
+    {
+      "id": "obsidian",
+      "title": "Obsidian",
+      "spoken_ru": "Обсидиан",
+      "kind": "app",
+      "aliases": [
+        "обсидиан",
+        "обсидиана",
+        "obsidian"
+      ],
+      "exe_names": [
+        "Obsidian.exe"
+      ],
+      "window_images": [
+        "Obsidian.exe"
+      ]
+    },
+    {
+      "id": "notion",
+      "title": "Notion",
+      "spoken_ru": "Ноушен",
+      "kind": "app",
+      "aliases": [
+        "ноушен",
+        "ноушн",
+        "ношен",
+        "нотион",
+        "notion"
+      ],
+      "exe_names": [
+        "Notion.exe"
+      ],
+      "window_images": [
+        "Notion.exe"
+      ]
+    },
+    {
+      "id": "libreoffice",
+      "title": "LibreOffice",
+      "spoken_ru": "Либреофис",
+      "kind": "app",
+      "aliases": [
+        "либреофис",
+        "либре офис",
+        "либраофис",
+        "libreoffice"
+      ],
+      "exe_names": [
+        "soffice.exe",
+        "soffice.bin"
+      ],
+      "window_images": [
+        "soffice.bin",
+        "soffice.exe"
+      ]
+    },
+    {
+      "id": "libreoffice_writer",
+      "title": "LibreOffice Writer",
+      "spoken_ru": "Либреофис Райтер",
+      "kind": "app",
+      "aliases": [
+        "либреофис райтер",
+        "райтер",
+        "libreoffice writer"
+      ],
+      "exe_names": [
+        "swriter.exe"
+      ],
+      "window_images": [
+        "soffice.bin",
+        "swriter.exe"
+      ]
+    },
+    {
+      "id": "libreoffice_calc",
+      "title": "LibreOffice Calc",
+      "spoken_ru": "Либреофис Калк",
+      "kind": "app",
+      "aliases": [
+        "либреофис калк",
+        "libreoffice calc"
+      ],
+      "exe_names": [
+        "scalc.exe"
+      ],
+      "window_images": [
+        "soffice.bin",
+        "scalc.exe"
+      ]
+    },
+    {
+      "id": "onlyoffice",
+      "title": "ONLYOFFICE",
+      "spoken_ru": "Онлиофис",
+      "kind": "app",
+      "aliases": [
+        "онлиофис",
+        "онли офис",
+        "onlyoffice"
+      ],
+      "exe_names": [
+        "DesktopEditors.exe"
+      ],
+      "window_images": [
+        "DesktopEditors.exe"
+      ]
+    },
+    {
+      "id": "wps_office",
+      "title": "WPS Office",
+      "spoken_ru": "Вэ Пэ Эс Офис",
+      "kind": "app",
+      "aliases": [
+        "впс офис",
+        "wps office"
+      ],
+      "exe_names": [
+        "wps.exe",
+        "ksolaunch.exe"
+      ],
+      "window_images": [
+        "wps.exe"
+      ]
+    },
+    {
+      "id": "adobe_acrobat",
+      "title": "Adobe Acrobat",
+      "spoken_ru": "Адобе Акробат",
+      "kind": "app",
+      "aliases": [
+        "акробат",
+        "акробата",
+        "адобе акробат",
+        "адоб акробат",
+        "acrobat",
+        "adobe acrobat",
+        "adobe reader"
+      ],
+      "exe_names": [
+        "Acrobat.exe",
+        "AcroRd32.exe"
+      ],
+      "window_images": [
+        "Acrobat.exe",
+        "AcroRd32.exe"
+      ]
+    },
+    {
+      "id": "foxit_reader",
+      "title": "Foxit PDF Reader",
+      "spoken_ru": "Фоксит Ридер",
+      "kind": "app",
+      "aliases": [
+        "фоксит",
+        "фоксит ридер",
+        "foxit",
+        "foxit reader"
+      ],
+      "exe_names": [
+        "FoxitPDFReader.exe",
+        "FoxitReader.exe"
+      ],
+      "window_images": [
+        "FoxitPDFReader.exe",
+        "FoxitReader.exe"
+      ]
+    },
+    {
+      "id": "sumatrapdf",
+      "title": "SumatraPDF",
+      "spoken_ru": "Суматра ПДФ",
+      "kind": "app",
+      "aliases": [
+        "суматра",
+        "суматру",
+        "суматра пдф",
+        "sumatra",
+        "sumatrapdf"
+      ],
+      "exe_names": [
+        "SumatraPDF.exe"
+      ],
+      "window_images": [
+        "SumatraPDF.exe"
+      ]
+    },
+    {
+      "id": "notepad_plus_plus",
+      "title": "Notepad++",
+      "spoken_ru": "Нотпад Плюс Плюс",
+      "kind": "app",
+      "aliases": [
+        "нотпад плюс плюс",
+        "ноутпад плюс плюс",
+        "блокнот плюс плюс",
+        "notepad++",
+        "notepad plus plus"
+      ],
+      "exe_names": [
+        "notepad++.exe"
+      ],
+      "window_images": [
+        "notepad++.exe"
+      ]
+    },
+    {
+      "id": "sublime_text",
+      "title": "Sublime Text",
+      "spoken_ru": "Саблайм Текст",
+      "kind": "app",
+      "aliases": [
+        "саблайм",
+        "саблайм текст",
+        "сублайм",
+        "sublime",
+        "sublime text"
+      ],
+      "exe_names": [
+        "sublime_text.exe"
+      ],
+      "window_images": [
+        "sublime_text.exe"
+      ]
+    },
+    {
+      "id": "calibre",
+      "title": "Calibre",
+      "spoken_ru": "Калибр",
+      "kind": "app",
+      "aliases": [
+        "калибр",
+        "калибре",
+        "calibre"
+      ],
+      "exe_names": [
+        "calibre.exe"
+      ],
+      "window_images": [
+        "calibre.exe"
+      ]
+    },
+    {
+      "id": "typora",
+      "title": "Typora",
+      "spoken_ru": "Тайпора",
+      "kind": "app",
+      "aliases": [
+        "тайпора",
+        "типора",
+        "typora"
+      ],
+      "exe_names": [
+        "Typora.exe"
+      ],
+      "window_images": [
+        "Typora.exe"
+      ]
+    },
+    {
+      "id": "logseq",
+      "title": "Logseq",
+      "spoken_ru": "Логсек",
+      "kind": "app",
+      "aliases": [
+        "логсек",
+        "logseq"
+      ],
+      "exe_names": [
+        "Logseq.exe"
+      ],
+      "window_images": [
+        "Logseq.exe"
+      ]
+    },
+    {
+      "id": "joplin",
+      "title": "Joplin",
+      "spoken_ru": "Джоплин",
+      "kind": "app",
+      "aliases": [
+        "джоплин",
+        "joplin"
+      ],
+      "exe_names": [
+        "Joplin.exe"
+      ],
+      "window_images": [
+        "Joplin.exe"
+      ]
+    },
+    {
+      "id": "anki",
+      "title": "Anki",
+      "spoken_ru": "Анки",
+      "kind": "app",
+      "aliases": [
+        "анки",
+        "anki"
+      ],
+      "exe_names": [
+        "anki.exe"
+      ],
+      "window_images": [
+        "anki.exe"
+      ]
+    },
+    {
+      "id": "miro",
+      "title": "Miro",
+      "spoken_ru": "Миро",
+      "kind": "app",
+      "aliases": [
+        "миро",
+        "miro"
+      ],
+      "exe_names": [
+        "Miro.exe"
+      ],
+      "window_images": [
+        "Miro.exe"
+      ]
+    },
+    {
+      "id": "xmind",
+      "title": "XMind",
+      "spoken_ru": "Иксмайнд",
+      "kind": "app",
+      "aliases": [
+        "иксмайнд",
+        "xmind"
+      ],
+      "exe_names": [
+        "Xmind.exe"
+      ],
+      "window_images": [
+        "Xmind.exe"
+      ]
+    },
+    {
+      "id": "todoist",
+      "title": "Todoist",
+      "spoken_ru": "Тудуист",
+      "kind": "app",
+      "aliases": [
+        "тудуист",
+        "todoist"
+      ],
+      "exe_names": [
+        "Todoist.exe"
+      ],
+      "window_images": [
+        "Todoist.exe"
+      ]
+    },
+    {
+      "id": "ticktick",
+      "title": "TickTick",
+      "spoken_ru": "ТикТик",
+      "kind": "app",
+      "aliases": [
+        "тиктик",
+        "тик тик",
+        "ticktick"
+      ],
+      "exe_names": [
+        "TickTick.exe"
+      ],
+      "window_images": [
+        "TickTick.exe"
+      ]
+    },
+    {
+      "id": "vscode",
+      "title": "VS Code",
+      "spoken_ru": "Ви Эс Код",
+      "kind": "app",
+      "aliases": [
+        "вс код",
+        "ви эс код",
+        "вскод",
+        "вэ эс код",
+        "вижуал студио код",
+        "vs code",
+        "vscode",
+        "visual studio code"
+      ],
+      "exe_names": [
+        "Code.exe"
+      ],
+      "window_images": [
+        "Code.exe"
+      ]
+    },
+    {
+      "id": "cursor",
+      "title": "Cursor",
+      "spoken_ru": "Курсор",
+      "kind": "app",
+      "aliases": [
+        "курсор",
+        "курсора",
+        "cursor"
+      ],
+      "exe_names": [
+        "Cursor.exe"
+      ],
+      "window_images": [
+        "Cursor.exe"
+      ]
+    },
+    {
+      "id": "antigravity",
+      "title": "Antigravity",
+      "spoken_ru": "Антигравити",
+      "kind": "app",
+      "aliases": [
+        "антигравити",
+        "antigravity"
+      ],
+      "exe_names": [
+        "Antigravity.exe"
+      ],
+      "window_images": [
+        "Antigravity.exe"
+      ]
+    },
+    {
+      "id": "windsurf",
+      "title": "Windsurf",
+      "spoken_ru": "Виндсёрф",
+      "kind": "app",
+      "aliases": [
+        "виндсерф",
+        "windsurf"
+      ],
+      "exe_names": [
+        "Windsurf.exe"
+      ],
+      "window_images": [
+        "Windsurf.exe"
+      ]
+    },
+    {
+      "id": "visual_studio",
+      "title": "Visual Studio",
+      "spoken_ru": "Вижуал Студио",
+      "kind": "app",
+      "aliases": [
+        "вижуал студио",
+        "визуал студио",
+        "студию",
+        "visual studio"
+      ],
+      "exe_names": [
+        "devenv.exe"
+      ],
+      "window_images": [
+        "devenv.exe"
+      ]
+    },
+    {
+      "id": "pycharm",
+      "title": "PyCharm",
+      "spoken_ru": "Пайчарм",
+      "kind": "app",
+      "aliases": [
+        "пайчарм",
+        "пайчарма",
+        "пичарм",
+        "pycharm"
+      ],
+      "exe_names": [
+        "pycharm64.exe",
+        "pycharm.exe"
+      ],
+      "window_images": [
+        "pycharm64.exe",
+        "pycharm.exe"
+      ]
+    },
+    {
+      "id": "intellij_idea",
+      "title": "IntelliJ IDEA",
+      "spoken_ru": "Интеллидж Идея",
+      "kind": "app",
+      "aliases": [
+        "интеллидж",
+        "интелидж",
+        "интеллидж идея",
+        "идея",
+        "идею",
+        "intellij",
+        "intellij idea",
+        "idea"
+      ],
+      "exe_names": [
+        "idea64.exe",
+        "idea.exe"
+      ],
+      "window_images": [
+        "idea64.exe",
+        "idea.exe"
+      ]
+    },
+    {
+      "id": "webstorm",
+      "title": "WebStorm",
+      "spoken_ru": "Вебшторм",
+      "kind": "app",
+      "aliases": [
+        "вебшторм",
+        "веб шторм",
+        "webstorm"
+      ],
+      "exe_names": [
+        "webstorm64.exe"
+      ],
+      "window_images": [
+        "webstorm64.exe"
+      ]
+    },
+    {
+      "id": "rider",
+      "title": "Rider",
+      "spoken_ru": "Райдер",
+      "kind": "app",
+      "aliases": [
+        "райдер",
+        "райдера",
+        "rider"
+      ],
+      "exe_names": [
+        "rider64.exe"
+      ],
+      "window_images": [
+        "rider64.exe"
+      ]
+    },
+    {
+      "id": "clion",
+      "title": "CLion",
+      "spoken_ru": "Силайон",
+      "kind": "app",
+      "aliases": [
+        "силайон",
+        "си лайон",
+        "клайон",
+        "clion"
+      ],
+      "exe_names": [
+        "clion64.exe"
+      ],
+      "window_images": [
+        "clion64.exe"
+      ]
+    },
+    {
+      "id": "goland",
+      "title": "GoLand",
+      "spoken_ru": "Голэнд",
+      "kind": "app",
+      "aliases": [
+        "голэнд",
+        "голенд",
+        "голанд",
+        "goland"
+      ],
+      "exe_names": [
+        "goland64.exe"
+      ],
+      "window_images": [
+        "goland64.exe"
+      ]
+    },
+    {
+      "id": "phpstorm",
+      "title": "PhpStorm",
+      "spoken_ru": "ПхпШторм",
+      "kind": "app",
+      "aliases": [
+        "пхпшторм",
+        "пхп шторм",
+        "phpstorm"
+      ],
+      "exe_names": [
+        "phpstorm64.exe"
+      ],
+      "window_images": [
+        "phpstorm64.exe"
+      ]
+    },
+    {
+      "id": "datagrip",
+      "title": "DataGrip",
+      "spoken_ru": "Датагрип",
+      "kind": "app",
+      "aliases": [
+        "датагрип",
+        "дата грип",
+        "datagrip"
+      ],
+      "exe_names": [
+        "datagrip64.exe"
+      ],
+      "window_images": [
+        "datagrip64.exe"
+      ]
+    },
+    {
+      "id": "android_studio",
+      "title": "Android Studio",
+      "spoken_ru": "Андроид Студио",
+      "kind": "app",
+      "aliases": [
+        "андроид студио",
+        "андроид студию",
+        "android studio"
+      ],
+      "exe_names": [
+        "studio64.exe"
+      ],
+      "window_images": [
+        "studio64.exe"
+      ]
+    },
+    {
+      "id": "docker_desktop",
+      "title": "Docker Desktop",
+      "spoken_ru": "Докер",
+      "kind": "app",
+      "aliases": [
+        "докер",
+        "докера",
+        "докер десктоп",
+        "docker",
+        "docker desktop"
+      ],
+      "exe_names": [
+        "Docker Desktop.exe"
+      ],
+      "window_images": [
+        "Docker Desktop.exe"
+      ]
+    },
+    {
+      "id": "postman",
+      "title": "Postman",
+      "spoken_ru": "Постман",
+      "kind": "app",
+      "aliases": [
+        "постман",
+        "постмана",
+        "постмэн",
+        "postman"
+      ],
+      "exe_names": [
+        "Postman.exe"
+      ],
+      "window_images": [
+        "Postman.exe"
+      ]
+    },
+    {
+      "id": "insomnia",
+      "title": "Insomnia",
+      "spoken_ru": "Инсомния",
+      "kind": "app",
+      "aliases": [
+        "инсомния",
+        "инсомнию",
+        "insomnia"
+      ],
+      "exe_names": [
+        "Insomnia.exe"
+      ],
+      "window_images": [
+        "Insomnia.exe"
+      ]
+    },
+    {
+      "id": "dbeaver",
+      "title": "DBeaver",
+      "spoken_ru": "Дибивер",
+      "kind": "app",
+      "aliases": [
+        "дибивер",
+        "дбивер",
+        "бивер",
+        "dbeaver"
+      ],
+      "exe_names": [
+        "dbeaver.exe"
+      ],
+      "window_images": [
+        "dbeaver.exe"
+      ]
+    },
+    {
+      "id": "pgadmin",
+      "title": "pgAdmin",
+      "spoken_ru": "ПГ Админ",
+      "kind": "app",
+      "aliases": [
+        "пг админ",
+        "пгадмин",
+        "pgadmin"
+      ],
+      "exe_names": [
+        "pgAdmin4.exe"
+      ],
+      "window_images": [
+        "pgAdmin4.exe"
+      ]
+    },
+    {
+      "id": "github_desktop",
+      "title": "GitHub Desktop",
+      "spoken_ru": "Гитхаб Десктоп",
+      "kind": "app",
+      "aliases": [
+        "гитхаб десктоп",
+        "github desktop"
+      ],
+      "exe_names": [
+        "GitHubDesktop.exe"
+      ],
+      "window_images": [
+        "GitHubDesktop.exe"
+      ]
+    },
+    {
+      "id": "gitkraken",
+      "title": "GitKraken",
+      "spoken_ru": "Гиткракен",
+      "kind": "app",
+      "aliases": [
+        "гиткракен",
+        "кракен",
+        "gitkraken"
+      ],
+      "exe_names": [
+        "gitkraken.exe"
+      ],
+      "window_images": [
+        "gitkraken.exe"
+      ]
+    },
+    {
+      "id": "fork_git",
+      "title": "Fork",
+      "spoken_ru": "Форк",
+      "kind": "app",
+      "aliases": [
+        "форк",
+        "форк гит",
+        "fork"
+      ],
+      "exe_names": [
+        "Fork.exe"
+      ],
+      "window_images": [
+        "Fork.exe"
+      ]
+    },
+    {
+      "id": "windows_terminal",
+      "title": "Windows Terminal",
+      "spoken_ru": "Терминал",
+      "kind": "app",
+      "aliases": [
+        "терминал",
+        "терминала",
+        "виндовс терминал",
+        "windows terminal",
+        "wt"
+      ],
+      "exe_names": [
+        "WindowsTerminal.exe",
+        "wt.exe"
+      ],
+      "window_images": [
+        "WindowsTerminal.exe"
+      ]
+    },
+    {
+      "id": "powershell",
+      "title": "PowerShell",
+      "spoken_ru": "Пауэршелл",
+      "kind": "app",
+      "aliases": [
+        "пауэршелл",
+        "павершелл",
+        "пауэр шелл",
+        "повершелл",
+        "powershell",
+        "pwsh"
+      ],
+      "exe_names": [
+        "pwsh.exe",
+        "powershell.exe"
+      ],
+      "window_images": [
+        "pwsh.exe",
+        "powershell.exe",
+        "WindowsTerminal.exe"
+      ]
+    },
+    {
+      "id": "cmd",
+      "title": "Командная строка",
+      "spoken_ru": "Командная строка",
+      "kind": "app",
+      "aliases": [
+        "командная строка",
+        "командную строку",
+        "командной строки",
+        "кмд",
+        "консоль",
+        "cmd"
+      ],
+      "exe_names": [
+        "cmd.exe"
+      ],
+      "window_images": [
+        "cmd.exe",
+        "WindowsTerminal.exe"
+      ]
+    },
+    {
+      "id": "winscp",
+      "title": "WinSCP",
+      "spoken_ru": "Вин Эс Си Пи",
+      "kind": "app",
+      "aliases": [
+        "винсцп",
+        "вин эс си пи",
+        "winscp"
+      ],
+      "exe_names": [
+        "WinSCP.exe"
+      ],
+      "window_images": [
+        "WinSCP.exe"
+      ]
+    },
+    {
+      "id": "filezilla",
+      "title": "FileZilla",
+      "spoken_ru": "Файлзилла",
+      "kind": "app",
+      "aliases": [
+        "файлзилла",
+        "файлзила",
+        "файлзиллу",
+        "filezilla"
+      ],
+      "exe_names": [
+        "filezilla.exe"
+      ],
+      "window_images": [
+        "filezilla.exe"
+      ]
+    },
+    {
+      "id": "putty",
+      "title": "PuTTY",
+      "spoken_ru": "Патти",
+      "kind": "app",
+      "aliases": [
+        "патти",
+        "пути",
+        "putty"
+      ],
+      "exe_names": [
+        "putty.exe"
+      ],
+      "window_images": [
+        "putty.exe"
+      ]
+    },
+    {
+      "id": "mobaxterm",
+      "title": "MobaXterm",
+      "spoken_ru": "Моба Икстерм",
+      "kind": "app",
+      "aliases": [
+        "моба",
+        "моба икстерм",
+        "мобакстерм",
+        "mobaxterm"
+      ],
+      "exe_names": [
+        "MobaXterm.exe"
+      ],
+      "window_images": [
+        "MobaXterm.exe"
+      ]
+    },
+    {
+      "id": "wireshark",
+      "title": "Wireshark",
+      "spoken_ru": "Вайршарк",
+      "kind": "app",
+      "aliases": [
+        "вайршарк",
+        "варшарк",
+        "wireshark"
+      ],
+      "exe_names": [
+        "Wireshark.exe"
+      ],
+      "window_images": [
+        "Wireshark.exe"
+      ]
+    },
+    {
+      "id": "unity_hub",
+      "title": "Unity Hub",
+      "spoken_ru": "Юнити Хаб",
+      "kind": "app",
+      "aliases": [
+        "юнити",
+        "юнити хаб",
+        "unity",
+        "unity hub"
+      ],
+      "exe_names": [
+        "Unity Hub.exe",
+        "Unity.exe"
+      ],
+      "window_images": [
+        "Unity Hub.exe",
+        "Unity.exe"
+      ]
+    },
+    {
+      "id": "unreal_engine",
+      "title": "Unreal Engine",
+      "spoken_ru": "Анрил Энджин",
+      "kind": "app",
+      "aliases": [
+        "анрил",
+        "анрил энджин",
+        "unreal",
+        "unreal engine"
+      ],
+      "exe_names": [
+        "UnrealEditor.exe"
+      ],
+      "window_images": [
+        "UnrealEditor.exe"
+      ]
+    },
+    {
+      "id": "godot",
+      "title": "Godot",
+      "spoken_ru": "Годо",
+      "kind": "app",
+      "aliases": [
+        "годо",
+        "годот",
+        "godot"
+      ],
+      "exe_names": [
+        "Godot.exe"
+      ],
+      "window_images": [
+        "Godot.exe"
+      ]
+    },
+    {
+      "id": "lm_studio",
+      "title": "LM Studio",
+      "spoken_ru": "Эл Эм Студио",
+      "kind": "app",
+      "aliases": [
+        "лм студио",
+        "эл эм студио",
+        "lm studio"
+      ],
+      "exe_names": [
+        "LM Studio.exe"
+      ],
+      "window_images": [
+        "LM Studio.exe"
+      ]
+    },
+    {
+      "id": "virtualbox",
+      "title": "VirtualBox",
+      "spoken_ru": "Виртуалбокс",
+      "kind": "app",
+      "aliases": [
+        "виртуалбокс",
+        "виртуал бокс",
+        "virtualbox"
+      ],
+      "exe_names": [
+        "VirtualBox.exe"
+      ],
+      "window_images": [
+        "VirtualBox.exe"
+      ]
+    },
+    {
+      "id": "vmware_workstation",
+      "title": "VMware Workstation",
+      "spoken_ru": "ВМваре",
+      "kind": "app",
+      "aliases": [
+        "вмваре",
+        "вмвэйр",
+        "vmware",
+        "vmware workstation"
+      ],
+      "exe_names": [
+        "vmware.exe"
+      ],
+      "window_images": [
+        "vmware.exe"
+      ]
+    },
+    {
+      "id": "yandex_music_app",
+      "title": "Яндекс Музыка",
+      "spoken_ru": "Яндекс Музыка",
+      "kind": "app",
+      "aliases": [
+        "приложение яндекс музыка",
+        "программа яндекс музыка",
+        "яндекс музыки",
+        "yandex music"
+      ],
+      "exe_names": [
+        "Яндекс Музыка.exe",
+        "YandexMusic.exe"
+      ],
+      "window_images": [
+        "Яндекс Музыка.exe",
+        "YandexMusic.exe"
+      ]
+    },
+    {
+      "id": "spotify",
+      "title": "Spotify",
+      "spoken_ru": "Спотифай",
+      "kind": "app",
+      "aliases": [
+        "спотифай",
+        "спотифая",
+        "спотик",
+        "спотика",
+        "spotify"
+      ],
+      "exe_names": [
+        "Spotify.exe"
+      ],
+      "window_images": [
+        "Spotify.exe"
+      ]
+    },
+    {
+      "id": "apple_music",
+      "title": "Apple Music",
+      "spoken_ru": "Эппл Мьюзик",
+      "kind": "app",
+      "aliases": [
+        "эппл мьюзик",
+        "эпл мьюзик",
+        "apple music"
+      ],
+      "exe_names": [
+        "AppleMusic.exe"
+      ],
+      "window_images": [
+        "AppleMusic.exe"
+      ]
+    },
+    {
+      "id": "vlc",
+      "title": "VLC",
+      "spoken_ru": "Ви Эл Си",
+      "kind": "app",
+      "aliases": [
+        "влц",
+        "ви эл си",
+        "влс",
+        "влц плеер",
+        "vlc",
+        "vlc player"
+      ],
+      "exe_names": [
+        "vlc.exe"
+      ],
+      "window_images": [
+        "vlc.exe"
+      ]
+    },
+    {
+      "id": "aimp",
+      "title": "AIMP",
+      "spoken_ru": "Аимп",
+      "kind": "app",
+      "aliases": [
+        "аимп",
+        "аимпа",
+        "aimp"
+      ],
+      "exe_names": [
+        "AIMP.exe"
+      ],
+      "window_images": [
+        "AIMP.exe"
+      ]
+    },
+    {
+      "id": "potplayer",
+      "title": "PotPlayer",
+      "spoken_ru": "Потплеер",
+      "kind": "app",
+      "aliases": [
+        "потплеер",
+        "пот плеер",
+        "potplayer"
+      ],
+      "exe_names": [
+        "PotPlayerMini64.exe",
+        "PotPlayerMini.exe",
+        "PotPlayer64.exe"
+      ],
+      "window_images": [
+        "PotPlayerMini64.exe",
+        "PotPlayerMini.exe",
+        "PotPlayer64.exe"
+      ]
+    },
+    {
+      "id": "mpc_hc",
+      "title": "MPC-HC",
+      "spoken_ru": "Медиа Плеер Классик",
+      "kind": "app",
+      "aliases": [
+        "мпц",
+        "медиа плеер классик",
+        "mpc",
+        "mpc hc",
+        "mpc-hc"
+      ],
+      "exe_names": [
+        "mpc-hc64.exe",
+        "mpc-hc.exe"
+      ],
+      "window_images": [
+        "mpc-hc64.exe",
+        "mpc-hc.exe"
+      ]
+    },
+    {
+      "id": "foobar2000",
+      "title": "foobar2000",
+      "spoken_ru": "Фубар",
+      "kind": "app",
+      "aliases": [
+        "фубар",
+        "фубар 2000",
+        "foobar",
+        "foobar2000"
+      ],
+      "exe_names": [
+        "foobar2000.exe"
+      ],
+      "window_images": [
+        "foobar2000.exe"
+      ]
+    },
+    {
+      "id": "musicbee",
+      "title": "MusicBee",
+      "spoken_ru": "Мьюзикби",
+      "kind": "app",
+      "aliases": [
+        "мьюзикби",
+        "musicbee"
+      ],
+      "exe_names": [
+        "MusicBee.exe"
+      ],
+      "window_images": [
+        "MusicBee.exe"
+      ]
+    },
+    {
+      "id": "kodi",
+      "title": "Kodi",
+      "spoken_ru": "Коди",
+      "kind": "app",
+      "aliases": [
+        "коди",
+        "kodi"
+      ],
+      "exe_names": [
+        "kodi.exe"
+      ],
+      "window_images": [
+        "kodi.exe"
+      ]
+    },
+    {
+      "id": "plex",
+      "title": "Plex",
+      "spoken_ru": "Плекс",
+      "kind": "app",
+      "aliases": [
+        "плекс",
+        "plex"
+      ],
+      "exe_names": [
+        "Plex.exe"
+      ],
+      "window_images": [
+        "Plex.exe"
+      ]
+    },
+    {
+      "id": "obs_studio",
+      "title": "OBS Studio",
+      "spoken_ru": "О Би Эс Студио",
+      "kind": "app",
+      "aliases": [
+        "обс",
+        "о би эс",
+        "обс студио",
+        "о би эс студио",
+        "обску",
+        "обска",
+        "obs",
+        "obs studio"
+      ],
+      "exe_names": [
+        "obs64.exe",
+        "obs32.exe"
+      ],
+      "window_images": [
+        "obs64.exe",
+        "obs32.exe"
+      ]
+    },
+    {
+      "id": "streamlabs",
+      "title": "Streamlabs",
+      "spoken_ru": "Стримлабс",
+      "kind": "app",
+      "aliases": [
+        "стримлабс",
+        "streamlabs"
+      ],
+      "exe_names": [
+        "Streamlabs OBS.exe",
+        "Streamlabs Desktop.exe"
+      ],
+      "window_images": [
+        "Streamlabs OBS.exe",
+        "Streamlabs Desktop.exe"
+      ]
+    },
+    {
+      "id": "bandicam",
+      "title": "Bandicam",
+      "spoken_ru": "Бандикам",
+      "kind": "app",
+      "aliases": [
+        "бандикам",
+        "бандикама",
+        "bandicam"
+      ],
+      "exe_names": [
+        "bdcam.exe"
+      ],
+      "window_images": [
+        "bdcam.exe"
+      ]
+    },
+    {
+      "id": "sharex",
+      "title": "ShareX",
+      "spoken_ru": "Шейр Икс",
+      "kind": "app",
+      "aliases": [
+        "шейр икс",
+        "шареикс",
+        "шерикс",
+        "sharex"
+      ],
+      "exe_names": [
+        "ShareX.exe"
+      ],
+      "window_images": [
+        "ShareX.exe"
+      ]
+    },
+    {
+      "id": "lightshot",
+      "title": "Lightshot",
+      "spoken_ru": "Лайтшот",
+      "kind": "app",
+      "aliases": [
+        "лайтшот",
+        "лайтшота",
+        "lightshot"
+      ],
+      "exe_names": [
+        "Lightshot.exe"
+      ],
+      "window_images": [
+        "Lightshot.exe"
+      ]
+    },
+    {
+      "id": "flameshot",
+      "title": "Flameshot",
+      "spoken_ru": "Флеймшот",
+      "kind": "app",
+      "aliases": [
+        "флеймшот",
+        "flameshot"
+      ],
+      "exe_names": [
+        "flameshot.exe"
+      ],
+      "window_images": [
+        "flameshot.exe"
+      ]
+    },
+    {
+      "id": "greenshot",
+      "title": "Greenshot",
+      "spoken_ru": "Гриншот",
+      "kind": "app",
+      "aliases": [
+        "гриншот",
+        "greenshot"
+      ],
+      "exe_names": [
+        "Greenshot.exe"
+      ],
+      "window_images": [
+        "Greenshot.exe"
+      ]
+    },
+    {
+      "id": "handbrake",
+      "title": "HandBrake",
+      "spoken_ru": "Хэндбрейк",
+      "kind": "app",
+      "aliases": [
+        "хэндбрейк",
+        "хендбрейк",
+        "handbrake"
+      ],
+      "exe_names": [
+        "HandBrake.exe"
+      ],
+      "window_images": [
+        "HandBrake.exe"
+      ]
+    },
+    {
+      "id": "kdenlive",
+      "title": "Kdenlive",
+      "spoken_ru": "Кденлайв",
+      "kind": "app",
+      "aliases": [
+        "кденлайв",
+        "kdenlive"
+      ],
+      "exe_names": [
+        "kdenlive.exe"
+      ],
+      "window_images": [
+        "kdenlive.exe"
+      ]
+    },
+    {
+      "id": "shotcut",
+      "title": "Shotcut",
+      "spoken_ru": "Шоткат",
+      "kind": "app",
+      "aliases": [
+        "шоткат",
+        "shotcut"
+      ],
+      "exe_names": [
+        "shotcut.exe"
+      ],
+      "window_images": [
+        "shotcut.exe"
+      ]
+    },
+    {
+      "id": "vegas_pro",
+      "title": "VEGAS Pro",
+      "spoken_ru": "Вегас Про",
+      "kind": "app",
+      "aliases": [
+        "вегас",
+        "вегас про",
+        "сони вегас",
+        "vegas",
+        "vegas pro",
+        "sony vegas"
+      ],
+      "exe_names": [
+        "vegas210.exe",
+        "vegas200.exe",
+        "vegas190.exe",
+        "vegas180.exe"
+      ],
+      "window_images": [
+        "vegas210.exe",
+        "vegas200.exe",
+        "vegas190.exe",
+        "vegas180.exe"
+      ]
+    },
+    {
+      "id": "camtasia",
+      "title": "Camtasia",
+      "spoken_ru": "Камтазия",
+      "kind": "app",
+      "aliases": [
+        "камтазия",
+        "камтазию",
+        "camtasia"
+      ],
+      "exe_names": [
+        "CamtasiaStudio.exe"
+      ],
+      "window_images": [
+        "CamtasiaStudio.exe"
+      ]
+    },
+    {
+      "id": "movavi",
+      "title": "Movavi Video Editor",
+      "spoken_ru": "Мовави",
+      "kind": "app",
+      "aliases": [
+        "мовави",
+        "movavi"
+      ],
+      "exe_names": [
+        "VideoEditor.exe",
+        "VideoEditorPlus.exe"
+      ],
+      "window_images": [
+        "VideoEditor.exe",
+        "VideoEditorPlus.exe"
+      ]
+    },
+    {
+      "id": "photoshop",
+      "title": "Adobe Photoshop",
+      "spoken_ru": "Фотошоп",
+      "kind": "app",
+      "aliases": [
+        "фотошоп",
+        "фотошопа",
+        "фш",
+        "адобе фотошоп",
+        "адоб фотошоп",
+        "photoshop",
+        "adobe photoshop"
+      ],
+      "exe_names": [
+        "Photoshop.exe"
+      ],
+      "window_images": [
+        "Photoshop.exe"
+      ]
+    },
+    {
+      "id": "premiere_pro",
+      "title": "Adobe Premiere Pro",
+      "spoken_ru": "Премьер Про",
+      "kind": "app",
+      "aliases": [
+        "премьер",
+        "премьера",
+        "премьер про",
+        "адоб премьер",
+        "premiere",
+        "premiere pro",
+        "adobe premiere"
+      ],
+      "exe_names": [
+        "Adobe Premiere Pro.exe"
+      ],
+      "window_images": [
+        "Adobe Premiere Pro.exe"
+      ]
+    },
+    {
+      "id": "after_effects",
+      "title": "Adobe After Effects",
+      "spoken_ru": "Афтер Эффектс",
+      "kind": "app",
+      "aliases": [
+        "афтер эффектс",
+        "афтер еффектс",
+        "ае",
+        "after effects",
+        "adobe after effects"
+      ],
+      "exe_names": [
+        "AfterFX.exe"
+      ],
+      "window_images": [
+        "AfterFX.exe"
+      ]
+    },
+    {
+      "id": "illustrator",
+      "title": "Adobe Illustrator",
+      "spoken_ru": "Иллюстратор",
+      "kind": "app",
+      "aliases": [
+        "иллюстратор",
+        "иллюстратора",
+        "илюстратор",
+        "illustrator",
+        "adobe illustrator"
+      ],
+      "exe_names": [
+        "Illustrator.exe"
+      ],
+      "window_images": [
+        "Illustrator.exe"
+      ]
+    },
+    {
+      "id": "lightroom",
+      "title": "Adobe Lightroom",
+      "spoken_ru": "Лайтрум",
+      "kind": "app",
+      "aliases": [
+        "лайтрум",
+        "лайтрума",
+        "lightroom",
+        "adobe lightroom"
+      ],
+      "exe_names": [
+        "Lightroom.exe"
+      ],
+      "window_images": [
+        "Lightroom.exe"
+      ]
+    },
+    {
+      "id": "adobe_audition",
+      "title": "Adobe Audition",
+      "spoken_ru": "Адобе Аудишн",
+      "kind": "app",
+      "aliases": [
+        "аудишн",
+        "адобе аудишн",
+        "audition",
+        "adobe audition"
+      ],
+      "exe_names": [
+        "Adobe Audition.exe"
+      ],
+      "window_images": [
+        "Adobe Audition.exe"
+      ]
+    },
+    {
+      "id": "adobe_indesign",
+      "title": "Adobe InDesign",
+      "spoken_ru": "Индизайн",
+      "kind": "app",
+      "aliases": [
+        "индизайн",
+        "indesign",
+        "adobe indesign"
+      ],
+      "exe_names": [
+        "InDesign.exe"
+      ],
+      "window_images": [
+        "InDesign.exe"
+      ]
+    },
+    {
+      "id": "figma",
+      "title": "Figma",
+      "spoken_ru": "Фигма",
+      "kind": "app",
+      "aliases": [
+        "фигма",
+        "фигму",
+        "фигмы",
+        "figma"
+      ],
+      "exe_names": [
+        "Figma.exe"
+      ],
+      "window_images": [
+        "Figma.exe"
+      ]
+    },
+    {
+      "id": "blender",
+      "title": "Blender",
+      "spoken_ru": "Блендер",
+      "kind": "app",
+      "aliases": [
+        "блендер",
+        "блендера",
+        "blender"
+      ],
+      "exe_names": [
+        "blender.exe"
+      ],
+      "window_images": [
+        "blender.exe"
+      ]
+    },
+    {
+      "id": "gimp",
+      "title": "GIMP",
+      "spoken_ru": "Гимп",
+      "kind": "app",
+      "aliases": [
+        "гимп",
+        "гимпа",
+        "gimp"
+      ],
+      "exe_names": [
+        "gimp-2.10.exe",
+        "gimp-3.0.exe",
+        "gimp.exe"
+      ],
+      "window_images": [
+        "gimp-2.10.exe",
+        "gimp-3.0.exe",
+        "gimp.exe"
+      ]
+    },
+    {
+      "id": "mspaint",
+      "title": "Paint",
+      "spoken_ru": "Пейнт",
+      "kind": "app",
+      "aliases": [
+        "пейнт",
+        "паинт",
+        "пэйнт",
+        "пейнта",
+        "paint",
+        "mspaint"
+      ],
+      "exe_names": [
+        "mspaint.exe"
+      ],
+      "window_images": [
+        "mspaint.exe"
+      ]
+    },
+    {
+      "id": "paint_net",
+      "title": "Paint.NET",
+      "spoken_ru": "Пейнт Нет",
+      "kind": "app",
+      "aliases": [
+        "пейнт нет",
+        "паинт нет",
+        "paint net",
+        "paint.net"
+      ],
+      "exe_names": [
+        "paintdotnet.exe"
+      ],
+      "window_images": [
+        "paintdotnet.exe"
+      ]
+    },
+    {
+      "id": "krita",
+      "title": "Krita",
+      "spoken_ru": "Крита",
+      "kind": "app",
+      "aliases": [
+        "крита",
+        "криту",
+        "криты",
+        "krita"
+      ],
+      "exe_names": [
+        "krita.exe"
+      ],
+      "window_images": [
+        "krita.exe"
+      ]
+    },
+    {
+      "id": "inkscape",
+      "title": "Inkscape",
+      "spoken_ru": "Инкскейп",
+      "kind": "app",
+      "aliases": [
+        "инкскейп",
+        "инкскэйп",
+        "inkscape"
+      ],
+      "exe_names": [
+        "inkscape.exe"
+      ],
+      "window_images": [
+        "inkscape.exe"
+      ]
+    },
+    {
+      "id": "coreldraw",
+      "title": "CorelDRAW",
+      "spoken_ru": "Корел Дро",
+      "kind": "app",
+      "aliases": [
+        "корел",
+        "корел дро",
+        "coreldraw",
+        "corel"
+      ],
+      "exe_names": [
+        "CorelDRW.exe"
+      ],
+      "window_images": [
+        "CorelDRW.exe"
+      ]
+    },
+    {
+      "id": "affinity_photo",
+      "title": "Affinity Photo",
+      "spoken_ru": "Аффинити Фото",
+      "kind": "app",
+      "aliases": [
+        "аффинити фото",
+        "афинити фото",
+        "affinity photo"
+      ],
+      "exe_names": [
+        "Photo.exe"
+      ],
+      "window_images": [
+        "Photo.exe"
+      ]
+    },
+    {
+      "id": "aseprite",
+      "title": "Aseprite",
+      "spoken_ru": "Асепрайт",
+      "kind": "app",
+      "aliases": [
+        "асепрайт",
+        "эсепрайт",
+        "aseprite"
+      ],
+      "exe_names": [
+        "Aseprite.exe"
+      ],
+      "window_images": [
+        "Aseprite.exe"
+      ],
+      "steam_appid": 431730
+    },
+    {
+      "id": "audacity",
+      "title": "Audacity",
+      "spoken_ru": "Аудасити",
+      "kind": "app",
+      "aliases": [
+        "аудасити",
+        "одасити",
+        "audacity"
+      ],
+      "exe_names": [
+        "Audacity.exe"
+      ],
+      "window_images": [
+        "Audacity.exe"
+      ]
+    },
+    {
+      "id": "davinci_resolve",
+      "title": "DaVinci Resolve",
+      "spoken_ru": "ДаВинчи Резолв",
+      "kind": "app",
+      "aliases": [
+        "давинчи",
+        "да винчи",
+        "давинчи резолв",
+        "резолв",
+        "davinci",
+        "davinci resolve"
+      ],
+      "exe_names": [
+        "Resolve.exe"
+      ],
+      "window_images": [
+        "Resolve.exe"
+      ]
+    },
+    {
+      "id": "capcut",
+      "title": "CapCut",
+      "spoken_ru": "Капкат",
+      "kind": "app",
+      "aliases": [
+        "капкат",
+        "кап кат",
+        "кэпкат",
+        "capcut"
+      ],
+      "exe_names": [
+        "CapCut.exe"
+      ],
+      "window_images": [
+        "CapCut.exe"
+      ]
+    },
+    {
+      "id": "fl_studio",
+      "title": "FL Studio",
+      "spoken_ru": "Эф Эл Студио",
+      "kind": "app",
+      "aliases": [
+        "фл студио",
+        "эф эл студио",
+        "флка",
+        "флку",
+        "фрукты",
+        "fl studio"
+      ],
+      "exe_names": [
+        "FL64.exe",
+        "FL.exe"
+      ],
+      "window_images": [
+        "FL64.exe",
+        "FL.exe"
+      ]
+    },
+    {
+      "id": "ableton_live",
+      "title": "Ableton Live",
+      "spoken_ru": "Аблетон",
+      "kind": "app",
+      "aliases": [
+        "аблетон",
+        "эйблтон",
+        "аблетон лайв",
+        "ableton",
+        "ableton live"
+      ],
+      "exe_names": [
+        "Ableton Live 12 Suite.exe",
+        "Ableton Live 11 Suite.exe",
+        "Ableton Live 12 Standard.exe"
+      ],
+      "window_images": [
+        "Ableton Live 12 Suite.exe",
+        "Ableton Live 11 Suite.exe",
+        "Ableton Live 12 Standard.exe"
+      ]
+    },
+    {
+      "id": "reaper",
+      "title": "REAPER",
+      "spoken_ru": "Рипер",
+      "kind": "app",
+      "aliases": [
+        "рипер",
+        "рипера",
+        "reaper"
+      ],
+      "exe_names": [
+        "reaper.exe"
+      ],
+      "window_images": [
+        "reaper.exe"
+      ]
+    },
+    {
+      "id": "cubase",
+      "title": "Cubase",
+      "spoken_ru": "Кубейс",
+      "kind": "app",
+      "aliases": [
+        "кубейс",
+        "кубэйс",
+        "cubase"
+      ],
+      "exe_names": [
+        "Cubase13.exe",
+        "Cubase12.exe"
+      ],
+      "window_images": [
+        "Cubase13.exe",
+        "Cubase12.exe"
+      ]
+    },
+    {
+      "id": "autocad",
+      "title": "AutoCAD",
+      "spoken_ru": "Автокад",
+      "kind": "app",
+      "aliases": [
+        "автокад",
+        "автокада",
+        "autocad"
+      ],
+      "exe_names": [
+        "acad.exe"
+      ],
+      "window_images": [
+        "acad.exe"
+      ]
+    },
+    {
+      "id": "kompas_3d",
+      "title": "КОМПАС-3D",
+      "spoken_ru": "Компас 3Д",
+      "kind": "app",
+      "aliases": [
+        "компас",
+        "компас 3д",
+        "компас три дэ",
+        "kompas"
+      ],
+      "exe_names": [
+        "KOMPAS.exe"
+      ],
+      "window_images": [
+        "KOMPAS.exe"
+      ]
+    },
+    {
+      "id": "fusion_360",
+      "title": "Autodesk Fusion",
+      "spoken_ru": "Фьюжн 360",
+      "kind": "app",
+      "aliases": [
+        "фьюжн",
+        "фьюжн 360",
+        "fusion",
+        "fusion 360"
+      ],
+      "exe_names": [
+        "Fusion360.exe"
+      ],
+      "window_images": [
+        "Fusion360.exe"
+      ]
+    },
+    {
+      "id": "freecad",
+      "title": "FreeCAD",
+      "spoken_ru": "Фрикад",
+      "kind": "app",
+      "aliases": [
+        "фрикад",
+        "freecad"
+      ],
+      "exe_names": [
+        "FreeCAD.exe"
+      ],
+      "window_images": [
+        "FreeCAD.exe"
+      ]
+    },
+    {
+      "id": "zbrush",
+      "title": "ZBrush",
+      "spoken_ru": "Зибраш",
+      "kind": "app",
+      "aliases": [
+        "зибраш",
+        "збраш",
+        "zbrush"
+      ],
+      "exe_names": [
+        "ZBrush.exe"
+      ],
+      "window_images": [
+        "ZBrush.exe"
+      ]
+    },
+    {
+      "id": "voicemeeter",
+      "title": "Voicemeeter",
+      "spoken_ru": "Войсмитер",
+      "kind": "app",
+      "aliases": [
+        "войсмитер",
+        "войсмитр",
+        "voicemeeter"
+      ],
+      "exe_names": [
+        "voicemeeterpro.exe",
+        "voicemeeter8.exe",
+        "voicemeeter.exe"
+      ],
+      "window_images": [
+        "voicemeeterpro.exe",
+        "voicemeeter8.exe",
+        "voicemeeter.exe"
+      ]
+    },
+    {
+      "id": "seven_zip",
+      "title": "7-Zip",
+      "spoken_ru": "Севен Зип",
+      "kind": "app",
+      "aliases": [
+        "7 зип",
+        "семь зип",
+        "севен зип",
+        "7zip",
+        "7-zip"
+      ],
+      "exe_names": [
+        "7zFM.exe"
+      ],
+      "window_images": [
+        "7zFM.exe"
+      ]
+    },
+    {
+      "id": "winrar",
+      "title": "WinRAR",
+      "spoken_ru": "Винрар",
+      "kind": "app",
+      "aliases": [
+        "винрар",
+        "винрара",
+        "рар",
+        "winrar"
+      ],
+      "exe_names": [
+        "WinRAR.exe"
+      ],
+      "window_images": [
+        "WinRAR.exe"
+      ]
+    },
+    {
+      "id": "peazip",
+      "title": "PeaZip",
+      "spoken_ru": "Пизип",
+      "kind": "app",
+      "aliases": [
+        "пизип",
+        "peazip"
+      ],
+      "exe_names": [
+        "peazip.exe"
+      ],
+      "window_images": [
+        "peazip.exe"
+      ]
+    },
+    {
+      "id": "qbittorrent",
+      "title": "qBittorrent",
+      "spoken_ru": "Кьюбитторрент",
+      "kind": "app",
+      "aliases": [
+        "кьюбитторрент",
+        "кубитторрент",
+        "кьюбит",
+        "торрент",
+        "битторрент",
+        "qbittorrent"
+      ],
+      "exe_names": [
+        "qbittorrent.exe"
+      ],
+      "window_images": [
+        "qbittorrent.exe"
+      ]
+    },
+    {
+      "id": "utorrent",
+      "title": "uTorrent",
+      "spoken_ru": "Юторрент",
+      "kind": "app",
+      "aliases": [
+        "юторрент",
+        "юторент",
+        "мюторрент",
+        "utorrent"
+      ],
+      "exe_names": [
+        "uTorrent.exe"
+      ],
+      "window_images": [
+        "uTorrent.exe"
+      ]
+    },
+    {
+      "id": "transmission",
+      "title": "Transmission",
+      "spoken_ru": "Трансмишн",
+      "kind": "app",
+      "aliases": [
+        "трансмишн",
+        "transmission"
+      ],
+      "exe_names": [
+        "transmission-qt.exe"
+      ],
+      "window_images": [
+        "transmission-qt.exe"
+      ]
+    },
+    {
+      "id": "fdm",
+      "title": "Free Download Manager",
+      "spoken_ru": "Фри Даунлоад Менеджер",
+      "kind": "app",
+      "aliases": [
+        "фдм",
+        "фри даунлоад менеджер",
+        "fdm",
+        "free download manager"
+      ],
+      "exe_names": [
+        "fdm.exe"
+      ],
+      "window_images": [
+        "fdm.exe"
+      ]
+    },
+    {
+      "id": "idm",
+      "title": "Internet Download Manager",
+      "spoken_ru": "Ай Ди Эм",
+      "kind": "app",
+      "aliases": [
+        "ай ди эм",
+        "идм",
+        "idm",
+        "internet download manager"
+      ],
+      "exe_names": [
+        "IDMan.exe"
+      ],
+      "window_images": [
+        "IDMan.exe"
+      ]
+    },
+    {
+      "id": "anydesk",
+      "title": "AnyDesk",
+      "spoken_ru": "Энидеск",
+      "kind": "app",
+      "aliases": [
+        "энидеск",
+        "енидеск",
+        "анидеск",
+        "эни деск",
+        "anydesk"
+      ],
+      "exe_names": [
+        "AnyDesk.exe"
+      ],
+      "window_images": [
+        "AnyDesk.exe"
+      ]
+    },
+    {
+      "id": "teamviewer",
+      "title": "TeamViewer",
+      "spoken_ru": "Тимвьювер",
+      "kind": "app",
+      "aliases": [
+        "тимвьювер",
+        "тимвивер",
+        "тим вьювер",
+        "teamviewer"
+      ],
+      "exe_names": [
+        "TeamViewer.exe"
+      ],
+      "window_images": [
+        "TeamViewer.exe"
+      ]
+    },
+    {
+      "id": "rustdesk",
+      "title": "RustDesk",
+      "spoken_ru": "Растдеск",
+      "kind": "app",
+      "aliases": [
+        "растдеск",
+        "раст деск",
+        "rustdesk"
+      ],
+      "exe_names": [
+        "rustdesk.exe"
+      ],
+      "window_images": [
+        "rustdesk.exe"
+      ]
+    },
+    {
+      "id": "parsec",
+      "title": "Parsec",
+      "spoken_ru": "Парсек",
+      "kind": "app",
+      "aliases": [
+        "парсек",
+        "парсека",
+        "parsec"
+      ],
+      "exe_names": [
+        "parsecd.exe"
+      ],
+      "window_images": [
+        "parsecd.exe"
+      ]
+    },
+    {
+      "id": "moonlight",
+      "title": "Moonlight",
+      "spoken_ru": "Мунлайт",
+      "kind": "app",
+      "aliases": [
+        "мунлайт",
+        "moonlight"
+      ],
+      "exe_names": [
+        "Moonlight.exe"
+      ],
+      "window_images": [
+        "Moonlight.exe"
+      ]
+    },
+    {
+      "id": "msi_afterburner",
+      "title": "MSI Afterburner",
+      "spoken_ru": "Эм Эс Ай Афтербёрнер",
+      "kind": "app",
+      "aliases": [
+        "афтербернер",
+        "мси афтербернер",
+        "afterburner",
+        "msi afterburner"
+      ],
+      "exe_names": [
+        "MSIAfterburner.exe"
+      ],
+      "window_images": [
+        "MSIAfterburner.exe"
+      ]
+    },
+    {
+      "id": "nvidia_app",
+      "title": "NVIDIA App",
+      "spoken_ru": "Энвидиа Эпп",
+      "kind": "app",
+      "aliases": [
+        "нвидиа",
+        "энвидиа",
+        "нвидиа эпп",
+        "нвидиа апп",
+        "джифорс",
+        "джифорс экспириенс",
+        "geforce",
+        "geforce experience",
+        "nvidia",
+        "nvidia app"
+      ],
+      "exe_names": [
+        "NVIDIA App.exe",
+        "NVIDIA GeForce Experience.exe",
+        "nvcplui.exe"
+      ],
+      "window_images": [
+        "NVIDIA App.exe",
+        "NVIDIA GeForce Experience.exe",
+        "nvcplui.exe"
+      ]
+    },
+    {
+      "id": "nvidia_broadcast",
+      "title": "NVIDIA Broadcast",
+      "spoken_ru": "Энвидиа Бродкаст",
+      "kind": "app",
+      "aliases": [
+        "нвидиа бродкаст",
+        "бродкаст",
+        "nvidia broadcast"
+      ],
+      "exe_names": [
+        "NVIDIA Broadcast.exe"
+      ],
+      "window_images": [
+        "NVIDIA Broadcast.exe"
+      ]
+    },
+    {
+      "id": "amd_adrenalin",
+      "title": "AMD Software",
+      "spoken_ru": "АМД Адреналин",
+      "kind": "app",
+      "aliases": [
+        "амд адреналин",
+        "амд софт",
+        "радеон",
+        "amd software",
+        "adrenalin"
+      ],
+      "exe_names": [
+        "RadeonSoftware.exe"
+      ],
+      "window_images": [
+        "RadeonSoftware.exe"
+      ]
+    },
+    {
+      "id": "cpu_z",
+      "title": "CPU-Z",
+      "spoken_ru": "Си Пи Ю Зет",
+      "kind": "app",
+      "aliases": [
+        "цпу з",
+        "цпу зет",
+        "си пи ю зет",
+        "cpuz",
+        "cpu z",
+        "cpu-z"
+      ],
+      "exe_names": [
+        "cpuz.exe"
+      ],
+      "window_images": [
+        "cpuz.exe"
+      ]
+    },
+    {
+      "id": "gpu_z",
+      "title": "GPU-Z",
+      "spoken_ru": "Джи Пи Ю Зет",
+      "kind": "app",
+      "aliases": [
+        "гпу з",
+        "гпу зет",
+        "джи пи ю зет",
+        "gpuz",
+        "gpu z",
+        "gpu-z"
+      ],
+      "exe_names": [
+        "GPU-Z.exe"
+      ],
+      "window_images": [
+        "GPU-Z.exe"
+      ]
+    },
+    {
+      "id": "hwinfo",
+      "title": "HWiNFO",
+      "spoken_ru": "Хардвер Инфо",
+      "kind": "app",
+      "aliases": [
+        "хвинфо",
+        "ашви инфо",
+        "hwinfo",
+        "hwinfo64"
+      ],
+      "exe_names": [
+        "HWiNFO64.exe",
+        "HWiNFO32.exe"
+      ],
+      "window_images": [
+        "HWiNFO64.exe",
+        "HWiNFO32.exe"
+      ]
+    },
+    {
+      "id": "hwmonitor",
+      "title": "HWMonitor",
+      "spoken_ru": "Хардвер Монитор",
+      "kind": "app",
+      "aliases": [
+        "хвмонитор",
+        "хв монитор",
+        "hwmonitor"
+      ],
+      "exe_names": [
+        "HWMonitor.exe"
+      ],
+      "window_images": [
+        "HWMonitor.exe"
+      ]
+    },
+    {
+      "id": "crystaldiskinfo",
+      "title": "CrystalDiskInfo",
+      "spoken_ru": "Кристал Диск Инфо",
+      "kind": "app",
+      "aliases": [
+        "кристал диск",
+        "кристал диск инфо",
+        "crystaldiskinfo"
+      ],
+      "exe_names": [
+        "DiskInfo64.exe",
+        "DiskInfo32.exe"
+      ],
+      "window_images": [
+        "DiskInfo64.exe",
+        "DiskInfo32.exe"
+      ]
+    },
+    {
+      "id": "crystaldiskmark",
+      "title": "CrystalDiskMark",
+      "spoken_ru": "Кристал Диск Марк",
+      "kind": "app",
+      "aliases": [
+        "кристал диск марк",
+        "crystaldiskmark"
+      ],
+      "exe_names": [
+        "DiskMark64.exe"
+      ],
+      "window_images": [
+        "DiskMark64.exe"
+      ]
+    },
+    {
+      "id": "aida64",
+      "title": "AIDA64",
+      "spoken_ru": "Аида 64",
+      "kind": "app",
+      "aliases": [
+        "аида",
+        "аиду",
+        "аида 64",
+        "aida",
+        "aida64"
+      ],
+      "exe_names": [
+        "aida64.exe"
+      ],
+      "window_images": [
+        "aida64.exe"
+      ]
+    },
+    {
+      "id": "occt",
+      "title": "OCCT",
+      "spoken_ru": "О Си Си Ти",
+      "kind": "app",
+      "aliases": [
+        "оццт",
+        "о си си ти",
+        "occt"
+      ],
+      "exe_names": [
+        "OCCT.exe"
+      ],
+      "window_images": [
+        "OCCT.exe"
+      ]
+    },
+    {
+      "id": "furmark",
+      "title": "FurMark",
+      "spoken_ru": "Фурмарк",
+      "kind": "app",
+      "aliases": [
+        "фурмарк",
+        "бублик",
+        "furmark"
+      ],
+      "exe_names": [
+        "FurMark.exe",
+        "FurMark_GUI.exe"
+      ],
+      "window_images": [
+        "FurMark.exe",
+        "FurMark_GUI.exe"
+      ]
+    },
+    {
+      "id": "fan_control",
+      "title": "Fan Control",
+      "spoken_ru": "Фан Контрол",
+      "kind": "app",
+      "aliases": [
+        "фан контрол",
+        "управление вентиляторами",
+        "fan control"
+      ],
+      "exe_names": [
+        "FanControl.exe"
+      ],
+      "window_images": [
+        "FanControl.exe"
+      ]
+    },
+    {
+      "id": "openrgb",
+      "title": "OpenRGB",
+      "spoken_ru": "Опен Эр Джи Би",
+      "kind": "app",
+      "aliases": [
+        "опен ргб",
+        "openrgb"
+      ],
+      "exe_names": [
+        "OpenRGB.exe"
+      ],
+      "window_images": [
+        "OpenRGB.exe"
+      ]
+    },
+    {
+      "id": "logitech_ghub",
+      "title": "Logitech G HUB",
+      "spoken_ru": "Логитек Джи Хаб",
+      "kind": "app",
+      "aliases": [
+        "логитек",
+        "логитеч",
+        "джи хаб",
+        "г хаб",
+        "ghub",
+        "g hub",
+        "logitech g hub"
+      ],
+      "exe_names": [
+        "lghub.exe"
+      ],
+      "window_images": [
+        "lghub.exe"
+      ]
+    },
+    {
+      "id": "razer_synapse",
+      "title": "Razer Synapse",
+      "spoken_ru": "Рейзер Синапс",
+      "kind": "app",
+      "aliases": [
+        "рейзер",
+        "рейзер синапс",
+        "синапс",
+        "razer",
+        "razer synapse"
+      ],
+      "exe_names": [
+        "Razer Synapse 3.exe",
+        "RazerAppEngine.exe"
+      ],
+      "window_images": [
+        "Razer Synapse 3.exe",
+        "RazerAppEngine.exe"
+      ]
+    },
+    {
+      "id": "steelseries_gg",
+      "title": "SteelSeries GG",
+      "spoken_ru": "Стилсириес",
+      "kind": "app",
+      "aliases": [
+        "стилсириес",
+        "стил сериес",
+        "steelseries",
+        "steelseries gg"
+      ],
+      "exe_names": [
+        "SteelSeriesGG.exe"
+      ],
+      "window_images": [
+        "SteelSeriesGG.exe"
+      ]
+    },
+    {
+      "id": "corsair_icue",
+      "title": "Corsair iCUE",
+      "spoken_ru": "Корсар Айкью",
+      "kind": "app",
+      "aliases": [
+        "корсар",
+        "айкью",
+        "icue",
+        "corsair icue"
+      ],
+      "exe_names": [
+        "iCUE.exe"
+      ],
+      "window_images": [
+        "iCUE.exe"
+      ]
+    },
+    {
+      "id": "everything",
+      "title": "Everything",
+      "spoken_ru": "Эврисинг",
+      "kind": "app",
+      "aliases": [
+        "эврисинг",
+        "эвритинг",
+        "еврисинг",
+        "everything"
+      ],
+      "exe_names": [
+        "Everything.exe"
+      ],
+      "window_images": [
+        "Everything.exe"
+      ]
+    },
+    {
+      "id": "total_commander",
+      "title": "Total Commander",
+      "spoken_ru": "Тотал Коммандер",
+      "kind": "app",
+      "aliases": [
+        "тотал",
+        "тотал коммандер",
+        "тотал командер",
+        "total commander"
+      ],
+      "exe_names": [
+        "TOTALCMD64.EXE",
+        "TOTALCMD.EXE"
+      ],
+      "window_images": [
+        "TOTALCMD64.EXE",
+        "TOTALCMD.EXE"
+      ]
+    },
+    {
+      "id": "double_commander",
+      "title": "Double Commander",
+      "spoken_ru": "Дабл Коммандер",
+      "kind": "app",
+      "aliases": [
+        "дабл коммандер",
+        "дабл командер",
+        "double commander"
+      ],
+      "exe_names": [
+        "doublecmd.exe"
+      ],
+      "window_images": [
+        "doublecmd.exe"
+      ]
+    },
+    {
+      "id": "far_manager",
+      "title": "Far Manager",
+      "spoken_ru": "Фар Менеджер",
+      "kind": "app",
+      "aliases": [
+        "фар",
+        "фар менеджер",
+        "far",
+        "far manager"
+      ],
+      "exe_names": [
+        "Far.exe"
+      ],
+      "window_images": [
+        "Far.exe"
+      ]
+    },
+    {
+      "id": "wiztree",
+      "title": "WizTree",
+      "spoken_ru": "Визтри",
+      "kind": "app",
+      "aliases": [
+        "визтри",
+        "wiztree"
+      ],
+      "exe_names": [
+        "WizTree64.exe",
+        "WizTree.exe"
+      ],
+      "window_images": [
+        "WizTree64.exe",
+        "WizTree.exe"
+      ]
+    },
+    {
+      "id": "treesize",
+      "title": "TreeSize",
+      "spoken_ru": "Трисайз",
+      "kind": "app",
+      "aliases": [
+        "трисайз",
+        "treesize"
+      ],
+      "exe_names": [
+        "TreeSizeFree.exe",
+        "TreeSize.exe"
+      ],
+      "window_images": [
+        "TreeSizeFree.exe",
+        "TreeSize.exe"
+      ]
+    },
+    {
+      "id": "rufus",
+      "title": "Rufus",
+      "spoken_ru": "Руфус",
+      "kind": "app",
+      "aliases": [
+        "руфус",
+        "руфуса",
+        "rufus"
+      ],
+      "exe_names": [
+        "rufus.exe"
+      ],
+      "window_images": [
+        "rufus.exe"
+      ]
+    },
+    {
+      "id": "process_explorer",
+      "title": "Process Explorer",
+      "spoken_ru": "Процесс Эксплорер",
+      "kind": "app",
+      "aliases": [
+        "процесс эксплорер",
+        "process explorer"
+      ],
+      "exe_names": [
+        "procexp64.exe",
+        "procexp.exe"
+      ],
+      "window_images": [
+        "procexp64.exe",
+        "procexp.exe"
+      ]
+    },
+    {
+      "id": "revo_uninstaller",
+      "title": "Revo Uninstaller",
+      "spoken_ru": "Рево Анинсталлер",
+      "kind": "app",
+      "aliases": [
+        "рево",
+        "рево анинсталлер",
+        "revo uninstaller"
+      ],
+      "exe_names": [
+        "RevoUnin.exe",
+        "RevoUninPro.exe"
+      ],
+      "window_images": [
+        "RevoUnin.exe",
+        "RevoUninPro.exe"
+      ]
+    },
+    {
+      "id": "ccleaner",
+      "title": "CCleaner",
+      "spoken_ru": "Сиклинер",
+      "kind": "app",
+      "aliases": [
+        "сиклинер",
+        "цклинер",
+        "клинер",
+        "ccleaner"
+      ],
+      "exe_names": [
+        "CCleaner64.exe",
+        "CCleaner.exe"
+      ],
+      "window_images": [
+        "CCleaner64.exe",
+        "CCleaner.exe"
+      ]
+    },
+    {
+      "id": "powertoys",
+      "title": "PowerToys",
+      "spoken_ru": "Пауэртойс",
+      "kind": "app",
+      "aliases": [
+        "пауэртойс",
+        "павертойс",
+        "powertoys"
+      ],
+      "exe_names": [
+        "PowerToys.exe",
+        "PowerToys.Settings.exe"
+      ],
+      "window_images": [
+        "PowerToys.Settings.exe",
+        "PowerToys.exe"
+      ]
+    },
+    {
+      "id": "wallpaper_engine",
+      "title": "Wallpaper Engine",
+      "spoken_ru": "Волпейпер Энджин",
+      "kind": "app",
+      "aliases": [
+        "волпейпер энджин",
+        "живые обои",
+        "обои",
+        "wallpaper engine"
+      ],
+      "exe_names": [
+        "wallpaper64.exe",
+        "wallpaper32.exe",
+        "ui32.exe"
+      ],
+      "window_images": [
+        "ui32.exe",
+        "wallpaper64.exe",
+        "wallpaper32.exe"
+      ],
+      "steam_appid": 431960
+    },
+    {
+      "id": "bitwarden",
+      "title": "Bitwarden",
+      "spoken_ru": "Битварден",
+      "kind": "app",
+      "aliases": [
+        "битварден",
+        "битвардена",
+        "bitwarden"
+      ],
+      "exe_names": [
+        "Bitwarden.exe"
+      ],
+      "window_images": [
+        "Bitwarden.exe"
+      ]
+    },
+    {
+      "id": "keepass",
+      "title": "KeePass",
+      "spoken_ru": "Кипасс",
+      "kind": "app",
+      "aliases": [
+        "кипасс",
+        "кипас",
+        "keepass"
+      ],
+      "exe_names": [
+        "KeePass.exe"
+      ],
+      "window_images": [
+        "KeePass.exe"
+      ]
+    },
+    {
+      "id": "keepassxc",
+      "title": "KeePassXC",
+      "spoken_ru": "Кипасс Икс Си",
+      "kind": "app",
+      "aliases": [
+        "кипасс икс си",
+        "кипас икс си",
+        "keepassxc"
+      ],
+      "exe_names": [
+        "KeePassXC.exe"
+      ],
+      "window_images": [
+        "KeePassXC.exe"
+      ]
+    },
+    {
+      "id": "onepassword",
+      "title": "1Password",
+      "spoken_ru": "Ван Пассворд",
+      "kind": "app",
+      "aliases": [
+        "ван пассворд",
+        "1пассворд",
+        "1password"
+      ],
+      "exe_names": [
+        "1Password.exe"
+      ],
+      "window_images": [
+        "1Password.exe"
+      ]
+    },
+    {
+      "id": "kaspersky",
+      "title": "Kaspersky",
+      "spoken_ru": "Касперский",
+      "kind": "app",
+      "aliases": [
+        "касперский",
+        "касперского",
+        "антивирус касперского",
+        "kaspersky"
+      ],
+      "exe_names": [
+        "avpui.exe"
+      ],
+      "window_images": [
+        "avpui.exe"
+      ]
+    },
+    {
+      "id": "drweb",
+      "title": "Dr.Web",
+      "spoken_ru": "Доктор Веб",
+      "kind": "app",
+      "aliases": [
+        "доктор веб",
+        "др веб",
+        "drweb",
+        "dr web"
+      ],
+      "exe_names": [
+        "dwscanner.exe",
+        "spIDerAgent.exe"
+      ],
+      "window_images": [
+        "dwscanner.exe"
+      ]
+    },
+    {
+      "id": "malwarebytes",
+      "title": "Malwarebytes",
+      "spoken_ru": "Малвербайтс",
+      "kind": "app",
+      "aliases": [
+        "малвербайтс",
+        "малварбайтс",
+        "malwarebytes"
+      ],
+      "exe_names": [
+        "MBAM.exe"
+      ],
+      "window_images": [
+        "MBAM.exe"
+      ]
+    },
+    {
+      "id": "wireguard",
+      "title": "WireGuard",
+      "spoken_ru": "Вайргард",
+      "kind": "app",
+      "aliases": [
+        "вайргард",
+        "вайергард",
+        "вг",
+        "wireguard"
+      ],
+      "exe_names": [
+        "wireguard.exe"
+      ],
+      "window_images": [
+        "wireguard.exe"
+      ]
+    },
+    {
+      "id": "openvpn",
+      "title": "OpenVPN",
+      "spoken_ru": "Опен Ви Пи Эн",
+      "kind": "app",
+      "aliases": [
+        "опенвпн",
+        "опен впн",
+        "openvpn"
+      ],
+      "exe_names": [
+        "openvpn-gui.exe",
+        "OpenVPNConnect.exe"
+      ],
+      "window_images": [
+        "openvpn-gui.exe",
+        "OpenVPNConnect.exe"
+      ]
+    },
+    {
+      "id": "amneziavpn",
+      "title": "AmneziaVPN",
+      "spoken_ru": "Амнезия ВПН",
+      "kind": "app",
+      "aliases": [
+        "амнезия",
+        "амнезию",
+        "амнезия впн",
+        "амнезию впн",
+        "amnezia",
+        "amneziavpn"
+      ],
+      "exe_names": [
+        "AmneziaVPN.exe"
+      ],
+      "window_images": [
+        "AmneziaVPN.exe"
+      ]
+    },
+    {
+      "id": "radmin_vpn",
+      "title": "Radmin VPN",
+      "spoken_ru": "Радмин ВПН",
+      "kind": "app",
+      "aliases": [
+        "радмин",
+        "радмина",
+        "радмин впн",
+        "radmin",
+        "radmin vpn"
+      ],
+      "exe_names": [
+        "RvRvpnGui.exe"
+      ],
+      "window_images": [
+        "RvRvpnGui.exe"
+      ]
+    },
+    {
+      "id": "tailscale",
+      "title": "Tailscale",
+      "spoken_ru": "Тейлскейл",
+      "kind": "app",
+      "aliases": [
+        "тейлскейл",
+        "тэилскейл",
+        "tailscale"
+      ],
+      "exe_names": [
+        "tailscale-ipn.exe"
+      ],
+      "window_images": [
+        "tailscale-ipn.exe"
+      ]
+    },
+    {
+      "id": "cloudflare_warp",
+      "title": "Cloudflare WARP",
+      "spoken_ru": "Варп",
+      "kind": "app",
+      "aliases": [
+        "варп",
+        "клаудфлейр варп",
+        "warp",
+        "cloudflare warp"
+      ],
+      "exe_names": [
+        "Cloudflare WARP.exe"
+      ],
+      "window_images": [
+        "Cloudflare WARP.exe"
+      ]
+    },
+    {
+      "id": "outline_vpn",
+      "title": "Outline",
+      "spoken_ru": "Аутлайн",
+      "kind": "app",
+      "aliases": [
+        "аутлайн",
+        "аутлайн впн",
+        "outline"
+      ],
+      "exe_names": [
+        "Outline.exe"
+      ],
+      "window_images": [
+        "Outline.exe"
+      ]
+    },
+    {
+      "id": "v2rayn",
+      "title": "v2rayN",
+      "spoken_ru": "Вэ Два Рэй Эн",
+      "kind": "app",
+      "aliases": [
+        "в2рей",
+        "ви ту рей",
+        "v2rayn",
+        "v2ray"
+      ],
+      "exe_names": [
+        "v2rayN.exe"
+      ],
+      "window_images": [
+        "v2rayN.exe"
+      ]
+    },
+    {
+      "id": "hiddify",
+      "title": "Hiddify",
+      "spoken_ru": "Хиддифай",
+      "kind": "app",
+      "aliases": [
+        "хиддифай",
+        "хидифай",
+        "hiddify"
+      ],
+      "exe_names": [
+        "Hiddify.exe"
+      ],
+      "window_images": [
+        "Hiddify.exe"
+      ]
+    },
+    {
+      "id": "nekoray",
+      "title": "Nekoray",
+      "spoken_ru": "Некорей",
+      "kind": "app",
+      "aliases": [
+        "некорей",
+        "некобокс",
+        "nekoray",
+        "nekobox"
+      ],
+      "exe_names": [
+        "nekoray.exe",
+        "nekobox.exe"
+      ],
+      "window_images": [
+        "nekoray.exe",
+        "nekobox.exe"
+      ]
+    },
+    {
+      "id": "snipping_tool",
+      "title": "Ножницы",
+      "spoken_ru": "Ножницы",
+      "kind": "app",
+      "aliases": [
+        "ножницы",
+        "ножниц",
+        "snipping tool"
+      ],
+      "exe_names": [
+        "SnippingTool.exe"
+      ],
+      "window_images": [
+        "SnippingTool.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.ScreenSketch"
+      ]
+    },
+    {
+      "id": "windows_clock",
+      "title": "Часы",
+      "spoken_ru": "Часы",
+      "kind": "app",
+      "aliases": [
+        "часы",
+        "будильник",
+        "windows clock"
+      ],
+      "exe_names": [
+        "Time.exe"
+      ],
+      "window_images": [
+        "Time.exe",
+        "ApplicationFrameHost.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.WindowsAlarms"
+      ]
+    },
+    {
+      "id": "windows_photos",
+      "title": "Фотографии",
+      "spoken_ru": "Фотографии",
+      "kind": "app",
+      "aliases": [
+        "фотографии",
+        "приложение фотографии",
+        "windows photos"
+      ],
+      "exe_names": [
+        "Photos.exe",
+        "Microsoft.Photos.exe"
+      ],
+      "window_images": [
+        "Photos.exe",
+        "Microsoft.Photos.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.Windows.Photos"
+      ]
+    },
+    {
+      "id": "windows_camera",
+      "title": "Камера",
+      "spoken_ru": "Камера",
+      "kind": "app",
+      "aliases": [
+        "камера",
+        "камеру",
+        "вебка",
+        "вебку",
+        "camera"
+      ],
+      "exe_names": [
+        "WindowsCamera.exe"
+      ],
+      "window_images": [
+        "WindowsCamera.exe",
+        "ApplicationFrameHost.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.WindowsCamera"
+      ]
+    },
+    {
+      "id": "microsoft_store",
+      "title": "Microsoft Store",
+      "spoken_ru": "Магазин Майкрософт",
+      "kind": "app",
+      "aliases": [
+        "магазин майкрософт",
+        "майкрософт стор",
+        "виндовс стор",
+        "microsoft store",
+        "ms store"
+      ],
+      "exe_names": [
+        "WinStore.App.exe"
+      ],
+      "window_images": [
+        "WinStore.App.exe",
+        "ApplicationFrameHost.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.WindowsStore"
+      ]
+    },
+    {
+      "id": "control_panel",
+      "title": "Панель управления",
+      "spoken_ru": "Панель управления",
+      "kind": "app",
+      "aliases": [
+        "панель управления",
+        "панели управления",
+        "control panel"
+      ],
+      "exe_names": [
+        "control.exe"
+      ],
+      "window_images": [
+        "explorer.exe",
+        "control.exe"
+      ]
+    },
+    {
+      "id": "yandex_disk",
+      "title": "Яндекс Диск",
+      "spoken_ru": "Яндекс Диск",
+      "kind": "app",
+      "aliases": [
+        "яндекс диск",
+        "яндекс диска",
+        "ядиск",
+        "yandex disk"
+      ],
+      "exe_names": [
+        "YandexDisk2.exe",
+        "YandexDisk.exe"
+      ],
+      "window_images": [
+        "YandexDisk2.exe",
+        "YandexDisk.exe"
+      ]
+    },
+    {
+      "id": "dropbox",
+      "title": "Dropbox",
+      "spoken_ru": "Дропбокс",
+      "kind": "app",
+      "aliases": [
+        "дропбокс",
+        "дропбокса",
+        "dropbox"
+      ],
+      "exe_names": [
+        "Dropbox.exe"
+      ],
+      "window_images": [
+        "Dropbox.exe"
+      ]
+    },
+    {
+      "id": "syncthing",
+      "title": "Syncthing",
+      "spoken_ru": "Синктинг",
+      "kind": "app",
+      "aliases": [
+        "синктинг",
+        "syncthing"
+      ],
+      "exe_names": [
+        "syncthing.exe",
+        "SyncTrayzor.exe"
+      ],
+      "window_images": [
+        "SyncTrayzor.exe"
+      ]
+    },
+    {
+      "id": "wordpad",
+      "title": "WordPad",
+      "spoken_ru": "Вордпад",
+      "kind": "app",
+      "aliases": [
+        "вордпад",
+        "вордпада",
+        "wordpad"
+      ],
+      "exe_names": [
+        "wordpad.exe"
+      ],
+      "window_images": [
+        "wordpad.exe"
+      ]
+    },
+    {
+      "id": "krisp",
+      "title": "Krisp",
+      "spoken_ru": "Крисп",
+      "kind": "app",
+      "aliases": [
+        "крисп",
+        "криспа",
+        "krisp"
+      ],
+      "exe_names": [
+        "Krisp.exe"
+      ],
+      "window_images": [
+        "Krisp.exe"
+      ]
+    },
+    {
+      "id": "eartrumpet",
+      "title": "EarTrumpet",
+      "spoken_ru": "Ир Трампет",
+      "kind": "app",
+      "aliases": [
+        "ир трампет",
+        "микшер громкости",
+        "eartrumpet"
+      ],
+      "exe_names": [
+        "EarTrumpet.exe"
+      ],
+      "window_images": [
+        "EarTrumpet.exe"
+      ]
+    },
+    {
+      "id": "g_helper",
+      "title": "G-Helper",
+      "spoken_ru": "Джи Хелпер",
+      "kind": "app",
+      "aliases": [
+        "джи хелпер",
+        "г хелпер",
+        "g helper",
+        "g-helper"
+      ],
+      "exe_names": [
+        "GHelper.exe"
+      ],
+      "window_images": [
+        "GHelper.exe"
+      ]
+    },
+    {
+      "id": "armoury_crate",
+      "title": "Armoury Crate",
+      "spoken_ru": "Армори Крейт",
+      "kind": "app",
+      "aliases": [
+        "армори крейт",
+        "армори",
+        "armoury crate"
+      ],
+      "exe_names": [
+        "ArmouryCrate.exe"
+      ],
+      "window_images": [
+        "ArmouryCrate.exe"
+      ]
+    },
+    {
+      "id": "bleachbit",
+      "title": "BleachBit",
+      "spoken_ru": "Бличбит",
+      "kind": "app",
+      "aliases": [
+        "бличбит",
+        "bleachbit"
+      ],
+      "exe_names": [
+        "bleachbit.exe"
+      ],
+      "window_images": [
+        "bleachbit.exe"
+      ]
+    },
+    {
+      "id": "windirstat",
+      "title": "WinDirStat",
+      "spoken_ru": "Вин Дир Стат",
+      "kind": "app",
+      "aliases": [
+        "вин дир стат",
+        "виндирстат",
+        "windirstat"
+      ],
+      "exe_names": [
+        "windirstat.exe"
+      ],
+      "window_images": [
+        "windirstat.exe"
+      ]
+    },
+    {
+      "id": "balena_etcher",
+      "title": "balenaEtcher",
+      "spoken_ru": "Балена Этчер",
+      "kind": "app",
+      "aliases": [
+        "этчер",
+        "балена этчер",
+        "etcher",
+        "balenaetcher"
+      ],
+      "exe_names": [
+        "balenaEtcher.exe"
+      ],
+      "window_images": [
+        "balenaEtcher.exe"
+      ]
+    },
+    {
+      "id": "autohotkey",
+      "title": "AutoHotkey",
+      "spoken_ru": "Автохоткей",
+      "kind": "app",
+      "aliases": [
+        "автохоткей",
+        "ахк",
+        "ahk",
+        "autohotkey"
+      ],
+      "exe_names": [
+        "AutoHotkey64.exe",
+        "AutoHotkeyUX.exe",
+        "AutoHotkey.exe"
+      ],
+      "window_images": [
+        "AutoHotkeyUX.exe"
+      ]
+    },
+    {
+      "id": "process_hacker",
+      "title": "System Informer",
+      "spoken_ru": "Систем Информер",
+      "kind": "app",
+      "aliases": [
+        "процесс хакер",
+        "систем информер",
+        "process hacker",
+        "system informer"
+      ],
+      "exe_names": [
+        "SystemInformer.exe",
+        "ProcessHacker.exe"
+      ],
+      "window_images": [
+        "SystemInformer.exe",
+        "ProcessHacker.exe"
+      ]
+    },
+    {
+      "id": "equalizer_apo",
+      "title": "Equalizer APO",
+      "spoken_ru": "Эквалайзер АПО",
+      "kind": "app",
+      "aliases": [
+        "эквалайзер",
+        "эквалайзер апо",
+        "equalizer apo"
+      ],
+      "exe_names": [
+        "Editor.exe",
+        "Peace.exe"
+      ],
+      "window_images": [
+        "Editor.exe",
+        "Peace.exe"
+      ]
+    },
+    {
+      "id": "mega_sync",
+      "title": "MEGAsync",
+      "spoken_ru": "Мегасинк",
+      "kind": "app",
+      "aliases": [
+        "мегасинк",
+        "мега диск",
+        "megasync"
+      ],
+      "exe_names": [
+        "MEGAsync.exe"
+      ],
+      "window_images": [
+        "MEGAsync.exe"
+      ]
+    },
+    {
+      "id": "google_drive",
+      "title": "Google Drive",
+      "spoken_ru": "Гугл Диск",
+      "kind": "app",
+      "aliases": [
+        "гугл диск",
+        "гугл диска",
+        "google drive"
+      ],
+      "exe_names": [
+        "GoogleDriveFS.exe"
+      ],
+      "window_images": [
+        "GoogleDriveFS.exe"
+      ]
+    },
+    {
+      "id": "onedrive",
+      "title": "OneDrive",
+      "spoken_ru": "Вандрайв",
+      "kind": "app",
+      "aliases": [
+        "вандрайв",
+        "ван драйв",
+        "onedrive"
+      ],
+      "exe_names": [
+        "OneDrive.exe"
+      ],
+      "window_images": [
+        "OneDrive.exe"
+      ]
+    },
+    {
+      "id": "zerotier",
+      "title": "ZeroTier",
+      "spoken_ru": "Зиротир",
+      "kind": "app",
+      "aliases": [
+        "зиротир",
+        "зеротир",
+        "zerotier"
+      ],
+      "exe_names": [
+        "zerotier_desktop_ui.exe"
+      ],
+      "window_images": [
+        "zerotier_desktop_ui.exe"
+      ]
+    },
+    {
+      "id": "hamachi",
+      "title": "Hamachi",
+      "spoken_ru": "Хамачи",
+      "kind": "app",
+      "aliases": [
+        "хамачи",
+        "hamachi"
+      ],
+      "exe_names": [
+        "hamachi-2-ui.exe"
+      ],
+      "window_images": [
+        "hamachi-2-ui.exe"
+      ]
+    },
+    {
+      "id": "cinema_4d",
+      "title": "Cinema 4D",
+      "spoken_ru": "Синема 4Д",
+      "kind": "app",
+      "aliases": [
+        "синема 4д",
+        "синема",
+        "cinema 4d",
+        "c4d"
+      ],
+      "exe_names": [
+        "Cinema 4D.exe"
+      ],
+      "window_images": [
+        "Cinema 4D.exe"
+      ]
+    },
+    {
+      "id": "autodesk_maya",
+      "title": "Autodesk Maya",
+      "spoken_ru": "Майя",
+      "kind": "app",
+      "aliases": [
+        "майя",
+        "аутодеск майя",
+        "maya",
+        "autodesk maya"
+      ],
+      "exe_names": [
+        "maya.exe"
+      ],
+      "window_images": [
+        "maya.exe"
+      ]
+    },
+    {
+      "id": "autodesk_3ds_max",
+      "title": "3ds Max",
+      "spoken_ru": "Три Дэ Эс Макс",
+      "kind": "app",
+      "aliases": [
+        "3д макс",
+        "три дэ макс",
+        "3дс макс",
+        "3ds max",
+        "3d max"
+      ],
+      "exe_names": [
+        "3dsmax.exe"
+      ],
+      "window_images": [
+        "3dsmax.exe"
+      ]
+    },
+    {
+      "id": "substance_painter",
+      "title": "Substance 3D Painter",
+      "spoken_ru": "Сабстанс Пейнтер",
+      "kind": "app",
+      "aliases": [
+        "сабстанс",
+        "сабстанс пейнтер",
+        "substance painter"
+      ],
+      "exe_names": [
+        "Adobe Substance 3D Painter.exe"
+      ],
+      "window_images": [
+        "Adobe Substance 3D Painter.exe"
+      ]
+    },
+    {
+      "id": "three_d_mark",
+      "title": "3DMark",
+      "spoken_ru": "Три Дэ Марк",
+      "kind": "app",
+      "aliases": [
+        "3д марк",
+        "три дэ марк",
+        "3dmark"
+      ],
+      "exe_names": [
+        "3DMark.exe"
+      ],
+      "window_images": [
+        "3DMark.exe",
+        "steam.exe"
+      ],
+      "steam_appid": 223850
+    },
+    {
+      "id": "git_bash",
+      "title": "Git Bash",
+      "spoken_ru": "Гит Баш",
+      "kind": "app",
+      "aliases": [
+        "гит баш",
+        "git bash"
+      ],
+      "exe_names": [
+        "mintty.exe",
+        "git-bash.exe"
+      ],
+      "window_images": [
+        "mintty.exe"
+      ]
+    },
+    {
+      "id": "anaconda_navigator",
+      "title": "Anaconda Navigator",
+      "spoken_ru": "Анаконда",
+      "kind": "app",
+      "aliases": [
+        "анаконда",
+        "анаконду",
+        "анаконда навигатор",
+        "anaconda"
+      ],
+      "exe_names": [
+        "pythonw.exe"
+      ],
+      "window_images": [
+        "pythonw.exe"
+      ]
+    },
+    {
+      "id": "sourcetree",
+      "title": "Sourcetree",
+      "spoken_ru": "Сорстри",
+      "kind": "app",
+      "aliases": [
+        "сорстри",
+        "соурстри",
+        "sourcetree"
+      ],
+      "exe_names": [
+        "SourceTree.exe"
+      ],
+      "window_images": [
+        "SourceTree.exe"
+      ]
+    },
+    {
+      "id": "fiddler",
+      "title": "Fiddler",
+      "spoken_ru": "Фиддлер",
+      "kind": "app",
+      "aliases": [
+        "фиддлер",
+        "фидлер",
+        "fiddler"
+      ],
+      "exe_names": [
+        "Fiddler.exe",
+        "Fiddler Everywhere.exe"
+      ],
+      "window_images": [
+        "Fiddler.exe",
+        "Fiddler Everywhere.exe"
+      ]
+    },
+    {
+      "id": "burp_suite",
+      "title": "Burp Suite",
+      "spoken_ru": "Бёрп Сьют",
+      "kind": "app",
+      "aliases": [
+        "берп",
+        "берп сьют",
+        "burp suite"
+      ],
+      "exe_names": [
+        "BurpSuiteCommunity.exe",
+        "BurpSuitePro.exe"
+      ],
+      "window_images": [
+        "BurpSuiteCommunity.exe",
+        "BurpSuitePro.exe"
+      ]
+    },
+    {
+      "id": "signalrgb",
+      "title": "SignalRGB",
+      "spoken_ru": "Сигнал Эр Джи Би",
+      "kind": "app",
+      "aliases": [
+        "сигнал ргб",
+        "signalrgb"
+      ],
+      "exe_names": [
+        "SignalRgb.exe"
+      ],
+      "window_images": [
+        "SignalRgb.exe"
+      ]
+    },
+    {
+      "id": "rivatuner",
+      "title": "RivaTuner",
+      "spoken_ru": "Риватюнер",
+      "kind": "app",
+      "aliases": [
+        "риватюнер",
+        "ртсс",
+        "rtss",
+        "rivatuner"
+      ],
+      "exe_names": [
+        "RTSS.exe"
+      ],
+      "window_images": [
+        "RTSS.exe"
+      ]
+    },
+    {
+      "id": "translucenttb",
+      "title": "TranslucentTB",
+      "spoken_ru": "Транслюцент Ти Би",
+      "kind": "app",
+      "aliases": [
+        "прозрачная панель задач",
+        "translucenttb"
+      ],
+      "exe_names": [
+        "TranslucentTB.exe"
+      ],
+      "window_images": [
+        "TranslucentTB.exe"
+      ]
+    },
+    {
+      "id": "rainmeter",
+      "title": "Rainmeter",
+      "spoken_ru": "Рейнметер",
+      "kind": "app",
+      "aliases": [
+        "рейнметер",
+        "рейнметр",
+        "rainmeter"
+      ],
+      "exe_names": [
+        "Rainmeter.exe"
+      ],
+      "window_images": [
+        "Rainmeter.exe"
+      ]
+    },
+    {
+      "id": "autoruns",
+      "title": "Autoruns",
+      "spoken_ru": "Авторанс",
+      "kind": "app",
+      "aliases": [
+        "авторанс",
+        "autoruns"
+      ],
+      "exe_names": [
+        "Autoruns64.exe",
+        "Autoruns.exe"
+      ],
+      "window_images": [
+        "Autoruns64.exe",
+        "Autoruns.exe"
+      ]
+    },
+    {
+      "id": "ventoy",
+      "title": "Ventoy",
+      "spoken_ru": "Вентой",
+      "kind": "app",
+      "aliases": [
+        "вентой",
+        "ventoy"
+      ],
+      "exe_names": [
+        "Ventoy2Disk.exe"
+      ],
+      "window_images": [
+        "Ventoy2Disk.exe"
+      ]
+    },
+    {
+      "id": "mediaget",
+      "title": "MediaGet",
+      "spoken_ru": "Медиагет",
+      "kind": "app",
+      "aliases": [
+        "медиагет",
+        "mediaget"
+      ],
+      "exe_names": [
+        "mediaget.exe"
+      ],
+      "window_images": [
+        "mediaget.exe"
+      ]
+    },
+    {
+      "id": "openshot",
+      "title": "OpenShot",
+      "spoken_ru": "Опеншот",
+      "kind": "app",
+      "aliases": [
+        "опеншот",
+        "openshot"
+      ],
+      "exe_names": [
+        "openshot-qt.exe"
+      ],
+      "window_images": [
+        "openshot-qt.exe"
+      ]
+    },
+    {
+      "id": "shutter_encoder",
+      "title": "Shutter Encoder",
+      "spoken_ru": "Шаттер Энкодер",
+      "kind": "app",
+      "aliases": [
+        "шаттер энкодер",
+        "shutter encoder"
+      ],
+      "exe_names": [
+        "Shutter Encoder.exe"
+      ],
+      "window_images": [
+        "Shutter Encoder.exe"
+      ]
+    },
+    {
+      "id": "affinity_designer",
+      "title": "Affinity Designer",
+      "spoken_ru": "Аффинити Дизайнер",
+      "kind": "app",
+      "aliases": [
+        "аффинити дизайнер",
+        "афинити дизайнер",
+        "affinity designer"
+      ],
+      "exe_names": [
+        "Designer.exe"
+      ],
+      "window_images": [
+        "Designer.exe"
+      ]
+    },
+    {
+      "id": "adobe_xd",
+      "title": "Adobe XD",
+      "spoken_ru": "Адобе Икс Ди",
+      "kind": "app",
+      "aliases": [
+        "адобе икс ди",
+        "адоб хд",
+        "adobe xd"
+      ],
+      "exe_names": [
+        "XD.exe"
+      ],
+      "window_images": [
+        "XD.exe"
+      ]
+    },
+    {
+      "id": "intel_arc_control",
+      "title": "Intel Arc Control",
+      "spoken_ru": "Интел Арк",
+      "kind": "app",
+      "aliases": [
+        "интел арк",
+        "intel arc",
+        "intel arc control"
+      ],
+      "exe_names": [
+        "ArcControl.exe"
+      ],
+      "window_images": [
+        "ArcControl.exe"
+      ]
+    },
+    {
+      "id": "windows_sound_recorder",
+      "title": "Звукозапись",
+      "spoken_ru": "Звукозапись",
+      "kind": "app",
+      "aliases": [
+        "приложение звукозапись",
+        "диктофон виндовс",
+        "sound recorder"
+      ],
+      "exe_names": [
+        "SoundRec.exe"
+      ],
+      "window_images": [
+        "SoundRec.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.WindowsSoundRecorder"
+      ]
+    },
+    {
+      "id": "windows_maps",
+      "title": "Карты",
+      "spoken_ru": "Карты",
+      "kind": "app",
+      "aliases": [
+        "карты",
+        "карты виндовс",
+        "windows maps"
+      ],
+      "exe_names": [
+        "Maps.exe"
+      ],
+      "window_images": [
+        "Maps.exe"
+      ],
+      "uwp_prefixes": [
+        "Microsoft.WindowsMaps"
+      ]
+    },
+    {
+      "id": "chrome_remote_desktop",
+      "title": "Chrome Remote Desktop",
+      "spoken_ru": "Удалённый рабочий стол Хром",
+      "kind": "app",
+      "aliases": [
+        "удаленный рабочий стол",
+        "хром ремоут",
+        "chrome remote desktop"
+      ],
+      "exe_names": [
+        "remoting_host.exe"
+      ],
+      "window_images": [
+        "chrome.exe"
+      ]
+    },
+    {
+      "id": "discord_ptb",
+      "title": "Discord PTB",
+      "spoken_ru": "Дискорд ПТБ",
+      "kind": "app",
+      "aliases": [
+        "дискорд птб",
+        "discord ptb"
+      ],
+      "exe_names": [
+        "DiscordPTB.exe"
+      ],
+      "window_images": [
+        "DiscordPTB.exe"
+      ]
+    },
+    {
+      "id": "discord_canary",
+      "title": "Discord Canary",
+      "spoken_ru": "Дискорд Кэнери",
+      "kind": "app",
+      "aliases": [
+        "дискорд кэнери",
+        "дискорд канари",
+        "discord canary"
+      ],
+      "exe_names": [
+        "DiscordCanary.exe"
+      ],
+      "window_images": [
+        "DiscordCanary.exe"
+      ]
+    }
+  ]
+}

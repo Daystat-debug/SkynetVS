@@ -143,6 +143,13 @@ def close_allowed(target,code,pin):
     if code.startswith("pin:"):
         bound = selected(code,pin)
         check(path==bound.path and local_gui(path)==bound.version,"wrong_app")
+    elif code.startswith("dyn:"):
+        from .nlu.app_atlas import dynamic_app_info,dynamic_app_window_images
+        allowed_imgs = dynamic_app_window_images(code)
+        check(bool(allowed_imgs) and target[4].lower() in allowed_imgs and target[4].lower() not in PROTECTED,"wrong_app")
+        ent,inst = dynamic_app_info(code)
+        title = inst.title if inst is not None else (ent.title if ent is not None else "")
+        return f"{title} · {path}" if title else str(path)
     elif code in PACKAGES:
         pid = hosted_pid(target)
         check(package_id(pid)==PACKAGES[code],"wrong_app")
@@ -184,6 +191,8 @@ class Launch:
         self.code = code
         self.ergonomic = bool(ergonomic)
         self.child = self.window = None
+        self.args = ()
+        self.dyn_images = frozenset()
         self.package = PACKAGES.get(code)
         if self.package:
             self.path = None
@@ -196,6 +205,25 @@ class Launch:
             check(local_gui(self.path)==pin.version,"program_changed")
             self.version = list(pin.version)
             self.caption = f"«{pin.name}» · {self.path}\nSHA-256 · {pin.version[-1]}"
+        elif code.startswith("dyn:"):
+            import re
+            check(self.ergonomic,"application_unavailable")
+            from .nlu.app_atlas import resolve_installed_dynamic_app
+            spec = resolve_installed_dynamic_app(code)
+            check(spec is not None,"application_unavailable")
+            self.path = spec.exe_path
+            check(self.path.is_absolute() and re.fullmatch("[A-Za-z]:",self.path.drive)
+                  and win.k.GetDriveTypeW(self.path.anchor)==3 and self.path.suffix.lower()==".exe"
+                  and self.path.name.lower() not in PROTECTED and str(self.path).isprintable(),
+                  "restricted_program")
+            self.version = fingerprint(self.path)
+            self.args = tuple(spec.launch_args)
+            self.dyn_images = frozenset(
+                (set(spec.window_images)|{self.path.name.lower()})-PROTECTED
+            )
+            self.caption = f"{spec.title} · {self.path}"
+            self.old = sorted(win.windows(images=self.dyn_images)) if self.dyn_images else []
+            return
         else:
             self.path = installed(code)
             self.version = fingerprint(self.path)
@@ -207,8 +235,9 @@ class Launch:
             self.old = []
 
     def binding(self):
-        return (self.code,self.caption,str(self.path),self.package,tuple(self.version),
+        base = (self.code,self.caption,str(self.path),self.package,tuple(self.version),
                 tuple(tuple(window) for window in self.old))
+        return (*base,self.args) if self.args else base
 
     def fresh(self,pin):
         if self.package:
@@ -226,7 +255,8 @@ class Launch:
         if self.package:
             self.pid = manager.ActivateApplication(self.package,None,0)
         else:
-            self.child = subprocess.Popen([str(self.path)],cwd=self.path.parent)
+            cmd = [str(self.path),*self.args] if self.args else [str(self.path)]
+            self.child = subprocess.Popen(cmd,cwd=self.path.parent)
             self.pid = self.child.pid
         check(self.pid>0,"activation")
         try:
@@ -235,7 +265,7 @@ class Launch:
             if self.ergonomic and self.package:
                 self.birth = None
             elif (self.ergonomic and not self.package and not self.code.startswith("pin:")
-                    and self.child and self.child.poll()==0):
+                    and self.child and self.child.poll() in (None,0)):
                 self.birth = None
             else:
                 raise
@@ -284,6 +314,41 @@ class Launch:
                 self.window = _pick_primary_window(existing,prefer_classes=("Notepad","ApplicationFrameWindow"))
                 return True
             return False
+        if self.ergonomic and self.code.startswith("dyn:"):
+            rc = self.child.poll() if self.child else None
+            if rc is not None and rc != 0:
+                return False
+            if rc is None:
+                pid_wins = []
+                for t in win.windows(pid=self.pid):
+                    if not win.u.IsWindowVisible(win.PTR(t[0])):
+                        continue
+                    if self.birth is not None and t[2]!=self.birth:
+                        continue
+                    try:
+                        if image(t)==self.path:
+                            pid_wins.append(t)
+                    except (ValueError,OSError):
+                        continue
+                if pid_wins:
+                    self.window = _pick_primary_window(pid_wins)
+                    return True
+            if self.dyn_images:
+                matched = []
+                for t in win.windows(images=self.dyn_images):
+                    if t[4].lower() in PROTECTED:
+                        continue
+                    if not win.u.IsWindowVisible(win.PTR(t[0])) or win.u.IsIconic(win.PTR(t[0])):
+                        continue
+                    matched.append(t)
+                new_wins = [t for t in matched if t not in self.old]
+                if new_wins:
+                    self.window = _pick_primary_window(new_wins)
+                    return True
+                if matched and (rc==0 or any(win.u.GetForegroundWindow()==t[0] for t in matched)):
+                    self.window = _pick_primary_window(matched)
+                    return True
+            return False
         if self.child and self.child.poll() is not None:
             if self.child.returncode!=0:
                 return False
@@ -320,7 +385,7 @@ class Launch:
 
     def verified(self):
         import time
-        timeout = 4.0 if self.ergonomic else 7
+        timeout = 6.0 if (self.ergonomic and self.code.startswith("dyn:")) else (4.0 if self.ergonomic else 7)
         pause = 0.08 if self.ergonomic else .25
         if not win.wait_until(self.observe,timeout):
             return False

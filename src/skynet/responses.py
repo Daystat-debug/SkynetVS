@@ -141,6 +141,10 @@ def windows_ask_reply(result):
         lines = [ln.strip() for ln in raw_target.splitlines() if ln.strip()]
         if "Выбранное окно" in lines[:-1]:
             return "Закрыть выбранное окно?"
+        if lines and lines[0].startswith("Окно приложения · "):
+            dyn_title = lines[0].removeprefix("Окно приложения · ").strip()
+            if dyn_title:
+                return f"Закрыть окно {dyn_title}?"
         exe_prefix = ""
         for ln in lines:
             if " · #" in ln:
@@ -317,6 +321,8 @@ def message(result,default,*,ergonomic=False):
             return natural
     if result["status"]=="DENIED":
         code = result["code"]
+        if code=="app_not_installed":
+            return str(result.get("display_message") or "Эта программа на этом компьютере не установлена.")
         if code in REFUSALS:
             return REFUSALS[code]
         if ergonomic:
@@ -389,6 +395,10 @@ def spoken_reply(result,display,*,ergonomic=False):
         if ask_skill in ("CLOSE_APP","CLOSE_ACTIVE_WINDOW") and isinstance(display,str):
             if any("A"<=ch<="Z" or "a"<=ch<="z" for ch in display):
                 from .native import spoken_app_name_ru
+                if display.startswith("Закрыть окно ") and display.endswith("?"):
+                    inner = display[len("Закрыть окно "):-1].strip()
+                    if inner:
+                        return f"Закрыть окно {spoken_app_name_ru(inner)}?"
                 return spoken_app_name_ru(display)
     if ergonomic and result.get("status")=="SUCCEEDED":
         skill = result.get("skill")
@@ -452,6 +462,12 @@ def spoken_reply(result,display,*,ergonomic=False):
             return f"{prefix} на {when}. {first['body']}"
     if result.get("status")=="DENIED":
         code = str(result.get("code") or "")
+        if code=="app_not_installed":
+            return str(
+                result.get("spoken_message")
+                or result.get("display_message")
+                or "Эта программа на этом компьютере не установлена."
+            )
         if code in REFUSALS:
             return REFUSALS[code]
         if isinstance(display,str) and display.startswith("Действие отклонено. Код "):
@@ -504,7 +520,12 @@ def argument_hint(intent):
     if kind=="CANCEL_TIMER":
         return "Отмена текущего таймера"
     if kind in DOMAIN:
-        title = ITEM.get(value,{}).get("title",value.removeprefix("host:"))
+        if isinstance(value,str) and value.startswith("dyn:"):
+            from .nlu.app_atlas import dynamic_app_info
+            ent,inst = dynamic_app_info(value)
+            title = inst.title if inst is not None else (ent.title if ent is not None else value.removeprefix("dyn:"))
+        else:
+            title = ITEM.get(value,{}).get("title",value.removeprefix("host:"))
         verb = "Закрыть" if kind=="CLOSE_APP" else "Открыть"
         return f"{verb} · {title}"
     return ""

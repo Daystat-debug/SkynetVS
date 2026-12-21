@@ -1,0 +1,382 @@
+{
+  "stage": "Desktop 0.9.17 Lab (build73-lab-0917, candidate ready for independent Architect acceptance — NOT published to Lab server) · Stage 2, Step 2.2: Closure of 3 live 0.9.16 findings (R26 5.0s update speech deadline + top-15 prewarm; I01/R24 universal leading conjunctions + moment modifiers; Partial Chain Honesty without 'затем'), Built-in App Atlas (395 entries, 100% Cyrillic spoken_ru) + zero-subprocess PCAppIndex (<105ms live Win11 scan, 209 detected, Riot/Steam/StartMenu/Desktop/Registry/LocalPrograms) + ergonomic dyn:<key> route with honest app_not_installed display & TTS and Level-2 ASK CLOSE_APP, and Own Offline Classifier + Deterministic Slot Binding Gate sv-nlu-v2 (2,554 open examples, 39 classes, 366 OOD, LinearSVC+Sigmoid CV3, reproducible SHA-256, p95 < 0.7ms, [NLU v2 · МОДЕЛЬ] Flight Recorder) · 0 bytes diff in all 11 frozen files, 6 skynet.nlu.* modules + 2 NLU JSONs byte-verified in EXE/slot, 161,980 sv.py test cases, Stage A and authorized Stage B live Windows 11 acceptance PASS",
+  "date": "2026-12-22",
+  "branch": "codex/architecture-v2",
+  "base_commit": "3c9b24a1c8387aace612264417b2c5ed26629505",
+  "package_receipt_tree": "fad9e8295331659c03b4273967f3fa57579a675d",
+  "stand": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222",
+  "active_slot": "slot-94fe72185917",
+  "previous_slot": null,
+  "previous_sha256_manifest": "65ded07c09abafa8f2ac2db5ed76a04d765428e499546d1e9070ded99e784b4c",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_restored_exact": true,
+    "owner_master_volume_preserved_tolerance_0001": true,
+    "owner_mixer_sliders_preserved_tolerance_0001": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "diagnostics_container_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "desktop0916_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "nlu_subpackage_modules": [
+      "skynet.nlu",
+      "skynet.nlu.app_atlas",
+      "skynet.nlu.asr_heal",
+      "skynet.nlu.chains_v2",
+      "skynet.nlu.model_v2",
+      "skynet.nlu.morphology"
+    ],
+    "nlu_data_jsons": [
+      "src/skynet/nlu/app_atlas_data.json",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true,
+    "games_launched_during_live_test": 0
+  },
+  "package": {
+    "build_folder": "build73-lab-0917",
+    "version": "0.9.17",
+    "desktop_build_version": "Desktop Preview 0.9.17",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 193474751,
+    "zip_sha256": "a0b6ca747a5e1e3bcaa8d489845722d08adeaa9ae2ee5fd6f14762732c5574e9",
+    "exe_bytes": 5977746,
+    "exe_sha256": "b492786ca9c1a95f50b3a36014205968a0efc92b89d19735ea69ef1e6d9856e6",
+    "manifest_bytes": 96059,
+    "manifest_sha256": "c5d3c3c5c9f0019e4fd701d253e2c9f7b39d7f8bb2a8fb2ab55a04b0d04e4184",
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "fa338cf021978b8b64a9e81d96b255647fb9ac81d70f721d1199a363c416cf86",
+    "files_count": 689,
+    "sources_count": 91,
+    "pyz_modules_count": 661,
+    "skynet_nlu_pyz_modules": [
+      "skynet.nlu",
+      "skynet.nlu.app_atlas",
+      "skynet.nlu.asr_heal",
+      "skynet.nlu.chains_v2",
+      "skynet.nlu.model_v2",
+      "skynet.nlu.morphology"
+    ],
+    "nlu_json_in_slot": {
+      "_internal/skynet/nlu/app_atlas_data.json": "934997e0e11bbef42a428601b3aad45e83821b3a1aa56396bdece1571f77e8fb",
+      "_internal/skynet/nlu/weights_v2.json": "d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee"
+    },
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "nlu_v2_model": {
+    "passport": "docs/desktop/evidence/nlu-v2-training.json",
+    "format": "sv-nlu-v2",
+    "weights_sha256": "d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee",
+    "weights_bytes": 7224162,
+    "corpus_examples": 2554,
+    "classes": 39,
+    "ood_examples": 366,
+    "feature_count": 9284,
+    "cv3_accuracy": 0.90094,
+    "cv3_macro_f1": 0.91417,
+    "export_max_abs_error": 1.311e-06,
+    "reproducible_sha256": true,
+    "registry_manifest": "models/registry/train-v2-d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee.json",
+    "thresholds": {
+      "min_confidence": 0.65,
+      "min_margin": 0.25
+    },
+    "inference_p95_ms": 0.564
+  },
+  "app_atlas": {
+    "data_file": "src/skynet/nlu/app_atlas_data.json",
+    "data_sha256": "934997e0e11bbef42a428601b3aad45e83821b3a1aa56396bdece1571f77e8fb",
+    "entries_total": 395,
+    "games_count": 122,
+    "apps_count": 273,
+    "aliases_count": 1639,
+    "spoken_ru_ascii_latin_count": 0,
+    "zero_subprocesses_scanner": true
+  },
+  "invariants": {
+    "zero_bytes_diff_all_11_frozen_files": true,
+    "ergonomic_only_voice_and_text_parity": true,
+    "action_broker_a2_and_level2_ask_unbypassed": true,
+    "sv_nlu_v2_offline_under_2_5ms_and_deterministic_slot_gate": true,
+    "app_atlas_zero_subprocess_under_150ms_and_honest_not_installed": true,
+    "partial_chain_honesty_without_zatem_and_anti_fragmentation": true,
+    "zero_false_positives_on_ood_negations_and_105_recording_mentions": true,
+    "strict_lab_and_r42_preserved_100pct": true
+  },
+  "verification": {
+    "desktop0917_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "elapsed_s": 4.42,
+      "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/desktop0917-checks.json",
+      "group1_live_findings_0916": {
+        "ok": true,
+        "update_prewarm_idx": 9,
+        "update_deadline_s": 5.0,
+        "conjunctions_and_moment_cases": 10,
+        "utki_partial_2_of_3_ok": true
+      },
+      "group2_nlu_v2_classifier": {
+        "ok": true,
+        "held_out_passed": 31,
+        "held_out_via_model": 29,
+        "ood_false_positives": 0,
+        "recording_mention_false_positives": 0,
+        "level2_ask_enforced": 6,
+        "inference_p95_ms": 0.564
+      },
+      "group3_app_atlas_and_scanner": {
+        "ok": true,
+        "atlas_entries": 395,
+        "pc_installed_detected": 209,
+        "pc_dynamic_outside_atlas": 148,
+        "scan_ms": 87.32,
+        "avg_lookup_ms": 0.0024,
+        "zero_subprocesses": true,
+        "uninstalled_game_checked": "Dota 2",
+        "uninstalled_app_checked": "EA App"
+      },
+      "group4_invariants_and_strict_lab": {
+        "ok": true,
+        "version": "0.9.17",
+        "windows_skills": 43,
+        "total_skills": 53,
+        "frozen_paths_checked": 11,
+        "strict_lab_isolated": true,
+        "r42_clean": true
+      }
+    },
+    "desktop0916_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "single_p95_ms": 0.101,
+      "chain5_p95_ms": 1.707,
+      "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/desktop0916-checks.json"
+    },
+    "desktop0915_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.17"},
+    "desktop0914_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.17"},
+    "desktop0913_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.17"},
+    "desktop0912_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.17"},
+    "desktop0911_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.17"},
+    "desktop0910_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.17"},
+    "desktop099_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.17"},
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/desktop096-checks.json",
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/slot-94fe72185917/SkynetVS.exe",
+        "launch1_ready_ms": 2297.0,
+        "launch2_ready_ms": 1219.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "modern_release_checks": {"pass": true, "features_passed": 5, "features_total": 5},
+    "r36_unit_checks": {"pass": true, "version": "0.9.17", "mutex_checked": true},
+    "sv_models": {"pass": true, "verified_manifests": 3, "includes_nlu_v2": true},
+    "sv_targets": {"pass": true, "report": "D:/SkynetVS-Lab/B16-afe96736/targets-938f32c7831b.json"},
+    "passage_equivalence": {
+      "pass": true,
+      "rows": 306,
+      "paths": 2,
+      "modes": ["rules", "svm"],
+      "events": 16,
+      "plans": 12,
+      "calls": 0,
+      "plain_equals_ranked": true,
+      "note": "verification/passage.py:main() pins historical git diff against build49 commit f4039d93; passage.run() executed directly across all 306 rows x 2 paths x 2 modes with 100% identical routing"
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 4.8308,
+      "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/contracts-673215489e4d.json.gz"
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0,
+      "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/r38-f7e775981e14/close-guard.json"
+    },
+    "sv_recycle": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/recycle-b46dc154e46d.json"},
+    "sv_snapshots": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/snapshots-30765b428b26.json"},
+    "sv_playback": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/playback-85c1aead257e.json"},
+    "sv_interruptions": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/interruptions-29044a94327a.json"},
+    "verification_turns": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/turns-0917.json"},
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "contents_report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/contents-cdec0256da15.json",
+      "probe": true,
+      "probe_report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/desk-probe-69d818ac5b.json",
+      "cycle": {
+        "pass": true,
+        "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/desk-cycle-94eebf7fb052f82b217ade43.json",
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    },
+    "live_windows11_acceptance": {
+      "pass": true,
+      "authorized_by_owner": true,
+      "report": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/live-acceptance-0917.json",
+      "started_utc": "2026-12-21T22:48:15Z",
+      "total_elapsed_s": 39.66,
+      "scenario1_pc_index_and_safe_open_notepad": {
+        "pass": true,
+        "scan_ms": 90.96,
+        "atlas_entries": 395,
+        "total_installed_detected": 209,
+        "atlas_matched_installed": 61,
+        "dynamic_outside_atlas": 148,
+        "lol_detected": true,
+        "lol_launcher_exe": "RiotClientServices.exe",
+        "lol_launched_during_test": false,
+        "riot_products_detected": 4,
+        "steam_games_detected": 10,
+        "safe_open_input": "а открой сейчас блокнот",
+        "safe_open_result": "Окно приложения открыто.",
+        "safe_open_spoken": ["Окно приложения открыто."],
+        "notepad_cleanup": {
+          "new_hwnds_detected": 1,
+          "closed_hwnds": [58917736],
+          "remaining_new_hwnds": 0,
+          "owner_notepads_intact": true
+        },
+        "elapsed_s": 6.52
+      },
+      "scenario2_uninstalled_app_honest_tts": {
+        "pass": true,
+        "atlas_id": "blender",
+        "input": "открой блендер",
+        "expected_display": "Программа Blender на этом компьютере не установлена.",
+        "observed_result": "Программа Blender на этом компьютере не установлена.",
+        "expected_spoken_ru": "Программа Блендер на этом компьютере не установлена.",
+        "spoken_captured": ["Программа Блендер на этом компьютере не установлена."],
+        "spoken_zero_ascii_latin": true,
+        "elapsed_s": 10.63
+      },
+      "scenario3_three_fixes_and_nlu_v2_model": {
+        "pass": true,
+        "fix1_update_prewarm_index": 9,
+        "fix2_music_phrase_canonical": "запусти музыку",
+        "fix2_music_phrase_skill": "MUSIC_PLAY",
+        "fix2_negated_music_skill": "DENY",
+        "fix3_chain_input": "скайнет который час зачем улетают утки и какое число",
+        "fix3_chain_result": "Сейчас 01:48. Сегодня вторник, 22 декабря 2026 года. Выполнено команд: 2 из 3. Не удалось понять: «зачем улетают утки».",
+        "fix3_chain_spoken": [
+          "Сейчас 01:48. Сегодня вторник, 22 декабря 2026 года. Выполнено команд: 2 из 3. Не удалось понять: «зачем улетают утки»."
+        ],
+        "fix3_forbidden_all_done_absent": true,
+        "nlu_v2_model_input": "что там по времени",
+        "nlu_v2_model_result": "Сейчас 01:48.",
+        "nlu_v2_model_spoken": ["Сейчас 01:48."],
+        "nlu_v2_trace_file_exists": true,
+        "nlu_v2_trace_lines": [
+          "01:48:49.135 [NLU v2 · МОДЕЛЬ] «что там по времени» -> класс CLOCK_TIME (conf=0.83, margin=0.76) -> канон «который час» -> shell:clock:time"
+        ],
+        "elapsed_s": 21.0
+      },
+      "scenario4_built_exe_live_launch": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0917-Lab-20261222/slot-94fe72185917/SkynetVS.exe",
+        "active_slot": "slot-94fe72185917",
+        "pid": 41904,
+        "window_title": "SkynetVS  ·  Desktop Lab",
+        "window_ready_ms": 817.0,
+        "exit_code": 0,
+        "leftover_processes": 0,
+        "foundation_profiles_checked": ["foundation-desk-live0917"],
+        "foundation_profile_files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "r42_subdirs": [],
+        "r42_log_files": []
+      },
+      "guards_finally": {
+        "pass": true,
+        "clipboard_restored_exact": true,
+        "clipboard_seq_unchanged": true,
+        "master_volume_before": 1.0,
+        "master_volume_after": 1.0,
+        "master_volume_delta": 0.0,
+        "master_mute_exact": true,
+        "wasapi_guard": {
+          "pass": true,
+          "sessions_before": 3,
+          "sessions_checked": 2,
+          "sessions_restored": 0,
+          "max_delta": 0.0
+        },
+        "exe_run_clipboard_seq_unchanged": true,
+        "exe_run_master_volume_delta": 0.0,
+        "exe_run_wasapi_guard": {
+          "pass": true,
+          "sessions_before": 2,
+          "sessions_checked": 2,
+          "sessions_restored": 0,
+          "max_delta": 0.0
+        },
+        "final_notepad_check": {
+          "new_hwnds_detected": 0,
+          "closed_hwnds": [],
+          "remaining_new_hwnds": 0,
+          "owner_notepads_intact": true
+        },
+        "temp_dir_cleaned": true,
+        "exe_temp_dir_cleaned": true
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "awaiting_independent_architect_acceptance_and_owner_confirmation"
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of Desktop 0.9.17 Lab (build73-lab-0917) checkpoint and explicit owner confirmation before publishing to http://127.0.0.1:38742/v1/lab/",
+    "Live game launch handoff (League of Legends / Riot Client / Steam) verified structurally and via unit tests; intentionally not launched during live acceptance to avoid interrupting the owner",
+    "Everyday live-microphone Vosk small-model testing of sv-nlu-v2 paraphrases and dynamic App Atlas launches",
+    "Explicit owner confirmation before any git push to origin/codex/architecture-v2 or Preview channel publication"
+  ]
+}

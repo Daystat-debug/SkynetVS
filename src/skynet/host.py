@@ -889,6 +889,11 @@ class Host:
             intent = dictated(event.text)
         else:
             intent = platform.language.read(event.text,now)
+            if self.policy=="ergonomic" and intent.skill=="DENY":
+                from .nlu.app_atlas import parse_ergonomic_app_command
+                dyn_intent = parse_ergonomic_app_command(event.text)
+                if dyn_intent is not None:
+                    intent = dyn_intent
         if intent.skill=="STOP_TALKING" and intent.value=="context":
             ui = getattr(platform,"ui",None)
             if ui is None:
@@ -972,6 +977,20 @@ class Host:
         if external:
             if self.blocked(intent.skill):
                 return refuse("disabled_or_unresolved")
+            if (self.policy=="ergonomic" and intent.skill=="OPEN_APP"
+                    and isinstance(intent.value,str) and intent.value.startswith("dyn:")):
+                from .nlu.app_atlas import check_dynamic_app_installed
+                is_installed,app_info = check_dynamic_app_installed(intent.value)
+                if not is_installed:
+                    return dict(
+                        status="DENIED",
+                        code="app_not_installed",
+                        skill="OPEN_APP",
+                        app_title=app_info["app_title"],
+                        app_kind=app_info["app_kind"],
+                        display_message=app_info["display_message"],
+                        spoken_message=app_info["spoken_message"],
+                    )
             from .dialogue import missing
             try:
                 if question:=missing(intent,platform):

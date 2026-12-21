@@ -123,6 +123,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_stopped_before_focus: bool = False
         self._queue_index: int = -1
         self._queue_source: str = "text"
+        try:
+            from skynet.nlu.app_atlas import ensure_background_scan
+
+            ensure_background_scan()
+        except Exception:
+            pass
         self._queue_state: str = ""
         self._queue_completed: list[str] = []
         self._queue_read_answers: list[str] = []
@@ -1604,6 +1610,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._maybe_enable_session_recycle(step_text)
         try:
             parsed = parse(step_text, self.desktop.host.ready())
+            if parsed.skill == "DENY" and getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic":
+                from skynet.nlu.app_atlas import parse_ergonomic_app_command
+
+                dyn_parsed = parse_ergonomic_app_command(step_text)
+                if dyn_parsed is not None:
+                    parsed = dyn_parsed
             if parsed.skill == "OPEN_APP" and isinstance(parsed.value, str) and parsed.value:
                 self._queue_current_open_app_code = skynet_apps.code_for(parsed.value)
         except Exception:
@@ -1665,7 +1677,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._consume_outcome(step_text, outcome, independent=False, source=self._queue_source)
         finally:
             self._queue_suppress_tts = False
-        self._stop_queue_on_failure(step_text, str(outcome.message or "Команда не выполнена."))
+        spoken_fail = str(raw.get("spoken_message") or "") if raw.get("code") == "app_not_installed" else ""
+        self._stop_queue_on_failure(
+            step_text,
+            str(outcome.message or "Команда не выполнена."),
+            spoken_override=spoken_fail or None,
+        )
 
     def _on_queue_step_succeeded(
         self,
@@ -1797,6 +1814,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         cancelled: bool = False,
         speak: bool = True,
         source_override: str | None = None,
+        spoken_override: str | None = None,
     ) -> None:
         completed = list(self._queue_completed)
         total = len(self._queue_steps)
@@ -1822,7 +1840,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             source=source,
         )
         self._trace_execution("COMMAND_QUEUE", "REFUSED", summary, code="cancelled" if cancelled else "stopped")
-        will_speak = speak and self._speak_shell_phrase("Очередь остановлена.", source=source)
+        phrase_to_speak = spoken_override or "Очередь остановлена."
+        will_speak = speak and self._speak_shell_phrase(phrase_to_speak, source=source)
         if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
             self.desktop.reset_command_window_timer()
@@ -2082,7 +2101,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             f"Устанавливаю обновление {ver} и перезапускаюсь…" if ver else "Устанавливаю обновление…"
         )
         self._apply_all()
-        self._voice_update_apply_deadline = time.monotonic() + 1.5
+        self._voice_update_apply_deadline = time.monotonic() + 5.0
         self._try_apply_voice_update()
 
     def _try_apply_voice_update(self) -> None:
@@ -2092,7 +2111,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if (
             self.desktop.worker is not None
             and self.desktop.stop_event is not None
-            and self.desktop.stop_event.kind == "speak"
+            and self.desktop.stop_event.kind in ("speak", "prepare")
             and time.monotonic() < self._voice_update_apply_deadline
         ):
             if not self._voice_update_apply_timer.isActive():
@@ -2220,10 +2239,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             canon = canonicalize_ergonomic_command(clean, now=now_ts, current_volume=cur_vol)
             if canon.kind == "shell":
                 if canon.transformed:
-                    tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if canon.healed else "[NLU v2]"
-                    skynet_voice.trace_log(
-                        tag, f"«{clean}» -> канон «{canon.canonical_text}» -> {canon.label}"
-                    )
+                    if canon.reason == "nlu_v2_model":
+                        skynet_voice.trace_log(
+                            "[NLU v2 · МОДЕЛЬ]",
+                            f"«{clean}» -> класс {canon.model_label} "
+                            f"(conf={canon.model_conf:.2f}, margin={canon.model_margin:.2f}) "
+                            f"-> канон «{canon.canonical_text}» -> {canon.label}",
+                        )
+                    else:
+                        tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if canon.healed else "[NLU v2]"
+                        skynet_voice.trace_log(
+                            tag, f"«{clean}» -> канон «{canon.canonical_text}» -> {canon.label}"
+                        )
                 if canon.shell_kind == "update_check":
                     self._trace_nlu_single(clean, source="text", route="VOICE_UPDATE_CHECK")
                     self.state.draft_text = ""
@@ -2248,10 +2275,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.state.last_result_text += " Черновик сохранён. Проверьте его перед новой отправкой."
                     self._apply_all()
                     return
-                tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if canon.healed else "[NLU v2]"
-                skynet_voice.trace_log(
-                    tag, f"«{clean}» -> канон «{canon.canonical_text}» -> {canon.label}"
-                )
+                if canon.reason == "nlu_v2_model":
+                    skynet_voice.trace_log(
+                        "[NLU v2 · МОДЕЛЬ]",
+                        f"«{clean}» -> класс {canon.model_label} "
+                        f"(conf={canon.model_conf:.2f}, margin={canon.model_margin:.2f}) "
+                        f"-> канон «{canon.canonical_text}» -> {canon.label}",
+                    )
+                else:
+                    tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if canon.healed else "[NLU v2]"
+                    skynet_voice.trace_log(
+                        tag, f"«{clean}» -> канон «{canon.canonical_text}» -> {canon.label}"
+                    )
                 self._maybe_enable_session_recycle(canon.canonical_text)
                 self.state.draft_text = ""
                 self.state.last_user_text = clean

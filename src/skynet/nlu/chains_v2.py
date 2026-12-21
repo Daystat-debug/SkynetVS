@@ -90,7 +90,8 @@ _CHAIN_V2_HEADS: frozenset[str] = frozenset({
     "стоп", "хватит", "замолчи", "ютуб", "youtube", "сейчас", "корзину", "экран", "компьютер", "комп",
     "диспетчер", "папку", "наушники", "колонки", "динамики", "обновления", "помощника", "скайнет",
     # Polite / discourse / modal starters
-    "а", "слушай", "послушай", "будь", "будьте", "пожалуйста",
+    "а", "ну", "и", "так", "быстренько", "прямо",
+    "слушай", "послушай", "будь", "будьте", "пожалуйста",
     "можешь", "можете", "можно", "нужно", "надо", "хочу", "прошу", "давай", "давайте",
     "ну-ка", "давай-ка", "не", "наконец",
     # Infinitives & ASR split heads
@@ -123,13 +124,31 @@ class ChainParseResult:
     reason: str = ""
 
 
+_ATLAS_FIRST_WORDS_CACHE: frozenset[str] | None = None
+
+
+def _atlas_first_words() -> frozenset[str]:
+    global _ATLAS_FIRST_WORDS_CACHE
+    if _ATLAS_FIRST_WORDS_CACHE is None:
+        from .app_atlas import get_atlas_entries
+
+        words: set[str] = set()
+        for ent in get_atlas_entries():
+            for a in ent.aliases:
+                first = a.split(" ", 1)[0]
+                if len(first) >= 2:
+                    words.add(first)
+        _ATLAS_FIRST_WORDS_CACHE = frozenset(words)
+    return _ATLAS_FIRST_WORDS_CACHE
+
+
 def _starts_with_v2_head(text: str) -> bool:
     norm = " ".join(text.lower().replace("ё", "е").strip(" .,!?;:—-«»\"'„“").split())
     norm = re.sub(r"^пожалуйста[, ]+", "", norm)
     if not norm:
         return False
     first = norm.split(" ", 1)[0].strip(" .,!?;:—-«»\"'„“")
-    return first in _CHAIN_V2_HEADS
+    return first in _CHAIN_V2_HEADS or first in _atlas_first_words()
 
 
 def _classify_step_v2(
@@ -137,10 +156,11 @@ def _classify_step_v2(
     *,
     now: float | None = None,
     current_volume: int | float | None = None,
+    use_model: bool = True,
 ) -> tuple[CanonicalCommand, bool, bool]:
     """Return (CanonicalCommand, is_free_text_arg, is_complete_closed)."""
     clean = seg.strip().rstrip(",;").strip()
-    cmd = canonicalize_ergonomic_command(clean, now=now, current_volume=current_volume)
+    cmd = canonicalize_ergonomic_command(clean, now=now, current_volume=current_volume, use_model=use_model)
     if not cmd.ok:
         return (cmd, False, False)
     if cmd.kind == "shell":
@@ -192,60 +212,89 @@ def _solve_full_chain(
     if not candidates:
         return None
 
-    step_cache: dict[str, tuple[CanonicalCommand, bool, bool]] = {}
+    step_cache: dict[tuple[str, bool], tuple[CanonicalCommand, bool, bool]] = {}
 
-    def classify(segment: str) -> tuple[CanonicalCommand, bool, bool]:
-        res = step_cache.get(segment)
+    def classify(segment: str, *, use_model: bool) -> tuple[CanonicalCommand, bool, bool]:
+        ck = (segment, use_model)
+        res = step_cache.get(ck)
         if res is None:
-            res = _classify_step_v2(segment, now=now, current_volume=current_volume)
-            step_cache[segment] = res
+            res = _classify_step_v2(segment, now=now, current_volume=current_volume, use_model=use_model)
+            step_cache[ck] = res
         return res
 
-    memo: dict[tuple[int, int], list[tuple[str, CanonicalCommand]] | None] = {}
-    hard_cap = max(max_steps + 2, 8)
+    def _run_solver(
+        cands: list[tuple[int, int, int]],
+        *,
+        use_model: bool,
+    ) -> list[tuple[str, CanonicalCommand]] | None:
+        memo: dict[tuple[int, int], list[tuple[str, CanonicalCommand]] | None] = {}
+        hard_cap = max(max_steps + 2, 8)
 
-    def solve(pos: int, depth: int) -> list[tuple[str, CanonicalCommand]] | None:
-        key = (pos, depth)
-        if key in memo:
+        def solve(pos: int, depth: int) -> list[tuple[str, CanonicalCommand]] | None:
+            key = (pos, depth)
+            if key in memo:
+                return memo[key]
+            rem = cleaned[pos:].strip().rstrip(",;").strip()
+            if not rem:
+                memo[key] = None
+                return None
+            has_inner_strong = any(pos < ss and se < len(cleaned) for ss, se, _ in strong_spans)
+            if has_inner_strong and not re.match(
+                r"^(?:напиши|напечатай|введи|найди|поищи|погугли|загугли|напомни)\b", rem, re.I
+            ):
+                rem_cmd = None
+                rem_ok = False
+            else:
+                rem_cmd, _, _ = classify(rem, use_model=use_model)
+                rem_ok = rem_cmd.ok
+            best: list[tuple[str, CanonicalCommand]] | None = None
+            if depth < hard_cap:
+                for sep_start, sep_end, sep_kind in cands:
+                    if sep_start <= pos:
+                        continue
+                    if sep_kind == 0 and rem_ok:
+                        continue
+                    left = cleaned[pos:sep_start].strip().rstrip(",;").strip()
+                    if not left:
+                        continue
+                    right_raw = cleaned[sep_end:].strip()
+                    if not right_raw or not _starts_with_v2_head(right_raw):
+                        continue
+                    left_cmd, left_free, left_complete = classify(left, use_model=use_model)
+                    if not left_cmd.ok:
+                        continue
+                    if sep_kind == 1 and left_free:
+                        continue
+                    if sep_kind == 0 and (left_free or not left_complete):
+                        continue
+                    tail = solve(sep_end, depth + 1)
+                    if tail is not None:
+                        cand = [(left, left_cmd), *tail]
+                        if best is None or len(cand) > len(best):
+                            best = cand
+            if best is not None:
+                memo[key] = best
+                return best
+            memo[key] = [(rem, rem_cmd)] if (rem_ok and rem_cmd is not None) else None
             return memo[key]
-        rem = cleaned[pos:].strip().rstrip(",;").strip()
-        if not rem:
-            memo[key] = None
-            return None
-        rem_cmd, _, _ = classify(rem)
-        rem_ok = rem_cmd.ok
-        best: list[tuple[str, CanonicalCommand]] | None = None
-        if depth < hard_cap:
-            for sep_start, sep_end, sep_kind in candidates:
-                if sep_start <= pos:
-                    continue
-                if sep_kind == 0 and rem_ok:
-                    continue
-                left = cleaned[pos:sep_start].strip().rstrip(",;").strip()
-                if not left:
-                    continue
-                right_raw = cleaned[sep_end:].strip()
-                if not right_raw or not _starts_with_v2_head(right_raw):
-                    continue
-                left_cmd, left_free, left_complete = classify(left)
-                if not left_cmd.ok:
-                    continue
-                if sep_kind == 1 and left_free:
-                    continue
-                if sep_kind == 0 and (left_free or not left_complete):
-                    continue
-                tail = solve(sep_end, depth + 1)
-                if tail is not None:
-                    cand = [(left, left_cmd), *tail]
-                    if best is None or len(cand) > len(best):
-                        best = cand
-        if best is not None:
-            memo[key] = best
-            return best
-        memo[key] = [(rem, rem_cmd)] if rem_ok else None
-        return memo[key]
 
-    return solve(0, 0)
+        return solve(0, 0)
+
+    # Pass 1 (rules only, ultra-fast & prevents classifier from swallowing 2 adjacent commands)
+    if strong_spans:
+        fast = _run_solver(explicit_spans, use_model=False)
+        if fast is not None and len(fast) >= 2:
+            return fast
+    exact = _run_solver(candidates, use_model=False)
+    if exact is not None and len(exact) >= 2:
+        return exact
+
+    # Pass 2 (allow sv-nlu-v2 classifier for paraphrased steps in chains)
+    if explicit_spans:
+        model_exp = _run_solver(explicit_spans, use_model=True)
+        if model_exp is not None and len(model_exp) >= 2:
+            return model_exp
+    return _run_solver(candidates, use_model=True)
 
 
 def split_ergonomic_chain_v2(
@@ -301,81 +350,198 @@ def split_ergonomic_chain_v2(
             reason="exceeds_max_steps",
         )
 
-    # 2. Partial Chain Honesty: explicit strong connectors with 2..max_steps segments,
-    #    where at least 1 segment is recognized and >=1 segment is DENY.
+    # 2. Partial Chain Honesty
+    # Guard against conditional / alternative / indirect-speech markers outside free-text commands.
+    _partial_forbid_re = re.compile(
+        r"\b(?:если|вместо|или|либо|кроме|чтобы|сказал\w*|говорил\w*|цитат\w*|пример\w*)\b",
+        re.I,
+    )
+    _free_text_skills = frozenset({"APPEND_DRAFT", "SEARCH_WEB", "SEARCH_YOUTUBE", "CREATE_REMINDER"})
+
+    def _has_forbidden_partial_marker(items: list[tuple[str, CanonicalCommand]]) -> bool:
+        for seg_raw, cmd in items:
+            if cmd.ok and cmd.kind == "intent" and cmd.skill in _free_text_skills:
+                continue
+            if _partial_forbid_re.search(seg_raw):
+                return True
+        return False
+
+    def _finalize_partial_chain(
+        expanded_items: list[tuple[str, CanonicalCommand]],
+        *,
+        min_valid: int,
+    ) -> ChainParseResult | None:
+        if not (2 <= len(expanded_items) <= max_steps):
+            return None
+        if _has_forbidden_partial_marker(expanded_items):
+            return None
+        valid_count = sum(1 for _, c in expanded_items if c.ok)
+        denied_count = len(expanded_items) - valid_count
+        if valid_count < min_valid or denied_count == 0:
+            return None
+
+        segments_list: list[ChainSegmentResult] = []
+        exec_list: list[CanonicalCommand] = []
+        skipped_list: list[str] = []
+        seen_unknown = False
+        stopped_focus = False
+
+        for idx, (seg_raw, cmd) in enumerate(expanded_items, 1):
+            if stopped_focus:
+                if not cmd.ok:
+                    skipped_list.append(seg_raw)
+                    segments_list.append(
+                        ChainSegmentResult(idx, seg_raw, cmd, recognized=False, blocked_after_unknown=True)
+                    )
+                else:
+                    segments_list.append(
+                        ChainSegmentResult(idx, seg_raw, cmd, recognized=True, blocked_after_unknown=True)
+                    )
+                continue
+
+            if not cmd.ok:
+                seen_unknown = True
+                skipped_list.append(seg_raw)
+                segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=False))
+                continue
+
+            if seen_unknown and cmd.kind == "intent" and cmd.skill in _FOCUS_DEPENDENT_SKILLS:
+                stopped_focus = True
+                segments_list.append(
+                    ChainSegmentResult(idx, seg_raw, cmd, recognized=True, blocked_after_unknown=True)
+                )
+                continue
+
+            exec_list.append(cmd)
+            segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=True))
+
+        return ChainParseResult(
+            raw_text=cleaned,
+            segments=tuple(segments_list),
+            executable_steps=tuple(exec_list),
+            skipped_segments=tuple(skipped_list),
+            stopped_before_focus_step=stopped_focus,
+            is_chain=True,
+            is_partial=(denied_count > 0 or stopped_focus),
+            total_segments=len(segments_list),
+            reason="partial_chain_focus_stop" if stopped_focus else "partial_chain",
+        )
+
+    # 2a. Explicit strong connectors (`затем`, `потом`, `;`, ...) with 2..max_steps segments (>=1 valid).
     strong_matches = list(_STRONG_CHAIN_SEP_RE.finditer(cleaned))
-    if not strong_matches:
+    if strong_matches:
+        raw_parts: list[str] = []
+        cursor = 0
+        for m in strong_matches:
+            raw_parts.append(cleaned[cursor:m.start()].strip().rstrip(",;").strip())
+            cursor = m.end()
+        raw_parts.append(cleaned[cursor:].strip().rstrip(",;").strip())
+
+        if 2 <= len(raw_parts) <= max_steps and not any(not p for p in raw_parts):
+            expanded_items: list[tuple[str, CanonicalCommand]] = []
+            for part in raw_parts:
+                cmd = canonicalize_ergonomic_command(part, now=now, current_volume=current_volume)
+                if cmd.ok:
+                    expanded_items.append((part, cmd))
+                else:
+                    sub = _solve_full_chain(part, now=now, current_volume=current_volume, max_steps=max_steps)
+                    if sub is not None and len(sub) >= 2 and len(expanded_items) + len(sub) <= max_steps:
+                        expanded_items.extend(sub)
+                    else:
+                        expanded_items.append((part, cmd))
+            res_strong = _finalize_partial_chain(expanded_items, min_valid=1)
+            if res_strong is not None:
+                return res_strong
+
+    # 2b. Connector-assisted Partial Chain Honesty when «затем» was omitted or misheard by Vosk
+    #     (e.g. «который час зачем улетают утки и какое число» -> 2 of 3).
+    #     Strict safeguards: requires explicit connector («и» / «, и» / strong) AND valid_count >= 2!
+    if _partial_forbid_re.search(cleaned):
+        return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="partial_forbidden_marker")
+
+    explicit_seps: list[tuple[int, int]] = [(m.start(), m.end()) for m in strong_matches]
+    for m in _AND_CHAIN_SEP_RE.finditer(cleaned):
+        ms, me = m.start(), m.end()
+        if any(not (me <= ss or ms >= se) for ss, se in explicit_seps):
+            continue
+        explicit_seps.append((ms, me))
+    explicit_seps.sort(key=lambda item: item[0])
+
+    if not explicit_seps:
         return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="single_or_unsplit")
 
-    raw_parts: list[str] = []
+    chunks: list[str] = []
     cursor = 0
-    for m in strong_matches:
-        raw_parts.append(cleaned[cursor:m.start()].strip().rstrip(",;").strip())
-        cursor = m.end()
-    raw_parts.append(cleaned[cursor:].strip().rstrip(",;").strip())
+    for ss, se in explicit_seps:
+        chunks.append(cleaned[cursor:ss].strip().rstrip(",;").strip())
+        cursor = se
+    chunks.append(cleaned[cursor:].strip().rstrip(",;").strip())
 
-    if not (2 <= len(raw_parts) <= max_steps) or any(not p for p in raw_parts):
-        return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="strong_parts_out_of_range")
+    if len(chunks) < 2 or any(not c for c in chunks):
+        return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="connector_chunks_invalid")
 
-    expanded_items: list[tuple[str, CanonicalCommand]] = []
-    for part in raw_parts:
-        cmd = canonicalize_ergonomic_command(part, now=now, current_volume=current_volume)
-        if cmd.ok:
-            expanded_items.append((part, cmd))
-        else:
-            # Allow a valid sub-chain inside one strong-separated segment (e.g. "открой блокнот и напиши тест")
-            sub = _solve_full_chain(part, now=now, current_volume=current_volume, max_steps=max_steps)
-            if sub is not None and len(sub) >= 2 and len(expanded_items) + len(sub) <= max_steps:
-                expanded_items.extend(sub)
-            else:
-                expanded_items.append((part, cmd))
-
-    if not (2 <= len(expanded_items) <= max_steps):
-        return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="expanded_out_of_range")
-
-    valid_count = sum(1 for _, c in expanded_items if c.ok)
-    denied_count = len(expanded_items) - valid_count
-    if valid_count == 0:
-        return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="all_segments_denied")
-
-    # Apply focus-dependent safety stop when an unrecognized segment precedes a focus step.
-    segments_list: list[ChainSegmentResult] = []
-    exec_list: list[CanonicalCommand] = []
-    skipped_list: list[str] = []
-    seen_unknown = False
-    stopped_focus = False
-
-    for idx, (seg_raw, cmd) in enumerate(expanded_items, 1):
-        if stopped_focus:
-            if not cmd.ok:
-                skipped_list.append(seg_raw)
-                segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=False, blocked_after_unknown=True))
-            else:
-                segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=True, blocked_after_unknown=True))
-            continue
-
-        if not cmd.ok:
-            seen_unknown = True
-            skipped_list.append(seg_raw)
-            segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=False))
-            continue
-
-        if seen_unknown and cmd.kind == "intent" and cmd.skill in _FOCUS_DEPENDENT_SKILLS:
-            stopped_focus = True
-            segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=True, blocked_after_unknown=True))
-            continue
-
-        exec_list.append(cmd)
-        segments_list.append(ChainSegmentResult(idx, seg_raw, cmd, recognized=True))
-
-    return ChainParseResult(
-        raw_text=cleaned,
-        segments=tuple(segments_list),
-        executable_steps=tuple(exec_list),
-        skipped_segments=tuple(skipped_list),
-        stopped_before_focus_step=stopped_focus,
-        is_chain=True,
-        is_partial=(denied_count > 0 or stopped_focus),
-        total_segments=len(segments_list),
-        reason="partial_chain_focus_stop" if stopped_focus else ("partial_chain" if denied_count > 0 else "full_chain"),
+    _chunk_block_split_re = re.compile(
+        r"\b(?:не|нет|ни|нельзя|никогда|отмена|отменить|передумал\w*|"
+        r"завтра|послезавтра|вчера|позавчера|недел\w*|выходн\w*|месяц\w*)\b",
+        re.I,
     )
+    _tail_arg_head_re = re.compile(
+        r"^(?:в|во|на|через|до|после|утром|днем|вечером|ночью|сегодня|завтра|вчера|процентов|процента)\b",
+        re.I,
+    )
+
+    def _split_chunk_closed_and_unknown(chunk: str) -> list[tuple[str, CanonicalCommand]]:
+        cmd, _, _ = _classify_step_v2(chunk, now=now, current_volume=current_volume)
+        if cmd.ok:
+            return [(chunk, cmd)]
+        sub = _solve_full_chain(chunk, now=now, current_volume=current_volume, max_steps=max_steps)
+        if sub is not None and len(sub) >= 2:
+            return sub
+        if _chunk_block_split_re.search(chunk):
+            return [(chunk, cmd)]
+
+        spaces = [(m.start(), m.end()) for m in _SPACE_CHAIN_SEP_RE.finditer(chunk) if 0 < m.start() < len(chunk)]
+        if not spaces:
+            return [(chunk, cmd)]
+
+        # Left pattern: [complete closed command] + [unrecognized span]
+        best_left: list[tuple[str, CanonicalCommand]] | None = None
+        for sp_s, sp_e in reversed(spaces):
+            left = chunk[:sp_s].strip().rstrip(",;").strip()
+            tail = chunk[sp_e:].strip().rstrip(",;").strip()
+            if not left or not tail:
+                continue
+            if _tail_arg_head_re.match(tail):
+                continue
+            l_cmd, l_free, l_closed = _classify_step_v2(left, now=now, current_volume=current_volume)
+            if l_cmd.ok and not l_free and l_closed:
+                t_cmd = canonicalize_ergonomic_command(tail, now=now, current_volume=current_volume)
+                if not t_cmd.ok:
+                    best_left = [(left, l_cmd), (tail, t_cmd)]
+                    break
+        if best_left is not None:
+            return best_left
+
+        # Right symmetric pattern: [unrecognized span] + [complete closed command]
+        for sp_s, sp_e in spaces:
+            head = chunk[:sp_s].strip().rstrip(",;").strip()
+            right = chunk[sp_e:].strip().rstrip(",;").strip()
+            if not head or not right or not _starts_with_v2_head(right):
+                continue
+            r_cmd, r_free, r_closed = _classify_step_v2(right, now=now, current_volume=current_volume)
+            if r_cmd.ok and not r_free and r_closed:
+                h_cmd = canonicalize_ergonomic_command(head, now=now, current_volume=current_volume)
+                if not h_cmd.ok:
+                    return [(head, h_cmd), (right, r_cmd)]
+
+        return [(chunk, cmd)]
+
+    weak_expanded: list[tuple[str, CanonicalCommand]] = []
+    for chunk in chunks:
+        weak_expanded.extend(_split_chunk_closed_and_unknown(chunk))
+
+    res_weak = _finalize_partial_chain(weak_expanded, min_valid=2)
+    if res_weak is not None:
+        return res_weak
+
+    return ChainParseResult(cleaned, (), (), (), is_chain=False, reason="single_or_unsplit")

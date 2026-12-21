@@ -31,6 +31,9 @@ class CanonicalCommand:
     transformed: bool = False
     healed: bool = False
     reason: str = ""
+    model_label: str = ""
+    model_conf: float = 0.0
+    model_margin: float = 0.0
 
     @property
     def ok(self) -> bool:
@@ -156,9 +159,9 @@ _SHIELD_NEGATION_RE = re.compile(
     re.I,
 )
 
-# Polite Russian idiom «(а )?не мог(ла|ли)? бы (ты|вы)?» is NOT a negation of the action.
+# Polite Russian idiom «(а|ну|и|так )?не мог(ла|ли)? бы (ты|вы)?» is NOT a negation of the action.
 _POLITE_NE_MOG_RE = re.compile(
-    r"^(?:а[\s,]+)?не\s+мог(?:ла|ли)?\s+бы(?:\s+(?:ты|вы))?(?:[\s,!—–-]+|$)",
+    r"^(?:(?:а|ну|и|так)[\s,]+)?не\s+мог(?:ла|ли)?\s+бы(?:\s+(?:ты|вы))?(?:[\s,!—–-]+|$)",
     re.I,
 )
 
@@ -175,7 +178,7 @@ _INTRO_WRAPPER_RE = re.compile(
     r"ну-?ка|давай-?ка|а\s+ну(?:-?ка)?|наконец|"
     r"мне\s+(?:нужно|надо)|"
     r"(?:а[\s,]+)?(?:можно|нужно|надо|хочу|прошу|давай|давайте)(?:\s+(?:тебя|вас|мне|нам))?|"
-    r"а(?=\s+(?:какая|какое|какой|какие|сколько|который|что|где|есть|включи|открой|закрой|поставь|сделай|громче|тише|музыку|звук|погоду|таймер|напомни|найди|проверь|обнови|очисти|переключи|заблокируй|перезапусти))"
+    r"(?:а|ну|и|так)(?=[\s,!—–-]+[а-яёa-z]{2,})"
     r")(?:[\s,!—–-]+|$)",
     re.I,
 )
@@ -185,18 +188,25 @@ _TRAILING_FILLER_RE = re.compile(
     re.I,
 )
 
+# Neutral immediacy modifiers allowed to be stripped inside closed command clauses (NEVER free-text payloads).
+_MOMENT_MODIFIER_RE = re.compile(
+    r"\b(?:прямо\s+сейчас|сейчас|быстренько)\b",
+    re.I,
+)
+
 # Polite/modal prefixes that can precede free-text typing or search without modifying the payload.
 _FREE_PREFIX_RE = re.compile(
     r"^(?:"
-    r"(?:а[\s,]+)?не\s+мог(?:ла|ли)?\s+бы(?:\s+(?:ты|вы))?|"
-    r"(?:а[\s,]+)?(?:слушай|послушай)(?:-?ка)?|"
+    r"(?:(?:а|ну)[\s,]+)?не\s+мог(?:ла|ли)?\s+бы(?:\s+(?:ты|вы))?|"
+    r"(?:(?:а|ну)[\s,]+)?(?:слушай|послушай)(?:-?ка)?|"
     r"будь\s+добр(?:а)?|будьте\s+добры|"
     r"пожалуйста|"
-    r"(?:а[\s,]+)?можешь(?:\s+ли)?(?:\s+ты)?|"
-    r"(?:а[\s,]+)?можете(?:\s+ли)?(?:\s+вы)?|"
+    r"(?:(?:а|ну)[\s,]+)?можешь(?:\s+ли)?(?:\s+ты)?|"
+    r"(?:(?:а|ну)[\s,]+)?можете(?:\s+ли)?(?:\s+вы)?|"
     r"ну-?ка|давай-?ка|а\s+ну(?:-?ка)?|наконец|"
     r"мне\s+(?:нужно|надо)|"
-    r"(?:а[\s,]+)?(?:можно|нужно|надо|хочу|прошу|давай|давайте)(?:\s+(?:тебя|вас|мне|нам))?"
+    r"(?:(?:а|ну)[\s,]+)?(?:можно|нужно|надо|хочу|прошу|давай|давайте)(?:\s+(?:тебя|вас|мне|нам))?|"
+    r"(?:а|ну)(?=[\s,!—–-]+(?:не\s+мог|слушай|послушай|будь|будьте|пожалуйста|можешь|можете|можно|нужно|надо|хочу|прошу|давай|давайте|мне|напиши|написать|напечатай|напечатать|введи|ввести|найди|найти|поищи|поискать|ищи|поиск|погугли|загугли|напомни|напомнить|создай|создать|поставь|поставить)\b)"
     r")[\s,!—–-]+",
     re.I,
 )
@@ -894,11 +904,11 @@ _CLOSE_ACTIVE_RE = re.compile(
 )
 _ACTIVE_INFO_RE = re.compile(
     r"^(?:"
-    r"какое\s+(?:сейчас\s+)?(?:окно|приложение)\s+(?:сейчас\s+)?(?:открыто|активно)|"
-    r"какое\s+сейчас\s+(?:открыто|активно)\s+(?:окно|приложение)|"
-    r"какая\s+(?:сейчас\s+)?программа\s+(?:сейчас\s+)?(?:открыта|активна)|"
-    r"что\s+(?:сейчас\s+)?на\s+переднем\s+плане|"
-    r"что\s+сейчас\s+(?:активно|открыто)|"
+    r"какое\s+(?:(?:прямо\s+)?сейчас\s+)?(?:окно|приложение)\s+(?:(?:прямо\s+)?сейчас\s+)?(?:открыто|активно)|"
+    r"какое\s+(?:прямо\s+)?сейчас\s+(?:открыто|активно)\s+(?:окно|приложение)|"
+    r"какая\s+(?:(?:прямо\s+)?сейчас\s+)?программа\s+(?:(?:прямо\s+)?сейчас\s+)?(?:открыта|активна)|"
+    r"что\s+(?:(?:прямо\s+)?сейчас\s+)?на\s+переднем\s+плане|"
+    r"что\s+(?:прямо\s+)?сейчас\s+(?:активно|открыто)|"
     r"активное\s+окно\s+какое"
     r")$",
     re.I,
@@ -991,13 +1001,42 @@ _CLOSE_APP_WINDOW_RE = re.compile(
 )
 _APP_GENITIVE_MAP: dict[str, str] = {
     "блокнота": "блокнот",
+    "блокнотик": "блокнот",
     "калькулятора": "калькулятор",
     "браузера": "браузер",
     "хрома": "хром",
     "гугл хрома": "гугл хром",
     "проводника": "проводник",
     "дискорда": "дискорд",
+    "дискордик": "дискорд",
+    "дс": "дискорд",
+    "диспетчер": "диспетчер задач",
+    "диспетчера": "диспетчер задач",
+    "диспетчера задач": "диспетчер задач",
 }
+
+_APP_OPEN_DIRECT_RE = re.compile(
+    r"^(?:открой|запусти|включи|вруби|покажи)\s+"
+    r"(?:(?:игру|игрушку|программу|приложение|лаунчер|клиент|окно)\s+)?"
+    r"(?P<obj>.+)$",
+    re.I,
+)
+_APP_OPEN_INV_EXT_RE = re.compile(
+    r"^(?:(?:игру|игрушку|программу|приложение|лаунчер|клиент)\s+)?"
+    r"(?P<obj>.+?)\s+(?:открой|запусти|включи|вруби)$",
+    re.I,
+)
+_APP_CLOSE_DIRECT_RE = re.compile(
+    r"^(?:закрой|выключи|выруби|заверши)\s+"
+    r"(?:(?:окно|игру|игрушку|программу|приложение|лаунчер|клиент)\s+)?"
+    r"(?P<obj>.+)$",
+    re.I,
+)
+_APP_CLOSE_INV_EXT_RE = re.compile(
+    r"^(?:(?:окно|игру|игрушку|программу|приложение|лаунчер|клиент)\s+)?"
+    r"(?P<obj>.+?)\s+(?:закрой|выключи|выруби|заверши)$",
+    re.I,
+)
 
 
 def _try_existing_shell(raw: str, text: str, *, transformed: bool, healed: bool, reason: str) -> CanonicalCommand | None:
@@ -1029,6 +1068,40 @@ def _try_existing_shell(raw: str, text: str, *, transformed: bool, healed: bool,
     return None
 
 
+def _normalize_infinitive_and_mne(clause: str) -> tuple[str, bool]:
+    s = clause
+    changed = False
+    words = s.split()
+    if words:
+        first_imp = _INFINITIVE_TO_IMPERATIVE.get(words[0])
+        if first_imp is not None:
+            words[0] = first_imp
+            s = " ".join(words)
+            changed = True
+        elif len(words) >= 2 and words[-1] in _INFINITIVE_TO_IMPERATIVE:
+            words[-1] = _INFINITIVE_TO_IMPERATIVE[words[-1]]
+            s = " ".join(words)
+            changed = True
+
+    m_mne = re.match(
+        r"^(открой|закрой|включи|выключи|запусти|поставь|сделай|покажи|скажи|подскажи|найди|проверь|очисти|переключи)\s+мне\s+(.+)$",
+        s,
+    )
+    if m_mne:
+        s = f"{m_mne.group(1)} {m_mne.group(2)}"
+        changed = True
+    return (s, changed)
+
+
+def _strip_moment_modifiers(clause: str) -> str:
+    """Strip neutral immediacy modifiers («прямо сейчас», «сейчас», «быстренько») in closed clauses."""
+    cleaned = " ".join(_MOMENT_MODIFIER_RE.sub(" ", clause).split()).strip()
+    if not cleaned:
+        return ""
+    cleaned, _ = _normalize_infinitive_and_mne(cleaned)
+    return cleaned
+
+
 def _strip_clause_wrappers(clause: str) -> tuple[str, bool]:
     """Strip polite/discourse wrappers & map leading modal+infinitive to imperative."""
     s = clause
@@ -1041,7 +1114,14 @@ def _strip_clause_wrappers(clause: str) -> tuple[str, bool]:
         stripped = True
 
     # 2. Iteratively strip leading discourse/politeness/modal wrappers
-    for _ in range(5):
+    for _ in range(6):
+        m_nm2 = _POLITE_NE_MOG_RE.match(s)
+        if m_nm2:
+            nxt = s[m_nm2.end():].strip()
+            if nxt:
+                s = nxt
+                stripped = True
+                continue
         m = _INTRO_WRAPPER_RE.match(s)
         if not m:
             break
@@ -1057,33 +1137,16 @@ def _strip_clause_wrappers(clause: str) -> tuple[str, bool]:
         s = nxt
         stripped = True
 
-    # 4. Strip internal «пожалуйста» and «мне» after imperative verbs (outside free-text scopes)
+    # 4. Strip internal «пожалуйста» after imperative verbs (outside free-text scopes)
     if " пожалуйста " in f" {s} ":
         nxt = " ".join(w for w in s.split() if w != "пожалуйста")
         if nxt and nxt != s:
             s = nxt
             stripped = True
 
-    # 5. Map leading infinitive -> imperative (and trailing infinitive in OV order!)
-    words = s.split()
-    if words:
-        first_imp = _INFINITIVE_TO_IMPERATIVE.get(words[0])
-        if first_imp is not None:
-            words[0] = first_imp
-            s = " ".join(words)
-            stripped = True
-        elif len(words) >= 2 and words[-1] in _INFINITIVE_TO_IMPERATIVE:
-            words[-1] = _INFINITIVE_TO_IMPERATIVE[words[-1]]
-            s = " ".join(words)
-            stripped = True
-
-    # 6. Strip redundant «мне» right after leading imperative verb (e.g. «открой мне блокнот»)
-    m_mne = re.match(
-        r"^(открой|закрой|включи|выключи|запусти|поставь|сделай|покажи|скажи|подскажи|найди|проверь|очисти|переключи)\s+мне\s+(.+)$",
-        s,
-    )
-    if m_mne:
-        s = f"{m_mne.group(1)} {m_mne.group(2)}"
+    # 5-6. Map leading/trailing infinitive -> imperative and strip redundant «мне»
+    s, norm_changed = _normalize_infinitive_and_mne(s)
+    if norm_changed:
         stripped = True
 
     return (s, stripped)
@@ -1094,6 +1157,7 @@ def canonicalize_ergonomic_command(
     *,
     now: float | None = None,
     current_volume: int | float | None = None,
+    use_model: bool = True,
 ) -> CanonicalCommand:
     """Canonicalize a live Russian ergonomic utterance into a verified command or shell route.
 
@@ -1136,6 +1200,8 @@ def canonicalize_ergonomic_command(
         direct_intent = skynet_language.parse(body, now)
         if direct_intent.skill == "RECORDING_MENTION":
             return _deny(body, "recording_mention")
+        if direct_intent.skill == "WEATHER" and _WEATHER_FORBID_RE.search(body):
+            return _deny(body, "weather_non_current_date")
         if direct_intent.skill != "DENY":
             return CanonicalCommand(
                 raw_text=body,
@@ -1272,6 +1338,28 @@ def canonicalize_ergonomic_command(
         ):
             return _deny(body, "shield_search_protected")
 
+    return _run_closed_pipeline(
+        body,
+        clause,
+        stripped_clause,
+        now=now,
+        current_volume=current_volume,
+        was_stripped=was_stripped,
+        was_healed=was_healed,
+        use_model=use_model,
+    )
+
+
+def _match_closed_clause(
+    body: str,
+    clause: str,
+    stripped_clause: str,
+    *,
+    now: float | None,
+    current_volume: int | float | None,
+    was_stripped: bool,
+    was_healed: bool,
+) -> CanonicalCommand | None:
     # 6. Check if wrapper stripping + infinitive->imperative already yields a valid command or shell route!
     if was_stripped or was_healed:
         s_shell = _try_existing_shell(
@@ -1604,5 +1692,124 @@ def canonicalize_ergonomic_command(
             )
             if cmd is not None:
                 return cmd
+
+    # 7k. Classic colloquial aliases («дс» -> дискорд, «диспетчер» -> диспетчер задач) + App Atlas & PCAppIndex (`dyn:<key>`)
+    from .app_atlas import resolve_app_alias
+
+    for rx_open in (_APP_OPEN_DIRECT_RE, _APP_OPEN_INV_EXT_RE):
+        mo = rx_open.fullmatch(stripped_clause)
+        if not mo:
+            continue
+        obj = mo.group("obj").strip()
+        if not obj:
+            continue
+        classic_obj = _APP_GENITIVE_MAP.get(obj.lower())
+        if classic_obj:
+            canonical = f"открой {classic_obj}"
+            cmd = _verify_intent(
+                body, canonical, now=now, transformed=True, healed=was_healed, reason="classic_app_alias_nlu"
+            )
+            if cmd is not None:
+                return cmd
+        res = resolve_app_alias(obj)
+        if res is not None:
+            return CanonicalCommand(
+                raw_text=body,
+                canonical_text=f"открой приложение dyn:{res.key}",
+                kind="intent",
+                skill="OPEN_APP",
+                value=f"dyn:{res.key}",
+                transformed=True,
+                healed=was_healed,
+                reason="app_atlas_open",
+            )
+
+    for rx_close in (_APP_CLOSE_DIRECT_RE, _APP_CLOSE_INV_EXT_RE):
+        mc = rx_close.fullmatch(stripped_clause)
+        if not mc:
+            continue
+        obj = mc.group("obj").strip()
+        if not obj:
+            continue
+        classic_obj = _APP_GENITIVE_MAP.get(obj.lower())
+        if classic_obj and classic_obj != "диспетчер задач":
+            canonical = f"закрой {classic_obj}"
+            cmd = _verify_intent(
+                body, canonical, now=now, transformed=True, healed=was_healed, reason="classic_app_alias_nlu"
+            )
+            if cmd is not None:
+                return cmd
+        res = resolve_app_alias(obj)
+        if res is not None:
+            return CanonicalCommand(
+                raw_text=body,
+                canonical_text=f"закрой приложение dyn:{res.key}",
+                kind="intent",
+                skill="CLOSE_APP",
+                value=f"dyn:{res.key}",
+                transformed=True,
+                healed=was_healed,
+                reason="app_atlas_close",
+            )
+
+    return None
+
+
+def _run_closed_pipeline(
+    body: str,
+    clause: str,
+    stripped_clause: str,
+    *,
+    now: float | None,
+    current_volume: int | float | None,
+    was_stripped: bool,
+    was_healed: bool,
+    use_model: bool = True,
+) -> CanonicalCommand:
+    matched = _match_closed_clause(
+        body,
+        clause,
+        stripped_clause,
+        now=now,
+        current_volume=current_volume,
+        was_stripped=was_stripped,
+        was_healed=was_healed,
+    )
+    if matched is not None:
+        return matched
+
+    # Retry closed clause without neutral immediacy modifiers («прямо сейчас», «сейчас», «быстренько»)
+    # only if the exact form did not already match (preserving «что сейчас открыто», «какая сейчас погода», etc.).
+    model_clause = stripped_clause
+    if _MOMENT_MODIFIER_RE.search(stripped_clause):
+        no_moment = _strip_moment_modifiers(stripped_clause)
+        if no_moment and no_moment != stripped_clause:
+            matched2 = _match_closed_clause(
+                body,
+                clause,
+                no_moment,
+                now=now,
+                current_volume=current_volume,
+                was_stripped=True,
+                was_healed=was_healed,
+            )
+            if matched2 is not None:
+                return matched2
+            model_clause = no_moment
+
+    # 8. Final fallback: own offline trained classifier + deterministic Slot Binding Gate (`sv-nlu-v2`).
+    #    Runs STRICTLY AFTER Hard Safety Shield (negations, conditions, quotes, search.protected, RECORDING_MENTION).
+    if use_model:
+        from .model_v2 import classify_and_bind_v2
+
+        model_cmd = classify_and_bind_v2(
+            body,
+            clause,
+            model_clause,
+            now=now,
+            was_healed=was_healed,
+        )
+        if model_cmd is not None:
+            return model_cmd
 
     return _deny(body, "deny")

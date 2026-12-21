@@ -1,0 +1,49 @@
+{
+  "classes": 39,
+  "corpus": "dc98977a34f794e520f2f7e84784b721ed6a8edbbe4b30665176906a69b00ee1",
+  "cv3": {
+    "cv3_accuracy": 0.90094,
+    "cv3_macro_f1": 0.91417,
+    "folds": 3,
+    "in_domain_gated_correct": 1666,
+    "in_domain_gated_recall": 0.76143,
+    "in_domain_total": 2188,
+    "ood_false_positive_rate": 0.0929,
+    "ood_gated_false_positives": 34,
+    "ood_total": 366
+  },
+  "decimals": 6,
+  "elapsed_s": 4.39,
+  "examples": 2554,
+  "export_max_abs_error": 1.311e-06,
+  "feature_count": 9284,
+  "fit_accuracy": 0.9863,
+  "fit_top1": 2519,
+  "format": "sv-nlu-v2",
+  "group": "own",
+  "inference_latency_ms": {
+    "avg": 0.3687,
+    "p50": 0.3424,
+    "p95": 0.6626
+  },
+  "min_df": 2,
+  "ood_examples": 366,
+  "path": "own/nlu-v2/d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee/weights_v2.json",
+  "prune_abs": 1e-06,
+  "registry_manifest": "registry/train-v2-d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee.json",
+  "reproducible_sha256": true,
+  "role": "NLU",
+  "sha256": "d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee",
+  "sklearn": "1.8.0",
+  "source": "fit_v2 from open nlu_v2_corpus",
+  "src_copy": "src/skynet/nlu/weights_v2.json",
+  "status": "ergonomic_v2",
+  "thresholds": {
+    "min_confidence": 0.65,
+    "min_margin": 0.25
+  },
+  "trainer": "01ac91f899261d0c744307c922290faa28c7e3727094be2004ff01e3ffdc4661",
+  "training": "ops/fit_v2.py",
+  "version": "d19babd3962fb690",
+  "weights_bytes": 7224162
+}

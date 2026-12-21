@@ -1102,8 +1102,16 @@ class Voice:
                 nlu_cmd = canonicalize_ergonomic_command(text, now=now_ts, current_volume=cur_vol)
                 if nlu_cmd.kind == "shell":
                     if nlu_cmd.transformed:
-                        tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
-                        trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
+                        if nlu_cmd.reason == "nlu_v2_model":
+                            trace_log(
+                                "[NLU v2 · МОДЕЛЬ]",
+                                f"«{original_spoken_text}» -> класс {nlu_cmd.model_label} "
+                                f"(conf={nlu_cmd.model_conf:.2f}, margin={nlu_cmd.model_margin:.2f}) "
+                                f"-> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}",
+                            )
+                        else:
+                            tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
+                            trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
                     if nlu_cmd.shell_kind == "update_check":
                         return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
                     if nlu_cmd.shell_kind in ("folder", "clock"):
@@ -1116,8 +1124,16 @@ class Voice:
                 elif nlu_cmd.kind == "intent":
                     effective_text = nlu_cmd.canonical_text
                     if nlu_cmd.transformed:
-                        tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
-                        trace_log(tag, f"«{original_spoken_text}» -> канон «{effective_text}» -> {nlu_cmd.label}")
+                        if nlu_cmd.reason == "nlu_v2_model":
+                            trace_log(
+                                "[NLU v2 · МОДЕЛЬ]",
+                                f"«{original_spoken_text}» -> класс {nlu_cmd.model_label} "
+                                f"(conf={nlu_cmd.model_conf:.2f}, margin={nlu_cmd.model_margin:.2f}) "
+                                f"-> канон «{effective_text}» -> {nlu_cmd.label}",
+                            )
+                        else:
+                            tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
+                            trace_log(tag, f"«{original_spoken_text}» -> канон «{effective_text}» -> {nlu_cmd.label}")
             elif len(text) > 256:
                 trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 (IGNORED)")
                 return None
@@ -1126,6 +1142,12 @@ class Voice:
                 reply = p[0]
             elif not self.host.dictating():
                 command = interpret_request(effective_text, now_ts)
+                if ergo_policy and command.skill == "DENY":
+                    from .nlu.app_atlas import parse_ergonomic_app_command
+
+                    dyn_cmd = parse_ergonomic_app_command(effective_text)
+                    if dyn_cmd is not None:
+                        command = dyn_cmd
             if command and command.skill=="DENY":
                 chain_diag = diagnose_ergonomic_chain_failure(text, now=now_ts) if ergo_policy else None
                 if chain_diag:
@@ -1166,6 +1188,12 @@ class Voice:
                                     )
                                 effective_text = healed_alt.canonical_text
                                 command = interpret_request(effective_text, now_ts)
+                                if ergo_policy and command.skill == "DENY":
+                                    from .nlu.app_atlas import parse_ergonomic_app_command
+
+                                    dyn_cmd2 = parse_ergonomic_app_command(effective_text)
+                                    if dyn_cmd2 is not None:
+                                        command = dyn_cmd2
                         if command and command.skill=="DENY":
                             if readings:
                                 alternative = correction(text,readings.alternatives,prefix is not None)

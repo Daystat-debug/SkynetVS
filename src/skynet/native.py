@@ -393,6 +393,13 @@ def spoken_app_name_ru(app_name: str) -> str:
     exact = _SPOKEN_APP_NAMES_RU.get(text.casefold())
     if exact:
         return exact
+    try:
+        from .nlu.app_atlas import spoken_title_for_display
+        atlas_ru = spoken_title_for_display(text)
+        if atlas_ru:
+            return atlas_ru
+    except Exception:
+        pass
     if not _LATIN_TOKEN_RE.search(text):
         return text
     return _LATIN_TOKEN_RE.sub(lambda m: _transliterate_latin_token_ru(m.group(0)), text)
@@ -426,6 +433,13 @@ def friendly_app_name(exe_name: str,*,hwnd=None,pid=None) -> str:
             pass
     if low in _FRIENDLY_APP_NAMES:
         return _FRIENDLY_APP_NAMES[low]
+    try:
+        from .nlu.app_atlas import lookup_atlas_by_image
+        ent = lookup_atlas_by_image(low)
+        if ent is not None and ent.title:
+            return ent.title
+    except Exception:
+        pass
     stem = Path(leaf).stem if leaf else ""
     cleaned = " ".join(
         "".join(ch if (ch.isalnum() or ch in " -") else " " for ch in stem.replace("_"," ")).split()
@@ -696,6 +710,21 @@ class Windows:
         self.last_open = None
 
     def _catalog_close_candidates(self,code):
+        if code.startswith("dyn:"):
+            if not self.ergonomic:
+                return []
+            from .nlu.app_atlas import dynamic_app_window_images
+            images = dynamic_app_window_images(code)
+            if not images:
+                return []
+            matches = []
+            for t in win.windows(images=images):
+                try:
+                    applications.close_allowed(t,code,self.pin)
+                    matches.append(t)
+                except (ValueError,OSError):
+                    continue
+            return matches
         if code in applications.PACKAGES:
             expected_pkg = applications.PACKAGES[code]
             matches = []
@@ -908,6 +937,11 @@ class Windows:
         if ergonomic_active:
             app_label = friendly_app_name(target[4],hwnd=target[0],pid=target[1])
             label = f"Активное окно · {app_label}"
+        elif code and code.startswith("dyn:"):
+            from .nlu.app_atlas import dynamic_app_info
+            ent,inst = dynamic_app_info(code)
+            dyn_title = inst.title if inst is not None else (ent.title if ent is not None else "")
+            label = f"Окно приложения · {dyn_title}" if dyn_title else "Окно приложения"
         else:
             label = ("На переднем плане при запросе и выбрано вручную" if key else
                      "Окно приложения" if code else "Выбранное окно")

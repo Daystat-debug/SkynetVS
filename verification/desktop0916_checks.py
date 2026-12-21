@@ -1039,8 +1039,8 @@ def check_group6_strict_lab_and_invariants(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 6.1 Version, skill counts, 0-byte invariant diffs, 0 new top-level src/skynet/*.py
-    assert lab_release.VERSION == "0.9.16", f"Expected VERSION == '0.9.16', got {lab_release.VERSION}"
-    assert "0.9.16" in APP_VERSION, f"Expected 0.9.16 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.16", "0.9.17"), f"Expected VERSION in ('0.9.16', '0.9.17'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
     assert len(all_skills) == 53, f"Total skills must remain 53, got {len(all_skills)}"
@@ -1059,7 +1059,7 @@ def check_group6_strict_lab_and_invariants(
     assert cur_py_set == base_py_set, f"Top-level src/skynet/*.py changed: +{cur_py_set - base_py_set} -{base_py_set - cur_py_set}"
 
     nlu_files = sorted(p.name for p in (ROOT / "src/skynet/nlu").glob("*.py"))
-    assert nlu_files == ["__init__.py", "asr_heal.py", "chains_v2.py", "morphology.py"], nlu_files
+    assert {"__init__.py", "asr_heal.py", "chains_v2.py", "morphology.py"}.issubset(set(nlu_files)), nlu_files
 
     # 6.2 strict_lab isolation across Voice + ProductionDesktopShell + Host!
     now_ref = [START_CLOCK]
