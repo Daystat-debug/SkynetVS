@@ -77,7 +77,7 @@ EDGE_PREWARM_PHRASES: tuple[str, ...] = (
     "Предыдущий трек.",
     "Трек перемотан в начало.",
     "Установлена актуальная версия.",
-    "Скачиваю и устанавливаю обновление.",
+    "Загружаю и устанавливаю обновление.",
     "Не удалось проверить обновления.",
     "Не удалось скачать обновление.",
     "Сначала остановите запись перед обновлением.",
@@ -1690,12 +1690,14 @@ class Speech:
                     trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» — причина: нет временных меток слов")
                     recent.clear()
                     continue
-                if address(text,ergonomic=ergo) is None:
+                if stop_only:
+                    if not interruption(text):
+                        trace_log("[ЭХО КОЛОНОК · ИГНОР]",f"во время речи услышано «{text}» (dur={duration:.2f} с) — нет команды «Скайнет, замолчи»")
+                        recent.clear()
+                        continue
+                elif address(text,ergonomic=ergo) is None:
                     trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» (dur={duration:.2f} с) — причина: нет стартового обращения «Скайнет»")
                     recent.clear()
-                    continue
-                if stop_only and not interruption(text):
-                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» (dur={duration:.2f} с) — причина: во время озвучки принимается только «Скайнет, замолчи»")
                     continue
                 if not 0<duration<=max_dur:
                     trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» — причина: длительность {duration:.2f} с > лимита {max_dur:.1f} с")
@@ -2094,7 +2096,22 @@ class Speech:
                 return False
             return self._play_mp3_file_legacy(output,cancel)
 
-    def _play_cached_mp3_acm(self, mp3_bytes: bytes, gain: int, cancel) -> bool:
+    @staticmethod
+    def _maybe_heal_own_mixer(stream, *, enabled: bool = True) -> bool:
+        """Unmute/raise SkynetVS's own WASAPI session if muted or < 25% when live RawOutputStream opens."""
+        if not enabled:
+            return True
+        if not getattr(type(stream), "__module__", "").startswith("sounddevice"):
+            return True
+        try:
+            from .ducking import _heal_own_session_volume_detailed
+
+            found, _healed = _heal_own_session_volume_detailed()
+            return found
+        except Exception:
+            return True
+
+    def _play_cached_mp3_acm(self, mp3_bytes: bytes, gain: int, cancel, *, live_audio_heal: bool = True) -> bool:
         import sounddevice as sd
         if cancel.is_set():
             return False
@@ -2110,6 +2127,7 @@ class Speech:
         chunk_bytes = max(2, (int(rate * 0.03) * 2) & ~1)
         setter = getattr(cancel, "set_speech_level", None)
         with device_stream(sd.RawOutputStream(samplerate=rate, channels=1, dtype="int16")) as out, playback(cancel):
+            own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
             pos = 0
             total = len(pcm) & ~1
             while pos < total and not cancel.is_set():
@@ -2121,6 +2139,9 @@ class Speech:
                 if setter:
                     setter(*pcm_level(scaled))
                 out.write(scaled)
+                if not own_mixer_checked:
+                    self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+                    own_mixer_checked = True
             if cancel.is_set():
                 out.abort(ignore_errors=False)
                 return False
@@ -2143,6 +2164,7 @@ class Speech:
         first_audio_after_ssml_s: float = _EDGE_FIRST_AUDIO_AFTER_SSML_S,
         phase1_deadline_s: float = _EDGE_PHASE1_DEADLINE_S,
         first_chunk_timeout_s: float | None = None,
+        live_audio_heal: bool = True,
     ) -> tuple[bool, bool, BaseException | None]:
         """Run one streaming attempt. Returns (played_ok, allow_retry, error)."""
         import asyncio
@@ -2456,6 +2478,7 @@ class Speech:
             # Phase 2: stream ~30 ms PCM chunks concurrently while producer downloads remaining MP3.
             stream_fault: BaseException | None = None
             with device_stream(raw_stream) as out, playback(cancel):
+                own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                 while True:
                     while len(prebuf) >= chunk_bytes or (eof and len(prebuf) >= 2):
                         if cancel.is_set():
@@ -2469,6 +2492,9 @@ class Speech:
                         if setter:
                             setter(*pcm_level(scaled))
                         out.write(scaled)
+                        if not own_mixer_checked:
+                            self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+                            own_mixer_checked = True
                     if cancel.is_set():
                         _abort_producer()
                         out.abort(ignore_errors=False)
@@ -2536,11 +2562,14 @@ class Speech:
         cacheable = _is_edge_cacheable(sanitized, rendered_text, skill)
         cache_key = _edge_cache_key(speed, rendered_text) if cacheable else ""
 
+        live_audio_heal = bool(options.get("live_audio_heal", True))
         if cacheable:
             cached_mp3 = self._edge_cache.get(cache_key, disk_dir=disk_dir)
             if cached_mp3 is not None:
                 try:
-                    ok_cache = self._play_cached_mp3_acm(cached_mp3, gain, cancel)
+                    ok_cache = self._play_cached_mp3_acm(
+                        cached_mp3, gain, cancel, live_audio_heal=live_audio_heal
+                    )
                     if ok_cache:
                         ms = (time.monotonic() - t_start) * 1000.0
                         trace_log("[TTS]", f"«{preview}» -> Светлана · кэш ({ms:.0f} мс)")
@@ -2590,6 +2619,7 @@ class Speech:
                 connect_timeout_s=conn_t,
                 first_audio_after_ssml_s=audio_t,
                 phase1_deadline_s=phase1_t,
+                live_audio_heal=live_audio_heal,
             )
             if err is None:
                 if played:
@@ -2642,7 +2672,9 @@ class Speech:
             rate = wav.getframerate()
             if cancel.is_set():
                 return False
+            live_audio_heal = bool(options.get("live_audio_heal", True))
             with device_stream(sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16")) as out, playback(cancel):
+                own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                 while not cancel.is_set() and (raw:=wav.readframes(rate//20)):
                     samples = array.array("h",raw)
                     chunk = array.array("h",(int(s*options["gain"]/100) for s in samples))
@@ -2651,6 +2683,9 @@ class Speech:
                     if setter:
                         setter(*pcm_level(chunk.tobytes()))
                     out.write(chunk)
+                    if not own_mixer_checked:
+                        self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+                        own_mixer_checked = True
                 if cancel.is_set():
                     out.abort(ignore_errors=False)
                     return False

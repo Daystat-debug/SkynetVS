@@ -1665,6 +1665,17 @@ class Desktop(QMainWindow):
                 return 0
         return self.ducker.recover_from_disk()
 
+    def maybe_heal_own_audio_session(self) -> bool:
+        if self.exiting or self.host.closed:
+            return False
+        if not self.ducker.has_custom_provider:
+            if self.smoke:
+                return False
+            app = QApplication.instance()
+            if app is not None and app.platformName().lower()=="offscreen":
+                return False
+        return self.ducker.heal_own_session_volume()
+
     def _has_unconsumed_decision_direct_listen(self) -> bool:
         if not self._direct_decision_nonce or self.host.closed:
             return False
@@ -2637,6 +2648,10 @@ class Desktop(QMainWindow):
         if self.worker or self.stopping():
             return
         opts = self.options.copy()
+        app = QApplication.instance()
+        opts["live_audio_heal"] = bool(
+            not self.smoke and not (app is not None and app.platformName().lower()=="offscreen")
+        )
         opts["interrupt"] = self.standby and opts["interrupt"] and not ack
         if opts["voice"]=="edge":
             if self.modern_active or getattr(self.host,"policy","strict_lab")=="ergonomic":
@@ -3375,6 +3390,7 @@ class Desktop(QMainWindow):
                 owner=self,
             )
             self.maybe_recover_audio_ducking()
+            self.maybe_heal_own_audio_session()
             self.hide()
             self.modern_shell.activate()
             self.sync_edge_prewarm()

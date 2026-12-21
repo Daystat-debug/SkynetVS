@@ -292,8 +292,8 @@ def check_group1_invariants_and_flight_recorder(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION == "0.9.14", f"Expected VERSION == '0.9.14', got {lab_release.VERSION}"
-    assert "0.9.14" in APP_VERSION, f"Expected 0.9.14 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.14", "0.9.15"), f"Expected VERSION in ('0.9.14', '0.9.15'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
     assert len(all_skills) == 53, f"Total skills must remain 53, got {len(all_skills)}"

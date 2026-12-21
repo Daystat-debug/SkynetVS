@@ -1925,7 +1925,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._voice_update_source = source
         self.state.waiting_label = f"Скачивание обновления {ver} · 0%…" if ver else "Скачивание обновления…"
         self.state.waiting_cancellable = False
-        self.state.last_result_text = "Скачиваю и устанавливаю обновление."
+        self.state.last_result_text = "Загружаю и устанавливаю обновление."
         self.state.add_journal(
             "Обновление SkynetVS",
             "Скачивание",
@@ -1933,7 +1933,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             f"Запущено скачивание обновления {ver}." if ver else "Запущено скачивание обновления.",
             source=source,
         )
-        self._speak_update_phrase("Скачиваю и устанавливаю обновление.", source=source)
+        self._speak_update_phrase("Загружаю и устанавливаю обновление.", source=source)
         self._apply_all()
         up.start_download()
         self._voice_update_run_id = int(getattr(up, "_job_seq", 0))
@@ -2673,6 +2673,58 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.diagnostics_page.update_from_state(self.state)
         return updated
 
+    def _restore_ducked_before_close(self, card_id: str, dec_before) -> int:
+        if dec_before is None or dec_before.nonce != card_id:
+            return 0
+        if dec_before.skill not in ("CLOSE_APP", "CLOSE_ACTIVE_WINDOW"):
+            return 0
+        ducker = getattr(self.desktop, "ducker", None)
+        if ducker is None:
+            return 0
+        close_pid: int | None = None
+        close_exe = ""
+        pending = getattr(self.desktop.host, "pending", None)
+        if (
+            isinstance(pending, tuple)
+            and len(pending) >= 4
+            and pending[0] == card_id
+            and pending[2] == "windows"
+            and isinstance(pending[3], tuple)
+            and len(pending[3]) >= 5
+        ):
+            plan = pending[3][-1]
+            raw_state = getattr(plan, "state", None)
+            if (
+                isinstance(raw_state, list)
+                and len(raw_state) == 3
+                and isinstance(raw_state[0], list)
+            ):
+                raw_state = raw_state[0]
+            if (
+                isinstance(raw_state, list)
+                and len(raw_state) >= 3
+                and isinstance(raw_state[0], (list, tuple))
+                and len(raw_state[0]) >= 5
+            ):
+                target = raw_state[0]
+                try:
+                    p_val = int(target[1])
+                    if p_val > 0:
+                        close_pid = p_val
+                except (TypeError, ValueError):
+                    pass
+                close_exe = str(raw_state[2] or target[4] or "")
+        if not close_exe:
+            lines = [ln.strip() for ln in str(getattr(dec_before, "target_full", "") or "").splitlines() if ln.strip()]
+            if lines and lines[-1].casefold().endswith(".exe"):
+                close_exe = lines[-1]
+        if close_pid is None and not close_exe:
+            return 0
+        try:
+            return int(ducker.restore_before_app_close(pid=close_pid, exe_name=close_exe))
+        except Exception:
+            return 0
+
     def approve_decision(self, card_id: str, *, source: str = "text") -> None:
         self._last_approved_decision = None
         dec_before = self.state.pending_decision
@@ -2688,6 +2740,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop.pause_audio_for_lock(join_timeout=0.6)
             else:
                 self.desktop.stop_audio()
+        elif (
+            dec_before is not None
+            and dec_before.nonce == card_id
+            and dec_before.skill in ("CLOSE_APP", "CLOSE_ACTIVE_WINDOW")
+        ):
+            self._restore_ducked_before_close(card_id, dec_before)
         was_queue_ask = self._queue_state == "paused_ask"
         queue_step_txt = self._current_queue_step_text() if was_queue_ask else ""
         try:
