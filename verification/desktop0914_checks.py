@@ -292,7 +292,7 @@ def check_group1_invariants_and_flight_recorder(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION in ("0.9.14", "0.9.15"), f"Expected VERSION in ('0.9.14', '0.9.15'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16"), f"Expected VERSION in ('0.9.14', '0.9.15', '0.9.16'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -406,7 +406,7 @@ def check_group1_invariants_and_flight_recorder(
             d_lv.say = lambda *_a, **_kw: None
             shell.submit_command("который час")
             _pump(app, 3)
-            shell.submit_command("громче потом абракадабра неизвестная")
+            shell.submit_command("абракадабра потом белиберда")
             _pump(app, 3)
             shell.submit_command("скажи который час затем какое сегодня число")
             _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=4.0, label="trace 2-step queue")

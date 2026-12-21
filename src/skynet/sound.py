@@ -1602,6 +1602,10 @@ class Speech:
                 is_ergonomic_shell_command(candidate) or
                 len(split_ergonomic_command_chain(candidate))>=2):
             return text
+        if ergonomic:
+            from .nlu import canonicalize_ergonomic_command,split_ergonomic_chain_v2
+            if canonicalize_ergonomic_command(candidate).ok or split_ergonomic_chain_v2(candidate).is_chain:
+                return text
         try:
             rec = vosk.KaldiRecognizer(self.model,16000)
             rec.SetMaxAlternatives(8)

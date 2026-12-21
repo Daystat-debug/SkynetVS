@@ -1093,11 +1093,17 @@ def check_group4_ptt_dictation_and_suggestions(
 
         # --- 2. Fuzzy Suggestions: CORRECTION, DISAGREEMENT, DRAFT ---
         # 2a. CORRECTION -> suggestion_bar visible, [Выполнить вариант] runs cleanly
-        _deliver_voice_listen(
-            app,
-            desk,
-            Readings(first="проверь састояние системы", alternatives=("проверь состояние системы",)),
-        )
+        # (In 0.9.16 ergonomic auto-heals unambiguous Vosk readings; test CORRECTION UI card in strict_lab)
+        prev_pol = host.policy
+        host.set_policy("strict_lab")
+        try:
+            _deliver_voice_listen(
+                app,
+                desk,
+                Readings(first="проверь састояние системы", alternatives=("проверь состояние системы",)),
+            )
+        finally:
+            host.set_policy(prev_pol)
         assert shell.state.voice_suggestion is not None and shell.state.voice_suggestion.kind == "CORRECTION"
         assert shell.expanded.suggestion_bar.isVisible()
         assert shell.expanded.btn_suggestion_run.isVisible()

@@ -238,7 +238,7 @@ def check_group1_invariants_search_splitter_and_18s_voice(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Version, skills count & hard invariant diffs
-    assert lab_release.VERSION in ("0.9.13", "0.9.14", "0.9.15"), f"Expected VERSION in ('0.9.13', '0.9.14', '0.9.15'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.13", "0.9.14", "0.9.15", "0.9.16"), f"Expected VERSION in ('0.9.13', '0.9.14', '0.9.15', '0.9.16'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

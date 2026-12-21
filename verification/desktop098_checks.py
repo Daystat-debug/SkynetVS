@@ -1161,7 +1161,7 @@ def check_group4_ui30_polish_and_screenshots(
             _pump(app)
 
         # Standalone typed unsupported phrase still shows teach_bar (since suggestion_bar is NOT active)
-        _enter(app, exp.cmd_input, "можно сделать чуть потише")
+        _enter(app, exp.cmd_input, "доброго солнечного утречка")
         assert exp.suggestion_bar.isVisible() is False and exp.teach_bar.isVisible() is True
 
         # 4.4 Core Stage at 1280x552 with FeedDetail + FeedMediaSubtitle + QuickActions: 0 scrollbar, 0 overlap!

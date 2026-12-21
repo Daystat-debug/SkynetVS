@@ -95,6 +95,7 @@ def assemble(stand,work,folder):
             "--hidden-import","winrt.windows.foundation.collections","--hidden-import","winrt.windows.media",
             "--hidden-import","winrt.windows.storage.streams","--hidden-import","winrt.runtime._internals",
             "--hidden-import","skynet.ui.desktop_shell","--hidden-import","skynet.ui.pages",
+            "--collect-submodules","skynet.nlu",
             "--collect-submodules","nacl","--hidden-import","_cffi_backend",
             "--hidden-import","skynet.lab_release","--hidden-import","skynet.lab_updates",
             "--hidden-import","skynet.lab_runtime",

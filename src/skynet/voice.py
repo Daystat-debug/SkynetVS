@@ -150,7 +150,7 @@ class Endpoint:
 
 
 _STRICT_ADDRESS_RE = re.compile(r"(?:скай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
-_ERGONOMIC_ADDRESS_RE = re.compile(r"(?:скай ?н[еэ]т|сай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
+_ERGONOMIC_ADDRESS_RE = re.compile(r"(?:с ?кай ?н[еэ]т|скай ?н[еэ]т|сай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
 
 
 def address(text, *, ergonomic: bool = False):
@@ -763,6 +763,24 @@ def correction(first,options,addressed):
     return text,intent.skill
 
 
+def _read_live_volume_for_nlu(text: str) -> int | None:
+    """Read current Windows master volume (0..100) lazily ONLY for relative volume commands."""
+    from .nlu.morphology import needs_current_volume
+
+    if not needs_current_volume(text):
+        return None
+    try:
+        from . import win32 as _win32
+
+        _, info = _win32.volume()
+        lvl = float(info[1])
+        if 0.0 <= lvl <= 1.0:
+            return max(0, min(100, round(lvl * 100.0)))
+    except Exception:
+        return None
+    return None
+
+
 class Voice:
     def __init__(self,host):
         self.host = host
@@ -1048,21 +1066,58 @@ class Voice:
                 return dict(status="WAKE")
             if prefix:
                 text = prefix
+            original_spoken_text = text
+            effective_text = text
+            nlu_cmd = None
+            now_ts = self.host.ready()
             if ergo_policy and not p and not self.host.dictating():
-                chain_steps = split_ergonomic_command_chain(text, now=self.host.ready())
-                if len(chain_steps) >= 2:
-                    return dict(status="VOICE_COMMAND_CHAIN", steps=chain_steps, text=text)
+                from .nlu import canonicalize_ergonomic_command, split_ergonomic_chain_v2
+
+                cur_vol = _read_live_volume_for_nlu(text)
+                chain_v2 = split_ergonomic_chain_v2(text, now=now_ts, current_volume=cur_vol)
+                if chain_v2.is_chain:
+                    return dict(
+                        status="VOICE_COMMAND_CHAIN",
+                        steps=[step.canonical_text for step in chain_v2.executable_steps],
+                        raw_steps=[step.raw_text for step in chain_v2.executable_steps],
+                        skipped=list(chain_v2.skipped_segments),
+                        total_segments=chain_v2.total_segments,
+                        stopped_before_focus_step=chain_v2.stopped_before_focus_step,
+                        segments=[
+                            (
+                                seg.index,
+                                seg.raw_text,
+                                seg.recognized,
+                                seg.command.canonical_text,
+                                seg.command.label,
+                                seg.blocked_after_unknown,
+                            )
+                            for seg in chain_v2.segments
+                        ],
+                        text=text,
+                    )
                 if len(text) > 256:
                     trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 для одиночной команды (IGNORED)")
                     return None
-                if normalize_voice_update_command(text):
-                    return dict(status="VOICE_UPDATE_CHECK", text=text)
-                folder_target = normalize_open_folder_shortcut(text)
-                if folder_target is not None:
-                    return dict(status="VOICE_SHELL_COMMAND", kind="folder", target=folder_target, text=text)
-                clock_target = normalize_time_date_command(text)
-                if clock_target is not None:
-                    return dict(status="VOICE_SHELL_COMMAND", kind="clock", target=clock_target, text=text)
+                nlu_cmd = canonicalize_ergonomic_command(text, now=now_ts, current_volume=cur_vol)
+                if nlu_cmd.kind == "shell":
+                    if nlu_cmd.transformed:
+                        tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
+                        trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
+                    if nlu_cmd.shell_kind == "update_check":
+                        return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
+                    if nlu_cmd.shell_kind in ("folder", "clock"):
+                        return dict(
+                            status="VOICE_SHELL_COMMAND",
+                            kind=nlu_cmd.shell_kind,
+                            target=nlu_cmd.shell_target,
+                            text=original_spoken_text,
+                        )
+                elif nlu_cmd.kind == "intent":
+                    effective_text = nlu_cmd.canonical_text
+                    if nlu_cmd.transformed:
+                        tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
+                        trace_log(tag, f"«{original_spoken_text}» -> канон «{effective_text}» -> {nlu_cmd.label}")
             elif len(text) > 256:
                 trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 (IGNORED)")
                 return None
@@ -1070,9 +1125,9 @@ class Voice:
             if p and p[2] in QUESTIONS:
                 reply = p[0]
             elif not self.host.dictating():
-                command = interpret_request(text,self.host.ready())
+                command = interpret_request(effective_text, now_ts)
             if command and command.skill=="DENY":
-                chain_diag = diagnose_ergonomic_chain_failure(text, now=self.host.ready()) if ergo_policy else None
+                chain_diag = diagnose_ergonomic_chain_failure(text, now=now_ts) if ergo_policy else None
                 if chain_diag:
                     trace_log("[NLU / ОЧЕРЕДЬ]", f"вход (voice): «{text}» -> цепочка не разбилась: {chain_diag}")
                 if protected(text):
@@ -1081,22 +1136,56 @@ class Voice:
                 evidence = self.host.personal(text)
                 if evidence.state!="unique":
                     if evidence.state=="missing":
-                        if readings:
-                            alternative = correction(text,readings.alternatives,prefix is not None)
-                            if alternative:
-                                phrase,skill = alternative
-                                if self.host.blocked(skill):
-                                    trace_log("[VOICE]", f"отклонено исправление «{phrase}» — навык {skill} заблокирован (IGNORED)")
-                                    return None
-                                self.edit = (token(),w,phrase,skill)
-                                trace_log("[VOICE]", f"предложено исправление: «{text}» -> «{phrase}» ({skill}, CORRECTION)")
-                                return dict(status="CORRECTION",text=text,suggestion=phrase,edit=self.edit[0])
-                        suggestion = self.host.platform.language.draft(text)
-                        if suggestion:
-                            trace_log("[VOICE]", f"фраза не распознана NLU (DENY), черновик: «{text}» -> «{suggestion}» (DRAFT)")
-                            return dict(status="DRAFT",suggestion=suggestion,text=text)
-                    trace_log("[VOICE]", f"фраза не распознана NLU (DENY): «{text[:100]}» (IGNORED)")
-                    return None
+                        if readings and ergo_policy and not p and not self.host.dictating():
+                            from .nlu import resolve_vosk_readings_v2
+
+                            healed_alt = resolve_vosk_readings_v2(
+                                text,
+                                readings.alternatives,
+                                addressed=(prefix is not None),
+                                now=now_ts,
+                                current_volume=_read_live_volume_for_nlu(" ".join(readings.alternatives)),
+                            )
+                            if healed_alt is not None and not (
+                                    healed_alt.kind == "intent" and self.host.blocked(healed_alt.skill)):
+                                trace_log(
+                                    "[NLU v2 · VOSK-ЛЕЧЕНИЕ]",
+                                    f"«{original_spoken_text}» -> канон «{healed_alt.canonical_text}» -> {healed_alt.label}",
+                                )
+                                if healed_alt.kind == "shell":
+                                    if healed_alt.shell_kind == "update_check":
+                                        return dict(
+                                            status="VOICE_UPDATE_CHECK",
+                                            text=original_spoken_text,
+                                        )
+                                    return dict(
+                                        status="VOICE_SHELL_COMMAND",
+                                        kind=healed_alt.shell_kind,
+                                        target=healed_alt.shell_target,
+                                        text=original_spoken_text,
+                                    )
+                                effective_text = healed_alt.canonical_text
+                                command = interpret_request(effective_text, now_ts)
+                        if command and command.skill=="DENY":
+                            if readings:
+                                alternative = correction(text,readings.alternatives,prefix is not None)
+                                if alternative:
+                                    phrase,skill = alternative
+                                    if self.host.blocked(skill):
+                                        trace_log("[VOICE]", f"отклонено исправление «{phrase}» — навык {skill} заблокирован (IGNORED)")
+                                        return None
+                                    self.edit = (token(),w,phrase,skill)
+                                    trace_log("[VOICE]", f"предложено исправление: «{text}» -> «{phrase}» ({skill}, CORRECTION)")
+                                    return dict(status="CORRECTION",text=text,suggestion=phrase,edit=self.edit[0])
+                            suggestion = self.host.platform.language.draft(text)
+                            if suggestion:
+                                trace_log("[VOICE]", f"фраза не распознана NLU (DENY), черновик: «{text}» -> «{suggestion}» (DRAFT)")
+                                return dict(status="DRAFT",suggestion=suggestion,text=text)
+                            trace_log("[VOICE]", f"фраза не распознана NLU (DENY): «{text[:100]}» (IGNORED)")
+                            return None
+                    else:
+                        trace_log("[VOICE]", f"фраза не распознана NLU (DENY): «{text[:100]}» (IGNORED)")
+                        return None
             focus = None
             if (command and command.skill=="ACTIVE_WINDOW_INFO"
                     and "ACTIVE_WINDOW_INFO" in self.host.platform.reads):
@@ -1104,11 +1193,14 @@ class Voice:
             elif (command and command.skill=="CLOSE_ACTIVE_WINDOW" and command.value=="foreground"
                   and command.skill in self.host.platform.skills):
                 focus = self.host.platform.preview_close()
-            event = self.host.event(text,reply,uid=w.id)
+            event = self.host.event(effective_text,reply,uid=w.id)
             if self.field_input:
                 event = replace(event,expires=min(event.expires,w.expires))
             self.preview = (token(),w,event,focus)
-            return dict(text=text,review=self.preview[0])
+            out_dict = dict(text=original_spoken_text,review=self.preview[0])
+            if effective_text != original_spoken_text:
+                out_dict["canonical_text"] = effective_text
+            return out_dict
 
     def take_correction(self,uid):
         """One local edit. This path cannot submit an event or confirm a pending action."""

@@ -1,0 +1,334 @@
+{
+  "stage": "Desktop 0.9.16 Lab (candidate build72-lab-0916, awaiting independent Architect acceptance before any Lab publication or git push) · Stage 2, Step 2.1: Own Russian Linguistic Contour NLU v2 (src/skynet/nlu/), small-Vosk phonetic/lexical anti-noise & Readings.alternatives healing, and Smart Command Queue 2.0 with Partial Chain Honesty · 0 bytes diff in src/skynet/kernel/*, src/skynet/win32.py, src/skynet/search.py, AND src/skynet/language.py, 0 new top-level src/skynet/*.py modules, 4 new subpackage modules in src/skynet/nlu/ (__init__.py, asr_heal.py, morphology.py, chains_v2.py) byte-verified in PYZ.pyz, 43 Windows.skills / 53 total skills, 100% strict_lab & R42 preserved, Stage A (stand + real EXE) and Stage B (authorized live Windows 11 run with full clipboard/master/WASAPI guards) passed",
+  "date": "2026-12-21",
+  "branch": "codex/architecture-v2",
+  "base_commit": "f443022fa0cb35cc94b834572665a1598283bca1",
+  "release_0915_commit": "f443022fa0cb35cc94b834572665a1598283bca1",
+  "stand": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221",
+  "active_slot": "slot-3ddb24a17be1",
+  "previous_slot": null,
+  "previous_sha256_manifest": "b3a32f48143c3fa7207e1fde28faba5bc7eea6bf647a88b82e7a0ecc130f27f8",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_restored_exact": true,
+    "owner_master_volume_preserved_tolerance_0001": true,
+    "owner_mixer_sliders_preserved_tolerance_0001": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "diagnostics_container_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "desktop0915_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_kernel_untouched": true,
+    "frozen_kernel_diff_bytes": 0,
+    "r38_win32_untouched": true,
+    "r38_win32_diff_bytes": 0,
+    "sealed_search_py_untouched": true,
+    "sealed_search_py_diff_bytes": 0,
+    "sealed_language_py_untouched": true,
+    "sealed_language_py_diff_bytes": 0,
+    "new_top_level_skynet_modules": 0,
+    "nlu_subpackage_modules": [
+      "skynet.nlu",
+      "skynet.nlu.asr_heal",
+      "skynet.nlu.chains_v2",
+      "skynet.nlu.morphology"
+    ],
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true
+  },
+  "package": {
+    "build_folder": "build72-lab-0916",
+    "version": "0.9.16",
+    "desktop_build_version": "Desktop Preview 0.9.16",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 191231057,
+    "zip_sha256": "425dbe5260c4da092d533783105a50304c7fd9e7afca459cabcdbfde70117bd0",
+    "exe_bytes": 5890592,
+    "exe_sha256": "aea02eda5d188eac4920c2801085877a102ede9f74fdf2ffb203590fb169172e",
+    "manifest_bytes": 95426,
+    "manifest_sha256": "1fa4819691f76b0ce172a765963080628e2077d9c35f3650c01ed8bf3220d93",
+    "inspector_exe_bytes": 151040,
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "66c2a671f76b8060bf9d2b68bf0ec63f6f1190c50070de0d21cb74df8b7a390a",
+    "files_count": 687,
+    "sources_count": 87,
+    "pyz_modules_count": 658,
+    "skynet_top_level_pyz_modules": 51,
+    "skynet_nlu_pyz_modules": [
+      "skynet.nlu",
+      "skynet.nlu.asr_heal",
+      "skynet.nlu.chains_v2",
+      "skynet.nlu.morphology"
+    ],
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "invariants": {
+    "zero_bytes_diff_kernel_win32_search_language": true,
+    "ergonomic_only_voice_and_text_parity": true,
+    "action_broker_a2_and_level2_ask_unbypassed": true,
+    "single_utterance_under_3ms_and_chain5_under_10ms_offline": true,
+    "vosk_anti_noise_and_readings_alternatives_level2_ask_enforced": true,
+    "partial_chain_honesty_and_focus_step_safety_stop": true,
+    "zero_false_positives_on_negations_and_105_recording_mentions": true,
+    "strict_lab_and_r42_preserved_100pct": true
+  },
+  "verification": {
+    "desktop0916_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "elapsed_s": 4.97,
+      "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/desktop0916-checks.json",
+      "group1_morphology_and_latency": {
+        "ok": true,
+        "phrases_checked": 102,
+        "single_avg_ms": 0.073,
+        "single_p95_ms": 0.106,
+        "single_max_ms": 0.277,
+        "chain5_avg_ms": 4.073,
+        "chain5_p95_ms": 4.635
+      },
+      "group2_volume_fractions_reminders": {
+        "ok": true,
+        "relative_volume_cases": 12,
+        "timer_fraction_cases": 16,
+        "reminders_e2e_created": 8,
+        "live_relative_volume_target": 62
+      },
+      "group3_vosk_anti_noise_alternatives": {
+        "ok": true,
+        "asr_lexical_cases": 18,
+        "fast_path_skips_2nd_pass": 4,
+        "level2_ask_enforced": 6
+      },
+      "group4_smart_queue_v2_partial_honesty": {
+        "ok": true,
+        "partial_chain_2_of_3_honest": true,
+        "focus_hazard_blocked": true,
+        "queue_live_relative_volume": [40, 60],
+        "session_recycle_on_canonical": true
+      },
+      "group5_negative_safety_shield": {
+        "ok": true,
+        "forbidden_checked": 38,
+        "forbidden_false_positives": 0,
+        "recording_mention_checked": 105,
+        "recording_mention_false_positives": 0,
+        "payload_invariance_verified": 3
+      },
+      "group6_strict_lab_and_invariants": {
+        "ok": true,
+        "version": "0.9.16",
+        "windows_skills": 43,
+        "total_skills": 53,
+        "zero_byte_diffs": [
+          "src/skynet/kernel/*",
+          "src/skynet/win32.py",
+          "src/skynet/search.py",
+          "src/skynet/language.py"
+        ],
+        "nlu_modules": [
+          "__init__.py",
+          "asr_heal.py",
+          "chains_v2.py",
+          "morphology.py"
+        ],
+        "strict_lab_isolated": true,
+        "r42_clean": true
+      }
+    },
+    "desktop0915_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.16"},
+    "desktop0914_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.16"},
+    "desktop0913_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.16"},
+    "desktop0912_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.16"},
+    "desktop0911_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.16"},
+    "desktop0910_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.16"},
+    "desktop099_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.16"},
+    "desktop098_checks": {"pass": true, "groups_passed": 4, "groups_total": 4},
+    "desktop097_checks": {"pass": true, "groups_passed": 7, "groups_total": 7, "version": "0.9.16"},
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/desktop096-checks.json",
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/slot-3ddb24a17be1/SkynetVS.exe",
+        "launch1_ready_ms": 2000.0,
+        "launch2_ready_ms": 1109.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "desktop095_checks": {"pass": true, "groups_passed": 4, "groups_total": 4},
+    "desktop094_checks": {"pass": true, "groups_passed": 5, "groups_total": 5},
+    "desktop093_checks": {"pass": true, "groups_passed": 5, "groups_total": 5},
+    "desktop092_checks": {"pass": true, "groups_passed": 4, "groups_total": 4},
+    "desktop091b_checks": {"pass": true, "groups_passed": 6, "groups_total": 6},
+    "desktop091a_checks": {"pass": true, "groups_passed": 7, "groups_total": 7},
+    "desktop321_checks": {"pass": true},
+    "desktop32_checks": {"pass": true, "groups_passed": 6, "groups_total": 6},
+    "desktop31_review_desktop": {"pass": true},
+    "modern_release_checks": {"pass": true, "features_passed": 5, "features_total": 5},
+    "r36_unit_checks": {"pass": true, "preflight_checked": true, "mutex_checked": true},
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 8.9439,
+      "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/contracts-d169217dd98d.json.gz"
+    },
+    "sv_recycle": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/recycle-8b5ca44d6dac.json"},
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0,
+      "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/r38-047d6cec0288/close-guard.json"
+    },
+    "sv_snapshots": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/snapshots-20a673fac92a.json"},
+    "sv_disputes": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/disputes-57b6a0f9be68.json"},
+    "sv_continuity": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/continuity-4dc0979761ba.json"},
+    "sv_diagnose": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/desk-106818c5b49f.json"},
+    "sv_playback": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/playback-558594aae3ab.json"},
+    "sv_interruptions": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/interruptions-c1046405a704.json"},
+    "verification_turns": {
+      "pass": true,
+      "keys": ["callback", "events_before_question", "expired", "limits", "rows"],
+      "rows": 16,
+      "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/turns-0916.json"
+    },
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "contents_report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/contents-3223e40a4cc6.json",
+      "probe": true,
+      "probe_report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/desk-probe-bd8588c9fb.json",
+      "cycle": {
+        "pass": true,
+        "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/desk-cycle-90237e8ff60f72d9c2ecf0ef.json",
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    },
+    "live_windows11_acceptance": {
+      "pass": true,
+      "authorized_by_owner": true,
+      "report": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/live-acceptance-0916.json",
+      "started_utc": "2026-12-21T18:47:46Z",
+      "total_elapsed_s": 42.88,
+      "scenario1_conversational_clock_and_live_tts": {
+        "pass": true,
+        "input": "слушай, а сколько сейчас времени пожалуйста",
+        "last_user_text": "слушай, а сколько сейчас времени пожалуйста",
+        "result": "Сейчас 21:47.",
+        "spoken_captured": ["Сейчас 21:47."],
+        "elapsed_s": 2.86
+      },
+      "scenario2_half_hour_reminder": {
+        "pass": true,
+        "input": "напомни завтра в полдевятого утра позвонить маме",
+        "result": "Напоминание сохранено.",
+        "stored_reminders": 1,
+        "canonical_logged_0830": true,
+        "elapsed_s": 2.38
+      },
+      "scenario3_live_relative_volume": {
+        "pass": true,
+        "input": "убавь звук на 10 процентов",
+        "before_pct": 100,
+        "expected_pct": 90,
+        "observed_live_pct": 90,
+        "immediately_restored_delta": 0.0,
+        "elapsed_s": 2.81
+      },
+      "scenario4_partial_chain_2_of_3": {
+        "pass": true,
+        "input": "а сколько сейчас времени, затем какая-то абракадабра и затем какое сегодня число",
+        "result": "Сейчас 21:47. Сегодня понедельник, 21 декабря 2026 года. Выполнено команд: 2 из 3. Не удалось понять: «какая-то абракадабра».",
+        "spoken_captured": [
+          "Сейчас 21:47. Сегодня понедельник, 21 декабря 2026 года. Выполнено команд: 2 из 3. Не удалось понять: «какая-то абракадабра»."
+        ],
+        "forbidden_all_done_absent": true,
+        "elapsed_s": 11.22
+      },
+      "scenario5_live_queue_notepad_and_cleanup": {
+        "pass": true,
+        "input": "блок нот открой пожалуйста, затем напиши Привет из NLU v2 0.9.16",
+        "result": "Все команды выполнены (2 из 2).",
+        "cleanup": {
+          "new_hwnds_detected": 1,
+          "closed_hwnds": [2427578],
+          "terminated_new_pids": [],
+          "remaining_new_hwnds": 0,
+          "owner_notepads_intact": true
+        },
+        "elapsed_s": 8.08
+      },
+      "scenario6_built_exe_live_launch": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0916-Lab-20261221/slot-3ddb24a17be1/SkynetVS.exe",
+        "active_slot": "slot-3ddb24a17be1",
+        "pid": 36168,
+        "window_title": "SkynetVS  ·  Desktop Lab",
+        "window_ready_ms": 922.0,
+        "exit_code": 0,
+        "r42_subdirs": [],
+        "r42_log_files": []
+      },
+      "guards_finally": {
+        "pass": true,
+        "clipboard_restored_exact": true,
+        "master_volume_before": 1.0,
+        "master_volume_after": 1.0,
+        "master_volume_delta": 0.0,
+        "master_mute_exact": true,
+        "wasapi_guard": {
+          "pass": true,
+          "sessions_before": 3,
+          "sessions_checked": 3,
+          "sessions_restored": 0,
+          "max_delta": 0.0
+        },
+        "final_notepad_check": {
+          "new_hwnds_detected": 0,
+          "closed_hwnds": [],
+          "terminated_new_pids": [],
+          "remaining_new_hwnds": 0,
+          "owner_notepads_intact": true
+        },
+        "temp_dir_cleaned": true
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "note": "Local candidate commit on codex/architecture-v2 awaiting independent Architect acceptance and explicit owner confirmation for Lab publication or git push."
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of candidate commit SHA, tree SHA, and build72-lab-0916 package on D:/SkynetVS-Lab/Desktop0916-Lab-20261221",
+    "Explicit owner confirmation before any Lab update server publication or git push to origin/codex/architecture-v2",
+    "Everyday live-microphone Vosk small-model testing of conversational NLU v2 and Readings.alternatives healing on real voice input",
+    "Stage 2 Step 2.2+ follow-ups (contextual dialogue follow-ups / multi-turn pronouns) remain outside Step 2.1 scope"
+  ]
+}

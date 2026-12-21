@@ -26,7 +26,7 @@ DESKTOP31 = {
     "skynet/ui/__init__.py":"22fd30efcce2720654ecfa154ff496750f249649a334a2b89f49a5e5fdbb6289",
     "skynet/ui/compact.py":"b8a0713b353f79cb6ad98bc8ec0f99ef6cc7b03ed10a7b3597cf01ede50d2070",
     "skynet/ui/coordinator.py":"d5b8e45d21ec9f8345b54ee23963e30cac640a70316489af635c125b1644b1b6",
-    "skynet/ui/desktop_shell.py":"d352dae8658e7da35dec66614ccdb991bbd1e35f1b0f0551539b54fe6bdd598e",
+    "skynet/ui/desktop_shell.py":"f7f5e07196b67eb417d0e72038e15239dea8c73021a5a730da2efcc818c2d9ad",
     "skynet/ui/hotkey.py":"272b1357d156c7066bd1b08242cbcb3b0f2234e125ef374fc77de33d023e3ac6",
     "skynet/ui/icons.py":"912e32dc77f784a4919d26b0045c6fc1fa65fea981f176a10e231b7489baeab8",
     "skynet/ui/orb/__init__.py":"aaab12247b452aac5bbe162d6b5383d9f1f09855ef1c57b458c9194f3472db8d",
@@ -42,6 +42,12 @@ DESKTOP31 = {
     "skynet/ui/theme.py":"a2e0bfed0b931286519a0eeea65497f56fd3941fe22d68e9c565c1bc42883a3c",
     "skynet/ui/window.py":"68ccd317a3a3b4c720bb76c876460c31fb6cae1d83dd4c667597515fd3ea4dac",
     "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
+}
+NLU_V2 = {
+    "skynet/nlu/__init__.py":"dc43f9bcfab5309365ef492fdab790f320843d91b10b8e81a807568ff0a65777",
+    "skynet/nlu/asr_heal.py":"9d4e1b4bb5c1c3ea608c005c6ab1dd6ae6b7f0451754b29c41c72f01292a8f6e",
+    "skynet/nlu/morphology.py":"00dfe7b8761eb6954b65e8afaba5ba2b987dd31c02f1d59e0eb8c71bc0094cce",
+    "skynet/nlu/chains_v2.py":"9f9e1061c5d2eb5e51979800239ce3e83175e1087a95274d0146ebdce274f72c",
 }
 
 
@@ -131,7 +137,7 @@ def package():
         "skynet/responses.py":("6e2fdc4ee3d03ddb1ab95200cde5e90e31b1e6096637fa17107966c397923d68",
                                "a4d900a4b1371d3f05de41850dbd55e5957411c7b0632e0ca2582b5ec0bfbd22"),
         "skynet/voice.py":("5f6b031fd2d5a557580e4c0b7acce6f133ff05363db84be5456acaae43412a30",
-                           "fb0c38aea67eea4c45f5cfb05b2370c8e456e85ef2796e9741b9461f0fe7486e"),
+                           "dd9ab18f3b32ff52c4cea4682af7fedd48eb89e181fbe0136478d3fe04f8857d"),
         "skynet/chat.py":("45ba6136ca4f3d3b24c92baaff40d27d6416451c6f6d473490ca1209c5ab7777",
                           "c712f01dd83bf17002ad617242d9271fa50a8ead958c8fafe7d491ea948e5705"),
         "skynet/desk.py":("0556357f719dc4ab991a8b2ba3907f9156f17e66512d84e03878a715045e082b",
@@ -153,7 +159,7 @@ def package():
         "skynet/snapshots.py":("29535548568afda8eb1271f1708cf7321e3b0732f5d16fb30fa6e11e17292aab",
                                "c171fdd6d6abb7c0e125fc15417ce71711fc8f76bd596142f39f3413e1af43f7"),
         "skynet/sound.py":("37000069aeb5f986449c5b9d931b51b8f8bf56348f571c864d428e45a4266fba",
-                           "4c29c61b574817817d9bd2062f57935da4dd0b2272c38fa9b659cac66e38416b"),
+                           "a7879dc35a7f5dca2506a7382702672ceef640c1f33a98a7e30ca254db7f7566"),
         "skynet/teaching.py":("abac314cf76c9dafd359104f0fe9cae5faf6d5f742da93ba5aa615cb50665f3f",
                               "a67fefd8eb7603a357deab74615127fe9b5cd85c49aecdd84c67647fdfdb6d01"),
         "skynet/transfer.py":("698a3025b51bb5f05056cc3973c1d4514dcf15e1da918a5484626af2343be79d",
@@ -162,12 +168,13 @@ def package():
                                "c7586b87a99b92481c3b34fd3a63f574678ff30782d6edf3b0354d171e1bec35"),
         "skynet/ducking.py":(None,"9db4c946d805a3169061e3ded379f408f34e319760ebd9c104be3e60af2273e1"),
         "skynet/indication.py":(None,R40["indication.py"]),
-        "skynet/lab_release.py":(None,"2112785c35a62b5dd2d6f411bec90e80ed1cab57fb69ac72c7424f85cd408c6b"),
+        "skynet/lab_release.py":(None,"315501cc6a54bedaa7ad6e43e77a8f8a208c10bcc5bfb6fb3ec7d1d69e31e267"),
         "skynet/lab_runtime.py":(None,"27afd107804547bc0f0da2fd305690d6949fda7a48fb768fc497b4db3fa3518a"),
         "skynet/lab_updates.py":(None,"a26165d7739f16c4ff8db53a24bef402b08f58168a172fb741faf39a36d28c1f"),
         "skynet/media_phrases.py":(None,"8d5d6cc0e58449f4c3969c98a3ee2301b8fac50937c12b1eb8ea77929356557b"),
         "skynet/mp3_acm.py":(None,"ba1d5f8587a6addcda91d0d2b87c8d0a6759774d5103dd58a72444b44df34986"),
         **{name:(None,digest) for name,digest in DESKTOP31.items()},
+        **{name:(None,digest) for name,digest in NLU_V2.items()},
     },"build49 sources")
     check(m["zip"]=="69beccea1dcce47983d914bca2f0516d7d36cb27791a7322f8ea9665258b5c78","zip identity")
     print("build49 signed inventory",len(signed),"sources (before R38, R23, F05, F06, R39, R40 and I06),",
