@@ -88,6 +88,74 @@ _MUSIC_FORBID_RE = re.compile(
 )
 _MUSIC_ALIAS_RE = re.compile(r"\b(?:яндекс\s+музык[ауеи]|музон(?:чик)?)\b", re.I)
 
+# Strictly verb-scoped small-Vosk homophones for software/games (NEVER in free-text or system-noun phrases).
+_APP_HEAL_LEAD_RE = re.compile(
+    r"^(?:"
+    r"(?:(?:(?:а|ну|и|так)[\s,]+)?(?:слушай|послушай|ну-?ка|давай-?ка|а\s+ну|пожалуйста|будь\s+добр(?:а)?|будьте\s+добры|"
+    r"(?:(?:а|ну|и|так)[\s,]+)?не\s+мог(?:ла|ли)?\s+бы(?:\s+(?:ты|вы))?|"
+    r"(?:(?:а|ну|и|так)[\s,]+)?можешь(?:\s+ли)?(?:\s+ты)?|можете(?:\s+ли)?(?:\s+вы)?|"
+    r"можно|нужно|надо|хочу|прошу|давай|давайте|а|ну|и|так)[\s,!—–-]+)"
+    r"){0,5}",
+    re.I,
+)
+_APP_HEAL_SYSTEM_NOUN_RE = re.compile(
+    r"\b(?:настройк\w*|параметр\w*|состояни\w*|статус\w*|звук\w*|громкост\w*|аудио\w*|"
+    r"диспетчер\w*|окн\w*|экран\w*|корзин\w*|обновлени\w*|папк\w*|файл\w*|запис\w*|таймер\w*|напоминани\w*)\b",
+    re.I,
+)
+_APP_LOANWORD_CMD_RE = re.compile(
+    r"^(?P<verb>открой|открыть|запусти|запустить|включи|включить|вруби|врубить|закрой|закрыть|выруби|вырубить)"
+    r"(?P<mid>(?:\s+(?:прямо\s+сейчас|сейчас|быстренько))?)"
+    r"\s+(?P<obj>[а-яё ]{2,40}?)"
+    r"(?P<end>(?:\s+пожалуйста)?)$",
+    re.I,
+)
+_VOSK_APP_HOMOPHONES: dict[str, str] = {
+    "систем": "стим",
+    "стен": "стим",
+    "с тим": "стим",
+    "стима": "стим",
+    "стиму": "стим",
+    "дискорт": "дискорд",
+    "дискор": "дискорд",
+    "дис корд": "дискорд",
+    "о б с": "обс",
+    "о бэ эс": "обс",
+    "обэс": "обс",
+    "в с код": "вс код",
+    "вэ эс код": "вс код",
+    "эпик геймз": "эпик геймс",
+    "баттл нет": "батл нет",
+}
+
+_PHONETIC_APP_CMD_RE = re.compile(
+    r"^(?P<verb>открой|открыть|запусти|запустить|вруби|врубить|закрой|закрыть)\s+(?P<obj>.+)$",
+    re.I,
+)
+_PHONETIC_APP_MIN_SCORE = 0.84
+_PHONETIC_APP_MIN_MARGIN = 0.06
+_PHONETIC_APP_MIN_RAW = 0.68
+_PHONETIC_TRANSLATE = str.maketrans({
+    "ё": "е",
+    "б": "п",
+    "в": "ф",
+    "г": "к",
+    "д": "т",
+    "ж": "ш",
+    "з": "с",
+    "щ": "ш",
+    "ц": "с",
+    "о": "а",
+    "е": "и",
+    "я": "и",
+    "ы": "и",
+    "э": "и",
+    "ю": "у",
+    "й": "и",
+    "ъ": "",
+    "ь": "",
+})
+
 # Safety shield for Readings.alternatives healing.
 _ALT_BLOCKED_RE = re.compile(
     r"\b(?:не|нет|ни|отмен\w*|стоп|если|вместо|кроме|цитат\w*|пример\w*|"
@@ -203,9 +271,162 @@ def heal_vosk_command_text(text: str) -> tuple[str, bool]:
                 healed = True
                 repaired = nxt
 
+    # Verb-scoped small-Vosk loanword homophones (strictly outside free-text & system-noun phrases).
+    if not _APP_HEAL_SYSTEM_NOUN_RE.search(repaired):
+        m_app_lead = _APP_HEAL_LEAD_RE.match(repaired)
+        app_lead_end = m_app_lead.end() if m_app_lead else 0
+        app_lead = repaired[:app_lead_end]
+        app_tail = repaired[app_lead_end:]
+        if app_tail:
+            m_loan = _APP_LOANWORD_CMD_RE.fullmatch(app_tail)
+            if m_loan:
+                obj_key = " ".join(m_loan.group("obj").lower().replace("ё", "е").split())
+                mapped = _VOSK_APP_HOMOPHONES.get(obj_key)
+                if mapped is not None and mapped != obj_key:
+                    verb = m_loan.group("verb")
+                    mid = m_loan.group("mid") or ""
+                    end = m_loan.group("end") or ""
+                    repaired = f"{app_lead}{verb}{mid} {mapped}{end}"
+                    healed = True
+
     repaired = " ".join(repaired.split()).strip()
     rebuilt = (wake_prefix + repaired).strip() if wake_prefix else repaired
     return (rebuilt, healed)
+
+
+def phonetic_skeleton_ru(text: str) -> str:
+    """Deterministic Russian phonetic skeleton for small-Vosk installed-app matching."""
+    from .app_atlas import transliterate_to_ru
+
+    ru = transliterate_to_ru(str(text or "")).lower().replace("ё", "е")
+    cleaned = re.sub(r"[^а-я0-9 ]+", " ", ru)
+    cleaned = " ".join(cleaned.split())
+    if not cleaned:
+        return ""
+    mapped = cleaned.translate(_PHONETIC_TRANSLATE)
+    out: list[str] = []
+    prev = ""
+    for ch in mapped:
+        if ch == prev and ch != " ":
+            continue
+        out.append(ch)
+        prev = ch
+    return "".join(out).strip()
+
+
+def resolve_phonetic_installed_app_v2(
+    clause: str,
+    *,
+    raw_body: str | None = None,
+) -> "CanonicalCommand | None":
+    """Safe phonetic fallback strictly over installed PCAppIndex apps for single open/close commands.
+
+    Triggers ONLY when:
+    - clause matches `^(открой|запусти|вруби|закрой) <obj>$` (and their infinitives);
+    - exact `resolve_app_alias(obj)` and classic `targets.request` found NO match;
+    - normalized `<obj>` has length >= 4, is not in `_RESERVED_DYNAMIC_ALIASES`,
+      and contains no words from `_ALT_BLOCKED_RE`, system nouns, or `search.protected`;
+    - among actually installed PC apps (`snap.installed`), a unique winner scores >= 0.84
+      with a margin >= 0.06 over the runner-up.
+    """
+    from .. import targets as skynet_targets
+    from .app_atlas import (
+        _RESERVED_DYNAMIC_ALIASES,
+        _norm_alias,
+        get_app_index,
+        resolve_app_alias,
+    )
+    from .morphology import CanonicalCommand
+
+    if type(clause) is not str or not clause.strip():
+        return None
+    norm_clause = " ".join(clause.lower().replace("ё", "е").strip(" .,!?;:—–-").split())
+    m = _PHONETIC_APP_CMD_RE.fullmatch(norm_clause)
+    if not m:
+        return None
+    verb_raw = m.group("verb").lower()
+    obj_raw = m.group("obj").strip()
+    if not obj_raw:
+        return None
+    if _ALT_BLOCKED_RE.search(obj_raw) or _APP_HEAL_SYSTEM_NOUN_RE.search(obj_raw):
+        return None
+    if skynet_search.protected(norm_clause) or skynet_search.protected(obj_raw):
+        return None
+
+    obj_norm = _norm_alias(obj_raw)
+    if len(obj_norm) < 4 or obj_norm in _RESERVED_DYNAMIC_ALIASES:
+        return None
+    # Skip multi-word free phrases longer than 3 words or containing digits-only noise
+    if len(obj_norm.split()) > 3:
+        return None
+
+    is_close = verb_raw in ("закрой", "закрыть")
+    verb_canon = "закрой" if is_close else "открой"
+    if skynet_targets.request(f"{verb_canon} {obj_norm}") is not None:
+        return None
+    if resolve_app_alias(obj_norm) is not None:
+        return None
+
+    obj_skel = phonetic_skeleton_ru(obj_norm)
+    if len(obj_skel) < 3:
+        return None
+
+    snap = get_app_index().snapshot()
+    if not snap.installed:
+        return None
+
+    best_by_id: dict[str, float] = {}
+    for eid, inst in snap.installed.items():
+        ent = snap.entries.get(eid)
+        cand_set: set[str] = set()
+        if ent is not None:
+            cand_set.update(ent.aliases)
+            sp_n = _norm_alias(ent.spoken_ru)
+            if sp_n:
+                cand_set.add(sp_n)
+        t_n = _norm_alias(inst.title)
+        if t_n:
+            cand_set.add(t_n)
+        best_for_app = 0.0
+        for cand in cand_set:
+            if len(cand) < 4 or cand in _RESERVED_DYNAMIC_ALIASES:
+                continue
+            if abs(len(obj_norm) - len(cand)) > max(3, len(cand) // 3):
+                continue
+            raw_ratio = SequenceMatcher(None, obj_norm, cand, autojunk=False).ratio()
+            if raw_ratio < _PHONETIC_APP_MIN_RAW:
+                continue
+            cand_skel = phonetic_skeleton_ru(cand)
+            if not cand_skel:
+                continue
+            skel_ratio = SequenceMatcher(None, obj_skel, cand_skel, autojunk=False).ratio()
+            score = 0.5 * raw_ratio + 0.5 * skel_ratio
+            if score > best_for_app:
+                best_for_app = score
+        if best_for_app > 0.0:
+            best_by_id[eid] = best_for_app
+
+    if not best_by_id:
+        return None
+
+    ranked = sorted(best_by_id.items(), key=lambda pair: (-pair[1], pair[0]))
+    top_id, top_score = ranked[0]
+    if top_score < _PHONETIC_APP_MIN_SCORE:
+        return None
+    if len(ranked) >= 2 and (top_score - ranked[1][1]) < _PHONETIC_APP_MIN_MARGIN:
+        return None
+
+    skill = "CLOSE_APP" if is_close else "OPEN_APP"
+    return CanonicalCommand(
+        raw_text=raw_body if raw_body is not None else clause,
+        canonical_text=f"{verb_canon} приложение dyn:{top_id}",
+        kind="intent",
+        skill=skill,
+        value=f"dyn:{top_id}",
+        transformed=True,
+        healed=True,
+        reason="vosk_phonetic_app",
+    )
 
 
 def resolve_vosk_readings_v2(

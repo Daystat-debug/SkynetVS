@@ -1,17 +1,24 @@
 # Передача работы · SkynetVS (`codex/architecture-v2`)
 
-**Актуальный статус:** ветка `codex/architecture-v2` (локальная, без `git push`), опубликованный релиз в канале `Lab` — **`Desktop 0.9.17 Lab` (`build73-lab-0917`, Этап 2, Шаг 2.2)**, принят Архитектором (`PASS`) и подтверждён владельцем. Инфраструктура навигации: [Карта Проекта](project-map.md), роутер [manifest.json](manifest.json) + [ops/context.py](../../ops/context.py), архив [docs/project/history/](history/releases-090-0913.md), [Дорожная карта](roadmap.md) и `Gate Routing Matrix` в [AGENTS.md](../../AGENTS.md).
+**Актуальный статус:** ветка `codex/architecture-v2` (локальная, без `git push`), кандидат на независимую приёмку — **`Desktop 0.9.18 Lab` (`build74-lab-0918`, Этап 2, Шаг 2.3 — финал Этапа 2)**; опубликованный активный релиз на сервере обновлений `Lab` — **`Desktop 0.9.17 Lab` (`build73-lab-0917`)**. Инфраструктура навигации: [Карта Проекта](project-map.md), роутер [manifest.json](manifest.json) + [ops/context.py](../../ops/context.py), архив [docs/project/history/](history/releases-090-0913.md), [Дорожная карта](roadmap.md) и `Gate Routing Matrix` в [AGENTS.md](../../AGENTS.md).
 
 **Навигация и точка входа:**
 - [AGENTS.md](../../AGENTS.md) · [Карта Проекта](project-map.md) · [Карта документации](documentation.md) · [Дорожная карта](roadmap.md) · [Единый реестр задач](backlog.md)
 - [Паритет 51 класса](../desktop/parity.md) · [Стенд и команды](../desktop/run.md) · [Модели](../desktop/models.md) · [Критический аудит B](../desktop/README.md) · [Повтор 15 потоков](../desktop/evidence/lab-recheck.json)
-- **Архив прошлых релизов (дословно, без потери фактов):** [Desktop 0.9.0 – 0.9.14 Lab](history/releases-090-0913.md) · [Desktop B до 0.9.0 (build49 / RC 3.2 / R01–R38 / I14)](history/releases-desktop-b-pre090.md)
+- **Архив прошлых релизов (дословно, без потери фактов):** [Desktop 0.9.0 – 0.9.15 Lab](history/releases-090-0913.md) · [Desktop B до 0.9.0 (build49 / RC 3.2 / R01–R38 / I14)](history/releases-desktop-b-pre090.md)
 
 ---
 
-## 1. Последние 3 опубликованных релиза (`Lab`)
+## 1. Последние 3 релиза (`Lab`)
 
-### Desktop 0.9.17 Lab (`build73-lab-0917` · Этап 2, Шаг 2.2 · активный релиз)
+### Desktop 0.9.18 Lab (`build74-lab-0918` · Этап 2, Шаг 2.3 — финал Этапа 2 · кандидат)
+- **Поставка:** база `89adc30a` (`package_receipt_tree` `95dd3a0a`), `VERSION = "0.9.18"`, `0` Б diff в `14` замороженных путях (вкл. `kernel/*`, `win32.py`, `search.py`, `language.py`, `desk.py`, `chat.py`, `weights_v2.json` `d19babd3...`), `9` модулей `skynet.nlu.*` и оба JSON в `PYZ.pyz` (`664`), `strict_lab`/`A2`/`R42` 100%.
+- **Реализовано (`ergonomic`, 100% офлайн):** (1) **фиксы 2 находок `0.9.17`:** (`R04`) handoff лаунчеров (`RiotClientElectron.exe`, `Riot Client.exe`, `steamwebhelper.exe`, `EpicWebHelper.exe`, `Battle.net.exe`), окно `15 с` / бюджет `22 с` (`22000 мс`) + `psutil` fallback (`retain=False`); (`R24`/`I01`) глагольно-ограниченное лечение омофонов Vosk (`систем`/`стен`/`с тим`→`стим`, `дискорт`, `обэс`, `в с код`, `эпик геймз`, `баттл нет`, `0` системных вмешательств) + фонетический доводчик `PCAppIndex` (`>=0.84`, отрыв `>=0.06`, `<=8` гипотез, `[NLU v2 · VOSK-ЛЕЧЕНИЕ]`); (2) **контекст `60 с`** (`context_v2.py`: анафора с `ASK` Ур.2, эллипсис погоды, «ещё», коррекция параметров, щит отрицаний, `[NLU v2 · КОНТЕКСТ 60с]`); (3) **личные сценарии** (`scenarios_v2.py` + `LearningPage`: 2–5 шагов в `runtime-foundation-*/scenarios_v2.json`, лимит `64`, `0` модалок, `[NLU v2 · СЦЕНАРИЙ]`, `paused_ask` Ур.2); (4) **мост экспорта уроков `.exe→JSON`** (`lesson_export_v2.py`, `ops/review_exported_lessons.py`: `sv-approved-lessons-v1`, `memory.verify`, `revoked_ids`, DLP `0` путей/секретов, `payload_sha256` в `exports-foundation-*`).
+- **Артефакты и проверки (`D:\SkynetVS-Lab\Desktop0918-Lab-20261222`, `slot-4176dcba71e4`, `--pin b6b16ba3db994ce911b0dac937ce51404b8f31c377f034f69d66769713fc7cd5`):**
+  - `SkynetVS.zip`: `193 525 281` Б (`689` ф.), SHA-256 `1286b0db896380d8bfbd915462ea01056c73c3f1ab26979dac7461765cba356a`; `SkynetVS.exe`: `6 026 791` Б, SHA-256 `4d64857bf1234ec852c560a52310520c9757cdf8dcf1d996ca4089659133569c`; не публиковался (ждёт приёмки Архитектором).
+  - Этап А: `desktop0918` (`4/4`, `0` модалок), `0917`..`099`, `desktop32`, `modern_release`, `r36_unit`, `turns`, `passage` (`306×2×2`), `sv.py models`/`targets`/`close-guard`/`recycle`/`snapshots`/`playback`/`interruptions`/`migration`/`disputes`/`slots`/`test` (`161 980`, `p95=10,12 мс`), `verify`/`restore`/`contents`/`probe`/`cycle`/`desktop096 --exe`, `evidence`. Этап Б (Win11, `7,59 с`): `PCAppIndex 65,48 мс` (LoL `RiotClientElectron.exe` без запуска, `«открой систем»`→`dyn:steam`), контекст *«открой блокнот»→«закрой его»* (`ASK` Ур.2 + закрытие только тестового Блокнота), 2-шаговый сценарий, экспорт + отзыв в 1 клик, EXE `922 мс` (`rc=0`, `R42` чисто, буфер/громкость/WASAPI `0.0`). [Доказательства 0.9.18 Lab](../desktop/evidence/desktop-0918-lab.json).
+
+### Desktop 0.9.17 Lab (`build73-lab-0917` · Этап 2, Шаг 2.2 · опубликованный релиз)
 - **Git и поставка:** база `3c9b24a1` → принятый checkpoint `3310dfa8` (дерево `cbb5deb5`, `package_receipt_tree` `fad9e829`), `VERSION = "0.9.17"`, `0` байт diff во всех `11` замороженных файлах (`kernel/*`, `win32.py`, `search.py`, `language.py`, `targets.py`, `entities.json`, `resources.json`, `corpus_keys.json`, `verification/intents.json`, `verification/nlu_recipe.json`, `ops/fit.py`), `6` подмодулей `skynet.nlu.*` и оба JSON (`app_atlas_data.json`, `weights_v2.json`) сверены в `PYZ.pyz`/`_internal/skynet/nlu/`, `strict_lab` и `R42` сохранены 100%.
 - **Что реализовано (`policy == "ergonomic"`, 100% офлайн):**
   1. **Закрытие 3 живых находок `0.9.16`:** (`R26`) дедлайн доигрывания фразы обновления `1,5 → 5,0 с` + ожидание `speak`/`prepare` в `desktop_shell.py`, фраза поднята на позицию `9` в `EDGE_PREWARM_PHRASES` (`sound.py`); (`I01`/`R24`) универсальное снятие начальных союзов (`а`/`ну`/`и`/`так`) и нейтральных `сейчас`/`прямо сейчас`/`быстренько` вне payload с сохранением щита отрицаний; расширенный `Partial Chain Honesty` в `chains_v2.py` без «затем» (`«который час зачем улетают утки и какое число»` → честные `2 из 3`).
@@ -32,34 +39,21 @@
   - `SkynetVS.zip`: `191 231 057` Б (`687` файлов), SHA-256 `425dbe5260c4da092d533783105a50304c7fd9e7afca459cabcdbfde70117bd0`; `SkynetVS.exe`: `5 890 592` Б, SHA-256 `aea02eda5d188eac4920c2801085877a102ede9f74fdf2ffb203590fb169172e`; `release.json` SHA-256 `329268da6c0a2771c8dc4dcec3d136768aa19fb0364ea58a0f46d60e2730c2b5`; дельта `0.9.15 → 0.9.16`: `6 271 554` Б (`5,98 МиБ`), SHA-256 `dce391a2422a5908758724fa8a8570b7f30c934d906b8649c8a44785f3ee1692`; контейнер `skynetvs-updates-1` `healthy` `abd45e73...`; квитанция `D:\SkynetVS-Lab\publish-lab-0916-425dbe5260c4\published.json`.
 - **Проверки и живые находки владельца:** Этап А — `desktop0916_checks.py` (`6/6`, `102` фразы за `p95=0,106 мс`, 5-шаговая цепочка `p95=4,635 мс`, `0` ложных на `38` запрещённых и `105/105` `RECORDING_MENTION`), `desktop0915`..`091a`, `sv.py test` (`161 980`, `p95=8,94 мс`), `sv.py evidence`, `verify`/`restore`/`contents`/`probe`/`cycle`/`desktop096_checks --exe`. Этап Б (авторизованный прогон Win11, `42,88 с`): время, напоминание на `08:30`, громкость `100% → 90% → 100%`, частичная очередь `2 из 3`, `блок нот открой -> напиши`, живой запуск EXE (`922 мс`, `exit_code=0`, `0` подкаталогов `R42`). По итогам эксплуатации на `0.9.16` зафиксированы **3 входные находки к `0.9.17`** (см. §3 и [backlog.md](backlog.md): `R26`, `I01`, `R24`). [Доказательства 0.9.16 Lab](../desktop/evidence/desktop-0916-lab.json).
 
-### Desktop 0.9.15 Lab (`build71-lab-0915` · Anti-Ratchet `AudioDucker 2.0` и автолечение канала)
-- **Git и поставка:** база `19dc89fe` → принятый checkpoint `1074cc0a` (дерево `63fe7ee8`), `0` байт diff в `kernel/*`, `win32.py`, `search.py`.
-- **Что реализовано:** (1) в `ducking.py` — жёсткое исключение системных звуков Windows и любых процессов `_EXCLUDED_HELPER_EXES` (`skynetvs.exe`, `piper.exe` и др.), постоянная память базовой громкости по `app_key` в `duck_state.json` (TTL `86400 с`) против «храповика» `100% -> 22% -> 5% -> 1%`, `restore_before_app_close()` до `WM_CLOSE` в `desktop_shell.py`, автолечение своего WASAPI-канала `heal_own_session_volume()` (`< 0.25` / `mute` → `1.0`); (2) замена фразы обновления на `"Загружаю и устанавливаю обновление."` и отдельный тег `[ЭХО КОЛОНОК · ИГНОР]` в `Speech.addressed(stop_only=True)`.
-- **Артефакты и проверки:** `SkynetVS.zip` `191 180 835` Б, SHA-256 `e5b553a0ce6bb694d6a224bbf04cf9c30e9bf6fc0a827ec12f6092ed6c76b480`, `SkynetVS.exe` SHA-256 `0baf499da80d53d5ce0affafa34d8c53157ba636cdd7ad9dd90a1bf136cc1ef8`, дельта `5,93 МиБ`, `catalog-0.9.15-e5b553a0ce6b` сохранён на сервере для отката. Живая приёмка Win11 (`12,64 с`): системные звуки не затронуты (`1.000`), `heal_own_session_volume` восстановило `0.05 -> 1.00`, живой EXE `906 мс` (`rc=0`). Ограничение: внешний кластер Microsoft Edge TTS давал `NoAudioReceived` на холодной новой фразе (чистый переход на `piper.exe`). [Доказательства 0.9.15 Lab](../desktop/evidence/desktop-0915-lab.json).
-
 ---
 
-## 2. Быстрый старт нового чата и состояние стендов
+## 2. Быстрый старт и стенды
 
-1. Прочитайте [AGENTS.md](../../AGENTS.md) целиком до маркера конца файла и текущее поручение владельца.
-2. Запросите контекст затронутого домена (`< 100 мс`) вместо обхода всего репозитория:
+1. Прочитайте [AGENTS.md](../../AGENTS.md) целиком и запросите доменный контекст (`< 100 мс`):
 ~~~powershell
 git status --short --branch; git rev-parse HEAD
-.\.venv\Scripts\python.exe -I -S -B ops/context.py --list
 .\.venv\Scripts\python.exe -I -S -B ops/context.py <domain>
 .\.venv\Scripts\python.exe -I -B -X utf8 sv.py evidence
 ~~~
-3. **Базовые стенды на `D:\SkynetVS-Lab` (сохранять, не удалять активные/резервные слоты):**
-   - `B16-afe96736`: базовый стенд (`active slot-313507a12468` `build49`, `previous slot-cb651611a285` `build48`, а также `build21`/`build22` для `continuity` и `disputes`).
-   - `Desktop0917-Lab-20261222` (активный релиз `build73-lab-0917`, слот `slot-94fe72185917`), `Desktop0916-Lab-20261221` (резервный стенд, слот `slot-3ddb24a17be1`).
-   - Хранилище весов `C:\Project\SkynetVS\models` ведётся по [models.md](../desktop/models.md); архивные `joblib`, `.env`, личный профиль владельца и `main` вне изменений.
-4. **Границы доказательств и живых тестов:** `WAITING`/`SUBMITTED` не доказывают эффект, `UNKNOWN` запрещает повтор, `R42` запрещает подкаталоги в `foundation-*`. Любой живой тест на Windows 11 проводится строго после предварительного разрешения Сергея в изолированном профиле на `D:\SkynetVS-Lab`; старые однократные live-скрипты без нового разрешения не запускать.
+2. **Стенды `D:\SkynetVS-Lab` (сохранять активные/резервные слоты):** `B16-afe96736` (`active slot-313507a12468`, `previous slot-cb651611a285`), `Desktop0918-Lab-20261222` (кандидат `build74-lab-0918`, `slot-4176dcba71e4`), `Desktop0917-Lab-20261222` (опубликованный `build73-lab-0917`, `slot-94fe72185917`). Модели в `C:\Project\SkynetVS\models` по [models.md](../desktop/models.md); архивные `joblib`, `.env`, профиль владельца и `main` вне правок.
+3. **Границы:** `WAITING`/`SUBMITTED` не успех, `UNKNOWN` запрещает повтор, `R42` запрещает подкаталоги в `foundation-*`; живые тесты Win11 — только по предварительному разрешению Сергея в изолированном профиле на `D:\SkynetVS-Lab`.
 
 ---
 
-## 3. Следующий проверяемый шаг · `Desktop 0.9.18 Lab` (Этап 2, Шаг 2.3)
+## 3. Следующий шаг · Этап 3 (`F02` / `R27`)
 
-Следующий целевой релиз по [Дорожной карте](roadmap.md) — **`Desktop 0.9.18 Lab` (Этап 2, Шаг 2.3)**:
-1. **Контекстная память диалога (`60 с`):** короткие продолжения с опорой на предыдущий ход (*«закрой его»*, *«нет, на 10 минут»*, *«ещё погромче»*) строго в рамках `A2`, с обязательным `ASK` для Уровня 2 и 100% сохранением `strict_lab`.
-2. **Пользовательские голосовые сценарии-макросы в профиле:** составные личные команды (рабочий/игровой сценарий), сохраняемые в профиле владельца при всех обновлениях `Lab`.
-3. **Мост экспорта одобренных уроков из установленного `.exe` в JSON:** контролируемый перенос подтверждённых владельцем уроков для дообучения корпуса `sv-nlu-v2` с проверяемым происхождением и отзывом в 1 клик (`A4`, `I09`), а также наблюдение за повседневной эксплуатацией `0.9.17 Lab` (дельта-обновление `8,12 МиБ`, `sv-nlu-v2` и живой запуск игр/программ из Атласа).
+После приёмки и публикации `0.9.18 Lab` — **Этап 3 ([Дорожная карта](roadmap.md)):** (1) 100% офлайн женский нейро-TTS (`F02`, отказ от Edge TTS и Руслана, снятие потолка 160 фраз); (2) вариативность реплик с анти-повтором (игровой и диалоговый темпы); (3) усиленный локальный русский STT (`R27`, `I12`) и ревью экспортированных уроков через `ops/review_exported_lessons.py`.

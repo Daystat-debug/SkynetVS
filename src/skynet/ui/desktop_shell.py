@@ -224,6 +224,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.reminders_page.state_refreshed.connect(self._after_page_mutation)
         self.learning_page.decision_proposed.connect(self._present_external_proposal)
         self.learning_page.state_refreshed.connect(self._after_page_mutation)
+        sc_run_sig = getattr(self.learning_page, "scenario_run_requested", None)
+        if sc_run_sig is not None:
+            sc_run_sig.connect(self._run_personal_scenario)
         self.windows_page.command_requested.connect(
             lambda txt: self._run_page_command(txt, stay_on_page=True, source_page="capture")
         )
@@ -1241,6 +1244,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.last_result_text = msg
         self.state.add_journal(cmd, "Выполнено", "ok", msg, source=source)
         self._trace_execution("OPEN_FOLDER_SHORTCUT", "SUCCEEDED", msg)
+        if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic" and not self.desktop.host.closed:
+            self.desktop.host._record_dialogue_context("OPEN_FOLDER_SHORTCUT", target)
         if speak:
             will_speak = self._speak_shell_phrase(spoken, source=source)
             if self.desktop.is_command_window_open():
@@ -1271,7 +1276,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.quick_actions = []
         self.state.last_result_text = msg
         self.state.add_journal(cmd, "Выполнено", "ok", msg, source=source)
-        self._trace_execution("CLOCK_TIME" if target == "time" else "CLOCK_DATE", "SUCCEEDED", msg)
+        clock_skill = "CLOCK_TIME" if target == "time" else "CLOCK_DATE"
+        self._trace_execution(clock_skill, "SUCCEEDED", msg)
+        if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic" and not self.desktop.host.closed:
+            self.desktop.host._record_dialogue_context(clock_skill, target, now=now_ts)
         if speak:
             will_speak = self._speak_shell_phrase(msg, source=source)
             if self.desktop.is_command_window_open():
@@ -2149,6 +2157,40 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         self._apply_all()
 
+    def _run_personal_scenario(self, title: str, steps: list) -> None:
+        from skynet import voice as skynet_voice
+        from skynet.nlu import SCENARIO_TRACE_TAG
+
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return
+        if getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic":
+            return
+        clean_steps = [str(s).strip() for s in (steps or ()) if str(s).strip()]
+        if not (2 <= len(clean_steps) <= 5):
+            return
+        if self._expire_stale_pending():
+            self._apply_all()
+        if self.state.has_active_decision() or self.is_command_queue_active():
+            note = "Сначала завершите текущую операцию или решение."
+            self.state.last_result_text = note
+            if hasattr(self, "learning_page") and hasattr(self.learning_page, "scenario_note_label"):
+                self.learning_page.scenario_note_label.setText(note)
+            self._apply_all()
+            return
+        sc_title = str(title or "Сценарий").strip()
+        skynet_voice.trace_log(
+            SCENARIO_TRACE_TAG,
+            f"«{sc_title}» (кнопка) -> сценарий «{sc_title}» ({len(clean_steps)} шагов): {'; '.join(clean_steps)}",
+        )
+        self.open_expanded("commands")
+        self.start_command_queue(
+            clean_steps,
+            source="text",
+            raw_input=f"Сценарий «{sc_title}»",
+            raw_steps=clean_steps,
+            total_segments=len(clean_steps),
+        )
+
     def submit_command(self, text: str, card_id: str | None = None) -> None:
         from skynet import voice as skynet_voice
         from skynet.language import parse
@@ -2208,10 +2250,104 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             and not self.state.has_active_clarification()
             and clean
         ):
-            from skynet.nlu import canonicalize_ergonomic_command, split_ergonomic_chain_v2
+            from skynet.nlu import (
+                CONTEXT_TRACE_TAG,
+                SCENARIO_TRACE_TAG,
+                canonicalize_ergonomic_command,
+                format_context_trace_v2,
+                format_scenario_trace_v2,
+                load_scenarios_v2,
+                match_personal_scenario_v2,
+                resolve_contextual_followup_v2,
+                split_ergonomic_chain_v2,
+            )
 
             now_ts = self.desktop.host.ready()
             cur_vol = skynet_voice._read_live_volume_for_nlu(clean)
+
+            # 1. Personal voice scenarios (macros 2..5 steps) stored in runtime-foundation-*
+            scenarios = load_scenarios_v2(self.desktop.host.profile.path)
+            matched_sc = match_personal_scenario_v2(
+                clean, scenarios, active_context=self.desktop.host.context
+            )
+            if matched_sc is not None:
+                skynet_voice.trace_log(
+                    SCENARIO_TRACE_TAG, format_scenario_trace_v2(clean, matched_sc)
+                )
+                self.state.draft_text = ""
+                self.start_command_queue(
+                    list(matched_sc.steps),
+                    source="text",
+                    raw_input=clean,
+                    raw_steps=list(matched_sc.steps),
+                    total_segments=len(matched_sc.steps),
+                )
+                return
+
+            # 2. Short-term 60-second dialogue context follow-ups (anaphora, ellipsis, corrections)
+            dlg_ctx = getattr(self.desktop.host, "dialogue_context", None)
+            ctx_snap = dlg_ctx.snapshot(now=now_ts) if dlg_ctx is not None else None
+            ctx_cmd = (
+                resolve_contextual_followup_v2(
+                    clean, dlg_ctx, now=now_ts, current_volume=cur_vol
+                )
+                if ctx_snap is not None
+                else None
+            )
+            if ctx_cmd is not None and ctx_cmd.ok:
+                skynet_voice.trace_log(
+                    CONTEXT_TRACE_TAG,
+                    format_context_trace_v2(clean, ctx_cmd, ctx_snap.last_skill, ctx_snap.age_s),
+                )
+                if ctx_cmd.kind == "shell":
+                    if ctx_cmd.shell_kind == "update_check":
+                        self._trace_nlu_single(clean, source="text", route="VOICE_UPDATE_CHECK")
+                        self.state.draft_text = ""
+                        self.start_voice_update_check(clean, source="text")
+                        return
+                    if ctx_cmd.shell_kind == "folder":
+                        self._trace_nlu_single(
+                            clean, source="text", route=f"OPEN_FOLDER_SHORTCUT ({ctx_cmd.shell_target})"
+                        )
+                        self.state.draft_text = ""
+                        self._run_folder_shortcut(ctx_cmd.shell_target, clean, source="text", speak=True)
+                        return
+                    if ctx_cmd.shell_kind == "clock":
+                        self._trace_nlu_single(clean, source="text", route=f"CLOCK ({ctx_cmd.shell_target})")
+                        self.state.draft_text = ""
+                        self._run_time_date_command(ctx_cmd.shell_target, clean, source="text", speak=True)
+                        return
+                if ctx_cmd.kind == "intent":
+                    if card_id is not None and card_id != self.state.card_id():
+                        return
+                    if self._expire_stale_pending() or self._draft_after_expiry:
+                        self._draft_after_expiry = ""
+                        self.state.draft_text = text
+                        self.state.last_result_text += " Черновик сохранён. Проверьте его перед новой отправкой."
+                        self._apply_all()
+                        return
+                    self._maybe_enable_session_recycle(ctx_cmd.canonical_text)
+                    self.state.draft_text = ""
+                    self.state.last_user_text = clean
+                    self.state.blocked_second_request = None
+                    self.state.teachable_phrase = None
+                    self.state.voice_suggestion = None
+                    if self.state.pending_dictation is not None:
+                        uid = self.state.pending_dictation.uid
+                        self.state.pending_dictation = None
+                        voice_obj = getattr(self.commands.client, "voice", None)
+                        if voice_obj is not None and hasattr(voice_obj, "discard_preview"):
+                            voice_obj.discard_preview(uid)
+                    outcome = self.commands.submit_text(ctx_cmd.canonical_text, reply_nonce="")
+                    if outcome.kind == "clarify_draft":
+                        self.state.draft_text = text
+                        self.state.last_result_text = outcome.message
+                        self.state.add_journal(clean, "Уточните запрос", "warn", outcome.message)
+                        self._apply_all()
+                        return
+                    self._consume_outcome(clean, outcome, independent=True, source="text")
+                    return
+
             chain_v2 = split_ergonomic_chain_v2(clean, now=now_ts, current_volume=cur_vol)
             if chain_v2.is_chain:
                 self.state.draft_text = ""

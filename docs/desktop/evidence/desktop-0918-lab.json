@@ -1,0 +1,407 @@
+{
+  "stage": "Desktop 0.9.18 Lab (build74-lab-0918 · Stage 2, Step 2.3 — Stage 2 finale, local checkpoint candidate pending independent Architect review): Closure of 2 live 0.9.17 findings (multi-process launcher handoff RiotClientElectron.exe / Riot Client.exe / steamwebhelper.exe / EpicWebHelper.exe / Battle.net.exe with 15.0s window wait, 22s/22000ms native budget, and psutil live process handoff fallback with retain=False; strictly verb-scoped small-Vosk loanword homophones + safe phonetic installed-app matcher over PCAppIndex with >=0.84 / margin>=0.06 and up to 8 Readings.alternatives under [NLU v2 · VOSK-ЛЕЧЕНИЕ]), 60-second Dialogue Context Memory (context_v2.py, anaphora with mandatory Level-2 ASK, weather city ellipsis, relative volume continuation, explicit parameter correction with 100% negation shield, [NLU v2 · КОНТЕКСТ 60с]), Personal Voice Scenarios / Macros 2-5 steps (scenarios_v2.py in runtime-foundation-*/scenarios_v2.json, UI 3.0 card in LearningPage with 0 modals, [NLU v2 · СЦЕНАРИЙ], Level-2 paused_ask), and Approved Lessons Export Bridge .exe -> JSON (lesson_export_v2.py schema sv-approved-lessons-v1 with memory.verify provenance, revoked_ids, strict DLP, payload_sha256 in exports-foundation-* + offline ops/review_exported_lessons.py) · 0 bytes diff in all 14 frozen paths (incl. desk.py, chat.py, weights_v2.json), 9 skynet.nlu.* modules + 2 NLU JSONs verified in EXE/slot, 161,980 sv.py test cases, Stage A, EXE verification, and authorized Stage B live Windows 11 acceptance passed",
+  "date": "2026-12-22",
+  "branch": "codex/architecture-v2",
+  "base_commit": "89adc30a98fd01fe160980583032cbb39014c81d",
+  "package_receipt_tree": "95dd3a0a940ec590fd55d29cc8ebf02af5c5b2ac",
+  "stand": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222",
+  "active_slot": "slot-4176dcba71e4",
+  "previous_slot": null,
+  "base_sha256_manifest": "6c302a8ea343943c0cd635becb9ebda43c8a842d14ebca7d6c98d6d0c51d6ef3",
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_restored_exact": true,
+    "owner_master_volume_preserved_tolerance_0001": true,
+    "owner_mixer_sliders_preserved_tolerance_0001": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "diagnostics_container_untouched": true,
+    "git_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "desktop0917_stand_untouched": true,
+    "sync_lock_and_handoff_untouched": true,
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py",
+      "src/skynet/desk.py",
+      "src/skynet/chat.py",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "nlu_subpackage_modules": [
+      "skynet.nlu",
+      "skynet.nlu.app_atlas",
+      "skynet.nlu.asr_heal",
+      "skynet.nlu.chains_v2",
+      "skynet.nlu.context_v2",
+      "skynet.nlu.lesson_export_v2",
+      "skynet.nlu.model_v2",
+      "skynet.nlu.morphology",
+      "skynet.nlu.scenarios_v2"
+    ],
+    "nlu_data_jsons": [
+      "src/skynet/nlu/app_atlas_data.json",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true,
+    "games_launched_during_live_test": 0
+  },
+  "package": {
+    "build_folder": "build74-lab-0918",
+    "version": "0.9.18",
+    "desktop_build_version": "Desktop Preview 0.9.18",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 193525281,
+    "zip_sha256": "1286b0db896380d8bfbd915462ea01056c73c3f1ab26979dac7461765cba356a",
+    "exe_bytes": 6026791,
+    "exe_sha256": "4d64857bf1234ec852c560a52310520c9757cdf8dcf1d996ca4089659133569c",
+    "manifest_bytes": 96367,
+    "manifest_sha256": "63c0f4de440d1d82d0173b974576e14a048900c20c7680064f19d65fc7af655b",
+    "inspector_exe_sha256": "38c84be55278e7ee1e14be06fbb4d9b43ae3ecbbe953c67eefe653d365436219",
+    "test_key_pin": "b6b16ba3db994ce911b0dac937ce51404b8f31c377f034f69d66769713fc7cd5",
+    "files_count": 689,
+    "sources_count": 94,
+    "pyz_modules_count": 664,
+    "skynet_nlu_pyz_modules": [
+      "skynet.nlu",
+      "skynet.nlu.app_atlas",
+      "skynet.nlu.asr_heal",
+      "skynet.nlu.chains_v2",
+      "skynet.nlu.context_v2",
+      "skynet.nlu.lesson_export_v2",
+      "skynet.nlu.model_v2",
+      "skynet.nlu.morphology",
+      "skynet.nlu.scenarios_v2"
+    ],
+    "nlu_json_in_slot": {
+      "_internal/skynet/nlu/app_atlas_data.json": "5961c217c135826a8b91453d5defc2379dd767a65772df7a476b5b2b0d199d91",
+      "_internal/skynet/nlu/weights_v2.json": "d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee"
+    },
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "nlu_v2_model_preserved": {
+    "passport": "docs/desktop/evidence/nlu-v2-training.json",
+    "weights_sha256": "d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee",
+    "weights_retrained_or_modified": false,
+    "inference_p95_ms": 0.4146
+  },
+  "invariants": {
+    "zero_bytes_diff_all_14_frozen_paths": true,
+    "ergonomic_only_voice_and_text_parity": true,
+    "action_broker_a2_and_level2_ask_unbypassed": true,
+    "launcher_handoff_15s_window_22s_budget_psutil_retain_false": true,
+    "vosk_loanword_healing_verb_scoped_zero_system_interference": true,
+    "dialogue_context_60s_ttl_and_negation_shield": true,
+    "personal_scenarios_runtime_storage_zero_foundation_files": true,
+    "approved_lessons_export_dlp_sha256_and_1click_revoke": true,
+    "strict_lab_and_r42_preserved_100pct": true
+  },
+  "verification": {
+    "desktop0918_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "elapsed_s": 5.08,
+      "modal_violations": [],
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/desktop0918-checks.json",
+      "group1_launcher_handoff_and_vosk_phonetics": {
+        "ok": true,
+        "riot_electron_entries_checked": 4,
+        "steam_games_with_webhelper": 108,
+        "launcher_timeout_s": 15.0,
+        "native_launcher_budget_s": 22,
+        "psutil_handoff_verified": true,
+        "homophone_cases_passed": 13,
+        "phonetic_installed_app_ok": true
+      },
+      "group2_dialogue_context_60s": {
+        "ok": true,
+        "anaphora_level2_ask_enforced": true,
+        "weather_ellipsis_ok": true,
+        "volume_continuation_ok": true,
+        "timer_replace_correction_ok": true,
+        "ttl_60s_expiry_ok": true,
+        "negation_false_positives": 0
+      },
+      "group3_personal_scenarios": {
+        "ok": true,
+        "r42_runtime_storage_ok": true,
+        "voice_and_text_3step_ok": true,
+        "level2_paused_ask_enforced": true,
+        "toggle_and_delete_ok": true
+      },
+      "group4_lesson_export_and_invariants": {
+        "ok": true,
+        "version": "0.9.18",
+        "windows_skills": 43,
+        "total_skills": 53,
+        "frozen_paths_checked": 14,
+        "weights_sha256_preserved": "d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee",
+        "export_verified_and_revoked_ok": true,
+        "strict_lab_isolated": true,
+        "r42_clean": true
+      }
+    },
+    "desktop0917_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "inference_p95_ms": 0.4146,
+      "scan_ms": 72.86,
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/desktop0917-checks.json"
+    },
+    "desktop0916_checks": {
+      "pass": true,
+      "groups_passed": 6,
+      "groups_total": 6,
+      "single_p95_ms": 0.103,
+      "chain5_p95_ms": 1.588,
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/desktop0916-checks.json"
+    },
+    "desktop0915_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.18"},
+    "desktop0914_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.18"},
+    "desktop0913_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.18"},
+    "desktop0912_checks": {"pass": true, "groups_passed": 4, "groups_total": 4, "version": "0.9.18"},
+    "desktop0911_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.18"},
+    "desktop0910_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.18"},
+    "desktop099_checks": {"pass": true, "groups_passed": 5, "groups_total": 5, "version": "0.9.18"},
+    "desktop32_checks": {"pass": true, "groups_passed": 6, "groups_total": 6},
+    "desktop096_checks": {
+      "pass": true,
+      "groups_passed": 4,
+      "groups_total": 4,
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/desktop096-checks.json",
+      "group4_real_exe_two_launch_recovery": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/slot-4176dcba71e4/SkynetVS.exe",
+        "launch1_ready_ms": 1985.0,
+        "launch2_ready_ms": 1110.0,
+        "runtime_ready_count": 2,
+        "worker_exited_codes": [0, 0],
+        "startup_reverted_count": 0,
+        "slot_rejected_count": 0,
+        "legacy_tts_cache_removed": true,
+        "sibling_mp3_count": 2,
+        "leftover_processes": 0
+      }
+    },
+    "modern_release_checks": {"pass": true, "features_passed": 5, "features_total": 5},
+    "r36_unit_checks": {"pass": true, "version": "0.9.18", "mutex_checked": true},
+    "sv_models": {"pass": true, "verified_manifests": 3, "includes_nlu_v2": true},
+    "sv_targets": {"pass": true, "report": "D:/SkynetVS-Lab/B16-afe96736/targets-31777e92b848.json"},
+    "sv_disputes": {"pass": true, "report": "D:/SkynetVS-Lab/B16-afe96736/disputes-98ce36327c12.json"},
+    "passage_equivalence": {
+      "pass": true,
+      "rows": 306,
+      "paths": 2,
+      "modes": ["rules", "svm"],
+      "events": 16,
+      "plans": 12,
+      "calls": 0,
+      "plain_equals_ranked": true,
+      "note": "verification/passage.py:main() pins historical git diff against build49 commit f4039d93; passage.run() executed directly across all 306 rows x 2 paths x 2 modes with 100% identical routing"
+    },
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 10.1223,
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/contracts-0acaae5f1bf6.json.gz"
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0,
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/r38-7718fdb8fe8b/close-guard.json"
+    },
+    "sv_recycle": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/recycle-acd77ba76d4e.json"},
+    "sv_snapshots": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/snapshots-14ab4c102be8.json"},
+    "sv_playback": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/playback-7bd77af01813.json"},
+    "sv_interruptions": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/interruptions-1638288810af.json"},
+    "sv_migration": {"pass": true, "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/migration-38c63796cd62.json"},
+    "verification_turns": {"pass": true, "rows": 16, "callbacks": 5, "expired": "IGNORED", "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/turns-0918.json"},
+    "exe_package_checks": {
+      "verify": true,
+      "restore": true,
+      "contents": true,
+      "contents_report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/contents-4a39ad38c5d4.json",
+      "probe": true,
+      "probe_report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/desk-probe-31bbc8298d.json",
+      "cycle": {
+        "pass": true,
+        "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/desk-cycle-6402bd06b7d6e73436434df1.json",
+        "process_exit": 0,
+        "history": [
+          ["RESTART_SKYNETVS", "SUBMITTED"],
+          ["EXIT_SKYNETVS", "SUBMITTED"]
+        ],
+        "rows": 2
+      }
+    },
+    "live_windows11_acceptance": {
+      "pass": true,
+      "authorized_by_owner": true,
+      "report": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/live-acceptance-0918.json",
+      "started_utc": "2026-12-22T09:45:37Z",
+      "total_elapsed_s": 7.59,
+      "scenario1_pc_index_and_vosk_phonetics_no_game_launch": {
+        "pass": true,
+        "scan_ms": 65.48,
+        "atlas_entries": 395,
+        "total_installed_detected": 190,
+        "dynamic_outside_atlas": 132,
+        "lol_detected": true,
+        "lol_window_images_has_riotclientelectron": true,
+        "steam_detected": true,
+        "steam_window_images_has_steamwebhelper": true,
+        "vosk_homophone_input": "открой систем",
+        "vosk_homophone_canonical": "открой приложение dyn:steam",
+        "vosk_homophone_skill": "OPEN_APP",
+        "vosk_homophone_value": "dyn:steam",
+        "system_phrase_preserved": true,
+        "games_launched": 0,
+        "elapsed_s": 0.12
+      },
+      "scenario2_live_context_60s_notepad_anaphora": {
+        "pass": true,
+        "step1_input": "открой блокнот",
+        "step1_result": "Окно приложения открыто.",
+        "opened_test_hwnds": [591874],
+        "step2_input": "закрой его",
+        "step2_level2_ask_shown": true,
+        "step2_ask_skill": "CLOSE_APP",
+        "step2_ask_title": "Закрыть окно",
+        "notepad_open_before_approval": true,
+        "notepad_closed_after_approval": true,
+        "remaining_test_notepads": 0,
+        "owner_notepads_intact": true,
+        "context_trace_lines": [
+          "12:45:39.742 [NLU v2 · КОНТЕКСТ 60с] «закрой его» (опора: OPEN_APP, age=0.0 с) -> канон «закрой блокнот» -> Intent(CLOSE_APP, 'notepad')"
+        ],
+        "spoken_captured": [
+          "Окно приложения открыто.",
+          "Закрыть окно Блокнота?",
+          "Выбранное окно закрыто."
+        ],
+        "elapsed_s": 2.61
+      },
+      "scenario3_live_personal_scenario_2_safe_steps": {
+        "pass": true,
+        "scenario_id": "38906c5eb01201a4",
+        "trigger": "тестовый режим",
+        "steps": ["который час", "какая сегодня дата"],
+        "input": "включи тестовый режим",
+        "result": "Сейчас 12:45. Сегодня вторник, 22 декабря 2026 года. Все команды выполнены (2 из 2).",
+        "scenario_trace_lines": [
+          "12:45:41.457 [NLU v2 · СЦЕНАРИЙ] «включи тестовый режим» -> сценарий «Тестовый режим» (2 шагов): который час; какая сегодня дата"
+        ],
+        "spoken_captured": [
+          "Сейчас 12:45. Сегодня вторник, 22 декабря 2026 года. Все команды выполнены."
+        ],
+        "r42_after_scenario": {
+          "files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+          "subdirs": [],
+          "log_files": []
+        },
+        "elapsed_s": 1.09
+      },
+      "scenario4_live_lesson_export_bridge_and_revoke": {
+        "pass": true,
+        "export1_file": "approved-lessons-20261222-124542.json",
+        "export1_payload_sha256": "d37bdc139617677e523c12143e2fe01e27e509ed7cf73ae579e556d948597641",
+        "export1_lessons_count": 1,
+        "export1_scenarios_count": 1,
+        "reviewer_ok_before_revoke": true,
+        "reviewer_candidates_before_revoke": 1,
+        "reviewer_weights_modified": false,
+        "dlp_zero_paths_and_username": true,
+        "export2_lessons_after_revoke": 0,
+        "export2_revoked_id_present": true,
+        "reviewer_ok_after_revoke": true,
+        "r42_clean": {
+          "files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+          "subdirs": [],
+          "log_files": []
+        },
+        "elapsed_s": 0.31
+      },
+      "scenario5_built_exe_live_launch": {
+        "pass": true,
+        "exe": "D:/SkynetVS-Lab/Desktop0918-Lab-20261222/slot-4176dcba71e4/SkynetVS.exe",
+        "active_slot": "slot-4176dcba71e4",
+        "pid": 8560,
+        "window_title": "SkynetVS  ·  Desktop Lab",
+        "window_ready_ms": 922.0,
+        "exit_code": 0,
+        "leftover_processes": 0,
+        "foundation_profiles_checked": ["foundation-desk-live0918"],
+        "foundation_profile_files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "r42_subdirs": [],
+        "r42_log_files": []
+      },
+      "guards_finally": {
+        "pass": true,
+        "clipboard_restored_exact": true,
+        "clipboard_seq_unchanged": true,
+        "master_volume_before": 1.0,
+        "master_volume_after": 1.0,
+        "master_volume_delta": 0.0,
+        "master_mute_exact": true,
+        "wasapi_guard": {
+          "pass": true,
+          "sessions_before": 1,
+          "sessions_checked": 1,
+          "sessions_restored": 0,
+          "max_delta": 0.0
+        },
+        "exe_run_clipboard_seq_unchanged": true,
+        "exe_run_master_volume_delta": 0.0,
+        "exe_run_wasapi_guard": {
+          "pass": true,
+          "sessions_before": 1,
+          "sessions_checked": 1,
+          "sessions_restored": 0,
+          "max_delta": 0.0
+        },
+        "final_notepad_check": {
+          "new_hwnds_detected": 0,
+          "closed_hwnds": [],
+          "remaining_new_hwnds": 0,
+          "owner_notepads_intact": true
+        },
+        "temp_dir_cleaned": true,
+        "exe_temp_dir_cleaned": true
+      }
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "awaiting_independent_architect_acceptance_and_owner_confirmation"
+  },
+  "open_boundaries": [
+    "Independent Architect review (PASS) and explicit owner confirmation required before Lab server publication or git push",
+    "Live cold launch of heavy game launchers (League of Legends / Steam / Epic / Battle.net) verified at Atlas/PCAppIndex, 15s/22s budget, and safe psutil handoff unit level; intentionally not launched on owner's desktop during live acceptance",
+    "Everyday live-microphone testing of 60s dialogue context, personal scenarios, and Vosk phonetic healing in production Lab operation",
+    "Next roadmap stage: Stage 3 (F02 offline female neural TTS + R27/I12 stronger local Russian STT)"
+  ]
+}

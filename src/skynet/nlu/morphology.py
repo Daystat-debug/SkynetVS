@@ -1320,7 +1320,8 @@ def canonicalize_ergonomic_command(
         return _deny(body, "empty")
 
     # HARD SAFETY SHIELD: block negations, conditions, indirect speech / quotes, and search.protected.
-    if _SHIELD_NEGATION_RE.search(stripped_clause):
+    shield_probe = re.sub(r"\bбатт?л\s+нет\b", "батлнет", stripped_clause, flags=re.I)
+    if _SHIELD_NEGATION_RE.search(shield_probe):
         return _deny(body, "shield_negation")
 
     # Also catch raw clause indirect-speech markers that might have been stripped or preceded
@@ -1811,5 +1812,12 @@ def _run_closed_pipeline(
         )
         if model_cmd is not None:
             return model_cmd
+
+    # 9. Safe phonetic fallback strictly over actually installed PCAppIndex applications.
+    from .asr_heal import resolve_phonetic_installed_app_v2
+
+    phon_cmd = resolve_phonetic_installed_app_v2(model_clause, raw_body=body)
+    if phon_cmd is not None:
+        return phon_cmd
 
     return _deny(body, "deny")

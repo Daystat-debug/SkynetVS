@@ -1606,15 +1606,17 @@ class CoreChatPage(QWidget):
 
 
 class LearningPage(QWidget):
-    """Real personal phrases, short aliases/durations, examples queue, and revocation via Host."""
+    """Real personal phrases, short aliases/durations, scenarios, export bridge, and revocation via Host."""
 
     decision_proposed = Signal(str, dict)
     state_refreshed = Signal()
+    scenario_run_requested = Signal(str, list)
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
         self.desktop = desktop
         self._queue_items: list = []
+        self._scenarios: list = []
         self._last_erased_fact: dict | None = None
 
         outer = QVBoxLayout(self)
@@ -1771,6 +1773,106 @@ class LearningPage(QWidget):
         fl.addLayout(f_btns)
         root.addWidget(f_card)
 
+        # Personal voice scenarios card (macros 2-5 steps, UI 3.0, zero modal dialogs)
+        sc_card, scl = _card(body, spacing=6)
+        sc_cap = QLabel("ЛИЧНЫЕ ГОЛОСОВЫЕ СЦЕНАРИИ (МАКРОСЫ 2–5 ШАГОВ)", sc_card)
+        sc_cap.setObjectName("SectionCap")
+        scl.addWidget(sc_cap)
+        sc_hint = QLabel(
+            "Хранятся в runtime-папке профиля (вне foundation-*) и сохраняются при обновлениях Lab. "
+            "Каждый шаг проверяется через NLU v2; опасные действия Уровня 2 всегда требуют подтверждения ASK.",
+            sc_card,
+        )
+        sc_hint.setObjectName("MutedNote")
+        sc_hint.setWordWrap(True)
+        scl.addWidget(sc_hint)
+
+        sc_top = QHBoxLayout()
+        sc_top.setSpacing(6)
+        self.scenario_trigger_input = QLineEdit(sc_card)
+        self.scenario_trigger_input.setMaxLength(96)
+        self.scenario_trigger_input.setPlaceholderText("Фраза-триггер (напр. «режим игры» или «доброе утро»)")
+        self.scenario_context_combo = _WheelSafeComboBox(sc_card)
+        self.scenario_context_combo.addItem("Везде", "any")
+        self.scenario_context_combo.addItem("Дома", "home")
+        self.scenario_context_combo.addItem("На работе", "work")
+        self.btn_save_scenario = QPushButton("Сохранить сценарий", sc_card)
+        self.btn_save_scenario.setObjectName("PrimaryBtn")
+        sc_top.addWidget(self.scenario_trigger_input, 2)
+        sc_top.addWidget(self.scenario_context_combo)
+        sc_top.addWidget(self.btn_save_scenario)
+        scl.addLayout(sc_top)
+
+        self.scenario_steps_input = QPlainTextEdit(sc_card)
+        self.scenario_steps_input.setMaximumHeight(68)
+        self.scenario_steps_input.setPlaceholderText(
+            "2–5 шагов через «;», перенос строки или «затем» "
+            "(напр.: переключи на наушники; громкость 50; который час)"
+        )
+        scl.addWidget(self.scenario_steps_input)
+
+        self.scenario_note_label = QLabel("", sc_card)
+        self.scenario_note_label.setTextFormat(Qt.PlainText)
+        self.scenario_note_label.setWordWrap(True)
+        self.scenario_note_label.setStyleSheet("color:#8df5e5;font-size:12px;")
+        scl.addWidget(self.scenario_note_label)
+
+        self.scenarios_list = QListWidget(sc_card)
+        self.scenarios_list.setMinimumHeight(90)
+        self.scenarios_list.setMaximumHeight(150)
+        scl.addWidget(self.scenarios_list)
+
+        sc_btns = QHBoxLayout()
+        self.btn_run_scenario = QPushButton("Запустить", sc_card)
+        self.btn_run_scenario.setObjectName("PrimaryBtn")
+        self.btn_toggle_scenario = QPushButton("Вкл/Выкл", sc_card)
+        self.btn_delete_scenario = QPushButton("Удалить", sc_card)
+        self.btn_delete_scenario.setObjectName("DangerBtn")
+        self.btn_run_scenario.setEnabled(False)
+        self.btn_toggle_scenario.setEnabled(False)
+        self.btn_delete_scenario.setEnabled(False)
+        sc_btns.addWidget(self.btn_run_scenario)
+        sc_btns.addWidget(self.btn_toggle_scenario)
+        sc_btns.addWidget(self.btn_delete_scenario)
+        sc_btns.addStretch(1)
+        scl.addLayout(sc_btns)
+        root.addWidget(sc_card)
+
+        # Approved lessons export bridge card (.exe -> JSON)
+        ex_card, exl = _card(body, spacing=6)
+        ex_cap = QLabel("МОСТ ЭКСПОРТА ОДОБРЕННЫХ УРОКОВ В JSON (ДЛЯ ДООБУЧЕНИЯ NLU V2)", ex_card)
+        ex_cap.setObjectName("SectionCap")
+        exl.addWidget(ex_cap)
+        self.export_summary_label = QLabel(
+            "Одобрено привязок: 0 · Отозвано: 0 · Личных сценариев: 0", ex_card
+        )
+        self.export_summary_label.setTextFormat(Qt.PlainText)
+        self.export_summary_label.setStyleSheet("color:#d6f5ef;font-size:12.5px;font-weight:600;")
+        exl.addWidget(self.export_summary_label)
+        ex_hint = QLabel(
+            "Отзыв любой привязки кнопкой «Отозвать и удалить» в 1 клик немедленно исключает её из экспорта "
+            "и помечает ID в revoked_ids. Пути ФС, имя пользователя, история чата, напоминания, логи и "
+            "неразобранная очередь примеров не экспортируются.",
+            ex_card,
+        )
+        ex_hint.setObjectName("MutedNote")
+        ex_hint.setWordWrap(True)
+        exl.addWidget(ex_hint)
+        ex_btns = QHBoxLayout()
+        self.btn_export_lessons = QPushButton("Экспортировать одобренные уроки в JSON", ex_card)
+        self.btn_export_lessons.setObjectName("PrimaryBtn")
+        self.btn_open_exports_dir = QPushButton("Открыть папку экспорта", ex_card)
+        ex_btns.addWidget(self.btn_export_lessons)
+        ex_btns.addWidget(self.btn_open_exports_dir)
+        ex_btns.addStretch(1)
+        exl.addLayout(ex_btns)
+        self.export_status_label = QLabel("", ex_card)
+        self.export_status_label.setTextFormat(Qt.PlainText)
+        self.export_status_label.setWordWrap(True)
+        self.export_status_label.setStyleSheet("color:#8df5e5;font-size:12px;")
+        exl.addWidget(self.export_status_label)
+        root.addWidget(ex_card)
+
         self.btn_add_short.clicked.connect(self.submit_short_binding)
         self.btn_bind_phrase.clicked.connect(self.submit_phrase_binding)
         self.queue_list.itemSelectionChanged.connect(self._sync_queue_buttons)
@@ -1779,6 +1881,13 @@ class LearningPage(QWidget):
         self.btn_erase.clicked.connect(self.erase_selected)
         self.btn_save_copy.clicked.connect(lambda: self._memory_admin("save"))
         self.btn_restore_copy.clicked.connect(lambda: self._memory_admin("restore"))
+        self.btn_save_scenario.clicked.connect(self.save_personal_scenario)
+        self.scenarios_list.itemSelectionChanged.connect(self._sync_scenario_buttons)
+        self.btn_run_scenario.clicked.connect(self.run_selected_scenario)
+        self.btn_toggle_scenario.clicked.connect(self.toggle_selected_scenario)
+        self.btn_delete_scenario.clicked.connect(self.delete_selected_scenario)
+        self.btn_export_lessons.clicked.connect(self.export_approved_lessons)
+        self.btn_open_exports_dir.clicked.connect(self.open_exports_folder)
 
     def _reset_meaning(self) -> None:
         self.meaning_combo.setCurrentIndex(0)
@@ -1874,6 +1983,172 @@ class LearningPage(QWidget):
         for ex in self._queue_items:
             self.queue_list.addItem(ex.text)
         self._sync_queue_buttons()
+        self._refresh_scenarios()
+        self._refresh_export_summary()
+
+    def _sync_scenario_buttons(self) -> None:
+        item = self.scenarios_list.currentItem()
+        has_sel = item is not None
+        self.btn_toggle_scenario.setEnabled(has_sel)
+        self.btn_delete_scenario.setEnabled(has_sel)
+        sc = item.data(Qt.UserRole) if has_sel else None
+        self.btn_run_scenario.setEnabled(bool(sc is not None and getattr(sc, "enabled", False)))
+
+    def _refresh_scenarios(self) -> None:
+        host = self.desktop.host
+        if host.closed:
+            return
+        from skynet.nlu.scenarios_v2 import load_scenarios_v2
+
+        selected_id = None
+        cur_item = self.scenarios_list.currentItem()
+        if cur_item is not None and cur_item.data(Qt.UserRole) is not None:
+            selected_id = getattr(cur_item.data(Qt.UserRole), "id", None)
+        self._scenarios = load_scenarios_v2(host.profile.path)
+        self.scenarios_list.clear()
+        ctx_labels = {"any": "Везде", "home": "Дома", "work": "На работе"}
+        for sc in self._scenarios:
+            state_lbl = "ВКЛ" if sc.enabled else "ВЫКЛ"
+            ctx_lbl = ctx_labels.get(sc.context, sc.context)
+            steps_preview = " → ".join(sc.steps)
+            item = QListWidgetItem(
+                f"[{state_lbl}]  {ctx_lbl}  ·  «{sc.trigger}» ({len(sc.steps)} шагов): {steps_preview}"
+            )
+            item.setData(Qt.UserRole, sc)
+            item.setToolTip(f"{sc.title} ({sc.id})")
+            self.scenarios_list.addItem(item)
+            if selected_id and sc.id == selected_id:
+                self.scenarios_list.setCurrentItem(item)
+        self._sync_scenario_buttons()
+
+    def _refresh_export_summary(self) -> None:
+        host = self.desktop.host
+        if host.closed:
+            return
+        from skynet.nlu.lesson_export_v2 import approved_lessons_summary_v2
+
+        try:
+            counts = approved_lessons_summary_v2(host)
+        except Exception:
+            counts = {"approved_lessons": 0, "revoked_ids": 0, "approved_scenarios": 0}
+        self.export_summary_label.setText(
+            f"Одобрено привязок: {counts['approved_lessons']} · "
+            f"Отозвано: {counts['revoked_ids']} · "
+            f"Личных сценариев: {counts['approved_scenarios']}"
+        )
+
+    def save_personal_scenario(self) -> None:
+        host = self.desktop.host
+        if host.closed:
+            return
+        from skynet.nlu.scenarios_v2 import add_scenario_v2
+
+        trigger_raw = self.scenario_trigger_input.text().strip()
+        steps_raw = self.scenario_steps_input.toPlainText().strip()
+        ctx = str(self.scenario_context_combo.currentData() or "any")
+        try:
+            sc = add_scenario_v2(
+                host.profile.path,
+                trigger_raw,
+                steps_raw,
+                context=ctx,
+                now=host.clock(),
+            )
+        except ValueError as exc:
+            self.scenario_note_label.setText(str(exc))
+            return
+        except OSError:
+            self.scenario_note_label.setText("Не удалось сохранить файл сценариев.")
+            return
+        self.scenario_trigger_input.clear()
+        self.scenario_steps_input.clear()
+        self._refresh_scenarios()
+        self._refresh_export_summary()
+        self.scenario_note_label.setText(
+            f"Сценарий «{sc.title}» сохранён ({len(sc.steps)} шагов). "
+            f"Запуск: «{sc.trigger}» или «включи {sc.trigger}»."
+        )
+
+    def run_selected_scenario(self) -> None:
+        item = self.scenarios_list.currentItem()
+        sc = item.data(Qt.UserRole) if item is not None else None
+        if sc is None:
+            return
+        if not sc.enabled:
+            self.scenario_note_label.setText("Сценарий отключён. Включите его перед запуском.")
+            return
+        self.scenario_run_requested.emit(sc.title, list(sc.steps))
+
+    def toggle_selected_scenario(self) -> None:
+        host = self.desktop.host
+        item = self.scenarios_list.currentItem()
+        sc = item.data(Qt.UserRole) if item is not None else None
+        if sc is None or host.closed:
+            return
+        from skynet.nlu.scenarios_v2 import toggle_scenario_v2
+
+        try:
+            updated = toggle_scenario_v2(host.profile.path, sc.id)
+        except (ValueError, OSError):
+            self.scenario_note_label.setText("Не удалось изменить состояние сценария.")
+            return
+        if updated is not None:
+            self._refresh_scenarios()
+            self._refresh_export_summary()
+            st_word = "включён" if updated.enabled else "отключён"
+            self.scenario_note_label.setText(f"Сценарий «{updated.title}» {st_word}.")
+
+    def delete_selected_scenario(self) -> None:
+        host = self.desktop.host
+        item = self.scenarios_list.currentItem()
+        sc = item.data(Qt.UserRole) if item is not None else None
+        if sc is None or host.closed:
+            return
+        from skynet.nlu.scenarios_v2 import delete_scenario_v2
+
+        try:
+            removed = delete_scenario_v2(host.profile.path, sc.id)
+        except (ValueError, OSError):
+            self.scenario_note_label.setText("Не удалось удалить сценарий.")
+            return
+        if removed:
+            self._refresh_scenarios()
+            self._refresh_export_summary()
+            self.scenario_note_label.setText(f"Сценарий «{sc.title}» удалён.")
+
+    def export_approved_lessons(self) -> None:
+        host = self.desktop.host
+        if host.closed:
+            return
+        from skynet.nlu.lesson_export_v2 import export_approved_lessons_v2
+
+        try:
+            out_path, doc = export_approved_lessons_v2(host, now=host.clock())
+        except (ValueError, OSError):
+            self.export_status_label.setText("Не удалось выполнить экспорт одобренных уроков.")
+            return
+        short_sha = str(doc.get("payload_sha256") or "")[:12]
+        self._refresh_export_summary()
+        self.export_status_label.setText(
+            f"Экспортировано: {out_path.name} · SHA-256: {short_sha}…"
+        )
+
+    def open_exports_folder(self) -> None:
+        host = self.desktop.host
+        if host.closed:
+            return
+        from skynet.nlu.lesson_export_v2 import exports_dir
+
+        folder = exports_dir(host.profile.path)
+        try:
+            _check_safe_local_dir(folder)
+            folder.mkdir(parents=True, exist_ok=True)
+            _check_safe_local_dir(folder)
+            os.startfile(str(folder))
+        except OSError:
+            self.export_status_label.setText("Не удалось открыть папку экспорта.")
+            return
+        self.export_status_label.setText(f"Открыта папка экспорта: {folder.name}")
 
     def _hide_restore_fact(self) -> None:
         self._last_erased_fact = None

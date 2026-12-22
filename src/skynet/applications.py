@@ -16,6 +16,12 @@ PACKAGES = {"notepad":"Microsoft.WindowsNotepad_8wekyb3d8bbwe!App",
             "calc":"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"}
 PROTECTED = {"taskmgr.exe","winlogon.exe","csrss.exe","explorer.exe","update.exe","skynetvs.exe",
              "applicationframehost.exe","shellexperiencehost.exe","systemsettings.exe"}
+_LAUNCHER_HANDOFF_IMAGES = frozenset({
+    "riotclientservices.exe",
+    "steam.exe",
+    "epicgameslauncher.exe",
+    "battle.net.exe",
+})
 
 
 def activation_manager():
@@ -193,6 +199,9 @@ class Launch:
         self.child = self.window = None
         self.args = ()
         self.dyn_images = frozenset()
+        self.is_launcher_handoff = False
+        self.handoff_verified = False
+        self._start_wall = 0.0
         self.package = PACKAGES.get(code)
         if self.package:
             self.path = None
@@ -220,6 +229,12 @@ class Launch:
             self.args = tuple(spec.launch_args)
             self.dyn_images = frozenset(
                 (set(spec.window_images)|{self.path.name.lower()})-PROTECTED
+            )
+            self.is_launcher_handoff = bool(
+                spec.source in ("riot","steam")
+                or spec.kind=="game"
+                or bool(self.args)
+                or bool(self.dyn_images & _LAUNCHER_HANDOFF_IMAGES)
             )
             self.caption = f"{spec.title} · {self.path}"
             self.old = sorted(win.windows(images=self.dyn_images)) if self.dyn_images else []
@@ -249,9 +264,12 @@ class Launch:
 
     def start(self,claim=None):
         import psutil
+        import time
+        self.handoff_verified = False
         manager = activation_manager() if self.package else None
         if claim is not None and not claim():
             return
+        self._start_wall = time.time()
         if self.package:
             self.pid = manager.ActivateApplication(self.package,None,0)
         else:
@@ -383,12 +401,56 @@ class Launch:
         self.window = _pick_primary_window(pid_wins)
         return True
 
+    def _verify_live_launcher_handoff(self):
+        if not (self.ergonomic and self.code.startswith("dyn:") and self.is_launcher_handoff):
+            return False
+        rc = self.child.poll() if self.child else None
+        if rc is not None and rc != 0:
+            return False
+        if not self.dyn_images:
+            return False
+        import psutil
+        allowed = self.dyn_images - PROTECTED
+        if not allowed:
+            return False
+        min_birth = (self._start_wall - 2.0) if self._start_wall > 0.0 else 0.0
+        own_pid = getattr(self,"pid",None)
+        for proc in psutil.process_iter(["pid","name","status","create_time"]):
+            try:
+                info = proc.info
+                pname = str(info.get("name") or "").lower()
+                if not pname or pname not in allowed or pname in PROTECTED:
+                    continue
+                status = str(info.get("status") or "").lower()
+                if status == "zombie" or status == str(psutil.STATUS_ZOMBIE).lower():
+                    continue
+                pid = info.get("pid")
+                ctime = info.get("create_time")
+                if (own_pid is not None and pid == own_pid) or (
+                    ctime is not None and float(ctime) >= min_birth
+                ):
+                    if proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE:
+                        return True
+            except (psutil.NoSuchProcess,psutil.AccessDenied,psutil.ZombieProcess,OSError,ValueError):
+                continue
+        return False
+
     def verified(self):
         import time
-        timeout = 6.0 if (self.ergonomic and self.code.startswith("dyn:")) else (4.0 if self.ergonomic else 7)
+        self.handoff_verified = False
+        if self.ergonomic and self.code.startswith("dyn:"):
+            timeout = 15.0 if self.is_launcher_handoff else 6.0
+        elif self.ergonomic:
+            timeout = 4.0
+        else:
+            timeout = 7
         pause = 0.08 if self.ergonomic else .25
-        if not win.wait_until(self.observe,timeout):
-            return False
-        first = self.window
-        time.sleep(pause)
-        return self.observe() and self.window==first
+        if win.wait_until(self.observe,timeout):
+            first = self.window
+            time.sleep(pause)
+            return self.observe() and self.window==first
+        if self.is_launcher_handoff and self._verify_live_launcher_handoff():
+            self.window = None
+            self.handoff_verified = True
+            return True
+        return False

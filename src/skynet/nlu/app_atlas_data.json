@@ -1,6 +1,6 @@
 {
   "schema": "sv-app-atlas-1",
-  "version": "0.9.17",
+  "version": "0.9.18",
   "entries": [
     {
       "id": "league_of_legends",
@@ -31,7 +31,9 @@
         "LeagueClient.exe",
         "League of Legends.exe",
         "RiotClientUx.exe",
-        "RiotClientServices.exe"
+        "RiotClientServices.exe",
+        "RiotClientElectron.exe",
+        "Riot Client.exe"
       ],
       "riot_product": "league_of_legends"
     },
@@ -58,7 +60,8 @@
       ],
       "window_images": [
         "dota2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 570
     },
@@ -90,7 +93,8 @@
       ],
       "window_images": [
         "cs2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 730
     },
@@ -114,7 +118,9 @@
         "VALORANT-Win64-Shipping.exe",
         "VALORANT.exe",
         "RiotClientUx.exe",
-        "RiotClientServices.exe"
+        "RiotClientServices.exe",
+        "RiotClientElectron.exe",
+        "Riot Client.exe"
       ],
       "riot_product": "valorant"
     },
@@ -299,7 +305,8 @@
       "window_images": [
         "Cyberpunk2077.exe",
         "REDprelauncher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1091500
     },
@@ -326,7 +333,8 @@
       "window_images": [
         "witcher3.exe",
         "REDprelauncher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 292030
     },
@@ -354,7 +362,8 @@
         "GTA5.exe",
         "PlayGTAV.exe",
         "Launcher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 271590
     },
@@ -379,7 +388,8 @@
       "window_images": [
         "RDR2.exe",
         "Launcher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1174180
     },
@@ -401,7 +411,8 @@
       ],
       "window_images": [
         "TslGame.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 578080
     },
@@ -425,7 +436,8 @@
       "window_images": [
         "r5apex.exe",
         "r5apex_dx12.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1172470
     },
@@ -449,7 +461,8 @@
       "window_images": [
         "FortniteClient-Win64-Shipping.exe",
         "FortniteLauncher.exe",
-        "EpicGamesLauncher.exe"
+        "EpicGamesLauncher.exe",
+        "EpicWebHelper.exe"
       ]
     },
     {
@@ -472,7 +485,8 @@
       "window_images": [
         "Overwatch.exe",
         "Battle.net.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2357570
     },
@@ -540,7 +554,8 @@
         "PathOfExile.exe",
         "PathOfExileSteam.exe",
         "PathOfExile_x64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 238960
     },
@@ -565,7 +580,8 @@
       "window_images": [
         "PathOfExile.exe",
         "PathOfExileSteam.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2694490
     },
@@ -590,7 +606,8 @@
       "window_images": [
         "Diablo IV.exe",
         "Battle.net.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2344520
     },
@@ -619,7 +636,8 @@
         "bg3.exe",
         "bg3_dx11.exe",
         "LariLauncher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1086940
     },
@@ -640,7 +658,8 @@
       ],
       "window_images": [
         "eldenring.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1245620
     },
@@ -662,7 +681,8 @@
       ],
       "window_images": [
         "helldivers2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 553850
     },
@@ -684,7 +704,8 @@
       "window_images": [
         "RustClient.exe",
         "Rust.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 252490
     },
@@ -706,7 +727,8 @@
       ],
       "window_images": [
         "Terraria.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 105600
     },
@@ -727,7 +749,8 @@
       ],
       "window_images": [
         "Stardew Valley.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 413150
     },
@@ -747,7 +770,8 @@
       ],
       "window_images": [
         "factorio.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 427520
     },
@@ -767,7 +791,8 @@
       "window_images": [
         "FactoryGameSteam-Win64-Shipping.exe",
         "FactoryGame.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 526870
     },
@@ -797,7 +822,8 @@
       "window_images": [
         "CivilizationVI.exe",
         "CivilizationVI_DX12.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 289070
     },
@@ -838,7 +864,8 @@
       "window_images": [
         "project8.exe",
         "deadlock.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1422450
     },
@@ -884,7 +911,8 @@
       "window_images": [
         "aces.exe",
         "launcher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 236390
     },
@@ -908,7 +936,8 @@
       "window_images": [
         "tf_win64.exe",
         "hl2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 440
     },
@@ -929,7 +958,8 @@
       ],
       "window_images": [
         "left4dead2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 550
     },
@@ -948,7 +978,8 @@
       ],
       "window_images": [
         "portal2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 620
     },
@@ -970,7 +1001,8 @@
       ],
       "window_images": [
         "hl2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 220
     },
@@ -994,7 +1026,8 @@
       "window_images": [
         "gmod.exe",
         "hl2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 4000
     },
@@ -1020,7 +1053,8 @@
       "window_images": [
         "RainbowSix.exe",
         "RainbowSix_Vulkan.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 359550
     },
@@ -1041,7 +1075,8 @@
       ],
       "window_images": [
         "destiny2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1085660
     },
@@ -1063,7 +1098,8 @@
       "window_images": [
         "Warframe.x64.exe",
         "Warframe.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 230410
     },
@@ -1083,7 +1119,8 @@
       ],
       "window_images": [
         "DeadByDaylight-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 381210
     },
@@ -1104,7 +1141,8 @@
       ],
       "window_images": [
         "Phasmophobia.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 739630
     },
@@ -1123,7 +1161,8 @@
       ],
       "window_images": [
         "Lethal Company.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1966720
     },
@@ -1143,7 +1182,8 @@
       ],
       "window_images": [
         "Among Us.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 945360
     },
@@ -1163,7 +1203,9 @@
       "window_images": [
         "RocketLeague.exe",
         "EpicGamesLauncher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe",
+        "EpicWebHelper.exe"
       ],
       "steam_appid": 252950
     },
@@ -1182,7 +1224,8 @@
       ],
       "window_images": [
         "valheim.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 892970
     },
@@ -1201,7 +1244,8 @@
       ],
       "window_images": [
         "Palworld-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1623730
     },
@@ -1220,7 +1264,8 @@
       ],
       "window_images": [
         "enshrouded.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1203620
     },
@@ -1241,7 +1286,8 @@
       ],
       "window_images": [
         "FSD-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 548430
     },
@@ -1261,7 +1307,8 @@
       ],
       "window_images": [
         "Subnautica.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 264710
     },
@@ -1281,7 +1328,8 @@
       ],
       "window_images": [
         "SonsOfTheForest.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1326470
     },
@@ -1300,7 +1348,8 @@
       ],
       "window_images": [
         "TheForest.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 242760
     },
@@ -1319,7 +1368,8 @@
       ],
       "window_images": [
         "ProjectZomboid64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 108600
     },
@@ -1339,7 +1389,8 @@
       ],
       "window_images": [
         "RimWorldWin64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 294100
     },
@@ -1359,7 +1410,8 @@
       ],
       "window_images": [
         "Hades.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1145360
     },
@@ -1379,7 +1431,8 @@
       ],
       "window_images": [
         "Hades2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1145350
     },
@@ -1399,7 +1452,8 @@
       ],
       "window_images": [
         "hollow_knight.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 367520
     },
@@ -1418,7 +1472,8 @@
       ],
       "window_images": [
         "VampireSurvivors.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1794680
     },
@@ -1437,7 +1492,8 @@
       ],
       "window_images": [
         "SlayTheSpire.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 646570
     },
@@ -1455,7 +1511,8 @@
       ],
       "window_images": [
         "Balatro.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2379780
     },
@@ -1477,7 +1534,8 @@
       ],
       "window_images": [
         "DarkSoulsIII.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 374320
     },
@@ -1495,7 +1553,8 @@
       ],
       "window_images": [
         "sekiro.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 814380
     },
@@ -1517,7 +1576,8 @@
       "window_images": [
         "SkyrimSE.exe",
         "TESV.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 489830
     },
@@ -1539,7 +1599,8 @@
       ],
       "window_images": [
         "Fallout4.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 377160
     },
@@ -1560,7 +1621,8 @@
       ],
       "window_images": [
         "DOOMEternalx64vk.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 782330
     },
@@ -1580,7 +1642,8 @@
       ],
       "window_images": [
         "MetroExodus.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 412020
     },
@@ -1601,7 +1664,8 @@
       ],
       "window_images": [
         "Stalker2-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1643320
     },
@@ -1620,7 +1684,8 @@
       ],
       "window_images": [
         "AtomicHeart-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 668580
     },
@@ -1639,7 +1704,8 @@
       ],
       "window_images": [
         "GoW.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1593500
     },
@@ -1659,7 +1725,8 @@
       ],
       "window_images": [
         "GhostOfTsushima.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2215430
     },
@@ -1678,7 +1745,8 @@
       ],
       "window_images": [
         "HogwartsLegacy.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 990080
     },
@@ -1699,7 +1767,8 @@
       ],
       "window_images": [
         "b1-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2358720
     },
@@ -1718,7 +1787,8 @@
       ],
       "window_images": [
         "KingdomCome.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 379430
     },
@@ -1739,7 +1809,8 @@
       ],
       "window_images": [
         "Bannerlord.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 261550
     },
@@ -1762,7 +1833,8 @@
       ],
       "window_images": [
         "hoi4.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 394360
     },
@@ -1783,7 +1855,8 @@
       ],
       "window_images": [
         "ck3.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1158310
     },
@@ -1802,7 +1875,8 @@
       ],
       "window_images": [
         "stellaris.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 281990
     },
@@ -1823,7 +1897,8 @@
       ],
       "window_images": [
         "eu4.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 236850
     },
@@ -1844,7 +1919,8 @@
       ],
       "window_images": [
         "Warhammer3.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1142710
     },
@@ -1864,7 +1940,8 @@
       "window_images": [
         "Cities.exe",
         "Cities2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 255710
     },
@@ -1887,7 +1964,8 @@
       ],
       "window_images": [
         "eurotrucks2.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 227300
     },
@@ -1910,7 +1988,8 @@
       "window_images": [
         "BeamNG.drive.exe",
         "BeamNG.drive.x64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 284160
     },
@@ -1933,7 +2012,8 @@
       ],
       "window_images": [
         "ForzaHorizon5.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1551360
     },
@@ -1955,7 +2035,8 @@
       "window_images": [
         "acs.exe",
         "AssettoCorsa.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 244210
     },
@@ -1974,7 +2055,8 @@
       ],
       "window_images": [
         "SnowRunner.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1465360
     },
@@ -1998,7 +2080,8 @@
       "window_images": [
         "TS4_x64.exe",
         "TS4_DX9_x64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1222670
     },
@@ -2017,7 +2100,8 @@
       ],
       "window_images": [
         "SoTGame.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1172620
     },
@@ -2037,7 +2121,8 @@
       ],
       "window_images": [
         "NMS.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 275850
     },
@@ -2059,7 +2144,8 @@
       "window_images": [
         "DayZ_x64.exe",
         "DayZLauncher.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 221100
     },
@@ -2080,7 +2166,8 @@
       ],
       "window_images": [
         "HuntGame.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 594650
     },
@@ -2099,7 +2186,8 @@
       ],
       "window_images": [
         "Marvel-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2767030
     },
@@ -2156,7 +2244,8 @@
       ],
       "window_images": [
         "GeometryDash.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 322170
     },
@@ -2178,7 +2267,8 @@
       ],
       "window_images": [
         "dontstarve_steam_x64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 322330
     },
@@ -2198,7 +2288,8 @@
       ],
       "window_images": [
         "7DaysToDie.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 251570
     },
@@ -2218,7 +2309,8 @@
       ],
       "window_images": [
         "Albion-Online.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 761890
     },
@@ -2239,7 +2331,8 @@
       ],
       "window_images": [
         "BlackDesert64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 582660
     },
@@ -2261,7 +2354,8 @@
       ],
       "window_images": [
         "ffxiv_dx11.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 39210
     },
@@ -2282,7 +2376,8 @@
       ],
       "window_images": [
         "eso64.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 306130
     },
@@ -2304,7 +2399,10 @@
       ],
       "window_images": [
         "LoR.exe",
-        "RiotClientUx.exe"
+        "RiotClientUx.exe",
+        "RiotClientServices.exe",
+        "RiotClientElectron.exe",
+        "Riot Client.exe"
       ],
       "riot_product": "bacon"
     },
@@ -2323,7 +2421,8 @@
       ],
       "window_images": [
         "stalcraft.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1818450
     },
@@ -2342,7 +2441,8 @@
       ],
       "window_images": [
         "Crossout.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 386180
     },
@@ -2361,7 +2461,8 @@
       ],
       "window_images": [
         "enlisted.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2051620
     },
@@ -2386,7 +2487,8 @@
       "window_images": [
         "cod.exe",
         "Battle.net.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1938090
     },
@@ -2410,7 +2512,8 @@
       ],
       "window_images": [
         "BF2042.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1517290
     },
@@ -2432,7 +2535,8 @@
       ],
       "window_images": [
         "MK12.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1971870
     },
@@ -2453,7 +2557,8 @@
       ],
       "window_images": [
         "Polaris-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1778820
     },
@@ -2472,7 +2577,8 @@
       ],
       "window_images": [
         "DyingLightGame_x64_rwdi.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 534380
     },
@@ -2491,7 +2597,8 @@
       ],
       "window_images": [
         "disco.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 632470
     },
@@ -2511,7 +2618,8 @@
       ],
       "window_images": [
         "Frostpunk2-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1601580
     },
@@ -2531,7 +2639,8 @@
       ],
       "window_images": [
         "ManorLords-Win64-Shipping.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1363080
     },
@@ -2552,7 +2661,8 @@
       ],
       "window_images": [
         "re4.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 2050650
     },
@@ -2570,7 +2680,8 @@
       ],
       "window_images": [
         "ItTakesTwo.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 1426210
     },
@@ -2589,7 +2700,8 @@
       ],
       "window_images": [
         "Cuphead.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 268910
     },
@@ -2608,7 +2720,8 @@
       ],
       "window_images": [
         "Celeste.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 504230
     },
@@ -2626,7 +2739,8 @@
       ],
       "window_images": [
         "UNDERTALE.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 391540
     },
@@ -2671,7 +2785,8 @@
         "EpicGamesLauncher.exe"
       ],
       "window_images": [
-        "EpicGamesLauncher.exe"
+        "EpicGamesLauncher.exe",
+        "EpicWebHelper.exe"
       ]
     },
     {
@@ -2695,7 +2810,9 @@
       ],
       "window_images": [
         "RiotClientUx.exe",
-        "RiotClientServices.exe"
+        "RiotClientServices.exe",
+        "RiotClientElectron.exe",
+        "Riot Client.exe"
       ]
     },
     {
@@ -5350,7 +5467,9 @@
         "Aseprite.exe"
       ],
       "window_images": [
-        "Aseprite.exe"
+        "Aseprite.exe",
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 431730
     },
@@ -6408,7 +6527,9 @@
       "window_images": [
         "ui32.exe",
         "wallpaper64.exe",
-        "wallpaper32.exe"
+        "wallpaper32.exe",
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 431960
     },
@@ -7265,7 +7386,8 @@
       ],
       "window_images": [
         "3DMark.exe",
-        "steam.exe"
+        "steam.exe",
+        "steamwebhelper.exe"
       ],
       "steam_appid": 223850
     },

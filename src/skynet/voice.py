@@ -1071,69 +1071,131 @@ class Voice:
             nlu_cmd = None
             now_ts = self.host.ready()
             if ergo_policy and not p and not self.host.dictating():
-                from .nlu import canonicalize_ergonomic_command, split_ergonomic_chain_v2
+                from .nlu import (
+                    CONTEXT_TRACE_TAG,
+                    SCENARIO_TRACE_TAG,
+                    canonicalize_ergonomic_command,
+                    format_context_trace_v2,
+                    format_scenario_trace_v2,
+                    load_scenarios_v2,
+                    match_personal_scenario_v2,
+                    resolve_contextual_followup_v2,
+                    split_ergonomic_chain_v2,
+                )
 
                 cur_vol = _read_live_volume_for_nlu(text)
-                chain_v2 = split_ergonomic_chain_v2(text, now=now_ts, current_volume=cur_vol)
-                if chain_v2.is_chain:
+
+                # 1. Personal voice scenarios (macros 2..5 steps) stored in runtime-foundation-*
+                scenarios = load_scenarios_v2(self.host.profile.path)
+                matched_sc = match_personal_scenario_v2(
+                    text, scenarios, active_context=self.host.context
+                )
+                if matched_sc is not None:
+                    trace_log(SCENARIO_TRACE_TAG, format_scenario_trace_v2(original_spoken_text, matched_sc))
                     return dict(
                         status="VOICE_COMMAND_CHAIN",
-                        steps=[step.canonical_text for step in chain_v2.executable_steps],
-                        raw_steps=[step.raw_text for step in chain_v2.executable_steps],
-                        skipped=list(chain_v2.skipped_segments),
-                        total_segments=chain_v2.total_segments,
-                        stopped_before_focus_step=chain_v2.stopped_before_focus_step,
-                        segments=[
-                            (
-                                seg.index,
-                                seg.raw_text,
-                                seg.recognized,
-                                seg.command.canonical_text,
-                                seg.command.label,
-                                seg.blocked_after_unknown,
-                            )
-                            for seg in chain_v2.segments
-                        ],
-                        text=text,
+                        steps=list(matched_sc.steps),
+                        raw_steps=list(matched_sc.steps),
+                        skipped=[],
+                        total_segments=len(matched_sc.steps),
+                        stopped_before_focus_step=False,
+                        segments=[],
+                        text=original_spoken_text,
+                        scenario_title=matched_sc.title,
+                        scenario_id=matched_sc.id,
                     )
-                if len(text) > 256:
-                    trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 для одиночной команды (IGNORED)")
-                    return None
-                nlu_cmd = canonicalize_ergonomic_command(text, now=now_ts, current_volume=cur_vol)
-                if nlu_cmd.kind == "shell":
-                    if nlu_cmd.transformed:
-                        if nlu_cmd.reason == "nlu_v2_model":
-                            trace_log(
-                                "[NLU v2 · МОДЕЛЬ]",
-                                f"«{original_spoken_text}» -> класс {nlu_cmd.model_label} "
-                                f"(conf={nlu_cmd.model_conf:.2f}, margin={nlu_cmd.model_margin:.2f}) "
-                                f"-> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}",
+
+                # 2. Short-term 60-second dialogue context follow-ups (anaphora, ellipsis, corrections)
+                dlg_ctx = getattr(self.host, "dialogue_context", None)
+                ctx_snap = dlg_ctx.snapshot(now=now_ts) if dlg_ctx is not None else None
+                ctx_cmd = (
+                    resolve_contextual_followup_v2(
+                        text, dlg_ctx, now=now_ts, current_volume=cur_vol
+                    )
+                    if ctx_snap is not None
+                    else None
+                )
+                if ctx_cmd is not None and ctx_cmd.ok:
+                    trace_log(
+                        CONTEXT_TRACE_TAG,
+                        format_context_trace_v2(
+                            original_spoken_text, ctx_cmd, ctx_snap.last_skill, ctx_snap.age_s
+                        ),
+                    )
+                    if ctx_cmd.kind == "shell":
+                        if ctx_cmd.shell_kind == "update_check":
+                            return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
+                        if ctx_cmd.shell_kind in ("folder", "clock"):
+                            return dict(
+                                status="VOICE_SHELL_COMMAND",
+                                kind=ctx_cmd.shell_kind,
+                                target=ctx_cmd.shell_target,
+                                text=original_spoken_text,
                             )
-                        else:
-                            tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
-                            trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
-                    if nlu_cmd.shell_kind == "update_check":
-                        return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                    if nlu_cmd.shell_kind in ("folder", "clock"):
+                    elif ctx_cmd.kind == "intent":
+                        effective_text = ctx_cmd.canonical_text
+                        nlu_cmd = ctx_cmd
+                else:
+                    chain_v2 = split_ergonomic_chain_v2(text, now=now_ts, current_volume=cur_vol)
+                    if chain_v2.is_chain:
                         return dict(
-                            status="VOICE_SHELL_COMMAND",
-                            kind=nlu_cmd.shell_kind,
-                            target=nlu_cmd.shell_target,
-                            text=original_spoken_text,
+                            status="VOICE_COMMAND_CHAIN",
+                            steps=[step.canonical_text for step in chain_v2.executable_steps],
+                            raw_steps=[step.raw_text for step in chain_v2.executable_steps],
+                            skipped=list(chain_v2.skipped_segments),
+                            total_segments=chain_v2.total_segments,
+                            stopped_before_focus_step=chain_v2.stopped_before_focus_step,
+                            segments=[
+                                (
+                                    seg.index,
+                                    seg.raw_text,
+                                    seg.recognized,
+                                    seg.command.canonical_text,
+                                    seg.command.label,
+                                    seg.blocked_after_unknown,
+                                )
+                                for seg in chain_v2.segments
+                            ],
+                            text=text,
                         )
-                elif nlu_cmd.kind == "intent":
-                    effective_text = nlu_cmd.canonical_text
-                    if nlu_cmd.transformed:
-                        if nlu_cmd.reason == "nlu_v2_model":
-                            trace_log(
-                                "[NLU v2 · МОДЕЛЬ]",
-                                f"«{original_spoken_text}» -> класс {nlu_cmd.model_label} "
-                                f"(conf={nlu_cmd.model_conf:.2f}, margin={nlu_cmd.model_margin:.2f}) "
-                                f"-> канон «{effective_text}» -> {nlu_cmd.label}",
+                    if len(text) > 256:
+                        trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 для одиночной команды (IGNORED)")
+                        return None
+                    nlu_cmd = canonicalize_ergonomic_command(text, now=now_ts, current_volume=cur_vol)
+                    if nlu_cmd.kind == "shell":
+                        if nlu_cmd.transformed:
+                            if nlu_cmd.reason == "nlu_v2_model":
+                                trace_log(
+                                    "[NLU v2 · МОДЕЛЬ]",
+                                    f"«{original_spoken_text}» -> класс {nlu_cmd.model_label} "
+                                    f"(conf={nlu_cmd.model_conf:.2f}, margin={nlu_cmd.model_margin:.2f}) "
+                                    f"-> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}",
+                                )
+                            else:
+                                tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
+                                trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
+                        if nlu_cmd.shell_kind == "update_check":
+                            return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
+                        if nlu_cmd.shell_kind in ("folder", "clock"):
+                            return dict(
+                                status="VOICE_SHELL_COMMAND",
+                                kind=nlu_cmd.shell_kind,
+                                target=nlu_cmd.shell_target,
+                                text=original_spoken_text,
                             )
-                        else:
-                            tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
-                            trace_log(tag, f"«{original_spoken_text}» -> канон «{effective_text}» -> {nlu_cmd.label}")
+                    elif nlu_cmd.kind == "intent":
+                        effective_text = nlu_cmd.canonical_text
+                        if nlu_cmd.transformed:
+                            if nlu_cmd.reason == "nlu_v2_model":
+                                trace_log(
+                                    "[NLU v2 · МОДЕЛЬ]",
+                                    f"«{original_spoken_text}» -> класс {nlu_cmd.model_label} "
+                                    f"(conf={nlu_cmd.model_conf:.2f}, margin={nlu_cmd.model_margin:.2f}) "
+                                    f"-> канон «{effective_text}» -> {nlu_cmd.label}",
+                                )
+                            else:
+                                tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
+                                trace_log(tag, f"«{original_spoken_text}» -> канон «{effective_text}» -> {nlu_cmd.label}")
             elif len(text) > 256:
                 trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 (IGNORED)")
                 return None

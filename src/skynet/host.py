@@ -14,6 +14,7 @@ from .kernel.journal import Journal, encode
 from .knowledge import Lesson, CONTEXTS, PHRASE_READS, PHRASE_ACTIONS, phrase_key,phrase_label
 from .memory import Memory
 from .music import ACTIONS as MUSIC_ACTIONS
+from .nlu.context_v2 import DialogueContextV2
 from .profile import Profile, token, transaction, check
 from . import reminder_edit
 from .workspace import matching, reminders, select_reminder
@@ -97,6 +98,8 @@ class Host:
         self.pending = self._review = self._recovered = self._lookup = None
         self._reminder_rev = None
         self._reminder_inputs = {}
+        self.dialogue_context = DialogueContextV2()
+        self._bg_context_meta = None
         self.profile = p = Profile(name,create,desktop=True)
         try:
             platform.attach(p)
@@ -122,6 +125,8 @@ class Host:
                 if hasattr(self.platform,"retire_capture"):
                     self.platform.retire_capture()
                 self.closed = True
+                self.dialogue_context.reset()
+                self._bg_context_meta = None
                 self.cancel()
                 if hasattr(self,"timer"):
                     self.timer.journal.close()
@@ -134,8 +139,20 @@ class Host:
         with self.lock:
             check(policy in ("strict_lab", "ergonomic"), "policy")
             self.policy = policy
+            if policy != "ergonomic":
+                self.dialogue_context.reset()
+                self._bg_context_meta = None
             if hasattr(self.platform, "ergonomic"):
                 self.platform.ergonomic = (policy == "ergonomic")
+
+    def _record_dialogue_context(self, skill: str, value: object = "", *, app_label: str = "", now: float | None = None) -> None:
+        if self.policy != "ergonomic" or self.closed:
+            return
+        try:
+            ts = float(self.clock() if now is None else now)
+            self.dialogue_context.update_from_turn(skill, value, app_label=app_label, now=ts)
+        except Exception:
+            pass
 
     def _extend_timer_pending_until(self, new_until: int) -> None:
         with self.timer.gate, self.timer.journal.transaction() as db:
@@ -227,6 +244,7 @@ class Host:
                             lbl = getattr(self.platform,"_last_window_label",None)
                             if lbl:
                                 ans["app_label"] = lbl
+                            self._record_dialogue_context("ACTIVE_WINDOW_INFO",app_label=str(lbl or ""),now=now)
                         return ans
                     if job.result is None:
                         return refuse(job.error)
@@ -241,7 +259,15 @@ class Host:
                             return refuse("stale_target")
                         return self._perform(*payload,confirmed=True,stamp=stamp,plan=wrapped)
                     return self._offer(payload,plan)
-                return self.platform.finish_background()
+                res = self.platform.finish_background()
+                if isinstance(res,dict):
+                    meta,self._bg_context_meta = self._bg_context_meta,None
+                    if self.policy=="ergonomic" and res.get("status") in ("SUCCEEDED","ANSWER","SUBMITTED"):
+                        sk = str(res.get("skill") or (meta[0] if meta else ""))
+                        val = meta[1] if (meta and meta[0]==sk) else ""
+                        if sk:
+                            self._record_dialogue_context(sk,val,now=now)
+                return res
             except Exception:
                 self.close()
                 return dict(status="UNKNOWN",code="storage")
@@ -275,6 +301,9 @@ class Host:
                 self.platform.finalizing.stop()
             if verb=="context":
                 check(value in CONTEXTS,"context")
+                if self.context != value:
+                    self.dialogue_context.reset()
+                    self._bg_context_meta = None
                 self.context = value
             elif verb in ("disable","enable"):
                 check(value in self.world.skills|TIMERS or value in self.platform.skills,"skill")
@@ -947,6 +976,7 @@ class Host:
                         lbl = getattr(platform,"_last_window_label",None)
                         if lbl:
                             ans["app_label"] = lbl
+                        self._record_dialogue_context("ACTIVE_WINDOW_INFO",app_label=str(lbl or ""),now=now)
                     return ans
                 return dict(status="ANSWER",skill=intent.skill,value=platform.read(intent.skill))
             except Exception:
@@ -1264,9 +1294,16 @@ class Host:
             op = digest([self.profile.scope,event.id])[:32]
             try:
                 if self.policy=="ergonomic":
-                    return self.platform.execute(
+                    res = self.platform.execute(
                         plan,op,self.ready,event.expires,wall=self.clock,ignore_nonblocking_unknown=True
                     )
+                    if isinstance(res,dict):
+                        if res.get("status")=="WAITING":
+                            self._bg_context_meta = (skill,value)
+                        elif res.get("status") in ("SUCCEEDED","ANSWER","SUBMITTED"):
+                            self._bg_context_meta = None
+                            self._record_dialogue_context(skill,value,now=now)
+                    return res
                 return self.platform.execute(plan,op,self.ready,event.expires,wall=self.clock)
             except ValueError:
                 return refuse("stale_target")
@@ -1296,12 +1333,15 @@ class Host:
                 return self.ask(answer["code"],answer["question"],answer,answer["until"])
             if answer.get("speech") in ("stale","unavailable"):
                 return dict(status="UNKNOWN",code="stale_result")
+            if self.policy=="ergonomic" and answer.get("status") in ("SUCCEEDED","ANSWER"):
+                self._record_dialogue_context(skill,value,now=now)
             return answer
         op = digest([self.profile.scope,event.id])[:32]
         if skill not in self.world.skills:
             return refuse("no_native_effect")
         result = self.world.execute(skill,value,op,before,min(event.expires,now+5))
         if self.policy=="ergonomic" and result.get("status")=="SUCCEEDED":
+            self._record_dialogue_context(skill,value,now=now)
             if skill=="CREATE_REMINDER":
                 when,body = value.split(" ",1)
                 deadline = int(when[1:]) if when.startswith("@") else now+int(when)*60

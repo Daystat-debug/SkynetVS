@@ -709,8 +709,8 @@ def check_group4_invariants_and_strict_lab(
     td_path: Path,
     modal_guard: _ModalGuard,
 ) -> dict:
-    assert lab_release.VERSION == "0.9.17", f"Expected VERSION == '0.9.17', got {lab_release.VERSION}"
-    assert "0.9.17" in APP_VERSION, f"Expected '0.9.17' in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.17", "0.9.18"), f"Expected VERSION in ('0.9.17', '0.9.18'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
     assert len(all_skills) == 53, f"Total skills must remain 53, got {len(all_skills)}"

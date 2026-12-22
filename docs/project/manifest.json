@@ -4,14 +4,16 @@
   "branch": "codex/architecture-v2",
   "domains": {
     "nlu": {
-      "description": "Русский NLU v2 (морфология, анти-шум Vosk, Умная очередь 2.0), разбор намерений, классификатор и сущности",
+      "description": "Русский NLU v2 (морфология, анти-шум и фонетическое лечение Vosk, Атлас ПО, классификатор sv-nlu-v2, контекстная память 60 с, личные сценарии, Умная очередь 2.0), разбор намерений и сущности",
       "read_first": [
         "src/skynet/nlu/__init__.py",
         "src/skynet/nlu/asr_heal.py",
         "src/skynet/nlu/morphology.py",
         "src/skynet/nlu/chains_v2.py",
-        "src/skynet/entities.json",
-        "src/skynet/intents.py"
+        "src/skynet/nlu/context_v2.py",
+        "src/skynet/nlu/scenarios_v2.py",
+        "src/skynet/nlu/app_atlas.py",
+        "src/skynet/nlu/model_v2.py"
       ],
       "file_patterns": [
         "src/skynet/nlu/*",
@@ -24,6 +26,8 @@
         "src/skynet/responses.py",
         "src/skynet/language.py",
         "src/skynet/search.py",
+        "verification/desktop0918_checks.py",
+        "verification/desktop0917_checks.py",
         "verification/desktop0916_checks.py",
         "verification/intents.json"
       ],
@@ -39,6 +43,8 @@
         "verification/audit.py:frames_transfer() (не трогать language.py и search.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0918_checks.py --stand D:\\SkynetVS-Lab\\B16-afe96736",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0917_checks.py --stand D:\\SkynetVS-Lab\\B16-afe96736",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0916_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0913_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py passage",
@@ -240,12 +246,14 @@
       "live_check_required": false
     },
     "memory-learning": {
-      "description": "Личные фразы, память уроков A4, очередь голосовых примеров, перенос профиля 0.8.9 и обучение моделей NLU",
+      "description": "Личные фразы, память уроков A4, личные сценарии-макросы, мост экспорта одобренных уроков (.exe -> JSON), очередь голосовых примеров, перенос профиля 0.8.9 и обучение моделей NLU",
       "read_first": [
         "src/skynet/knowledge.py",
         "src/skynet/memory.py",
         "src/skynet/teaching.py",
         "src/skynet/examples.py",
+        "src/skynet/nlu/scenarios_v2.py",
+        "src/skynet/nlu/lesson_export_v2.py",
         "src/skynet/transfer.py",
         "docs/desktop/models.md"
       ],
@@ -254,10 +262,14 @@
         "src/skynet/memory.py",
         "src/skynet/teaching.py",
         "src/skynet/examples.py",
+        "src/skynet/nlu/scenarios_v2.py",
+        "src/skynet/nlu/lesson_export_v2.py",
         "src/skynet/corpus_keys.json",
         "src/skynet/transfer.py",
         "ops/fit.py",
+        "ops/review_exported_lessons.py",
         "ops/vault.py",
+        "verification/desktop0918_checks.py",
         "verification/personal.py",
         "verification/example_trials.py"
       ],

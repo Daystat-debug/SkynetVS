@@ -706,9 +706,13 @@ class PCAppIndex:
         for e in atlas:
             for a in e.aliases:
                 alias_to_id.setdefault(a, e.id)
-            for img in e.window_images:
-                if img not in _AMBIGUOUS_EXE_NAMES:
-                    image_to_entry.setdefault(img, e)
+        for kind_pass in ("app", "game"):
+            for e in atlas:
+                if e.kind != kind_pass:
+                    continue
+                for img in e.window_images:
+                    if img not in _AMBIGUOUS_EXE_NAMES:
+                        image_to_entry.setdefault(img, e)
         return AppIndexSnapshot(
             entries=entries,
             installed={},
@@ -744,11 +748,16 @@ class PCAppIndex:
                 steam_to_atlas_id[e.steam_appid] = e.id
             if e.riot_product:
                 riot_to_atlas_id[e.riot_product] = e.id
-            for img in e.window_images:
-                if img not in _AMBIGUOUS_EXE_NAMES:
-                    image_to_entry.setdefault(img, e)
             for exe in e.exe_names:
                 exe_counts[exe] = exe_counts.get(exe, 0) + 1
+
+        for kind_pass in ("app", "game"):
+            for e in atlas:
+                if e.kind != kind_pass:
+                    continue
+                for img in e.window_images:
+                    if img not in _AMBIGUOUS_EXE_NAMES:
+                        image_to_entry.setdefault(img, e)
 
         for e in atlas:
             for exe in e.exe_names:
@@ -915,7 +924,7 @@ class PCAppIndex:
             display_name="Riot Client",
             exe_path=rc_exe,
             launch_args=(),
-            extra_images=("riotclientux.exe", "riotclientservices.exe"),
+            extra_images=("riotclientux.exe", "riotclientservices.exe", "riotclientelectron.exe", "riot client.exe"),
             source="riot",
             priority=10,
             kind_hint="app",
@@ -964,7 +973,7 @@ class PCAppIndex:
                     display_name=prod,
                     exe_path=rc_exe,
                     launch_args=(f"--launch-product={prod}", "--launch-patchline=live"),
-                    extra_images=("riotclientux.exe", "riotclientservices.exe"),
+                    extra_images=("riotclientux.exe", "riotclientservices.exe", "riotclientelectron.exe", "riot client.exe"),
                     source="riot",
                     priority=5,
                     kind_hint="game",
@@ -1160,9 +1169,9 @@ class PCAppIndex:
                         elif low.endswith(".url") and steam_exe is not None:
                             appid, icon_path = parse_url_shortcut(fpath)
                             if appid is not None:
-                                extra_imgs = ("steam.exe",)
+                                extra_imgs = ("steam.exe", "steamwebhelper.exe")
                                 if icon_path and icon_path.lower().endswith(".exe"):
-                                    extra_imgs = (Path(icon_path).name.lower(), "steam.exe")
+                                    extra_imgs = (Path(icon_path).name.lower(), "steam.exe", "steamwebhelper.exe")
                                 register(
                                     entry_id=steam_to_atlas_id.get(appid),
                                     display_name=stem,

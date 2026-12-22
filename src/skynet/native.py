@@ -1452,10 +1452,20 @@ class Windows:
             return self._receipt(plan,job.op,job.binding,job.result,job.claimed)
         if job.launch:
             checked = job.result and job.result.status.value=="SUCCEEDED"
+            handoff_ok = False
             try:
                 window = job.launch.window
-                valid = (not checked or job.claimed and window and time.monotonic()<job.deadline
-                         and win.same(window) and win.u.IsWindowVisible(win.PTR(window[0])))
+                if not checked:
+                    valid = True
+                elif window:
+                    valid = bool(job.claimed and time.monotonic()<job.deadline
+                                 and win.same(window) and win.u.IsWindowVisible(win.PTR(window[0])))
+                elif (getattr(job.launch,"is_launcher_handoff",False)
+                      and getattr(job.launch,"handoff_verified",False)):
+                    valid = bool(job.claimed and time.monotonic()<job.deadline)
+                    handoff_ok = valid
+                else:
+                    valid = False
             except Exception:
                 valid = False
             if job.result is None or not valid:
@@ -1464,7 +1474,7 @@ class Windows:
                     self._settle(db,job.op,job.binding,"UNKNOWN")
                 return dict(status="UNKNOWN",code="launch_interrupted",operation=job.op,skill=plan.skill,native=True)
             return self._receipt(plan,job.op,job.binding,job.result,job.claimed,
-                                 retain=bool(checked and job.retain and plan.fresh()))
+                                 retain=False if handoff_ok else bool(checked and job.retain and plan.fresh()))
         if job.media:
             if job.result is None:
                 with transaction(self.p.db) as db:
@@ -1506,6 +1516,8 @@ class Windows:
         binding = digest([plan.caption,plan.state,skill,op])
         media_obj = plan.media if plan.media is not None else getattr(plan,"media_action",None)
         is_ym_launch = bool(media_obj and getattr(media_obj,"launch_mode",False))
+        is_dyn_launcher = bool(plan.launch is not None and getattr(plan.launch,"is_launcher_handoff",False))
+        extended_budget = is_ym_launch or is_dyn_launcher
         job = None
         if skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} or plan.capture:
             check(skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} and plan.capture
@@ -1532,7 +1544,8 @@ class Windows:
                   and opening==(plan.closing is None) and plan.effect==Effect.PROCESS and
                   plan.transfer is None and plan.media is None and plan.reply is None and wall is not None,
                   "launch_busy" if opening else "close_busy")
-            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
+            job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done,
+                                   timeout_s=22 if is_dyn_launcher else 15)
         if plan.media is not None:
             check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
                   and plan.reply is None and plan.transfer is None,"media_busy")
@@ -1548,8 +1561,8 @@ class Windows:
             job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done)
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
                           (ParameterRule("binding","string",max_bytes=64),),
-                          max_grant_ms=22000 if is_ym_launch else 10000,
-                          max_execution_ms=22000 if is_ym_launch else 15000)
+                          max_grant_ms=22000 if extended_budget else 10000,
+                          max_execution_ms=22000 if extended_budget else 15000)
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
         try:
             # The worker must repeat the complete image check before reserving WM_CLOSE.
@@ -1661,7 +1674,7 @@ class Windows:
         authority,broker = compose_action_boundary((ExecutorRegistration(spec,device,device),))
         started = False
         try:
-            ttl = min(20000 if is_ym_launch else 10000,max(1,int((expires-clock())*1000)))
+            ttl = min(20000 if extended_budget else 10000,max(1,int((expires-clock())*1000)))
             grant = authority.issue(request,ttl_ms=ttl)
             with transaction(self.p.db) as db:
                 db.execute("INSERT INTO external VALUES(?,?,?,'ARMED',?)",(op,skill,binding,clock()))
