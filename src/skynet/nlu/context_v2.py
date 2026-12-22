@@ -80,21 +80,69 @@ _REOPEN_ANAPHORA_RE = re.compile(
     re.I,
 )
 
+_WEATHER_TAIL_WORDS: frozenset[str] = frozenset({
+    "какая",
+    "какой",
+    "какое",
+    "погода",
+    "погодой",
+    "сейчас",
+    "сегодня",
+    "там",
+    "что",
+    "как",
+    "с",
+})
+_WEATHER_CITY_TOKEN_RE = (
+    r"(?!(?:какая|какой|какое|погода|погодой|сейчас|сегодня|там|что|как)\b)[а-яa-z-]{2,40}"
+)
+_WEATHER_CITY_GROUP_RE = (
+    rf"(?P<city>{_WEATHER_CITY_TOKEN_RE}(?:\s+{_WEATHER_CITY_TOKEN_RE})?)"
+)
+_WEATHER_TAIL_OPT_RE = (
+    r"(?:"
+    r"какая(?:\s+погода)?(?:\s+(?:сейчас|сегодня|там))?|"
+    r"что(?:\s+там)?\s+с\s+погодой(?:\s+(?:сейчас|сегодня))?|"
+    r"как(?:\s+там)?\s+погода(?:\s+(?:сейчас|сегодня))?|"
+    r"(?:сейчас|сегодня|там)(?:\s+какая(?:\s+погода)?)?"
+    r")"
+)
+_WEATHER_EXPLICIT_Q_TAIL_RE = (
+    r"(?:"
+    r"какая(?:\s+погода)?(?:\s+(?:сейчас|сегодня|там))?|"
+    r"что(?:\s+там)?\s+с\s+погодой(?:\s+(?:сейчас|сегодня))?|"
+    r"как(?:\s+там)?\s+погода(?:\s+(?:сейчас|сегодня))?"
+    r")"
+)
 _WEATHER_ELLIPSIS_PATTERNS: tuple[re.Pattern[str], ...] = (
+    # Explicit leading discourse conjunction («а/и/ну в <city> [tail]»)
     re.compile(
-        r"^(?:(?:а|и|ну)\s+)?(?:в|во)\s+(?P<city>[а-яa-z-]{2,40}(?:\s+[а-яa-z-]{2,20})?)"
-        r"(?:\s+(?:какая(?:\s+погода)?|что(?:\s+с\s+погодой)?|как(?:\s+погода)?|сейчас|сегодня))?$",
+        rf"^(?:а|и|ну)\s+(?:в|во)\s+{_WEATHER_CITY_GROUP_RE}(?:\s+{_WEATHER_TAIL_OPT_RE})?$",
         re.I,
     ),
+    # Explicit weather question tail without mandatory leading conjunction («в <city> какая [погода]» / «что с погодой»)
     re.compile(
-        r"^(?:(?:а|и|ну)\s+)?какая\s+(?:(?:сейчас|сегодня)\s+)?(?:в|во)\s+"
-        r"(?P<city>[а-яa-z-]{2,40}(?:\s+[а-яa-z-]{2,20})?)$",
+        rf"^(?:(?:а|и|ну)\s+)?(?:в|во)\s+{_WEATHER_CITY_GROUP_RE}\s+{_WEATHER_EXPLICIT_Q_TAIL_RE}$",
+        re.I,
+    ),
+    # Explicit leading weather question («[а] какая [погода] [сейчас|сегодня] в <city>»)
+    re.compile(
+        rf"^(?:(?:а|и|ну)\s+)?какая(?:\s+погода)?(?:\s+(?:сейчас|сегодня|там))?\s+(?:в|во)\s+"
+        rf"{_WEATHER_CITY_GROUP_RE}(?:\s+(?:сейчас|сегодня|там))?$",
         re.I,
     ),
 )
-_WEATHER_NON_CITY_WORDS = frozenset({
-    "доме", "комнате", "квартире", "окне", "улице", "городе", "этом", "том", "нем", "ней",
-})
+_WEATHER_NON_CITY_TOKEN_RE = re.compile(
+    r"^(?:"
+    r"дом\w*|комнат\w*|квартир\w*|окн\w*|улиц\w*|город\w*|"
+    r"этом|том|нем|ней|этой|той|них|"
+    r"корзин\w*|настройк\w*|параметр\w*|папк\w*|файл\w*|"
+    r"блокнот\w*|браузер\w*|программ\w*|приложени\w*|игр\w*|"
+    r"систем\w*|экран\w*|звук\w*|музык\w*|чат\w*|интернет\w*|сет\w*|"
+    r"холодно|жарко|тепло|прохладно|пусто|тихо|громко|темно|светло"
+    r")$",
+    re.I,
+)
 
 _MORE_VOL_UP_RE = re.compile(
     r"^(?:"
@@ -475,14 +523,29 @@ def resolve_contextual_followup_v2(
             if snap.last_skill == "CLOSE_APP" or has_repeat_cue:
                 return _build_app_anaphora_cmd(body, snap.last_app_target, is_close=False, now=now)
 
-    # 3. Weather city ellipsis («а в Питере», «а в Санкт-Петербурге», «а в Казани какая», «в Сочи»)
+    # Guard for non-correction / non-anaphora branches: never hijack a valid deterministic standalone command.
+    if canonicalize_ergonomic_command(
+        body,
+        now=now,
+        current_volume=current_volume,
+        use_model=False,
+    ).ok:
+        return None
+
+    # 3. Weather city ellipsis («а в Питере», «а в Санкт-Петербурге», «а в Казани какая», «в Сочи что с погодой»)
     if snap.last_skill == "WEATHER":
         if not _WEATHER_FORBID_RE.search(clause):
             for rx in _WEATHER_ELLIPSIS_PATTERNS:
                 mw = rx.fullmatch(clause) or rx.fullmatch(stripped)
                 if mw:
-                    city = mw.group("city").strip()
-                    if not city or city.lower() in _WEATHER_NON_CITY_WORDS or _WEATHER_FORBID_RE.search(city):
+                    city = " ".join(mw.group("city").strip(" -").split())
+                    if not city or _WEATHER_FORBID_RE.search(city):
+                        continue
+                    city_tokens = city.lower().split()
+                    if not city_tokens or any(
+                        tok in _WEATHER_TAIL_WORDS or _WEATHER_NON_CITY_TOKEN_RE.fullmatch(tok)
+                        for tok in city_tokens
+                    ):
                         continue
                     cmd = _verify_intent(
                         body,

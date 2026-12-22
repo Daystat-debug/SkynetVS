@@ -194,6 +194,7 @@ class Host:
 
     def stop_background(self):
         with self.lock:
+            self._bg_context_meta = None
             job = getattr(self.platform,"background",None)
             if job:
                 return job.stop()

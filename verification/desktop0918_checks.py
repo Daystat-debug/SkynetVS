@@ -526,17 +526,48 @@ def check_group2_dialogue_context_60s(
     c_aw = resolve_contextual_followup_v2("закрой его", ctx, now=t0 + 5.0)
     assert c_aw is not None and c_aw.skill == "CLOSE_APP" and c_aw.value == "notepad", c_aw
 
-    # Weather city ellipsis
+    # Weather city ellipsis (exact city extraction without tail bleed + negative guards)
     ctx.update_from_turn("WEATHER", "москве", now=t0)
-    for phr, city_sub in (
+    for phr, expected_city in (
         ("а в Питере", "питере"),
-        ("а в Санкт-Петербурге", "санкт-петербурге"),
+        ("а в Питере какая?", "питере"),
+        ("а в Санкт-Петербурге?", "санкт-петербурге"),
         ("а в Казани какая", "казани"),
-        ("в Сочи", "сочи"),
+        ("а в Сочи сейчас", "сочи"),
+        ("а в Нижнем Новгороде какая?", "нижнем новгороде"),
+        ("а в Нижнем Новгороде сейчас?", "нижнем новгороде"),
+        ("в Питере какая", "питере"),
+        ("в Сочи что с погодой", "сочи"),
+        ("какая сейчас в Казани", "казани"),
     ):
         cw = resolve_contextual_followup_v2(phr, ctx, now=t0 + 15.0)
-        assert cw is not None and cw.skill == "WEATHER" and city_sub in str(cw.value).lower(), f"{phr!r} -> {cw}"
-    assert resolve_contextual_followup_v2("а завтра", ctx, now=t0 + 15.0) is None
+        assert (
+            cw is not None
+            and cw.skill == "WEATHER"
+            and str(cw.value).lower() == expected_city
+            and cw.canonical_text == f"какая погода в {expected_city}"
+        ), f"{phr!r} -> {cw}"
+    # Non-city phrases, bare statements without discourse cue/question, and standalone commands MUST return None!
+    for weather_neg in (
+        "а завтра",
+        "в доме холодно",
+        "в комнате жарко",
+        "в корзине пусто",
+        "в настройках звука",
+        "в папке загрузки",
+        "в лесу красиво",
+        "а в доме холодно",
+        "а в комнате жарко",
+        "а в корзине пусто",
+        "а в настройках звука",
+        "а в папке загрузки",
+        "в Сочи какая погода",
+        "открой блокнот",
+        "который час",
+    ):
+        assert resolve_contextual_followup_v2(weather_neg, ctx, now=t0 + 15.0) is None, (
+            f"Weather ellipsis false positive on {weather_neg!r}"
+        )
 
     # Relative volume continuation «ещё»
     ctx.update_from_turn("VOLUME_UP", "", now=t0)
