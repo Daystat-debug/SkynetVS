@@ -6,12 +6,13 @@
 
 ## Экономия контекста: Direct Path, Fast Path и Full Release Path
 
-1. **Direct Path:** на старте читайте [README.md](docs/project/README.md) (`<= 18 КБ`), сверяйте ветку, `HEAD`, `git status` и поручение. Не сканируйте весь репозиторий и не читайте `verification/audit.py` целиком — запускайте доменный роутер (`< 100 мс`):
+1. **Direct Path (`Staged Loading 2.0`):** на старте читайте [README.md](docs/project/README.md) (`<= 16 КБ`), сверяйте ветку, `HEAD`, `git status` и поручение. Не сканируйте весь репозиторий и не читайте `verification/audit.py` целиком — перед началом правок запускайте роутер контекста (`< 100–150 мс`) и первой строкой рабочего плана подтверждайте: *«Использую поэтапную загрузку контекста (`ops/context.py`: домен `<...>`, режим `Fast Path` / `Full Release Path`)»*:
 ~~~powershell
 .\.venv\Scripts\python.exe -I -S -B ops/context.py <domain>
 .\.venv\Scripts\python.exe -I -S -B ops/context.py --files <path1> [path2 ...]
+.\.venv\Scripts\python.exe -I -S -B ops/context.py --changed --strict-frozen
 ~~~
-   Опирайтесь на [Карту Проекта](docs/project/project-map.md), [Карту документации](docs/project/documentation.md) и `ops/nav.py <символ>` при поиске символа.
+   Опирайтесь на динамические диапазоны `[L<start>-L<end>]` из `ops/context.py` (`--heading <поиск>`), [Карту Проекта](docs/project/project-map.md), [Карту документации](docs/project/documentation.md) и `ops/nav.py <символ>` при поиске символа.
 2. **Fast Path (разработка):** правка в домене → быстрые проверки из `ops/context.py` → `git diff` без сборки EXE.
 3. **Full Release Path (сдача / релиз):** пины `audit.py` → `sha256.json` → `sv.py evidence` → `sv.py test` → `sv.py build`/`verify`/`contents`/`probe`/`cycle` → авторизованный **LIVE Win11**.
 

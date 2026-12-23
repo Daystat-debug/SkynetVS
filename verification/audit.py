@@ -394,6 +394,20 @@ def task_register(text):
     print("Task register: recovery",counts[0],"further work",counts[1],"classes",len(covered))
 
 
+def project_context():
+    """Validate project map, manifest.json coverage, Markdown links and doc budgets."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("skynet_ops_context",ROOT/"ops/context.py")
+    check(spec is not None and spec.loader is not None,"context router loader")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    ok,errors = mod.validate_project_context(ROOT)
+    check(ok,"project context: " + "; ".join(errors[:5]))
+    data = mod._load_manifest(ROOT)
+    print("Project context:",len(data["domains"]),"domains,",len(data.get("frozen_paths_14",[])),"frozen paths, 0 issues")
+
+
 def language():
     train = read(E/"training.json")
     for key,name in (("trainer","ops/fit.py"),("corpus","verification/intents.json"),
@@ -3962,6 +3976,7 @@ if __name__=="__main__":
     check(read(INDEX)==inventory(),"evidence inventory")
     lab_recheck()
     task_register((ROOT/"docs/project/backlog.md").read_text("utf8"))
+    project_context()
     package()
     recovery()
     continuity()

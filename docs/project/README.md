@@ -1,15 +1,17 @@
 # Передача работы · SkynetVS (`codex/architecture-v2`)
 
-**Актуальный статус:** ветка `codex/architecture-v2`, активный опубликованный релиз в канале `Lab` — **`Desktop 0.9.22 Lab` (`build78-lab-0922-a1`, `catalog-0.9.22-20f4c71af6c7`, checkpoint `74d505a8`)**; резерв отката — **`Desktop 0.9.21 Lab` (`catalog-0.9.21-57f452f7ac9c`)**. Инфраструктура навигации: [Карта Проекта](project-map.md), роутер [manifest.json](manifest.json) + [ops/context.py](../../ops/context.py), архив [docs/project/history/](history/releases-090-0913.md), [Дорожная карта](roadmap.md) и `Gate Routing Matrix` в [AGENTS.md](../../AGENTS.md).
+**Актуальный статус:** ветка `codex/architecture-v2`, активный опубликованный релиз в канале `Lab` — **`Desktop 0.9.22 Lab` (`build78-lab-0922-a1`, `catalog-0.9.22-20f4c71af6c7`, checkpoint `74d505a8`)**; резерв отката — **`Desktop 0.9.21 Lab` (`catalog-0.9.21-57f452f7ac9c`)**.
+**Правило скользящего окна (`<= 16 КБ`):** в этом файле подробно хранятся ровно **2 оперативных релиза** (активный опубликованный и резервный слот отката); более ранние сводки переносятся дословно без потери фактов в `docs/project/history/`.
+**Инфраструктура `Staged Loading 2.0`:** [Карта Проекта](project-map.md), роутер [manifest.json](manifest.json) + [ops/context.py](../../ops/context.py) (`--heading`, `--changed`, `--validate` в `sv.py evidence`), [Дорожная карта](roadmap.md) и `Gate Routing Matrix` в [AGENTS.md](../../AGENTS.md).
 
 **Навигация и точка входа:**
 - [AGENTS.md](../../AGENTS.md) · [Карта Проекта](project-map.md) · [Карта документации](documentation.md) · [Дорожная карта](roadmap.md) · [Единый реестр задач](backlog.md)
 - [Паритет 51 класса](../desktop/parity.md) · [Стенд и команды](../desktop/run.md) · [Модели](../desktop/models.md) · [Критический аудит B](../desktop/README.md) · [Повтор 15 потоков](../desktop/evidence/lab-recheck.json)
-- **Архив прошлых релизов (дословно, без потери фактов):** [Desktop 0.9.0 – 0.9.16 Lab](history/releases-090-0913.md) · [Desktop B до 0.9.0 (build49 / RC 3.2 / R01–R38 / I14)](history/releases-desktop-b-pre090.md)
+- **Архив прошлых релизов (дословно, без потери фактов):** [Desktop 0.9.17 – 0.9.20 Lab](history/releases-0917-0920.md) · [Desktop 0.9.0 – 0.9.16 Lab](history/releases-090-0913.md) · [Desktop B до 0.9.0 (build49 / RC 3.2 / R01–R38 / I14)](history/releases-desktop-b-pre090.md)
 
 ---
 
-## 1. Активные и резервные релизы (`Lab`)
+## 1. Скользящее окно: 2 оперативных релиза (`Lab`)
 
 ### Desktop 0.9.22 Lab (`build78-lab-0922-a1` · активный опубликованный релиз · Этап 3, Шаг 3.3 `R27` / `I12`)
 - **Поставка:** база `cd18e73a` → принятый checkpoint `74d505a8` (дерево `db6c04f2`, `package_receipt_tree` `9f228097`), `VERSION = "0.9.22"`, `0` Б diff в `14` замороженных путях, `51` `src/skynet/*.py`, `16` ф. `src/skynet/nlu/` (`+stt_local_v2.py`, `669` в `PYZ.pyz`), `43 / 53` навыков, `0` `CRLF`, `0` модалок, `strict_lab`/`A2`/`R42`/`F06` 100%.
@@ -21,20 +23,18 @@
 - **Реализовано (+ 3 правки ревью A.1):** защита повторного `OPEN_APP("dyn:eclipse")` от второй JVM (`reused_existing=True`, `0` `Popen`), умное ожидание выхода IDE `_wait_ergonomic_close` (`6/25 с`, `pre_close_hwnds`, Win64 `PTR`), идемпотентные шаги очередей, единое сводное подтверждение `scenario_close_confirm` (`R40`), убывающая сортировка `SkynetVS_Tunnel_Manager*`, фикс `MUSIC_RESTART` на Electron SMTC и посуточная ротация логов `Flight Recorder` (`5/7/30` дн. в `DiagnosticsPage`).
 - **Артефакты (`catalog-0.9.21-57f452f7ac9c`):** стенд `D:\SkynetVS-Lab\Desktop0921-Lab-20261223`, слот `slot-ecb1e8da8d46` (`previous slot-513fea65679f`), `SkynetVS.zip` `251 448 628` Б (`57f452f7ac9c4d0e00a0b79bf68540c6fcba080711ab95852e1357f6ae2826d5`), `SkynetVS.exe` `6 288 688` Б (`d74369b93884...`), `release.json` `50353b7bccfe...`, дельта `0.9.20 → 0.9.21`: `6 621 969` Б (`6c03b935...`), квитанция `D:\SkynetVS-Lab\publish-lab-0921-57f452f7ac9c\published.json`. Stage A+A.1+B LIVE Win11 (`29,66 с`) `PASS`. [Доказательства 0.9.21 Lab](../desktop/evidence/desktop-0921-lab.json).
 
-### Резервные релизы `0.9.17 – 0.9.20 Lab` (опубликованы и проверены Win11 Stage A+B)
-- **`0.9.20 Lab` (`build76-lab-0920`, `aba09339`, `catalog-0.9.20-d9ddcf5ee477`):** возврат облачного голоса «Светлана» + фолбэк `Светлана→Скайнет`, `is_eclipse_jvm_window`, нативный `SkynetVS Tunnel Manager` (`devtunnel_v2.py`) + вкладка «Туннели» + сценарии `2–10` шагов. ZIP `251 419 941` Б (`d9ddcf5ee477...`), слот `slot-150b57f9ec87`. [Доказательства 0.9.20](../desktop/evidence/desktop-0920-lab.json).
-- **`0.9.19 Lab` (`build75-lab-0919`, `57e1cf6f`, `catalog-0.9.19-54b9868aef69`):** `ESpeech-Skynet v2_3` (`9ce50603...`, `Apache-2.0`) + банк `skynet-voice-v1` (`393` фр., `adef89ed...`), GPU sidecar `ops/espeech_daemon.py` (`VRAM 0/0`), `tts_norm_ru.py`, `ReplyVariantsV2`, защита `steam.exe`/лаунчеров, треевое закрытие, `skynetvs.ico`, `Eclipse IDE` (`396`). ZIP `251 350 474` Б (`54b9868aef69...`), слот `slot-eabb0a1a45c2`. [Доказательства 0.9.19](../desktop/evidence/desktop-0919-lab.json).
-- **`0.9.18 Lab` (`build74-lab-0918`, `979fdb9a`, `catalog-0.9.18-d0058b4b5d20`):** handoff лаунчеров (`15/22 с`), фонетическое лечение Vosk `PCAppIndex`, контекст `60 с` (`context_v2.py`), сценарии (`scenarios_v2.py`), экспорт уроков (`lesson_export_v2.py`). ZIP `193 525 384` Б (`d0058b4b5d20...`), слот `slot-226fffd74ec5`. [Доказательства 0.9.18](../desktop/evidence/desktop-0918-lab.json).
-- **`0.9.17 Lab` (`build73-lab-0917`, `3310dfa8`, `catalog-0.9.17-a0b6ca747a5e`):** Атлас `395` ПО + `PCAppIndex`, классификатор `sv-nlu-v2` (`2 554` прим., `39` кл., `d19babd3...`), 3 фикса `0.9.16`. ZIP `193 474 751` Б (`a0b6ca747a5e...`), слот `slot-94fe72185917`. [Доказательства 0.9.17](../desktop/evidence/desktop-0917-lab.json).
+> Более ранние релизы `Desktop 0.9.17 – 0.9.20 Lab` перенесены дословно в [docs/project/history/releases-0917-0920.md](history/releases-0917-0920.md); `0.9.0 – 0.9.16 Lab` — в [releases-090-0913.md](history/releases-090-0913.md).
 
 ---
 
 ## 2. Быстрый старт и стенды
 
-1. Прочитайте [AGENTS.md](../../AGENTS.md) целиком и запросите доменный контекст (`< 100 мс`):
+1. Прочитайте [AGENTS.md](../../AGENTS.md) целиком и запросите доменный контекст (`Staged Loading 2.0`, `< 100–150 мс`):
 ~~~powershell
 git status --short --branch; git rev-parse HEAD
 .\.venv\Scripts\python.exe -I -S -B ops/context.py <domain>
+.\.venv\Scripts\python.exe -I -S -B ops/context.py --changed --strict-frozen
+.\.venv\Scripts\python.exe -I -S -B ops/context.py --validate
 .\.venv\Scripts\python.exe -I -B -X utf8 sv.py evidence
 ~~~
 2. **Стенды `D:\SkynetVS-Lab` (сохранять активные/резервные слоты):** `B16-afe96736` (`active slot-313507a12468`, `previous slot-cb651611a285`), `Desktop0922-Lab-20261223` (опубликованный `build78-lab-0922-a1`, `slot-531b6f51086c`, `previous slot-3b5f12ea6899`), `Desktop0921-Lab-20261223` (резерв отката `build77-lab-0921`, `slot-ecb1e8da8d46`), `Desktop0920-Lab-20261223` (`build76-lab-0920`, `slot-150b57f9ec87`), `Desktop0919-Lab-20261223` (`build75-lab-0919`, `slot-eabb0a1a45c2`), `desktop-b-runtime\voice-engine-v23` и `stt-engine-v1`. Модели в `C:\Project\SkynetVS\models` по [models.md](../desktop/models.md); архивные `joblib`, `.env`, профиль владельца и `main` вне правок.
@@ -44,4 +44,4 @@ git status --short --branch; git rev-parse HEAD
 
 ## 3. Следующий шаг · Шаг 3.4 (установщик и HTTPS-обновления)
 
-Релиз **`Desktop 0.9.22 Lab` (`build78-lab-0922-a1`, `catalog-0.9.22-20f4c71af6c7`)** опубликован на локальном сервере обновлений (`http://127.0.0.1:38742/v1/lab/`, дельта `0.9.21 → 0.9.22`: `6 651 609` Б / `6,34 МиБ`, резерв отката `catalog-0.9.21-57f452f7ac9c` сохранён). Следующий этап: **Этап 3, Шаг 3.4** — однофайловый установщик `SkynetVS-Setup.exe` и HTTPS-доставка обновлений через `devtunnel` ([Дорожная карта](roadmap.md)).
+Релиз **`Desktop 0.9.22 Lab` (`build78-lab-0922-a1`, `catalog-0.9.22-20f4c71af6c7`)** опубликован на локальном сервере обновлений (`http://127.0.0.1:38742/v1/lab/`, дельта `0.9.21 → 0.9.22`: `6 651 609` Б / `6,34 МиБ`, резерв отката `catalog-0.9.21-57f452f7ac9c` сохранён). Следующий продуктовый этап: **Этап 3, Шаг 3.4** — однофайловый установщик `SkynetVS-Setup.exe` и HTTPS-доставка обновлений через `devtunnel` ([Дорожная карта](roadmap.md)).
