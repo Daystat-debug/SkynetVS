@@ -1,0 +1,304 @@
+{
+  "stage": "Desktop 0.9.20 Lab (build76-lab-0920 · Stage 3, Step 3.2 · Stage A + Stage A.1 Architect review fixes + owner-authorized Stage B LIVE Windows 11, awaiting final Architect acceptance, git commit, and Lab publication): Closure of 2 live 0.9.19 findings (1-click switch between offline Skynet ESpeech-Skynet v2_3 and cloud Svetlana Edge without male Ruslan, engine in runtime-*/voice_prefs.json outside foundation-*, dynamic voice_acoustics toggle, non-mutating SettingsPage._preview_voice with seamless female fallback Svetlana -> Skynet in Speech.play(), sync_edge_prewarm independent of web-search flag, Classic/strict_lab preserved; extended Eclipse IDE JVM matcher + splash deduplication to SWT_Window0 + ergonomic CLOSE_APP dynamic title tolerance while strict_lab/CLOSE_ACTIVE_WINDOW/close-guard 24/24 remain unchanged + WebStorm aliases & TTS brand lexicon) + native safe Microsoft Dev Tunnels manager SkynetVS Tunnel Manager (devtunnel_v2.py stdlib+psutil, shell=False, 0 pwsh, 0 --verbose, runtime-*/devtunnels R42 clean, smart GitHub login, strict psutil PID ownership, stale owned PID cleanup before respawn, foreign PID/external host/ports/Public ACL guards, module RLock + UI/Shell mutual busy lock, RU<->EN phonetic profile resolution, read-only legacy profiles.json auto-import, 20-pair log rotation) + UI 3.0 Tunnels tab (0 modals, 0 clipping at 920/680 px) + voice DevTunnel routing (shell_kind='devtunnel', trailing filler adverbs) + 10-step personal scenarios (MAX_SCENARIO_STEPS=10) + updated docs/project/roadmap.md",
+  "date": "2026-12-23",
+  "branch": "codex/architecture-v2",
+  "base_commit": "aef097727bb29dec178a75b1348c5153a81d6889",
+  "stand": "D:/SkynetVS-Lab/Desktop0920-Lab-20261223",
+  "active_slot": "slot-150b57f9ec87",
+  "previous_slot": "slot-fbc101433082",
+  "architect_stage_a1_review_fixes": {
+    "applied": true,
+    "fixes": [
+      "[P1] Isolated SettingsPage._preview_voice() without _push_to_desktop_widgets() or mutating desktop.options/speech before Save (F06), routing through d.audio('preview', speak->play) for seamless offline female fallback Svetlana -> Skynet without Core.ERROR or Ruslan; SettingsPage.save_settings() invokes sync_edge_prewarm() for Svetlana regardless of web-search network checkbox",
+      "[P1] DevTunnelManager.start_profile() terminates stale live owned PID with host_connections==0 and clears its state file before spawning a new devtunnel host (0 orphaned processes)",
+      "[P1] Serialized mutating DevTunnelManager operations via module-level threading.RLock() and added mutual busy lock between TunnelsPage.is_busy() and ProductionDesktopShell._devtunnel_active",
+      "[P2] Added deterministic RU<->EN phonetic profile matching (_phonetic_profile_key: 'аламан'->'Alaman', 'ворк'/'уорк'->'work', 'хоум'->'home', 'дев'/'дэв'->'dev', 'тест'->'test', 'прод'->'prod') with ambiguity guard, and split morphology.py DevTunnel profile prepositions vs trailing fillers ('сейчас'/'пока'/'пожалуйста')"
+    ],
+    "pages_sha256": "467e998394f7d93b04856e11d70ad225fce212c2b512425606504e4b53a5393f",
+    "desktop_shell_sha256": "6d6674b6274fb0677005d501875d1d7f7ead942cfbb27d12c272c4b41dc6286e",
+    "devtunnel_v2_sha256": "aba2438634c8e089352b73855ec32a29040fc9f99c4b6836ed250bb9738efe4f",
+    "morphology_sha256": "a73f281888e534b1922c5bb77a31bcdd35f7b800f798a91443abde1524221cb4"
+  },
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_unchanged": true,
+    "owner_live_apps_and_tunnel_untouched": true,
+    "external_alamancrm_untouched": true,
+    "desktop_b_runtime_and_tts_audition_untouched": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "git_commit_or_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py",
+      "src/skynet/desk.py",
+      "src/skynet/chat.py",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "top_level_py_count": 51,
+    "nlu_subpackage_files": [
+      "__init__.py",
+      "app_atlas.py",
+      "app_atlas_data.json",
+      "asr_heal.py",
+      "chains_v2.py",
+      "context_v2.py",
+      "devtunnel_v2.py",
+      "lesson_export_v2.py",
+      "model_v2.py",
+      "morphology.py",
+      "reply_variants_v2.py",
+      "scenarios_v2.py",
+      "tts_local_v2.py",
+      "tts_norm_ru.py",
+      "weights_v2.json"
+    ],
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true,
+    "crlf_violations": 0
+  },
+  "package": {
+    "build_folder": "build76-lab-0920",
+    "version": "0.9.20",
+    "desktop_build_version": "Desktop Preview 0.9.20",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 251419941,
+    "zip_sha256": "d9ddcf5ee4771a3ff8983208ed1075a4f3c9142186dc2f857f62ec015e029b0b",
+    "exe_bytes": 6259902,
+    "exe_sha256": "ef6a11b04f2e4f5868c8f1c2334d9468df7c924db948268430c5466f420c9258",
+    "manifest_bytes": 97385,
+    "manifest_sha256": "a0dca3c7379548abbbfb6b1e014ae2ea61b6cd2ada67ed70064fc71036ddf74c",
+    "test_key_pin": "26b2f78378ed604038537f54255bd0ce4a3ef5be1f7bc53a16811b3a5e25165e",
+    "files_count": 693,
+    "checked_sources_count": 88,
+    "pyz_modules_count": 668,
+    "slot_assets_verified": {
+      "_internal/skynet/nlu/app_atlas_data.json": "fec983edfb49c20e9f98f1f4870523b2b4bc97aa72476d56f2d86e797988123a",
+      "_internal/skynet/ui/skynetvs.ico": "8fd6fb11da424e7ac514e637b9c461c1cf301bfa5e2eb12e07d31d3d93b971f0",
+      "_internal/assets/vendor/skynet-voice-v1/voice_bank_hall.bin": "7119ad50d141d2abe71a93c8d978dc5560f9de354790ef18c55f58df495c2298"
+    },
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "stage_a_verification": {
+    "desktop0920_checks": {
+      "pass": true,
+      "svetlana_switch_and_acoustics_toggle_ok": true,
+      "preview_voice_non_mutating_and_female_fallback_ok": true,
+      "svetlana_female_fallback_to_skynet_ok": true,
+      "legacy_ruslan_fallback_preserved": true,
+      "eclipse_jvm_matcher_and_dynamic_title_ok": true,
+      "webstorm_aliases_and_tts_brands_ok": true,
+      "parsers_ok": true,
+      "smart_login_and_pid_ownership_ok": true,
+      "stale_owned_pid_cleanup_ok": true,
+      "mutual_busy_lock_ok": true,
+      "phonetic_profile_and_filler_nlu_ok": true,
+      "foreign_pid_and_external_host_protected": true,
+      "public_acl_ui_gate_ok": true,
+      "tunnels_tab_zero_clipping_920_680": true,
+      "morning_7step_scenario_ok": true,
+      "max_scenario_steps": 10,
+      "frozen_paths_14_zero_diff": true,
+      "top_level_modules_count": 51,
+      "windows_skills": 43,
+      "total_skills": 53,
+      "crlf_files": 0,
+      "modal_dialogs": 0
+    },
+    "regressions_all_pass": [
+      "desktop0919_checks.py",
+      "desktop0918_checks.py",
+      "desktop0916_checks.py",
+      "desktop0915_checks.py",
+      "desktop0914_checks.py",
+      "desktop0912_checks.py",
+      "desktop0911_checks.py",
+      "modern_release_checks.py",
+      "desktop32_checks.py",
+      "r36_unit_checks.py",
+      "desktop096_checks.py",
+      "turns.py (16 rows, 5 callbacks, 8 limits, IGNORED)"
+    ],
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 14.1389
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_gates_pass": [
+      "close-guard",
+      "interruptions",
+      "playback",
+      "models (verified 5 local manifests)",
+      "build",
+      "verify",
+      "restore",
+      "contents",
+      "probe",
+      "cycle",
+      "slots",
+      "evidence"
+    ],
+    "desktop096_checks_exe": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0920-Lab-20261223/slot-150b57f9ec87/SkynetVS.exe",
+      "launch1_ready_ms": 2079.0,
+      "launch2_ready_ms": 1312.0,
+      "worker_exited_codes": [0, 0],
+      "startup_reverted_count": 0,
+      "leftover_processes": 0
+    }
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0920-Lab-20261223/live-acceptance-0920.json",
+    "live_profile_root": "D:/SkynetVS-Lab/Desktop0920-Lab-20261223/live-win11-profile",
+    "elapsed_s": 23.77,
+    "scenario1_real_packaged_exe_windows_ui": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0920-Lab-20261223/slot-150b57f9ec87/SkynetVS.exe",
+      "pid": 36752,
+      "hwnd": 593410,
+      "window_title": "SkynetVS Desktop 0.9.20 Lab · foundation-desk-live0920-e0002c",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1609.0,
+      "exit_code": 0,
+      "leftover_processes": 0,
+      "foundation_profile": "foundation-desk-live0920-e0002c",
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "settings.json", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario2_live_modern_ui_and_audio_fallback": {
+      "pass": true,
+      "elapsed_s": 17.49,
+      "platform": "windows",
+      "nav_tabs_count": 7,
+      "nav_tabs": ["reminders", "chat", "learning", "capture", "tunnels", "settings", "diagnostics"],
+      "geometry_checks": {
+        "920x660": {"bar_width": 920, "max_right": 755, "clipped": 0},
+        "680x620": {"bar_width": 680, "max_right": 663, "clipped": 0}
+      },
+      "settings_voices": ["edge", "svetlana_edge", "irina", "pavel"],
+      "zero_ruslan_calls": true,
+      "svetlana_preview_non_mutating_ok": true,
+      "svetlana_offline_female_fallback": {
+        "phrase": "Скайнет на связи.",
+        "ms": 1735.0,
+        "saved_label": "Проверка завершена. Настройки не сохранены.",
+        "trace": [
+          "16:01:20.231 [TTS] «Скайнет на связи.» -> Светлана недоступна (TimeoutError: live_cloud_offline_sim) -> переход на локальный голос Скайнет",
+          "16:01:21.957 [TTS] «Скайнет на связи.» -> Скайнет · локальный банк (1735 мс)"
+        ]
+      },
+      "local_skynet_dynamic_espeech_v23": {
+        "phrase": "Туннель подключён, рабочий стек готов к работе.",
+        "ms": 13500.0,
+        "trace": [
+          "16:01:35.525 [TTS] «Туннель подключён, рабочий стек готов к работе.» -> Скайнет · нейро-движок FP16 (13500 мс)"
+        ]
+      },
+      "vram_after_park": {
+        "parked": true,
+        "vram_allocated_bytes": 0,
+        "vram_reserved_bytes": 0
+      },
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "settings.json", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario3_live_win32_dynamic_title_close": {
+      "pass": true,
+      "ergonomic_dynamic_title_close": {
+        "test_pid": 35704,
+        "test_hwnd": 593458,
+        "title_at_ask": "SkynetLiveTest — Loading Workspace",
+        "title_at_approve": "SkynetLiveTest — Main.java — Ready",
+        "status": "SUCCEEDED",
+        "window_destroyed": true,
+        "child_exit_code": 0
+      },
+      "strict_lab_still_rejects_title_change": {
+        "test_pid": 39292,
+        "test_hwnd": 658994,
+        "fresh_after_retitle": false,
+        "execute_error": "stale_target",
+        "cleaned_up": true
+      },
+      "owner_windows_untouched": true
+    },
+    "scenario4_live_devtunnel_readonly": {
+      "pass": true,
+      "readonly_only": true,
+      "start_or_stop_called": false,
+      "login_g_called": false,
+      "devtunnel_exe_found": true,
+      "devtunnel_exe_name": "devtunnel.EXE",
+      "user_show_logged_in": true,
+      "user_show_provider": "GitHub",
+      "legacy_candidates_found": 2,
+      "auto_imported": true,
+      "desktop_source_mtime_and_sha256_unchanged": true,
+      "imported_profile_names": ["Alaman"],
+      "phonetic_resolve_alaman": {
+        "spoken": "аламан",
+        "resolved_name": "Alaman",
+        "expected_ports": [3339, 4177, 4195, 8191],
+        "public_ports": []
+      },
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "cleanup_and_guards": {
+      "orphan_espeech_daemons": 0,
+      "clipboard_seq_before": 293,
+      "clipboard_seq_after": 293,
+      "clipboard_unchanged": true,
+      "only_test_created_windows_closed": true,
+      "owner_live_apps_and_tunnel_untouched": true
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "STOP_GATE_BEFORE_COMMIT_AND_LAB_PUBLISH"
+  },
+  "open_boundaries": [
+    "Independent Architect acceptance of final Stage A.1 + Stage B build76-lab-0920 package, git checkpoint commit, and explicit owner confirmation before publishing to http://127.0.0.1:38742/v1/lab/",
+    "Live start/stop of owner's active Alaman DevTunnel and live morning 10-step scenario with real Docker Desktop / WebStorm / Eclipse IDE in everyday Windows 11 operation",
+    "Stage 3, Step 3.3: enhanced local bilingual RU+EN STT (R27/I12) and offline review of exported lessons via ops/review_exported_lessons.py"
+  ]
+}

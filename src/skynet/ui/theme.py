@@ -145,8 +145,8 @@ QPushButton#BackStageBtn {
     color: #9af8e8;
     border: 1px solid rgba(74, 224, 202, 95);
     border-radius: 9px;
-    padding: 5px 12px;
-    font-size: 12px;
+    padding: 4px 10px;
+    font-size: 11.5px;
     font-weight: 600;
 }
 QPushButton#BackStageBtn:hover:!disabled {
@@ -382,8 +382,8 @@ QPushButton#NavBtn {
     border: 1px solid transparent;
     border-radius: 8px;
     color: #9ab3ae;
-    padding: 5px 10px;
-    font-size: 12px;
+    padding: 4px 8px;
+    font-size: 11.5px;
 }
 QPushButton#NavBtn:hover:!disabled {
     background-color: rgba(255, 255, 255, 12);

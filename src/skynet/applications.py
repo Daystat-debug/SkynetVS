@@ -145,7 +145,7 @@ def installed(code):
 
 
 def is_eclipse_jvm_window(target) -> bool:
-    """Return True strictly when a javaw.exe window belongs to Eclipse IDE (title suffix or eclipse.exe parent)."""
+    """Return True strictly when a javaw.exe window belongs to Eclipse IDE."""
     if not target or len(target) < 5 or str(target[4]).lower() != "javaw.exe":
         return False
     try:
@@ -153,12 +153,47 @@ def is_eclipse_jvm_window(target) -> bool:
     except Exception:
         raw_title = ""
     low_title = raw_title.casefold()
-    if low_title == "eclipse ide" or low_title.endswith(("- eclipse ide", "— eclipse ide", "– eclipse ide")):
+    if (
+        low_title in ("eclipse ide", "eclipse ide launcher")
+        or low_title.startswith("eclipse ide ")
+        or low_title.endswith((
+            "- eclipse ide", "— eclipse ide", "– eclipse ide",
+            "- eclipse", "— eclipse", "– eclipse",
+        ))
+    ):
         return True
     try:
         import psutil
-        parent = psutil.Process(int(target[1])).parent()
-        if parent is not None and str(parent.name() or "").lower() == "eclipse.exe":
+        proc = psutil.Process(int(target[1]))
+    except Exception:
+        return False
+    try:
+        parent = proc.parent()
+        if parent is not None and str(parent.name() or "").lower() in ("eclipse.exe", "eclipsec.exe"):
+            return True
+    except Exception:
+        pass
+    try:
+        exe_raw = str(proc.exe() or "")
+        if exe_raw:
+            exe_low = exe_raw.casefold()
+            if "org.eclipse.justj" in exe_low:
+                return True
+            cur = Path(exe_raw).parent
+            for _ in range(5):
+                if (cur / "eclipse.exe").is_file() and (
+                    (cur / ".eclipseproduct").is_file() or (cur / "plugins").is_dir()
+                ):
+                    return True
+                nxt = cur.parent
+                if nxt == cur:
+                    break
+                cur = nxt
+    except Exception:
+        pass
+    try:
+        cmdline = proc.cmdline() or []
+        if any("org.eclipse.equinox.launcher" in str(arg).casefold() for arg in cmdline):
             return True
     except Exception:
         pass

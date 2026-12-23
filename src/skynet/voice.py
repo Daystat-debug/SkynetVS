@@ -1125,7 +1125,7 @@ class Voice:
                     if ctx_cmd.kind == "shell":
                         if ctx_cmd.shell_kind == "update_check":
                             return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                        if ctx_cmd.shell_kind in ("folder", "clock"):
+                        if ctx_cmd.shell_kind in ("folder", "clock", "devtunnel"):
                             return dict(
                                 status="VOICE_SHELL_COMMAND",
                                 kind=ctx_cmd.shell_kind,
@@ -1176,7 +1176,7 @@ class Voice:
                                 trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
                         if nlu_cmd.shell_kind == "update_check":
                             return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                        if nlu_cmd.shell_kind in ("folder", "clock"):
+                        if nlu_cmd.shell_kind in ("folder", "clock", "devtunnel"):
                             return dict(
                                 status="VOICE_SHELL_COMMAND",
                                 kind=nlu_cmd.shell_kind,

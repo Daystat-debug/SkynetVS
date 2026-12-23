@@ -739,6 +739,9 @@ class Windows:
                             seen_hwnds.add(t[0])
                     except (ValueError,OSError):
                         continue
+                swt_wins = [t for t in matches if str(t[3]) == "SWT_Window0"]
+                if swt_wins and len(swt_wins) < len(matches):
+                    matches = swt_wins
             return matches
         if code in applications.PACKAGES:
             expected_pkg = applications.PACKAGES[code]
@@ -765,6 +768,9 @@ class Windows:
     def close_candidates(self,code):
         return self._catalog_close_candidates(code)
 
+    def _allow_dynamic_close_caption(self,code,*,ergonomic_active=False):
+        return bool(self.ergonomic and code and not code.startswith("pin:") and not ergonomic_active)
+
     def closing(self,code,*,chosen_target=None):
         if chosen_target is not None:
             check(win.same(chosen_target) and win.u.IsWindowVisible(win.PTR(chosen_target[0])),"window_changed")
@@ -774,6 +780,14 @@ class Windows:
         if self.last_open and self.last_open[0]==code:
             target = self.last_open[1]
             if self.ergonomic and not code.startswith("pin:"):
+                if code == "dyn:eclipse" and str(target[3]) != "SWT_Window0":
+                    cand = self._catalog_close_candidates(code)
+                    swt_cand = [t for t in cand if str(t[3]) == "SWT_Window0"]
+                    if swt_cand:
+                        self.last_open = None
+                        if len(swt_cand) > 1:
+                            raise ValueError("multiple_app_windows")
+                        return swt_cand[0]
                 if win.same(target) and bool(win.u.IsWindowVisible(win.PTR(target[0]))):
                     return target
                 self.last_open = None
@@ -897,10 +911,11 @@ class Windows:
             pin = self.pin
             caption = self.caption(target)
             explicit = list(target) if chosen_target is not None else None
+            allow_dyn_title = self._allow_dynamic_close_caption(code,ergonomic_active=False)
             def inspect():
                 if explicit is not None:
                     check(win.same(target) and win.u.IsWindowVisible(win.PTR(target[0]))
-                          and self.caption(target)==caption,"window_changed")
+                          and (allow_dyn_title or self.caption(target)==caption),"window_changed")
                 return target,caption,applications.close_allowed(target,code,pin)
             job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect,
                          on_done=self._notify_background_done)
@@ -927,8 +942,10 @@ class Windows:
             try:
                 target,caption,exe = job.result
                 explicit = getattr(job,"chosen_target",None)
+                allow_dyn_title = self._allow_dynamic_close_caption(job.code,ergonomic_active=False)
                 if (job.generation==self.generation and job.pin==self.pin and
-                        self.closing(job.code,chosen_target=explicit)==target and self.caption(target)==caption):
+                        self.closing(job.code,chosen_target=explicit)==target and
+                        (allow_dyn_title or self.caption(target)==caption)):
                     return self.close_plan(job.skill,job.code,target,caption,exe,chosen_target=explicit)
             except Exception:
                 pass
@@ -941,6 +958,7 @@ class Windows:
         generation,pin = self.generation,self.pin
         explicit = list(target) if chosen_target is not None else None
         was_visible_before_close = [False]
+        allow_dyn_title = self._allow_dynamic_close_caption(code,ergonomic_active=ergonomic_active)
         def receiver_ok():
             if ergonomic_active:
                 ok = (
@@ -948,6 +966,12 @@ class Windows:
                     and bool(win.u.IsWindowVisible(win.PTR(target[0])))
                     and self.caption(target)==caption
                     and self._ergonomic_close_focus_matches(target,key)
+                )
+            elif allow_dyn_title:
+                ok = (
+                    win.same(target)
+                    and bool(win.u.IsWindowVisible(win.PTR(target[0])))
+                    and (key is None or self.close_focus_matches(target,key,main))
                 )
             else:
                 ok = (

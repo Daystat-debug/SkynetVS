@@ -292,7 +292,7 @@ def check_group1_invariants_and_flight_recorder(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19"), f"Expected VERSION in ('0.9.14'..'0.9.19'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20"), f"Expected VERSION in ('0.9.14'..'0.9.20'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -709,9 +709,10 @@ def check_group2_endpoint_timer_soft_wake_and_monitor(
     with closing(h_m):
         with patch.object(d_m.speech, "start_edge_prewarm"):
             shell_m = _open_modern(app, d_m, workarea=QRect(0, 0, 1280, 720))
-        # 0.9.19 Modern UI defaults to offline local_neural_tts=True (0 Edge, 0 Ruslan);
-        # explicitly exercise legacy Edge->Ruslan fallback + monitor resilience here.
+        # 0.9.19+ Modern UI defaults to offline local_neural_tts=True and modern_female_fallback=True
+        # (0 Edge, 0 Ruslan); explicitly exercise legacy Edge->Ruslan fallback + monitor resilience here.
         d_m.options["local_neural_tts"] = False
+        d_m.options["modern_female_fallback"] = False
         d_m.speech.set_local_neural_mode(False)
 
         d_m.speech.load("small")

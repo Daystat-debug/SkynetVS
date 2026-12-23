@@ -88,6 +88,28 @@ _MUSIC_FORBID_RE = re.compile(
 )
 _MUSIC_ALIAS_RE = re.compile(r"\b(?:яндекс\s+музык[ауеи]|музон(?:чик)?)\b", re.I)
 
+# Tunnel-context repairs: «дев тунель» / «дэв туннель» / «девтунель» / «тунель» -> «девтуннель» / «туннель»
+# strictly in tunnel control/status verb context (NEVER in dictation/search/reminders).
+_TUNNEL_CONTEXT_RE = re.compile(
+    r"\b(?:включи\w*|запусти\w*|подним\w*|активир\w*|открой|открыть|"
+    r"выключи\w*|останов\w*|отключи\w*|погаси\w*|закрой|закрыть|"
+    r"статус\w*|провер\w*|состояни\w*|адрес\w*|порт\w*|ссылк\w*|покаж\w*)\b",
+    re.I,
+)
+_TUNNEL_FORBID_RE = re.compile(
+    r"\b(?:сайт\w*|найди|найти|поищи|поискать|ищи|поиск|напиши|напечатай|введи|напомни\w*|"
+    r"не|нет|ни|если|вместо|кроме|цитат\w*|пример\w*|сказа\w*|говори\w*)\b",
+    re.I,
+)
+_TUNNEL_DEV_HEAL_RE = re.compile(
+    r"\b(?:д[еэ]в\s+тун{1,2}ел|д[еэ]втунел|дэвтуннел)(ь|я|ю|ем|е|и|ей)?\b",
+    re.I,
+)
+_TUNNEL_SINGLE_N_RE = re.compile(
+    r"\bтунел(ь|я|ю|ем|е|и|ей)?\b",
+    re.I,
+)
+
 # Strictly verb-scoped small-Vosk homophones for software/games (NEVER in free-text or system-noun phrases).
 _APP_HEAL_LEAD_RE = re.compile(
     r"^(?:"
@@ -128,6 +150,8 @@ _VOSK_APP_HOMOPHONES: dict[str, str] = {
     "баттл нет": "батл нет",
     "и клипс": "эклипс",
     "э клипс": "эклипс",
+    "вэб шторм": "вебшторм",
+    "вэбшторм": "вебшторм",
 }
 
 _PHONETIC_APP_CMD_RE = re.compile(
@@ -272,6 +296,14 @@ def heal_vosk_command_text(text: str) -> tuple[str, bool]:
             if nxt != repaired:
                 healed = True
                 repaired = nxt
+
+    # Tunnel-context repairs («дев тунель» / «дэв туннель» / «девтунель» / «тунель»).
+    if _TUNNEL_CONTEXT_RE.search(repaired) and not _TUNNEL_FORBID_RE.search(repaired):
+        nxt = _TUNNEL_DEV_HEAL_RE.sub(lambda m: "девтуннел" + (m.group(1) or ""), repaired)
+        nxt = _TUNNEL_SINGLE_N_RE.sub(lambda m: "туннел" + (m.group(1) or ""), nxt)
+        if nxt != repaired:
+            healed = True
+            repaired = nxt
 
     # Verb-scoped small-Vosk loanword homophones (strictly outside free-text & system-noun phrases).
     if not _APP_HEAL_SYSTEM_NOUN_RE.search(repaired):

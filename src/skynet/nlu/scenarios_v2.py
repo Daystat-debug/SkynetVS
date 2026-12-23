@@ -1,4 +1,4 @@
-"""Personal voice scenarios / macros (2–5 steps) persisted in runtime-foundation-*.
+"""Personal voice scenarios / macros (2–10 steps) persisted in runtime-foundation-*.
 
 100% offline, Python stdlib only, active strictly when `policy == "ergonomic"`.
 - Stored outside `foundation-*` in `profile.runtime_dir(profile_path) / "scenarios_v2.json"` (R42).
@@ -35,7 +35,7 @@ SCENARIOS_SCHEMA = "sv-scenarios-v2"
 SCENARIOS_FILENAME = "scenarios_v2.json"
 MAX_SCENARIOS = 64
 MIN_SCENARIO_STEPS = 2
-MAX_SCENARIO_STEPS = 5
+MAX_SCENARIO_STEPS = 10
 SCENARIO_CONTEXTS = ("any", "home", "work")
 SCENARIO_TRACE_TAG = "[NLU v2 · СЦЕНАРИЙ]"
 
@@ -165,7 +165,7 @@ def validate_scenario_steps(
     *,
     now: float | None = None,
 ) -> tuple[bool, tuple[str, ...], str]:
-    """Validate 2..5 scenario steps through NLU v2 (`canonicalize_ergonomic_command`).
+    """Validate 2..10 scenario steps through NLU v2 (`canonicalize_ergonomic_command`).
 
     Returns `(ok, canonical_steps_tuple, error_message)`.
     """

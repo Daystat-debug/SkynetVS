@@ -1809,9 +1809,9 @@ class LearningPage(QWidget):
         fl.addLayout(f_btns)
         root.addWidget(f_card)
 
-        # Personal voice scenarios card (macros 2-5 steps, UI 3.0, zero modal dialogs)
+        # Personal voice scenarios card (macros 2-10 steps, UI 3.0, zero modal dialogs)
         sc_card, scl = _card(body, spacing=6)
-        sc_cap = QLabel("ЛИЧНЫЕ ГОЛОСОВЫЕ СЦЕНАРИИ (МАКРОСЫ 2–5 ШАГОВ)", sc_card)
+        sc_cap = QLabel("ЛИЧНЫЕ ГОЛОСОВЫЕ СЦЕНАРИИ (МАКРОСЫ 2–10 ШАГОВ)", sc_card)
         sc_cap.setObjectName("SectionCap")
         sc_cap.setWordWrap(True)
         sc_cap.setMinimumWidth(0)
@@ -1844,10 +1844,10 @@ class LearningPage(QWidget):
         scl.addLayout(sc_top)
 
         self.scenario_steps_input = QPlainTextEdit(sc_card)
-        self.scenario_steps_input.setMaximumHeight(68)
+        self.scenario_steps_input.setMaximumHeight(82)
         self.scenario_steps_input.setPlaceholderText(
-            "2–5 шагов через «;», перенос строки или «затем» "
-            "(напр.: переключи на наушники; громкость 50; который час)"
+            "2–10 шагов через «;», перенос строки или «затем» "
+            "(напр.: открой докер; открой вебшторм; открой эклипс; включи туннель)"
         )
         scl.addWidget(self.scenario_steps_input)
 
@@ -3742,17 +3742,19 @@ class SettingsPage(QWidget):
 
         # Card 1: Голос и озвучивание
         c1_card, _c1_lay, form_voice = _make_section_card("ГОЛОС И ОЗВУЧИВАНИЕ")
-        add_combo(
+        voice_cb = add_combo(
             c1_card,
             form_voice,
             "voice",
             [
                 ("Скайнет · Локальный нейро-голос (офлайн)", "edge"),
+                ("Светлана · Облачный голос Edge", "svetlana_edge"),
                 ("Ирина · Windows", "irina"),
                 ("Павел · Windows", "pavel"),
             ],
             "Озвучивание",
         )
+        voice_cb.currentIndexChanged.connect(self._sync_voice_acoustics_enabled)
         add_combo(
             c1_card,
             form_voice,
@@ -4072,6 +4074,27 @@ class SettingsPage(QWidget):
         prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
         return load_voice_prefs(prof_path)
 
+    @staticmethod
+    def _saved_ui_voice(opts: dict, saved_vp: dict[str, str]) -> str:
+        raw_v = str(opts.get("voice", "edge") or "edge")
+        if raw_v == "ruslan":
+            return "edge"
+        if raw_v == "edge":
+            return "svetlana_edge" if saved_vp.get("engine") == "svetlana_cloud" else "edge"
+        return raw_v
+
+    def _sync_voice_acoustics_enabled(self) -> None:
+        voice_cb = self._controls.get("voice")
+        ac_cb = self._controls.get("voice_acoustics")
+        if not isinstance(voice_cb, QComboBox) or not isinstance(ac_cb, QComboBox):
+            return
+        is_skynet_local = voice_cb.currentData() == "edge"
+        ac_cb.setEnabled(is_skynet_local)
+        if is_skynet_local:
+            ac_cb.setToolTip("Акустический профиль локального нейро-голоса Скайнет.")
+        else:
+            ac_cb.setToolTip("Доступно только для локального нейро-голоса Скайнет.")
+
     def _unsaved_field_labels(self) -> list[str]:
         opts = self.desktop.options
         saved_spoken = self._saved_spoken_mode()
@@ -4081,8 +4104,7 @@ class SettingsPage(QWidget):
             if key == "spoken":
                 continue
             if key == "voice":
-                raw_v = opts.get("voice", "edge")
-                saved = "edge" if raw_v == "ruslan" else raw_v
+                saved = self._saved_ui_voice(opts, saved_vp)
             elif key == "voice_acoustics":
                 saved = saved_vp["acoustics"]
             elif key == "reply_pace":
@@ -4136,11 +4158,18 @@ class SettingsPage(QWidget):
         self._syncing = True
         try:
             opts = self.desktop.options
-            if opts.get("voice") == "ruslan":
+            migrated_ruslan = opts.get("voice") == "ruslan"
+            if migrated_ruslan:
                 opts["voice"] = "edge"
             saved_vp = self._saved_voice_prefs()
+            ui_voice = "edge" if migrated_ruslan else self._saved_ui_voice(opts, saved_vp)
+            is_local = ui_voice != "svetlana_edge"
             opts["voice_acoustics"] = saved_vp["acoustics"]
             opts["reply_pace"] = saved_vp["reply_pace"]
+            opts["local_neural_tts"] = is_local
+            opts["modern_female_fallback"] = True
+            if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_neural_mode"):
+                self.desktop.speech.set_local_neural_mode(is_local)
             spoken_mode = self._saved_spoken_mode()
             for key, w in self._controls.items():
                 if key == "spoken_mode":
@@ -4148,8 +4177,7 @@ class SettingsPage(QWidget):
                 elif key == "spoken":
                     val = spoken_mode != "off"
                 elif key == "voice":
-                    raw_v = opts.get("voice", "edge")
-                    val = "edge" if raw_v == "ruslan" else raw_v
+                    val = ui_voice
                 elif key == "voice_acoustics":
                     val = saved_vp["acoustics"]
                 elif key == "reply_pace":
@@ -4177,6 +4205,7 @@ class SettingsPage(QWidget):
                 elif isinstance(w, QLineEdit):
                     w.setText(str(val or ""))
             self.sites_edit.setText(" ".join(sorted(self.desktop.port.sites)))
+            self._sync_voice_acoustics_enabled()
             self._recycle_toggled_off = False
             self._clear_dirty_ui()
             self.pack_view.refresh()
@@ -4268,6 +4297,8 @@ class SettingsPage(QWidget):
                 target.setValue(w.value())
             elif isinstance(w, QComboBox) and isinstance(target, QComboBox):
                 val = w.currentData()
+                if key == "voice" and val == "svetlana_edge":
+                    val = "edge"
                 idx = target.findData(val)
                 if idx < 0:
                     target.addItem(w.currentText(), val)
@@ -4303,6 +4334,12 @@ class SettingsPage(QWidget):
             "command_window_sec": cw_sec,
             "music_target": self._controls["music_target"].currentData(),
         }
+        ui_voice = str(self._controls["voice"].currentData() or "edge")
+        engine_val = "svetlana_cloud" if ui_voice == "svetlana_edge" else "skynet_local"
+        is_local = ui_voice != "svetlana_edge"
+        prev_local_mode = getattr(d.speech, "_local_neural_mode", True)
+        if is_local and hasattr(d.speech, "set_local_neural_mode"):
+            d.speech.set_local_neural_mode(True)
         d.save(recording=False)
         msg = d.saved.text()
         if msg.startswith("Сохранено."):
@@ -4312,11 +4349,24 @@ class SettingsPage(QWidget):
             rp_val = str(self._controls["reply_pace"].currentData() or "auto")
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
+            d.options["local_neural_tts"] = is_local
+            d.options["modern_female_fallback"] = True
+            if hasattr(d.speech, "set_local_neural_mode"):
+                d.speech.set_local_neural_mode(is_local)
             if not d.host.closed:
                 try:
-                    save_voice_prefs(d.host.profile.path, acoustics=ac_val, reply_pace=rp_val)
+                    save_voice_prefs(
+                        d.host.profile.path,
+                        engine=engine_val,
+                        acoustics=ac_val,
+                        reply_pace=rp_val,
+                    )
                 except (OSError, ValueError):
                     pass
+            if not is_local and callable(getattr(d, "sync_edge_prewarm", None)):
+                d.sync_edge_prewarm()
+        elif hasattr(d.speech, "set_local_neural_mode"):
+            d.speech.set_local_neural_mode(prev_local_mode)
         self.show_feedback(msg)
         if msg.startswith("Сохранено."):
             if not d.options.get("network"):
@@ -4341,14 +4391,37 @@ class SettingsPage(QWidget):
             self.global_hotkey_changed.emit(bool(d.options.get("global_hotkey", hotkey_enabled)))
 
     def _preview_voice(self) -> None:
-        self._push_to_desktop_widgets()
+        d = self.desktop
+        if d.worker or d.standby or d.host.pending:
+            self.show_feedback("Завершите текущий запрос и выключите микрофон перед проверкой.")
+            return
+        voice_cb = self._controls.get("voice")
+        ui_voice = str(voice_cb.currentData() or "edge") if isinstance(voice_cb, QComboBox) else "edge"
+        is_local = ui_voice != "svetlana_edge"
+        opts = dict(d.options)
+        opts["voice"] = "edge" if ui_voice in ("edge", "svetlana_edge") else ui_voice
+        gain_w = self._controls.get("gain")
+        if isinstance(gain_w, QSpinBox):
+            opts["gain"] = int(gain_w.value())
+        speed_w = self._controls.get("speed")
+        if isinstance(speed_w, QSpinBox):
+            opts["speed"] = int(speed_w.value())
         ac_cb = self._controls.get("voice_acoustics")
         if isinstance(ac_cb, QComboBox):
-            self.desktop.options["voice_acoustics"] = str(ac_cb.currentData() or "mainframe_hall")
-        if self.desktop.widgets.get("voice") is not None and self.desktop.widgets["voice"].currentData() == "edge":
-            self.desktop.options["local_neural_tts"] = True
-        self.desktop.preview_voice()
-        self.show_feedback(self.desktop.saved.text())
+            opts["voice_acoustics"] = str(ac_cb.currentData() or "mainframe_hall")
+        opts["interrupt"] = False
+        opts["local_neural_tts"] = is_local
+        opts["modern_female_fallback"] = True
+        opts["live_audio_heal"] = bool(not d.smoke and QApplication.platformName().lower() != "offscreen")
+        if opts["voice"] == "edge" and not d.host.closed:
+            from skynet.profile import tts_cache_dir
+
+            opts["online_once"] = True
+            opts["edge_direct"] = True
+            opts["tts_cache_dir"] = tts_cache_dir(d.host.profile.path)
+        d.saved.setText("Проверяю выбранный голос…")
+        self.show_feedback(d.saved.text())
+        d.audio("preview", lambda cancel: d.speech.speak("Скайнет на связи.", opts, cancel))
 
     def refresh_import_sources(self) -> None:
         self.import_wizard.refresh_sources()
@@ -5327,3 +5400,783 @@ class DiagnosticsPage(QWidget):
             self.health_note.setText("Уведомления оставлены в списке.")
         else:
             self.health_note.setText("Сверка отменена.")
+
+
+class TunnelsPage(QWidget):
+    """Native SkynetVS Tunnel Manager (Microsoft Dev Tunnels) tab — zero modal dialogs, non-blocking worker."""
+
+    _op_progress = Signal(int, str)
+    _op_finished = Signal(int, object)
+
+    def __init__(self, desktop, parent=None, *, manager_factory: Callable | None = None):
+        super().__init__(parent)
+        self.desktop = desktop
+        self._manager_factory = manager_factory
+        self._profiles: list = []
+        self._last_result = None
+        self._discovered_candidates: list[Path] = []
+        self._worker_thread: threading.Thread | None = None
+        self._cancel_event: threading.Event | None = None
+        self._op_seq = 0
+        self._busy = False
+        self._auto_imported_once = False
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        scroll = QScrollArea(self)
+        self.scroll = scroll
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+
+        body = QWidget(scroll)
+        body.setMinimumWidth(0)
+        body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        root = QVBoxLayout(body)
+        root.setContentsMargins(16, 12, 16, 12)
+        root.setSpacing(10)
+
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        title = QLabel("Туннели", body)
+        title.setObjectName("PageTitle")
+        self.status_badge = QLabel("Не проверено", body)
+        self.status_badge.setObjectName("StatusPill")
+        head.addWidget(title, 1)
+        head.addWidget(self.status_badge)
+        root.addLayout(head)
+
+        # Card 1: Profiles & DevTunnel CLI / GitHub Auth
+        c1, c1l = _card(body, spacing=8)
+        c1_cap = QLabel("ПРОФИЛИ И АВТОРИЗАЦИЯ DEVTUNNEL", c1)
+        c1_cap.setObjectName("SectionCap")
+        c1_cap.setWordWrap(True)
+        c1_cap.setMinimumWidth(0)
+        c1_cap.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        c1l.addWidget(c1_cap)
+
+        auth_row = QHBoxLayout()
+        auth_row.setSpacing(8)
+        self.cli_auth_label = QLabel("CLI и авторизация: нажмите «Проверить / Войти (GitHub)».", c1)
+        self.cli_auth_label.setTextFormat(Qt.PlainText)
+        self.cli_auth_label.setWordWrap(True)
+        self.cli_auth_label.setMinimumWidth(0)
+        self.cli_auth_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.cli_auth_label.setStyleSheet("color:#dcebe8;font-size:12px;")
+        self.btn_auth_check = QPushButton("Проверить / Войти (GitHub)", c1)
+        self.btn_auth_check.setObjectName("PrimaryBtn")
+        auth_row.addWidget(self.cli_auth_label, 1)
+        auth_row.addWidget(self.btn_auth_check)
+        c1l.addLayout(auth_row)
+
+        prof_row = QHBoxLayout()
+        prof_row.setSpacing(6)
+        self.profile_combo = _WheelSafeComboBox(c1)
+        self.profile_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.profile_combo.setMinimumContentsLength(16)
+        self.btn_import_toggle = QPushButton("Импортировать profiles.json", c1)
+        self.btn_edit_profile_toggle = QPushButton("Добавить / изменить", c1)
+        prof_row.addWidget(self.profile_combo, 1)
+        prof_row.addWidget(self.btn_import_toggle)
+        prof_row.addWidget(self.btn_edit_profile_toggle)
+        c1l.addLayout(prof_row)
+
+        # Collapsible inline import panel (0 QFileDialog!)
+        self.import_panel = QFrame(c1)
+        self.import_panel.setStyleSheet(
+            "QFrame {background-color: rgba(12, 26, 38, 190); border: 1px solid rgba(136, 196, 188, 48); border-radius: 8px;}"
+        )
+        ipl = QVBoxLayout(self.import_panel)
+        ipl.setContentsMargins(10, 8, 10, 8)
+        ipl.setSpacing(6)
+
+        self.discovered_import_bar = QFrame(self.import_panel)
+        self.discovered_import_bar.setStyleSheet(
+            "QFrame {background-color: rgba(38, 184, 160, 24); border: 1px solid rgba(76, 224, 200, 90); border-radius: 6px;}"
+        )
+        dibl = QHBoxLayout(self.discovered_import_bar)
+        dibl.setContentsMargins(8, 5, 8, 5)
+        dibl.setSpacing(6)
+        self.discovered_import_label = QLabel("", self.discovered_import_bar)
+        self.discovered_import_label.setTextFormat(Qt.PlainText)
+        self.discovered_import_label.setWordWrap(True)
+        self.discovered_import_label.setMinimumWidth(0)
+        self.discovered_import_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.discovered_import_label.setStyleSheet(
+            "color:#bfece4;font-size:11.5px;border:none;background:transparent;"
+        )
+        self.btn_import_discovered = QPushButton("Импортировать в 1 клик", self.discovered_import_bar)
+        self.btn_import_discovered.setObjectName("PrimaryBtn")
+        dibl.addWidget(self.discovered_import_label, 1)
+        dibl.addWidget(self.btn_import_discovered)
+        self.discovered_import_bar.hide()
+        ipl.addWidget(self.discovered_import_bar)
+
+        imp_custom_row = QHBoxLayout()
+        imp_custom_row.setSpacing(6)
+        self.import_path_input = QLineEdit(self.import_panel)
+        self.import_path_input.setMinimumWidth(0)
+        self.import_path_input.setPlaceholderText("Путь к готовому файлу profiles.json (исходный файл не меняется)")
+        self.btn_import_custom = QPushButton("Импортировать", self.import_panel)
+        imp_custom_row.addWidget(self.import_path_input, 1)
+        imp_custom_row.addWidget(self.btn_import_custom)
+        ipl.addLayout(imp_custom_row)
+        self.import_panel.hide()
+        c1l.addWidget(self.import_panel)
+
+        # Collapsible Add/Edit profile form
+        self.profile_form_panel = QFrame(c1)
+        self.profile_form_panel.setStyleSheet(
+            "QFrame {background-color: rgba(12, 26, 38, 190); border: 1px solid rgba(136, 196, 188, 48); border-radius: 8px;}"
+        )
+        pfl = QFormLayout(self.profile_form_panel)
+        pfl.setContentsMargins(10, 8, 10, 8)
+        pfl.setSpacing(6)
+        self.input_prof_name = QLineEdit(self.profile_form_panel)
+        self.input_prof_name.setPlaceholderText("Напр.: work")
+        self.input_prof_tid = QLineEdit(self.profile_form_panel)
+        self.input_prof_tid.setPlaceholderText("Напр.: my-project.euw")
+        self.input_prof_ports = QLineEdit(self.profile_form_panel)
+        self.input_prof_ports.setPlaceholderText("Напр.: 3000, 8080")
+        self.input_prof_public = QLineEdit(self.profile_form_panel)
+        self.input_prof_public.setPlaceholderText("Необязательно, подмножество портов (напр.: 3000)")
+        pfl.addRow("Имя", self.input_prof_name)
+        pfl.addRow("Tunnel ID", self.input_prof_tid)
+        pfl.addRow("Порты", self.input_prof_ports)
+        pfl.addRow("Public порты", self.input_prof_public)
+
+        pf_btns = QHBoxLayout()
+        pf_btns.setSpacing(6)
+        self.btn_save_profile = QPushButton("Сохранить профиль", self.profile_form_panel)
+        self.btn_save_profile.setObjectName("PrimaryBtn")
+        self.btn_delete_profile = QPushButton("Удалить", self.profile_form_panel)
+        self.btn_delete_profile.setObjectName("DangerBtn")
+        self.btn_cancel_profile = QPushButton("Свернуть", self.profile_form_panel)
+        pf_btns.addWidget(self.btn_save_profile)
+        pf_btns.addWidget(self.btn_delete_profile)
+        pf_btns.addWidget(self.btn_cancel_profile)
+        pf_btns.addStretch(1)
+        pfl.addRow(pf_btns)
+        self.profile_form_panel.hide()
+        c1l.addWidget(self.profile_form_panel)
+
+        root.addWidget(c1)
+
+        # Card 2: Actions (all 6 non-blocking actions + inline Public ACL confirmation + log viewer)
+        c2, c2l = _card(body, spacing=8)
+        c2_cap = QLabel("УПРАВЛЕНИЕ ТУННЕЛЕМ", c2)
+        c2_cap.setObjectName("SectionCap")
+        c2_cap.setWordWrap(True)
+        c2_cap.setMinimumWidth(0)
+        c2_cap.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        c2l.addWidget(c2_cap)
+
+        act_row1 = QHBoxLayout()
+        act_row1.setSpacing(6)
+        self.btn_refresh_status = QPushButton("Обновить статус", c2)
+        self.btn_start_tunnel = QPushButton("Включить туннель", c2)
+        self.btn_start_tunnel.setObjectName("PrimaryBtn")
+        self.btn_stop_tunnel = QPushButton("Выключить туннель", c2)
+        self.btn_stop_tunnel.setObjectName("DangerBtn")
+        act_row1.addWidget(self.btn_refresh_status)
+        act_row1.addWidget(self.btn_start_tunnel)
+        act_row1.addWidget(self.btn_stop_tunnel)
+        act_row1.addStretch(1)
+        c2l.addLayout(act_row1)
+
+        act_row2 = QHBoxLayout()
+        act_row2.setSpacing(6)
+        self.btn_copy_all_urls = QPushButton("Копировать все URL", c2)
+        self.btn_public_acl = QPushButton("Открыть Public доступ…", c2)
+        self.btn_toggle_logs = QPushButton("Журнал (20 строк)", c2)
+        act_row2.addWidget(self.btn_copy_all_urls)
+        act_row2.addWidget(self.btn_public_acl)
+        act_row2.addWidget(self.btn_toggle_logs)
+        act_row2.addStretch(1)
+        c2l.addLayout(act_row2)
+
+        # Inline Public ACL confirmation warning bar (0 QMessageBox!)
+        self.public_confirm_bar = QFrame(c2)
+        self.public_confirm_bar.setObjectName("DecisionCard")
+        pcl = QVBoxLayout(self.public_confirm_bar)
+        pcl.setContentsMargins(10, 8, 10, 8)
+        pcl.setSpacing(6)
+        self.public_confirm_label = QLabel(
+            "Открытие Public-доступа (+Anonymous [Connect]) сделает указанные порты доступными по HTTPS "
+            "без авторизации Microsoft/GitHub. Выполняйте только если это нужно для работы.",
+            self.public_confirm_bar,
+        )
+        self.public_confirm_label.setTextFormat(Qt.PlainText)
+        self.public_confirm_label.setWordWrap(True)
+        self.public_confirm_label.setMinimumWidth(0)
+        self.public_confirm_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.public_confirm_label.setStyleSheet("color:#ffe3a8;font-size:12px;")
+        pcl.addWidget(self.public_confirm_label)
+        pc_btns = QHBoxLayout()
+        pc_btns.setSpacing(6)
+        self.btn_confirm_public = QPushButton("Подтверждаю открытие Public портов", self.public_confirm_bar)
+        self.btn_confirm_public.setObjectName("ApproveBtn")
+        self.btn_cancel_public = QPushButton("Отмена", self.public_confirm_bar)
+        pc_btns.addWidget(self.btn_confirm_public)
+        pc_btns.addWidget(self.btn_cancel_public)
+        pc_btns.addStretch(1)
+        pcl.addLayout(pc_btns)
+        self.public_confirm_bar.hide()
+        c2l.addWidget(self.public_confirm_bar)
+
+        fb_row = QHBoxLayout()
+        fb_row.setSpacing(6)
+        self.feedback_label = QLabel("", c2)
+        self.feedback_label.setTextFormat(Qt.PlainText)
+        self.feedback_label.setWordWrap(True)
+        self.feedback_label.setMinimumWidth(0)
+        self.feedback_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.feedback_label.setStyleSheet("color:#8df5e5;font-size:12px;")
+        self.btn_cancel_op = QPushButton("Отменить", c2)
+        self.btn_cancel_op.setObjectName("DangerBtn")
+        self.btn_cancel_op.hide()
+        fb_row.addWidget(self.feedback_label, 1)
+        fb_row.addWidget(self.btn_cancel_op)
+        c2l.addLayout(fb_row)
+
+        self.logs_view = QPlainTextEdit(c2)
+        self.logs_view.setReadOnly(True)
+        self.logs_view.setMaximumHeight(160)
+        self.logs_view.setStyleSheet(
+            "QPlainTextEdit {font-family: 'Cascadia Mono', 'Consolas', monospace; font-size: 11px;}"
+        )
+        self.logs_view.hide()
+        c2l.addWidget(self.logs_view)
+        root.addWidget(c2)
+
+        # Card 3: Ports & HTTPS URLs
+        c3, c3l = _card(body, spacing=8)
+        c3_cap = QLabel("ПОРТЫ И HTTPS-АДРЕСА", c3)
+        c3_cap.setObjectName("SectionCap")
+        c3_cap.setWordWrap(True)
+        c3_cap.setMinimumWidth(0)
+        c3_cap.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        c3l.addWidget(c3_cap)
+
+        self.ports_container = QWidget(c3)
+        self.ports_container.setMinimumWidth(0)
+        self.ports_layout = QVBoxLayout(self.ports_container)
+        self.ports_layout.setContentsMargins(0, 0, 0, 0)
+        self.ports_layout.setSpacing(6)
+        c3l.addWidget(self.ports_container)
+        root.addWidget(c3)
+
+        root.addStretch(1)
+        scroll.setWidget(body)
+        outer.addWidget(scroll, 1)
+
+        # Wire signals
+        self._op_progress.connect(self._on_op_progress)
+        self._op_finished.connect(self._on_op_finished)
+        self.btn_auth_check.clicked.connect(self.check_or_login_github)
+        self.profile_combo.currentIndexChanged.connect(self._on_profile_selection_changed)
+        self.btn_import_toggle.clicked.connect(self._toggle_import_panel)
+        self.btn_edit_profile_toggle.clicked.connect(self._toggle_profile_form)
+        self.btn_import_discovered.clicked.connect(self._import_discovered_file)
+        self.btn_import_custom.clicked.connect(self._import_custom_file)
+        self.btn_save_profile.clicked.connect(self.save_profile_form)
+        self.btn_delete_profile.clicked.connect(self.delete_selected_profile)
+        self.btn_cancel_profile.clicked.connect(self.profile_form_panel.hide)
+        self.btn_refresh_status.clicked.connect(self.refresh_tunnel_status)
+        self.btn_start_tunnel.clicked.connect(self.start_selected_tunnel)
+        self.btn_stop_tunnel.clicked.connect(self.stop_selected_tunnel)
+        self.btn_copy_all_urls.clicked.connect(self.copy_all_urls)
+        self.btn_public_acl.clicked.connect(self._show_public_confirm)
+        self.btn_confirm_public.clicked.connect(self._confirm_grant_public)
+        self.btn_cancel_public.clicked.connect(self.public_confirm_bar.hide)
+        self.btn_toggle_logs.clicked.connect(self.toggle_logs_view)
+        self.btn_cancel_op.clicked.connect(self.cancel_active_operation)
+
+        self.refresh(auto_import=False)
+
+    def _profile_path(self) -> Path | None:
+        if self.desktop.host.closed:
+            return None
+        return Path(self.desktop.host.profile.path)
+
+    def make_manager(self, profile_path: Path | None = None):
+        from skynet.nlu.devtunnel_v2 import DevTunnelManager
+
+        pp = profile_path or self._profile_path()
+        if pp is None:
+            return None
+        if callable(self._manager_factory):
+            return self._manager_factory(pp)
+        return DevTunnelManager(pp)
+
+    def selected_profile_name(self) -> str:
+        return str(self.profile_combo.currentData() or "").strip()
+
+    def _selected_profile(self):
+        name = self.selected_profile_name()
+        for prof in self._profiles:
+            if prof.name == name:
+                return prof
+        return None
+
+    def is_busy(self) -> bool:
+        return bool(self._busy)
+
+    def _set_busy(self, busy: bool, label: str = "") -> None:
+        self._busy = bool(busy)
+        for btn in (
+            self.btn_auth_check,
+            self.btn_refresh_status,
+            self.btn_start_tunnel,
+            self.btn_stop_tunnel,
+            self.btn_public_acl,
+            self.btn_confirm_public,
+        ):
+            btn.setEnabled(not self._busy)
+        self.btn_cancel_op.setVisible(self._busy)
+        if label:
+            self.feedback_label.setText(label)
+
+    def _sync_buttons_state(self) -> None:
+        has_prof = self._selected_profile() is not None
+        if not self._busy:
+            self.btn_refresh_status.setEnabled(has_prof)
+            self.btn_start_tunnel.setEnabled(has_prof)
+            self.btn_stop_tunnel.setEnabled(has_prof)
+            self.btn_public_acl.setEnabled(has_prof and bool(self._selected_profile().public_ports))
+            self.btn_toggle_logs.setEnabled(has_prof)
+        urls = getattr(self._last_result, "urls", None) or {}
+        self.btn_copy_all_urls.setEnabled(bool(urls))
+
+    def _refresh_discovered_candidates(self) -> None:
+        from skynet.nlu.devtunnel_v2 import discover_legacy_tunnel_profiles_candidates
+
+        self._discovered_candidates = discover_legacy_tunnel_profiles_candidates()
+        if self._discovered_candidates:
+            first = self._discovered_candidates[0]
+            self.discovered_import_label.setText(f"Найден готовый файл: {first}")
+            self.discovered_import_bar.show()
+        else:
+            self.discovered_import_bar.hide()
+
+    def refresh(self, *, auto_import: bool = False) -> None:
+        from skynet.nlu.devtunnel_v2 import (
+            auto_import_legacy_profiles_if_empty,
+            load_profiles,
+        )
+
+        pp = self._profile_path()
+        if pp is None:
+            return
+        imported_src = None
+        if auto_import and not self._auto_imported_once:
+            self._auto_imported_once = True
+            self._profiles, imported_src = auto_import_legacy_profiles_if_empty(pp)
+        else:
+            self._profiles = load_profiles(pp)
+
+        prev_name = self.selected_profile_name()
+        self.profile_combo.blockSignals(True)
+        try:
+            self.profile_combo.clear()
+            if not self._profiles:
+                self.profile_combo.addItem("Нет сохранённых профилей", "")
+            else:
+                for prof in self._profiles:
+                    ports_txt = ", ".join(map(str, prof.expected_ports))
+                    self.profile_combo.addItem(f"{prof.name} · {prof.tunnel_id} ({ports_txt})", prof.name)
+                idx = self.profile_combo.findData(prev_name)
+                if idx >= 0:
+                    self.profile_combo.setCurrentIndex(idx)
+        finally:
+            self.profile_combo.blockSignals(False)
+
+        self._refresh_discovered_candidates()
+        mgr = self.make_manager(pp)
+        exe = mgr.resolve_exe() if mgr is not None else None
+        if exe is not None and not getattr(self._last_result, "login_account", ""):
+            self.cli_auth_label.setText(f"CLI найден ({exe.name}). Нажмите «Проверить / Войти (GitHub)».")
+        elif exe is None:
+            self.cli_auth_label.setText("CLI devtunnel.exe не найден (установите Microsoft.devtunnel через winget).")
+        if imported_src is not None:
+            self.feedback_label.setText(f"Автоматически импортированы профили из {imported_src.name}.")
+        self._rebuild_ports_list()
+        self._sync_buttons_state()
+
+    def _on_profile_selection_changed(self) -> None:
+        self.public_confirm_bar.hide()
+        prof = self._selected_profile()
+        if prof is not None and self.profile_form_panel.isVisible():
+            self._fill_profile_form(prof)
+        if self._last_result is not None and getattr(self._last_result, "profile_name", "") != self.selected_profile_name():
+            self._last_result = None
+            self.status_badge.setText("Не проверено")
+        self._rebuild_ports_list()
+        self._sync_buttons_state()
+
+    def _toggle_import_panel(self) -> None:
+        want = not self.import_panel.isVisible()
+        if want:
+            self._refresh_discovered_candidates()
+        self.import_panel.setVisible(want)
+
+    def _fill_profile_form(self, prof) -> None:
+        if prof is None:
+            self.input_prof_name.clear()
+            self.input_prof_tid.clear()
+            self.input_prof_ports.clear()
+            self.input_prof_public.clear()
+            self.btn_delete_profile.setEnabled(False)
+            return
+        self.input_prof_name.setText(prof.name)
+        self.input_prof_tid.setText(prof.tunnel_id)
+        self.input_prof_ports.setText(", ".join(map(str, prof.expected_ports)))
+        self.input_prof_public.setText(", ".join(map(str, prof.public_ports)))
+        self.btn_delete_profile.setEnabled(True)
+
+    def _toggle_profile_form(self) -> None:
+        want = not self.profile_form_panel.isVisible()
+        if want:
+            self._fill_profile_form(self._selected_profile())
+        self.profile_form_panel.setVisible(want)
+
+    def _import_discovered_file(self) -> None:
+        if not self._discovered_candidates:
+            self.feedback_label.setText("Готовый profiles.json на Рабочем столе не найден.")
+            return
+        self._do_import_file(self._discovered_candidates[0])
+
+    def _import_custom_file(self) -> None:
+        raw = self.import_path_input.text().strip().strip('"')
+        if not raw:
+            self.feedback_label.setText("Укажите путь к файлу profiles.json.")
+            return
+        self._do_import_file(Path(raw))
+
+    def _do_import_file(self, src: Path) -> None:
+        from skynet.nlu.devtunnel_v2 import import_profiles_json
+
+        pp = self._profile_path()
+        if pp is None:
+            return
+        try:
+            imported = import_profiles_json(pp, src, merge=True)
+        except (ValueError, OSError) as exc:
+            self.feedback_label.setText(str(exc))
+            return
+        self.import_panel.hide()
+        self.import_path_input.clear()
+        self.refresh(auto_import=False)
+        self.feedback_label.setText(f"Импортировано профилей: {len(imported)} (из {src.name}).")
+
+    def save_profile_form(self) -> None:
+        from skynet.nlu.devtunnel_v2 import parse_ports_csv, upsert_profile, validate_tunnel_profile
+
+        pp = self._profile_path()
+        if pp is None:
+            return
+        try:
+            exp_ports = parse_ports_csv(self.input_prof_ports.text(), allow_empty=False, label="Порты")
+            pub_ports = parse_ports_csv(self.input_prof_public.text(), allow_empty=True, label="Public порты")
+            prof = validate_tunnel_profile(
+                self.input_prof_name.text(),
+                self.input_prof_tid.text(),
+                list(exp_ports),
+                list(pub_ports),
+            )
+            upsert_profile(pp, prof)
+        except (ValueError, OSError) as exc:
+            self.feedback_label.setText(str(exc))
+            return
+        self.profile_form_panel.hide()
+        self.refresh(auto_import=False)
+        idx = self.profile_combo.findData(prof.name)
+        if idx >= 0:
+            self.profile_combo.setCurrentIndex(idx)
+        self.feedback_label.setText(f"Профиль «{prof.name}» сохранён.")
+
+    def delete_selected_profile(self) -> None:
+        from skynet.nlu.devtunnel_v2 import delete_profile
+
+        pp = self._profile_path()
+        name = self.selected_profile_name()
+        if pp is None or not name:
+            return
+        try:
+            delete_profile(pp, name)
+        except (ValueError, OSError) as exc:
+            self.feedback_label.setText(str(exc))
+            return
+        self._last_result = None
+        self.profile_form_panel.hide()
+        self.refresh(auto_import=False)
+        self.feedback_label.setText(f"Профиль «{name}» удалён.")
+
+    def _run_async(self, label: str, fn: Callable) -> None:
+        shell = getattr(self.desktop, "modern_shell", None)
+        if self._busy or bool(getattr(shell, "_devtunnel_active", False)):
+            self.feedback_label.setText("Дождитесь завершения текущей операции DevTunnel.")
+            return
+        self._op_seq += 1
+        seq = self._op_seq
+        cancel_ev = threading.Event()
+        self._cancel_event = cancel_ev
+        self._set_busy(True, label)
+
+        def _worker():
+            try:
+                res = fn(lambda msg: self._op_progress.emit(seq, str(msg)), cancel_ev)
+            except Exception as exc:
+                from skynet.nlu.devtunnel_v2 import DevTunnelResult
+
+                res = DevTunnelResult(
+                    ok=False,
+                    action="error",
+                    error_code="unexpected_error",
+                    message=f"Ошибка DevTunnel: {exc}",
+                )
+            self._op_finished.emit(seq, res)
+
+        t = threading.Thread(target=_worker, name="skynet-devtunnel-ui", daemon=True)
+        self._worker_thread = t
+        t.start()
+
+    def cancel_active_operation(self) -> None:
+        if self._cancel_event is not None:
+            self._cancel_event.set()
+            self.feedback_label.setText("Отменяю операцию DevTunnel…")
+
+    def _on_op_progress(self, seq: int, message: str) -> None:
+        if seq != self._op_seq:
+            return
+        self.feedback_label.setText(message)
+
+    def _on_op_finished(self, seq: int, result) -> None:
+        if seq != self._op_seq:
+            return
+        self._set_busy(False)
+        self.apply_external_result(result)
+
+    def apply_external_result(self, result) -> None:
+        if result is None:
+            return
+        self._last_result = result
+        if getattr(result, "login_account", ""):
+            self.cli_auth_label.setText(f"GitHub / DevTunnel: {result.login_account}")
+        elif getattr(result, "error_code", "") == "cli_missing":
+            self.cli_auth_label.setText("CLI devtunnel.exe не найден.")
+        elif getattr(result, "error_code", "") == "not_logged_in":
+            self.cli_auth_label.setText("Не авторизован. Нажмите «Проверить / Войти (GitHub)».")
+
+        if getattr(result, "action", "") != "login":
+            if getattr(result, "running", False):
+                if getattr(result, "external_host", False):
+                    self.status_badge.setText("Активен (внешний)")
+                else:
+                    pid = getattr(result, "owned_pid", None)
+                    self.status_badge.setText(f"Активен · PID {pid}" if pid else "Активен")
+            elif getattr(result, "ok", False):
+                self.status_badge.setText("Отключён")
+            else:
+                self.status_badge.setText("Требует внимания")
+
+        if getattr(result, "message", ""):
+            self.feedback_label.setText(result.message)
+        if getattr(result, "needs_public_confirmation", False):
+            missing = ", ".join(map(str, getattr(result, "missing_public_ports", ())))
+            self.public_confirm_label.setText(
+                f"Порты {missing} не имеют Public-доступа (+Anonymous [Connect]). "
+                "Подтвердите открытие Public-доступа вручную:"
+            )
+            self.public_confirm_bar.show()
+        elif getattr(result, "action", "") == "grant_public" and getattr(result, "ok", False):
+            self.public_confirm_bar.hide()
+
+        self._rebuild_ports_list()
+        self._sync_buttons_state()
+        if self.logs_view.isVisible():
+            self._refresh_logs_content()
+
+    def check_or_login_github(self) -> None:
+        mgr = self.make_manager()
+        if mgr is None:
+            return
+        self._run_async(
+            "Проверяю авторизацию DevTunnel…",
+            lambda on_prog, cev: mgr.ensure_logged_in(
+                auto_login_github=True, on_progress=on_prog, cancel_event=cev
+            ),
+        )
+
+    def refresh_tunnel_status(self) -> None:
+        mgr = self.make_manager()
+        name = self.selected_profile_name()
+        if mgr is None or not name:
+            self.feedback_label.setText("Сначала выберите или добавьте профиль туннеля.")
+            return
+        self._run_async(
+            f"Проверяю статус туннеля {name}…",
+            lambda _on_prog, _cev: mgr.status_profile(name),
+        )
+
+    def start_selected_tunnel(self) -> None:
+        mgr = self.make_manager()
+        name = self.selected_profile_name()
+        if mgr is None or not name:
+            self.feedback_label.setText("Сначала выберите или добавьте профиль туннеля.")
+            return
+        self._run_async(
+            f"Включаю туннель {name}…",
+            lambda on_prog, cev: mgr.start_profile(
+                name, auto_login_github=True, on_progress=on_prog, cancel_event=cev
+            ),
+        )
+
+    def stop_selected_tunnel(self) -> None:
+        mgr = self.make_manager()
+        name = self.selected_profile_name()
+        if mgr is None or not name:
+            self.feedback_label.setText("Сначала выберите профиль туннеля.")
+            return
+        self._run_async(
+            f"Выключаю туннель {name}…",
+            lambda on_prog, cev: mgr.stop_profile(name, on_progress=on_prog, cancel_event=cev),
+        )
+
+    def _show_public_confirm(self) -> None:
+        prof = self._selected_profile()
+        if prof is None or not prof.public_ports:
+            self.feedback_label.setText("В выбранном профиле не заданы Public-порты.")
+            return
+        ports_txt = ", ".join(map(str, prof.public_ports))
+        self.public_confirm_label.setText(
+            f"Открыть Public-доступ (+Anonymous [Connect]) для портов {ports_txt} профиля «{prof.name}»? "
+            "Порты станут доступны по HTTPS без авторизации Microsoft/GitHub."
+        )
+        self.public_confirm_bar.show()
+
+    def _confirm_grant_public(self) -> None:
+        mgr = self.make_manager()
+        name = self.selected_profile_name()
+        if mgr is None or not name:
+            return
+        self.public_confirm_bar.hide()
+        self._run_async(
+            f"Применяю Public ACL для {name}…",
+            lambda _on_prog, _cev: mgr.grant_public_ports(name, ui_confirmed=True),
+        )
+
+    def _copy_text(self, text: str, note: str) -> None:
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(text)
+            self.feedback_label.setText(note)
+
+    def copy_all_urls(self) -> None:
+        urls = getattr(self._last_result, "urls", None) or {}
+        if not urls:
+            self.feedback_label.setText("Нет активных HTTPS-адресов для копирования. Нажмите «Обновить статус».")
+            return
+        lines = [f"{port}: {url}" for port, url in sorted(urls.items())]
+        self._copy_text("\n".join(lines), f"Скопировано адресов: {len(lines)}.")
+
+    def _refresh_logs_content(self) -> None:
+        mgr = self.make_manager()
+        name = self.selected_profile_name()
+        if mgr is None or not name:
+            self.logs_view.setPlainText("Выберите профиль для просмотра журнала.")
+            return
+        self.logs_view.setPlainText(mgr.read_latest_logs(name, tail_lines=20))
+
+    def toggle_logs_view(self) -> None:
+        want = not self.logs_view.isVisible()
+        self.logs_view.setVisible(want)
+        if want:
+            self._refresh_logs_content()
+
+    def _rebuild_ports_list(self) -> None:
+        while self.ports_layout.count():
+            item = self.ports_layout.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+
+        prof = self._selected_profile()
+        if prof is None:
+            empty = QLabel("Добавьте профиль или импортируйте profiles.json, чтобы увидеть порты и адреса.", self.ports_container)
+            empty.setObjectName("MutedNote")
+            empty.setWordWrap(True)
+            empty.setMinimumWidth(0)
+            empty.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            self.ports_layout.addWidget(empty)
+            return
+
+        res = self._last_result
+        urls = dict(getattr(res, "urls", None) or {}) if res and getattr(res, "profile_name", "") == prof.name else {}
+        actual_pub = set(getattr(res, "public_ports", ()) or ()) if res and getattr(res, "profile_name", "") == prof.name else set()
+        missing_pub = set(getattr(res, "missing_public_ports", ()) or ()) if res and getattr(res, "profile_name", "") == prof.name else set()
+        declared_pub = set(prof.public_ports)
+        all_ports = sorted(set(prof.expected_ports) | set(urls.keys()))
+
+        for port in all_ports:
+            row_card = QFrame(self.ports_container)
+            row_card.setStyleSheet(
+                "QFrame {background-color: #0b141f; border: 1px solid rgba(136, 196, 188, 40); border-radius: 8px;}"
+            )
+            rl = QHBoxLayout(row_card)
+            rl.setContentsMargins(10, 6, 10, 6)
+            rl.setSpacing(8)
+
+            port_lbl = QLabel(f"Порт {port}", row_card)
+            port_lbl.setStyleSheet("font-weight:600;color:#eff8f6;border:none;background:transparent;")
+            rl.addWidget(port_lbl)
+
+            if port in actual_pub:
+                badge_txt = "Public"
+                badge_css = "background:rgba(38,184,160,36);border:1px solid #4ae0ca;border-radius:7px;padding:2px 7px;color:#9af8e8;font-size:11px;font-weight:600;"
+            elif port in missing_pub or port in declared_pub:
+                badge_txt = "Public (ожидает ACL)" if port in missing_pub else "Public"
+                badge_css = "background:rgba(240,179,71,34);border:1px solid rgba(245,179,66,140);border-radius:7px;padding:2px 7px;color:#ffe0a3;font-size:11px;font-weight:600;"
+            else:
+                badge_txt = "Private"
+                badge_css = "background:rgba(130,160,156,22);border:1px solid rgba(130,160,156,68);border-radius:7px;padding:2px 7px;color:#a8c4c0;font-size:11px;"
+            badge = QLabel(badge_txt, row_card)
+            badge.setStyleSheet(badge_css)
+            rl.addWidget(badge)
+
+            url_str = urls.get(port, "")
+            url_lbl = QLabel(url_str or "Нажмите «Обновить статус» или «Включить туннель»", row_card)
+            url_lbl.setTextFormat(Qt.PlainText)
+            url_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            url_lbl.setWordWrap(True)
+            url_lbl.setMinimumWidth(0)
+            url_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            url_lbl.setStyleSheet(
+                "color:#8df5e5;font-size:11.5px;border:none;background:transparent;"
+                if url_str
+                else "color:#7d9895;font-size:11.5px;border:none;background:transparent;"
+            )
+            rl.addWidget(url_lbl, 1)
+
+            btn_copy = QPushButton("Копировать", row_card)
+            btn_copy.setEnabled(bool(url_str))
+            btn_copy.clicked.connect(
+                lambda _c=False, p=port, u=url_str: self._copy_text(u, f"Скопирован адрес порта {p}.")
+            )
+            rl.addWidget(btn_copy)
+            self.ports_layout.addWidget(row_card)
+
+    def shutdown(self) -> None:
+        if self._cancel_event is not None:
+            self._cancel_event.set()
+        t = self._worker_thread
+        if t is not None and t.is_alive():
+            try:
+                t.join(timeout=1.5)
+            except Exception:
+                pass
+        self._worker_thread = None

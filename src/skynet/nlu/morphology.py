@@ -26,8 +26,8 @@ class CanonicalCommand:
     kind: str  # "intent" | "shell" | "deny"
     skill: str
     value: object = ""
-    shell_kind: str = ""  # "" | "clock" | "folder" | "update_check"
-    shell_target: str = ""  # "" | "time" | "date" | "screenshots" | "recordings" | "update_check"
+    shell_kind: str = ""  # "" | "clock" | "folder" | "update_check" | "devtunnel"
+    shell_target: str = ""  # "" | "time" | "date" | "screenshots" | "recordings" | "update_check" | "start[:p]" | "stop[:p]" | "status[:p]" | "urls[:p]"
     transformed: bool = False
     healed: bool = False
     reason: str = ""
@@ -82,11 +82,21 @@ def _shell_cmd(
         ("folder", "recordings"): "OPEN_FOLDER_SHORTCUT",
         ("update_check", "update_check"): "VOICE_UPDATE_CHECK",
     }
+    if shell_kind == "devtunnel":
+        act = shell_target.split(":", 1)[0]
+        skill = {
+            "start": "DEVTUNNEL_START",
+            "stop": "DEVTUNNEL_STOP",
+            "status": "DEVTUNNEL_STATUS",
+            "urls": "DEVTUNNEL_URLS",
+        }.get(act, "DEVTUNNEL_STATUS")
+    else:
+        skill = skill_map.get((shell_kind, shell_target), "SHELL")
     return CanonicalCommand(
         raw_text=raw,
         canonical_text=canonical,
         kind="shell",
-        skill=skill_map.get((shell_kind, shell_target), "SHELL"),
+        skill=skill,
         value=shell_target,
         shell_kind=shell_kind,
         shell_target=shell_target,
@@ -238,6 +248,8 @@ _INFINITIVE_TO_IMPERATIVE: dict[str, str] = {
     "добавить": "добавь",
     "увеличить": "увеличь",
     "поднять": "подними",
+    "активировать": "активируй",
+    "погасить": "погаси",
     "убавить": "убавь",
     "уменьшить": "уменьши",
     "снизить": "снизь",
@@ -1351,6 +1363,80 @@ def canonicalize_ergonomic_command(
     )
 
 
+_DEVTUNNEL_PROF_PREPOSITIONS = frozenset({
+    "в", "во", "на", "к", "ко", "с", "со", "из", "для", "через", "по", "до", "про",
+})
+_DEVTUNNEL_PROF_FILLERS = frozenset({
+    "сейчас", "пожалуйста", "пока", "тут", "здесь", "быстро", "срочно", "мой", "рабочий",
+})
+_DEVTUNNEL_START_RE = re.compile(
+    r"^(?:(?:включи|включай|запусти|подними|активируй|открой)\s+"
+    r"(?:мой\s+)?(?:рабочий\s+)?(?:дев\s*туннель|devtunnel|туннель)|"
+    r"(?:рабочий\s+)?(?:дев\s*туннель|devtunnel|туннель)\s+"
+    r"(?:включи|запусти|подними|активируй|открой))"
+    r"(?:\s+(?:профил[ья]\s+)?(?P<prof>[a-zа-я0-9_-]{1,48}))?$",
+    re.I,
+)
+_DEVTUNNEL_STOP_RE = re.compile(
+    r"^(?:(?:выключи|выключай|останови|отключи|погаси|закрой|выруби)\s+"
+    r"(?:мой\s+)?(?:рабочий\s+)?(?:дев\s*туннель|devtunnel|туннель)|"
+    r"(?:рабочий\s+)?(?:дев\s*туннель|devtunnel|туннель)\s+"
+    r"(?:выключи|останови|отключи|погаси|закрой|выруби))"
+    r"(?:\s+(?:профил[ья]\s+)?(?P<prof>[a-zа-я0-9_-]{1,48}))?$",
+    re.I,
+)
+_DEVTUNNEL_STATUS_RE = re.compile(
+    r"^(?:(?:статус|состояние)\s+(?:рабочего\s+)?(?:дев\s*туннеля|devtunnel|туннеля)|"
+    r"(?:проверь|покажи\s+(?:статус|состояние))\s+"
+    r"(?:рабочий\s+|рабочего\s+)?(?:дев\s*туннель|дев\s*туннеля|devtunnel|туннель|туннеля)|"
+    r"(?:дев\s*туннель|devtunnel|туннель)\s+(?:статус|состояние|проверь))"
+    r"(?:\s+(?:профил[ья]\s+)?(?P<prof>[a-zа-я0-9_-]{1,48}))?$",
+    re.I,
+)
+_DEVTUNNEL_URLS_RE = re.compile(
+    r"^(?:(?:(?:покажи|выведи|дай|назови)\s+)?"
+    r"(?:адреса|порты|ссылки|урлы|url)\s+(?:рабочего\s+)?(?:дев\s*туннеля|devtunnel|туннеля)|"
+    r"(?:дев\s*туннель|devtunnel|туннель)\s+(?:адреса|порты|ссылки|урлы|url))"
+    r"(?:\s+(?:профил[ья]\s+)?(?P<prof>[a-zа-я0-9_-]{1,48}))?$",
+    re.I,
+)
+
+
+def _match_devtunnel_shell(
+    body: str,
+    stripped_clause: str,
+    *,
+    was_healed: bool,
+) -> CanonicalCommand | None:
+    specs = (
+        (_DEVTUNNEL_START_RE, "start", "включи туннель", "devtunnel_start_nlu"),
+        (_DEVTUNNEL_STOP_RE, "stop", "выключи туннель", "devtunnel_stop_nlu"),
+        (_DEVTUNNEL_STATUS_RE, "status", "статус туннеля", "devtunnel_status_nlu"),
+        (_DEVTUNNEL_URLS_RE, "urls", "адреса туннеля", "devtunnel_urls_nlu"),
+    )
+    for rx, act, base_canon, reason in specs:
+        m = rx.fullmatch(stripped_clause)
+        if not m:
+            continue
+        raw_prof = (m.group("prof") or "").strip().lower()
+        if raw_prof in _DEVTUNNEL_PROF_PREPOSITIONS:
+            continue
+        if raw_prof in _DEVTUNNEL_PROF_FILLERS:
+            raw_prof = ""
+        target = f"{act}:{raw_prof}" if raw_prof else act
+        canon = f"{base_canon} {raw_prof}" if raw_prof else base_canon
+        return _shell_cmd(
+            body,
+            canon,
+            "devtunnel",
+            target,
+            transformed=(canon != _norm(body)),
+            healed=was_healed,
+            reason=reason,
+        )
+    return None
+
+
 def _match_closed_clause(
     body: str,
     clause: str,
@@ -1376,7 +1462,10 @@ def _match_closed_clause(
 
     # 7. Domain rules on `stripped_clause`:
 
-    # 7a. Shell routes: updates, folders, clock/date
+    # 7a. Shell routes: updates, folders, clock/date, devtunnel
+    dt_cmd = _match_devtunnel_shell(body, stripped_clause, was_healed=was_healed)
+    if dt_cmd is not None:
+        return dt_cmd
     if _UPDATE_CHECK_RE.fullmatch(stripped_clause):
         return _shell_cmd(
             body, "проверь обновления", "update_check", "update_check",

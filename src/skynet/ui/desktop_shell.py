@@ -12,9 +12,10 @@ from __future__ import annotations
 from dataclasses import replace as dc_replace
 import os
 from pathlib import Path
+import threading
 import time
 
-from PySide6.QtCore import QRect, QTimer
+from PySide6.QtCore import QObject, QRect, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from skynet.indication import Mic
@@ -33,6 +34,7 @@ from .pages import (
     LearningPage,
     RemindersPage,
     SettingsPage,
+    TunnelsPage,
     WindowsRecordingPage,
     _check_safe_local_dir,
     autosave_user_recording,
@@ -89,6 +91,11 @@ _QUEUE_READ_SKILLS = frozenset({
 _QUEUE_STOP_WORDS = frozenset({"стоп", "отмена", "отменить", "отбой", "хватит"})
 
 
+class _DevTunnelSignalBridge(QObject):
+    progress = Signal(int, str)
+    finished = Signal(int, object)
+
+
 class ProductionDesktopShell(DesktopShellCoordinator):
     """Full Desktop 3.2 shell running on top of a real skynet.desk.Desktop controller."""
 
@@ -116,6 +123,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._voice_update_apply_timer = QTimer()
         self._voice_update_apply_timer.setInterval(80)
         self._voice_update_apply_timer.timeout.connect(self._try_apply_voice_update)
+        self._devtunnel_bridge = _DevTunnelSignalBridge()
+        self._devtunnel_bridge.progress.connect(self._on_devtunnel_progress)
+        self._devtunnel_bridge.finished.connect(self._on_devtunnel_finished)
+        self._devtunnel_active: bool = False
+        self._devtunnel_run_id: int = 0
+        self._devtunnel_source: str = "text"
+        self._devtunnel_cmd: str = ""
+        self._devtunnel_action: str = ""
+        self._devtunnel_in_queue: bool = False
+        self._devtunnel_cancel_event: threading.Event | None = None
+        self._devtunnel_thread: threading.Thread | None = None
         self._recycle_manually_disabled_in_session: bool = False
         self._queue_steps: list[str] = []
         self._queue_raw_steps: list[str] = []
@@ -191,11 +209,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.compact_pos = (cx, cy)
         self.hotkey_manager = GlobalHotkeyManager(self._on_global_hotkey)
 
-        # Build and install all 6 real Desktop 3.2 pages
+        # Build and install all 7 real Desktop 3.2 pages
         self.reminders_page = RemindersPage(desktop, self.expanded)
         self.chat_page = CoreChatPage(desktop, self.expanded)
         self.learning_page = LearningPage(desktop, self.expanded)
         self.windows_page = WindowsRecordingPage(desktop, self.expanded)
+        self.tunnels_page = TunnelsPage(desktop, self.expanded)
         self.settings_page = SettingsPage(desktop, self.expanded)
         self.diagnostics_page = DiagnosticsPage(desktop, self._orb_backend_label, self.expanded)
 
@@ -205,6 +224,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 "chat": self.chat_page,
                 "learning": self.learning_page,
                 "capture": self.windows_page,
+                "tunnels": self.tunnels_page,
                 "settings": self.settings_page,
                 "diagnostics": self.diagnostics_page,
             },
@@ -618,6 +638,15 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def cancel_background(self) -> None:
         was_queue = self.is_command_queue_active()
+        if self._devtunnel_active and self._devtunnel_cancel_event is not None:
+            self._devtunnel_cancel_event.set()
+            if was_queue:
+                self.cancel_command_queue(reason="Операция отменена владельцем.", source=self._queue_source, speak=False)
+            self.state.waiting_cancellable = False
+            self.state.waiting_label = "Отменяю операцию DevTunnel…"
+            self._sync_windows_waiting()
+            self._apply_all()
+            return
         job = self.desktop.port.background
         if job and not job.cancelled.is_set():
             self.desktop.cancel_background()
@@ -823,8 +852,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         vp = load_voice_prefs(prof_path)
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
-        d.options["local_neural_tts"] = True
-        d.speech.set_local_neural_mode(True)
+        is_local = vp.get("engine") != "svetlana_cloud"
+        d.options["local_neural_tts"] = is_local
+        d.options["modern_female_fallback"] = True
+        d.speech.set_local_neural_mode(is_local)
 
     def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
         if self._queue_suppress_tts:
@@ -1357,6 +1388,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._sync_windows_waiting()
 
     def _clear_queue_state(self) -> None:
+        if self._devtunnel_in_queue and self._devtunnel_cancel_event is not None:
+            self._devtunnel_cancel_event.set()
         self._queue_barrier_timer.stop()
         self._queue_step_timer.stop()
         self._queue_steps = []
@@ -1414,11 +1447,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         clean_steps = [str(s).strip() for s in steps if str(s).strip()]
         clean_skipped = [str(s).strip() for s in skipped_segments if str(s).strip()]
+        from skynet.nlu.scenarios_v2 import MAX_SCENARIO_STEPS
+
         total_n = int(total_segments) if int(total_segments) > 0 else (len(clean_steps) + len(clean_skipped))
         is_partial = bool(clean_skipped or stopped_before_focus)
-        if not is_partial and not (2 <= len(clean_steps) <= 5):
+        if not is_partial and not (2 <= len(clean_steps) <= MAX_SCENARIO_STEPS):
             return
-        if is_partial and not (2 <= total_n <= 5):
+        if is_partial and not (2 <= total_n <= MAX_SCENARIO_STEPS):
             return
         self._clear_queue_state()
         self._queue_steps = clean_steps
@@ -1656,6 +1691,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             else:
                 self._stop_queue_on_failure(step_text, msg)
             return
+        if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic":
+            from skynet.nlu.morphology import canonicalize_ergonomic_command
+
+            dt_step = canonicalize_ergonomic_command(step_text, now=self.desktop.host.ready(), use_model=False)
+            if dt_step.kind == "shell" and dt_step.shell_kind == "devtunnel":
+                self._queue_state = "waiting_devtunnel"
+                self.start_devtunnel_command(
+                    dt_step.shell_target,
+                    step_text,
+                    source=self._queue_source,
+                    in_queue=True,
+                )
+                return
 
         self._maybe_enable_session_recycle(step_text)
         try:
@@ -2204,16 +2252,230 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         self._apply_all()
 
+    def start_devtunnel_command(
+        self,
+        target: str,
+        text: str = "туннель",
+        *,
+        source: str = "text",
+        in_queue: bool = False,
+    ) -> None:
+        from skynet import voice as skynet_voice
+        from skynet.nlu.devtunnel_v2 import auto_import_legacy_profiles_if_empty
+
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return
+        cmd = str(text or "туннель").strip()
+        action, _, raw_prof = str(target or "status").partition(":")
+        action = action.strip().lower() or "status"
+        prof_name = raw_prof.strip() or None
+        if action not in ("start", "stop", "status", "urls"):
+            action = "status"
+
+        tunnels_busy = bool(hasattr(self, "tunnels_page") and self.tunnels_page.is_busy())
+        if self._devtunnel_active or tunnels_busy:
+            msg = "Операция DevTunnel уже выполняется."
+            if in_queue and self._queue_state == "waiting_devtunnel":
+                self._stop_queue_on_failure(cmd, msg)
+                return
+            self.state.last_user_text = cmd
+            self.state.last_result_text = msg
+            self._apply_all()
+            return
+
+        prof_path = Path(self.desktop.host.profile.path)
+        self._devtunnel_run_id += 1
+        run_id = self._devtunnel_run_id
+        cancel_ev = threading.Event()
+        self._devtunnel_active = True
+        self._devtunnel_source = source or "text"
+        self._devtunnel_cmd = cmd
+        self._devtunnel_action = action
+        self._devtunnel_in_queue = bool(in_queue)
+        self._devtunnel_cancel_event = cancel_ev
+
+        if not in_queue:
+            self.state.voice_suggestion = None
+            self.state.teachable_phrase = None
+            self.state.quick_actions = []
+            self.state.last_user_text = cmd
+            if self.desktop.is_command_window_open():
+                self.desktop.pause_command_window()
+
+        action_label = {
+            "start": "Включаю туннель…",
+            "stop": "Выключаю туннель…",
+            "status": "Проверяю статус туннеля…",
+            "urls": "Получаю адреса туннеля…",
+        }[action]
+        if in_queue:
+            self._set_queue_waiting_label(action_label)
+        else:
+            self.state.waiting_label = action_label
+            self.state.waiting_cancellable = True
+        self.state.last_result_text = action_label
+        self._sync_windows_waiting()
+        self._apply_all()
+
+        skynet_voice.trace_log(
+            "[DEVTUNNEL]",
+            f"старт ({source}): action={action}, profile={prof_name or 'auto'}, cmd=«{cmd}»",
+        )
+
+        mgr = self.tunnels_page.make_manager(prof_path)
+
+        def _worker():
+            try:
+                _profs, imported_src = auto_import_legacy_profiles_if_empty(prof_path)
+                if imported_src is not None:
+                    skynet_voice.trace_log(
+                        "[DEVTUNNEL]",
+                        f"автоимпорт профилей из {imported_src}",
+                    )
+                if mgr is None:
+                    from skynet.nlu.devtunnel_v2 import DevTunnelResult
+
+                    res = DevTunnelResult(
+                        ok=False,
+                        action=action,
+                        error_code="manager_unavailable",
+                        message="Менеджер DevTunnel недоступен.",
+                        spoken="Менеджер девтуннеля недоступен.",
+                    )
+                elif action == "start":
+                    res = mgr.start_profile(
+                        prof_name,
+                        auto_login_github=True,
+                        on_progress=lambda m: self._devtunnel_bridge.progress.emit(run_id, str(m)),
+                        cancel_event=cancel_ev,
+                    )
+                elif action == "stop":
+                    res = mgr.stop_profile(
+                        prof_name,
+                        on_progress=lambda m: self._devtunnel_bridge.progress.emit(run_id, str(m)),
+                        cancel_event=cancel_ev,
+                    )
+                else:
+                    res = mgr.status_profile(prof_name)
+            except Exception as exc:
+                from skynet.nlu.devtunnel_v2 import DevTunnelResult
+
+                res = DevTunnelResult(
+                    ok=False,
+                    action=action,
+                    error_code="unexpected_error",
+                    message=f"Ошибка DevTunnel: {exc}",
+                    spoken="Произошла ошибка девтуннеля.",
+                )
+            self._devtunnel_bridge.finished.emit(run_id, res)
+
+        t = threading.Thread(target=_worker, name="skynet-devtunnel-shell", daemon=True)
+        self._devtunnel_thread = t
+        t.start()
+
+    def _on_devtunnel_progress(self, run_id: int, message: str) -> None:
+        from skynet import voice as skynet_voice
+
+        if not self._devtunnel_active or run_id != self._devtunnel_run_id:
+            return
+        skynet_voice.trace_log("[DEVTUNNEL]", f"прогресс: {message}")
+        if self._devtunnel_in_queue and self._queue_state == "waiting_devtunnel":
+            self._set_queue_waiting_label(message)
+        else:
+            self.state.waiting_label = message
+        self.state.last_result_text = message
+        self._sync_windows_waiting()
+        self._apply_all()
+
+    def _on_devtunnel_finished(self, run_id: int, res) -> None:
+        from skynet import voice as skynet_voice
+
+        if run_id != self._devtunnel_run_id:
+            return
+        self._devtunnel_active = False
+        self._devtunnel_cancel_event = None
+        source = self._devtunnel_source
+        cmd = self._devtunnel_cmd or "DevTunnel"
+        action = self._devtunnel_action or "status"
+        in_queue = self._devtunnel_in_queue and self._queue_state == "waiting_devtunnel"
+        self._devtunnel_in_queue = False
+
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        self._sync_windows_waiting()
+
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return
+
+        if hasattr(self, "tunnels_page"):
+            try:
+                self.tunnels_page.refresh(auto_import=False)
+                self.tunnels_page.apply_external_result(res)
+            except Exception:
+                pass
+
+        skill_tag = {
+            "start": "DEVTUNNEL_START",
+            "stop": "DEVTUNNEL_STOP",
+            "status": "DEVTUNNEL_STATUS",
+            "urls": "DEVTUNNEL_URLS",
+        }.get(action, "DEVTUNNEL_STATUS")
+
+        if action == "urls" and getattr(res, "ok", False):
+            urls = getattr(res, "urls", None) or {}
+            if urls:
+                lines = [f"Порт {p}: {u}" for p, u in sorted(urls.items())]
+                screen_msg = f"Адреса туннеля {res.profile_name}:\n" + "\n".join(lines)
+                spoken_msg = "Адреса туннеля показаны на экране."
+            else:
+                screen_msg = f"Для туннеля {res.profile_name} сейчас нет активных HTTPS-адресов."
+                spoken_msg = "Активных адресов туннеля сейчас нет."
+        else:
+            screen_msg = str(getattr(res, "message", "") or "Операция DevTunnel завершена.")
+            spoken_msg = str(getattr(res, "spoken", "") or screen_msg)
+
+        skynet_voice.trace_log(
+            "[DEVTUNNEL]",
+            f"итог: skill={skill_tag}, ok={getattr(res, 'ok', False)}, "
+            f"profile={getattr(res, 'profile_name', '')}, err={getattr(res, 'error_code', '')}, msg=«{screen_msg}»",
+        )
+
+        if in_queue:
+            if getattr(res, "ok", False):
+                self._on_queue_step_succeeded(
+                    cmd,
+                    skill=skill_tag,
+                    message=screen_msg,
+                    spoken_answer=spoken_msg if action in ("status", "urls") else "",
+                )
+            else:
+                self._stop_queue_on_failure(cmd, screen_msg)
+            return
+
+        ok_flag = bool(getattr(res, "ok", False))
+        j_title = "DevTunnel" if ok_flag else "DevTunnel · отказ"
+        self.state.last_result_text = screen_msg
+        self.state.add_journal(cmd, j_title, "ok" if ok_flag else "warn", screen_msg, source=source)
+        will_speak = self._speak_update_phrase(spoken_msg, source=source)
+        if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
+            self.desktop.client.voice.awaiting = None
+            self.desktop.reset_command_window_timer()
+            if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                self.desktop.schedule_resume(80)
+        self._apply_all()
+        self.poll_voice(force=True)
+
     def _run_personal_scenario(self, title: str, steps: list) -> None:
         from skynet import voice as skynet_voice
         from skynet.nlu import SCENARIO_TRACE_TAG
+        from skynet.nlu.scenarios_v2 import MAX_SCENARIO_STEPS
 
         if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
             return
         if getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic":
             return
         clean_steps = [str(s).strip() for s in (steps or ()) if str(s).strip()]
-        if not (2 <= len(clean_steps) <= 5):
+        if not (2 <= len(clean_steps) <= MAX_SCENARIO_STEPS):
             return
         if self._expire_stale_pending():
             self._apply_all()
@@ -2364,6 +2626,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self.state.draft_text = ""
                         self._run_time_date_command(ctx_cmd.shell_target, clean, source="text", speak=True)
                         return
+                    if ctx_cmd.shell_kind == "devtunnel":
+                        self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({ctx_cmd.shell_target})")
+                        self.state.draft_text = ""
+                        self.start_devtunnel_command(ctx_cmd.shell_target, clean, source="text")
+                        return
                 if ctx_cmd.kind == "intent":
                     if card_id is not None and card_id != self.state.card_id():
                         return
@@ -2448,6 +2715,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self._trace_nlu_single(clean, source="text", route=f"CLOCK ({canon.shell_target})")
                     self.state.draft_text = ""
                     self._run_time_date_command(canon.shell_target, clean, source="text", speak=True)
+                    return
+                if canon.shell_kind == "devtunnel":
+                    self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({canon.shell_target})")
+                    self.state.draft_text = ""
+                    self.start_devtunnel_command(canon.shell_target, clean, source="text")
                     return
             if canon.kind == "intent" and canon.transformed and canon.canonical_text != clean:
                 if card_id is not None and card_id != self.state.card_id():
@@ -2696,6 +2968,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._trace_nlu_single(spoken_cmd, source="voice", route=f"CLOCK ({target})")
                 self._run_time_date_command(target, spoken_cmd, source="voice", speak=True)
                 return
+            if kind == "devtunnel" and target:
+                self._trace_nlu_single(spoken_cmd, source="voice", route=f"DEVTUNNEL ({target})")
+                self.start_devtunnel_command(target, spoken_cmd, source="voice")
+                return
 
         if status == "VOICE_UPDATE_CHECK":
             upd_cmd = str(r.get("text") or raw_spoken or "проверь обновления")
@@ -2938,6 +3214,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             ref = getattr(self.windows_page, "refresh_recordings", None)
             if callable(ref):
                 ref()
+        elif key == "tunnels":
+            self.tunnels_page.refresh(auto_import=True)
         elif key == "settings":
             self.settings_page.pack_view.refresh()
             self.settings_page.refresh_import_sources()
@@ -3319,6 +3597,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     def deactivate_to_classic(self) -> None:
         self._active = False
         self.desktop.options.pop("local_neural_tts", None)
+        self.desktop.options.pop("modern_female_fallback", None)
         self.desktop.speech.set_local_neural_mode(False)
         self._clear_queue_state()
         self.hotkey_manager.unregister(QApplication.instance())
@@ -3352,9 +3631,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.stop_polling()
         self._rec_timer.stop()
         self._voice_update_apply_timer.stop()
+        if self._devtunnel_cancel_event is not None:
+            self._devtunnel_cancel_event.set()
+        if self._devtunnel_thread is not None and self._devtunnel_thread.is_alive():
+            try:
+                self._devtunnel_thread.join(timeout=1.5)
+            except Exception:
+                pass
         self._clear_queue_state()
         self.orb.set_animated(False)
         self.chat_page.shutdown()
+        self.tunnels_page.shutdown()
         self.settings_page.pack_view.shutdown()
         self.diagnostics_page.shutdown_trace()
         self.diagnostics_page.update_panel.shutdown()

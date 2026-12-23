@@ -2893,6 +2893,12 @@ class Speech:
                         fallback_reason = err_desc
             else:
                 fallback_reason = "отсутствует разрешение сети/edge_direct"
+            if options.get("modern_female_fallback") is True:
+                trace_log(
+                    "[TTS]",
+                    f"«{preview}» -> Светлана недоступна ({fallback_reason}) -> переход на локальный голос Скайнет",
+                )
+                return self._play_local_neural(text, options, cancel)
             options = dict(options,voice="ruslan")
         import sounddevice as sd
         data = self.render(text,options["voice"],options["speed"],cancel=cancel)

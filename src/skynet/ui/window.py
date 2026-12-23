@@ -17,13 +17,14 @@ Design & honesty rules:
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPointF, QRect, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QKeySequence, QPainter, QRadialGradient, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
@@ -98,6 +99,77 @@ class _StatusDot(QWidget):
                 p.drawEllipse(QPointF(cx, cy), 4.8, 4.8)
             p.setBrush(col)
             p.drawEllipse(QPointF(cx, cy), 3.3, 3.3)
+
+
+class _NavFlowLayout(QLayout):
+    """Responsive single-row -> multi-row flow layout preventing horizontal clipping on narrow widths."""
+
+    def __init__(self, parent=None, *, margin_h: int = 10, margin_v: int = 5, h_spacing: int = 4, v_spacing: int = 4):
+        super().__init__(parent)
+        self._items: list = []
+        self._h_space = int(h_spacing)
+        self._v_space = int(v_spacing)
+        self.setContentsMargins(margin_h, margin_v, margin_h, margin_v)
+
+    def addItem(self, item) -> None:
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int):
+        if 0 <= index < len(self._items):
+            return self._items[index]
+        return None
+
+    def takeAt(self, index: int):
+        if 0 <= index < len(self._items):
+            return self._items.pop(index)
+        return None
+
+    def expandingDirections(self):
+        return Qt.Orientations(Qt.Orientation(0))
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._do_layout(QRect(0, 0, max(1, width), 0), test_only=True)
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        self._do_layout(rect, test_only=False)
+
+    def sizeHint(self) -> QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:
+        size = QSize(0, 0)
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        size += QSize(m.left() + m.right(), m.top() + m.bottom())
+        return size
+
+    def _do_layout(self, rect: QRect, *, test_only: bool) -> int:
+        m = self.contentsMargins()
+        eff = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        x = eff.x()
+        y = eff.y()
+        line_h = 0
+        for item in self._items:
+            w_hint = item.sizeHint()
+            next_x = x + w_hint.width() + self._h_space
+            if next_x - self._h_space > eff.right() + 1 and line_h > 0:
+                x = eff.x()
+                y = y + line_h + self._v_space
+                next_x = x + w_hint.width() + self._h_space
+                line_h = 0
+            if not test_only:
+                item.setGeometry(QRect(QPoint(x, y), w_hint))
+            x = next_x
+            line_h = max(line_h, w_hint.height())
+        return (y + line_h - rect.y()) + m.bottom()
 
 
 class _SpotlightScrollArea(QScrollArea):
@@ -669,9 +741,7 @@ class ExpandedWindow(QWidget):
         # 3. Secondary Sections Horizontal Navigation Bar (hidden on "commands" Core Stage!)
         self.section_nav_bar = QFrame(self)
         self.section_nav_bar.setObjectName("SectionNavBar")
-        snl = QHBoxLayout(self.section_nav_bar)
-        snl.setContentsMargins(12, 5, 12, 5)
-        snl.setSpacing(6)
+        snl = _NavFlowLayout(self.section_nav_bar, margin_h=10, margin_v=5, h_spacing=4, v_spacing=4)
 
         self.btn_back_to_stage = QPushButton("← На сцену Ядра", self.section_nav_bar)
         self.btn_back_to_stage.setObjectName("BackStageBtn")
@@ -679,7 +749,7 @@ class ExpandedWindow(QWidget):
         snl.addWidget(self.btn_back_to_stage)
 
         nav_sep = QFrame(self.section_nav_bar)
-        nav_sep.setFixedSize(1, 22)
+        nav_sep.setFixedSize(1, 20)
         nav_sep.setStyleSheet("background-color: rgba(136, 196, 188, 45);")
         snl.addWidget(nav_sep)
 
@@ -690,6 +760,7 @@ class ExpandedWindow(QWidget):
             ("chat", "Спросить Core"),
             ("learning", "Обучение"),
             ("capture", "Окна и запись"),
+            ("tunnels", "Туннели"),
             ("settings", "Настройки"),
             ("diagnostics", "Диагностика"),
         ):
@@ -698,7 +769,6 @@ class ExpandedWindow(QWidget):
             btn.clicked.connect(lambda _c=False, k=key: self.select_page(k))
             snl.addWidget(btn)
             self._nav_buttons[key] = btn
-        snl.addStretch(1)
         self.section_nav_bar.hide()
         root.addWidget(self.section_nav_bar)
 
@@ -723,6 +793,7 @@ class ExpandedWindow(QWidget):
         self._build_staged_page("learning", "Обучение", "Раздел личных фраз и обучения.")
         self._build_staged_page("reminders", "Напоминания", "Раздел напоминаний и таймера.")
         self._build_staged_page("capture", "Окна и запись", "Раздел окон и записи.")
+        self._build_staged_page("tunnels", "Туннели", "Раздел управления Microsoft Dev Tunnels.")
         self._build_settings_r40_page()
         self._build_diagnostics_page()
 
@@ -1512,6 +1583,7 @@ class ExpandedWindow(QWidget):
             "learning": "Обучение",
             "reminders": "Напоминания",
             "capture": "Окна и запись",
+            "tunnels": "Туннели",
             "settings": "Настройки",
             "diagnostics": "Диагностика",
         }

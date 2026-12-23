@@ -33,6 +33,8 @@ from .tts_norm_ru import has_ip_address, normalize_for_tts_ru
 
 VOICE_PREFS_SCHEMA = "sv-voice-prefs-v1"
 VOICE_PREFS_FILENAME = "voice_prefs.json"
+VALID_ENGINES: tuple[str, ...] = ("skynet_local", "svetlana_cloud")
+DEFAULT_ENGINE = "skynet_local"
 VALID_ACOUSTICS: tuple[str, ...] = ("mainframe_hall", "dry_cinema")
 DEFAULT_ACOUSTICS = "mainframe_hall"
 DEFAULT_REPLY_PACE = "auto"
@@ -70,7 +72,11 @@ def _check_safe_runtime_file(profile_path: Path, target_path: Path) -> None:
 
 
 def load_voice_prefs(profile_path: Path | None) -> dict[str, str]:
-    defaults = {"acoustics": DEFAULT_ACOUSTICS, "reply_pace": DEFAULT_REPLY_PACE}
+    defaults = {
+        "engine": DEFAULT_ENGINE,
+        "acoustics": DEFAULT_ACOUSTICS,
+        "reply_pace": DEFAULT_REPLY_PACE,
+    }
     if profile_path is None:
         return defaults
     try:
@@ -81,9 +87,11 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, str]:
         doc = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(doc, dict):
             return defaults
+        eng = str(doc.get("engine") or DEFAULT_ENGINE).strip().lower()
         ac = str(doc.get("acoustics") or DEFAULT_ACOUSTICS).strip().lower()
         rp = str(doc.get("reply_pace") or DEFAULT_REPLY_PACE).strip().lower()
         return {
+            "engine": eng if eng in VALID_ENGINES else DEFAULT_ENGINE,
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
             "reply_pace": rp if rp in VALID_REPLY_PACES else DEFAULT_REPLY_PACE,
         }
@@ -94,11 +102,15 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, str]:
 def save_voice_prefs(
     profile_path: Path,
     *,
+    engine: str = DEFAULT_ENGINE,
     acoustics: str = DEFAULT_ACOUSTICS,
     reply_pace: str = DEFAULT_REPLY_PACE,
 ) -> Path:
+    eng = str(engine or DEFAULT_ENGINE).strip().lower()
     ac = str(acoustics or DEFAULT_ACOUSTICS).strip().lower()
     rp = str(reply_pace or DEFAULT_REPLY_PACE).strip().lower()
+    if eng not in VALID_ENGINES:
+        eng = DEFAULT_ENGINE
     if ac not in VALID_ACOUSTICS:
         ac = DEFAULT_ACOUSTICS
     if rp not in VALID_REPLY_PACES:
@@ -112,6 +124,7 @@ def save_voice_prefs(
 
     payload = {
         "schema": VOICE_PREFS_SCHEMA,
+        "engine": eng,
         "acoustics": ac,
         "reply_pace": rp,
     }
