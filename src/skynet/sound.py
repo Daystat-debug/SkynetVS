@@ -1513,6 +1513,36 @@ class Speech:
         self._prewarm_target: tuple[int, str | None] | None = None
         self._edge_circuit_lock = threading.Lock()
         self._edge_circuit_until: float = 0.0
+        self._local_neural_mode: bool = False
+        self._local_neural_lock = threading.Lock()
+        self._local_neural = None
+
+    def set_local_neural_mode(self, enabled: bool) -> None:
+        """Enable or disable 100% local ESpeech-Skynet neural TTS mode (blocks cloud Edge prewarm/sockets)."""
+        flag = bool(enabled)
+        self._local_neural_mode = flag
+        if flag:
+            self.stop_edge_prewarm()
+            self.drop_edge_warm()
+
+    def local_neural_engine(self):
+        with self._local_neural_lock:
+            if self._local_neural is None:
+                from .nlu.tts_local_v2 import LocalNeuralTtsEngine
+
+                assets_root = getattr(self.assets, "root", None)
+                self._local_neural = LocalNeuralTtsEngine(assets_root=assets_root)
+            return self._local_neural
+
+    def close_local_neural(self) -> None:
+        with self._local_neural_lock:
+            eng = self._local_neural
+            self._local_neural = None
+        if eng is not None:
+            try:
+                eng.close()
+            except Exception:
+                pass
 
     def _edge_circuit_is_open(self) -> bool:
         with self._edge_circuit_lock:
@@ -1531,6 +1561,8 @@ class Speech:
 
     def warm_edge_socket(self) -> None:
         """Non-blocking pre-open of one standby IPv4 WebSocket to Edge TTS."""
+        if self._local_neural_mode:
+            return
         try:
             self._edge_warm.warm()
         except Exception:
@@ -1538,6 +1570,8 @@ class Speech:
 
     def warm_edge_session(self) -> None:
         """Lightweight preparation of the Edge TTS asyncio loop and aiohttp ClientSession without opening a WebSocket."""
+        if self._local_neural_mode:
+            return
         try:
             self._edge_warm.warm_session()
         except Exception:
@@ -1551,7 +1585,8 @@ class Speech:
             pass
 
     def close_edge_warm(self) -> None:
-        """Close the warm Edge TTS WebSocket, session, and background asyncio thread."""
+        """Close the warm Edge TTS WebSocket, session, background asyncio thread, and local neural daemon."""
+        self.close_local_neural()
         try:
             self._edge_warm.close()
         except Exception:
@@ -1891,6 +1926,8 @@ class Speech:
         initial_delay: float = 0.3,
         backoff_scale: float = 1.0,
     ) -> None:
+        if self._local_neural_mode:
+            return
         speed_i = max(70, min(150, int(speed)))
         target = (speed_i, str(cache_dir) if cache_dir is not None else None)
         with self._prewarm_lock:
@@ -2535,9 +2572,198 @@ class Speech:
             _join_producer(timeout=1.0)
             raise
 
+    def _play_pcm16_blocks(
+        self,
+        pcm: bytes,
+        rate: int,
+        gain: int,
+        cancel,
+        *,
+        live_audio_heal: bool = True,
+    ) -> bool:
+        import sounddevice as sd
+
+        if cancel.is_set() or not pcm or len(pcm) < 2:
+            return False
+        scale = _edge_pcm_scale(gain)
+        chunk_bytes = max(2, (int(rate * 0.030) * 2) & ~1)
+        setter = getattr(cancel, "set_speech_level", None)
+        with device_stream(sd.RawOutputStream(samplerate=int(rate), channels=1, dtype="int16")) as out, playback(cancel):
+            own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+            pos = 0
+            total = len(pcm) & ~1
+            while pos < total and not cancel.is_set():
+                piece = pcm[pos:pos + chunk_bytes]
+                pos += chunk_bytes
+                scaled = _scale_pcm16(piece, scale)
+                if cancel.is_set():
+                    break
+                if setter:
+                    setter(*pcm_level(scaled))
+                out.write(scaled)
+                if not own_mixer_checked:
+                    self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+                    own_mixer_checked = True
+            if cancel.is_set():
+                out.abort(ignore_errors=False)
+                return False
+            out.stop(ignore_errors=False)
+        return True
+
+    def _play_pcm16_stream(
+        self,
+        chunks_iter,
+        gain: int,
+        cancel,
+        *,
+        live_audio_heal: bool = True,
+    ) -> tuple[bool, int]:
+        import sounddevice as sd
+
+        if cancel.is_set():
+            return (False, 0)
+        scale = _edge_pcm_scale(gain)
+        setter = getattr(cancel, "set_speech_level", None)
+        count = 0
+        out_cm = None
+        play_cm = None
+        out = None
+        chunk_bytes = 1440
+        own_mixer_checked = True
+        try:
+            for pcm, rate in chunks_iter:
+                if cancel.is_set():
+                    if out is not None:
+                        out.abort(ignore_errors=False)
+                    return (False, count)
+                if not pcm or len(pcm) < 2:
+                    continue
+                if out is None:
+                    chunk_bytes = max(2, (int(rate * 0.030) * 2) & ~1)
+                    out_cm = device_stream(sd.RawOutputStream(samplerate=int(rate), channels=1, dtype="int16"))
+                    play_cm = playback(cancel)
+                    out = out_cm.__enter__()
+                    play_cm.__enter__()
+                    own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+                count += 1
+                pos = 0
+                total = len(pcm) & ~1
+                while pos < total and not cancel.is_set():
+                    piece = pcm[pos:pos + chunk_bytes]
+                    pos += chunk_bytes
+                    scaled = _scale_pcm16(piece, scale)
+                    if cancel.is_set():
+                        break
+                    if setter:
+                        setter(*pcm_level(scaled))
+                    out.write(scaled)
+                    if not own_mixer_checked:
+                        self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
+                        own_mixer_checked = True
+                if cancel.is_set():
+                    out.abort(ignore_errors=False)
+                    return (False, count)
+            if out is not None:
+                if cancel.is_set():
+                    out.abort(ignore_errors=False)
+                    return (False, count)
+                out.stop(ignore_errors=False)
+            return (count > 0, count)
+        finally:
+            if play_cm is not None:
+                try:
+                    play_cm.__exit__(None, None, None)
+                except Exception:
+                    pass
+            if out_cm is not None:
+                try:
+                    out_cm.__exit__(None, None, None)
+                except Exception:
+                    pass
+
+    def _play_local_neural(self, text: str, options: dict, cancel) -> bool:
+        """100% local Russian female neural TTS (Bank -> Disk Cache -> ESpeech FP16 Daemon -> Irina reserve).
+
+        Zero Microsoft Edge cloud calls and zero male Ruslan fallback.
+        """
+        if cancel.is_set():
+            return False
+        from .nlu.tts_norm_ru import normalize_for_tts_ru
+
+        t_start = time.monotonic()
+        skill = options.get("speech_skill")
+        sanitized = sanitize_for_cloud_tts(str(text or ""), skill)
+        preview = sanitized[:120] + ("…" if len(sanitized) > 120 else "")
+        acoustics = str(options.get("voice_acoustics") or "mainframe_hall").strip().lower()
+        speed = int(options.get("speed", 100))
+        gain = int(options.get("gain", 85))
+        disk_dir = self._cache_dir_for(options)
+        live_audio_heal = bool(options.get("live_audio_heal", True))
+        engine = self.local_neural_engine()
+
+        # Step A: Instant pre-baked voice bank (< 2 ms) or sibling disk/RAM PCM cache
+        hit = engine.lookup_instant(
+            str(text or ""),
+            skill=skill,
+            acoustics=acoustics,
+            speed=speed,
+            disk_dir=disk_dir,
+        )
+        if hit is not None:
+            src_tag, _norm_text, pcm, rate = hit
+            ok_hit = self._play_pcm16_blocks(pcm, rate, gain, cancel, live_audio_heal=live_audio_heal)
+            if ok_hit:
+                ms = (time.monotonic() - t_start) * 1000.0
+                label = "Скайнет · локальный банк" if src_tag == "bank" else "Скайнет · локальный кэш"
+                trace_log("[TTS]", f"«{preview}» -> {label} ({ms:.0f} мс)")
+            return ok_hit
+
+        # Step B: Dynamic sentence-streaming synthesis via local ESpeech-Skynet v2_3 daemon
+        daemon_err: str = ""
+        try:
+            _norm_text, stream_iter = engine.stream_dynamic(
+                str(text or ""),
+                skill=skill,
+                acoustics=acoustics,
+                speed=speed,
+                disk_dir=disk_dir,
+                cancel=cancel,
+            )
+            ok_dyn, cnt = self._play_pcm16_stream(stream_iter, gain, cancel, live_audio_heal=live_audio_heal)
+            if ok_dyn and cnt > 0:
+                ms = (time.monotonic() - t_start) * 1000.0
+                trace_log("[TTS]", f"«{preview}» -> Скайнет · нейро-движок FP16 ({ms:.0f} мс)")
+                return True
+            if cancel.is_set():
+                return False
+        except Exception as exc:
+            if cancel.is_set():
+                return False
+            daemon_err = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+
+        # Step C: Female local Windows reserve (Irina) — NEVER male Ruslan and NEVER cloud!
+        norm_fallback = normalize_for_tts_ru(str(text or ""), skill=skill) or sanitized
+        if len(norm_fallback) > 400:
+            norm_fallback = norm_fallback[:399].rstrip() + "…"
+        data = self.render(norm_fallback, "irina", speed, cancel=cancel)
+        if cancel.is_set() or data is None:
+            return False
+        with wave.open(io.BytesIO(data), "rb") as wav:
+            check(wav.getsampwidth() == 2 and wav.getnchannels() == 1, "pcm")
+            rate = wav.getframerate()
+            frames = wav.readframes(wav.getnframes())
+        ok_fb = self._play_pcm16_blocks(frames, rate, gain, cancel, live_audio_heal=live_audio_heal)
+        if ok_fb:
+            ms = (time.monotonic() - t_start) * 1000.0
+            suffix = f", резерв: {daemon_err}" if daemon_err else ""
+            trace_log("[TTS]", f"«{preview}» -> Ирина · локальный резерв ({ms:.0f} мс{suffix})")
+        return ok_fb
+
     def online(self,text,options,cancel):
         if cancel.is_set():
             return False
+        if options.get("local_neural_tts") is True and options.get("voice", "edge") == "edge":
+            return self._play_local_neural(text, options, cancel)
         import edge_tts
         t_start = time.monotonic()
         skill = options.get("speech_skill")
@@ -2649,6 +2875,8 @@ class Speech:
         preview = sanitized_preview[:120] + ("…" if len(sanitized_preview) > 120 else "")
         fallback_reason: str | None = None
         if options["voice"]=="edge":
+            if options.get("local_neural_tts") is True:
+                return self._play_local_neural(text, options, cancel)
             if options.get("online_once") and (options.get("network") or options.get("edge_direct")):
                 circuit_was_open = self._edge_circuit_is_open()
                 try:

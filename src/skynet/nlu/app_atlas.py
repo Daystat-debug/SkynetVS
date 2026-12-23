@@ -68,7 +68,7 @@ _JUNK_NAME_RE = re.compile(
     re.I,
 )
 
-# Generic executable names that must not match an Atlas entry by exe basename alone.
+# Generic executable names and multi-game launchers that must not match an Atlas entry by exe basename alone.
 _AMBIGUOUS_EXE_NAMES: frozenset[str] = frozenset({
     "launcher.exe",
     "client.exe",
@@ -87,6 +87,23 @@ _AMBIGUOUS_EXE_NAMES: frozenset[str] = frozenset({
     "chrome.exe",
     "firefox.exe",
     "opera.exe",
+    "steam.exe",
+    "riotclientservices.exe",
+    "epicgameslauncher.exe",
+    "battle.net.exe",
+    "eadesktop.exe",
+    "upc.exe",
+    "galaxyclient.exe",
+})
+
+_LAUNCHER_ATLAS_IDS: frozenset[str] = frozenset({
+    "steam",
+    "riot_client",
+    "epic_games_launcher",
+    "battle_net",
+    "ea_app",
+    "ubisoft_connect",
+    "gog_galaxy",
 })
 
 _UNSAFE_ARG_RE = re.compile(r"[;&|<>`$\r\n]")
@@ -783,12 +800,16 @@ class PCAppIndex:
             if eid is None:
                 norm_name = _norm_alias(display_name)
                 if norm_name in alias_to_id:
-                    eid = alias_to_id[norm_name]
+                    cand_eid = alias_to_id[norm_name]
+                    if not (launch_args and cand_eid in _LAUNCHER_ATLAS_IDS):
+                        eid = cand_eid
                 else:
                     ru_name = _norm_alias(transliterate_to_ru(display_name))
                     if ru_name in alias_to_id:
-                        eid = alias_to_id[ru_name]
-            if eid is None:
+                        cand_eid = alias_to_id[ru_name]
+                        if not (launch_args and cand_eid in _LAUNCHER_ATLAS_IDS):
+                            eid = cand_eid
+            if eid is None and not launch_args:
                 exe_l = exe_path.name.lower()
                 if exe_l in exe_to_atlas_id:
                     eid = exe_to_atlas_id[exe_l]
@@ -820,8 +841,9 @@ class PCAppIndex:
             if not aliases:
                 return
             slug_base = re.sub(r"[^a-z0-9]+", "_", clean_title.lower()).strip("_")[:28]
-            h6 = hashlib.sha256(f"{clean_title.lower()}|{exe_path.name.lower()}".encode("utf-8")).hexdigest()[:6]
-            dyn_id = f"pc_{slug_base}_{h6}" if slug_base else f"pc_{h6}"
+            args_sig = " ".join(launch_args) if launch_args else ""
+            h6 = hashlib.sha256(f"{clean_title.lower()}|{exe_path.name.lower()}|{args_sig}".encode("utf-8")).hexdigest()[:6]
+            dyn_id = f"custom_{slug_base}_{h6}" if slug_base else f"custom_{h6}"
             if dyn_id in entries:
                 prev = installed.get(dyn_id)
                 if prev is not None and prev.priority <= priority:
@@ -1095,6 +1117,11 @@ class PCAppIndex:
         appdata = os.environ.get("APPDATA")
         if appdata:
             roots.append((Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs", "start_menu", 18, 4))
+            ql = Path(appdata) / "Microsoft" / "Internet Explorer" / "Quick Launch"
+            roots.append((ql / "User Pinned" / "TaskBar", "pinned_taskbar", 16, 1))
+            roots.append((ql / "User Pinned" / "StartMenu", "pinned_startmenu", 17, 1))
+            roots.append((ql / "User Pinned" / "ImplicitAppShortcuts", "pinned_implicit", 19, 2))
+            roots.append((ql, "quick_launch", 21, 1))
 
         # Desktop via win32.folder("desktop") to handle OneDrive redirection cleanly
         desktop_dir: Path | None = None

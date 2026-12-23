@@ -331,7 +331,7 @@ def check_group1_yandex_music_cold_launch_authority(
     td_path: Path,
     modal_guard: _ModalGuard,
 ) -> dict:
-    assert lab_release.VERSION in ("0.9.11", "0.9.12", "0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18"), f"Expected VERSION in (0.9.11..0.9.18), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.11", "0.9.12", "0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19"), f"Expected VERSION in (0.9.11..0.9.19), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     git_diff_kernel = subprocess.check_output(["git", "diff", BASE_HEAD, "--", "src/skynet/kernel"], cwd=ROOT)

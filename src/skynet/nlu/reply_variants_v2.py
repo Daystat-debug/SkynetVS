@@ -1,0 +1,660 @@
+"""Natural Russian spoken reply variation in two UX paces (ergonomic policy only).
+
+- Active strictly when `policy == "ergonomic"` (`strict_lab` and canonical `VERIFIED` stay untouched).
+- Ring anti-repeat (`deque(maxlen=4)` per category) guarantees the same phrase never repeats twice in a row.
+- Two paces:
+  * `gaming`: crisp 1-3 word responses (auto-engaged when a fullscreen app or Atlas game is in foreground,
+    or explicitly selected in voice preferences).
+  * `conversational`: calm, natural Skynet phrasing for regular desktop use (default).
+- Every template is exported via `all_bank_phrases()` for inclusion in `skynet-voice-v1`.
+"""
+from __future__ import annotations
+
+from collections import deque
+import ctypes
+from ctypes import wintypes
+import os
+from pathlib import Path
+import threading
+
+VALID_REPLY_PACES: tuple[str, ...] = ("auto", "conversational", "gaming")
+
+# First phrase in `conversational` matches the canonical response so single-turn behavior stays predictable,
+# while consecutive calls rotate smoothly with ring anti-repeat (`deque(maxlen=4)`).
+REPLY_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
+    "wake": {
+        "conversational": (
+            "Слушаю.",
+            "На связи.",
+            "Да, слушаю.",
+            "Слушаю вас.",
+            "Я здесь.",
+        ),
+        "gaming": (
+            "Слушаю.",
+            "На связи.",
+            "Да.",
+            "Готова.",
+        ),
+    },
+    "thanks": {
+        "conversational": (
+            "Пожалуйста.",
+            "Всегда пожалуйста.",
+            "Рада помочь.",
+            "Обращайтесь.",
+        ),
+        "gaming": (
+            "Пожалуйста.",
+            "Не за что.",
+            "Принято.",
+            "Готово.",
+        ),
+    },
+    "greet": {
+        "conversational": (
+            "Здравствуйте!",
+            "Привет! Чем помочь?",
+            "Скайнет на связи.",
+            "Рада вас слышать.",
+        ),
+        "gaming": (
+            "На связи.",
+            "Привет.",
+            "Готова к работе.",
+            "Слушаю.",
+        ),
+    },
+    "volume_up": {
+        "conversational": (
+            "Сделала громче.",
+            "Прибавила звук.",
+            "Громкость увеличена.",
+            "Добавила громкости.",
+        ),
+        "gaming": (
+            "Сделала громче.",
+            "Громче.",
+            "Прибавила.",
+            "Готово.",
+        ),
+    },
+    "volume_down": {
+        "conversational": (
+            "Сделала тише.",
+            "Убавила звук.",
+            "Громкость снижена.",
+            "Приглушила звук.",
+        ),
+        "gaming": (
+            "Сделала тише.",
+            "Тише.",
+            "Убавила.",
+            "Готово.",
+        ),
+    },
+    "set_volume": {
+        "conversational": (
+            "Громкость установлена.",
+            "Уровень громкости задан.",
+            "Готово, громкость настроена.",
+            "Звук отрегулирован.",
+        ),
+        "gaming": (
+            "Готово.",
+            "Принято.",
+            "Установила.",
+            "Громкость задана.",
+        ),
+    },
+    "mute": {
+        "conversational": (
+            "Звук выключен.",
+            "Звук приглушён.",
+            "Без звука.",
+            "Отключила звук.",
+        ),
+        "gaming": (
+            "Звук приглушён.",
+            "Без звука.",
+            "Отключила.",
+            "Готово.",
+        ),
+    },
+    "unmute": {
+        "conversational": (
+            "Звук включён.",
+            "Вернула звук.",
+            "Звук снова активен.",
+            "Включила звук.",
+        ),
+        "gaming": (
+            "Звук включён.",
+            "Вернула звук.",
+            "Включила.",
+            "Готово.",
+        ),
+    },
+    "audio_headphones": {
+        "conversational": (
+            "Звук переключён на наушники.",
+            "Перевела звук на наушники.",
+            "Вывод на наушники активен.",
+            "Наушники подключены.",
+        ),
+        "gaming": (
+            "Наушники.",
+            "На наушниках.",
+            "Готово.",
+            "Принято.",
+        ),
+    },
+    "audio_speakers": {
+        "conversational": (
+            "Звук переключён на колонки.",
+            "Перевела звук на колонки.",
+            "Вывод на колонки активен.",
+            "Колонки включены.",
+        ),
+        "gaming": (
+            "Колонки.",
+            "На колонках.",
+            "Готово.",
+            "Принято.",
+        ),
+    },
+    "audio_toggle": {
+        "conversational": (
+            "Аудиовыход изменён.",
+            "Переключила выход звука.",
+            "Звук переведён.",
+            "Готово, выход сменён.",
+        ),
+        "gaming": (
+            "Выход сменён.",
+            "Переключила.",
+            "Готово.",
+            "Принято.",
+        ),
+    },
+    "timer_set": {
+        "conversational": (
+            "Таймер запущен.",
+            "Засекла время.",
+            "Таймер пошёл.",
+            "Отсчёт запущен.",
+        ),
+        "gaming": (
+            "Таймер запущен.",
+            "Засекла.",
+            "Пошёл.",
+            "Принято.",
+        ),
+    },
+    "timer_cancel": {
+        "conversational": (
+            "Таймер отменён.",
+            "Остановила таймер.",
+            "Сбросила отсчёт.",
+            "Таймер снят.",
+        ),
+        "gaming": (
+            "Таймер снят.",
+            "Сбросила.",
+            "Отменено.",
+            "Готово.",
+        ),
+    },
+    "reminder_created": {
+        "conversational": (
+            "Напоминание сохранено.",
+            "Записала напоминание.",
+            "Хорошо, напомню вовремя.",
+            "Готово, сохранила.",
+        ),
+        "gaming": (
+            "Записала.",
+            "Сохранила.",
+            "Принято.",
+            "Готово.",
+        ),
+    },
+    "reminder_cancelled": {
+        "conversational": (
+            "Напоминание отменено.",
+            "Удалила напоминание.",
+            "Сняла напоминание.",
+            "Готово, отменено.",
+        ),
+        "gaming": (
+            "Отменено.",
+            "Удалила.",
+            "Сняла.",
+            "Готово.",
+        ),
+    },
+    "music_play": {
+        "conversational": (
+            "Воспроизведение началось.",
+            "Включила музыку.",
+            "Продолжаю воспроизведение.",
+            "Музыка играет.",
+        ),
+        "gaming": (
+            "Играет.",
+            "Включила.",
+            "Продолжила.",
+            "Готово.",
+        ),
+    },
+    "music_pause": {
+        "conversational": (
+            "Воспроизведение приостановлено.",
+            "Поставила на паузу.",
+            "Музыка на паузе.",
+            "Пауза включена.",
+        ),
+        "gaming": (
+            "Пауза.",
+            "Приостановлено.",
+            "Остановила.",
+            "Готово.",
+        ),
+    },
+    "music_next": {
+        "conversational": (
+            "Трек сменился.",
+            "Следующий трек.",
+            "Переключила дальше.",
+            "Включила следующий.",
+        ),
+        "gaming": (
+            "Дальше.",
+            "Следующий.",
+            "Переключила.",
+            "Готово.",
+        ),
+    },
+    "music_prev": {
+        "conversational": (
+            "Предыдущий трек.",
+            "Вернула прошлый трек.",
+            "Переключила назад.",
+            "Трек возвращён.",
+        ),
+        "gaming": (
+            "Назад.",
+            "Предыдущий.",
+            "Вернула.",
+            "Готово.",
+        ),
+    },
+    "screenshot": {
+        "conversational": (
+            "Снимок сохранён и скопирован в буфер обмена.",
+            "Скриншот готов и скопирован.",
+            "Снимок экрана сохранён.",
+            "Готово, снимок в буфере.",
+        ),
+        "gaming": (
+            "Скриншот готов.",
+            "Снимок сохранён.",
+            "Скопировано.",
+            "Готово.",
+        ),
+    },
+    "recording_screen": {
+        "conversational": (
+            "Идёт запись экрана.",
+            "Запись экрана началась.",
+            "Записываю экран.",
+            "Захват экрана активен.",
+        ),
+        "gaming": (
+            "Запись пошла.",
+            "Пишу экран.",
+            "Записываю.",
+            "Принято.",
+        ),
+    },
+    "recording_audio": {
+        "conversational": (
+            "Идёт запись звука.",
+            "Запись звука началась.",
+            "Записываю звук.",
+            "Аудиозапись активна.",
+        ),
+        "gaming": (
+            "Пишу звук.",
+            "Запись пошла.",
+            "Записываю.",
+            "Принято.",
+        ),
+    },
+    "recording_stop": {
+        "conversational": (
+            "Запись сохранена в папку Записи SkynetVS.",
+            "Запись завершена и сохранена.",
+            "Готово, запись остановлена.",
+            "Файл записи сохранён.",
+        ),
+        "gaming": (
+            "Запись сохранена.",
+            "Остановлено.",
+            "Готово.",
+            "Сохранила.",
+        ),
+    },
+    "queue_done": {
+        "conversational": (
+            "Все команды выполнены.",
+            "Сценарий выполнен.",
+            "Готово, все шаги завершены.",
+            "Очередь команд выполнена.",
+        ),
+        "gaming": (
+            "Готово.",
+            "Выполнено.",
+            "Всё сделано.",
+            "Принято.",
+        ),
+    },
+    "queue_stopped": {
+        "conversational": (
+            "Очередь остановлена.",
+            "Выполнение прервано.",
+            "Сценарий остановлен.",
+            "Остановила очередь.",
+        ),
+        "gaming": (
+            "Остановлено.",
+            "Стоп.",
+            "Прервано.",
+            "Отбой.",
+        ),
+    },
+    "cancelled": {
+        "conversational": (
+            "Отменено.",
+            "Хорошо, отменяю.",
+            "Действие отменено.",
+            "Поняла, отбой.",
+        ),
+        "gaming": (
+            "Отменено.",
+            "Отбой.",
+            "Принято.",
+            "Снято.",
+        ),
+    },
+    "open_app": {
+        "conversational": (
+            "Окно приложения открыто.",
+            "Приложение запущено.",
+            "Готово, открыла.",
+            "Запуск выполнен.",
+        ),
+        "gaming": (
+            "Открыла.",
+            "Запустила.",
+            "Готово.",
+            "Принято.",
+        ),
+    },
+    "close_app": {
+        "conversational": (
+            "Выбранное окно закрыто.",
+            "Окно закрыто.",
+            "Готово, закрыла.",
+            "Приложение закрыто.",
+        ),
+        "gaming": (
+            "Закрыто.",
+            "Закрыла.",
+            "Готово.",
+            "Принято.",
+        ),
+    },
+    "error_generic": {
+        "conversational": (
+            "Не удалось выполнить команду.",
+            "Команда не сработала.",
+            "Не получилось выполнить действие.",
+            "Действие не выполнено.",
+        ),
+        "gaming": (
+            "Не вышло.",
+            "Ошибка.",
+            "Сбой.",
+            "Недоступно.",
+        ),
+    },
+}
+
+_SKILL_TO_CATEGORY: dict[str, str] = {
+    "GREET": "greet",
+    "VOLUME_UP": "volume_up",
+    "VOLUME_DOWN": "volume_down",
+    "SET_VOLUME": "set_volume",
+    "MUTE": "mute",
+    "UNMUTE": "unmute",
+    "AUDIO_OUTPUT_HEADPHONES": "audio_headphones",
+    "AUDIO_OUTPUT_SPEAKERS": "audio_speakers",
+    "AUDIO_OUTPUT_TOGGLE": "audio_toggle",
+    "SET_TIMER": "timer_set",
+    "CANCEL_TIMER": "timer_cancel",
+    "CREATE_REMINDER": "reminder_created",
+    "CANCEL_REMINDER": "reminder_cancelled",
+    "MUSIC_PLAY": "music_play",
+    "MUSIC_PAUSE": "music_pause",
+    "MUSIC_NEXT": "music_next",
+    "MUSIC_PREV": "music_prev",
+    "SCREENSHOT": "screenshot",
+    "START_SCREEN_RECORDING": "recording_screen",
+    "START_AUDIO_RECORDING": "recording_audio",
+    "STOP_RECORDING": "recording_stop",
+    "OPEN_APP": "open_app",
+    "CLOSE_APP": "close_app",
+    "CLOSE_ACTIVE_WINDOW": "close_app",
+}
+
+_SHELL_EXCLUDED_IMAGES: frozenset[str] = frozenset({
+    "explorer.exe",
+    "shellexperiencehost.exe",
+    "searchhost.exe",
+    "startmenuexperiencehost.exe",
+    "applicationframehost.exe",
+    "skynetvs.exe",
+    "dwm.exe",
+    "lockapp.exe",
+})
+
+
+def _get_foreground_window_info() -> tuple[int, str, bool]:
+    """Return `(hwnd, exe_name_lower, is_fullscreen)` for the current Win32 foreground window."""
+    if os.name != "nt":
+        return (0, "", False)
+    try:
+        u32 = ctypes.windll.user32
+        hwnd = int(u32.GetForegroundWindow() or 0)
+        if not hwnd or not u32.IsWindowVisible(hwnd):
+            return (0, "", False)
+        pid = wintypes.DWORD(0)
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if not pid.value or pid.value == os.getpid():
+            return (hwnd, "", False)
+
+        # Check monitor coverage for fullscreen detection
+        rect = wintypes.RECT()
+        is_fs = False
+        if u32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            mon = u32.MonitorFromWindow(hwnd, 2)  # MONITOR_DEFAULTTONEAREST
+            if mon:
+                class _MONITORINFO(ctypes.Structure):
+                    _fields_ = [
+                        ("cbSize", wintypes.DWORD),
+                        ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT),
+                        ("dwFlags", wintypes.DWORD),
+                    ]
+                mi = _MONITORINFO()
+                mi.cbSize = ctypes.sizeof(_MONITORINFO)
+                if u32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+                    mr = mi.rcMonitor
+                    w_ok = (rect.right - rect.left) >= (mr.right - mr.left) - 4
+                    h_ok = (rect.bottom - rect.top) >= (mr.bottom - mr.top) - 4
+                    pos_ok = abs(rect.left - mr.left) <= 4 and abs(rect.top - mr.top) <= 4
+                    is_fs = bool(w_ok and h_ok and pos_ok)
+
+        exe_low = ""
+        try:
+            import psutil
+            exe_low = Path(psutil.Process(pid.value).exe()).name.lower()
+        except Exception:
+            pass
+        return (hwnd, exe_low, is_fs)
+    except Exception:
+        return (0, "", False)
+
+
+def detect_gaming_foreground() -> bool:
+    """Return True if a fullscreen app (non-shell) or an Atlas game (`kind == 'game'`) owns the foreground."""
+    hwnd, exe_low, is_fs = _get_foreground_window_info()
+    if not hwnd or exe_low in _SHELL_EXCLUDED_IMAGES:
+        return False
+    if exe_low:
+        try:
+            from .app_atlas import lookup_atlas_by_image
+            ent = lookup_atlas_by_image(exe_low)
+            if ent is not None and ent.kind == "game":
+                return True
+        except Exception:
+            pass
+    return bool(is_fs and exe_low)
+
+
+class ReplyVariantsV2:
+    """Stateful ergonomic reply selector with per-category ring anti-repeat (`deque(maxlen=4)`)."""
+
+    def __init__(self, *, history_len: int = 4) -> None:
+        self._lock = threading.Lock()
+        self._history_len = max(1, int(history_len))
+        self._recent: dict[str, deque[str]] = {}
+        self._cursor: dict[str, int] = {}
+
+    def resolve_pace(self, preferred_pace: str = "auto", *, gaming_active: bool | None = None) -> str:
+        pref = str(preferred_pace or "auto").strip().lower()
+        if pref == "gaming":
+            return "gaming"
+        if pref == "conversational":
+            return "conversational"
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        return "gaming" if is_gaming else "conversational"
+
+    def pick(
+        self,
+        category: str,
+        *,
+        pace: str = "auto",
+        gaming_active: bool | None = None,
+        fallback: str = "",
+    ) -> str:
+        bucket = REPLY_CATALOG.get(category)
+        if not bucket:
+            return fallback
+        resolved = self.resolve_pace(pace, gaming_active=gaming_active)
+        options = bucket.get(resolved) or bucket.get("conversational") or ()
+        if not options:
+            return fallback
+        if len(options) == 1:
+            return options[0]
+
+        key = f"{category}:{resolved}"
+        with self._lock:
+            hist = self._recent.get(key)
+            if hist is None:
+                hist = deque(maxlen=self._history_len)
+                self._recent[key] = hist
+            start_idx = self._cursor.get(key, 0) % len(options)
+            chosen: str | None = None
+            chosen_idx = start_idx
+            # 1st pass: strictly avoid anything in recent ring buffer
+            for offset in range(len(options)):
+                idx = (start_idx + offset) % len(options)
+                cand = options[idx]
+                if cand not in hist:
+                    chosen = cand
+                    chosen_idx = idx
+                    break
+            # 2nd pass (when len(options) <= maxlen): strictly avoid the immediately preceding phrase
+            if chosen is None:
+                last_used = hist[-1] if hist else None
+                for offset in range(len(options)):
+                    idx = (start_idx + offset) % len(options)
+                    cand = options[idx]
+                    if cand != last_used:
+                        chosen = cand
+                        chosen_idx = idx
+                        break
+            if chosen is None:
+                chosen = options[start_idx]
+                chosen_idx = start_idx
+            hist.append(chosen)
+            self._cursor[key] = (chosen_idx + 1) % len(options)
+            return chosen
+
+    def choose_for_outcome(
+        self,
+        raw: dict,
+        default_phrase: str,
+        *,
+        ergonomic: bool,
+        pace: str = "auto",
+        gaming_active: bool | None = None,
+    ) -> str:
+        """Select a varied spoken phrase strictly in ergonomic mode; returns `default_phrase` unchanged otherwise."""
+        if not ergonomic or not isinstance(raw, dict):
+            return default_phrase
+        status = str(raw.get("status") or "")
+        skill = str(raw.get("skill") or raw.get("action") or "")
+        if status == "ASK":
+            # Never mutate Level-2 confirmation prompts
+            return default_phrase
+        if raw.get("media_domain") == "browser":
+            # Preserve browser-specific video wording
+            return default_phrase
+        if status in ("SUCCEEDED", "ANSWER"):
+            cat = _SKILL_TO_CATEGORY.get(skill)
+            if cat:
+                return self.pick(cat, pace=pace, gaming_active=gaming_active, fallback=default_phrase)
+        return default_phrase
+
+    def history(self, category: str, pace: str = "conversational") -> tuple[str, ...]:
+        key = f"{category}:{pace}"
+        with self._lock:
+            hist = self._recent.get(key)
+            return tuple(hist) if hist is not None else ()
+
+    def reset(self) -> None:
+        with self._lock:
+            self._recent.clear()
+            self._cursor.clear()
+
+
+def all_bank_phrases() -> tuple[str, ...]:
+    """Return all unique reply template phrases (conversational + gaming) for pre-baked voice bank."""
+    seen: dict[str, None] = {}
+    for paces in REPLY_CATALOG.values():
+        for phrases in paces.values():
+            for ph in phrases:
+                clean = str(ph).strip()
+                if clean and clean not in seen:
+                    seen[clean] = None
+    return tuple(seen.keys())
+
+
+_DEFAULT_VARIANTS = ReplyVariantsV2()
+
+
+def get_reply_variants() -> ReplyVariantsV2:
+    return _DEFAULT_VARIANTS

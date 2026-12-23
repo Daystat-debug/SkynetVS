@@ -611,7 +611,157 @@ def set_active_b_profile(outer_lab_profile: Path, profile_name: str) -> None:
     write_json(b_dir / "active-profile.json", {"profile": profile_name})
 
 
-def configure_installed_b_container(outer_lab_profile: Path) -> tuple[Path, str]:
+def _bundled_app_icon() -> Path | None:
+    candidates = [Path(__file__).resolve().parent / "ui" / "skynetvs.ico"]
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "skynet" / "ui" / "skynetvs.ico")
+    for cand in candidates:
+        try:
+            if cand.is_file() and not cand.is_symlink():
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+def refresh_shortcut_icon(
+    lnk_path: Path,
+    ico_path: Path,
+    *,
+    notify_shell: bool = True,
+    expected_target_dir: Path | None = None,
+) -> bool:
+    """Safely update an existing Windows .lnk shortcut's IconLocation to '<ico_path>,0'.
+
+    Never creates new shortcuts, refuses symlinks/junctions, and optionally restricts updates
+    to shortcuts whose TargetPath resides under `expected_target_dir`.
+    """
+    lnk = Path(lnk_path)
+    ico = Path(ico_path)
+    try:
+        if lnk.suffix.lower() != ".lnk" or not lnk.is_file():
+            return False
+        plain(lnk)
+        if ico.suffix.lower() != ".ico" or not ico.is_file():
+            return False
+        plain(ico)
+    except (OSError, ValueError):
+        return False
+
+    ico_resolved = ico.resolve(strict=True)
+    desired_loc = f"{ico_resolved},0"
+    ole32 = getattr(ctypes.windll, "ole32", None)
+    com_inited = False
+    if ole32 is not None:
+        try:
+            com_inited = int(ole32.CoInitializeEx(None, 2)) in (0, 1)
+        except Exception:
+            com_inited = False
+    try:
+        from comtypes.client import CreateObject
+
+        shell = CreateObject("WScript.Shell", dynamic=True)
+        sc = shell.CreateShortcut(str(lnk))
+        if expected_target_dir is not None:
+            target_raw = str(getattr(sc, "TargetPath", "") or "").strip()
+            if not target_raw:
+                return False
+            try:
+                t_path = Path(target_raw).resolve()
+                exp_dir = Path(expected_target_dir).resolve()
+                if not t_path.is_relative_to(exp_dir):
+                    return False
+            except (OSError, ValueError):
+                return False
+        current_loc = str(getattr(sc, "IconLocation", "") or "").strip()
+        if os.path.normcase(current_loc) == os.path.normcase(desired_loc):
+            return False
+        sc.IconLocation = desired_loc
+        sc.Save()
+    except Exception:
+        return False
+    finally:
+        if com_inited and ole32 is not None:
+            try:
+                ole32.CoUninitialize()
+            except Exception:
+                pass
+    if notify_shell:
+        try:
+            ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)
+        except Exception:
+            pass
+    return True
+
+
+def sync_installed_lab_shortcut_icon(
+    b_container: Path,
+    *,
+    source_ico: Path | None = None,
+    channel: str = CHANNEL,
+) -> Path | None:
+    """Copy skynetvs.ico to slot-independent <outer>\\desktop-b\\skynetvs.ico and refresh Lab shortcuts."""
+    src = Path(source_ico) if source_ico is not None else _bundled_app_icon()
+    if src is None or not src.is_file():
+        return None
+    container = plain(Path(b_container)).resolve(strict=True)
+    if not container.is_dir():
+        return None
+    dest = container / "skynetvs.ico"
+    plain(dest)
+    raw = src.read_bytes()
+    if not dest.is_file() or dest.read_bytes() != raw:
+        tmp = container / f".skynetvs.{os.getpid()}.ico.tmp"
+        try:
+            tmp.write_bytes(raw)
+            os.replace(tmp, dest)
+        finally:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+
+    local_appdata = os.environ.get("LOCALAPPDATA")
+    if not local_appdata:
+        return dest
+    install_dir = Path(local_appdata) / ("SkynetVS Desktop " + channel.title())
+    if not install_dir.is_dir():
+        return dest
+
+    shortcut_candidates: list[Path] = []
+    lnk_name = f"SkynetVS Desktop {channel.title()}.lnk"
+    try:
+        from . import win32 as _win32
+
+        desktop_dir = Path(_win32.folder("desktop"))
+        shortcut_candidates.append(desktop_dir / lnk_name)
+    except Exception:
+        pass
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        sm = Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+        shortcut_candidates.append(sm / lnk_name)
+        shortcut_candidates.append(sm / "SkynetVS" / lnk_name)
+
+    updated_any = False
+    for cand in shortcut_candidates:
+        if refresh_shortcut_icon(cand, dest, notify_shell=False, expected_target_dir=install_dir):
+            updated_any = True
+    if updated_any:
+        try:
+            ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)
+        except Exception:
+            pass
+    return dest
+
+
+def configure_installed_b_container(
+    outer_lab_profile: Path,
+    *,
+    refresh_shortcuts: bool = False,
+) -> tuple[Path, str]:
     """Create <outer_lab_profile>\\desktop-b and tmp without mutating 0.8.9 files or LOCALAPPDATA."""
     outer = plain(Path(outer_lab_profile)).resolve(strict=True)
     if not outer.is_dir():
@@ -655,6 +805,11 @@ def configure_installed_b_container(outer_lab_profile: Path) -> tuple[Path, str]
         if (elst.st_file_attributes & 1024) or not entry.is_dir():
             continue
         _profile.relocate_legacy_tts_cache(entry)
+    if refresh_shortcuts and getattr(sys, "frozen", False) and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+        try:
+            sync_installed_lab_shortcut_icon(b_container)
+        except Exception:
+            pass
     if not (b_container / "active-profile.json").exists():
         set_active_b_profile(outer, DEFAULT_B_PROFILE)
     active_name = get_active_b_profile(outer)

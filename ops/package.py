@@ -83,13 +83,16 @@ def assemble(stand,work,folder):
     src = folder/"src"
     shutil.copytree(ROOT/"src/skynet",src/"skynet",ignore=shutil.ignore_patterns("__pycache__"))
     sources = inventory(src)
-    check(all(k.endswith((".py",".json",".cpp",".frag",".vert")) for k in sources),"unexpected source")
+    check(all(k.endswith((".py",".json",".cpp",".frag",".vert",".ico")) for k in sources),"unexpected source")
     dep = stand/"deps"
     import PySide6 as _pyside
     sw_gl = Path(_pyside.__file__).with_name("opengl32sw.dll")
+    ico_path = src/"skynet/ui/skynetvs.ico"
+    check(ico_path.is_file(),"missing skynetvs.ico")
     args = [sys.executable,"-I","-B","-X","utf8","-c",
             "import sys;sys.path.insert(0,sys.argv.pop(1));import PyInstaller.__main__ as p;p.run()",
-            str(dep),"--onedir","--windowed","--noupx","--name","SkynetVS","--paths",str(src),
+            str(dep),"--onedir","--windowed","--noupx","--name","SkynetVS","--icon",str(ico_path),
+            "--add-data",str(ico_path)+";skynet/ui","--paths",str(src),
             "--paths",str(dep),"--collect-all","vosk","--collect-all","winrt",
             "--collect-all","_sounddevice_data","--hidden-import","winrt.windows.foundation",
             "--hidden-import","winrt.windows.foundation.collections","--hidden-import","winrt.windows.media",
@@ -128,6 +131,17 @@ def assemble(stand,work,folder):
             shutil.copyfile(origin,dest)
         verified(assets,meta)
         asset_hashes[meta["path"]] = meta["sha256"]
+    voice_bank_src = stand/"assets/vendor/skynet-voice-v1"
+    check(
+        voice_bank_src.is_dir()
+        and (voice_bank_src/"voice_bank.json").is_file()
+        and (voice_bank_src/"voice_bank_hall.bin").is_file(),
+        "missing skynet-voice-v1",
+    )
+    voice_bank_dst = assets/"vendor/skynet-voice-v1"
+    shutil.copytree(voice_bank_src,voice_bank_dst)
+    from skynet.assets import tree as _asset_tree
+    asset_hashes["vendor/skynet-voice-v1"] = _asset_tree(voice_bank_dst)
     for info_dir in list((dist/"_internal").rglob("*.dist-info")):
         if "!" in info_dir.name and info_dir.is_dir():
             shutil.rmtree(info_dir)

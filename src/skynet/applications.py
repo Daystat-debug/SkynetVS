@@ -144,6 +144,27 @@ def installed(code):
     return paths[code]
 
 
+def is_eclipse_jvm_window(target) -> bool:
+    """Return True strictly when a javaw.exe window belongs to Eclipse IDE (title suffix or eclipse.exe parent)."""
+    if not target or len(target) < 5 or str(target[4]).lower() != "javaw.exe":
+        return False
+    try:
+        raw_title = str(win.title(target[0]) or "").strip()
+    except Exception:
+        raw_title = ""
+    low_title = raw_title.casefold()
+    if low_title == "eclipse ide" or low_title.endswith(("- eclipse ide", "— eclipse ide", "– eclipse ide")):
+        return True
+    try:
+        import psutil
+        parent = psutil.Process(int(target[1])).parent()
+        if parent is not None and str(parent.name() or "").lower() == "eclipse.exe":
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def close_allowed(target,code,pin):
     path = image(target)
     if code.startswith("pin:"):
@@ -152,7 +173,13 @@ def close_allowed(target,code,pin):
     elif code.startswith("dyn:"):
         from .nlu.app_atlas import dynamic_app_info,dynamic_app_window_images
         allowed_imgs = dynamic_app_window_images(code)
-        check(bool(allowed_imgs) and target[4].lower() in allowed_imgs and target[4].lower() not in PROTECTED,"wrong_app")
+        img_l = target[4].lower()
+        eclipse_jvm = (code == "dyn:eclipse" and img_l == "javaw.exe" and is_eclipse_jvm_window(target))
+        check(
+            (eclipse_jvm or (bool(allowed_imgs) and img_l in allowed_imgs))
+            and img_l not in PROTECTED,
+            "wrong_app",
+        )
         ent,inst = dynamic_app_info(code)
         title = inst.title if inst is not None else (ent.title if ent is not None else "")
         return f"{title} · {path}" if title else str(path)
@@ -359,6 +386,16 @@ class Launch:
                     if not win.u.IsWindowVisible(win.PTR(t[0])) or win.u.IsIconic(win.PTR(t[0])):
                         continue
                     matched.append(t)
+                if self.code == "dyn:eclipse":
+                    seen_hwnds = {t[0] for t in matched}
+                    for t in win.windows(images={"javaw.exe"}):
+                        if t[0] in seen_hwnds:
+                            continue
+                        if not win.u.IsWindowVisible(win.PTR(t[0])) or win.u.IsIconic(win.PTR(t[0])):
+                            continue
+                        if is_eclipse_jvm_window(t):
+                            matched.append(t)
+                            seen_hwnds.add(t[0])
                 new_wins = [t for t in matched if t not in self.old]
                 if new_wins:
                     self.window = _pick_primary_window(new_wins)

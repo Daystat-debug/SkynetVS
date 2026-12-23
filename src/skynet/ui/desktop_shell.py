@@ -21,6 +21,7 @@ from skynet.indication import Mic
 from .compact import EDGE_PAD, ORB_COLLAPSED_SIDE
 from .coordinator import DesktopShellCoordinator
 from .hotkey import GlobalHotkeyManager
+from .icons import load_app_icon
 from .pages import (
     APP_VERSION,
     AUTOSAVE_RECORDING_SPOKEN,
@@ -210,8 +211,22 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             app_version=APP_VERSION,
             profile_label=self.state.profile_label,
         )
-        self.expanded.setWindowIcon(desktop.windowIcon())
-        self.compact.setWindowIcon(desktop.windowIcon())
+        from skynet.nlu.reply_variants_v2 import ReplyVariantsV2
+
+        self._reply_variants = ReplyVariantsV2()
+        app_icon = load_app_icon()
+        if not app_icon.isNull():
+            self.expanded.setWindowIcon(app_icon)
+            self.compact.setWindowIcon(app_icon)
+            desktop.setWindowIcon(app_icon)
+            if not desktop.smoke and getattr(desktop, "tray", None) is not None:
+                try:
+                    desktop.tray.setIcon(app_icon)
+                except Exception:
+                    pass
+        else:
+            self.expanded.setWindowIcon(desktop.windowIcon())
+            self.compact.setWindowIcon(desktop.windowIcon())
         self.expanded._close_handler = self._on_expanded_close
 
         # Wire real page signals
@@ -798,6 +813,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.unread_count = 0
         self._after_page_mutation()
 
+    def _configure_local_neural_tts(self) -> None:
+        from skynet.nlu.tts_local_v2 import load_voice_prefs
+
+        d = self.desktop
+        if d.options.get("voice") == "ruslan":
+            d.options["voice"] = "edge"
+        prof_path = None if d.host.closed else d.host.profile.path
+        vp = load_voice_prefs(prof_path)
+        d.options["voice_acoustics"] = vp["acoustics"]
+        d.options["reply_pace"] = vp["reply_pace"]
+        d.options["local_neural_tts"] = True
+        d.speech.set_local_neural_mode(True)
+
     def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
         if self._queue_suppress_tts:
             return
@@ -810,6 +838,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         spoken_override = str(raw.get("spoken_phrase") or "").strip()
         ergo = bool(self.desktop.modern_active or getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic")
         phrase = spoken_override or spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo)
+        if ergo and not spoken_override and not self.desktop.smoke:
+            pace = str(self.desktop.options.get("reply_pace") or "auto")
+            phrase = self._reply_variants.choose_for_outcome(raw, phrase, ergonomic=True, pace=pace)
         self.desktop.speak_reply(phrase, skill=raw.get("skill") or raw.get("action"))
 
     def _finish_command_window_after_outcome(
@@ -953,6 +984,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             "[ИСПОЛНЕНИЕ]",
             f"{sk} · {status_tag} · «{safe_msg}»",
         )
+
+    def _pick_shell_variant(self, category: str, default_phrase: str) -> str:
+        """Select a pre-baked ReplyVariantsV2 phrase strictly for live non-smoke ergonomic sessions."""
+        if (
+            self.desktop.smoke
+            or getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic"
+            or not getattr(self.desktop, "modern_active", False)
+        ):
+            return default_phrase
+        pace = str(self.desktop.options.get("reply_pace") or "auto")
+        return self._reply_variants.pick(category, pace=pace, fallback=default_phrase)
 
     @staticmethod
     def _compose_queue_spoken_summary(
@@ -1804,7 +1846,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop._voice_duck_turn = False
                 self.desktop._sync_audio_ducking()
         if will_speak:
-            spoken_summary = self._compose_queue_spoken_summary(read_answers, limit=360, tail=spoken_tail)
+            effective_tail = (
+                self._pick_shell_variant("queue_done", spoken_tail)
+                if spoken_tail == "Все команды выполнены."
+                else spoken_tail
+            )
+            spoken_summary = self._compose_queue_spoken_summary(read_answers, limit=360, tail=effective_tail)
             self.desktop.speak_reply(spoken_summary)
         elif self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
@@ -1848,7 +1895,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             source=source,
         )
         self._trace_execution("COMMAND_QUEUE", "REFUSED", summary, code="cancelled" if cancelled else "stopped")
-        phrase_to_speak = spoken_override or "Очередь остановлена."
+        phrase_to_speak = spoken_override or self._pick_shell_variant("queue_stopped", "Очередь остановлена.")
         will_speak = speak and self._speak_shell_phrase(phrase_to_speak, source=source)
         if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
@@ -2516,7 +2563,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.write("Скайнет", "Слушаю.")
             opened_cw = self.desktop.open_command_window(paused=True)
             if self.desktop.get_spoken_mode() != "off":
-                self.desktop.say("Слушаю.", ack=True)
+                self.desktop.say(self._pick_shell_variant("wake", "Слушаю."), ack=True)
             elif opened_cw:
                 self.desktop.client.voice.awaiting = None
                 self.desktop.reset_command_window_timer()
@@ -2689,7 +2736,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.state.last_result_text = "Пожалуйста."
                     self.state.add_journal(spoken_candidate, "Окно закрыто", "ok", "Пожалуйста.", source="voice")
                     if will_say_thanks:
-                        self.desktop.speak_reply("Пожалуйста.")
+                        self.desktop.speak_reply(self._pick_shell_variant("thanks", "Пожалуйста."))
                 else:
                     self.state.last_result_text = "Окно команд закрыто. Жду обращения «Скайнет»."
                     self.state.add_journal(
@@ -3212,7 +3259,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 )
                 return
             if source == "voice" and self.desktop.get_spoken_mode() != "off":
-                self.desktop.speak_reply("Отменено.")
+                self.desktop.speak_reply(self._pick_shell_variant("cancelled", "Отменено."))
             elif self.desktop.is_command_window_open():
                 self.desktop.client.voice.awaiting = None
                 self.desktop.reset_command_window_timer()
@@ -3239,6 +3286,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def activate(self, *, surface: SurfaceMode = SurfaceMode.EXPANDED, page: str = "commands") -> None:
         self._active = True
+        self._configure_local_neural_tts()
         self.state.spoken_mode = self.desktop.get_spoken_mode()
         self.state.global_hotkey = bool(self.desktop.options.get("global_hotkey", True))
         self.orb.set_animated(self._want_animated)
@@ -3270,6 +3318,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def deactivate_to_classic(self) -> None:
         self._active = False
+        self.desktop.options.pop("local_neural_tts", None)
+        self.desktop.speech.set_local_neural_mode(False)
         self._clear_queue_state()
         self.hotkey_manager.unregister(QApplication.instance())
         self.hide_surfaces()
@@ -3308,5 +3358,6 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.settings_page.pack_view.shutdown()
         self.diagnostics_page.shutdown_trace()
         self.diagnostics_page.update_panel.shutdown()
+        self.desktop.speech.close_local_neural()
         self.expanded._close_handler = None
         self.close_all()

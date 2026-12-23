@@ -40,6 +40,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from skynet import lab_release
 from skynet import main as skynet_main
 from skynet import profile as skynet_profile
 from skynet import sound as skynet_sound
@@ -429,11 +430,11 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
 
         panel = shell.diagnostics_page.update_panel
         panel.auto_confirm = True
-        check("Стендовый" in panel.meta_label.text() and "0.9.18" in panel.meta_label.text(), "stand mode meta")
+        check("Стендовый" in panel.meta_label.text() and lab_release.VERSION in panel.meta_label.text(), "stand mode meta")
         check(not panel.btn_rollback.isVisible() and not panel.btn_install.isVisible(), "slot buttons hidden in stand mode")
 
-        # 1. Server offers 0.9.18 (same version) -> up-to-date, download stays disabled
-        same_rel = _FakeRelease("0.9.18", "a" * 64, 190_000_000)
+        # 1. Server offers current VERSION (same version) -> up-to-date, download stays disabled
+        same_rel = _FakeRelease(lab_release.VERSION, "a" * 64, 190_000_000)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=same_rel, out_dir=td / "dl"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="check same version")
@@ -448,15 +449,15 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
         check(panel.notice_label.isVisible() and "восстановлен" in panel.notice_label.text(), "supervisor notice shown")
         check(panel.btn_rollback.isVisible() and panel.btn_rollback.isEnabled(), "rollback button enabled")
 
-        # 3. Server offers newer 0.9.19 -> enables download; test cancel mid-download first!
+        # 3. Server offers newer 0.9.20 -> enables download; test cancel mid-download first!
         new_digest = "b7" * 32
-        new_rel = _FakeRelease("0.9.19", new_digest, 188 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.20", new_digest, 188 * 1024 * 1024)
         hold_dl = threading.Event()
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl", block_download=hold_dl))
         _click(app, panel.btn_check)
-        _wait_until(app, lambda: panel.job is None, label="check 0.9.19")
-        check("0.9.19" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.19 offered")
-        check(panel.btn_download.isEnabled(), "download enabled for 0.9.19")
+        _wait_until(app, lambda: panel.job is None, label="check 0.9.20")
+        check("0.9.20" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.20 offered")
+        check(panel.btn_download.isEnabled(), "download enabled for 0.9.20")
 
         _click(app, panel.btn_download)
         _pump(app)
@@ -938,7 +939,7 @@ def capture_release_screenshots(stand: Path, out_dir: Path) -> list[str]:
             )
             shell.open_expanded("diagnostics")
             panel = shell.diagnostics_page.update_panel
-            new_rel = _FakeRelease("0.9.19", "c4a8910e" * 8, 190_430_163)
+            new_rel = _FakeRelease("0.9.20", "c4a8910e" * 8, 190_430_163)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl"))
             panel.start_check()
             _wait_until(app, lambda: panel.job is None, label="shot check")

@@ -273,6 +273,8 @@ _FRIENDLY_APP_NAMES = {
 
 _SPOKEN_APP_NAMES_RU: dict[str, str] = {
     "antigravity": "Антигравити",
+    "eclipse": "Эклипс",
+    "eclipse ide": "Эклипс",
     "google chrome": "Гугл Хром",
     "chrome": "Хром",
     "microsoft edge": "Майкрософт Эдж",
@@ -718,12 +720,25 @@ class Windows:
             if not images:
                 return []
             matches = []
+            seen_hwnds = set()
             for t in win.windows(images=images):
                 try:
                     applications.close_allowed(t,code,self.pin)
                     matches.append(t)
+                    seen_hwnds.add(t[0])
                 except (ValueError,OSError):
                     continue
+            if code == "dyn:eclipse":
+                for t in win.windows(images={"javaw.exe"}):
+                    if t[0] in seen_hwnds:
+                        continue
+                    try:
+                        if applications.is_eclipse_jvm_window(t):
+                            applications.close_allowed(t,code,self.pin)
+                            matches.append(t)
+                            seen_hwnds.add(t[0])
+                    except (ValueError,OSError):
+                        continue
             return matches
         if code in applications.PACKAGES:
             expected_pkg = applications.PACKAGES[code]
@@ -758,8 +773,13 @@ class Windows:
             return self.window()
         if self.last_open and self.last_open[0]==code:
             target = self.last_open[1]
-            check(win.same(target),"window_changed")
-            return target
+            if self.ergonomic and not code.startswith("pin:"):
+                if win.same(target) and bool(win.u.IsWindowVisible(win.PTR(target[0]))):
+                    return target
+                self.last_open = None
+            else:
+                check(win.same(target),"window_changed")
+                return target
         if self.ergonomic and not code.startswith("pin:"):
             matches = self._catalog_close_candidates(code)
             if not matches:
@@ -920,16 +940,29 @@ class Windows:
     def close_plan(self,skill,code,target,caption,exe,key=None,main=None,*,chosen_target=None,ergonomic_active=False):
         generation,pin = self.generation,self.pin
         explicit = list(target) if chosen_target is not None else None
+        was_visible_before_close = [False]
         def receiver_ok():
             if ergonomic_active:
-                return (
+                ok = (
                     win.same(target)
                     and bool(win.u.IsWindowVisible(win.PTR(target[0])))
                     and self.caption(target)==caption
                     and self._ergonomic_close_focus_matches(target,key)
                 )
-            return (win.u.IsWindowVisible(win.PTR(target[0])) and self.caption(target)==caption
-                    and (key is None or self.close_focus_matches(target,key,main)))
+            else:
+                ok = (
+                    bool(win.u.IsWindowVisible(win.PTR(target[0])))
+                    and self.caption(target)==caption
+                    and (key is None or self.close_focus_matches(target,key,main))
+                )
+            if ok:
+                was_visible_before_close[0] = True
+            return ok
+        def window_closed():
+            handle = win.PTR(target[0])
+            if not win.u.IsWindow(handle):
+                return True
+            return bool(self.ergonomic) and was_visible_before_close[0] and not bool(win.u.IsWindowVisible(handle))
         def same_window(*,full=True):
             return (self.generation==generation and self.closing(code,chosen_target=explicit)==target
                     and self.pin==pin and (not full or applications.close_allowed(target,code,pin)==exe)
@@ -948,7 +981,7 @@ class Windows:
         return Plan(skill,label+"\n"+caption+"\n"+exe,
             [target,code,exe,list(key) if key else None,main,generation],same_window,
             lambda claim=None:win.msg(target,16,guard=receiver_ok,claim=claim),
-            lambda:win.wait_until(lambda:not win.u.IsWindow(win.PTR(target[0]))),
+            lambda:win.wait_until(window_closed),
             Effect.PROCESS,Risk.DESTRUCTIVE,closing=generation)
 
     def launch_plan(self,skill,launch,*,deferred):
@@ -1444,8 +1477,12 @@ class Windows:
             # original HWND was selected again or the worker saw it disappear.
             bound = (self.generation==plan.closing and
                      digest([plan.caption,plan.state,plan.skill,job.op])==job.binding)
+            hwnd_handle = win.PTR(plan.state[0][0])
+            still_open = bool(win.u.IsWindow(hwnd_handle)) and (
+                not self.ergonomic or bool(win.u.IsWindowVisible(hwnd_handle))
+            )
             if not bound or job.result is None or (job.result.status.value=="SUCCEEDED" and
-                    (not job.claimed or time.monotonic()>=job.deadline or win.u.IsWindow(win.PTR(plan.state[0][0])))):
+                    (not job.claimed or time.monotonic()>=job.deadline or still_open)):
                 with transaction(self.p.db) as db:
                     self._settle(db,job.op,job.binding,"UNKNOWN")
                 return dict(status="UNKNOWN",code="close_interrupted",operation=job.op,skill=plan.skill,native=True)

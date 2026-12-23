@@ -238,7 +238,7 @@ def check_group1_invariants_search_splitter_and_18s_voice(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Version, skills count & hard invariant diffs
-    assert lab_release.VERSION in ("0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18"), f"Expected VERSION in ('0.9.13', '0.9.14', '0.9.15', '0.9.16', '0.9.17', '0.9.18'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19"), f"Expected VERSION in ('0.9.13'..'0.9.19'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -597,7 +597,11 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
             with patch.object(shell.commands, "submit_text", side_effect=_fake_audio_submit):
                 shell.submit_command("включи музыку и поставь звук на 50")
                 _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=3.0, label="audio queue")
-            assert spoken_log == ["Все команды выполнены."]
+            from skynet.nlu.reply_variants_v2 import REPLY_CATALOG as _RC_0919
+
+            _q_done_v = set(_RC_0919["queue_done"]["conversational"]) | set(_RC_0919["queue_done"]["gaming"])
+            _q_stop_v = set(_RC_0919["queue_stopped"]["conversational"]) | set(_RC_0919["queue_stopped"]["gaming"])
+            assert len(spoken_log) == 1 and spoken_log[0] in _q_done_v, spoken_log
             assert desk._unduck_after_reply is True, "Audio skill in queue must schedule smooth unduck after reply"
 
             # 2.4 Queue pauses on ASK card -> approve resumes tail -> completes cleanly!
@@ -643,7 +647,11 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
                 shell.approve_decision(ask_nonce, source="voice")
                 _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=3.0, label="resume after ASK")
             assert approved_steps == ["CLOSE_APP_APPROVED"]
-            assert len(spoken_log) == 1 and "Все команды выполнены." in spoken_log[0] and "Сейчас 12:34." in spoken_log[0], spoken_log
+            assert (
+                len(spoken_log) == 1
+                and "Сейчас 12:34." in spoken_log[0]
+                and any(v in spoken_log[0] for v in _q_done_v)
+            ), spoken_log
 
             # 2.5 Queue pauses on ASK card -> reject stops tail and speaks «Очередь остановлена.»!
             spoken_log.clear()
@@ -691,7 +699,7 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
                 _pump(app, 5)
             assert not shell.is_command_queue_active()
             assert tail_ran[0] is False, "Tail must NOT execute after ASK rejection!"
-            assert spoken_log == ["Очередь остановлена."], spoken_log
+            assert len(spoken_log) == 1 and spoken_log[0] in _q_stop_v, spoken_log
             assert "Выполнено: громче." in shell.state.last_result_text
             assert "шаге 2 из 3" in shell.state.last_result_text
 
@@ -720,7 +728,7 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
                 shell.submit_command("громче затем включи музыку затем тише")
                 _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=3.0, label="fail stop")
             assert tail_ran[0] is False
-            assert spoken_log == ["Очередь остановлена."]
+            assert len(spoken_log) == 1 and spoken_log[0] in _q_stop_v, spoken_log
             assert "Выполнено: громче." in shell.state.last_result_text
 
             # Immediate stop via cancel_command_queue while in barrier
@@ -734,7 +742,7 @@ def check_group2_queue_executor_barrier_ask_and_ducker(
                 shell.cancel_command_queue(reason="Остановлено владельцем.", source="text", speak=True)
                 _pump(app, 3)
             assert not shell.is_command_queue_active()
-            assert spoken_log == ["Очередь остановлена."]
+            assert len(spoken_log) == 1 and spoken_log[0] in _q_stop_v, spoken_log
 
             _assert_zero_foundation_subdirs(host.profile.path)
             desk.exit()

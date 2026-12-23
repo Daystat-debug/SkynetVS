@@ -292,7 +292,7 @@ def check_group1_invariants_and_flight_recorder(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18"), f"Expected VERSION in ('0.9.14', '0.9.15', '0.9.16', '0.9.17', '0.9.18'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19"), f"Expected VERSION in ('0.9.14'..'0.9.19'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -709,6 +709,10 @@ def check_group2_endpoint_timer_soft_wake_and_monitor(
     with closing(h_m):
         with patch.object(d_m.speech, "start_edge_prewarm"):
             shell_m = _open_modern(app, d_m, workarea=QRect(0, 0, 1280, 720))
+        # 0.9.19 Modern UI defaults to offline local_neural_tts=True (0 Edge, 0 Ruslan);
+        # explicitly exercise legacy Edge->Ruslan fallback + monitor resilience here.
+        d_m.options["local_neural_tts"] = False
+        d_m.speech.set_local_neural_mode(False)
 
         d_m.speech.load("small")
         d_m.standby = True
@@ -951,13 +955,16 @@ def check_group3_queue_reads_vosk_split_and_date_prewarm(
             shell.submit_command("какое окно активно и затем скажи какое сегодня число")
             _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=4.0, label="active window + date queue")
 
+        from skynet.nlu.reply_variants_v2 import REPLY_CATALOG as _RC_0919
+
+        queue_done_variants = set(_RC_0919["queue_done"]["conversational"]) | set(_RC_0919["queue_done"]["gaming"])
         assert "Antigravity" in shell.state.last_result_text
         assert "Сегодня понедельник, 21 декабря 2026 года." in shell.state.last_result_text
-        assert spoken_log == [
-            "Активно окно: Антигравити. Сегодня понедельник, 21 декабря 2026 года. Все команды выполнены."
-        ], spoken_log
+        assert len(spoken_log) == 1 and spoken_log[0].startswith(
+            "Активно окно: Антигравити. Сегодня понедельник, 21 декабря 2026 года. "
+        ) and spoken_log[0].split("Сегодня понедельник, 21 декабря 2026 года. ", 1)[1] in queue_done_variants, spoken_log
 
-        # Queue #3: Pure non-read actions -> cached short "Все команды выполнены."
+        # Queue #3: Pure non-read actions -> cached short queue_done phrase
         def _fake_submit_3(cmd_text: str):
             if cmd_text == "громче":
                 return shell.commands.interpret_raw({"status": "SUCCEEDED", "skill": "VOLUME_UP", "message": "Сделала громче."}, fallback_command=cmd_text)
@@ -969,7 +976,7 @@ def check_group3_queue_reads_vosk_split_and_date_prewarm(
         with patch.object(shell.commands, "submit_text", side_effect=_fake_submit_3):
             shell.submit_command("громче затем тише")
             _wait_until(app, lambda: not shell.is_command_queue_active(), timeout=4.0, label="action-only queue")
-        assert spoken_log == ["Все команды выполнены."], spoken_log
+        assert len(spoken_log) == 1 and spoken_log[0] in queue_done_variants, spoken_log
 
         _assert_zero_foundation_subdirs_and_trace(host.profile.path)
         desk.exit()

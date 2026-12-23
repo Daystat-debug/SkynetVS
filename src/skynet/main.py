@@ -1942,7 +1942,15 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
         if not instance.owner:
             instance.request_show()
             return
-        _b_container,b_profile = configure_installed_b_container(outer_profile)
+        _b_container,b_profile = configure_installed_b_container(
+            outer_profile,
+            refresh_shortcuts=bool(
+                getattr(sys,"frozen",False)
+                and args.probe is None
+                and not args.preflight
+                and os.environ.get("QT_QPA_PLATFORM")!="offscreen"
+            ),
+        )
         folder = home(b_profile)
         check(folder.name.startswith("foundation-desk-"),"use a desk- profile")
 
@@ -1950,8 +1958,10 @@ def run_installed_worker(args, outer_profile: Path, base: Path, link=None) -> No
         from PySide6.QtWidgets import QApplication
         from skynet.desk import Desktop,has_explicit_gain,has_explicit_spoken_mode,settings
         from skynet.native import Windows
+        from skynet.ui.icons import load_app_icon
 
         app = QApplication.instance() or QApplication([])
+        app.setWindowIcon(load_app_icon())
         assets = Assets(_resolve_assets_dir(base,args.assets))
         model = None if args.no_classifier else Classifier(assets.get("nlu").read_bytes())
         platform = Windows(assets,Understanding(model),{})
@@ -2248,7 +2258,15 @@ def main():
     from PySide6.QtWidgets import QApplication
     from skynet.desk import Desktop,load_ergonomic_prefs,settings
     from skynet.native import Windows
+    from skynet.ui.icons import load_app_icon
+    if not probe_path and not args.cycle:
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SkynetVS.Desktop.Lab")
+        except Exception:
+            pass
     app = QApplication([])
+    app.setWindowIcon(load_app_icon())
     # Packages share their stand's content-addressed model store across slot changes.
     stand = lab
     assets_dir = _resolve_assets_dir(base,args.assets)

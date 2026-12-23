@@ -308,3 +308,38 @@ def make_icon(
     icon = QIcon(make_pixmap(kind, norm_size, color, badge_dot=badge_dot))
     _ICON_CACHE[key] = icon
     return icon
+
+
+def app_icon_path():
+    """Return the path to the bundled multi-layer skynetvs.ico if available."""
+    from pathlib import Path
+    import sys
+
+    candidates = [Path(__file__).resolve().with_name("skynetvs.ico")]
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(Path(meipass) / "skynet" / "ui" / "skynetvs.ico")
+    for cand in candidates:
+        try:
+            if cand.is_file():
+                return cand
+        except OSError:
+            continue
+    return None
+
+
+_APP_ICON_CACHE: QIcon | None = None
+
+
+def load_app_icon() -> QIcon:
+    """Return the branded multi-layer SkynetVS QIcon (with vector fallback)."""
+    global _APP_ICON_CACHE
+    if _APP_ICON_CACHE is not None and not _APP_ICON_CACHE.isNull():
+        return _APP_ICON_CACHE
+    ico = app_icon_path()
+    if ico is not None:
+        loaded = QIcon(str(ico))
+        if not loaded.isNull():
+            _APP_ICON_CACHE = loaded
+            return loaded
+    return make_icon("sphere", 32, "#38e8cb")

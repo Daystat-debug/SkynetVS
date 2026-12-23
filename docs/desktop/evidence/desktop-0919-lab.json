@@ -1,0 +1,327 @@
+{
+  "stage": "Desktop 0.9.19 Lab (build75-lab-0919 · Stage 3, Step 3.1 F02 · Stage A + authorized Stage B LIVE Windows 11 PASS, awaiting final Architect acceptance before commit/publication): Closure of 5 live 0.9.18 findings (launcher collision guard in app_atlas.py protecting Steam/Riot/Epic/Battle.net/EA/Ubisoft/GOG from .acf/launch_args overwrite; ergonomic tray-minimizing close IsWindowVisible->0 -> SUCCEEDED with last_open cleanup and app_not_open repeat guard while preserving strict_lab & close-guard 24/24; LearningPage Russian pluralization 1 шаг/2-4 шага/5 шагов & scroll export card layout fix; 7-layer branded skynetvs.ico 16..256px + AppUserModelID + refresh_shortcut_icon in installed_mode; read-only pinned TaskBar/StartMenu/QuickLaunch scan + 396th Atlas entry Eclipse IDE with strict JVM matcher and Vosk 'и клипс'->'эклипс' healing) + 100% local Russian female neural voice ESpeech-Skynet v2_3 (registered Apache-2.0 weights models/vendor/espeech-skynet-v23, pre-baked 393-phrase voice bank skynet-voice-v1 mainframe_hall + dry_cinema bundled in SkynetVS.zip, headless GPU sidecar ops/espeech_daemon.py with 20s/gaming auto-park to 0/0 VRAM and recovery after startup timeout, deterministic Russian TTS normalizer tts_norm_ru.py, ReplyVariantsV2 2-pace anti-repeat wired into 5 desktop_shell.py speech hooks, honest speed!=100 routing via daemon/cache, Modern UI 3.0 zero cloud Edge & zero male Ruslan with voice_prefs.json outside foundation-*)",
+  "date": "2026-12-23",
+  "branch": "codex/architecture-v2",
+  "base_commit": "f4a2151fc603a80cc4b1e7fe4c5ea3f120f5a6b8",
+  "stand": "D:/SkynetVS-Lab/Desktop0919-Lab-20261223",
+  "active_slot": "slot-eabb0a1a45c2",
+  "previous_slot": "slot-ad08f1544803",
+  "base_sha256_manifest": "b7716dbf168121ab49f93e9f20ccd8dd431d33e0ce2ac2fb9517e3be1bf28927",
+  "architect_stage_a_review_fixes": {
+    "applied": true,
+    "fixes": [
+      "[P0] Converted src/skynet/nlu/app_atlas_data.json from CRLF to strict LF (0 bytes \\r\\n across all modified/new text files; guarded in desktop0919_checks.py)",
+      "[P1] Extracted ESpeechDaemonClient._stop_process() so one-time startup timeout/error never sets _closed=True; recovery verified on live daemon",
+      "[P2] LocalNeuralTtsEngine.lookup_instant() bypasses 100%-speed bank when |speed-100|>2 and GPU daemon is available, honoring speed via espeech_daemon.py + sibling tts-cache-<profile>",
+      "[P2] Wired ProductionDesktopShell._pick_shell_variant() (strictly when not smoke) across 5 pre-baked ReplyVariantsV2 categories: wake, thanks, cancelled, queue_stopped, queue_done",
+      "Stand temp hygiene: gc.collect() + set_lab_root restore + ignore_cleanup_errors=True in desktop0919_checks.py; removed leftover d0919-check-* folder"
+    ],
+    "app_atlas_data_sha256_lf": "e707ada715db0ac523e8e39d04c329cc8690752a8e5edfebf12051ab85b1638f",
+    "tts_local_v2_sha256": "702b3247596f5aec47a554d2f0b6f8b85b8ceba4f8dea32afe2f199ea129b88d",
+    "desktop_shell_sha256": "3390a98bf2d9c49747d51f6280639a8afe4376a42b3ad38e8268c4b1330fb62b"
+  },
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_unchanged": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "git_commit_or_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py",
+      "src/skynet/desk.py",
+      "src/skynet/chat.py",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "top_level_py_count": 51,
+    "nlu_subpackage_files": [
+      "__init__.py",
+      "app_atlas.py",
+      "app_atlas_data.json",
+      "asr_heal.py",
+      "chains_v2.py",
+      "context_v2.py",
+      "lesson_export_v2.py",
+      "model_v2.py",
+      "morphology.py",
+      "reply_variants_v2.py",
+      "scenarios_v2.py",
+      "tts_local_v2.py",
+      "tts_norm_ru.py",
+      "weights_v2.json"
+    ],
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true,
+    "games_launched_during_live_test": 0,
+    "crlf_violations": 0
+  },
+  "models_and_voice_bank": {
+    "espeech_skynet_v23": {
+      "location": "models/vendor/espeech-skynet-v23",
+      "registry": "models/registry/espeech-skynet-v23.json",
+      "license": "Apache-2.0",
+      "files": 19,
+      "bytes": 1440437384,
+      "tree_sha256": "9ce50603926765b223353baf076e78034a3dbcfad7fd4251b59fb0f6ee09457d",
+      "runtime_dir": "D:/SkynetVS-Lab/desktop-b-runtime/voice-engine-v23"
+    },
+    "skynet_voice_v1": {
+      "location": "models/vendor/skynet-voice-v1",
+      "registry": "models/registry/skynet-voice-v1.json",
+      "phrases": 393,
+      "sample_rate": 24000,
+      "peak": 0.8345,
+      "clipped_samples": 0,
+      "total_bytes": 67913358,
+      "tree_sha256": "adef89ed6f7c1fb567cd47f0ca1a43e23735e30ab0119259e71b8cc9507b8b03",
+      "voice_bank_hall_bin": {
+        "bytes": 35672686,
+        "sha256": "7119ad50d141d2abe71a93c8d978dc5560f9de354790ef18c55f58df495c2298"
+      },
+      "voice_bank_dry_bin": {
+        "bytes": 32150400,
+        "sha256": "1be09ab7b4f2d98e12d341a67e690f1594e84c5e6b6238ff9dd818dad3025c64"
+      },
+      "voice_bank_json": {
+        "bytes": 90272,
+        "sha256": "6c840a565f8ae2fe2072d41f23feb438d27c9340226f381b41d942ff890e917f"
+      }
+    },
+    "sv_models_verified_manifests": 5
+  },
+  "package": {
+    "build_folder": "build75-lab-0919",
+    "version": "0.9.19",
+    "desktop_build_version": "Desktop Preview 0.9.19",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 251350474,
+    "zip_sha256": "54b9868aef691e3e4c8b6785ca075f5e73869849ce69fe3e36d0edb721e06e76",
+    "exe_bytes": 6190786,
+    "exe_sha256": "d97a8f5737cceac4f394823c9fc69717757e0d4d705b75b1af46619e39454e6c",
+    "manifest_bytes": 97283,
+    "manifest_sha256": "a60a9f68c10d0f51a3155fd6c05df1897f202add4eeef533bf2f00411ae58685",
+    "test_key_pin": "cc40abafaeb71bcf37203a576e961807caa8ab5774ba8f1c8b0eeb1d7d346e61",
+    "files_count": 693,
+    "sources_count": 98,
+    "pyz_modules_count": 667,
+    "slot_assets_verified": {
+      "_internal/skynet/nlu/app_atlas_data.json": "e707ada715db0ac523e8e39d04c329cc8690752a8e5edfebf12051ab85b1638f",
+      "_internal/skynet/ui/skynetvs.ico": "8fd6fb11da424e7ac514e637b9c461c1cf301bfa5e2eb12e07d31d3d93b971f0",
+      "_internal/assets/vendor/skynet-voice-v1/voice_bank_hall.bin": "7119ad50d141d2abe71a93c8d978dc5560f9de354790ef18c55f58df495c2298"
+    },
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "stage_a_verification": {
+    "desktop0919_checks": {
+      "pass": true,
+      "atlas_entries": 396,
+      "bank_phrases": 393,
+      "bank_lookup_ms": 0.09,
+      "daemon_stream_ms": 9763.9,
+      "daemon_recovery_after_timeout_ok": true,
+      "speed_120_daemon_and_cache_ok": true,
+      "shell_5_variant_categories_ok": true,
+      "park_vram_zero": true,
+      "orphan_daemons": 0,
+      "cloud_edge_calls": 0,
+      "male_ruslan_calls": 0,
+      "crlf_violations": 0,
+      "modal_dialogs": 0
+    },
+    "regressions_all_pass": [
+      "desktop0918_checks.py",
+      "desktop0917_checks.py",
+      "desktop0916_checks.py",
+      "desktop0915_checks.py",
+      "desktop0914_checks.py",
+      "desktop0913_checks.py",
+      "desktop0912_checks.py",
+      "desktop0911_checks.py",
+      "desktop096_checks.py",
+      "modern_release_checks.py",
+      "r36_unit_checks.py",
+      "turns.py",
+      "passage.py (306x2x2, calls=0)"
+    ],
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 9.1202
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_gates_pass": [
+      "targets",
+      "recycle",
+      "snapshots",
+      "interruptions",
+      "playback",
+      "migration",
+      "models",
+      "build",
+      "verify",
+      "restore",
+      "contents",
+      "probe",
+      "cycle",
+      "slots",
+      "evidence"
+    ],
+    "desktop096_checks_exe": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0919-Lab-20261223/slot-eabb0a1a45c2/SkynetVS.exe",
+      "launch1_ready_ms": 1968.0,
+      "launch2_ready_ms": 1219.0,
+      "worker_exited_codes": [0, 0],
+      "startup_reverted_count": 0,
+      "leftover_processes": 0
+    }
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0919-Lab-20261223/live-acceptance-0919.json",
+    "elapsed_s": 39.54,
+    "scenario1_real_packaged_exe_windows_ui": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0919-Lab-20261223/slot-eabb0a1a45c2/SkynetVS.exe",
+      "pid": 23832,
+      "hwnd": 2229964,
+      "window_title": "SkynetVS · Спутник",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1065.8,
+      "exit_code": 0,
+      "leftover_processes": 0,
+      "foundation_profile": "foundation-desk-live0919-296104",
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario2_live_modern_ui_and_espeech_v23_audio": {
+      "pass": true,
+      "elapsed_s": 24.11,
+      "window_icon_valid": true,
+      "window_visible": true,
+      "modal_dialogs": 0,
+      "settings_no_ruslan": true,
+      "learning_3_shaga_text": "[ВКЛ]  Везде  ·  «тест шагов» (3 шага): громкость 40 → который час → какая сегодня дата",
+      "utterance1_bank_hall": {
+        "phrase": "Скайнет на связи.",
+        "ms": 1721.3,
+        "daemon_started": false,
+        "trace": ["12:23:45.689 [TTS] «Скайнет на связи.» -> Скайнет · локальный банк (1734 мс)"]
+      },
+      "utterance2_fp16_stream": {
+        "phrase": "За окном +10 °C. Открыть прогноз на завтра?",
+        "normalized": "За окном плюс десять градусов Цельсия. Открыть прогноз на завтра?",
+        "ms": 14164.5,
+        "cached_wavs": ["es23-847ddedea4e10994ac2103c8be3cb4eae29d0a59d105b40cebff575a338823cf.wav"],
+        "trace": ["12:23:59.854 [TTS] «За окном +10 °C. Открыть прогноз на завтра?» -> Скайнет · нейро-движок FP16 (14156 мс)"]
+      },
+      "utterance2_cache_replay": {
+        "ms": 5570.1,
+        "trace": ["12:24:05.424 [TTS] «За окном +10 °C. Открыть прогноз на завтра?» -> Скайнет · локальный кэш (5578 мс)"]
+      },
+      "vram_after_park": {
+        "parked": true,
+        "vram_allocated_bytes": 0,
+        "vram_reserved_bytes": 0
+      },
+      "utterance3_dry_cinema_variant": {
+        "variants_picked": ["Слушаю.", "На связи."],
+        "played": "На связи.",
+        "ms": 1020.3,
+        "trace": ["12:24:06.699 [TTS] «На связи.» -> Скайнет · локальный банк (1016 мс)"]
+      },
+      "zero_edge_and_zero_ruslan": true,
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario3_live_pc_app_index_readonly": {
+      "pass": true,
+      "scan_ms": 76.58,
+      "atlas_entries": 396,
+      "installed_detected": 229,
+      "dynamic_outside_atlas": 168,
+      "steam": {
+        "detected": true,
+        "exe_name": "steam.exe",
+        "launch_args": [],
+        "source": "steam",
+        "collision_protected": true
+      },
+      "eclipse": {
+        "detected": true,
+        "title": "Eclipse IDE",
+        "spoken_ru": "Эклипс",
+        "exe_name": "eclipse.exe",
+        "source": "pinned_taskbar"
+      },
+      "games_or_apps_launched": 0
+    },
+    "scenario4_live_notepad_and_tray_close": {
+      "pass": true,
+      "elapsed_s": 1.54,
+      "notepad_live": {
+        "opened_hwnd": 2556080,
+        "level2_ask_shown": true,
+        "closed_after_approve": true,
+        "owner_notepads_intact": true
+      },
+      "tray_window_live": {
+        "child_pid": 30560,
+        "child_hwnd": 2098994,
+        "close_status": "SUCCEEDED",
+        "is_window_after_wm_close": 1,
+        "is_window_visible_after_wm_close": 0,
+        "last_open_cleared": true,
+        "repeat_close_error": "app_not_open"
+      }
+    },
+    "cleanup_and_guards": {
+      "orphan_espeech_daemons": 0,
+      "clipboard_seq_before": 172,
+      "clipboard_seq_after": 172,
+      "clipboard_unchanged": true
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "awaiting_architect_acceptance_and_owner_confirmation": true
+  },
+  "open_boundaries": [
+    "Final Architect acceptance, checkpoint commit, and owner confirmation before publishing 0.9.19 Lab to http://127.0.0.1:38742/v1/lab/",
+    "Live microphone interruption ('Скайнет, замолчи') and long-session gaming auto-park observation in everyday Windows 11 operation",
+    "Stage 3, Step 3.2: enhanced local Russian STT (R27/I12) and offline review of exported lessons via ops/review_exported_lessons.py"
+  ]
+}

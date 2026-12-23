@@ -222,6 +222,8 @@ class RemindersPage(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         body = QWidget(scroll)
+        body.setMinimumWidth(0)
+        body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         scroll.setWidget(body)
         outer.addWidget(scroll)
 
@@ -1605,6 +1607,22 @@ class CoreChatPage(QWidget):
         self._refresh_unsent_bar()
 
 
+def format_steps_ru(count: int) -> str:
+    """Return grammatically correct Russian step count: '1 шаг' / '2–4 шага' / '5 шагов'."""
+    n = abs(int(count))
+    mod100 = n % 100
+    mod10 = n % 10
+    if 11 <= mod100 <= 14:
+        word = "шагов"
+    elif mod10 == 1:
+        word = "шаг"
+    elif 2 <= mod10 <= 4:
+        word = "шага"
+    else:
+        word = "шагов"
+    return f"{int(count)} {word}"
+
+
 class LearningPage(QWidget):
     """Real personal phrases, short aliases/durations, scenarios, export bridge, and revocation via Host."""
 
@@ -1625,12 +1643,15 @@ class LearningPage(QWidget):
         self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         body = QWidget(scroll)
+        body.setMinimumWidth(0)
+        body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         scroll.setWidget(body)
         outer.addWidget(scroll)
 
         root = QVBoxLayout(body)
-        root.setContentsMargins(16, 12, 16, 12)
+        root.setContentsMargins(16, 12, 18, 12)
         root.setSpacing(10)
 
         head = QHBoxLayout()
@@ -1658,14 +1679,21 @@ class LearningPage(QWidget):
         alias_card, al = _card(body, spacing=6)
         al_cap = QLabel("КОРОТКИЕ ИМЕНА (ПРИЛОЖЕНИЯ И ДЛИТЕЛЬНОСТИ)", alias_card)
         al_cap.setObjectName("SectionCap")
+        al_cap.setWordWrap(True)
+        al_cap.setMinimumWidth(0)
         al.addWidget(al_cap)
         al_row = QHBoxLayout()
         self.kind_combo = _WheelSafeComboBox(alias_card)
+        self.kind_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.kind_combo.setMinimumContentsLength(10)
         self.kind_combo.addItem("Приложение", "alias")
         self.kind_combo.addItem("Длительность", "duration")
         self.short_name = QLineEdit(alias_card)
+        self.short_name.setMinimumWidth(0)
         self.short_name.setPlaceholderText("Короткое имя (напр. «заметки» или «чай»)")
         self.app_combo = _WheelSafeComboBox(alias_card)
+        self.app_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.app_combo.setMinimumContentsLength(12)
         for label_txt, code in APPS.items():
             self.app_combo.addItem(label_txt.capitalize(), code)
         self.short_secs = _WheelSafeSpinBox(alias_card)
@@ -1690,11 +1718,17 @@ class LearningPage(QWidget):
         ph_card, pl = _card(body, spacing=6)
         pl_cap = QLabel("ЛИЧНЫЕ ФРАЗЫ (2–16 РУССКИХ СЛОВ)", ph_card)
         pl_cap.setObjectName("SectionCap")
+        pl_cap.setWordWrap(True)
+        pl_cap.setMinimumWidth(0)
         pl.addWidget(pl_cap)
         self.phrase_input = QLineEdit(ph_card)
+        self.phrase_input.setMinimumWidth(0)
         self.phrase_input.setMaxLength(120)
         self.phrase_input.setPlaceholderText("Например: «пора заваривать чай»")
         self.meaning_combo = _WheelSafeComboBox(ph_card)
+        self.meaning_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.meaning_combo.setMinimumContentsLength(14)
+        self.meaning_combo.setMinimumWidth(0)
         self.meaning_combo.addItem("Выберите смысл", None)
         for key, label_txt in PHRASE_READS.items():
             self.meaning_combo.addItem(label_txt, key)
@@ -1738,6 +1772,8 @@ class LearningPage(QWidget):
         q_card, ql = _card(body, spacing=6)
         ql_cap = QLabel("ОЧЕРЕДЬ ПРИМЕРОВ ПРИВЕТСТВИЙ (НЕАКТИВНЫ ДО ПОДТВЕРЖДЕНИЯ)", q_card)
         ql_cap.setObjectName("SectionCap")
+        ql_cap.setWordWrap(True)
+        ql_cap.setMinimumWidth(0)
         ql.addWidget(ql_cap)
         self.queue_list = QListWidget(q_card)
         self.queue_list.setMaximumHeight(100)
@@ -1777,6 +1813,8 @@ class LearningPage(QWidget):
         sc_card, scl = _card(body, spacing=6)
         sc_cap = QLabel("ЛИЧНЫЕ ГОЛОСОВЫЕ СЦЕНАРИИ (МАКРОСЫ 2–5 ШАГОВ)", sc_card)
         sc_cap.setObjectName("SectionCap")
+        sc_cap.setWordWrap(True)
+        sc_cap.setMinimumWidth(0)
         scl.addWidget(sc_cap)
         sc_hint = QLabel(
             "Хранятся в runtime-папке профиля (вне foundation-*) и сохраняются при обновлениях Lab. "
@@ -1785,11 +1823,13 @@ class LearningPage(QWidget):
         )
         sc_hint.setObjectName("MutedNote")
         sc_hint.setWordWrap(True)
+        sc_hint.setMinimumWidth(0)
         scl.addWidget(sc_hint)
 
         sc_top = QHBoxLayout()
         sc_top.setSpacing(6)
         self.scenario_trigger_input = QLineEdit(sc_card)
+        self.scenario_trigger_input.setMinimumWidth(0)
         self.scenario_trigger_input.setMaxLength(96)
         self.scenario_trigger_input.setPlaceholderText("Фраза-триггер (напр. «режим игры» или «доброе утро»)")
         self.scenario_context_combo = _WheelSafeComboBox(sc_card)
@@ -1840,13 +1880,20 @@ class LearningPage(QWidget):
 
         # Approved lessons export bridge card (.exe -> JSON)
         ex_card, exl = _card(body, spacing=6)
+        ex_card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         ex_cap = QLabel("МОСТ ЭКСПОРТА ОДОБРЕННЫХ УРОКОВ В JSON (ДЛЯ ДООБУЧЕНИЯ NLU V2)", ex_card)
         ex_cap.setObjectName("SectionCap")
+        ex_cap.setWordWrap(True)
+        ex_cap.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        ex_cap.setMinimumWidth(0)
         exl.addWidget(ex_cap)
         self.export_summary_label = QLabel(
             "Одобрено привязок: 0 · Отозвано: 0 · Личных сценариев: 0", ex_card
         )
         self.export_summary_label.setTextFormat(Qt.PlainText)
+        self.export_summary_label.setWordWrap(True)
+        self.export_summary_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.export_summary_label.setMinimumWidth(0)
         self.export_summary_label.setStyleSheet("color:#d6f5ef;font-size:12.5px;font-weight:600;")
         exl.addWidget(self.export_summary_label)
         ex_hint = QLabel(
@@ -1857,6 +1904,9 @@ class LearningPage(QWidget):
         )
         ex_hint.setObjectName("MutedNote")
         ex_hint.setWordWrap(True)
+        ex_hint.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        ex_hint.setMinimumWidth(0)
+        self.export_hint_label = ex_hint
         exl.addWidget(ex_hint)
         ex_btns = QHBoxLayout()
         self.btn_export_lessons = QPushButton("Экспортировать одобренные уроки в JSON", ex_card)
@@ -1869,6 +1919,8 @@ class LearningPage(QWidget):
         self.export_status_label = QLabel("", ex_card)
         self.export_status_label.setTextFormat(Qt.PlainText)
         self.export_status_label.setWordWrap(True)
+        self.export_status_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        self.export_status_label.setMinimumWidth(0)
         self.export_status_label.setStyleSheet("color:#8df5e5;font-size:12px;")
         exl.addWidget(self.export_status_label)
         root.addWidget(ex_card)
@@ -2012,7 +2064,7 @@ class LearningPage(QWidget):
             ctx_lbl = ctx_labels.get(sc.context, sc.context)
             steps_preview = " → ".join(sc.steps)
             item = QListWidgetItem(
-                f"[{state_lbl}]  {ctx_lbl}  ·  «{sc.trigger}» ({len(sc.steps)} шагов): {steps_preview}"
+                f"[{state_lbl}]  {ctx_lbl}  ·  «{sc.trigger}» ({format_steps_ru(len(sc.steps))}): {steps_preview}"
             )
             item.setData(Qt.UserRole, sc)
             item.setToolTip(f"{sc.title} ({sc.id})")
@@ -2065,7 +2117,7 @@ class LearningPage(QWidget):
         self._refresh_scenarios()
         self._refresh_export_summary()
         self.scenario_note_label.setText(
-            f"Сценарий «{sc.title}» сохранён ({len(sc.steps)} шагов). "
+            f"Сценарий «{sc.title}» сохранён ({format_steps_ru(len(sc.steps))}). "
             f"Запуск: «{sc.trigger}» или «включи {sc.trigger}»."
         )
 
@@ -2505,6 +2557,8 @@ class WindowsRecordingPage(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         body = QWidget(scroll)
+        body.setMinimumWidth(0)
+        body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         scroll.setWidget(body)
         outer.addWidget(scroll)
 
@@ -3693,12 +3747,32 @@ class SettingsPage(QWidget):
             form_voice,
             "voice",
             [
+                ("Скайнет · Локальный нейро-голос (офлайн)", "edge"),
                 ("Ирина · Windows", "irina"),
                 ("Павел · Windows", "pavel"),
-                ("Руслан · Piper", "ruslan"),
-                ("Светлана · Edge (онлайн)", "edge"),
             ],
             "Озвучивание",
+        )
+        add_combo(
+            c1_card,
+            form_voice,
+            "voice_acoustics",
+            [
+                ("Зал Мейнфрейма (по умолчанию)", "mainframe_hall"),
+                ("Студийный бархат", "dry_cinema"),
+            ],
+            "Акустика голоса",
+        )
+        add_combo(
+            c1_card,
+            form_voice,
+            "reply_pace",
+            [
+                ("Авто (кратко в играх)", "auto"),
+                ("Естественный диалог", "conversational"),
+                ("Всегда краткий", "gaming"),
+            ],
+            "Темп ответов",
         )
         spoken_cb = add_combo(
             c1_card,
@@ -3992,14 +4066,28 @@ class SettingsPage(QWidget):
             spoken_mode = "always" if opts.get("spoken") else "off"
         return spoken_mode
 
+    def _saved_voice_prefs(self) -> dict[str, str]:
+        from skynet.nlu.tts_local_v2 import load_voice_prefs
+
+        prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
+        return load_voice_prefs(prof_path)
+
     def _unsaved_field_labels(self) -> list[str]:
         opts = self.desktop.options
         saved_spoken = self._saved_spoken_mode()
+        saved_vp = self._saved_voice_prefs()
         changed: list[str] = []
         for key, w in self._controls.items():
             if key == "spoken":
                 continue
-            if key == "spoken_mode":
+            if key == "voice":
+                raw_v = opts.get("voice", "edge")
+                saved = "edge" if raw_v == "ruslan" else raw_v
+            elif key == "voice_acoustics":
+                saved = saved_vp["acoustics"]
+            elif key == "reply_pace":
+                saved = saved_vp["reply_pace"]
+            elif key == "spoken_mode":
                 saved = saved_spoken
             elif key == "global_hotkey":
                 saved = bool(opts.get("global_hotkey", True))
@@ -4048,12 +4136,24 @@ class SettingsPage(QWidget):
         self._syncing = True
         try:
             opts = self.desktop.options
+            if opts.get("voice") == "ruslan":
+                opts["voice"] = "edge"
+            saved_vp = self._saved_voice_prefs()
+            opts["voice_acoustics"] = saved_vp["acoustics"]
+            opts["reply_pace"] = saved_vp["reply_pace"]
             spoken_mode = self._saved_spoken_mode()
             for key, w in self._controls.items():
                 if key == "spoken_mode":
                     val = spoken_mode
                 elif key == "spoken":
                     val = spoken_mode != "off"
+                elif key == "voice":
+                    raw_v = opts.get("voice", "edge")
+                    val = "edge" if raw_v == "ruslan" else raw_v
+                elif key == "voice_acoustics":
+                    val = saved_vp["acoustics"]
+                elif key == "reply_pace":
+                    val = saved_vp["reply_pace"]
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
                 elif key == "audio_ducking":
@@ -4205,6 +4305,18 @@ class SettingsPage(QWidget):
         }
         d.save(recording=False)
         msg = d.saved.text()
+        if msg.startswith("Сохранено."):
+            from skynet.nlu.tts_local_v2 import save_voice_prefs
+
+            ac_val = str(self._controls["voice_acoustics"].currentData() or "mainframe_hall")
+            rp_val = str(self._controls["reply_pace"].currentData() or "auto")
+            d.options["voice_acoustics"] = ac_val
+            d.options["reply_pace"] = rp_val
+            if not d.host.closed:
+                try:
+                    save_voice_prefs(d.host.profile.path, acoustics=ac_val, reply_pace=rp_val)
+                except (OSError, ValueError):
+                    pass
         self.show_feedback(msg)
         if msg.startswith("Сохранено."):
             if not d.options.get("network"):
@@ -4230,6 +4342,11 @@ class SettingsPage(QWidget):
 
     def _preview_voice(self) -> None:
         self._push_to_desktop_widgets()
+        ac_cb = self._controls.get("voice_acoustics")
+        if isinstance(ac_cb, QComboBox):
+            self.desktop.options["voice_acoustics"] = str(ac_cb.currentData() or "mainframe_hall")
+        if self.desktop.widgets.get("voice") is not None and self.desktop.widgets["voice"].currentData() == "edge":
+            self.desktop.options["local_neural_tts"] = True
         self.desktop.preview_voice()
         self.show_feedback(self.desktop.saved.text())
 
@@ -4772,6 +4889,8 @@ class DiagnosticsPage(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         body = QWidget(scroll)
+        body.setMinimumWidth(0)
+        body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         scroll.setWidget(body)
         outer.addWidget(scroll)
 

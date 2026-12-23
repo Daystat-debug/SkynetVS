@@ -1,0 +1,412 @@
+"""Headless local neural TTS sidecar daemon for ESpeech-Skynet v2_3.
+
+Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows.
+- Streams 24000 Hz mono int16 PCM sentence-by-sentence (`chunk` events) for minimum TTFA.
+- Supports immediate mid-utterance `cancel` (for voice interruption "Скайнет, замолчи").
+- Auto-parks CUDA weights to CPU RAM (`0.0 MiB` allocated & reserved VRAM) after 20 s idle
+  or immediately upon `"park"` / `park_after=true` (gaming mode protection).
+- Automatically exits with 0 orphan processes on stdin EOF or parent PID termination.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import ctypes
+from ctypes import wintypes
+import json
+import os
+from pathlib import Path
+import queue
+import sys
+import threading
+import time
+
+# Force strictly offline local execution before any HF/torch import
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+
+
+def _emit(lock: threading.Lock, payload: dict) -> None:
+    line = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+    with lock:
+        try:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+        except OSError:
+            pass
+
+
+def _start_parent_watchdog(parent_pid: int, on_parent_gone) -> None:
+    if parent_pid <= 0:
+        return
+
+    def _watch() -> None:
+        if os.name == "nt":
+            try:
+                k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+                k32.OpenProcess.restype = wintypes.HANDLE
+                k32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+                k32.WaitForSingleObject.restype = wintypes.DWORD
+                k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+                k32.CloseHandle.restype = wintypes.BOOL
+                handle = k32.OpenProcess(0x00100000, False, int(parent_pid))  # SYNCHRONIZE
+                if not handle:
+                    on_parent_gone()
+                    return
+                try:
+                    while True:
+                        rc = int(k32.WaitForSingleObject(handle, 500))
+                        if rc == 0:  # WAIT_OBJECT_0 -> parent exited
+                            on_parent_gone()
+                            return
+                finally:
+                    k32.CloseHandle(handle)
+            except Exception:
+                return
+        else:
+            while True:
+                time.sleep(0.5)
+                try:
+                    os.kill(parent_pid, 0)
+                except OSError:
+                    on_parent_gone()
+                    return
+
+    t = threading.Thread(target=_watch, name="espeech-parent-watch", daemon=True)
+    t.start()
+
+
+def _load_manifest(manifest_path: Path | None) -> dict:
+    if manifest_path is None:
+        default = Path(__file__).resolve().with_name("engine_manifest.json")
+        if default.is_file():
+            manifest_path = default
+    if manifest_path is not None and manifest_path.is_file():
+        return json.loads(manifest_path.read_text(encoding="utf-8"))
+    return {}
+
+
+def _build_engine(manifest: dict, *, device: str, nfe_step: int, start_parked: bool):
+    # Ensure voice-engine-v23 directory is first on sys.path for local copies of engine modules
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    if manifest.get("hf_cache_dir"):
+        os.environ["HF_HOME"] = str(manifest["hf_cache_dir"])
+
+    from espeech_prod_engine import EngineConfig, SkynetESpeechEngine
+
+    cfg_kwargs: dict = {
+        "device": device,
+        "gpu_dtype": str(manifest.get("gpu_dtype") or "fp16"),
+        "nfe_step": int(nfe_step),
+    }
+    path_map = (
+        ("checkpoint", "ckpt_path"),
+        ("ref_wav", "ref_wav_path"),
+        ("vocab", "vocab_path"),
+        ("vocos_dir", "vocos_dir"),
+        ("ruaccent_dir", "ruaccent_dir"),
+        ("ltas_fir", "ltas_fir_path"),
+    )
+    for m_key, cfg_key in path_map:
+        val = manifest.get(m_key)
+        if val:
+            cfg_kwargs[cfg_key] = Path(str(val))
+
+    cfg = EngineConfig(**cfg_kwargs)
+    engine = SkynetESpeechEngine(cfg)
+    if start_parked and engine.use_cuda:
+        engine.park_to_ram()
+    return engine
+
+
+def _float32_to_pcm16_bytes(audio) -> bytes:
+    import numpy as np
+
+    arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+    if arr.size == 0:
+        return b""
+    clipped = np.clip(arr, -1.0, 1.0)
+    return (clipped * 32767.0).astype("<i2").tobytes()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="ESpeech-Skynet v2_3 headless JSON-lines TTS daemon")
+    parser.add_argument("--manifest", type=Path, default=None, help="Path to engine_manifest.json")
+    parser.add_argument("--parent-pid", type=int, default=0, help="Parent PID to auto-exit on death")
+    parser.add_argument("--idle-park-sec", type=float, default=20.0, help="Seconds idle before auto-parking VRAM")
+    parser.add_argument("--device", type=str, default="cuda", help="cuda or cpu")
+    parser.add_argument("--nfe-step", type=int, default=24, help="Diffusion NFE steps (default 24)")
+    parser.add_argument("--start-parked", action="store_true", help="Park to CPU RAM right after load")
+    args = parser.parse_args()
+
+    try:
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+    out_lock = threading.Lock()
+    stop_all = threading.Event()
+
+    def _force_exit_on_orphan() -> None:
+        stop_all.set()
+        time.sleep(0.05)
+        os._exit(0)
+
+    _start_parent_watchdog(args.parent_pid, _force_exit_on_orphan)
+
+    t0 = time.perf_counter()
+    try:
+        manifest = _load_manifest(args.manifest)
+        engine = _build_engine(
+            manifest,
+            device=args.device,
+            nfe_step=args.nfe_step,
+            start_parked=bool(args.start_parked),
+        )
+    except Exception as exc:
+        _emit(out_lock, {"event": "fatal", "error": f"{type(exc).__name__}: {exc}"})
+        return 2
+
+    load_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    engine_lock = threading.Lock()
+    work_queue: queue.Queue = queue.Queue()
+    state_lock = threading.Lock()
+    active_req_id: list[str | None] = [None]
+    active_cancel = threading.Event()
+    cancelled_ids: set[str] = set()
+    last_activity = [time.monotonic()]
+    synth_busy = [False]
+
+    def _idle_parker() -> None:
+        idle_s = max(1.0, float(args.idle_park_sec))
+        while not stop_all.wait(0.5):
+            if not engine.use_cuda:
+                continue
+            with state_lock:
+                busy = synth_busy[0]
+                idle_elapsed = time.monotonic() - last_activity[0]
+            if busy or engine.is_parked or idle_elapsed < idle_s:
+                continue
+            if engine_lock.acquire(blocking=False):
+                try:
+                    with state_lock:
+                        if synth_busy[0] or (time.monotonic() - last_activity[0]) < idle_s:
+                            continue
+                    if not engine.is_parked:
+                        stats = engine.park_to_ram()
+                        _emit(out_lock, {"event": "auto_parked", "vram": stats})
+                except Exception:
+                    pass
+                finally:
+                    engine_lock.release()
+
+    def _worker_main() -> None:
+        while not stop_all.is_set():
+            try:
+                item = work_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            if item is None:
+                return
+            cmd = item.get("cmd")
+            req_id = str(item.get("id") or "")
+
+            if cmd == "park":
+                with engine_lock:
+                    stats = engine.park_to_ram() if engine.use_cuda else engine.vram_stats()
+                _emit(out_lock, {"event": "parked", "id": req_id, "parked": engine.is_parked, "vram": stats})
+                continue
+
+            if cmd == "synth":
+                text = str(item.get("text") or "").strip()
+                if not text:
+                    _emit(out_lock, {"event": "done", "id": req_id, "cancelled": False, "chunks": 0, "total_ms": 0.0})
+                    continue
+
+                with state_lock:
+                    if req_id and req_id in cancelled_ids:
+                        cancelled_ids.discard(req_id)
+                        _emit(out_lock, {"event": "done", "id": req_id, "cancelled": True, "chunks": 0, "total_ms": 0.0})
+                        continue
+                    active_req_id[0] = req_id
+                    active_cancel.clear()
+                    synth_busy[0] = True
+                    last_activity[0] = time.monotonic()
+
+                acoustics = str(item.get("acoustics") or "mainframe_hall").strip().lower()
+                reverb = acoustics != "dry_cinema"
+                speed_pct = max(70, min(150, int(item.get("speed") or 100)))
+                eng_speed = max(0.65, min(1.45, engine.cfg.speed * (speed_pct / 100.0)))
+                nfe = int(item.get("nfe_step") or engine.cfg.nfe_step)
+                seed = int(item.get("seed") if item.get("seed") is not None else engine.cfg.seed)
+                park_after = bool(item.get("park_after", False))
+
+                t_req = time.perf_counter()
+                sent_chunks = 0
+                was_cancelled = False
+                try:
+                    with engine_lock:
+                        for ch in engine.synthesize_stream(
+                            text,
+                            reverb=reverb,
+                            seed=seed,
+                            nfe_step=nfe,
+                            speed=eng_speed,
+                        ):
+                            if stop_all.is_set() or active_cancel.is_set():
+                                was_cancelled = True
+                                break
+                            pcm_bytes = _float32_to_pcm16_bytes(ch.audio)
+                            if stop_all.is_set() or active_cancel.is_set():
+                                was_cancelled = True
+                                break
+                            b64 = base64.b64encode(pcm_bytes).decode("ascii")
+                            _emit(
+                                out_lock,
+                                {
+                                    "event": "chunk",
+                                    "id": req_id,
+                                    "index": int(ch.index),
+                                    "total": int(ch.total_sentences),
+                                    "is_final": bool(ch.is_final),
+                                    "sample_rate": int(ch.sample_rate),
+                                    "pcm16_b64": b64,
+                                    "elapsed_ms": float(ch.elapsed_since_start_ms),
+                                },
+                            )
+                            sent_chunks += 1
+                            if stop_all.is_set() or active_cancel.is_set():
+                                was_cancelled = True
+                                break
+                        if park_after and engine.use_cuda and not engine.is_parked:
+                            engine.park_to_ram()
+                    total_ms = round((time.perf_counter() - t_req) * 1000.0, 2)
+                    _emit(
+                        out_lock,
+                        {
+                            "event": "done",
+                            "id": req_id,
+                            "cancelled": was_cancelled,
+                            "chunks": sent_chunks,
+                            "total_ms": total_ms,
+                            "parked": bool(engine.is_parked),
+                        },
+                    )
+                except Exception as exc:
+                    _emit(
+                        out_lock,
+                        {
+                            "event": "error",
+                            "id": req_id,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        },
+                    )
+                finally:
+                    with state_lock:
+                        active_req_id[0] = None
+                        synth_busy[0] = False
+                        last_activity[0] = time.monotonic()
+
+    worker = threading.Thread(target=_worker_main, name="espeech-worker", daemon=True)
+    parker = threading.Thread(target=_idle_parker, name="espeech-parker", daemon=True)
+    worker.start()
+    parker.start()
+
+    _emit(
+        out_lock,
+        {
+            "event": "ready",
+            "version": "espeech-skynet-v23",
+            "device": engine.active_device,
+            "parked": bool(engine.is_parked),
+            "sample_rate": int(engine.sr),
+            "load_ms": load_ms,
+            "vram": engine.vram_stats(),
+        },
+    )
+
+    try:
+        for raw_line in sys.stdin:
+            if stop_all.is_set():
+                break
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                req = json.loads(line)
+            except json.JSONDecodeError as exc:
+                _emit(out_lock, {"event": "error", "id": "", "error": f"invalid_json: {exc}"})
+                continue
+            if not isinstance(req, dict):
+                continue
+            cmd = str(req.get("cmd") or "").strip().lower()
+            req_id = str(req.get("id") or "")
+
+            if cmd == "ping":
+                _emit(
+                    out_lock,
+                    {
+                        "event": "pong",
+                        "id": req_id,
+                        "device": engine.active_device,
+                        "parked": bool(engine.is_parked),
+                        "vram": engine.vram_stats(),
+                    },
+                )
+            elif cmd == "status":
+                _emit(
+                    out_lock,
+                    {
+                        "event": "status",
+                        "id": req_id,
+                        "device": engine.active_device,
+                        "parked": bool(engine.is_parked),
+                        "vram": engine.vram_stats(),
+                    },
+                )
+            elif cmd == "cancel":
+                target_id = str(req.get("target_id") or req_id or "")
+                with state_lock:
+                    if not target_id or active_req_id[0] == target_id:
+                        active_cancel.set()
+                    if target_id:
+                        cancelled_ids.add(target_id)
+                _emit(out_lock, {"event": "cancelled", "id": req_id, "target_id": target_id})
+            elif cmd in ("synth", "park"):
+                work_queue.put(req)
+            elif cmd == "shutdown":
+                with state_lock:
+                    active_cancel.set()
+                stop_all.set()
+                work_queue.put(None)
+                worker.join(timeout=5.0)
+                with engine_lock:
+                    if engine.use_cuda and not engine.is_parked:
+                        try:
+                            engine.park_to_ram()
+                        except Exception:
+                            pass
+                _emit(out_lock, {"event": "bye", "id": req_id, "vram": engine.vram_stats()})
+                return 0
+            else:
+                _emit(out_lock, {"event": "error", "id": req_id, "error": f"unknown_cmd: {cmd}"})
+    finally:
+        stop_all.set()
+        active_cancel.set()
+        work_queue.put(None)
+        worker.join(timeout=3.0)
+        try:
+            with engine_lock:
+                if engine.use_cuda and not engine.is_parked:
+                    engine.park_to_ram()
+        except Exception:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,6 +1,6 @@
 {
   "schema": "sv-app-atlas-1",
-  "version": "0.9.18",
+  "version": "0.9.19",
   "entries": [
     {
       "id": "league_of_legends",
@@ -7769,6 +7769,26 @@
       ],
       "window_images": [
         "DiscordCanary.exe"
+      ]
+    },
+    {
+      "id": "eclipse",
+      "title": "Eclipse IDE",
+      "spoken_ru": "Эклипс",
+      "kind": "app",
+      "aliases": [
+        "эклипс",
+        "эклипса",
+        "эклипсе",
+        "эклипс иде",
+        "eclipse",
+        "eclipse ide"
+      ],
+      "exe_names": [
+        "eclipse.exe"
+      ],
+      "window_images": [
+        "eclipse.exe"
       ]
     }
   ]
