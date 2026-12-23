@@ -448,6 +448,21 @@ def import_profiles_json(
     return final_list
 
 
+def _extract_manager_version_tuple(folder_name: str) -> tuple[int, ...]:
+    raw = str(folder_name or "").strip()
+    prefix = "skynetvs_tunnel_manager"
+    suffix = raw[len(prefix):] if raw.casefold().startswith(prefix) else raw
+    nums = [int(tok) for tok in re.findall(r"\d+", suffix)]
+    return tuple(nums) if nums else (0,)
+
+
+def _safe_file_mtime(path: Path) -> float:
+    try:
+        return float(path.stat().st_mtime)
+    except OSError:
+        return 0.0
+
+
 def discover_legacy_tunnel_profiles_candidates(*, extra_desktop_dirs: Iterable[Path] = ()) -> list[Path]:
     """Read-only discovery of `SkynetVS_Tunnel_Manager*/profiles.json` on the user's Desktop."""
     desktop_roots: list[Path] = []
@@ -491,6 +506,14 @@ def discover_legacy_tunnel_profiles_candidates(*, extra_desktop_dirs: Iterable[P
                         found.append(pf)
         except OSError:
             continue
+    found.sort(
+        key=lambda pf: (
+            _extract_manager_version_tuple(pf.parent.name),
+            _safe_file_mtime(pf),
+            pf.parent.name.casefold(),
+        ),
+        reverse=True,
+    )
     return found
 
 

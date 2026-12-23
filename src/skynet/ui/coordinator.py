@@ -258,6 +258,7 @@ class DesktopShellCoordinator(QObject):
             clar = self.state.pending_clarification
             assert clar is not None
             self.state.pending_clarification = None
+            self.state.window_choices = ()
             self.state.blocked_second_request = None
             self.state.last_result_text = "Срок уточняющего вопроса истёк. Действие не выполнялось."
             self.state.add_journal(
@@ -543,6 +544,7 @@ class DesktopShellCoordinator(QObject):
         if self.state.pending_clarification is not clar:
             return
         self.state.pending_clarification = None
+        self.state.window_choices = ()
         self.state.last_result_text = outcome.message
         ok = outcome.kind == "completed"
         self.state.add_journal(clar.command, "Вопрос сброшен" if ok else "Сброс отклонён",
@@ -800,6 +802,7 @@ class DesktopShellCoordinator(QObject):
 
     def _consume_outcome(self, command: str, outcome, *, independent: bool = False, source: str = "text") -> None:
         self.state.pending_clarification = None
+        self.state.window_choices = ()
         self.state.teachable_phrase = None
         self.state.voice_suggestion = None
         self.state.quick_actions = self._extract_quick_actions(command, outcome)
@@ -816,6 +819,8 @@ class DesktopShellCoordinator(QObject):
             )
         elif outcome.kind == "clarification" and outcome.clarification is not None:
             self.state.pending_clarification = outcome.clarification
+            if outcome.clarification.code == "ask_window":
+                self.state.window_choices = tuple(outcome.clarification.options)
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"clarification={outcome.clarification.code} · until={int(outcome.clarification.until)}"

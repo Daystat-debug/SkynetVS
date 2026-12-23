@@ -282,6 +282,18 @@ def ticks(delta):
     return ((delta.days*86400+delta.seconds)*1_000_000+delta.microseconds)*10
 
 
+def _effective_timeline_position(t: "Timeline",status: str,now_ticks: int | None=None) -> int:
+    if status=="Playing" and t.updated>0:
+        now_t = stamp() if now_ticks is None else now_ticks
+        elapsed = now_t-t.updated
+        if 0<elapsed<=12*3600*TICKS:
+            pos = t.position+elapsed
+            if t.end>t.start:
+                return min(t.end,max(t.start,pos))
+            return pos
+    return t.position
+
+
 @dataclass(frozen=True)
 class Timeline:
     start: int
@@ -339,10 +351,13 @@ class Sample:
                 check(self.timeline.ready(self.status),"media_seek_unavailable")
             else:
                 t = self.timeline
-                ok = (t is not None and 0<=t.start<t.end and t.start<=t.position<=t.end
-                      and (t.high<=t.low or (t.low<=t.start<t.high and t.position<=t.high))
-                      and t.position-t.start>3*TICKS
-                      and (self.status=="Paused" or t.end-t.position>3*TICKS))
+                if t is None or t.end<=t.start:
+                    ok = bool(self.available)
+                else:
+                    eff_pos = _effective_timeline_position(t,self.status)
+                    ok = (0<=t.start<t.end and t.start<=t.position<=t.end
+                          and (t.high<=t.low or (t.low<=t.start<t.high and t.position<=t.high))
+                          and eff_pos-t.start>3*TICKS)
                 check(ok,"media_seek_unavailable")
 
     def confirms(self,skill,after,issued,checked,*,strict=True):
@@ -355,14 +370,29 @@ class Sample:
             if skill=="MUSIC_RESTART":
                 if (self.track!=after.track
                         or (self.status!=after.status and after.status!="Playing")
-                        or self.timeline is None or after.timeline is None):
+                        or after.timeline is None):
                     return False
                 at = after.timeline
+                if at.end<=at.start:
+                    eff_after = _effective_timeline_position(at,after.status,checked)
+                    return (
+                        at.updated>=issued-TICKS
+                        or (
+                            0<=eff_after<=5*TICKS
+                            and at.updated>0
+                            and (self.timeline is None or at.updated>self.timeline.updated)
+                        )
+                    )
                 if not (0<=at.start<at.end and at.start<=at.position<=at.end):
                     return False
-                pos = at.position-at.start
-                return (0<=pos<=5*TICKS
-                        and (self.timeline.position-at.position>=TICKS or pos<=2*TICKS))
+                eff_after = _effective_timeline_position(at,after.status,checked)
+                pos = eff_after-at.start
+                if not (0<=pos<=5*TICKS):
+                    return False
+                if self.timeline is None or self.timeline.end<=self.timeline.start:
+                    return True
+                eff_before = _effective_timeline_position(self.timeline,self.status,issued)
+                return (eff_before-eff_after>=TICKS or pos<=2*TICKS)
             return after.status=={"MUSIC_PLAY":"Playing","MUSIC_PAUSE":"Paused"}[skill]
         if skill in ("MUSIC_NEXT","MUSIC_PREV"):
             return (self.track.title!=after.track.title or
@@ -473,13 +503,17 @@ class MediaAction:
                 timeline = Timeline.read(session)
             except Exception:
                 timeline = None
+        status = info.playback_status.name.title()
         enabled = getattr(info.controls,ACTIONS[self.skill][0],False) is True
         if self.skill=="MUSIC_RESTART" and not enabled:
             prev_enabled = getattr(info.controls,"is_previous_enabled",False) is True
-            if (prev_enabled and timeline is not None and 0<=timeline.start<timeline.end
-                    and timeline.position-timeline.start>3*TICKS):
-                enabled = True
-        status = info.playback_status.name.title()
+            if prev_enabled:
+                if timeline is None or timeline.end<=timeline.start:
+                    enabled = True
+                elif 0<=timeline.start<timeline.end:
+                    eff_pos = _effective_timeline_position(timeline,status)
+                    if eff_pos-timeline.start>3*TICKS:
+                        enabled = True
         return Sample(track,status,enabled,timeline)
 
     async def _query_target_sessions(self,*,pinned_only=False,allow_empty_title=False):
@@ -538,11 +572,14 @@ class MediaAction:
         restart_ok = 1
         if self.skill=="MUSIC_RESTART":
             t = sample.timeline
-            restart_ok = int(
-                t is not None and 0<=t.start<t.end and t.start<=t.position<=t.end
-                and t.position-t.start>3*TICKS
-                and (sample.status=="Paused" or t.end-t.position>3*TICKS)
-            )
+            if t is None or t.end<=t.start:
+                restart_ok = int(bool(sample.available))
+            else:
+                eff_pos = _effective_timeline_position(t,sample.status)
+                restart_ok = int(
+                    0<=t.start<t.end and t.start<=t.position<=t.end
+                    and eff_pos-t.start>3*TICKS
+                )
         return (
             1 if (sample.status=="Playing" and sample.available and restart_ok) else 0,
             1 if (sample.status=="Paused" and sample.available and restart_ok) else 0,
@@ -572,8 +609,18 @@ class MediaAction:
             return False
         if self.skill=="MUSIC_RESTART":
             a,b = self.before.timeline,sample.timeline
-            if (a is None or b is None or (a.start,a.end)!=(b.start,b.end)
-                    or b.updated<a.updated or b.position<a.position):
+            if a is None and b is None:
+                return True
+            if a is None or b is None:
+                return False
+            if a.end<=a.start and b.end<=b.start:
+                return b.updated>=a.updated
+            if (a.start,a.end)!=(b.start,b.end) or b.updated<a.updated:
+                return False
+            now_t = stamp()
+            eff_a = _effective_timeline_position(a,self.before.status,now_t)
+            eff_b = _effective_timeline_position(b,sample.status,now_t)
+            if eff_b+TICKS<eff_a and b.position<a.position:
                 return False
         return True
 
@@ -752,7 +799,10 @@ class MediaAction:
                 live_info = live_session.get_playback_info()
                 seek_enabled = getattr(live_info.controls,"is_playback_position_enabled",False) is True
                 prev_enabled = getattr(live_info.controls,"is_previous_enabled",False) is True
-                pos_gt_3s = (point.timeline is not None and point.timeline.position-point.timeline.start>3*TICKS)
+                pt = point.timeline
+                no_duration = (pt is None or pt.end<=pt.start)
+                eff_pos = _effective_timeline_position(pt,point.status) if pt is not None else 0
+                pos_gt_3s = no_duration or (pt is not None and eff_pos-pt.start>3*TICKS)
                 check(seek_enabled or (prev_enabled and pos_gt_3s),"media_unsupported")
                 if claim is not None and not claim():
                     return
@@ -761,9 +811,10 @@ class MediaAction:
                 self._sent_mono = time.monotonic()
                 ok = False
                 need_prev_fallback = False
+                seek_target = 0 if no_duration else pt.start
                 if seek_enabled:
                     try:
-                        ok = await live_session.try_change_playback_position_async(point.timeline.start) is True
+                        ok = await live_session.try_change_playback_position_async(seek_target) is True
                     except Exception:
                         ok = False
                     if ok and prev_enabled and pos_gt_3s:
@@ -799,7 +850,10 @@ class MediaAction:
                 self._prev_sent_count = 1
                 self.accepted = ok1
                 check(self.accepted,"media_refused")
-                pos_gt_3s = (point.timeline is not None and point.timeline.position-point.timeline.start>3*TICKS)
+                pos_gt_3s = (
+                    point.timeline is not None
+                    and _effective_timeline_position(point.timeline,point.status)-point.timeline.start>3*TICKS
+                )
                 await asyncio.sleep(max(0.0,float(_RELAXED_STEP_SETTLE_S)))
                 _,mid_entries,_ = await self._query_target_sessions(pinned_only=True)
                 mid_pool = [

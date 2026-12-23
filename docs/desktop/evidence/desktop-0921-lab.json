@@ -1,0 +1,242 @@
+{
+  "stage": "Desktop 0.9.21 Lab (build77-lab-0921 · Stage A + Stage A.1 Architect review fixes + owner-authorized Stage B LIVE Windows 11 PASS, awaiting final Architect acceptance, git commit, and Lab publication): Block 1 working scenarios ('начинаем работу' / 'завершаем работу': repeated OPEN_APP('dyn:eclipse') reuses existing javaw.exe SWT_Window0 with 0 subprocess.Popen calls; Windows._wait_ergonomic_close 6.0 s base / 25.0 s modal Confirm Exit / 0.7 s Cancel grace with pre_close_hwnds snapshot before WM_CLOSE and 64-bit Win64 PTR _GET_WINDOW_FN ABI strictly for ergonomic non-pin CLOSE_APP while strict_lab, pin:*, CLOSE_ACTIVE_WINDOW, and close-guard 24/24 keep 2 s wait_until; idempotent ergonomic queue steps skipping app_not_open and already_open without aborting remaining steps; single summary inline confirmation scenario_close_confirm once per personal closing scenario with strict R40 mic consent guard and Host.approve(nonce) & ActionAuthority SQLite receipts, excluding EMPTY_RECYCLE_BIN/LOCK_SCREEN/CLOSE_ACTIVE_WINDOW) + Block 2 (descending version + mtime sorting in discover_legacy_tunnel_profiles_candidates so SkynetVS_Tunnel_Manager_v0_1_9 beats v0_1_8/v0_1_5 and unversioned folder; strict=False MUSIC_RESTART _effective_timeline_position for Electron SMTC frozen position=0, end-of-track without 3 s block, and streams without duration while strict=True/playback stay 100% unchanged; VoiceTraceRecorder daily rotation logs/voice_nlu_trace_YYYY-MM-DD.log + trace_prefs.json retention 5/7/30 days default 7 + previous-day reset of voice_nlu_trace.log + intraday 2 MiB rotation to voice_nlu_trace.prev.log + DiagnosticsPage archive/retention selectors with 0 clipping at 920/680 px and R42 clean)",
+  "date": "2026-12-23",
+  "branch": "codex/architecture-v2",
+  "base_commit_short": "0103f7f5",
+  "stand": "D:/SkynetVS-Lab/Desktop0921-Lab-20261223",
+  "active_slot": "slot-ecb1e8da8d46",
+  "previous_slot": "slot-513fea65679f",
+  "architect_stage_a1_review_fixes": {
+    "applied": true,
+    "fixes": [
+      "[P0/P1] R40 microphone consent guard in ProductionDesktopShell._launch_personal_scenario: replaced `if self.desktop.standby or source == 'voice' or not self.desktop.smoke:` with `if self.desktop.standby or source == 'voice':` so mouse-button/text scenario launch with standby=False and smoke=False never arms or spontaneously opens the microphone after speaking the prompt",
+      "[P1] Pre-close window snapshot (`pre_close_hwnds`) before WM_CLOSE in Windows.close_plan -> _wait_ergonomic_close -> _has_app_confirm_popup: pre-existing second project windows or smaller floating panels of the same PID (`h in pre_close_hwnds`) never trigger a false 25 s timeout and never block the ~0.7 s Cancel grace exit when a newly spawned Confirm Exit dialog closes",
+      "[P1] Full 64-bit Win64 ABI typing for user32.GetWindow via own `_USER32_OWN` / `_GET_WINDOW_FN` (`argtypes=[win.PTR, wintypes.UINT]`, `restype=win.PTR`) in src/skynet/native.py without touching frozen src/skynet/win32.py, comparing full 64-bit HWNDs without `& 0xFFFFFFFF` truncation while preserving unittest.mock compatibility"
+    ],
+    "native_sha256": "be20a45ab0e7d12b19811030e8517a6a40a745b5558dbcc161428896cb477420",
+    "desktop_shell_sha256": "b9f2ff2cbdb50a97d9f7850d680d54d778be29d09c7222f8b1949b7c965dba66"
+  },
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_clipboard_unchanged": true,
+    "owner_live_apps_and_tunnel_untouched": true,
+    "external_alamancrm_untouched": true,
+    "desktop_b_runtime_and_tts_audition_untouched": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "git_commit_or_push_performed": false,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py",
+      "src/skynet/desk.py",
+      "src/skynet/chat.py",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "top_level_py_count": 51,
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "foundation_profile_log_files_created": 0,
+    "live_acceptance_owner_permission_granted": true,
+    "only_test_created_windows_closed": true,
+    "crlf_violations": 0
+  },
+  "package": {
+    "build_folder": "build77-lab-0921",
+    "version": "0.9.21",
+    "desktop_build_version": "Desktop Preview 0.9.21",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 251448628,
+    "zip_sha256": "57f452f7ac9c4d0e00a0b79bf68540c6fcba080711ab95852e1357f6ae2826d5",
+    "exe_bytes": 6288688,
+    "exe_sha256": "d74369b93884839f1aa69b510fb847c9d23bfca4a7b5607224170428a0d85e80",
+    "manifest_bytes": 97385,
+    "manifest_sha256": "564e110189ab0e17a67d1361a36b2c9ab011716a6fa1159127ea5889f297b356",
+    "test_key_pin": "dc81ba1e1f20a6664af09152eda490281498052f7e379af39331fb635ff55534",
+    "files_count": 693,
+    "checked_sources_count": 88,
+    "pyz_modules_count": 668,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "stage_a_verification": {
+    "desktop0921_checks": {
+      "pass": true,
+      "eclipse_reused_existing_zero_popen": true,
+      "ergonomic_confirm_exit_wait_and_cancel_grace_ok": true,
+      "pre_close_hwnds_second_window_no_false_25s_and_cancel_grace_ok": true,
+      "win64_get_window_ptr_restype_ok": true,
+      "r40_button_scenario_standby_off_zero_mic_arm_ok": true,
+      "strict_lab_2s_close_preserved": true,
+      "idempotent_queue_skips_ok": true,
+      "single_scenario_close_confirm_and_sqlite_receipts_ok": true,
+      "tunnel_candidates_descending_sort_ok": true,
+      "music_restart_end_of_track_and_electron_smtc_ok": true,
+      "music_restart_strict_preserved": true,
+      "daily_trace_rotation_and_retention_5_7_30_ok": true,
+      "diagnostics_page_archive_ui_and_zero_clipping_920_680": true,
+      "r42_and_smoke_zero_disk_ok": true,
+      "frozen_paths_14_zero_diff": true,
+      "top_level_modules_count": 51,
+      "windows_skills": 43,
+      "total_skills": 53,
+      "crlf_files": 0,
+      "modal_dialogs": 0
+    },
+    "regressions_all_pass": [
+      "desktop0920_checks.py",
+      "desktop0919_checks.py",
+      "desktop0918_checks.py",
+      "desktop0916_checks.py",
+      "desktop0915_checks.py",
+      "desktop0914_checks.py",
+      "desktop0912_checks.py",
+      "desktop0911_checks.py",
+      "desktop099_checks.py",
+      "modern_release_checks.py",
+      "desktop32_checks.py",
+      "r36_unit_checks.py",
+      "desktop096_checks.py",
+      "turns.py (16 rows, IGNORED)"
+    ],
+    "sv_test": {
+      "pass": true,
+      "cases": 161980,
+      "p95_ms": 7.7836
+    },
+    "sv_close_guard": {
+      "pass": true,
+      "trials": 24,
+      "misdeliveries": 0
+    },
+    "sv_gates_pass": [
+      "close-guard",
+      "playback",
+      "interruptions",
+      "recycle",
+      "snapshots",
+      "disputes",
+      "models (verified 5 local manifests)",
+      "build",
+      "verify",
+      "restore",
+      "contents",
+      "probe",
+      "cycle",
+      "slots",
+      "evidence"
+    ],
+    "desktop096_checks_exe": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0921-Lab-20261223/slot-ecb1e8da8d46/SkynetVS.exe",
+      "launch1_ready_ms": 2578.0,
+      "launch2_ready_ms": 1313.0,
+      "worker_exited_codes": [0, 0],
+      "startup_reverted_count": 0,
+      "leftover_processes": 0
+    }
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0921-Lab-20261223/live-acceptance-0921.json",
+    "live_profile_root": "D:/SkynetVS-Lab/Desktop0921-Lab-20261223/live-win11-profile",
+    "elapsed_s": 29.66,
+    "scenario1_real_packaged_exe_windows_ui": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0921-Lab-20261223/slot-ecb1e8da8d46/SkynetVS.exe",
+      "desktop_build_version": "Desktop Preview 0.9.21",
+      "pid": 22972,
+      "hwnd": 1377772,
+      "window_title": "SkynetVS  ·  Desktop Lab",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 792.7,
+      "exit_code": 0,
+      "leftover_processes": 0,
+      "foundation_profile": "foundation-desk-live0921-0434db",
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "settings.json", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario2_live_modern_ui_audio_and_daily_logs": {
+      "pass": true,
+      "elapsed_s": 3.88,
+      "platform": "windows",
+      "nav_tabs_count": 7,
+      "nav_tabs": ["reminders", "chat", "learning", "capture", "tunnels", "settings", "diagnostics"],
+      "geometry_checks": {
+        "920x660": {"bar_width": 920, "card_width": 882, "nav_clipped": 0, "diag_clipped": 0, "btn_squeezed": 0},
+        "680x620": {"bar_width": 680, "card_width": 642, "nav_clipped": 0, "diag_clipped": 0, "btn_squeezed": 0}
+      },
+      "daily_trace_auto_prune_8d_and_reset_yesterday_ok": true,
+      "archive_combo_view_ok": true,
+      "live_tts_phrase_ms": 1981.4,
+      "vram_after_park": {"vram_allocated_bytes": 0, "vram_reserved_bytes": 0},
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario3_live_win32_confirm_exit_preclose_and_scenario": {
+      "pass": true,
+      "cancel_with_pre_existing_second_window": {
+        "status": "UNKNOWN",
+        "elapsed_s": 1.24,
+        "no_false_25s_hang": true,
+        "window_preserved_on_cancel": true
+      },
+      "delayed_2350ms_confirm_exit_succeeded": {
+        "status": "SUCCEEDED",
+        "elapsed_s": 2.39,
+        "child_exit_code": 0
+      },
+      "minimized_swt_restore_ok": true,
+      "single_confirm_3step_closing_scenario": {
+        "r40_standby_off_mic_unarmed": true,
+        "closed_real_processes": 2,
+        "idempotent_skipped_closed": 1,
+        "final_result": "Все команды выполнены (3 из 3).",
+        "child_exit_codes": [0, 0]
+      },
+      "owner_windows_untouched": true
+    },
+    "scenario4_live_readonly_tunnel_candidates": {
+      "pass": true,
+      "readonly_only": true,
+      "start_or_stop_called": false,
+      "candidates_count": 2,
+      "candidate_folders_ordered": ["SkynetVS_Tunnel_Manager_v0_1_9", "SkynetVS_Tunnel_Manager_v0_1_5"],
+      "source_mtime_and_sha256_unchanged": true
+    },
+    "cleanup_and_guards": {
+      "orphan_espeech_daemons": 0,
+      "owner_espeech_daemons_preserved": true,
+      "clipboard_seq_before": 489,
+      "clipboard_seq_after": 489,
+      "clipboard_unchanged": true,
+      "volume_unchanged": true,
+      "only_test_created_windows_closed": true,
+      "owner_live_apps_and_tunnel_untouched": true
+    }
+  }
+}

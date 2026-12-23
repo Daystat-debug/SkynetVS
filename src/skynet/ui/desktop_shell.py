@@ -115,6 +115,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._waiting_command: str = ""
         self._last_action_page: str | None = None
         self._reminders_speak_payload: dict | None = None
+        self._scenario_confirm_payload: dict | None = None
         self._voice_update_state: str = ""
         self._voice_update_source: str = "text"
         self._voice_update_version: str = ""
@@ -156,6 +157,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_last_message: str = ""
         self._queue_had_audio_skill: bool = False
         self._queue_current_open_app_code: str = ""
+        self._queue_current_close_app_code: str = ""
+        self._queue_preapproved_close_codes: frozenset[str] = frozenset()
         self._queue_opened_app_code: str = ""
         self._queue_barrier_app_code: str = ""
         self._queue_barrier_deadline: float = 0.0
@@ -168,6 +171,26 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_step_timer.timeout.connect(self._on_queue_step_timer)
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
+        orig_has_clar = getattr(desktop, "_has_unconsumed_clarify_direct_listen", None)
+        if callable(orig_has_clar) and not getattr(orig_has_clar, "_sv_scenario_wrapped", False):
+            def _extended_has_clarify_direct_listen() -> bool:
+                if orig_has_clar():
+                    return True
+                nonce = getattr(desktop, "_direct_clarify_nonce", None)
+                if not nonce or desktop.host.closed:
+                    return False
+                if getattr(desktop.host, "policy", "strict_lab") != "ergonomic":
+                    return False
+                clar = self.state.pending_clarification
+                return bool(
+                    clar is not None
+                    and clar.nonce == nonce
+                    and clar.code == "scenario_close_confirm"
+                    and desktop.host.clock() < clar.until
+                )
+
+            _extended_has_clarify_direct_listen._sv_scenario_wrapped = True
+            desktop._has_unconsumed_clarify_direct_listen = _extended_has_clarify_direct_listen
         if workarea is None:
             screen = QApplication.primaryScreen()
             workarea = QRect(screen.availableGeometry()) if screen is not None else QRect(0, 0, 1536, 816)
@@ -1130,7 +1153,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             and dec.code in ("windows", "action", "replace")
             and bool(dec.nonce)
         )
-        if ergo_decision and will_speak and (self.desktop.standby or source == "voice"):
+        if ergo_decision and not self._queue_suppress_tts and will_speak and (self.desktop.standby or source == "voice"):
             self.desktop.arm_decision_direct_listen(dec.nonce)
         rem_clar_nonce = ""
         if (
@@ -1174,7 +1197,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         else:
             self._reminders_speak_payload = None
         self._maybe_speak(raw, outcome.message, source=source)
-        if ergo_decision and not will_speak and source == "voice":
+        if ergo_decision and not self._queue_suppress_tts and not will_speak and source == "voice":
             if self.desktop.arm_decision_direct_listen(dec.nonce):
                 self.desktop.open_decision_direct_listen()
         elif rem_clar_nonce and not will_speak and source == "voice":
@@ -1406,6 +1429,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_last_message = ""
         self._queue_had_audio_skill = False
         self._queue_current_open_app_code = ""
+        self._queue_current_close_app_code = ""
+        self._queue_preapproved_close_codes = frozenset()
         self._queue_opened_app_code = ""
         self._queue_barrier_app_code = ""
         self._queue_barrier_deadline = 0.0
@@ -1440,6 +1465,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         total_segments: int = 0,
         stopped_before_focus: bool = False,
         segments_meta: list | tuple = (),
+        preapproved_close_codes: frozenset[str] | set[str] | tuple[str, ...] = (),
     ) -> None:
         from skynet import voice as skynet_voice
 
@@ -1456,6 +1482,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if is_partial and not (2 <= total_n <= MAX_SCENARIO_STEPS):
             return
         self._clear_queue_state()
+        self._queue_preapproved_close_codes = frozenset(str(c) for c in preapproved_close_codes if str(c))
         self._queue_steps = clean_steps
         self._queue_raw_steps = (
             [str(s).strip() for s in raw_steps]
@@ -1667,6 +1694,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     step_text = refreshed.canonical_text
                     self._queue_steps[self._queue_index] = step_text
         self._queue_current_open_app_code = ""
+        self._queue_current_close_app_code = ""
         self._set_queue_waiting_label()
         self._apply_all()
 
@@ -1716,8 +1744,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     parsed = dyn_parsed
             if parsed.skill == "OPEN_APP" and isinstance(parsed.value, str) and parsed.value:
                 self._queue_current_open_app_code = skynet_apps.code_for(parsed.value)
+            elif parsed.skill == "CLOSE_APP":
+                self._queue_current_close_app_code = self._resolve_close_app_intent_code(parsed)
         except Exception:
             self._queue_current_open_app_code = ""
+            self._queue_current_close_app_code = ""
 
         outcome = self.commands.submit_text(step_text)
         self._handle_queue_step_outcome(step_text, outcome)
@@ -1735,12 +1766,35 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._apply_all()
             return
         if outcome.kind == "decision":
+            dec_cand = getattr(outcome, "decision", None)
+            step_close_code = self._extract_pending_close_code() or self._queue_current_close_app_code
+            can_auto_approve_close = bool(
+                getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+                and dec_cand is not None
+                and dec_cand.skill == "CLOSE_APP"
+                and dec_cand.nonce
+                and step_close_code
+                and step_close_code in self._queue_preapproved_close_codes
+                and not self.state.window_choices
+            )
             self._queue_state = "paused_ask"
             self.state.waiting_label = ""
             self.state.waiting_cancellable = False
             self._sync_windows_waiting()
-            self._queue_suppress_tts = False
-            self._consume_outcome(step_text, outcome, independent=False, source=self._queue_source)
+            self._queue_suppress_tts = can_auto_approve_close
+            try:
+                self._consume_outcome(step_text, outcome, independent=False, source=self._queue_source)
+            finally:
+                self._queue_suppress_tts = False
+            dec = self.state.pending_decision
+            if (
+                can_auto_approve_close
+                and dec is not None
+                and not dec.resolved
+                and dec.skill == "CLOSE_APP"
+                and not self.state.window_choices
+            ):
+                self.approve_decision(dec.nonce, source=self._queue_source)
             return
         if outcome.kind == "clarification":
             self._queue_state = "paused_clarify"
@@ -1769,6 +1823,25 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             step_msg = str(outcome.message or "")
             spoken_ans = self._spoken_answer_for_queue_step(skill, raw, step_msg)
             self._on_queue_step_succeeded(step_text, skill=skill, message=step_msg, spoken_answer=spoken_ans)
+            return
+        if (
+            getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+            and raw.get("code") in ("app_not_open", "already_open")
+        ):
+            from skynet import voice as skynet_voice
+
+            is_closed = raw.get("code") == "app_not_open"
+            skip_note = "уже закрыто" if is_closed else "уже открыто"
+            skip_msg = "Уже закрыто — шаг пропущен." if is_closed else "Уже открыто — шаг пропущен."
+            skynet_voice.trace_log(
+                "[NLU / ОЧЕРЕДЬ]",
+                f"пропуск идемпотентного шага «{step_text}» ({skip_note})",
+            )
+            eff_skill = str(
+                raw.get("skill")
+                or ("OPEN_APP" if (not is_closed and self._queue_current_open_app_code) else "")
+            )
+            self._on_queue_step_succeeded(step_text, skill=eff_skill, message=skip_msg)
             return
         self._queue_suppress_tts = True
         try:
@@ -1811,6 +1884,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         else:
             self._queue_opened_app_code = ""
         self._queue_current_open_app_code = ""
+        self._queue_current_close_app_code = ""
         self._queue_index += 1
         if self._queue_index >= len(self._queue_steps):
             self._complete_command_queue()
@@ -1958,6 +2032,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         was_clar = self._queue_state == "paused_clarify"
         expired = super()._expire_stale_pending()
         if expired:
+            if not self.state.has_active_clarification():
+                self._scenario_confirm_payload = None
             if was_ask and not self.state.has_active_decision():
                 step_txt = self._current_queue_step_text()
                 self._stop_queue_on_failure(step_txt, "Срок подтверждения истёк.")
@@ -2022,7 +2098,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if self.state.pending_clarification is not None and self.state.pending_clarification.code in (
             "reminders_speak",
             "voice_update_confirm",
+            "scenario_close_confirm",
         ):
+            self._scenario_confirm_payload = None
             self.state.pending_clarification = None
             self.desktop._direct_clarify_nonce = None
         if self.desktop.is_command_window_open():
@@ -2465,6 +2543,272 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._apply_all()
         self.poll_voice(force=True)
 
+    def _resolve_close_app_intent_code(self, intent) -> str:
+        from skynet import applications as skynet_apps
+
+        if intent is None or getattr(intent, "skill", "") != "CLOSE_APP":
+            return ""
+        raw_val = ""
+        if getattr(intent, "lookup", "") == "alias" and not self.desktop.host.closed:
+            try:
+                fact = self.desktop.host.memory.resolve(
+                    "alias", self.desktop.host.context, str(intent.value or "")
+                )
+                if fact.state == "unique":
+                    raw_val = str(fact.value or "")
+            except Exception:
+                raw_val = ""
+        elif isinstance(getattr(intent, "value", None), str):
+            raw_val = intent.value
+        if not raw_val:
+            return ""
+        code = skynet_apps.code_for(raw_val)
+        if not code or code.startswith("pin:"):
+            return ""
+        return code
+
+    def _resolve_step_close_app_code(self, step_text: str, *, now_ts=None) -> str:
+        from skynet.language import parse
+        from skynet.nlu import canonicalize_ergonomic_command
+        from skynet.nlu.app_atlas import parse_ergonomic_app_command
+
+        clean = str(step_text or "").strip()
+        if not clean:
+            return ""
+        intent = parse_ergonomic_app_command(clean)
+        if intent is None:
+            try:
+                direct_intent = parse(clean, now_ts)
+            except Exception:
+                direct_intent = None
+            if direct_intent is not None and direct_intent.skill != "DENY":
+                intent = direct_intent
+        if intent is None:
+            try:
+                canon = canonicalize_ergonomic_command(clean, now=now_ts)
+            except Exception:
+                canon = None
+            if canon is not None and canon.kind == "intent" and canon.canonical_text:
+                cand_txt = canon.canonical_text
+                intent = parse_ergonomic_app_command(cand_txt)
+                if intent is None:
+                    try:
+                        intent = parse(cand_txt, now_ts)
+                    except Exception:
+                        return ""
+            else:
+                return ""
+        # Strictly CLOSE_APP only — never EMPTY_RECYCLE_BIN, LOCK_SCREEN, or CLOSE_ACTIVE_WINDOW.
+        if intent is None or intent.skill != "CLOSE_APP":
+            return ""
+        return self._resolve_close_app_intent_code(intent)
+
+    @staticmethod
+    def _friendly_close_code_title(code: str) -> str:
+        from skynet.targets import ITEM
+
+        if code.startswith("dyn:"):
+            try:
+                from skynet.nlu.app_atlas import dynamic_app_info
+
+                ent, inst = dynamic_app_info(code)
+                if inst is not None and inst.title:
+                    return str(inst.title)
+                if ent is not None and ent.title:
+                    return str(ent.title)
+            except Exception:
+                pass
+            return code.removeprefix("dyn:")
+        item = ITEM.get(code)
+        if isinstance(item, dict) and item.get("title"):
+            return str(item["title"])
+        return code
+
+    def _extract_pending_close_code(self) -> str:
+        pending = getattr(self.desktop.host, "pending", None)
+        if (
+            not isinstance(pending, tuple)
+            or len(pending) < 4
+            or pending[2] != "windows"
+            or not isinstance(pending[3], tuple)
+            or len(pending[3]) < 5
+        ):
+            return ""
+        plan = pending[3][-1]
+        if getattr(plan, "skill", "") != "CLOSE_APP":
+            return ""
+        raw_state = getattr(plan, "state", None)
+        if (
+            isinstance(raw_state, list)
+            and len(raw_state) == 3
+            and isinstance(raw_state[0], list)
+        ):
+            raw_state = raw_state[0]
+        if isinstance(raw_state, list) and len(raw_state) >= 2 and isinstance(raw_state[1], str):
+            code = raw_state[1]
+            return code if (code and not code.startswith("pin:")) else ""
+        return ""
+
+    def _launch_personal_scenario(
+        self,
+        title: str,
+        steps: list[str],
+        *,
+        source: str = "text",
+        raw_input: str = "",
+    ) -> None:
+        from skynet.language import parse
+        from skynet.nlu import canonicalize_ergonomic_command, needs_current_volume
+        from skynet.nlu.app_atlas import parse_ergonomic_app_command
+        from skynet.nlu.scenarios_v2 import MAX_SCENARIO_STEPS
+        from skynet.profile import token as skynet_token
+
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return
+        if getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic":
+            return
+        raw_clean = [str(s).strip() for s in (steps or ()) if str(s).strip()]
+        if not (2 <= len(raw_clean) <= MAX_SCENARIO_STEPS):
+            return
+        now_ts = self.desktop.host.ready()
+        clean_steps: list[str] = []
+        for s in raw_clean:
+            if needs_current_volume(s) or parse_ergonomic_app_command(s) is not None:
+                clean_steps.append(s)
+                continue
+            try:
+                if parse(s, now_ts).skill != "DENY":
+                    clean_steps.append(s)
+                    continue
+            except Exception:
+                pass
+            try:
+                c = canonicalize_ergonomic_command(s, now=now_ts)
+                clean_steps.append(c.canonical_text if (c.ok and c.canonical_text) else s)
+            except Exception:
+                clean_steps.append(s)
+
+        sc_title = str(title or "Сценарий").strip() or "Сценарий"
+        eff_raw_input = str(raw_input or f"Сценарий «{sc_title}»").strip()
+
+        close_step_codes: list[str] = []
+        open_codes: list[str] = []
+        open_labels: list[str] = []
+        seen_open: set[str] = set()
+        for step_s in clean_steps:
+            code = self._resolve_step_close_app_code(step_s, now_ts=now_ts)
+            if not code:
+                continue
+            close_step_codes.append(code)
+            try:
+                cands = list(self.desktop.port.close_candidates(code))
+            except Exception:
+                cands = []
+            if len(cands) >= 1 and code not in seen_open:
+                seen_open.add(code)
+                open_codes.append(code)
+                open_labels.append(self._friendly_close_code_title(code))
+
+        if (len(close_step_codes) >= 2 and len(open_codes) >= 1) or len(open_codes) >= 2:
+            nonce = "ui-sc-" + skynet_token()[:12]
+            prompt_txt = (
+                f"Выполнить сценарий «{sc_title}» и закрыть: {', '.join(open_labels)}?"
+            )
+            self._scenario_confirm_payload = {
+                "nonce": nonce,
+                "title": sc_title,
+                "steps": list(clean_steps),
+                "raw_steps": list(raw_clean),
+                "raw_input": eff_raw_input,
+                "source": source or "text",
+                "open_codes": tuple(open_codes),
+            }
+            self.state.voice_suggestion = None
+            self.state.teachable_phrase = None
+            self.state.quick_actions = []
+            self.state.window_choices = ()
+            if self.desktop.is_command_window_open():
+                self.desktop.pause_command_window()
+            self.state.last_user_text = eff_raw_input
+            self.state.pending_clarification = PendingClarification(
+                nonce=nonce,
+                code="scenario_close_confirm",
+                until=float(self.desktop.host.clock() + 60),
+                prompt=prompt_txt,
+                command=eff_raw_input,
+                options=(
+                    ("Подтвердить сценарий", "approve"),
+                    ("Отмена", "reject"),
+                ),
+                hint="Нажмите «Подтвердить сценарий» или скажите «Да», «Подтверждаю» или «Отмена».",
+            )
+            self.state.last_result_text = prompt_txt
+            self.state.add_journal(eff_raw_input, "Ожидает подтверждения", "warn", prompt_txt, source=source)
+            mode = self.desktop.get_spoken_mode()
+            will_speak = (mode == "always") or (mode == "voice_only" and source == "voice")
+            if will_speak:
+                if self.desktop.standby or source == "voice":
+                    self.desktop.arm_clarify_direct_listen(nonce)
+                self.desktop.speak_reply(prompt_txt)
+            elif self.desktop.standby or source == "voice":
+                if self.desktop.arm_clarify_direct_listen(nonce):
+                    self.desktop.open_clarify_direct_listen(seconds=7)
+            self._apply_all()
+            return
+
+        self.start_command_queue(
+            clean_steps,
+            source=source or "text",
+            raw_input=eff_raw_input,
+            raw_steps=raw_clean,
+            total_segments=len(clean_steps),
+        )
+
+    def _handle_scenario_close_decision(self, choice_raw: str, *, source: str = "text") -> bool:
+        from skynet import voice as skynet_voice
+
+        clar = self.state.pending_clarification
+        if clar is None or clar.code != "scenario_close_confirm":
+            return False
+        decision = skynet_voice.normalize_scenario_close_decision(choice_raw)
+        if decision not in ("approve", "reject"):
+            return False
+        payload = self._scenario_confirm_payload or {}
+        self._scenario_confirm_payload = None
+        self.state.pending_clarification = None
+        self.state.window_choices = ()
+        self.desktop._direct_clarify_nonce = None
+        sc_title = str(payload.get("title") or "Сценарий")
+        raw_input = str(payload.get("raw_input") or clar.command or f"Сценарий «{sc_title}»")
+        if decision == "reject":
+            self.state.last_result_text = "Отменено."
+            self.state.add_journal(raw_input, "Отменено", "warn", "Отменено.", source=source)
+            self._trace_execution("SCENARIO_CONFIRM", "REFUSED", "Отменено владельцем.", code="cancelled")
+            will_speak = self._speak_shell_phrase(
+                self._pick_shell_variant("cancelled", "Отменено."), source=source
+            )
+            if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
+                self.desktop.client.voice.awaiting = None
+                self.desktop.reset_command_window_timer()
+                if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                    self.desktop.schedule_resume(80)
+            self._apply_all()
+            self.poll_voice(force=True)
+            return True
+        clean_steps = list(payload.get("steps") or ())
+        raw_steps = list(payload.get("raw_steps") or clean_steps)
+        open_codes = frozenset(str(c) for c in (payload.get("open_codes") or ()) if str(c))
+        queue_src = source if source == "voice" else str(payload.get("source") or source or "text")
+        self.start_command_queue(
+            clean_steps,
+            source=queue_src,
+            raw_input=raw_input,
+            raw_steps=raw_steps,
+            total_segments=len(clean_steps),
+            preapproved_close_codes=open_codes,
+        )
+        return True
+
     def _run_personal_scenario(self, title: str, steps: list) -> None:
         from skynet import voice as skynet_voice
         from skynet.nlu import SCENARIO_TRACE_TAG
@@ -2479,7 +2823,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         if self._expire_stale_pending():
             self._apply_all()
-        if self.state.has_active_decision() or self.is_command_queue_active():
+        if (
+            self.state.has_active_decision()
+            or self.state.has_active_clarification()
+            or self.is_command_queue_active()
+        ):
             note = "Сначала завершите текущую операцию или решение."
             self.state.last_result_text = note
             if hasattr(self, "learning_page") and hasattr(self.learning_page, "scenario_note_label"):
@@ -2492,12 +2840,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             f"«{sc_title}» (кнопка) -> сценарий «{sc_title}» ({len(clean_steps)} шагов): {'; '.join(clean_steps)}",
         )
         self.open_expanded("commands")
-        self.start_command_queue(
+        self._launch_personal_scenario(
+            sc_title,
             clean_steps,
             source="text",
             raw_input=f"Сценарий «{sc_title}»",
-            raw_steps=clean_steps,
-            total_segments=len(clean_steps),
         )
 
     def submit_command(self, text: str, card_id: str | None = None) -> None:
@@ -2545,6 +2892,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop._direct_clarify_nonce = None
             super().submit_command(text, card_id=None)
             return
+        if clar is not None and clar.code == "scenario_close_confirm":
+            decision = skynet_voice.normalize_scenario_close_decision(text)
+            if decision in ("approve", "reject"):
+                self.state.draft_text = ""
+                self._handle_scenario_close_decision(decision, source="text")
+                return
+            self._scenario_confirm_payload = None
+            self.state.pending_clarification = None
+            self.desktop._direct_clarify_nonce = None
+            super().submit_command(text, card_id=None)
+            return
         if self._queue_state == "paused_clarify" and clar is not None and clean:
             self.state.draft_text = ""
             outcome = self.commands.submit_text(clean, reply_nonce=clar.nonce)
@@ -2584,12 +2942,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     SCENARIO_TRACE_TAG, format_scenario_trace_v2(clean, matched_sc)
                 )
                 self.state.draft_text = ""
-                self.start_command_queue(
+                self._launch_personal_scenario(
+                    matched_sc.title,
                     list(matched_sc.steps),
                     source="text",
                     raw_input=clean,
-                    raw_steps=list(matched_sc.steps),
-                    total_segments=len(matched_sc.steps),
                 )
                 return
 
@@ -2777,6 +3134,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if clar is not None and clar.code == "voice_update_confirm" and card_id == self.state.card_id():
             self._handle_voice_update_decision(reply_text, source="text")
             return
+        if clar is not None and clar.code == "scenario_close_confirm" and card_id == self.state.card_id():
+            self._handle_scenario_close_decision(reply_text, source="text")
+            return
         if self._queue_state == "paused_clarify" and clar is not None and card_id == self.state.card_id():
             if self._expire_stale_pending():
                 return
@@ -2795,6 +3155,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         if clar is not None and clar.code == "voice_update_confirm" and card_id == self.state.card_id():
             self._handle_voice_update_decision("reject", source="text")
+            return
+        if clar is not None and clar.code == "scenario_close_confirm" and card_id == self.state.card_id():
+            self._handle_scenario_close_decision("reject", source="text")
             return
         was_queue = self._queue_state == "paused_clarify"
         step_txt = self._current_queue_step_text() or (clar.command if clar is not None else "")
@@ -2938,11 +3301,43 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.poll_voice(force=True)
             return
 
+        if (
+            self.state.pending_clarification is not None
+            and self.state.pending_clarification.code == "scenario_close_confirm"
+        ):
+            if r.get("review") and hasattr(self.desktop.client.voice, "discard_preview"):
+                self.desktop.client.voice.discard_preview(r["review"])
+            if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+                self.desktop.client.voice.take_correction(r["edit"])
+            spoken_text = str(r.get("text") or raw_spoken or "").strip()
+            decision = skynet_voice.normalize_scenario_close_decision(spoken_text)
+            if decision in ("approve", "reject"):
+                self.state.last_user_text = spoken_text
+                self._handle_scenario_close_decision(decision, source="voice")
+                return
+            if raw_result is None:
+                self.desktop.stop_audio()
+                self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
+                self.poll_voice(force=True)
+                return
+            self.poll_voice(force=True)
+            return
+
         if status == "VOICE_COMMAND_CHAIN":
             steps = list(r.get("steps") or ())
             skipped = list(r.get("skipped") or ())
             total_segs = int(r.get("total_segments") or 0)
             stopped_focus = bool(r.get("stopped_before_focus_step", False))
+            sc_title = str(r.get("scenario_title") or "").strip()
+            sc_id = str(r.get("scenario_id") or "").strip()
+            if (sc_id or sc_title) and len(steps) >= 2 and not skipped and not stopped_focus:
+                self._launch_personal_scenario(
+                    sc_title or "Сценарий",
+                    steps,
+                    source="voice",
+                    raw_input=str(r.get("text") or raw_spoken or "").strip(),
+                )
+                return
             if len(steps) >= 2 or skipped or stopped_focus:
                 self.start_command_queue(
                     steps,
@@ -3186,7 +3581,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.blocked_second_request = None
         if (
             self.state.pending_clarification is not None
-            and self.state.pending_clarification.code not in ("reminders_speak", "voice_update_confirm")
+            and self.state.pending_clarification.code not in (
+                "reminders_speak",
+                "voice_update_confirm",
+                "scenario_close_confirm",
+            )
             and not self.desktop.host.pending
         ):
             self.state.pending_clarification = None

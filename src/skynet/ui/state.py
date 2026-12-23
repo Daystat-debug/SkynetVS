@@ -145,6 +145,7 @@ class UIState:
     command_window_active: bool = False
     command_window_remaining_sec: int = 0
     command_window_paused: bool = False
+    window_choices: tuple = ()
 
     def add_journal(
         self,

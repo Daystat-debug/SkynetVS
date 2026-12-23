@@ -1,8 +1,11 @@
 """Only an owner review can submit a voice event. No command authority during playback."""
 from collections import deque
+from datetime import date, datetime
+import json
 import os
 from pathlib import Path
 import re
+import secrets
 import threading
 import time
 from dataclasses import dataclass, replace
@@ -13,11 +16,50 @@ from .intents import QUESTIONS
 from .profile import token,check
 
 
+VALID_TRACE_RETENTION_DAYS = (5, 7, 30)
+DEFAULT_TRACE_RETENTION_DAYS = 7
+TRACE_PREFS_SCHEMA = "sv-trace-prefs-v1"
+TRACE_PREFS_FILENAME = "trace_prefs.json"
+_DAILY_TRACE_LOG_RE = re.compile(r"^voice_nlu_trace_(\d{4}-\d{2}-\d{2})\.log$")
+_ISO_DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _trace_has_reparse_flag(path: Path) -> bool:
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & 1024) or path.is_symlink()
+
+
+def _is_safe_trace_path(path: Path) -> bool:
+    if not path.is_absolute() or ".." in path.parts:
+        return False
+    for part in path.parts:
+        if part.lower().startswith("foundation-"):
+            return False
+    for ancestor in (*reversed(path.parents), path):
+        if os.path.lexists(ancestor) and _trace_has_reparse_flag(ancestor):
+            return False
+    return True
+
+
+def _parse_iso_day(date_str: str) -> date | None:
+    if not isinstance(date_str, str) or not _ISO_DAY_RE.fullmatch(date_str):
+        return None
+    try:
+        return datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
 class VoiceTraceRecorder:
     """Thread-safe Flight Recorder: ring buffer (300 lines) + optional rotating UTF-8 log outside foundation-*."""
 
     MAX_LINES = 300
     MAX_FILE_BYTES = 2 * 1024 * 1024
+    VALID_TRACE_RETENTION_DAYS = VALID_TRACE_RETENTION_DAYS
+    DEFAULT_TRACE_RETENTION_DAYS = DEFAULT_TRACE_RETENTION_DAYS
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -26,6 +68,7 @@ class VoiceTraceRecorder:
         self._log_path: Path | None = None
         self._disk_enabled: bool = False
         self._owner_token: object | None = None
+        self._last_pruned_day: str = ""
 
     @property
     def log_path(self) -> Path | None:
@@ -36,6 +79,13 @@ class VoiceTraceRecorder:
     def disk_enabled(self) -> bool:
         with self._lock:
             return self._disk_enabled
+
+    def _resolve_base_dir_locked(self, base_dir: Path | None = None) -> Path | None:
+        if base_dir is not None:
+            return Path(base_dir)
+        if self._log_path is not None:
+            return self._log_path.parent
+        return None
 
     def configure(
         self,
@@ -50,6 +100,14 @@ class VoiceTraceRecorder:
             self._log_path = Path(log_path) if log_path is not None else None
             self._disk_enabled = bool(disk_enabled and self._log_path is not None)
             self._owner_token = owner if log_path is not None else None
+            self._last_pruned_day = ""
+            if self._disk_enabled and self._log_path is not None:
+                lt = time.localtime()
+                today_d = date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+                logs_dir = self._log_path.parent / "logs"
+                if os.path.lexists(logs_dir) and logs_dir.is_dir() and _is_safe_trace_path(logs_dir):
+                    self._prune_daily_logs_locked(self._log_path.parent, today_date=today_d)
+                    self._last_pruned_day = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
 
     def record(self, tag: str, message: str) -> str:
         clean_tag = str(tag or "[TRACE]").strip()
@@ -63,24 +121,233 @@ class VoiceTraceRecorder:
             self._seq += 1
             path = self._log_path if self._disk_enabled else None
             if path is not None:
-                self._append_disk_locked(path, line)
+                self._append_disk_locked(path, line, lt)
         return line
 
-    def _append_disk_locked(self, path: Path, line: str) -> None:
+    def _read_retention_days_locked(self, base_dir: Path | None) -> int:
+        if base_dir is None or not _is_safe_trace_path(base_dir):
+            return DEFAULT_TRACE_RETENTION_DAYS
+        prefs_file = base_dir / TRACE_PREFS_FILENAME
+        if not os.path.lexists(prefs_file) or _trace_has_reparse_flag(prefs_file) or not prefs_file.is_file():
+            return DEFAULT_TRACE_RETENTION_DAYS
         try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            if path.is_file():
-                try:
-                    size = path.stat().st_size
-                except OSError:
-                    size = 0
-                if size > self.MAX_FILE_BYTES:
-                    prev_path = path.with_name("voice_nlu_trace.prev.log")
-                    os.replace(path, prev_path)
-            with path.open("a", encoding="utf-8", newline="\n") as fh:
-                fh.write(line + "\n")
+            if prefs_file.stat().st_size > 16 * 1024:
+                return DEFAULT_TRACE_RETENTION_DAYS
+            doc = json.loads(prefs_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError):
+            return DEFAULT_TRACE_RETENTION_DAYS
+        if not isinstance(doc, dict):
+            return DEFAULT_TRACE_RETENTION_DAYS
+        val = doc.get("retention_days")
+        if type(val) is int and val in VALID_TRACE_RETENTION_DAYS:
+            return val
+        return DEFAULT_TRACE_RETENTION_DAYS
+
+    def _prune_daily_logs_locked(self, base_dir: Path | None, *, today_date: date | None = None) -> int:
+        if base_dir is None or not _is_safe_trace_path(base_dir):
+            return 0
+        logs_dir = base_dir / "logs"
+        if not os.path.lexists(logs_dir) or _trace_has_reparse_flag(logs_dir) or not logs_dir.is_dir():
+            return 0
+        if not _is_safe_trace_path(logs_dir):
+            return 0
+        retention = self._read_retention_days_locked(base_dir)
+        max_age = max(0, int(retention) - 1)
+        if today_date is None:
+            lt = time.localtime()
+            today_date = date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+        removed = 0
+        try:
+            for child in list(logs_dir.iterdir()):
+                m = _DAILY_TRACE_LOG_RE.fullmatch(child.name)
+                if not m:
+                    continue
+                if _trace_has_reparse_flag(child) or not child.is_file():
+                    continue
+                file_date = _parse_iso_day(m.group(1))
+                if file_date is None:
+                    continue
+                age_days = (today_date - file_date).days
+                if age_days > max_age:
+                    try:
+                        child.unlink()
+                        removed += 1
+                    except OSError:
+                        pass
         except OSError:
             pass
+        return removed
+
+    def _append_daily_archive_locked(self, base_dir: Path, today_str: str, line: str) -> None:
+        logs_dir = base_dir / "logs"
+        if not _is_safe_trace_path(logs_dir):
+            return
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        if not _is_safe_trace_path(logs_dir):
+            return
+        daily_path = logs_dir / f"voice_nlu_trace_{today_str}.log"
+        if not _is_safe_trace_path(daily_path):
+            return
+        if os.path.lexists(daily_path):
+            if _trace_has_reparse_flag(daily_path) or not daily_path.is_file():
+                return
+            try:
+                sz = daily_path.stat().st_size
+            except OSError:
+                sz = 0
+            if sz > self.MAX_FILE_BYTES:
+                try:
+                    raw = daily_path.read_bytes()
+                    keep = raw[-(self.MAX_FILE_BYTES // 2):]
+                    nl = keep.find(b"\n")
+                    if nl >= 0:
+                        keep = keep[nl + 1:]
+                    tmp = logs_dir / f".{daily_path.name}.{secrets.token_hex(4)}.tmp"
+                    try:
+                        with tmp.open("wb") as tfh:
+                            tfh.write(keep)
+                            tfh.write((line + "\n").encode("utf-8"))
+                            tfh.flush()
+                            os.fsync(tfh.fileno())
+                        os.replace(tmp, daily_path)
+                        return
+                    finally:
+                        if os.path.lexists(tmp):
+                            try:
+                                tmp.unlink()
+                            except OSError:
+                                pass
+                except OSError:
+                    return
+        with daily_path.open("a", encoding="utf-8", newline="\n") as dfh:
+            dfh.write(line + "\n")
+
+    def _append_disk_locked(self, path: Path, line: str, lt: time.struct_time | None = None) -> None:
+        try:
+            if not _is_safe_trace_path(path):
+                return
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if not _is_safe_trace_path(path):
+                return
+            if lt is None:
+                lt = time.localtime()
+            today_str = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+            today_d = date(lt.tm_year, lt.tm_mon, lt.tm_mday)
+            reset_for_new_day = False
+            if os.path.lexists(path):
+                if _trace_has_reparse_flag(path) or not path.is_file():
+                    return
+                try:
+                    st = path.stat()
+                    file_lt = time.localtime(st.st_mtime)
+                    file_day = f"{file_lt.tm_year:04d}-{file_lt.tm_mon:02d}-{file_lt.tm_mday:02d}"
+                    if file_day != today_str:
+                        reset_for_new_day = True
+                    elif st.st_size > self.MAX_FILE_BYTES:
+                        prev_path = path.with_name("voice_nlu_trace.prev.log")
+                        if _is_safe_trace_path(prev_path):
+                            os.replace(path, prev_path)
+                except OSError:
+                    pass
+            open_mode = "w" if reset_for_new_day else "a"
+            with path.open(open_mode, encoding="utf-8", newline="\n") as fh:
+                fh.write(line + "\n")
+            self._append_daily_archive_locked(path.parent, today_str, line)
+            if self._last_pruned_day != today_str:
+                self._last_pruned_day = today_str
+                self._prune_daily_logs_locked(path.parent, today_date=today_d)
+        except OSError:
+            pass
+
+    def get_retention_days(self, base_dir: Path | None = None) -> int:
+        with self._lock:
+            resolved = self._resolve_base_dir_locked(base_dir)
+            return self._read_retention_days_locked(resolved)
+
+    def set_retention_days(self, days: int, *, base_dir: Path | None = None) -> int:
+        if type(days) is not int or days not in VALID_TRACE_RETENTION_DAYS:
+            raise ValueError("invalid_trace_retention_days")
+        with self._lock:
+            resolved = self._resolve_base_dir_locked(base_dir)
+            if resolved is not None:
+                if not _is_safe_trace_path(resolved):
+                    raise ValueError("unsafe_trace_prefs_dir")
+                resolved.mkdir(parents=True, exist_ok=True)
+                prefs_file = resolved / TRACE_PREFS_FILENAME
+                if not _is_safe_trace_path(prefs_file):
+                    raise ValueError("unsafe_trace_prefs_path")
+                payload = {
+                    "schema": TRACE_PREFS_SCHEMA,
+                    "retention_days": int(days),
+                }
+                raw = (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+                tmp = resolved / f".{TRACE_PREFS_FILENAME}.{secrets.token_hex(4)}.tmp"
+                try:
+                    with tmp.open("wb") as fh:
+                        fh.write(raw)
+                        fh.flush()
+                        os.fsync(fh.fileno())
+                    os.replace(tmp, prefs_file)
+                finally:
+                    if os.path.lexists(tmp):
+                        try:
+                            tmp.unlink()
+                        except OSError:
+                            pass
+                self._prune_daily_logs_locked(resolved)
+            return int(days)
+
+    def prune_daily_logs(self, base_dir: Path | None = None, *, today: date | None = None) -> int:
+        with self._lock:
+            resolved = self._resolve_base_dir_locked(base_dir)
+            return self._prune_daily_logs_locked(resolved, today_date=today)
+
+    def list_daily_logs(self, base_dir: Path | None = None) -> list[tuple[str, Path]]:
+        with self._lock:
+            resolved = self._resolve_base_dir_locked(base_dir)
+        if resolved is None or not _is_safe_trace_path(resolved):
+            return []
+        logs_dir = resolved / "logs"
+        if not os.path.lexists(logs_dir) or _trace_has_reparse_flag(logs_dir) or not logs_dir.is_dir():
+            return []
+        if not _is_safe_trace_path(logs_dir):
+            return []
+        items: list[tuple[str, Path]] = []
+        try:
+            for child in logs_dir.iterdir():
+                m = _DAILY_TRACE_LOG_RE.fullmatch(child.name)
+                if not m:
+                    continue
+                if _trace_has_reparse_flag(child) or not child.is_file():
+                    continue
+                if _parse_iso_day(m.group(1)) is None:
+                    continue
+                items.append((m.group(1), child))
+        except OSError:
+            return []
+        items.sort(key=lambda pair: pair[0], reverse=True)
+        return items
+
+    def read_daily_log(self, date_str: str, tail_lines: int = 400, *, base_dir: Path | None = None) -> str:
+        if _parse_iso_day(date_str) is None:
+            return ""
+        with self._lock:
+            resolved = self._resolve_base_dir_locked(base_dir)
+        if resolved is None or not _is_safe_trace_path(resolved):
+            return ""
+        target = resolved / "logs" / f"voice_nlu_trace_{date_str}.log"
+        if not _is_safe_trace_path(target) or not os.path.lexists(target):
+            return ""
+        if _trace_has_reparse_flag(target) or not target.is_file():
+            return ""
+        try:
+            text = target.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
+        lines = text.splitlines()
+        if tail_lines is not None and int(tail_lines) > 0 and len(lines) > int(tail_lines):
+            lines = lines[-int(tail_lines):]
+        return "\n".join(lines)
 
     def seq(self) -> int:
         with self._lock:
@@ -330,6 +597,32 @@ def normalize_voice_update_decision(text: str) -> str | None:
     if clean in VOICE_REJECT_PHRASES or clean == "reject":
         return "reject"
     if clean in VOICE_UPDATE_APPROVE_PHRASES or clean == "approve":
+        return "approve"
+    return None
+
+
+SCENARIO_CLOSE_APPROVE_PHRASES = frozenset(
+    VOICE_APPROVE_PHRASES
+    | {
+        "подтвердить сценарий",
+        "подтверждаю сценарий",
+        "выполнить сценарий",
+        "выполни сценарий",
+        "запустить сценарий",
+        "запусти сценарий",
+        "закрывай",
+        "закрыть",
+    }
+)
+
+
+def normalize_scenario_close_decision(text: str) -> str | None:
+    if type(text) is not str:
+        return None
+    clean = _strip_politeness_and_address(text)
+    if clean in VOICE_REJECT_PHRASES or clean == "reject":
+        return "reject"
+    if clean in SCENARIO_CLOSE_APPROVE_PHRASES or clean == "approve":
         return "approve"
     return None
 

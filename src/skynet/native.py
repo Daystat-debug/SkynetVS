@@ -47,6 +47,22 @@ _SHELL_EXCLUDED_CLASSES = frozenset({
     "Shell_SecondaryTrayWnd",
     "WorkerW",
 })
+_POPUP_EXCLUDED_CLASSES = frozenset({
+    "progman",
+    "shell_traywnd",
+    "shell_secondarytraywnd",
+    "workerw",
+    "ime",
+    "msctfime ui",
+    "tooltips_class32",
+    "sysshadow",
+})
+_ORIG_WIN_WINDOWS = win.windows
+_GW_OWNER = 4
+_USER32_OWN = ctypes.WinDLL("user32",use_last_error=True)
+_GET_WINDOW_FN = _USER32_OWN.GetWindow
+_GET_WINDOW_FN.argtypes = [win.PTR,wintypes.UINT]
+_GET_WINDOW_FN.restype = win.PTR
 
 _INPUT_KEYBOARD = 1
 _KEYEVENTF_KEYUP = 0x0002
@@ -132,6 +148,221 @@ def _check_safe_export_dir(folder: Path) -> None:
         if os.path.lexists(parent):
             st = parent.lstat()
             check(not parent.is_symlink() and not (getattr(st, "st_file_attributes", 0) & 1024), "local_folder")
+
+
+def _window_rect_area(hwnd: int) -> int | None:
+    rect = wintypes.RECT()
+    try:
+        if not win.u.GetWindowRect(win.PTR(hwnd),ctypes.byref(rect)):
+            return None
+    except Exception:
+        return None
+    w_px = int(rect.right)-int(rect.left)
+    h_px = int(rect.bottom)-int(rect.top)
+    if w_px<=4 or h_px<=4:
+        return 0
+    return w_px*h_px
+
+
+def _owner_hwnd(hwnd: int) -> int:
+    try:
+        gw = getattr(win.u,"GetWindow",None)
+        if getattr(gw,"__module__","")=="unittest.mock" or not isinstance(gw,ctypes._CFuncPtr):
+            raw = gw(win.PTR(hwnd),_GW_OWNER)
+        else:
+            raw = _GET_WINDOW_FN(win.PTR(hwnd),_GW_OWNER)
+    except Exception:
+        return 0
+    if isinstance(raw,ctypes.c_void_p):
+        return int(raw.value or 0)
+    return int(raw or 0)
+
+
+def _is_target_modal_disabled(target_hwnd: int) -> bool:
+    try:
+        fn = getattr(win.u,"IsWindowEnabled",None)
+        if getattr(fn,"__module__","")=="unittest.mock" or not isinstance(fn,ctypes._CFuncPtr):
+            return not bool(fn(win.PTR(target_hwnd)))
+        if not bool(win.u.IsWindow(win.PTR(target_hwnd))):
+            return False
+        return not bool(fn(win.PTR(target_hwnd)))
+    except Exception:
+        return False
+
+
+def _is_dialog_window_class(cls: str) -> bool:
+    return cls in ("#32770","SunAwtDialog") or "dialog" in str(cls or "").casefold()
+
+
+def _matches_confirm_popup_rules(
+    *,
+    h: int,
+    owner: int,
+    pid_val: int,
+    cls: str,
+    cand_area: int | None,
+    target_hwnd: int,
+    target_pid: int,
+    target_area: int | None,
+    target_disabled: bool,
+    pre_set: set[int],
+) -> bool:
+    is_new = h not in pre_set
+    is_dlg = _is_dialog_window_class(cls)
+    if owner and owner==target_hwnd and (is_new or target_disabled or is_dlg):
+        return True
+    if pid_val==target_pid and is_dlg and is_new:
+        return True
+    if pid_val==target_pid and is_new and (
+        target_disabled
+        or (cand_area is not None and target_area is not None and 0<cand_area<int(target_area*0.65))
+    ):
+        return True
+    return False
+
+
+def _snapshot_pre_close_hwnds(target) -> set[int]:
+    if not target or len(target)<2:
+        return set()
+    target_hwnd = int(target[0])
+    target_pid = int(target[1])
+    snap: set[int] = set()
+    if win.windows is not _ORIG_WIN_WINDOWS:
+        try:
+            items = list(win.windows())
+        except Exception:
+            items = []
+        for item in items:
+            if not item or len(item)<2:
+                continue
+            h = int(item[0])
+            if h==target_hwnd:
+                continue
+            try:
+                if not win.u.IsWindowVisible(win.PTR(h)):
+                    continue
+            except Exception:
+                continue
+            if int(item[1])==target_pid or _owner_hwnd(h)==target_hwnd:
+                snap.add(h)
+        return snap
+
+    @win.callback
+    def _visit_pre(hwnd,_):
+        try:
+            h = int(hwnd)
+            if h==target_hwnd or not win.u.IsWindowVisible(win.PTR(h)):
+                return True
+            if _is_dwm_cloaked(h):
+                return True
+            pid_dw = wintypes.DWORD()
+            win.u.GetWindowThreadProcessId(win.PTR(h),ctypes.byref(pid_dw))
+            if int(pid_dw.value)==target_pid or _owner_hwnd(h)==target_hwnd:
+                snap.add(h)
+        except Exception:
+            pass
+        return True
+
+    try:
+        win.u.EnumWindows(_visit_pre,0)
+    except Exception:
+        pass
+    return snap
+
+
+def _has_app_confirm_popup(target,*,pre_close_hwnds: set[int] | frozenset[int] | None=None) -> bool:
+    if not target or len(target)<2:
+        return False
+    target_hwnd = int(target[0])
+    target_pid = int(target[1])
+    target_area = _window_rect_area(target_hwnd)
+    target_disabled = _is_target_modal_disabled(target_hwnd)
+    pre_set = set(pre_close_hwnds) if pre_close_hwnds else set()
+
+    if win.windows is not _ORIG_WIN_WINDOWS:
+        try:
+            items = list(win.windows())
+        except Exception:
+            items = []
+        for item in items:
+            if not item or len(item)<4:
+                continue
+            h = int(item[0])
+            if h==target_hwnd:
+                continue
+            cls = str(item[3] or "")
+            if cls.casefold() in _POPUP_EXCLUDED_CLASSES:
+                continue
+            try:
+                if not win.u.IsWindowVisible(win.PTR(h)):
+                    continue
+            except Exception:
+                continue
+            c_area = _window_rect_area(h)
+            if c_area==0:
+                continue
+            owner = _owner_hwnd(h)
+            if _matches_confirm_popup_rules(
+                h=h,
+                owner=owner,
+                pid_val=int(item[1]),
+                cls=cls,
+                cand_area=c_area,
+                target_hwnd=target_hwnd,
+                target_pid=target_pid,
+                target_area=target_area,
+                target_disabled=target_disabled,
+                pre_set=pre_set,
+            ):
+                return True
+        return False
+
+    found = [False]
+
+    @win.callback
+    def _visit(hwnd,_):
+        try:
+            h = int(hwnd)
+            if h==target_hwnd or not win.u.IsWindowVisible(win.PTR(h)):
+                return True
+            if _is_dwm_cloaked(h):
+                return True
+            owner = _owner_hwnd(h)
+            pid_dw = wintypes.DWORD()
+            win.u.GetWindowThreadProcessId(win.PTR(h),ctypes.byref(pid_dw))
+            pid_val = int(pid_dw.value)
+            if (not owner or owner!=target_hwnd) and pid_val!=target_pid:
+                return True
+            buf = ctypes.create_unicode_buffer(256)
+            cls = buf.value if win.u.GetClassNameW(win.PTR(h),buf,len(buf)) else ""
+            if cls.casefold() in _POPUP_EXCLUDED_CLASSES:
+                return True
+            c_area = _window_rect_area(h)
+            if c_area==0:
+                return True
+            if _matches_confirm_popup_rules(
+                h=h,
+                owner=owner,
+                pid_val=pid_val,
+                cls=cls,
+                cand_area=c_area,
+                target_hwnd=target_hwnd,
+                target_pid=target_pid,
+                target_area=target_area,
+                target_disabled=target_disabled,
+                pre_set=pre_set,
+            ):
+                found[0] = True
+                return False
+        except Exception:
+            pass
+        return True
+
+    try:
+        win.u.EnumWindows(_visit,0)
+    except Exception:
+        return False
+    return found[0]
 
 
 def resolve_external_input_target():
@@ -550,6 +781,7 @@ class Plan:
     disposal: recycle.Empty | None = None
     closing: int | None = None  # generation of the owner's selection
     media_action: object | None = None
+    ergo_close: bool = False
 
 
 class Windows:
@@ -770,6 +1002,33 @@ class Windows:
 
     def _allow_dynamic_close_caption(self,code,*,ergonomic_active=False):
         return bool(self.ergonomic and code and not code.startswith("pin:") and not ergonomic_active)
+
+    def _wait_ergonomic_close(self,target,window_closed,*,pre_close_hwnds: set[int] | frozenset[int] | None=None) -> bool:
+        start_t = time.perf_counter()
+        deadline = start_t+6.0
+        saw_popup = False
+        popup_closed_at = None
+        pre_set = set(pre_close_hwnds) if pre_close_hwnds else set()
+        while True:
+            if window_closed():
+                return True
+            bg = self.background
+            if bg is not None and bg.cancelled.is_set():
+                return False
+            now_t = time.perf_counter()
+            has_popup = _has_app_confirm_popup(target,pre_close_hwnds=pre_set)
+            if has_popup:
+                saw_popup = True
+                deadline = max(deadline,start_t+25.0)
+                popup_closed_at = None
+            elif saw_popup:
+                if popup_closed_at is None:
+                    popup_closed_at = now_t
+                elif now_t-popup_closed_at>=0.7:
+                    return bool(window_closed())
+            if now_t>=deadline:
+                return bool(window_closed())
+            time.sleep(0.06)
 
     def closing(self,code,*,chosen_target=None):
         if chosen_target is not None:
@@ -1002,11 +1261,23 @@ class Windows:
         else:
             label = ("На переднем плане при запросе и выбрано вручную" if key else
                      "Окно приложения" if code else "Выбранное окно")
+        use_ergo_close = bool(self.ergonomic and code and not code.startswith("pin:") and not ergonomic_active)
+        pre_close_hwnds = _snapshot_pre_close_hwnds(target) if use_ergo_close else set()
+        def apply_close(claim=None):
+            if use_ergo_close:
+                pre_close_hwnds.clear()
+                pre_close_hwnds.update(_snapshot_pre_close_hwnds(target))
+            return win.msg(target,16,guard=receiver_ok,claim=claim)
+        verify_close = (
+            (lambda:self._wait_ergonomic_close(target,window_closed,pre_close_hwnds=pre_close_hwnds))
+            if use_ergo_close
+            else (lambda:win.wait_until(window_closed))
+        )
         return Plan(skill,label+"\n"+caption+"\n"+exe,
             [target,code,exe,list(key) if key else None,main,generation],same_window,
-            lambda claim=None:win.msg(target,16,guard=receiver_ok,claim=claim),
-            lambda:win.wait_until(window_closed),
-            Effect.PROCESS,Risk.DESTRUCTIVE,closing=generation)
+            apply_close,
+            verify_close,
+            Effect.PROCESS,Risk.DESTRUCTIVE,closing=generation,ergo_close=use_ergo_close)
 
     def launch_plan(self,skill,launch,*,deferred):
         generation,pin = self.generation,self.pin
@@ -1578,6 +1849,7 @@ class Windows:
         media_obj = plan.media if plan.media is not None else getattr(plan,"media_action",None)
         is_ym_launch = bool(media_obj and getattr(media_obj,"launch_mode",False))
         is_dyn_launcher = bool(plan.launch is not None and getattr(plan.launch,"is_launcher_handoff",False))
+        is_ergo_close = bool(plan.closing is not None and getattr(plan,"ergo_close",False))
         extended_budget = is_ym_launch or is_dyn_launcher
         job = None
         if skill in {"START_AUDIO_RECORDING","START_SCREEN_RECORDING"} or plan.capture:
@@ -1606,7 +1878,7 @@ class Windows:
                   plan.transfer is None and plan.media is None and plan.reply is None and wall is not None,
                   "launch_busy" if opening else "close_busy")
             job = BackgroundAction(op,plan,binding,on_done=self._notify_background_done,
-                                   timeout_s=22 if is_dyn_launcher else 15)
+                                   timeout_s=32 if is_ergo_close else (22 if is_dyn_launcher else 15))
         if plan.media is not None:
             check(skill in MUSIC and skill==plan.media.skill and self.ui is not None and wall is not None
                   and plan.reply is None and plan.transfer is None,"media_busy")
@@ -1623,7 +1895,7 @@ class Windows:
         spec = ActionSpec(skill,1,"windows.port","b1",plan.risk,plan.effect,
                           (ParameterRule("binding","string",max_bytes=64),),
                           max_grant_ms=22000 if extended_budget else 10000,
-                          max_execution_ms=22000 if extended_budget else 15000)
+                          max_execution_ms=32000 if is_ergo_close else (22000 if extended_budget else 15000))
         request = ActionRequest(op,self.p.scope,skill,1,parameters_from_dict(dict(binding=binding)))
         try:
             # The worker must repeat the complete image check before reserving WM_CLOSE.

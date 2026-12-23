@@ -246,6 +246,33 @@ def _pick_primary_window(candidates,*,prefer_classes=()):
     return candidates[0]
 
 
+def find_existing_dynamic_windows(code: str,dyn_images) -> list:
+    images = {str(n).lower() for n in (dyn_images or ())}-PROTECTED
+    matched = []
+    seen_hwnds = set()
+    if images:
+        for t in win.windows(images=images):
+            if str(t[4]).lower() in PROTECTED:
+                continue
+            if not win.u.IsWindowVisible(win.PTR(t[0])):
+                continue
+            matched.append(t)
+            seen_hwnds.add(t[0])
+    if code == "dyn:eclipse":
+        for t in win.windows(images={"javaw.exe"}):
+            if t[0] in seen_hwnds:
+                continue
+            if not win.u.IsWindowVisible(win.PTR(t[0])):
+                continue
+            if is_eclipse_jvm_window(t):
+                matched.append(t)
+                seen_hwnds.add(t[0])
+        swt_wins = [t for t in matched if str(t[3]) == "SWT_Window0"]
+        if swt_wins and len(swt_wins) < len(matched):
+            matched = swt_wins
+    return matched
+
+
 def _catalog_images(code,path):
     images = {n.lower() for n in ITEM.get(code,{}).get("image_names",())}
     if not images and path is not None:
@@ -263,6 +290,7 @@ class Launch:
         self.dyn_images = frozenset()
         self.is_launcher_handoff = False
         self.handoff_verified = False
+        self.reused_existing = False
         self._start_wall = 0.0
         self.package = PACKAGES.get(code)
         if self.package:
@@ -299,7 +327,7 @@ class Launch:
                 or bool(self.dyn_images & _LAUNCHER_HANDOFF_IMAGES)
             )
             self.caption = f"{spec.title} · {self.path}"
-            self.old = sorted(win.windows(images=self.dyn_images)) if self.dyn_images else []
+            self.old = sorted(find_existing_dynamic_windows(code,self.dyn_images)) if self.ergonomic else []
             return
         else:
             self.path = installed(code)
@@ -328,6 +356,28 @@ class Launch:
         import psutil
         import time
         self.handoff_verified = False
+        self.reused_existing = False
+        if self.ergonomic and self.code == "dyn:eclipse":
+            existing = [
+                t for t in find_existing_dynamic_windows(self.code,self.dyn_images)
+                if win.u.IsWindowVisible(win.PTR(t[0]))
+            ]
+            if existing:
+                if claim is not None and not claim():
+                    return
+                self._start_wall = time.time()
+                chosen = _pick_primary_window(existing,prefer_classes=("SWT_Window0",))
+                hwnd_ptr = win.PTR(chosen[0])
+                if win.u.IsIconic(hwnd_ptr):
+                    win.u.ShowWindow(hwnd_ptr,9)
+                win.u.SetForegroundWindow(hwnd_ptr)
+                self.reused_existing = True
+                self.window = chosen
+                self.pid = chosen[1]
+                self.birth = chosen[2]
+                self.child = None
+                check(self.pid>0,"activation")
+                return
         manager = activation_manager() if self.package else None
         if claim is not None and not claim():
             return
@@ -395,6 +445,12 @@ class Launch:
                 return True
             return False
         if self.ergonomic and self.code.startswith("dyn:"):
+            if self.reused_existing:
+                return bool(
+                    self.window is not None
+                    and win.same(self.window)
+                    and win.u.IsWindowVisible(win.PTR(self.window[0]))
+                )
             rc = self.child.poll() if self.child else None
             if rc is not None and rc != 0:
                 return False
@@ -413,24 +469,11 @@ class Launch:
                 if pid_wins:
                     self.window = _pick_primary_window(pid_wins)
                     return True
-            if self.dyn_images:
-                matched = []
-                for t in win.windows(images=self.dyn_images):
-                    if t[4].lower() in PROTECTED:
-                        continue
-                    if not win.u.IsWindowVisible(win.PTR(t[0])) or win.u.IsIconic(win.PTR(t[0])):
-                        continue
-                    matched.append(t)
-                if self.code == "dyn:eclipse":
-                    seen_hwnds = {t[0] for t in matched}
-                    for t in win.windows(images={"javaw.exe"}):
-                        if t[0] in seen_hwnds:
-                            continue
-                        if not win.u.IsWindowVisible(win.PTR(t[0])) or win.u.IsIconic(win.PTR(t[0])):
-                            continue
-                        if is_eclipse_jvm_window(t):
-                            matched.append(t)
-                            seen_hwnds.add(t[0])
+            if self.dyn_images or self.code == "dyn:eclipse":
+                matched = [
+                    t for t in find_existing_dynamic_windows(self.code,self.dyn_images)
+                    if not win.u.IsIconic(win.PTR(t[0]))
+                ]
                 new_wins = [t for t in matched if t not in self.old]
                 if new_wins:
                     self.window = _pick_primary_window(new_wins)

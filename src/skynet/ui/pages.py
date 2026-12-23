@@ -19,7 +19,7 @@ import time
 from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
-from PySide6.QtCore import QEvent, QPersistentModelIndex, QProcess, QSize, QTimer, Qt, Signal
+from PySide6.QtCore import QEvent, QPersistentModelIndex, QPoint, QProcess, QRect, QSize, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -4941,6 +4942,84 @@ def _diagnostic_skill_label(skill: str) -> str:
     return _DIAGNOSTIC_SKILL_LABELS.get(str(skill or ""), "Операция Windows")
 
 
+class _CompactFlowLayout(QLayout):
+    """Responsive vertically-centered flow layout preventing horizontal clipping on narrow cards."""
+
+    def __init__(self, parent=None, *, margin_h: int = 0, margin_v: int = 0, h_spacing: int = 8, v_spacing: int = 6):
+        super().__init__(parent)
+        self._items: list = []
+        self._h_space = int(h_spacing)
+        self._v_space = int(v_spacing)
+        self.setContentsMargins(margin_h, margin_v, margin_h, margin_v)
+
+    def addItem(self, item) -> None:
+        self._items.append(item)
+
+    def count(self) -> int:
+        return len(self._items)
+
+    def itemAt(self, index: int):
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index: int):
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientations(Qt.Orientation(0))
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return self._do_layout(QRect(0, 0, max(1, width), 0), test_only=True)
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        self._do_layout(rect, test_only=False)
+
+    def sizeHint(self) -> QSize:
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:
+        size = QSize(0, 0)
+        for item in self._items:
+            size = size.expandedTo(item.minimumSize())
+        m = self.contentsMargins()
+        return size + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def _do_layout(self, rect: QRect, *, test_only: bool) -> int:
+        m = self.contentsMargins()
+        eff = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
+        avail_w = max(1, eff.width())
+        rows: list[tuple[int, int, list[tuple[object, int, QSize]]]] = []
+        x = eff.x()
+        y = eff.y()
+        line_h = 0
+        cur_row: list[tuple[object, int, QSize]] = []
+        for item in self._items:
+            hint = item.sizeHint()
+            w = min(hint.width(), avail_w)
+            sz = QSize(w, hint.height())
+            if cur_row and (x + w > eff.right() + 1):
+                rows.append((y, line_h, cur_row))
+                x = eff.x()
+                y = y + line_h + self._v_space
+                line_h = 0
+                cur_row = []
+            cur_row.append((item, x, sz))
+            x += w + self._h_space
+            line_h = max(line_h, sz.height())
+        if cur_row:
+            rows.append((y, line_h, cur_row))
+        if not test_only:
+            for row_y, row_h, items in rows:
+                for it, it_x, it_sz in items:
+                    it_y = row_y + max(0, (row_h - it_sz.height()) // 2)
+                    it.setGeometry(QRect(QPoint(it_x, it_y), it_sz))
+        total_bottom = (rows[-1][0] + rows[-1][1]) if rows else eff.y()
+        return (total_bottom - rect.y()) + m.bottom()
+
+
 class DiagnosticsPage(QWidget):
     """Real VoiceState readout, live mic level meter, Lab updates/rollback, Host.health(), and inline dispute review."""
 
@@ -4974,6 +5053,7 @@ class DiagnosticsPage(QWidget):
         head = QHBoxLayout()
         title = QLabel("Голос и диагностика", body)
         title.setObjectName("PageTitle")
+        title.setMinimumWidth(0)
         self.btn_refresh = QPushButton("Обновить", body)
         self.btn_review = QPushButton("Сверить спорную операцию", body)
         self.btn_review.setObjectName("PrimaryBtn")
@@ -5064,6 +5144,32 @@ class DiagnosticsPage(QWidget):
         trace_card, tl = _card(body, spacing=6)
         tl_cap = QLabel("ЖИВОЙ ЖУРНАЛ РЕЧИ, КОМАНД И ОЗВУЧКИ", trace_card)
         tl_cap.setObjectName("SectionCap")
+        tl_cap.setWordWrap(True)
+        tl_cap.setMinimumWidth(0)
+
+        t_ctrl = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        day_lbl = QLabel("День:", trace_card)
+        day_lbl.setObjectName("MutedNote")
+        self.trace_day_combo = _WheelSafeComboBox(trace_card)
+        self.trace_day_combo.setMinimumWidth(0)
+        self.trace_day_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.trace_day_combo.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.trace_day_combo.addItem("Сегодня (живой поток)", "")
+        ret_lbl = QLabel("Хранение:", trace_card)
+        ret_lbl.setObjectName("MutedNote")
+        self.trace_retention_combo = _WheelSafeComboBox(trace_card)
+        self.trace_retention_combo.setMinimumWidth(0)
+        self.trace_retention_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.trace_retention_combo.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.trace_retention_combo.addItem("Хранить 5 дней", 5)
+        self.trace_retention_combo.addItem("Хранить 7 дней", 7)
+        self.trace_retention_combo.addItem("Хранить 30 дней", 30)
+        self.trace_retention_combo.setCurrentIndex(1)
+        t_ctrl.addWidget(day_lbl)
+        t_ctrl.addWidget(self.trace_day_combo)
+        t_ctrl.addWidget(ret_lbl)
+        t_ctrl.addWidget(self.trace_retention_combo)
+
         self.trace_view = QPlainTextEdit(trace_card)
         self.trace_view.setReadOnly(True)
         self.trace_view.setMinimumHeight(180)
@@ -5074,27 +5180,32 @@ class DiagnosticsPage(QWidget):
             "font-size: 11px; background: #0c171b; color: #cfe6e2; border: 1px solid #1e3740; "
             "border-radius: 8px; padding: 6px; }"
         )
-        t_btns = QHBoxLayout()
-        t_btns.setSpacing(8)
+        t_btns = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         self.btn_trace_copy = QPushButton("Скопировать лог", trace_card)
         self.btn_trace_open = QPushButton("Открыть файл лога", trace_card)
         self.btn_trace_clear = QPushButton("Очистить журнал", trace_card)
-        self.trace_status_label = QLabel("", trace_card)
-        self.trace_status_label.setObjectName("MutedNote")
-        self.trace_status_label.setTextFormat(Qt.PlainText)
         t_btns.addWidget(self.btn_trace_copy)
         t_btns.addWidget(self.btn_trace_open)
         t_btns.addWidget(self.btn_trace_clear)
-        t_btns.addWidget(self.trace_status_label, 1)
+        self.trace_status_label = QLabel("", trace_card)
+        self.trace_status_label.setObjectName("MutedNote")
+        self.trace_status_label.setTextFormat(Qt.PlainText)
+        self.trace_status_label.setWordWrap(True)
+        self.trace_status_label.setMinimumWidth(0)
         tl.addWidget(tl_cap)
+        tl.addLayout(t_ctrl)
         tl.addWidget(self.trace_view)
         tl.addLayout(t_btns)
+        tl.addWidget(self.trace_status_label)
         root.addWidget(trace_card)
 
+        self._updating_trace_controls: bool = False
         self._last_trace_seq: int = -1
         self._trace_timer = QTimer(self)
         self._trace_timer.setInterval(400)
         self._trace_timer.timeout.connect(self.refresh_trace)
+        self.trace_day_combo.currentIndexChanged.connect(self._on_trace_day_changed)
+        self.trace_retention_combo.currentIndexChanged.connect(self._on_trace_retention_changed)
         self.btn_trace_copy.clicked.connect(self.copy_trace_log)
         self.btn_trace_open.clicked.connect(self.open_trace_log_file)
         self.btn_trace_clear.clicked.connect(self.clear_trace_log)
@@ -5175,10 +5286,86 @@ class DiagnosticsPage(QWidget):
         if self._trace_timer.isActive():
             self._trace_timer.stop()
 
-    def refresh_trace(self, force: bool = False) -> None:
+    def _trace_base_dir(self) -> Path | None:
+        from skynet.profile import runtime_dir
+        from skynet.voice import get_voice_trace
+
+        path = get_voice_trace().log_path
+        if path is not None:
+            return path.parent
+        if not self.desktop.host.closed:
+            return runtime_dir(self.desktop.host.profile.path)
+        return None
+
+    def _selected_trace_day(self) -> str:
+        return str(self.trace_day_combo.currentData() or "").strip()
+
+    def _sync_trace_controls(self) -> None:
         from skynet.voice import get_voice_trace
 
         trace = get_voice_trace()
+        base_dir = self._trace_base_dir()
+        retention = trace.get_retention_days(base_dir=base_dir)
+        daily_items = trace.list_daily_logs(base_dir=base_dir)
+        cur_day = self._selected_trace_day()
+        avail_days = [d for d, _p in daily_items]
+        if cur_day and cur_day not in avail_days:
+            cur_day = ""
+
+        self._updating_trace_controls = True
+        try:
+            self.trace_retention_combo.blockSignals(True)
+            r_idx = self.trace_retention_combo.findData(retention)
+            if r_idx >= 0:
+                self.trace_retention_combo.setCurrentIndex(r_idx)
+            self.trace_retention_combo.blockSignals(False)
+
+            self.trace_day_combo.blockSignals(True)
+            self.trace_day_combo.clear()
+            self.trace_day_combo.addItem("Сегодня (живой поток)", "")
+            for day_str in avail_days:
+                self.trace_day_combo.addItem(day_str, day_str)
+            d_idx = self.trace_day_combo.findData(cur_day)
+            self.trace_day_combo.setCurrentIndex(d_idx if d_idx >= 0 else 0)
+            self.trace_day_combo.blockSignals(False)
+        finally:
+            self._updating_trace_controls = False
+
+    def _on_trace_day_changed(self, _index: int = 0) -> None:
+        if self._updating_trace_controls:
+            return
+        self._render_selected_trace(force=True)
+
+    def _on_trace_retention_changed(self, _index: int = 0) -> None:
+        if self._updating_trace_controls:
+            return
+        from skynet.voice import get_voice_trace
+
+        days = self.trace_retention_combo.currentData()
+        if type(days) is not int:
+            return
+        base_dir = self._trace_base_dir()
+        trace = get_voice_trace()
+        try:
+            saved_days = trace.set_retention_days(days, base_dir=base_dir)
+        except (ValueError, OSError):
+            self.trace_status_label.setText("Не удалось сохранить срок хранения логов.")
+            return
+        self._sync_trace_controls()
+        self._render_selected_trace(force=True)
+        self.trace_status_label.setText(f"Срок хранения логов: {saved_days} дн.")
+
+    def _render_selected_trace(self, *, force: bool = False) -> None:
+        from skynet.voice import get_voice_trace
+
+        trace = get_voice_trace()
+        sel_day = self._selected_trace_day()
+        if sel_day:
+            if not force:
+                return
+            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=self._trace_base_dir())
+            self.trace_view.setPlainText(txt)
+            return
         seq = trace.seq()
         if not force and seq == self._last_trace_seq:
             return
@@ -5190,10 +5377,20 @@ class DiagnosticsPage(QWidget):
         if sb is not None:
             sb.setValue(sb.maximum() if was_at_bottom else min(prev_val, sb.maximum()))
 
+    def refresh_trace(self, force: bool = False) -> None:
+        if force:
+            self._sync_trace_controls()
+        self._render_selected_trace(force=force)
+
     def copy_trace_log(self) -> int:
         from skynet.voice import get_voice_trace
 
-        lines = get_voice_trace().tail(120)
+        sel_day = self._selected_trace_day()
+        if sel_day:
+            raw_txt = get_voice_trace().read_daily_log(sel_day, tail_lines=120, base_dir=self._trace_base_dir())
+            lines = raw_txt.splitlines() if raw_txt else []
+        else:
+            lines = get_voice_trace().tail(120)
         text = "\n".join(lines)
         cb = QApplication.clipboard()
         if cb is not None:
@@ -5204,12 +5401,30 @@ class DiagnosticsPage(QWidget):
         return len(lines)
 
     def open_trace_log_file(self) -> bool:
-        from skynet.profile import runtime_dir
         from skynet.voice import get_voice_trace
 
-        path = get_voice_trace().log_path
-        if path is None and not self.desktop.host.closed:
-            path = runtime_dir(self.desktop.host.profile.path) / "voice_nlu_trace.log"
+        trace = get_voice_trace()
+        base_dir = self._trace_base_dir()
+        sel_day = self._selected_trace_day()
+        path: Path | None = None
+        if sel_day:
+            if base_dir is not None:
+                cand = base_dir / "logs" / f"voice_nlu_trace_{sel_day}.log"
+                if cand.is_file():
+                    path = cand
+        else:
+            lt = time.localtime()
+            today_str = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
+            if base_dir is not None:
+                today_daily = base_dir / "logs" / f"voice_nlu_trace_{today_str}.log"
+                if today_daily.is_file():
+                    path = today_daily
+            if path is None:
+                fallback = trace.log_path
+                if fallback is None and base_dir is not None:
+                    fallback = base_dir / "voice_nlu_trace.log"
+                if fallback is not None and fallback.is_file():
+                    path = fallback
         if path is None or not path.is_file():
             self.trace_status_label.setText("Файл журнала ещё не создан.")
             return False
