@@ -3815,6 +3815,19 @@ class SettingsPage(QWidget):
         mic_row.addWidget(btn_enum_in)
         form_voice.addRow("Микрофон", mic_row)
 
+        add_combo(
+            c1_card,
+            form_voice,
+            "stt_engine",
+            [
+                ("Авто · Whisper Turbo GPU + Parakeet CPU в играх (RU+EN)", "auto_hybrid"),
+                ("Whisper Turbo · Макс. точность RU+EN (GPU, парковка 0 МБ)", "whisper_gpu"),
+                ("Parakeet V3 · Быстрый CPU INT8 (0 МБ VRAM всегда)", "parakeet_cpu"),
+                ("Базовый лёгкий · Только встроенный Vosk", "vosk_only"),
+            ],
+            "Распознавание речи (STT)",
+        )
+
         add_spin(c1_card, form_voice, "seconds", "Одиночный ввод и ответ, с", 2, 9)
         add_check(c1_card, form_voice, "wake", "Ожидать «Скайнет» в начале голосовой команды")
         add_check(c1_card, form_voice, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
@@ -4110,6 +4123,8 @@ class SettingsPage(QWidget):
                 saved = saved_vp["acoustics"]
             elif key == "reply_pace":
                 saved = saved_vp["reply_pace"]
+            elif key == "stt_engine":
+                saved = saved_vp["stt_engine"]
             elif key == "spoken_mode":
                 saved = saved_spoken
             elif key == "global_hotkey":
@@ -4167,10 +4182,14 @@ class SettingsPage(QWidget):
             is_local = ui_voice != "svetlana_edge"
             opts["voice_acoustics"] = saved_vp["acoustics"]
             opts["reply_pace"] = saved_vp["reply_pace"]
+            opts["stt_engine"] = saved_vp["stt_engine"]
             opts["local_neural_tts"] = is_local
             opts["modern_female_fallback"] = True
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_neural_mode"):
                 self.desktop.speech.set_local_neural_mode(is_local)
+            if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_stt_mode"):
+                prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
+                self.desktop.speech.set_local_stt_mode(saved_vp["stt_engine"], profile_path=prof_path)
             spoken_mode = self._saved_spoken_mode()
             for key, w in self._controls.items():
                 if key == "spoken_mode":
@@ -4183,6 +4202,8 @@ class SettingsPage(QWidget):
                     val = saved_vp["acoustics"]
                 elif key == "reply_pace":
                     val = saved_vp["reply_pace"]
+                elif key == "stt_engine":
+                    val = saved_vp["stt_engine"]
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
                 elif key == "audio_ducking":
@@ -4348,12 +4369,12 @@ class SettingsPage(QWidget):
 
             ac_val = str(self._controls["voice_acoustics"].currentData() or "mainframe_hall")
             rp_val = str(self._controls["reply_pace"].currentData() or "auto")
+            stt_val = str(self._controls["stt_engine"].currentData() or "auto_hybrid")
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
+            d.options["stt_engine"] = stt_val
             d.options["local_neural_tts"] = is_local
             d.options["modern_female_fallback"] = True
-            if hasattr(d.speech, "set_local_neural_mode"):
-                d.speech.set_local_neural_mode(is_local)
             if not d.host.closed:
                 try:
                     save_voice_prefs(
@@ -4361,9 +4382,18 @@ class SettingsPage(QWidget):
                         engine=engine_val,
                         acoustics=ac_val,
                         reply_pace=rp_val,
+                        stt_engine=stt_val,
                     )
                 except (OSError, ValueError):
                     pass
+            if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "_configure_local_neural_speech"):
+                d.modern_shell._configure_local_neural_speech()
+            else:
+                if hasattr(d.speech, "set_local_neural_mode"):
+                    d.speech.set_local_neural_mode(is_local)
+                if hasattr(d.speech, "set_local_stt_mode"):
+                    prof_path = None if d.host.closed else d.host.profile.path
+                    d.speech.set_local_stt_mode(stt_val, profile_path=prof_path)
             if not is_local and callable(getattr(d, "sync_edge_prewarm", None)):
                 d.sync_edge_prewarm()
         elif hasattr(d.speech, "set_local_neural_mode"):

@@ -1516,6 +1516,10 @@ class Speech:
         self._local_neural_mode: bool = False
         self._local_neural_lock = threading.Lock()
         self._local_neural = None
+        self._local_stt_mode: str = "vosk_only"
+        self._local_stt_profile_path: Path | None = None
+        self._local_stt_lock = threading.Lock()
+        self._local_stt = None
 
     def set_local_neural_mode(self, enabled: bool) -> None:
         """Enable or disable 100% local ESpeech-Skynet neural TTS mode (blocks cloud Edge prewarm/sockets)."""
@@ -1543,6 +1547,62 @@ class Speech:
                 eng.close()
             except Exception:
                 pass
+
+    def set_local_stt_mode(self, mode: str, *, profile_path: Path | None = None) -> None:
+        """Configure Cascade 2 local neural STT mode (`auto_hybrid`, `whisper_gpu`, `parakeet_cpu`, `vosk_only`)."""
+        from .nlu.tts_local_v2 import DEFAULT_STT_ENGINE, VALID_STT_ENGINES
+
+        norm = str(mode or DEFAULT_STT_ENGINE).strip().lower()
+        if norm not in VALID_STT_ENGINES:
+            norm = DEFAULT_STT_ENGINE
+        with self._local_stt_lock:
+            self._local_stt_mode = norm
+            if profile_path is not None:
+                self._local_stt_profile_path = Path(profile_path)
+            eng = self._local_stt
+        if eng is not None:
+            try:
+                eng.set_mode(norm, profile_path=profile_path)
+            except Exception:
+                pass
+
+    def local_stt_engine(self):
+        with self._local_stt_lock:
+            if self._local_stt is None:
+                from .nlu.stt_local_v2 import LocalNeuralSttEngine
+
+                self._local_stt = LocalNeuralSttEngine(
+                    mode=self._local_stt_mode,
+                    profile_path=self._local_stt_profile_path,
+                )
+            return self._local_stt
+
+    def park_local_stt(self) -> None:
+        with self._local_stt_lock:
+            eng = self._local_stt
+        if eng is not None:
+            try:
+                eng.park()
+            except Exception:
+                pass
+
+    def close_local_stt(self) -> None:
+        with self._local_stt_lock:
+            eng = self._local_stt
+            self._local_stt = None
+        if eng is not None:
+            try:
+                eng.close()
+            except Exception:
+                pass
+
+    def _local_stt_active(self, *, ergo: bool, stop_only: bool = False) -> bool:
+        if not ergo or stop_only or self._local_stt_mode == "vosk_only":
+            return False
+        try:
+            return bool(self.local_stt_engine().is_active())
+        except Exception:
+            return False
 
     def _edge_circuit_is_open(self) -> bool:
         with self._edge_circuit_lock:
@@ -1585,8 +1645,9 @@ class Speech:
             pass
 
     def close_edge_warm(self) -> None:
-        """Close the warm Edge TTS WebSocket, session, background asyncio thread, and local neural daemon."""
+        """Close the warm Edge TTS WebSocket, session, background asyncio thread, and local neural daemons."""
         self.close_local_neural()
+        self.close_local_stt()
         try:
             self._edge_warm.close()
         except Exception:
@@ -1670,13 +1731,30 @@ class Speech:
         for block in chunks:
             check(cancel is None or not cancel.is_set(),"cancelled")
             utterance_bytes += len(block)
-            if (self.name=="large" or choices) and len(buffer)<=buf_limit:
+            if (self.name=="large" or choices or ergo) and len(buffer)<=buf_limit:
                 buffer.extend(block)
             if rec.AcceptWaveform(block):
                 text = json.loads(rec.Result())["text"].strip()
                 if text:
                     dur = utterance_bytes/32000.0
                     close_input(chunks,cancel)
+                    if self._local_stt_active(ergo=ergo,stop_only=False) and buffer:
+                        try:
+                            stt_res = self.local_stt_engine().transcribe_pcm16(bytes(buffer),cancel=cancel)
+                        except Exception:
+                            stt_res = None
+                        if stt_res is not None:
+                            if stt_res.text:
+                                trace_log(
+                                    "[STT]",
+                                    f"{stt_res.backend_label} · dur={dur:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{text}» -> «{stt_res.text}»",
+                                )
+                                return stt_res.text
+                            trace_log(
+                                "[STT · ШУМ ОТБРОШЕН]",
+                                f"{stt_res.backend_label} · dur={dur:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{text}» -> пусто (VAD)",
+                            )
+                            return ""
                     t_dec = time.monotonic()
                     if choices and self.name=="small":
                         out = self.readings(buffer,text,cancel,time.monotonic()+1,ergonomic=ergo)
@@ -1708,15 +1786,21 @@ class Speech:
         ergo = bool(ergonomic or float(max_duration)>9.0)
         max_dur = 18.0 if float(max_duration)>9.0 else 9.0
         max_text = 384 if max_dur>9.0 else 256
+        pre_roll = deque(maxlen=6)
         recent = deque(maxlen=max(240,int(max_dur*20)+40))
+        need_recent = (not stop_only) and (self.name=="large" or choices or ergo)
         last = time.monotonic()
         for block in chunks:
             check(not cancel.is_set(),"cancelled")
             if time.monotonic()-last>=1:
                 check(validate(),"changed")
                 last = time.monotonic()
-            if not stop_only and (self.name=="large" or choices):
-                recent.append(block)
+            if not stop_only:
+                if need_recent:
+                    if not recent and pre_roll:
+                        recent.extend(pre_roll)
+                    recent.append(block)
+                pre_roll.append(block)
             if rec.AcceptWaveform(block):
                 result = json.loads(rec.Result())
                 text = result.get("text","").strip()
@@ -1750,6 +1834,27 @@ class Speech:
                 end = time.monotonic()
                 close_input(chunks,cancel)
                 raw_text = text
+                if self._local_stt_active(ergo=ergo,stop_only=stop_only) and recent and not stop_only:
+                    try:
+                        stt_res = self.local_stt_engine().transcribe_pcm16(b"".join(recent),cancel=cancel)
+                    except Exception:
+                        stt_res = None
+                    if stt_res is not None:
+                        finished_ts = time.monotonic()
+                        if stt_res.text:
+                            from .nlu.stt_local_v2 import anchor_wake_prefix_v2
+
+                            final_text = anchor_wake_prefix_v2(stt_res.text,vosk_verified_wake=True)
+                            trace_log(
+                                "[STT]",
+                                f"{stt_res.backend_label} · addressed · dur={duration:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{raw_text}» -> «{final_text}»",
+                            )
+                            return Endpoint(final_text,finished_ts,duration)
+                        trace_log(
+                            "[STT · ШУМ ОТБРОШЕН]",
+                            f"{stt_res.backend_label} · addressed · dur={duration:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{raw_text}» -> пусто (VAD)",
+                        )
+                        return Endpoint("",finished_ts,duration)
                 t_dec = time.monotonic()
                 if recent and self.name=="small":
                     text = self.readings(b"".join(recent),text,cancel,end+.70,ergonomic=ergo)

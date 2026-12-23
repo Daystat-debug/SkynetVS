@@ -865,7 +865,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.unread_count = 0
         self._after_page_mutation()
 
-    def _configure_local_neural_tts(self) -> None:
+    def _configure_local_neural_speech(self) -> None:
         from skynet.nlu.tts_local_v2 import load_voice_prefs
 
         d = self.desktop
@@ -875,10 +875,16 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         vp = load_voice_prefs(prof_path)
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
+        d.options["stt_engine"] = vp["stt_engine"]
         is_local = vp.get("engine") != "svetlana_cloud"
         d.options["local_neural_tts"] = is_local
         d.options["modern_female_fallback"] = True
         d.speech.set_local_neural_mode(is_local)
+        if hasattr(d.speech, "set_local_stt_mode"):
+            d.speech.set_local_stt_mode(vp["stt_engine"], profile_path=prof_path)
+
+    def _configure_local_neural_tts(self) -> None:
+        self._configure_local_neural_speech()
 
     def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
         if self._queue_suppress_tts:
@@ -3963,7 +3969,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def activate(self, *, surface: SurfaceMode = SurfaceMode.EXPANDED, page: str = "commands") -> None:
         self._active = True
-        self._configure_local_neural_tts()
+        self._configure_local_neural_speech()
         self.state.spoken_mode = self.desktop.get_spoken_mode()
         self.state.global_hotkey = bool(self.desktop.options.get("global_hotkey", True))
         self.orb.set_animated(self._want_animated)

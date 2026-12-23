@@ -1,0 +1,278 @@
+{
+  "stage": "Desktop 0.9.22 Lab (build78-lab-0922-a1 · Stage A + Stage A.1 + authorized Stage B LIVE Windows 11 PASS, awaiting final Chief Architect acceptance & owner confirmation before Lab server publication): Two-cascade all-weather local RU + EN neural STT (Whisper Large-v3-Turbo CTranslate2 GPU FP16 + NVIDIA Parakeet TDT 0.6B V3 ONNX CPU INT8) + NLU v2 grammar refinements + 4 Stage A.1 Chief Architect review fixes (Voice.finish_sample punctuation cleaning & host.personal punct-free retry in ergonomic; Speech.addressed Silero VAD empty Endpoint('', ...) drop preserving standby & live vosk_only->auto_hybrid switch; _ERGONOMIC_ADDRESS_RE і/…/–, Whisper vad_parameters speech_pad_ms=400/threshold=0.38, anchor_wake_prefix_v2 vosk_verified_wake recovery, and QUESTIONS answer normalization; Parakeet V3 DevTunnel & verb-scoped app healing lifting CPU INT8 accuracy from 19/26 to 23/26)",
+  "date": "2026-12-23",
+  "branch": "codex/architecture-v2",
+  "base_commit": "cd18e73a5bd0f2ee488557e3b087788af43976a5",
+  "stage_status": "stage_a_a1_and_stage_b_live_pass_awaiting_final_acceptance_and_lab_publish_confirmation",
+  "stand": "D:/SkynetVS-Lab/Desktop0922-Lab-20261223",
+  "active_slot": "slot-531b6f51086c",
+  "previous_slot": "slot-3b5f12ea6899",
+  "local_stt_models": {
+    "whisper_large_v3_turbo_ct2": {
+      "path": "vendor/whisper-large-v3-turbo-ct2",
+      "registry": "models/registry/whisper-large-v3-turbo-ct2.json",
+      "version": "c251caf290a8e447",
+      "sha256": "c251caf290a8e447a02a6ba04c7223c0ad745328a308e2167d7c420f5ea77997",
+      "file_count": 6,
+      "total_bytes": 1622911134,
+      "license": "MIT",
+      "packaged_in_zip": false
+    },
+    "parakeet_tdt_0_6b_v3_int8": {
+      "path": "vendor/parakeet-tdt-0.6b-v3-int8",
+      "registry": "models/registry/parakeet-tdt-0.6b-v3-int8.json",
+      "version": "bedc95271af757d7",
+      "sha256": "bedc95271af757d7995849c8684b79b1daf91a564cb4269a4513107571184ba8",
+      "file_count": 5,
+      "total_bytes": 660163211,
+      "license": "CC-BY-4.0",
+      "packaged_in_zip": false
+    },
+    "runtime_dir": "D:/SkynetVS-Lab/desktop-b-runtime/stt-engine-v1",
+    "sv_models_verified_manifests": 7
+  },
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_live_apps_and_tunnel_untouched": true,
+    "external_alamancrm_untouched": true,
+    "voice_engine_v23_untouched": true,
+    "prior_release_stands_untouched": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "git_commit_or_push_performed": true,
+    "live_win11_stage_b_performed": true,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py",
+      "src/skynet/desk.py",
+      "src/skynet/chat.py",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "top_level_py_count": 51,
+    "nlu_package_files_count": 16,
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "crlf_violations": 0,
+    "modal_dialogs": 0
+  },
+  "package": {
+    "build_folder": "build78-lab-0922-a1",
+    "prior_stage_a_build_folder": "build78-lab-0922",
+    "version": "0.9.22",
+    "desktop_build_version": "Desktop Preview 0.9.22",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 251478268,
+    "zip_sha256": "20f4c71af6c7cf8922c871a3e0f6ff43622b6fa8684f918d0f4b6c62f18c5a5c",
+    "exe_bytes": 6318275,
+    "exe_sha256": "a19b163396f001c158e1c5e1eddfb07fadb275ec2696cdc347853632b766d2c1",
+    "manifest_bytes": 97487,
+    "manifest_sha256": "f5d5a5a18983eacbf188ab2c1ef1ecb0af8ec53ce96e894cb83bf786ec49c2d2",
+    "test_key_pin": "b439c1913cf3ebbfadd6ef914ba75493bf94202e300d0f86dc8cc465597a09b4",
+    "files_count": 693,
+    "checked_sources_count": 89,
+    "pyz_modules_count": 669,
+    "nlu_pyz_modules_count": 14,
+    "nlu_data_files_in_zip": [
+      "SkynetVS/_internal/skynet/nlu/app_atlas_data.json",
+      "SkynetVS/_internal/skynet/nlu/weights_v2.json"
+    ],
+    "heavy_stt_weights_in_zip": false,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "stage_a_verification": {
+    "desktop0922_checks": {
+      "pass": true,
+      "oracle_ab_score": "26/26",
+      "whisper_gpu_ab_score": "26/26",
+      "whisper_gpu_c_latin": "7/7",
+      "whisper_gpu_d_hallucinations": 0,
+      "whisper_gpu_warm_median_ms": 110.33,
+      "whisper_gpu_vram_active_mib": 1901.53,
+      "whisper_gpu_vram_after_park_mib": 0.0,
+      "parakeet_cpu_ab_score": "23/26",
+      "parakeet_cpu_d_hallucinations": 0,
+      "parakeet_cpu_vram_mib": 0.0,
+      "speech_trap1_utterance_ok": true,
+      "speech_trap2_preroll_and_wake_anchor_ok": true,
+      "voice_trap3_dictation_dual_route_ok": true,
+      "stage_a1_defect1_finish_sample_and_personal_punct_ok": true,
+      "stage_a1_defect2_vad_empty_endpoint_and_live_switch_ok": true,
+      "stage_a1_defect3_wake_chars_vad_pad_anchor_and_questions_ok": true,
+      "stage_a1_defect4_parakeet_23_of_26_and_free_text_shield_ok": true,
+      "settings_page_f06_and_all_7_tabs_zero_clipping_920x640_680x560": true,
+      "review_exported_lessons_dry_run_rc": 0,
+      "weights_modified": false
+    },
+    "regression_suites": {
+      "desktop0921_checks": "PASS",
+      "desktop0920_checks": "PASS",
+      "desktop0919_checks": "PASS",
+      "desktop0918_checks": "PASS",
+      "desktop0917_checks": "PASS",
+      "desktop0916_checks": "PASS",
+      "desktop0915_checks": "PASS",
+      "desktop0914_checks": "PASS",
+      "desktop0913_checks": "PASS",
+      "desktop0912_checks": "PASS",
+      "desktop0911_checks": "PASS",
+      "desktop0910_checks": "PASS",
+      "desktop099_checks": "PASS",
+      "modern_release_checks": "PASS",
+      "r36_unit_checks": "PASS",
+      "turns": "PASS"
+    },
+    "sv_gates": {
+      "models": "PASS (7 local manifests)",
+      "migration": "PASS",
+      "interruptions": "PASS",
+      "close_guard": "PASS (24/24, 0 misdeliveries)",
+      "playback": "PASS",
+      "test": "PASS (161980 cases, p95=8.1113 ms)",
+      "build": "PASS (build78-lab-0922-a1)",
+      "verify": "PASS (693 files)",
+      "restore": "PASS (slot-531b6f51086c, previous slot-3b5f12ea6899)",
+      "contents": "PASS (669 PYZ modules, 14 skynet.nlu.* + 2 JSON)",
+      "probe": "PASS (desk-probe-ac6d8479b4.json)",
+      "cycle": "PASS (desk-cycle-be26d959258dc05653fb23e5.json)",
+      "desktop096_checks_exe": "PASS (launch1=2484.0 ms, launch2=1312.0 ms, rc=[0, 0], leftover=0)",
+      "evidence": "PASS"
+    }
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0922-Lab-20261223/live-acceptance-0922.json",
+    "live_profile_root": "D:/SkynetVS-Lab/Desktop0922-Lab-20261223/live-win11-profile",
+    "elapsed_s": 40.19,
+    "scenario1_real_packaged_exe_windows_ui": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0922-Lab-20261223/slot-531b6f51086c/SkynetVS.exe",
+      "desktop_build_version": "Desktop Preview 0.9.22",
+      "pid": 41716,
+      "hwnd": 1641366,
+      "window_title": "SkynetVS Desktop 0.9.22 Lab · foundation-desk-live0922-9932f0",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1766.0,
+      "exit_code": 0,
+      "leftover_processes": 0,
+      "foundation_profile": "foundation-desk-live0922-9932f0",
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "settings.json", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario2_live_ui3_tts_two_cascade_stt_and_vram": {
+      "pass": true,
+      "platform": "windows",
+      "nav_tabs_count": 7,
+      "nav_tabs": ["reminders", "chat", "learning", "capture", "tunnels", "settings", "diagnostics"],
+      "geometry_checks": {
+        "920x640": {"nav_clipped": 0, "btn_clipped": 0, "tabs_checked": 7},
+        "680x560": {"nav_clipped": 0, "btn_clipped": 0, "tabs_checked": 7}
+      },
+      "settings_stt_engine_f06_and_save_ok": true,
+      "live_tts_ms": 17078.0,
+      "tts_vram_after_park": {
+        "vram_allocated_bytes": 0,
+        "vram_reserved_bytes": 0,
+        "vram_strictly_zero": true
+      },
+      "stt_live_cases": {
+        "A03_distributed_chain": {
+          "text": "Скайнет, запусти, WebStorm, и Docker Desktop",
+          "steps": ["открой приложение dyn:webstorm", "открой приложение dyn:docker_desktop"],
+          "ms": 297.0
+        },
+        "A07_devtunnel_urls": {
+          "text": "Скайнет, покажи адреса портов туннеля Alaman",
+          "target": "urls:alaman",
+          "ms": 140.0
+        },
+        "A05_devtunnel_start": {
+          "text": "Скайнет, включи DevTunnel, профиль Alaman",
+          "target": "start:alaman",
+          "ms": 125.0
+        },
+        "D03_noise_vad_drop": {
+          "endpoint_text": "",
+          "voice_receive": null,
+          "ms": 0.0
+        },
+        "A01_gaming_parakeet_cpu": {
+          "text": "Скайнет, открой эклэпс.",
+          "canonical": "открой приложение dyn:eclipse",
+          "ms": 1359.0,
+          "parakeet_vram_mib": 0.0,
+          "whisper_running": false
+        }
+      },
+      "whisper_vram_active_mib": 1901.53,
+      "whisper_vram_after_park_mib": 0.0,
+      "whisper_in_nvidia_smi_after_park": false,
+      "parakeet_vram_mib": 0.0,
+      "r42": {
+        "files": ["chat.sqlite3", "control.db", "format.db", "owner.lock", "ready", "settings.json", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario3_live_free_dictation_sendinput_notepad": {
+      "pass": true,
+      "notepad_pid": 29128,
+      "notepad_hwnd": 461838,
+      "notepad_title": "dictation_live_0922.txt — Блокнот",
+      "dictated_phrases": [
+        "Привет, проверь ветку main в репозиторе и отправь commit после ревью",
+        "Нужно пробросить порт 4290 через HTTPS, иначе WebHook не дойдет"
+      ],
+      "notepad_readback": "Привет, проверь ветку main в репозиторе   отправь commit после ревью\r\nНужно пробросить порт 4290 через HTTPS, иначе WebHook не дойдет",
+      "preserved_capitalization": true,
+      "preserved_punctuation": true,
+      "preserved_digits_4290": true,
+      "preserved_latin_main_https": true,
+      "dictation_exit_command_ok": true,
+      "whisper_vram_after_dictation_park_mib": 0.0,
+      "test_notepad_closed_cleanly": true
+    },
+    "cleanup_and_guards": {
+      "orphan_stt_daemons": 0,
+      "orphan_espeech_daemons": 0,
+      "orphan_skynetvs_processes": 0,
+      "orphan_test_notepad_processes": 0,
+      "clipboard_seq_before": 643,
+      "clipboard_seq_after": 643,
+      "clipboard_unchanged": true,
+      "volume_before": 1.0,
+      "volume_after": 1.0,
+      "mute_before": false,
+      "mute_after": false,
+      "volume_unchanged": true,
+      "only_test_created_windows_closed": true,
+      "owner_live_apps_and_tunnel_untouched": true
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "awaiting_chief_architect_acceptance_and_owner_sha256_confirmation"
+  }
+}

@@ -160,7 +160,7 @@ _MORE_VOL_DOWN_RE = re.compile(
 )
 
 _CORRECTION_HEAD_RE = re.compile(
-    r"^(?:нет[\s,]+(?:лучше\s+|давай(?:\s+лучше)?\s+)?|лучше\s+|тогда\s+|давай\s+лучше\s+)(?P<rest>.+)$",
+    r"^(?:нет[\s,]+(?:лучше[\s,]+|давай(?:\s+лучше)?[\s,]+)?|лучше[\s,]+|тогда[\s,]+|давай\s+лучше[\s,]+)(?P<rest>.+)$",
     re.I,
 )
 _CORRECTION_VOL_RE = re.compile(

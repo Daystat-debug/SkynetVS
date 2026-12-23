@@ -20,7 +20,12 @@ from dataclasses import dataclass
 import re
 
 from .. import targets as skynet_targets
-from .morphology import CanonicalCommand, canonicalize_ergonomic_command
+from .morphology import (
+    CanonicalCommand,
+    _SHIELD_NEGATION_RE,
+    _strip_clause_wrappers,
+    canonicalize_ergonomic_command,
+)
 
 
 _CHAIN_MAX_STEPS = 5
@@ -300,6 +305,113 @@ def _solve_full_chain(
     return _run_solver(candidates, use_model=True)
 
 
+_DIST_APP_VERB_RE = re.compile(
+    r"^(?P<verb>открой|откройте|открыть|запусти|запустите|запустить|"
+    r"включи|включите|включить|закрой|закройте|закрыть)"
+    r"(?:[\s,]+(?:мне|пожалуйста|сейчас|прямо\s+сейчас|быстренько))*"
+    r"[\s,]+(?P<rest>.+)$",
+    re.I,
+)
+_DIST_FREE_TEXT_HEAD_RE = re.compile(
+    r"^(?:найди|найти|поищи|поискать|ищи|поиск|погугли|загугли|"
+    r"напиши|написать|напечатай|напечатать|введи|ввести|напомни|напомнить)\b",
+    re.I,
+)
+_DIST_TRAILING_FILLER_RE = re.compile(
+    r"(?:[\s,!—–-]+(?:пожалуйста|сейчас|прямо\s+сейчас|быстренько))+$",
+    re.I,
+)
+_DIST_APP_MAX_ITEMS = 4
+
+
+def _try_distributed_app_chain_v2(
+    cleaned: str,
+    *,
+    now: float | None,
+    current_volume: int | float | None,
+) -> list[tuple[str, CanonicalCommand]] | None:
+    """Expand «открой/запусти/включи/закрой <App1>[, <App2>...] и <AppN>» (2..4 apps) safely."""
+    raw_low = " ".join(cleaned.lower().replace("ё", "е").split()).strip(" .!?…;:")
+    if not raw_low or _DIST_FREE_TEXT_HEAD_RE.match(raw_low):
+        return None
+    shield_probe = re.sub(r"\bбатт?л\s+нет\b", "батлнет", raw_low, flags=re.I)
+    if _SHIELD_NEGATION_RE.search(shield_probe):
+        return None
+
+    # Strip polite/modal wrappers (preserving commas inside enumeration)
+    stripped, _ = _strip_clause_wrappers(raw_low)
+    candidate = stripped or raw_low
+    if _DIST_FREE_TEXT_HEAD_RE.match(candidate):
+        return None
+
+    m = _DIST_APP_VERB_RE.fullmatch(candidate)
+    if not m:
+        return None
+    verb_raw = m.group("verb").lower()
+    is_close = verb_raw.startswith("закрой") or verb_raw.startswith("закрыт")
+    canon_verb = "закрой" if is_close else "открой"
+    expected_skill = "CLOSE_APP" if is_close else "OPEN_APP"
+
+    rest = _DIST_TRAILING_FILLER_RE.sub("", m.group("rest").strip()).strip(" .!?…;:,")
+    if not rest or not re.search(r"(?:,\s*|\s+)и\s+|,\s+", rest, flags=re.I):
+        return None
+
+    # Guard 1: Never split if the whole phrase already resolves as a single app (e.g. app name containing «и»).
+    from .app_atlas import resolve_app_alias
+
+    whole_classic = skynet_targets.request(f"{canon_verb} {rest}")
+    if whole_classic is not None and whole_classic.skill == expected_skill:
+        return None
+    if resolve_app_alias(rest) is not None:
+        return None
+    whole_canon = canonicalize_ergonomic_command(
+        f"{canon_verb} {rest}",
+        now=now,
+        current_volume=current_volume,
+        use_model=False,
+    )
+    if whole_canon.ok and whole_canon.kind == "intent" and whole_canon.skill == expected_skill:
+        return None
+
+    # Split into 2..4 app items via explicit «и» and comma enumerations.
+    and_parts = [p.strip(" ,;.") for p in re.split(r"(?:,\s*|\s+)и\s+", rest, flags=re.I)]
+    if any(not p for p in and_parts):
+        return None
+    items: list[str] = []
+    for part in and_parts:
+        sub_parts = [sp.strip(" ,;.") for sp in re.split(r",\s*", part)]
+        if any(not sp for sp in sub_parts):
+            return None
+        items.extend(sub_parts)
+    if not (2 <= len(items) <= _DIST_APP_MAX_ITEMS):
+        return None
+
+    # Guard 3: EVERY item must unambiguously resolve to a known app (classic targets or App Atlas).
+    from .asr_heal import heal_vosk_command_text
+
+    expanded: list[tuple[str, CanonicalCommand]] = []
+    for app_item in items:
+        healed_seg, _ = heal_vosk_command_text(f"{canon_verb} {app_item}")
+        healed_item = healed_seg.split(" ", 1)[1].strip() if " " in healed_seg else app_item
+        classic_req = skynet_targets.request(f"открой {healed_item}")
+        is_classic_app = classic_req is not None and classic_req.skill == "OPEN_APP"
+        is_atlas_app = resolve_app_alias(healed_item) is not None
+        if not (is_classic_app or is_atlas_app):
+            return None
+        seg_text = f"{canon_verb} {healed_item}"
+        step_cmd = canonicalize_ergonomic_command(
+            seg_text,
+            now=now,
+            current_volume=current_volume,
+            use_model=False,
+        )
+        if not (step_cmd.ok and step_cmd.kind == "intent" and step_cmd.skill == expected_skill):
+            return None
+        expanded.append((seg_text, step_cmd))
+
+    return expanded if len(expanded) >= 2 else None
+
+
 def split_ergonomic_chain_v2(
     text: str,
     *,
@@ -351,6 +463,25 @@ def split_ergonomic_chain_v2(
             is_partial=False,
             total_segments=0,
             reason="exceeds_max_steps",
+        )
+
+    # 1b. Distributed single open/close verb across 2..4 known apps («запусти WebStorm и Docker Desktop»).
+    dist_apps = _try_distributed_app_chain_v2(cleaned, now=now, current_volume=current_volume)
+    if dist_apps is not None and 2 <= len(dist_apps) <= max_steps:
+        segments = tuple(
+            ChainSegmentResult(index=i, raw_text=seg_raw, command=cmd, recognized=True)
+            for i, (seg_raw, cmd) in enumerate(dist_apps, 1)
+        )
+        return ChainParseResult(
+            raw_text=cleaned,
+            segments=segments,
+            executable_steps=tuple(cmd for _, cmd in dist_apps),
+            skipped_segments=(),
+            stopped_before_focus_step=False,
+            is_chain=True,
+            is_partial=False,
+            total_segments=len(segments),
+            reason="distributed_app_chain",
         )
 
     # 2. Partial Chain Honesty

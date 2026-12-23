@@ -128,7 +128,7 @@ _APP_HEAL_SYSTEM_NOUN_RE = re.compile(
 _APP_LOANWORD_CMD_RE = re.compile(
     r"^(?P<verb>открой|открыть|запусти|запустить|включи|включить|вруби|врубить|закрой|закрыть|выруби|вырубить)"
     r"(?P<mid>(?:\s+(?:прямо\s+сейчас|сейчас|быстренько))?)"
-    r"\s+(?P<obj>[а-яё ]{2,40}?)"
+    r"\s+(?P<obj>[а-яёa-z ]{2,40}?)"
     r"(?P<end>(?:\s+пожалуйста)?)$",
     re.I,
 )
@@ -152,6 +152,21 @@ _VOSK_APP_HOMOPHONES: dict[str, str] = {
     "э клипс": "эклипс",
     "вэб шторм": "вебшторм",
     "вэбшторм": "вебшторм",
+    # Parakeet V3 CPU INT8 verb-scoped app transcriptions:
+    "эклэпс": "эклипс",
+    "эклепс": "эклипс",
+    "экулэпс": "эклипс",
+    "веб сторм": "вебшторм",
+    "вэб сторм": "вебшторм",
+    "вебсторм": "вебшторм",
+    "web storm": "webstorm",
+    "доггер десктоп": "docker desktop",
+    "догер десктоп": "docker desktop",
+    "докер десктоп": "docker desktop",
+    "доктор десктоп": "docker desktop",
+    "vs код": "vs code",
+    "вис код": "vs code",
+    "гетхуб десктоп": "github desktop",
 }
 
 _PHONETIC_APP_CMD_RE = re.compile(

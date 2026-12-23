@@ -417,7 +417,11 @@ class Endpoint:
 
 
 _STRICT_ADDRESS_RE = re.compile(r"(?:скай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
-_ERGONOMIC_ADDRESS_RE = re.compile(r"(?:с ?кай ?н[еэ]т|скай ?н[еэ]т|сай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
+_ERGONOMIC_ADDRESS_RE = re.compile(
+    r"(?:скай ?н[еэиі][тдк]|с ?кай ?н[еэиі][тдк]|скон[еэ][тдк]|с ?кон[её]к|сай ?н[еэ]т|skynet|skynit)"
+    r"(?:[ ,.!?:;…—–-]+(.*))?",
+    re.I,
+)
 
 
 def address(text, *, ergonomic: bool = False):
@@ -429,8 +433,24 @@ def address(text, *, ergonomic: bool = False):
 
 def interruption(text):
     command = address(text)
-    return command is not None and command.lower() in {"замолчи","перестань говорить","прекрати говорить",
-                                                        "хватит говорить"}
+    if command is None:
+        return False
+    norm = " ".join(command.strip().rstrip(".!?…,").lower().replace("ё", "е").split())
+    return norm in {"замолчи", "замолча", "перестань говорить", "прекрати говорить", "хватит говорить"}
+
+
+def _sanitize_dictation_text_v2(text: str, *, max_chars: int = 256) -> str:
+    """Replace non-printable characters/newlines with spaces and trim at word boundary to <= max_chars."""
+    cleaned = "".join(ch if ch.isprintable() else " " for ch in text)
+    cleaned = " ".join(cleaned.split()).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    cut = cleaned[:max_chars]
+    if len(cleaned) > max_chars and cleaned[max_chars] != " " and " " in cut:
+        trimmed = cut.rsplit(" ", 1)[0].rstrip()
+        if trimmed:
+            return trimmed
+    return cut.rstrip()
 
 
 VOICE_APPROVE_PHRASES = frozenset({
@@ -1150,6 +1170,9 @@ class Voice:
             if not w or w.id!=uid:
                 return None
             self.sample = None
+            ergo_policy = getattr(self.host, "policy", "strict_lab") == "ergonomic"
+            if ergo_policy and type(text) is str and text.isprintable():
+                text = " ".join(re.sub(r"[.,!?;:…—–\-«»\"'„“]+", " ", text).split())
             if (self.host.closed or example!=isinstance(w,ExampleWindow) or self.host.dictating()
                     or self.output or w.epoch!=self.host.epoch or self.host.ready()>=w.expires or
                     w.device!=self.device or type(text) is not str or not text.isprintable()
@@ -1285,6 +1308,9 @@ class Voice:
             if pair:
                 text = pair.small
             ergo_policy = getattr(self.host, "policy", "strict_lab") == "ergonomic"
+            if ergo_policy and self.host.dictating() and type(text) is str and not pair and not readings and not variants:
+                if not text.isprintable() or len(text) > 256:
+                    text = _sanitize_dictation_text_v2(text, max_chars=256)
             max_len = 384 if ergo_policy else 256
             if (self.host.epoch!=w.epoch or self.host.ready()>=w.expires or w.device!=self.device
                     or type(text) is not str or len(text)>max_len or not text.isprintable()
@@ -1363,6 +1389,18 @@ class Voice:
             effective_text = text
             nlu_cmd = None
             now_ts = self.host.ready()
+            if ergo_policy and self.host.dictating() and not p:
+                from .language import dictated as _dictated_cmd
+
+                sanitized = _sanitize_dictation_text_v2(text, max_chars=256)
+                bare = sanitized.strip().strip(".,!?;:—–-«»\"'„“").lower().replace("ё", "е")
+                if bare and _dictated_cmd(bare).skill != "APPEND_DRAFT":
+                    text = bare
+                    effective_text = bare
+                else:
+                    text = sanitized
+                    original_spoken_text = sanitized
+                    effective_text = sanitized
             if ergo_policy and not p and not self.host.dictating():
                 from .nlu import (
                     CONTEXT_TRACE_TAG,
@@ -1372,16 +1410,20 @@ class Voice:
                     format_scenario_trace_v2,
                     load_scenarios_v2,
                     match_personal_scenario_v2,
+                    normalize_stt_command_text_v2,
                     resolve_contextual_followup_v2,
                     split_ergonomic_chain_v2,
                 )
 
-                cur_vol = _read_live_volume_for_nlu(text)
+                cmd_text = normalize_stt_command_text_v2(text) or text
+                text = cmd_text
+                effective_text = cmd_text
+                cur_vol = _read_live_volume_for_nlu(cmd_text)
 
-                # 1. Personal voice scenarios (macros 2..5 steps) stored in runtime-foundation-*
+                # 1. Personal voice scenarios (macros 2..10 steps) stored in runtime-foundation-*
                 scenarios = load_scenarios_v2(self.host.profile.path)
                 matched_sc = match_personal_scenario_v2(
-                    text, scenarios, active_context=self.host.context
+                    cmd_text, scenarios, active_context=self.host.context
                 )
                 if matched_sc is not None:
                     trace_log(SCENARIO_TRACE_TAG, format_scenario_trace_v2(original_spoken_text, matched_sc))
@@ -1403,7 +1445,7 @@ class Voice:
                 ctx_snap = dlg_ctx.snapshot(now=now_ts) if dlg_ctx is not None else None
                 ctx_cmd = (
                     resolve_contextual_followup_v2(
-                        text, dlg_ctx, now=now_ts, current_volume=cur_vol
+                        cmd_text, dlg_ctx, now=now_ts, current_volume=cur_vol
                     )
                     if ctx_snap is not None
                     else None
@@ -1429,7 +1471,7 @@ class Voice:
                         effective_text = ctx_cmd.canonical_text
                         nlu_cmd = ctx_cmd
                 else:
-                    chain_v2 = split_ergonomic_chain_v2(text, now=now_ts, current_volume=cur_vol)
+                    chain_v2 = split_ergonomic_chain_v2(cmd_text, now=now_ts, current_volume=cur_vol)
                     if chain_v2.is_chain:
                         return dict(
                             status="VOICE_COMMAND_CHAIN",
@@ -1449,12 +1491,12 @@ class Voice:
                                 )
                                 for seg in chain_v2.segments
                             ],
-                            text=text,
+                            text=original_spoken_text,
                         )
-                    if len(text) > 256:
-                        trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 для одиночной команды (IGNORED)")
+                    if len(cmd_text) > 256:
+                        trace_log("[VOICE]", f"отклонено в receive «{cmd_text[:100]}…» — длина {len(cmd_text)} > 256 для одиночной команды (IGNORED)")
                         return None
-                    nlu_cmd = canonicalize_ergonomic_command(text, now=now_ts, current_volume=cur_vol)
+                    nlu_cmd = canonicalize_ergonomic_command(cmd_text, now=now_ts, current_volume=cur_vol)
                     if nlu_cmd.kind == "shell":
                         if nlu_cmd.transformed:
                             if nlu_cmd.reason == "nlu_v2_model":
@@ -1489,6 +1531,15 @@ class Voice:
                             else:
                                 tag = "[NLU v2 · VOSK-ЛЕЧЕНИЕ]" if nlu_cmd.healed else "[NLU v2]"
                                 trace_log(tag, f"«{original_spoken_text}» -> канон «{effective_text}» -> {nlu_cmd.label}")
+            elif ergo_policy and p and p[2] in QUESTIONS and not self.host.dictating():
+                from .nlu import normalize_stt_command_text_v2
+
+                norm_ans = normalize_stt_command_text_v2(text) or text
+                if len(norm_ans) > 256:
+                    trace_log("[VOICE]", f"отклонено в receive «{norm_ans[:100]}…» — длина {len(norm_ans)} > 256 для ответа на вопрос (IGNORED)")
+                    return None
+                text = norm_ans
+                effective_text = norm_ans
             elif len(text) > 256:
                 trace_log("[VOICE]", f"отклонено в receive «{text[:100]}…» — длина {len(text)} > 256 (IGNORED)")
                 return None
@@ -1511,6 +1562,14 @@ class Voice:
                     trace_log("[VOICE]", f"отклонено «{text[:100]}» — причина: защищённая фраза (DENY / IGNORED)")
                     return None
                 evidence = self.host.personal(text)
+                if ergo_policy and evidence.state=="missing":
+                    punct_free = " ".join(re.sub(r"[.,!?;:…—–-]+", " ", text).split())
+                    if punct_free and punct_free != text and not protected(punct_free):
+                        evidence2 = self.host.personal(punct_free)
+                        if evidence2.state != "missing":
+                            evidence = evidence2
+                            if evidence.state == "unique":
+                                effective_text = punct_free
                 if evidence.state!="unique":
                     if evidence.state=="missing":
                         if readings and ergo_policy and not p and not self.host.dictating():
