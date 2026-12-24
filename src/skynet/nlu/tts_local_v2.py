@@ -348,7 +348,7 @@ def _wav_to_pcm16(wav_bytes: bytes) -> tuple[bytes, int] | None:
 
 
 def local_pcm_cache_key(normalized_text: str, *, acoustics: str, speed: int) -> str:
-    payload = f"pcm-v23|{acoustics}|{int(speed)}|{normalized_text}".encode("utf-8")
+    payload = f"pcm-v23b|{acoustics}|{int(speed)}|{normalized_text}".encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 

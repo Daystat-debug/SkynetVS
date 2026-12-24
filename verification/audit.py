@@ -58,7 +58,7 @@ NLU_V2 = {
     "skynet/nlu/reply_variants_v2.py":"ee85c6c01d6331e87b6c2f1857f056a1a1a91aafca531e087536e20c3fa6debb",
     "skynet/nlu/scenarios_v2.py":"d1e8c59ae407df0a4fcf21801abd89152f841b2c040472b08ca2e6d036eeaa89",
     "skynet/nlu/stt_local_v2.py":"176981cc27d9ac4f558e506fc75a677305e1f1fc9059302c9537ec928810ebc9",
-    "skynet/nlu/tts_local_v2.py":"02ac3714f93947e4e3cb3b172b75deb2af397601078ad56ebc89a42b4854b527",
+    "skynet/nlu/tts_local_v2.py":"193aa2a8f220cdc76c76ee8498fe5dea7667f95a5aac01b827cf6e73c66de2ed",
     "skynet/nlu/tts_norm_ru.py":"6407c2d0bb79a174fd8d0dd37f8faeb278472dfc47b6d6a28d55e090dca8c31d",
     "skynet/nlu/weights_v2.json":"d19babd3962fb690cae7b0702d479057b690cbb08f157fb3cf5cbef2593667ee",
 }

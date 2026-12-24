@@ -1,16 +1,16 @@
-"""Desktop 0.9.23 Lab (`build79-lab-0923`) comprehensive Stage A verification suite (offscreen, 0 live Win11 side effects):
+"""Desktop 0.9.23 Lab (`build79-lab-0923-a1`) comprehensive Stage A verification suite (offscreen, 0 live Win11 side effects):
 
 Group 1 — Semver TTS normalization (`X.Y.Z` / `X.Y.Z.W`), IPv4/IPv6 guard, `local_pcm_cache_key` salt & live `SkynetESpeechEngine`:
   - `normalize_for_tts_ru`: `0.9.22.`, `0.9.23`, `v0.9.22`, `1.2.3.400`, dates `24.12.2026` / `15.05.2026`,
     decimals/units `3.6 ГБ`, strict IPv4 (`192.168.1.10`, `1.2.3.4`) and IPv6 (`fe80::1`) masking.
   - `skynet_lexicon.normalize_numbers_and_units` parity (`0.9.23.`, `1.2.3.4`, `15.05.2026`, `3.6 ГБ`).
-  - `local_pcm_cache_key` salted (`pcm-v23|...`, strictly distinct from legacy `espeech-v23|...`).
-  - Real GPU `SkynetESpeechEngine` acoustic verification (when `voice-engine-v23` is available):
-    * `ref_Q_clean_v23.wav` exists (24 kHz mono, 4-6 s, LTAS corr >= 0.97 vs `ref_A_clean_v2.wav`), vendor weights untouched.
+  - `local_pcm_cache_key` salted (`pcm-v23b|...`, strictly distinct from legacy `espeech-v23|...` and `pcm-v23|...`).
+  - Real GPU `SkynetESpeechEngine` single-ref `blend 55/45` verification (when `voice-engine-v23` is available):
+    * `ref_question_wav` absent, standalone `skynet_qblend55_v23.pt` loaded, vendor weights untouched.
     * `"Вышло новое обновление 0.9.23. Запустить обновление?"`: Sentence 1 max internal gap <= 180 ms;
-      Sentence 2 & minimal pairs (`"Запустить обновление?"`, `"Закрыть четыре приложения?"`) have positive F0 lift
-      >= +2.0 semitones and >= +22 Hz above their statement counterparts, 0 clipping (`peak <= -1.1 dBFS`),
-      and honest VRAM parking (`0` B allocated & `0` B reserved).
+      Sentence 2 pace matches pure `step080` within <= 5%, timbre `mel80 >= 0.99`, median F0 within 12 Hz of
+      Sentence 1, `p90 F0` lift >= +18 Hz / >= +1.8 st over pure `step080`, 0 clipping (`peak <= -1.1 dBFS`),
+      and honest dual-model VRAM parking (`0` B allocated & `0` B reserved).
 
 Group 2 — UWP chain `Launch.verified()` stabilization (`src/skynet/applications.py`):
   - `ergonomic=True` non-`dyn:` timeout raised to `8.0 s` and stability check retries inside deadline on transient
@@ -192,9 +192,9 @@ def _isolated_lab():
 # =============================================================================
 
 _ACOUSTIC_PROBE_SCRIPT = r"""
-import hashlib, json, sys
+import json, sys
 from pathlib import Path
-import librosa, numpy as np, soundfile as sf
+import librosa, numpy as np
 
 eng_dir = Path(sys.argv[1])
 sys.path.insert(0, str(eng_dir))
@@ -203,10 +203,11 @@ import skynet_lexicon
 
 manifest = json.loads((eng_dir / "engine_manifest.json").read_text(encoding="utf-8"))
 ref_a_path = Path(manifest["ref_wav"])
-ref_q_path = Path(manifest["ref_question_wav"])
-ref_q_text = str(manifest["ref_question_text"])
-assert ref_q_path.is_file(), f"Missing ref_question_wav: {ref_q_path}"
-assert ref_q_text.strip(), "Empty ref_question_text"
+q_ckpt_path = Path(manifest["question_checkpoint"])
+assert "ref_question_wav" not in manifest and "ref_question_text" not in manifest, "Legacy ref_question must be removed"
+assert not (eng_dir / "ref_Q_clean_v23.wav").exists(), "Legacy ref_Q_clean_v23.wav must not exist"
+assert ref_a_path.is_file(), f"Missing ref_wav: {ref_a_path}"
+assert q_ckpt_path.is_file() and q_ckpt_path.name == "skynet_qblend55_v23.pt", f"Missing question_checkpoint: {q_ckpt_path}"
 
 # 1. Verify skynet_lexicon semver parity
 assert skynet_lexicon.normalize_numbers_and_units("Обновление 0.9.22.") == "Обновление ноль девять двадцать два."
@@ -214,43 +215,23 @@ assert skynet_lexicon.normalize_numbers_and_units("версия 1.2.3.4") == "в
 assert skynet_lexicon.normalize_numbers_and_units("24.12.2026") == "двадцать четвёртое декабря две тысячи двадцать шесть"
 assert "гигабайта" in skynet_lexicon.normalize_numbers_and_units("3.6 ГБ")
 
-# 2. Verify ref_Q_clean_v23.wav properties & LTAS correlation vs ref_A_clean_v2.wav
 SR = 24000
-ref_a, sr_a = sf.read(str(ref_a_path), dtype="float32")
-ref_q, sr_q = sf.read(str(ref_q_path), dtype="float32")
-assert sr_q == SR and ref_q.ndim == 1, (sr_q, ref_q.ndim)
-ref_q_dur = len(ref_q) / float(SR)
-assert 4.0 <= ref_q_dur <= 6.0, f"ref_Q duration out of [4,6] s: {ref_q_dur}"
 
-def _ltas_corr(y1, y2):
-    def _psd(x):
-        x = np.asarray(x, dtype=np.float64).reshape(-1)
-        x -= np.mean(x)
-        n_fft, hop = 2048, 512
-        win = np.hanning(n_fft)
-        frs = [x[i*hop:i*hop+n_fft] for i in range(max(1, 1 + (len(x)-n_fft)//hop))]
-        rms = [float(np.sqrt(np.mean(f**2))) for f in frs if len(f) == n_fft]
-        thr = max(float(np.percentile(rms, 60)) * 0.25, 1e-5)
-        specs = [np.abs(np.fft.rfft(f * win))**2 for f, r in zip(frs, rms) if r >= thr]
-        return np.mean(specs, axis=0)
-    p1, p2 = _psd(y1), _psd(y2)
-    freqs = np.fft.rfftfreq(2048, d=1.0 / SR)
-    mask = (freqs >= 100.0) & (freqs <= 8000.0)
-    d1 = 10.0 * np.log10(np.maximum(p1[mask], 1e-18))
-    d2 = 10.0 * np.log10(np.maximum(p2[mask], 1e-18))
-    k = np.ones(31) / 31.0
-    env_corr = float(np.corrcoef(np.convolve(d1, k, "valid"), np.convolve(d2, k, "valid"))[0, 1])
-    mel_fb = librosa.filters.mel(sr=SR, n_fft=2048, n_mels=80, fmin=80.0, fmax=8000.0)
-    m1 = 10.0 * np.log10(np.maximum(mel_fb @ p1, 1e-18))
-    m2 = 10.0 * np.log10(np.maximum(mel_fb @ p2, 1e-18))
-    mel_corr = float(np.corrcoef(m1, m2)[0, 1])
-    return round(env_corr, 4), round(mel_corr, 4)
+def _mel80_corr(y1, y2):
+    def _vec(x):
+        x = np.asarray(x, dtype=np.float32).reshape(-1)
+        rms = librosa.feature.rms(y=x, frame_length=1024, hop_length=256)[0]
+        thr = max(float(np.max(rms)) * 0.12, 1e-5)
+        S = librosa.feature.melspectrogram(y=x, sr=SR, n_fft=1024, hop_length=256, n_mels=80, fmin=80.0, fmax=10000.0)
+        mask = rms >= thr
+        if np.sum(mask) < 3:
+            mask = np.ones_like(rms, dtype=bool)
+        return np.mean(librosa.power_to_db(S[:, mask] + 1e-10, ref=1.0), axis=1)
+    v1, v2 = _vec(y1), _vec(y2)
+    return round(float(np.corrcoef(v1, v2)[0, 1]), 4)
 
-ltas_env, ltas_mel = _ltas_corr(ref_a, ref_q)
-assert ltas_env >= 0.97 and ltas_mel >= 0.97, f"LTAS too low: env={ltas_env}, mel={ltas_mel}"
-
-def _f0_p90(audio):
-    f0, vf, _ = librosa.pyin(np.asarray(audio, dtype=np.float32), fmin=85.0, fmax=420.0, sr=SR, frame_length=1024, hop_length=256)
+def _f0_stats(audio):
+    f0, vf, _ = librosa.pyin(np.asarray(audio, dtype=np.float32), fmin=75.0, fmax=420.0, sr=SR, frame_length=1024, hop_length=256)
     vals = f0[vf & np.isfinite(f0)]
     assert vals.size >= 40, f"Too few voiced frames: {vals.size}"
     return {
@@ -284,12 +265,11 @@ def _peak_dbfs(audio):
     clipped = int(np.sum((pcm >= 32767) | (pcm <= -32768)))
     return round(20.0 * np.log10(max(pk, 1e-12)), 2), clipped
 
-# 3. Boot engine with manifest (including ref_question_wav / ref_question_text)
+# 2. Boot engine strictly on single ref_A_clean_v2.wav + standalone skynet_qblend55_v23.pt
 cfg = EngineConfig(
     ckpt_path=Path(manifest["checkpoint"]),
+    question_ckpt_path=q_ckpt_path,
     ref_wav_path=ref_a_path,
-    ref_question_wav_path=ref_q_path,
-    ref_question_text=ref_q_text,
     vocab_path=Path(manifest["vocab"]),
     vocos_dir=Path(manifest["vocos_dir"]),
     ruaccent_dir=Path(manifest["ruaccent_dir"]),
@@ -299,70 +279,81 @@ cfg = EngineConfig(
     nfe_step=int(manifest.get("nfe_step") or 24),
 )
 eng = SkynetESpeechEngine(cfg)
-assert eng.load_telemetry.get("ref_question_loaded") is True
+assert eng.load_telemetry.get("question_model_loaded") is True
+assert eng.cfg.speed == 0.95 and eng.cfg.cfg_statement == 2.4 and eng.cfg.cfg_question == 2.05
 
-# 4. Verify semver phrase + question streaming
-chunks = list(eng.synthesize_stream("Вышло новое обновление 0.9.23. Запустить обновление?", reverb=True, seed=42))
-assert len(chunks) == 2, f"Expected 2 sentences, got {len(chunks)}"
-assert "." not in chunks[0].sentence_text.rstrip("."), chunks[0].sentence_text
-gap_s1_ms = _max_internal_gap_ms(chunks[0].audio, skip_lead_ms=65.0)
+# 3. Synthesize with single-ref blend55 vs pure 100% step080 baseline
+phrase = "Вышло новое обновление 0.9.23. Запустить обновление?"
+blend_chunks = list(eng.synthesize_stream(phrase, reverb=True, seed=42))
+assert len(blend_chunks) == 2, f"Expected 2 sentences, got {len(blend_chunks)}"
+assert "." not in blend_chunks[0].sentence_text.rstrip("."), blend_chunks[0].sentence_text
+
+saved_q = eng.model_q
+eng.model_q = None
+try:
+    pure_chunks = list(eng.synthesize_stream(phrase, reverb=True, seed=42))
+finally:
+    eng.model_q = saved_q
+assert len(pure_chunks) == 2
+
+# Sentence 1: internal pause <= 180 ms and zero clipping
+gap_s1_ms = _max_internal_gap_ms(blend_chunks[0].audio, skip_lead_ms=65.0)
 assert gap_s1_ms <= 180.0, f"Sentence 1 internal pause too long: {gap_s1_ms} ms"
-pk_s1, cl_s1 = _peak_dbfs(chunks[0].audio)
-pk_s2, cl_s2 = _peak_dbfs(chunks[1].audio)
+pk_s1, cl_s1 = _peak_dbfs(blend_chunks[0].audio)
+pk_s2, cl_s2 = _peak_dbfs(blend_chunks[1].audio)
 assert cl_s1 == 0 and cl_s2 == 0 and pk_s1 <= -1.1 and pk_s2 <= -1.1, (pk_s1, cl_s1, pk_s2, cl_s2)
 
-# 5. Measure F0 lift on minimal question vs statement pairs
-pair_metrics = {}
-for q_txt, s_txt in (
-    ("Запустить обновление?", "Запустить обновление."),
-    ("Закрыть четыре приложения?", "Закрыть четыре приложения."),
-    ("Очистить корзину?", "Очистить корзину."),
-):
-    rq = eng.synthesize(q_txt, reverb=True, seed=42)
-    rs = eng.synthesize(s_txt, reverb=True, seed=42)
-    fq = _f0_p90(rq.audio)
-    fs = _f0_p90(rs.audio)
-    pk_q, cl_q = _peak_dbfs(rq.audio)
-    pk_s, cl_s = _peak_dbfs(rs.audio)
-    assert cl_q == 0 and cl_s == 0 and pk_q <= -1.1 and pk_s <= -1.1, (q_txt, pk_q, cl_q)
-    d_hz = round(fq["p90_hz"] - fs["p90_hz"], 2)
-    d_st = round(12.0 * np.log2(fq["p90_hz"] / fs["p90_hz"]), 2)
-    assert d_hz >= 22.0 and d_st >= 2.0, f"Insufficient F0 lift for {q_txt}: +{d_hz} Hz (+{d_st} st)"
-    pair_metrics[q_txt] = {
-        "q_p90_hz": fq["p90_hz"],
-        "s_p90_hz": fs["p90_hz"],
-        "delta_hz": d_hz,
-        "delta_semitones": d_st,
-        "q_median_hz": fq["median_hz"],
-        "s_median_hz": fs["median_hz"],
-        "q_peak_dbfs": pk_q,
-        "clipped": cl_q,
-    }
+# Sentence 2: single-ref pace parity (<= 5%), timbre mel80 >= 0.99 vs pure step080,
+# median F0 within 12 Hz of Sentence 1, and p90 F0 question lift >= +18 Hz / >= +1.8 st
+dur_blend_s2 = float(blend_chunks[1].duration_s)
+dur_pure_s2 = float(pure_chunks[1].duration_s)
+dur_diff_pct = round(abs(dur_blend_s2 - dur_pure_s2) / max(dur_pure_s2, 1e-6) * 100.0, 2)
+assert dur_diff_pct <= 5.0, f"Sentence 2 pace drift too large: blend={dur_blend_s2}s vs pure={dur_pure_s2}s ({dur_diff_pct}%)"
 
-# Also verify stream Sentence 2 vs statement
-fq_stream2 = _f0_p90(chunks[1].audio)
-s_ref_hz = pair_metrics["Запустить обновление?"]["s_p90_hz"]
-d_s2_hz = round(fq_stream2["p90_hz"] - s_ref_hz, 2)
-d_s2_st = round(12.0 * np.log2(fq_stream2["p90_hz"] / s_ref_hz), 2)
-assert d_s2_hz >= 22.0 and d_s2_st >= 2.0, (d_s2_hz, d_s2_st)
+mel80_s2_vs_pure = _mel80_corr(blend_chunks[1].audio, pure_chunks[1].audio)
+mel80_s1_vs_s2 = _mel80_corr(blend_chunks[0].audio, blend_chunks[1].audio)
+assert mel80_s2_vs_pure >= 0.99, f"Timbre drift vs pure step080: mel80={mel80_s2_vs_pure}"
 
-# 6. Verify honest VRAM parking (0 / 0 bytes) & wake_to_gpu cycle
-park_stats = eng.park_to_ram()
-assert park_stats["vram_allocated_bytes"] == 0 and park_stats["vram_reserved_bytes"] == 0, park_stats
-assert park_stats["vram_strictly_zero"] is True
+f0_s1 = _f0_stats(blend_chunks[0].audio)
+f0_s2_blend = _f0_stats(blend_chunks[1].audio)
+f0_s2_pure = _f0_stats(pure_chunks[1].audio)
+median_diff_hz = round(abs(f0_s2_blend["median_hz"] - f0_s1["median_hz"]), 2)
+assert median_diff_hz <= 12.0, f"Sentence 2 median F0 drifted from Sentence 1: {f0_s2_blend['median_hz']} vs {f0_s1['median_hz']} Hz"
+
+lift_hz = round(f0_s2_blend["p90_hz"] - f0_s2_pure["p90_hz"], 2)
+lift_st = round(12.0 * np.log2(f0_s2_blend["p90_hz"] / f0_s2_pure["p90_hz"]), 2)
+assert lift_hz >= 18.0 and lift_st >= 1.8, f"Insufficient question p90 F0 lift: +{lift_hz} Hz (+{lift_st} st)"
+
+# 4. Verify honest dual-model VRAM parking (0 / 0 bytes) & wake->park cycle
+park_stats_1 = eng.park_to_ram()
+assert park_stats_1["vram_allocated_bytes"] == 0 and park_stats_1["vram_reserved_bytes"] == 0, park_stats_1
+assert park_stats_1["vram_strictly_zero"] is True
+wake_stats = eng.wake_to_gpu()
+assert wake_stats["vram_allocated_mib"] > 0.0
+park_stats_2 = eng.park_to_ram()
+assert park_stats_2["vram_allocated_bytes"] == 0 and park_stats_2["vram_reserved_bytes"] == 0, park_stats_2
+assert park_stats_2["vram_strictly_zero"] is True
 
 print(json.dumps({
     "ok": True,
-    "ref_q_dur_s": round(ref_q_dur, 3),
-    "ltas_env_corr": ltas_env,
-    "ltas_mel80_corr": ltas_mel,
+    "single_ref_wav": str(ref_a_path),
+    "question_checkpoint": str(q_ckpt_path),
     "update_sentence1_max_gap_ms": gap_s1_ms,
     "update_sentence1_peak_dbfs": pk_s1,
-    "update_sentence2_p90_hz": fq_stream2["p90_hz"],
-    "update_sentence2_delta_hz": d_s2_hz,
-    "update_sentence2_delta_st": d_s2_st,
-    "pairs": pair_metrics,
-    "park_to_ram": park_stats,
+    "update_sentence2_peak_dbfs": pk_s2,
+    "clipped_samples": cl_s1 + cl_s2,
+    "s2_duration_blend_s": dur_blend_s2,
+    "s2_duration_pure_s": dur_pure_s2,
+    "s2_duration_diff_pct": dur_diff_pct,
+    "mel80_s2_vs_pure": mel80_s2_vs_pure,
+    "mel80_s1_vs_s2": mel80_s1_vs_s2,
+    "f0_s1": f0_s1,
+    "f0_s2_blend": f0_s2_blend,
+    "f0_s2_pure": f0_s2_pure,
+    "s2_median_diff_from_s1_hz": median_diff_hz,
+    "s2_p90_lift_over_pure_hz": lift_hz,
+    "s2_p90_lift_over_pure_st": lift_st,
+    "park_to_ram": park_stats_2,
 }, ensure_ascii=False))
 """
 
@@ -392,12 +383,13 @@ def check_group1_semver_tts_and_question_intonation() -> dict:
     assert normalize_for_tts_ru("1.2.3.4") == _MASKED_IP_SPOKEN
     assert normalize_for_tts_ru("Адрес fe80::1") == _MASKED_IP_SPOKEN
 
-    # 1.2 PCM cache salt invalidates legacy flat-intonation cache entries
+    # 1.2 PCM cache salt invalidates legacy flat-intonation & ref_Q cache entries
     sample_q = "Запустить обновление?"
     new_key = local_pcm_cache_key(sample_q, acoustics="mainframe_hall", speed=100)
-    old_key = hashlib.sha256(f"espeech-v23|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
-    assert new_key != old_key, "local_pcm_cache_key salt was not updated"
-    assert new_key == hashlib.sha256(f"pcm-v23|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
+    old_key_v1 = hashlib.sha256(f"espeech-v23|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
+    old_key_v2 = hashlib.sha256(f"pcm-v23|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
+    assert new_key != old_key_v1 and new_key != old_key_v2, "local_pcm_cache_key salt was not updated to pcm-v23b"
+    assert new_key == hashlib.sha256(f"pcm-v23b|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
 
     # 1.3 Live SkynetESpeechEngine acoustic verification (when voice-engine-v23 runtime is installed)
     acoustic: dict = {"skipped": True}
