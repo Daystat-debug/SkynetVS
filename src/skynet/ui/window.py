@@ -898,6 +898,7 @@ class ExpandedWindow(QWidget):
         if self._is_low_height() != self._last_low_height:
             self._apply_height_adaptation()
         if self._current_page == "commands":
+            self._sync_spotlight_feed_geometry()
             self.update()
 
     def _on_drawer_btn_clicked(self, checked: bool) -> None:
@@ -1066,6 +1067,7 @@ class ExpandedWindow(QWidget):
 
         # B. Compact Centered Spotlight Zone (stretch=0, max-width 620 px — ONLY newest reply or welcome!)
         self.feed_scroll = _SpotlightScrollArea(page)
+        self.feed_scroll.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
         self.command_feed = QWidget(self.feed_scroll)
         self.command_feed.setStyleSheet("background: transparent;")
         self.feed_host = self.command_feed
@@ -1572,8 +1574,29 @@ class ExpandedWindow(QWidget):
             self.header_orb_slot,
         ):
             self.mount_orb(self._mounted_orb)
+        if is_stage:
+            self._cmd_page_layout.activate()
+            self._sync_spotlight_feed_geometry()
+            self._sync_orb_center_repaint()
         self.update()
         self.page_selected.emit(key)
+
+    def _sync_spotlight_feed_geometry(self) -> None:
+        """Keep `command_feed` centered and full-viewport-wide without shrinking while hidden in QStackedWidget."""
+        if self.feed_cards:
+            top_card = self.feed_cards[0]
+            if top_card.layout() is not None:
+                top_card.layout().activate()
+        self._cards_layout.activate()
+        self.feed_layout.activate()
+        vp_w = self.feed_scroll.viewport().width()
+        if vp_w > 0:
+            if self.command_feed.hasHeightForWidth():
+                target_h = max(self.command_feed.sizeHint().height(), self.command_feed.heightForWidth(vp_w))
+            else:
+                target_h = self.command_feed.sizeHint().height()
+            self.command_feed.resize(vp_w, max(0, target_h))
+        self.feed_scroll.updateGeometry()
 
     def install_production_pages(self, pages: dict[str, QWidget], *, app_version: str, profile_label: str) -> None:
         """Replace staged placeholders with real production Desktop pages."""
@@ -2094,9 +2117,7 @@ class ExpandedWindow(QWidget):
         vis_changed = self.quick_actions_bar.isVisible() != want_qa_vis
         self.quick_actions_bar.setVisible(want_qa_vis)
         if (qa_changed or vis_changed) and not self.feed_cards:
-            self._cards_layout.activate()
-            self.command_feed.adjustSize()
-            self.feed_scroll.updateGeometry()
+            self._sync_spotlight_feed_geometry()
 
         show_teach = (
             state.teachable_phrase is not None
@@ -2125,11 +2146,7 @@ class ExpandedWindow(QWidget):
                     want_det = raw_det
                 if top_detail.text() != want_det:
                     top_detail.setText(want_det)
-            if top_card.layout() is not None:
-                top_card.layout().activate()
-            self._cards_layout.activate()
-            self.command_feed.adjustSize()
-            self.feed_scroll.updateGeometry()
+            self._sync_spotlight_feed_geometry()
 
         self.journal_count.setText(f"Записей: {len(state.journal)}")
         journal_txt = "\n\n".join(
@@ -2269,7 +2286,7 @@ class ExpandedWindow(QWidget):
             self.teach_bar.setParent(self.command_feed)
             self._cards_layout.addWidget(self.quick_actions_bar)
             self._cards_layout.addWidget(self.teach_bar)
-        self.feed_scroll.updateGeometry()
+        self._sync_spotlight_feed_geometry()
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key_Escape:

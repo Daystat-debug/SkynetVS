@@ -55,6 +55,11 @@ _CORE_LATIN_APPS: tuple[str, ...] = (
     "Steam",
     "Discord",
 )
+_DICTATION_CONTROL_HOTWORDS: tuple[str, ...] = (
+    "заверши диктовку",
+    "останови диктовку",
+    "новая строка",
+)
 _LATIN_RE = re.compile(r"[A-Za-z]")
 
 
@@ -129,10 +134,12 @@ def build_dynamic_hotwords_v2(
     *,
     max_chars: int = 320,
     cache_ttl_s: float = 60.0,
+    dictation: bool = False,
 ) -> str:
     """Build compact contextual hotwords (<= 320 chars) from base IT terms, PCAppIndex, and DevTunnel profiles."""
     limit = max(64, int(max_chars))
     prof_key = str(Path(profile_path).resolve(strict=False)) if profile_path is not None else ""
+    dict_flag = bool(dictation)
 
     snap_count = 0
     installed_latin: list[str] = []
@@ -160,7 +167,7 @@ def build_dynamic_hotwords_v2(
     except Exception:
         snap_count = 0
 
-    cache_key = (prof_key, snap_count, limit)
+    cache_key = (prof_key, snap_count, limit, dict_flag)
     now = time.monotonic()
     with _HOTWORDS_CACHE_LOCK:
         hit = _HOTWORDS_CACHE.get(cache_key)
@@ -193,6 +200,9 @@ def build_dynamic_hotwords_v2(
         seen.add(low)
         ordered.append(clean)
 
+    if dict_flag:
+        for t in _DICTATION_CONTROL_HOTWORDS:
+            _add(t)
     for t in _BASE_HOTWORDS:
         _add(t)
     for t in tunnel_names:
@@ -225,17 +235,18 @@ def build_dynamic_hotwords_v2(
 
 _PHONETIC_WAKE_FIRST_RE = re.compile(
     r"^(?:"
-    r"с\s*кай\s*[а-яёі]{1,5}|"
+    r"(?:с\s+)?с\s*кай\s*[а-яёі]{1,5}|"
     r"скан[её][рктд]|"
     r"скан[а-яё]{1,4}|"
     r"скон[её][тдк]|"
     r"с\s+кон[еёя][кхт]|"
     r"сай\s*н[еэи][тдк]|"
     r"пускай\s+нет|"
-    r"skyn[a-z]{1,4}"
+    r"(?:с\s+)?skyn[a-z]{1,4}"
     r")(?P<sep>[\s,.!?:;…—–-]+(?P<rest>.+)|[\s,.!?:;…—–-]*)$",
     re.I,
 )
+_WAKE_STUTTER_LEAD_RE = re.compile(r"^с\s+(?:скай|с\s*кай|skyn)", re.I)
 
 
 def anchor_wake_prefix_v2(neural_text: str, *, vosk_verified_wake: bool = False) -> str:
@@ -245,7 +256,10 @@ def anchor_wake_prefix_v2(neural_text: str, *, vosk_verified_wake: bool = False)
     s = " ".join(str(neural_text or "").split()).strip()
     if not s:
         return ""
-    if address(s, ergonomic=True) is not None:
+    addr_rest = address(s, ergonomic=True)
+    if addr_rest is not None:
+        if _WAKE_STUTTER_LEAD_RE.match(s):
+            return f"Скайнет, {addr_rest}" if addr_rest else "Скайнет"
         return s
     m = _PHONETIC_WAKE_FIRST_RE.fullmatch(s)
     if m:
@@ -344,6 +358,43 @@ def normalize_stt_command_text_v2(text: str) -> str:
     s = _TUNNEL_OR_SCENARIO_COMMA_RE.sub(lambda m: m.group("kw") + " ", s)
 
     return " ".join(s.split()).strip()
+
+
+_DICTATION_LITERAL_LEAD_RE = re.compile(r"^буквально(?:\s|[,:;—–-]|$)", re.I)
+_DICTATION_STOP_VERB_RE = re.compile(
+    r"^(?:заверши(?:ть)?|останови(?:ть)?|выключи(?:ть)?|прекрати(?:ть)?|закончи(?:ть)?|"
+    r"отключи(?:ть)?|закрой|закрыть|поверши(?:ть)?|соверши(?:ть)?)\s+"
+    r"(?:режим\s+)?(?:диктовк[уи]|диктовка|голосовой\s+ввод|ввод\s+текста(?:\s+голосом)?|печать(?:\s+голосом)?)$",
+    re.I,
+)
+_DICTATION_STOP_PHRASE_RE = re.compile(
+    r"^(?:конец\s+диктовки|стоп\s+диктовк[ауи]|хватит\s+диктовать|"
+    r"выйд[иь]\s+из\s+(?:режима\s+)?диктовки|выйти\s+из\s+(?:режима\s+)?диктовки)$",
+    re.I,
+)
+
+
+def normalize_dictation_control_v2(text: str) -> str | None:
+    """Recognize standalone stop-dictation control utterances in active free dictation (0 bytes in language.py).
+
+    Preserves the sacred literal escape prefix (`буквально ...`) and never triggers inside
+    multi-word dictated sentences (`fullmatch` only).
+    """
+    if type(text) is not str:
+        return None
+    raw = " ".join(text.split()).strip()
+    if not raw:
+        return None
+    if _DICTATION_LITERAL_LEAD_RE.match(raw):
+        return None
+    bare = raw.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
+    bare = re.sub(r"[,;:—–-]+\s*", " ", bare)
+    bare = " ".join(bare.split()).strip()
+    if not bare:
+        return None
+    if _DICTATION_STOP_VERB_RE.fullmatch(bare) or _DICTATION_STOP_PHRASE_RE.fullmatch(bare):
+        return "заверши диктовку"
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -837,6 +888,24 @@ class LocalNeuralSttEngine:
         err = str(info.get("error") or "").lower()
         return any(tok in err for tok in ("cuda", "cudnn", "cublas", "gpu", "driver", "device"))
 
+    def transcribe_dictation_pcm16(
+        self,
+        pcm_bytes: bytes,
+        *,
+        cancel=None,
+        hotwords: str | None = None,
+        gaming_active: bool | None = None,
+        timeout_s: float | None = None,
+    ) -> SttResult | None:
+        return self.transcribe_pcm16(
+            pcm_bytes,
+            cancel=cancel,
+            hotwords=hotwords,
+            gaming_active=gaming_active,
+            timeout_s=timeout_s,
+            dictation=True,
+        )
+
     def transcribe_pcm16(
         self,
         pcm_bytes: bytes,
@@ -845,6 +914,7 @@ class LocalNeuralSttEngine:
         hotwords: str | None = None,
         gaming_active: bool | None = None,
         timeout_s: float | None = None,
+        dictation: bool = False,
     ) -> SttResult | None:
         if not pcm_bytes or len(pcm_bytes) < 320:
             return None
@@ -859,7 +929,7 @@ class LocalNeuralSttEngine:
         if mode == "vosk_only":
             return None
 
-        hw = build_dynamic_hotwords_v2(prof) if hotwords is None else str(hotwords)
+        hw = build_dynamic_hotwords_v2(prof, dictation=dictation) if hotwords is None else str(hotwords)
 
         if mode == "parakeet_cpu":
             if self._whisper.is_running():

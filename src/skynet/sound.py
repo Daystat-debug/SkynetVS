@@ -1719,7 +1719,7 @@ class Speech:
             pass
         return text
 
-    def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9,ergonomic=False):
+    def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9,ergonomic=False,dictation=None):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
         from .voice import Disagreement,Readings
@@ -1740,7 +1740,12 @@ class Speech:
                     close_input(chunks,cancel)
                     if self._local_stt_active(ergo=ergo,stop_only=False) and buffer:
                         try:
-                            stt_res = self.local_stt_engine().transcribe_pcm16(bytes(buffer),cancel=cancel)
+                            stt_eng = self.local_stt_engine()
+                            dictation_mode = bool(ergo and not choices) if dictation is None else bool(dictation)
+                            if dictation_mode and hasattr(stt_eng,"transcribe_dictation_pcm16"):
+                                stt_res = stt_eng.transcribe_dictation_pcm16(bytes(buffer),cancel=cancel)
+                            else:
+                                stt_res = stt_eng.transcribe_pcm16(bytes(buffer),cancel=cancel)
                         except Exception:
                             stt_res = None
                         if stt_res is not None:

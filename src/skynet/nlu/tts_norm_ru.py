@@ -197,6 +197,9 @@ _UNIT_RE = re.compile(
 )
 _DATE_RE = re.compile(r"(?<!\d)(?P<d>[0-3]?\d)\.(?P<m>[01]?\d)\.(?P<y>20\d{2})(?!\d)")
 _TIME_RE = re.compile(r"(?<!\d)(?P<h>[01]?\d|2[0-3]):(?P<m>[0-5]\d)(?::(?P<s>[0-5]\d))?(?!\d)")
+_SEMVER_RE = re.compile(
+    r"(?<![A-Za-zА-Яа-яЁё0-9.,])(?:[vV](?=\d))?(?P<ver>\d{1,4}(?:\.\d{1,4}){2,3})(?![A-Za-zА-Яа-яЁё0-9]|\.\d)"
+)
 _SIGNED_DECIMAL_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])(?P<sign>[+\-−])?(?P<int>\d{1,4})[.,](?P<frac>\d{1,2})(?![0-9.])")
 _SIGNED_INT_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])(?P<sign>[+\-−])?(?P<num>\d{1,4})(?![A-Za-zА-Яа-яЁё0-9])")
 _LATIN_RE = re.compile(r"[A-Za-z]+")
@@ -395,6 +398,11 @@ def _replace_time(m: re.Match[str]) -> str:
     return f"{h_w} {m_w}"
 
 
+def _replace_semver(m: re.Match[str]) -> str:
+    parts = m.group("ver").split(".")
+    return " ".join(number_to_words_ru(int(seg), feminine=False) for seg in parts)
+
+
 def _replace_signed_decimal(m: re.Match[str]) -> str:
     sign = m.group("sign")
     raw = f"{m.group('int')}.{m.group('frac')}"
@@ -454,9 +462,12 @@ def normalize_for_tts_ru(text: str, *, skill: str | None = None) -> str:
     # 3. Percentages (65%)
     out = _PERCENT_RE.sub(_replace_percent, out)
 
-    # 4. Dates & Times BEFORE generic units/numbers
+    # 4. Dates & Times BEFORE semantic versions / generic units / numbers
     out = _DATE_RE.sub(_replace_date, out)
     out = _TIME_RE.sub(_replace_time, out)
+
+    # 4b. Semantic versions (X.Y.Z / X.Y.Z.W) AFTER IP guard & dates, BEFORE decimals/ints
+    out = _SEMVER_RE.sub(_replace_semver, out)
 
     # 5. Physical / computing units (ГБ, МБ, ГГц, мс, Гц, м/с, км/ч)
     out = _UNIT_RE.sub(_replace_unit, out)

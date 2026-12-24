@@ -1,0 +1,303 @@
+{
+  "stage": "Desktop 0.9.23 Lab (build79-lab-0923 · Stage A + authorized Stage B LIVE Windows 11 PASS, awaiting owner confirmation for Lab update server publication): 7 operational polish fixes over 0.9.22 (semver X.Y.Z TTS normalization, ESpeech-Skynet v2_3 Russian question intonation ref_Q_clean_v23.wav + PCM cache salt, UWP Launch.verified() stability in chains, Free Dictation stop-phrase normalization + batched UTF-16 SendInput, Yandex Music window vs player split + 396-card Atlas prefix audit, micro-stutter wake prefix 'с скайнет', Spotlight horizontal alignment fix after Settings)",
+  "date": "2026-12-24",
+  "branch": "codex/architecture-v2",
+  "base_commit": "888a3df36e567c81a8f25c87982879e6aa865449",
+  "base_tree": "e78cb97e8a60ee948422e68484386e89fd1093cb",
+  "stage_status": "stage_a_and_b_live_passed_awaiting_lab_publication",
+  "stand": "D:/SkynetVS-Lab/Desktop0923-Lab-20261224",
+  "active_slot": "slot-1b84cc7d9694",
+  "previous_slot": null,
+  "isolation": {
+    "live_owner_localappdata_untouched": true,
+    "owner_recycle_bin_files_deleted": 0,
+    "owner_live_apps_and_tunnel_untouched": true,
+    "vendor_models_untouched": true,
+    "vendor_models_verified_paths": [
+      "models/vendor/espeech-skynet-v23",
+      "models/vendor/skynet-voice-v1",
+      "models/vendor/whisper-large-v3-turbo-ct2",
+      "models/vendor/parakeet-tdt-0.6b-v3-int8"
+    ],
+    "sv_models_verified_manifests": 7,
+    "voice_engine_v23_runtime_dir": "D:/SkynetVS-Lab/desktop-b-runtime/voice-engine-v23",
+    "prior_release_stands_untouched": true,
+    "preview_channel_untouched": true,
+    "lab_server_publication_performed": false,
+    "live_win11_stage_b_performed": true,
+    "b16_slots_untouched": true,
+    "b16_active_slot": "slot-313507a12468",
+    "b16_previous_slot": "slot-cb651611a285",
+    "frozen_files_diff_bytes": 0,
+    "frozen_paths_verified_zero_diff": [
+      "src/skynet/kernel/*",
+      "src/skynet/win32.py",
+      "src/skynet/search.py",
+      "src/skynet/language.py",
+      "src/skynet/targets.py",
+      "src/skynet/entities.json",
+      "src/skynet/resources.json",
+      "src/skynet/corpus_keys.json",
+      "verification/intents.json",
+      "verification/nlu_recipe.json",
+      "ops/fit.py",
+      "src/skynet/desk.py",
+      "src/skynet/chat.py",
+      "src/skynet/nlu/weights_v2.json"
+    ],
+    "new_top_level_skynet_modules": 0,
+    "top_level_py_count": 51,
+    "nlu_package_files_count": 16,
+    "windows_skills_count": 43,
+    "total_skills_count": 53,
+    "strict_lab_preserved_100pct": true,
+    "foundation_profile_subdirs_created": 0,
+    "crlf_violations": 0,
+    "modal_dialogs": 0
+  },
+  "block1_tts_semver_and_question_intonation": {
+    "ref_question_wav": "D:/SkynetVS-Lab/desktop-b-runtime/voice-engine-v23/ref_Q_clean_v23.wav",
+    "ref_question_bytes": 240380,
+    "ref_question_sha256": "c5d60110e29683987189a8a4a5bb30642f115cc13253fc89303abc1c380fefc7",
+    "ref_question_duration_s": 5.007,
+    "ref_question_ltas_env_corr": 0.996,
+    "ref_question_ltas_mel80_corr": 0.9809,
+    "ref_question_voiced_frames": 353,
+    "ref_question_text": "Пров+ерить сист+ему? Прод+олжить раб+оту? В+ыполнить ком+анду? Подтверд+ить в+ыбор? ",
+    "pcm_cache_key_salt": "pcm-v23",
+    "update_phrase_sentence1_max_internal_gap_ms": 95.0,
+    "update_phrase_sentence1_gap_limit_ms": 180.0,
+    "update_phrase_sentence2_f0_delta_hz": 43.25,
+    "update_phrase_sentence2_f0_delta_semitones": 3.5,
+    "question_pairs_measured_rtx5070ti_reverb_true": {
+      "zapustit_obnovlenie": {
+        "question_p90_hz": 232.36,
+        "statement_p90_hz": 193.04,
+        "delta_hz": 39.32,
+        "delta_semitones": 3.21,
+        "peak_dbfs": -2.33,
+        "clipped_samples": 0
+      },
+      "zakryt_chetyre_prilozheniya": {
+        "question_p90_hz": 254.43,
+        "statement_p90_hz": 196.52,
+        "delta_hz": 57.91,
+        "delta_semitones": 4.47,
+        "peak_dbfs": -2.29,
+        "clipped_samples": 0
+      },
+      "ochistit_korzinu": {
+        "question_p90_hz": 242.79,
+        "statement_p90_hz": 194.49,
+        "delta_hz": 48.3,
+        "delta_semitones": 3.84,
+        "peak_dbfs": -2.66,
+        "clipped_samples": 0
+      }
+    },
+    "vram_after_park_to_ram": {
+      "vram_allocated_bytes": 0,
+      "vram_reserved_bytes": 0,
+      "vram_strictly_zero": true
+    }
+  },
+  "package": {
+    "build_folder": "build79-lab-0923",
+    "version": "0.9.23",
+    "desktop_build_version": "Desktop Preview 0.9.23",
+    "channel": "lab",
+    "install_protocol": 2,
+    "profile_schema": 1,
+    "zip_bytes": 251481231,
+    "zip_sha256": "b34d51c00adbdfe4311c498b5382af8c8edb9352abea8de223ac80ebab42292e",
+    "exe_bytes": 6321727,
+    "exe_sha256": "1aca6e8e40dad0a69a595cfed8716ef8bd5b777ac08a63328ef15dea6e9b4137",
+    "manifest_bytes": 97487,
+    "manifest_sha256": "f8eb67c30ffb53217332a89094ca97583554056223316f86fcaebfd9e59aeba5",
+    "test_key_pin": "a945ea14ff75c05f5dbd82d1dab71ce61ce6ff49649d70f7d5d2334128976641",
+    "files_count": 693,
+    "checked_sources_count": 89,
+    "pyz_modules_count": 669,
+    "nlu_pyz_modules_count": 14,
+    "nlu_data_files_in_zip": [
+      "SkynetVS/_internal/skynet/nlu/app_atlas_data.json",
+      "SkynetVS/_internal/skynet/nlu/weights_v2.json"
+    ],
+    "heavy_stt_weights_in_zip": false,
+    "pyz_excludes_ui_lab_and_verification": true
+  },
+  "stage_a_verification": {
+    "desktop0923_checks": {
+      "pass": true,
+      "groups_passed": "7/7",
+      "elapsed_s": 17.12,
+      "group1_tts_semver_and_pcm_cache_salt": "PASS",
+      "group2_espeech_v23_acoustics_pause_f0_and_vram_zero": "PASS",
+      "group3_uwp_launch_verified_ergonomic_and_strict": "PASS",
+      "group4_dictation_control_hotwords_and_batched_sendinput": "PASS",
+      "group5_yandex_music_split_and_396_atlas_prefix_audit": "PASS (396 cards, 0 mismatches, 0 CRLF)",
+      "group6_micro_stutter_wake_prefix_and_strict_lab": "PASS",
+      "group7_spotlight_alignment_after_settings_qt6": "PASS (920x640, 680x560, 1280x552, orb_center_x==card_center_x delta=0 px, 0 clipping)"
+    },
+    "regression_suites": {
+      "context_v2_checks": "PASS (cli_validate_ms=129.0)",
+      "desktop0922_checks": "PASS (26/26 Oracle & Whisper, 23/26 Parakeet, 0/5 hallucinations, 102.38 ms, 0.0 MiB VRAM)",
+      "desktop0921_checks": "PASS",
+      "desktop0920_checks": "PASS",
+      "desktop0919_checks": "PASS",
+      "desktop0918_checks": "PASS",
+      "desktop0917_checks": "PASS",
+      "desktop0916_checks": "PASS",
+      "desktop0915_checks": "PASS",
+      "desktop0914_checks": "PASS",
+      "desktop0913_checks": "PASS",
+      "desktop0912_checks": "PASS",
+      "desktop0911_checks": "PASS",
+      "desktop0910_checks": "PASS",
+      "desktop099_checks": "PASS",
+      "desktop32_checks": "PASS",
+      "modern_release_checks": "PASS",
+      "r36_unit_checks": "PASS",
+      "turns": "PASS"
+    },
+    "sv_gates": {
+      "context_strict_frozen": "PASS (0 violations across 14 frozen paths)",
+      "context_validate": "PASS (8 domains, 14 frozen paths, 0 issues)",
+      "models": "PASS (7 local manifests)",
+      "close_guard": "PASS (24/24, 0 misdeliveries)",
+      "interruptions": "PASS",
+      "playback": "PASS",
+      "migration": "PASS",
+      "targets": "PASS (targets-6b6ad9cd6469.json)",
+      "recycle": "PASS (recycle-a9aca225c38c.json)",
+      "snapshots": "PASS (snapshots-0ee2603d6a39.json)",
+      "slots": "PASS (Desktop0923 active slot-1b84cc7d9694; B16 untouched slot-313507a12468 / slot-cb651611a285)",
+      "test": "PASS (161980 cases, p95=8.8179 ms)",
+      "build": "PASS (build79-lab-0923)",
+      "verify": "PASS (693 files)",
+      "restore": "PASS (slot-1b84cc7d9694)",
+      "contents": "PASS (contents-e63dd1e94465.json, 669 PYZ modules, 14 skynet.nlu.* + 2 JSON)",
+      "probe": "PASS (desk-probe-baf94e6823.json)",
+      "cycle": "PASS (desk-cycle-b90a08d12420bfe4957970c2.json)",
+      "desktop096_checks_exe": "PASS (launch1=2391.0 ms, launch2=1203.0 ms, rc=[0, 0], leftover=0)",
+      "evidence": "PASS"
+    }
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0923-Lab-20261224/live-acceptance-0923.json",
+    "live_profile_root": "D:/SkynetVS-Lab/Desktop0923-Lab-20261224/live-win11-profile",
+    "elapsed_s": 28.28,
+    "package_unchanged_verified": true,
+    "scenario1a_packaged_exe_windows_ui": {
+      "pass": true,
+      "exe": "D:/SkynetVS-Lab/Desktop0923-Lab-20261224/slot-1b84cc7d9694/SkynetVS.exe",
+      "supervisor_pid": 22640,
+      "worker_pid": 34928,
+      "hwnd": 3277546,
+      "window_title": "SkynetVS Desktop 0.9.23 Lab · foundation-desk-live0923-8ad288",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1682.8,
+      "exit_code": 0,
+      "foundation_profile": "foundation-desk-live0923-8ad288",
+      "r42": {
+        "files": ["control.db", "format.db", "owner.lock", "ready", "settings.json", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario1b_live_qpa_windows_spotlight_and_7tabs": {
+      "pass": true,
+      "platform": "windows",
+      "orb_center_x_920": 459,
+      "spotlight_card_center_x_920": 459,
+      "spotlight_delta_px_920": 0,
+      "command_feed_width_920": 620,
+      "viewport_width_920": 620,
+      "nav_tabs_count": 7,
+      "geometry_checks": {
+        "920x640": {"nav_clipped": 0, "tabs_checked": 7, "spotlight_delta_px": 0},
+        "680x560": {"nav_clipped": 0, "tabs_checked": 7, "spotlight_delta_px": 0}
+      },
+      "r42": {
+        "files": ["chat.sqlite3", "control.db", "format.db", "owner.lock", "ready", "timer.db", "world.db"],
+        "subdirs": [],
+        "log_files": []
+      }
+    },
+    "scenario2_live_wasapi_espeech_v23": {
+      "pass": true,
+      "phrase": "Вышло новое обновление 0.9.23. Запустить обновление?",
+      "normalized_text": "Вышло новое обновление ноль девять двадцать три. Запустить обновление?",
+      "sentences_played": 2,
+      "sentence_durations_s": [3.312, 1.962],
+      "total_audio_s": 5.274,
+      "sample_rate": 24000,
+      "peak_dbfs": -3.54,
+      "elapsed_ms": 14027.3,
+      "park_event": "parked",
+      "vram_after_park": {
+        "vram_allocated_bytes": 0,
+        "vram_reserved_bytes": 0,
+        "vram_strictly_zero": true
+      }
+    },
+    "scenario3_live_uwp_chain_notepad_and_calc": {
+      "pass": true,
+      "chain_phrase": "открой блокнот и калькулятор",
+      "steps": ["открой блокнот", "открой калькулятор"],
+      "step1_notepad": {
+        "status": "SUCCEEDED",
+        "skill": "OPEN_APP",
+        "ms": 322.2,
+        "hwnd": 721486,
+        "pid": 34128,
+        "visible": true
+      },
+      "step2_calc_uwp": {
+        "status": "SUCCEEDED",
+        "skill": "OPEN_APP",
+        "ms": 393.7,
+        "hwnd": 1182908,
+        "calc_pids": [18128],
+        "title": "Калькулятор",
+        "visible": true
+      }
+    },
+    "scenario4_live_batched_sendinput_and_dictation_exit": {
+      "pass": true,
+      "phrase_length": 117,
+      "readback_length": 117,
+      "lost_chars": 0,
+      "exact_char_match": true,
+      "send_input_ms": 1657.5,
+      "stop_phrase_input": "Повершить диктовку.",
+      "stop_phrase_canonical": "заверши диктовку",
+      "stop_status": "SUCCEEDED",
+      "stop_skill": "DICTATION_MODE_OFF",
+      "dictating_after_stop": false,
+      "stop_phrase_not_typed_into_notepad": true
+    },
+    "cleanup_and_guards": {
+      "orphan_total": 0,
+      "orphan_espeech_daemons": 0,
+      "orphan_stt_daemons": 0,
+      "orphan_skynetvs_processes": 0,
+      "orphan_test_notepad_processes": 0,
+      "orphan_test_calc_processes": 0,
+      "owner_baseline_processes_preserved": {"skynetvs": true, "appframehost": true},
+      "clipboard_seq_before": 85,
+      "clipboard_seq_after": 85,
+      "clipboard_utf8_len": 1943,
+      "clipboard_utf8_sha256": "698b2af65c31b0539ccd54aa1d4f9d7cf232143ff8b27a5b48284849fc41a413",
+      "clipboard_unchanged": true,
+      "volume_before": 1.0,
+      "volume_after": 1.0,
+      "mute_before": false,
+      "mute_after": false,
+      "volume_unchanged": true,
+      "only_test_created_windows_closed": true
+    }
+  }
+}

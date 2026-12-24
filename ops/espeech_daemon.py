@@ -105,6 +105,7 @@ def _build_engine(manifest: dict, *, device: str, nfe_step: int, start_parked: b
     path_map = (
         ("checkpoint", "ckpt_path"),
         ("ref_wav", "ref_wav_path"),
+        ("ref_question_wav", "ref_question_wav_path"),
         ("vocab", "vocab_path"),
         ("vocos_dir", "vocos_dir"),
         ("ruaccent_dir", "ruaccent_dir"),
@@ -114,6 +115,10 @@ def _build_engine(manifest: dict, *, device: str, nfe_step: int, start_parked: b
         val = manifest.get(m_key)
         if val:
             cfg_kwargs[cfg_key] = Path(str(val))
+    for s_key, cfg_key in (("ref_text", "ref_text"), ("ref_question_text", "ref_question_text")):
+        val = manifest.get(s_key)
+        if val:
+            cfg_kwargs[cfg_key] = str(val)
 
     cfg = EngineConfig(**cfg_kwargs)
     engine = SkynetESpeechEngine(cfg)

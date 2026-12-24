@@ -238,8 +238,8 @@ _CONVERSATIONAL_CASES: list[tuple[str, str, str, object | None]] = [
     ("музыку вруби", "intent", "MUSIC_PLAY", ""),
     ("яндекс музыку включи", "intent", "MUSIC_PLAY", ""),
     ("яндекс музыку запусти", "intent", "MUSIC_PLAY", ""),
-    ("яндекс музыку открой", "intent", "MUSIC_PLAY", ""),
-    ("открой яндекс музыку", "intent", "MUSIC_PLAY", ""),
+    ("яндекс музыку открой", "intent", "OPEN_APP", "dyn:yandex_music_app"),
+    ("открой яндекс музыку", "intent", "OPEN_APP", "dyn:yandex_music_app"),
     ("музыку останови", "intent", "MUSIC_PAUSE", ""),
     ("музыку выключи пожалуйста", "intent", "MUSIC_PAUSE", ""),
     ("музыку тормозни", "intent", "MUSIC_PAUSE", ""),
@@ -1039,7 +1039,7 @@ def check_group6_strict_lab_and_invariants(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 6.1 Version, skill counts, 0-byte invariant diffs, 0 new top-level src/skynet/*.py
-    assert lab_release.VERSION in ("0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22"), f"Expected VERSION in ('0.9.16'..'0.9.22'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23"), f"Expected VERSION in ('0.9.16'..'0.9.23'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

@@ -86,6 +86,13 @@ _MUSIC_FORBID_RE = re.compile(
     r"не|нет|ни|если|вместо|кроме|цитат\w*|пример\w*|сказа\w*|говори\w*)\b",
     re.I,
 )
+_MUSIC_WINDOW_OR_APP_RE = re.compile(
+    r"\b(?:открой|открыть|закрой|закрыть|сверни|разверни|"
+    r"приложени\w*|программ\w*|окн\w*|клиент\w*)\b",
+    re.I,
+)
+_MUSIC_YANDEX_ALIAS_RE = re.compile(r"\bяндекс\s+музык[ауеи]\b", re.I)
+_MUSIC_MUZON_ALIAS_RE = re.compile(r"\bмузон(?:чик)?\b", re.I)
 _MUSIC_ALIAS_RE = re.compile(r"\b(?:яндекс\s+музык[ауеи]|музон(?:чик)?)\b", re.I)
 
 # Tunnel-context repairs: «дев тунель» / «дэв туннель» / «девтунель» / «тунель» -> «девтуннель» / «туннель»
@@ -304,13 +311,14 @@ def heal_vosk_command_text(text: str) -> tuple[str, bool]:
             repaired = nxt
 
     # Music-context repairs («яндекс музык[ауеи]» / «музон» -> «музыку»).
+    # Never rewrite «яндекс музык*» into «музыку» when window-control verbs or app nouns are present.
     if _MUSIC_CONTEXT_RE.search(repaired) and not _MUSIC_FORBID_RE.search(repaired):
-        # Preserve already-canonical "пауза в яндекс музыке" cleanly.
-        if not re.search(r"\bв\s+яндекс\s+музыке\b", repaired, re.I):
-            nxt = _MUSIC_ALIAS_RE.sub("музыку", repaired)
-            if nxt != repaired:
-                healed = True
-                repaired = nxt
+        nxt = _MUSIC_MUZON_ALIAS_RE.sub("музыку", repaired)
+        if not re.search(r"\bв\s+яндекс\s+музыке\b", nxt, re.I) and not _MUSIC_WINDOW_OR_APP_RE.search(nxt):
+            nxt = _MUSIC_YANDEX_ALIAS_RE.sub("музыку", nxt)
+        if nxt != repaired:
+            healed = True
+            repaired = nxt
 
     # Tunnel-context repairs («дев тунель» / «дэв туннель» / «девтунель» / «тунель»).
     if _TUNNEL_CONTEXT_RE.search(repaired) and not _TUNNEL_FORBID_RE.search(repaired):

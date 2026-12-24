@@ -431,13 +431,20 @@ def _ensure_external_focus(key, target, *, timeout: float = 0.25) -> bool:
     )
 
 
-def send_unicode_text(text: str, *, char_delay: float = 0.012) -> int:
+def send_unicode_text(
+    text: str,
+    *,
+    char_delay: float = 0.012,
+    batch_size: int = 16,
+    batch_pause: float = 0.025,
+) -> int:
     check(type(text) is str and bool(text) and text.isprintable() and len(text) <= 256, "empty")
     raw = text.encode("utf-16-le")
     u32 = _get_send_user32()
     cb_size = ctypes.sizeof(INPUT)
     total_sent = 0
     total_units = len(raw) // 2
+    chars_in_batch = 0
     for idx in range(total_units):
         cu = int.from_bytes(raw[idx * 2:idx * 2 + 2], "little")
         down = INPUT(type=_INPUT_KEYBOARD)
@@ -450,10 +457,15 @@ def send_unicode_text(text: str, *, char_delay: float = 0.012) -> int:
         sent = int(u32.SendInput(2, pair, cb_size))
         check(sent == 2, "window_timeout")
         total_sent += sent
-        # Pace per character so Windows 11 WinUI 3 / TSF does not overwrite VK_PACKET scan codes.
+        # Pace per character (and drain TSF/WinUI 3 queue every batch_size chars) without splitting UTF-16 surrogates.
         is_high_surrogate = 0xD800 <= cu <= 0xDBFF
-        if char_delay > 0 and idx + 1 < total_units and not is_high_surrogate:
-            time.sleep(char_delay)
+        if not is_high_surrogate:
+            chars_in_batch += 1
+            if idx + 1 < total_units:
+                if char_delay > 0:
+                    time.sleep(char_delay)
+                if batch_size > 0 and batch_pause > 0 and (chars_in_batch % batch_size == 0):
+                    time.sleep(batch_pause)
     return total_sent
 
 

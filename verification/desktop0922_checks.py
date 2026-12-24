@@ -1160,8 +1160,8 @@ def check_group5_lesson_review_and_invariants(assets: Assets, td_path: Path, mod
     assert hashlib.sha256(weights_path.read_bytes()).hexdigest() == weights_sha_before
 
     # 5.2 Release 0.9.22 Hard Invariants
-    assert lab_release.VERSION == "0.9.22", f"Expected VERSION == '0.9.22', got {lab_release.VERSION}"
-    assert "0.9.22" in APP_VERSION, f"Expected '0.9.22' in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.22", "0.9.23"), f"Expected VERSION in ('0.9.22', '0.9.23'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
     assert len(all_skills) == 53, f"Total skills must remain 53, got {len(all_skills)}"

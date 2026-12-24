@@ -129,6 +129,7 @@ from .stt_local_v2 import (
     anchor_wake_prefix_v2,
     build_dynamic_hotwords_v2,
     discover_stt_engine_manifest,
+    normalize_dictation_control_v2,
     normalize_stt_command_text_v2,
 )
 from .tts_local_v2 import (
@@ -247,6 +248,7 @@ __all__ = [
     "needs_current_volume",
     "normalize_app_target_v2",
     "normalize_devtunnel_text",
+    "normalize_dictation_control_v2",
     "normalize_for_tts_ru",
     "normalize_scenario_trigger",
     "normalize_stt_command_text_v2",

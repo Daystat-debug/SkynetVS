@@ -418,7 +418,7 @@ class Endpoint:
 
 _STRICT_ADDRESS_RE = re.compile(r"(?:скай ?н[еэ]т|skynet)(?:[ ,.!?:;—-]+(.*))?", re.I)
 _ERGONOMIC_ADDRESS_RE = re.compile(
-    r"(?:скай ?н[еэиі][тдк]|с ?кай ?н[еэиі][тдк]|скон[еэ][тдк]|с ?кон[её]к|сай ?н[еэ]т|skynet|skynit)"
+    r"(?:(?:с\s+)?(?:скай ?н[еэиі][тдк]|skynet|skynit)|с ?кай ?н[еэиі][тдк]|скон[еэ][тдк]|с ?кон[её]к|сай ?н[еэ]т)"
     r"(?:[ ,.!?:;…—–-]+(.*))?",
     re.I,
 )
@@ -1391,9 +1391,11 @@ class Voice:
             now_ts = self.host.ready()
             if ergo_policy and self.host.dictating() and not p:
                 from .language import dictated as _dictated_cmd
+                from .nlu.stt_local_v2 import normalize_dictation_control_v2
 
                 sanitized = _sanitize_dictation_text_v2(text, max_chars=256)
-                bare = sanitized.strip().strip(".,!?;:—–-«»\"'„“").lower().replace("ё", "е")
+                ctrl_cmd = normalize_dictation_control_v2(sanitized)
+                bare = ctrl_cmd or sanitized.strip().strip(".,!?;:—–-«»\"'„“").lower().replace("ё", "е")
                 if bare and _dictated_cmd(bare).skill != "APPEND_DRAFT":
                     text = bare
                     effective_text = bare

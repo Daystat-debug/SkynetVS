@@ -556,16 +556,41 @@ class Launch:
         if self.ergonomic and self.code.startswith("dyn:"):
             timeout = 15.0 if self.is_launcher_handoff else 6.0
         elif self.ergonomic:
-            timeout = 4.0
+            timeout = 8.0
         else:
             timeout = 7
         pause = 0.08 if self.ergonomic else .25
+        if self.ergonomic:
+            deadline = time.monotonic() + timeout
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0:
+                    break
+                if not win.wait_until(self.observe, remaining):
+                    break
+                first = self.window
+                if first is None:
+                    if time.monotonic() >= deadline:
+                        break
+                    time.sleep(min(pause, max(0.0, deadline - time.monotonic())))
+                    continue
+                time.sleep(pause)
+                ok2 = self.observe()
+                if ok2 and self.window == first:
+                    return True
+                while ok2 and self.window is not None and time.monotonic() < deadline:
+                    prev = self.window
+                    time.sleep(pause)
+                    ok2 = self.observe()
+                    if ok2 and self.window == prev:
+                        return True
+            if self.is_launcher_handoff and self._verify_live_launcher_handoff():
+                self.window = None
+                self.handoff_verified = True
+                return True
+            return False
         if win.wait_until(self.observe,timeout):
             first = self.window
             time.sleep(pause)
             return self.observe() and self.window==first
-        if self.is_launcher_handoff and self._verify_live_launcher_handoff():
-            self.window = None
-            self.handoff_verified = True
-            return True
         return False
