@@ -1528,7 +1528,10 @@ class Voice:
             self.binding = self.host.platform.generation
             self.field_input = self.host.dictating()
             self.require_address = wake and not (active or answer or self.host.dictating())
-            span = 22 if getattr(self.host, "policy", "strict_lab") == "ergonomic" else 12
+            if getattr(self.host, "policy", "strict_lab") == "ergonomic":
+                span = 28 if self.field_input else 22
+            else:
+                span = 12
             expires = min(now+span,follow[1]) if active else now+span
             if answer or decision:
                 expires = min(expires,p[1])
@@ -2015,6 +2018,29 @@ class Voice:
             question = self.host.answer_slot(event.reply)
             if question:
                 return event.text,question
+
+    def stream_field(self, uid: str, seq: int, text: str) -> dict:
+        """Stream an intermediate free-dictation preview strictly for the active dictation listen ticket."""
+        with self.host.lock:
+            w = self.window
+            if (
+                not w
+                or type(uid) is not str
+                or w.id != uid
+                or self.output
+                or not self.field_input
+                or self.host.epoch != w.epoch
+                or self.binding != self.host.platform.generation
+                or self.device != w.device
+                or self.host.ready() >= w.expires
+            ):
+                return dict(status="IGNORED", code="stale_window", erased=0, typed=0, committed="")
+            return self.host.stream_dictation_preview(uid, seq, text)
+
+    def rollback_stream_field(self, uid: str = "") -> dict:
+        """Roll back any uncommitted live dictation preview through Host."""
+        with self.host.lock:
+            return self.host.rollback_dictation_preview(uid)
 
     def accept_field(self,uid,skill,value):
         """One local selection in the same dictation turn. No command fallback."""

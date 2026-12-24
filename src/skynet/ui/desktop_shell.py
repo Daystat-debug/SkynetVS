@@ -117,6 +117,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._devtunnel_turn_perf = None
         self._update_turn_perf = None
         self._last_gaming_guard_check: float = 0.0
+        self._live_dictation_stream_ticket: str = ""
+        self._live_dictation_stream_ticks: int = 0
         self._waiting_source: str = "text"
         self._waiting_command: str = ""
         self._last_action_page: str | None = None
@@ -177,6 +179,20 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_step_timer.timeout.connect(self._on_queue_step_timer)
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
+        orig_stop_audio = getattr(desktop, "stop_audio", None)
+        if callable(orig_stop_audio) and not getattr(orig_stop_audio, "_sv_stream_rollback_wrapped", False):
+            def _stop_audio_with_live_rollback():
+                if not desktop.host.closed and desktop.host.dictating():
+                    try:
+                        if hasattr(desktop.speech, "clear_live_dictation_partial"):
+                            desktop.speech.clear_live_dictation_partial()
+                        desktop.client.invoke("rollback_stream_field", "")
+                    except Exception:
+                        pass
+                return orig_stop_audio()
+
+            _stop_audio_with_live_rollback._sv_stream_rollback_wrapped = True
+            desktop.stop_audio = _stop_audio_with_live_rollback
         orig_has_clar = getattr(desktop, "_has_unconsumed_clarify_direct_listen", None)
         if callable(orig_has_clar) and not getattr(orig_has_clar, "_sv_scenario_wrapped", False):
             def _extended_has_clarify_direct_listen() -> bool:
@@ -886,12 +902,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
         d.options["stt_engine"] = vp["stt_engine"]
+        live_stream = bool(vp.get("live_streaming_dictation", True))
+        d.options["live_streaming_dictation"] = live_stream
         is_local = vp.get("engine") != "svetlana_cloud"
         d.options["local_neural_tts"] = is_local
         d.options["modern_female_fallback"] = True
         d.speech.set_local_neural_mode(is_local)
         if hasattr(d.speech, "set_local_stt_mode"):
             d.speech.set_local_stt_mode(vp["stt_engine"], profile_path=prof_path)
+        if hasattr(d.speech, "set_live_streaming_dictation"):
+            d.speech.set_live_streaming_dictation(live_stream)
+        if hasattr(d.speech, "set_dictation_active_provider"):
+            d.speech.set_dictation_active_provider(lambda _h=d.host: (not _h.closed) and bool(_h.dictating()))
 
     def _configure_local_neural_tts(self) -> None:
         self._configure_local_neural_speech()
@@ -3653,8 +3675,43 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         and getattr(self.desktop.port, "field", None) is None
                         and getattr(self.desktop.port, "dictation", None) == ("ergonomic_free",)
                     ):
+                        if intent.skill in ("PRESS_ENTER", "PRESS_TAB", "PRESS_BACKSPACE"):
+                            rb = self.desktop.client.invoke("rollback_stream_field", "")
+                            sp_ticks = (
+                                self.desktop.speech.consume_live_dictation_ticks()
+                                if hasattr(self.desktop.speech, "consume_live_dictation_ticks")
+                                else 0
+                            )
+                            ticks_tot = max(self._live_dictation_stream_ticks, int(sp_ticks))
+                            rb_erased = int(rb.get("erased", 0)) if isinstance(rb, dict) else 0
+                            if ticks_tot > 0 or rb_erased > 0:
+                                skynet_voice.trace_log(
+                                    "[ДИКТОВКА · ПОТОК]",
+                                    f"откат перед {intent.skill} · тиков={ticks_tot} · стёрто={rb_erased}",
+                                )
+                            self._live_dictation_stream_ticks = 0
+                            self._live_dictation_stream_ticket = ""
                         field_val = intent.value if intent.skill == "APPEND_DRAFT" else ""
+                        t_fin0 = time.perf_counter()
                         res = self.desktop.client.invoke("review_field", uid, intent.skill, field_val)
+                        fin_ms = (time.perf_counter() - t_fin0) * 1000.0
+                        if intent.skill == "APPEND_DRAFT":
+                            sp_ticks = (
+                                self.desktop.speech.consume_live_dictation_ticks()
+                                if hasattr(self.desktop.speech, "consume_live_dictation_ticks")
+                                else 0
+                            )
+                            ticks_tot = max(self._live_dictation_stream_ticks, int(sp_ticks))
+                            fin_info = getattr(self.desktop.port, "_last_live_dictation_finish", None)
+                            if ticks_tot > 0 or (isinstance(fin_info, dict) and fin_info.get("had_preview")):
+                                er_n = int(fin_info.get("erased", 0)) if isinstance(fin_info, dict) else 0
+                                ty_n = int(fin_info.get("typed", 0)) if isinstance(fin_info, dict) else 0
+                                skynet_voice.trace_log(
+                                    "[ДИКТОВКА · ПОТОК]",
+                                    f"тиков={ticks_tot} · финал={fin_ms:.1f} мс · стёрто={er_n} · допечатано={ty_n} · «{field_val[:80]}»",
+                                )
+                            self._live_dictation_stream_ticks = 0
+                            self._live_dictation_stream_ticket = ""
                         self.desktop._command_window_suppress_duck = False
                         outcome = self.commands.interpret_raw(res, fallback_command=display_text)
                         self._consume_outcome(display_text, outcome, independent=False, source="voice")
@@ -3681,6 +3738,24 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     )
                     self.poll_voice(force=True)
                     return
+                if intent.skill == "DICTATION_MODE_OFF":
+                    t_rb0 = time.perf_counter()
+                    rb = self.desktop.client.invoke("rollback_stream_field", "")
+                    rb_ms = (time.perf_counter() - t_rb0) * 1000.0
+                    sp_ticks = (
+                        self.desktop.speech.consume_live_dictation_ticks()
+                        if hasattr(self.desktop.speech, "consume_live_dictation_ticks")
+                        else 0
+                    )
+                    ticks_tot = max(self._live_dictation_stream_ticks, int(sp_ticks))
+                    rb_erased = int(rb.get("erased", 0)) if isinstance(rb, dict) else 0
+                    if ticks_tot > 0 or rb_erased > 0:
+                        skynet_voice.trace_log(
+                            "[ДИКТОВКА · ПОТОК]",
+                            f"откат перед DICTATION_MODE_OFF · тиков={ticks_tot} · финал={rb_ms:.1f} мс · стёрто={rb_erased}",
+                        )
+                    self._live_dictation_stream_ticks = 0
+                    self._live_dictation_stream_ticket = ""
             self._trace_nlu_single(text, source="voice")
             self._maybe_enable_session_recycle(text)
             if voice_perf is not None:
@@ -3699,10 +3774,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.poll_voice(force=True)
             return
         if raw_result is None:
+            if not self.desktop.host.closed and self.desktop.host.dictating():
+                self.desktop.client.invoke("rollback_stream_field", "")
+                self._live_dictation_stream_ticks = 0
+                self._live_dictation_stream_ticket = ""
             self.desktop.stop_audio()
             self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
             self.poll_voice(force=True)
             return
+        if not self.desktop.host.closed and self.desktop.host.dictating():
+            self.desktop.client.invoke("rollback_stream_field", "")
+            self._live_dictation_stream_ticks = 0
+            self._live_dictation_stream_ticket = ""
         if not self.desktop.standby:
             self.state.last_result_text = (
                 "Нет подтверждённой команды. Повторите фразу целиком и сделайте паузу в конце."
@@ -3726,6 +3809,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._consume_outcome(cur.raw_text, outcome, independent=False, source="voice")
 
     def cancel_dictation(self, uid: str) -> None:
+        if not self.desktop.host.closed and self.desktop.host.dictating():
+            self.desktop.client.invoke("rollback_stream_field", "")
+            self._live_dictation_stream_ticks = 0
+            self._live_dictation_stream_ticket = ""
         cur = self.state.pending_dictation
         if cur is None or (uid and cur.uid != uid):
             return
@@ -3737,6 +3824,22 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             cur.raw_text, "Диктовка отменена", "warn", self.state.last_result_text, source="voice"
         )
         self.poll_voice(force=True)
+
+    def trigger_push_to_talk(self) -> None:
+        d = self.desktop
+        if (
+            not d.host.closed
+            and d.host.dictating()
+            and d.worker is not None
+            and d.stop_event is not None
+            and getattr(d.stop_event, "kind", "") == "listen"
+        ):
+            if hasattr(d.speech, "clear_live_dictation_partial"):
+                d.speech.clear_live_dictation_partial()
+            d.client.invoke("rollback_stream_field", "")
+            self._live_dictation_stream_ticks = 0
+            self._live_dictation_stream_ticket = ""
+        super().trigger_push_to_talk()
 
     def _after_page_mutation(self) -> None:
         if self.state.pending_decision is not None and not self.desktop.host.pending:
@@ -3918,8 +4021,39 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if speech is not None and hasattr(speech, "prewarm_local_engines_async"):
             speech.prewarm_local_engines_async()
 
+    def _poll_live_dictation_stream(self) -> bool:
+        d = self.desktop
+        if d.host.closed or not d.host.dictating():
+            return False
+        stop_ev = getattr(d, "stop_event", None)
+        ticket = getattr(d, "ticket", None)
+        if not ticket or stop_ev is None or getattr(stop_ev, "kind", "") != "listen":
+            return False
+        speech = getattr(d, "speech", None)
+        poll_fn = getattr(speech, "poll_live_dictation_partial", None)
+        if not callable(poll_fn):
+            return False
+        item = poll_fn()
+        if item is None:
+            return False
+        _utt_seq, tick_seq, partial_text, _decode_ms = item
+        if self._live_dictation_stream_ticket != ticket:
+            self._live_dictation_stream_ticket = str(ticket)
+            self._live_dictation_stream_ticks = 0
+        res = d.client.invoke("stream_field", ticket, int(tick_seq), str(partial_text))
+        if isinstance(res, dict) and res.get("status") in ("STREAMED", "ROLLED_BACK"):
+            self._live_dictation_stream_ticks += 1
+        if partial_text:
+            self.state.last_result_text = f"Живая диктовка: «{partial_text}…»"
+            return True
+        if isinstance(res, dict) and res.get("status") == "ROLLED_BACK":
+            self.state.last_result_text = "Живая диктовка: ожидание речи…"
+            return True
+        return False
+
     def poll_voice(self, *, force: bool = False) -> bool:
         self._poll_gaming_vram_guard()
+        live_stream_changed = self._poll_live_dictation_stream()
         rec_changed = self._sync_real_recording()
         unread = self.state.unread_count
         if not self.desktop.host.closed:
@@ -3938,7 +4072,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.command_window_active = cw_active
         self.state.command_window_remaining_sec = cw_rem
         self.state.command_window_paused = cw_paused
-        updated = super().poll_voice(force=force or rec_changed or unread_changed or cw_changed)
+        updated = super().poll_voice(
+            force=force or rec_changed or unread_changed or cw_changed or live_stream_changed
+        )
         if updated and hasattr(self, "diagnostics_page"):
             self.diagnostics_page.update_from_state(self.state)
         return updated

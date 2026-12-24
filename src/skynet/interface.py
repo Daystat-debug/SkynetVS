@@ -150,6 +150,10 @@ class Console:
             return asdict(self.voice.open(wake=verb=="standby"))
         elif verb=="final" and len(args)==2:
             return self.voice.receive(*args,final=True) or dict(status="IGNORED")
+        elif verb=="stream_field" and len(args)==3:
+            return self.voice.stream_field(*args)
+        elif verb=="rollback_stream_field" and len(args)<=1:
+            return self.voice.rollback_stream_field(args[0] if args else "")
         elif verb=="review_field" and len(args)==3:
             r = self.voice.accept_field(*args) or dict(status="DENIED",code="late_voice")
         elif verb=="review_answer" and len(args)==2 and type(args[1]) is str:

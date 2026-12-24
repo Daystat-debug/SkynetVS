@@ -432,6 +432,34 @@ class Host:
     def dictating(self):
         return self.platform.dictation is not None
 
+    def stream_dictation_preview(self, uid: str, seq: int, text: str) -> dict:
+        """Authorized live free-dictation preview update under Host lock (final commit stays in Host.submit)."""
+        with self.lock:
+            if (
+                self.closed
+                or self.pending
+                or self.policy != "ergonomic"
+                or not self.dictating()
+                or getattr(self.platform, "field", None) is not None
+                or getattr(self.platform, "dictation", None) != ("ergonomic_free",)
+            ):
+                return dict(status="IGNORED", code="not_free_dictation", erased=0, typed=0, committed="")
+            fn = getattr(self.platform, "apply_live_dictation_preview", None)
+            if not callable(fn):
+                return dict(status="IGNORED", code="unsupported", erased=0, typed=0, committed="")
+            return fn(uid, seq, text)
+
+    def rollback_dictation_preview(self, uid: str = "") -> dict:
+        """Roll back any uncommitted live dictation preview characters under Host lock."""
+        with self.lock:
+            if self.closed:
+                return dict(status="IGNORED", code="retired", erased=0)
+            fn = getattr(self.platform, "rollback_live_dictation_preview", None)
+            if not callable(fn):
+                return dict(status="IGNORED", code="unsupported", erased=0)
+            erased = int(fn(uid))
+            return dict(status="ROLLED_BACK" if erased > 0 else "NOOP", erased=erased)
+
     def stamp(self):
         return digest([self.world.snapshot(),asdict(self.world.reader.read())])
 

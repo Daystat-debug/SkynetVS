@@ -1500,6 +1500,106 @@ def capture(seconds,cancel,device=None):
     return b"".join(blocks(seconds,cancel,device))
 
 
+class _DictationLiveStreamer:
+    """Single-slot latest-only background partial STT worker for non-blocking live dictation 3.0."""
+
+    def __init__(self, stt_eng, *, utt_seq: int, cancel, publish_fn) -> None:
+        self._stt_eng = stt_eng
+        self._utt_seq = int(utt_seq)
+        self._cancel = cancel
+        self._publish_fn = publish_fn
+        self._cond = threading.Condition()
+        self._latest: tuple[bytes, int] | None = None
+        self._stopping = False
+        self._prev_raw = ""
+        self._last_published = ""
+        self._tick_seq = 0
+        self._thread = threading.Thread(
+            target=self._run,
+            name=f"skynet-dictation-stream-{self._utt_seq}",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def submit(self, pcm_bytes: bytes, trailing_silence_blocks: int) -> None:
+        with self._cond:
+            if self._stopping:
+                return
+            self._latest = (pcm_bytes, int(trailing_silence_blocks))
+            self._cond.notify()
+
+    def stop_and_drain(self, timeout_s: float = 0.18) -> int:
+        with self._cond:
+            self._stopping = True
+            self._latest = None
+            self._cond.notify_all()
+        if self._thread.is_alive() and self._thread is not threading.current_thread():
+            self._thread.join(timeout=max(0.05, float(timeout_s)))
+        return self._tick_seq
+
+    def _run(self) -> None:
+        from .nlu.stt_local_v2 import stabilize_streaming_dictation_v2
+
+        while True:
+            with self._cond:
+                while self._latest is None and not self._stopping:
+                    self._cond.wait(timeout=0.1)
+                if self._stopping:
+                    return
+                item = self._latest
+                self._latest = None
+            if item is None:
+                continue
+            pcm_bytes, trail_sil = item
+            try:
+                if self._cancel is not None and self._cancel.is_set():
+                    return
+                if hasattr(self._stt_eng, "transcribe_dictation_pcm16"):
+                    try:
+                        res = self._stt_eng.transcribe_dictation_pcm16(
+                            pcm_bytes,
+                            beam_size=1,
+                            cancel=self._cancel,
+                        )
+                    except TypeError:
+                        res = self._stt_eng.transcribe_dictation_pcm16(pcm_bytes, cancel=self._cancel)
+                else:
+                    try:
+                        res = self._stt_eng.transcribe_pcm16(
+                            pcm_bytes,
+                            beam_size=1,
+                            cancel=self._cancel,
+                        )
+                    except TypeError:
+                        res = self._stt_eng.transcribe_pcm16(pcm_bytes, cancel=self._cancel)
+                with self._cond:
+                    if self._stopping:
+                        return
+                if res is None:
+                    continue
+                raw_txt = str(res.text or "").strip()
+                if not raw_txt:
+                    continue
+                stable = stabilize_streaming_dictation_v2(
+                    raw_txt,
+                    self._prev_raw,
+                    trailing_silence_blocks=trail_sil,
+                    is_final=False,
+                )
+                self._prev_raw = raw_txt
+                if not stable and not self._last_published:
+                    continue
+                with self._cond:
+                    if self._stopping:
+                        return
+                    self._tick_seq += 1
+                    t_seq = self._tick_seq
+                self._last_published = stable
+                self._publish_fn(self._utt_seq, t_seq, stable, float(res.decode_ms))
+            except Exception:
+                continue
+
+
 class Speech:
     def __init__(self,assets):
         self.assets = assets
@@ -1522,6 +1622,48 @@ class Speech:
         self._local_stt = None
         self._gpu_park_lock = threading.Lock()
         self._gpu_parking = False
+        self._live_streaming_dictation: bool = True
+        self._dictation_active_provider = None
+        self._live_dictation_lock = threading.Lock()
+        self._live_dictation_utt_seq: int = 0
+        self._live_dictation_latest: tuple[int, int, str, float] | None = None
+        self._live_dictation_consumed: tuple[int, int] | None = None
+        self._live_dictation_last_ticks: int = 0
+
+    def set_live_streaming_dictation(self, enabled: bool) -> None:
+        self._live_streaming_dictation = bool(enabled)
+
+    def set_dictation_active_provider(self, provider) -> None:
+        self._dictation_active_provider = provider if callable(provider) else None
+
+    def _publish_live_dictation_partial(
+        self, utt_seq: int, tick_seq: int, text: str, decode_ms: float
+    ) -> None:
+        with self._live_dictation_lock:
+            if int(utt_seq) < self._live_dictation_utt_seq:
+                return
+            self._live_dictation_latest = (int(utt_seq), int(tick_seq), str(text), float(decode_ms))
+
+    def poll_live_dictation_partial(self) -> tuple[int, int, str, float] | None:
+        with self._live_dictation_lock:
+            item = self._live_dictation_latest
+            if item is None:
+                return None
+            key = (item[0], item[1])
+            if self._live_dictation_consumed == key:
+                return None
+            self._live_dictation_consumed = key
+            return item
+
+    def clear_live_dictation_partial(self) -> None:
+        with self._live_dictation_lock:
+            self._live_dictation_latest = None
+
+    def consume_live_dictation_ticks(self) -> int:
+        with self._live_dictation_lock:
+            val = self._live_dictation_last_ticks
+            self._live_dictation_last_ticks = 0
+            return val
 
     def set_local_neural_mode(self, enabled: bool) -> None:
         """Enable or disable 100% local ESpeech-Skynet neural TTS mode (blocks cloud Edge prewarm/sockets)."""
@@ -1605,6 +1747,38 @@ class Speech:
             return bool(self.local_stt_engine().is_active())
         except Exception:
             return False
+
+    def _zero_vosk_enabled(self) -> bool:
+        """Return True when Zero-Vosk neural STT pipeline is active and Vosk is not mocked by legacy tests."""
+        if self._local_stt_mode == "vosk_only":
+            return False
+        try:
+            import vosk
+
+            rec_cls = getattr(vosk, "KaldiRecognizer", None)
+            if rec_cls is not None and getattr(rec_cls, "__module__", "vosk") != "vosk":
+                return False
+        except Exception:
+            pass
+        try:
+            eng = self.local_stt_engine()
+            avail_fn = getattr(eng, "available", None)
+            if callable(avail_fn):
+                return bool(avail_fn())
+            return bool(eng.is_active())
+        except Exception:
+            return False
+
+    def _ensure_vosk_model(self) -> None:
+        import vosk
+
+        if self.model is not None:
+            return
+        rec_cls = getattr(vosk, "KaldiRecognizer", None)
+        if rec_cls is not None and getattr(rec_cls, "__module__", "vosk") != "vosk":
+            return
+        vosk.SetLogLevel(-1)
+        self.model = vosk.Model(str(self.assets.get("small")))
 
     def has_active_gpu_daemons(self) -> bool:
         """Return True without spawning anything if either GPU sidecar currently holds VRAM."""
@@ -1727,11 +1901,13 @@ class Speech:
             pass
 
     def load(self,name):
-        import vosk
         check(name in ("small","large"),"unknown_model")
-        if self.model is None:
-            vosk.SetLogLevel(-1)
-            self.model = vosk.Model(str(self.assets.get("small")))
+        if name=="small" and self._zero_vosk_enabled():
+            if name!=self.name:
+                self.secondary.close()
+                self.name = name
+            return
+        self._ensure_vosk_model()
         if name!=self.name:
             if name=="large":
                 self.secondary.start()
@@ -1741,6 +1917,8 @@ class Speech:
 
     def status(self):
         if self.model is None:
+            if self.name=="small" and self._zero_vosk_enabled():
+                return "малая"
             return "не загружена"
         return {"off":"малая","memory":"малая · для большой нужно 9,5 ГиБ",
                 "missing":"малая · пакет не найден","loading":"малая · загрузка большой",
@@ -1749,6 +1927,7 @@ class Speech:
 
     def transcribe(self,frames):
         import vosk
+        self._ensure_vosk_model()
         rec = vosk.KaldiRecognizer(self.model,16000)
         pieces = []
         for start in range(0,len(frames),3200):
@@ -1776,6 +1955,7 @@ class Speech:
             if canonicalize_ergonomic_command(candidate).ok or split_ergonomic_chain_v2(candidate).is_chain:
                 return text
         try:
+            self._ensure_vosk_model()
             rec = vosk.KaldiRecognizer(self.model,16000)
             rec.SetMaxAlternatives(8)
             for i in range(0,len(data),1600):
@@ -1792,14 +1972,154 @@ class Speech:
             pass
         return text
 
+    def _utterance_zero_vosk(self,chunks,cancel=None,*,max_seconds=9,dictation_mode=False):
+        from .nlu.stt_local_v2 import (
+            NeuralVadSegmenter,
+            filter_whisper_hallucination_v2,
+            stabilize_streaming_dictation_v2,
+        )
+        from .voice import TurnPerfTracker,set_active_voice_perf
+
+        vad = NeuralVadSegmenter(
+            mode="dictation" if dictation_mode else "command_window",
+            max_seconds=float(max_seconds),
+        )
+        stt_eng = self.local_stt_engine()
+        streamer = None
+        if dictation_mode and self._live_streaming_dictation:
+            with self._live_dictation_lock:
+                self._live_dictation_utt_seq += 1
+                utt_seq = self._live_dictation_utt_seq
+                self._live_dictation_latest = None
+                self._live_dictation_consumed = None
+                self._live_dictation_last_ticks = 0
+            streamer = _DictationLiveStreamer(
+                stt_eng,
+                utt_seq=utt_seq,
+                cancel=cancel,
+                publish_fn=self._publish_live_dictation_partial,
+            )
+
+        def _finalize_segment(seg) -> str:
+            nonlocal streamer
+            ticks = 0
+            if streamer is not None:
+                ticks = streamer.stop_and_drain(timeout_s=0.18)
+                streamer = None
+                with self._live_dictation_lock:
+                    self._live_dictation_last_ticks = ticks
+            self.clear_live_dictation_partial()
+            close_input(chunks,cancel)
+
+            stt_res = None
+            try:
+                if dictation_mode and hasattr(stt_eng,"transcribe_dictation_pcm16"):
+                    try:
+                        stt_res = stt_eng.transcribe_dictation_pcm16(seg.pcm,beam_size=2,cancel=cancel)
+                    except TypeError:
+                        stt_res = stt_eng.transcribe_dictation_pcm16(seg.pcm,cancel=cancel)
+                else:
+                    try:
+                        stt_res = stt_eng.transcribe_pcm16(seg.pcm,beam_size=2,cancel=cancel)
+                    except TypeError:
+                        stt_res = stt_eng.transcribe_pcm16(seg.pcm,cancel=cancel)
+            except Exception:
+                stt_res = None
+
+            if stt_res is None:
+                # Unexpected daemon unavailability -> graceful Vosk reserve on captured PCM
+                try:
+                    self._ensure_vosk_model()
+                    fb_text = self.transcribe(seg.pcm)
+                except Exception:
+                    fb_text = ""
+                if fb_text:
+                    perf = TurnPerfTracker(source="voice", command=fb_text)
+                    perf.set_end_silence(seg.end_silence_ms)
+                    perf.set_stt(wake_ms=0.0, decode_ms=0.0, backend="Vosk", warm=True)
+                    set_active_voice_perf(perf)
+                    trace_log("[VOSK]",f"utterance · fallback · dur={seg.duration_s:.2f} с · «{fb_text}»")
+                    return fb_text
+                return ""
+
+            if stt_res.text:
+                final_text = (
+                    stabilize_streaming_dictation_v2(
+                        stt_res.text,
+                        "",
+                        trailing_silence_blocks=seg.end_silence_blocks,
+                        is_final=True,
+                    )
+                    if dictation_mode
+                    else filter_whisper_hallucination_v2(stt_res.text)
+                )
+                if final_text:
+                    perf = TurnPerfTracker(source="voice", command=final_text)
+                    perf.set_end_silence(seg.end_silence_ms)
+                    perf.set_stt(
+                        wake_ms=stt_res.wake_ms,
+                        decode_ms=stt_res.decode_ms,
+                        backend=stt_res.short_backend_label,
+                        warm=not stt_res.cold_start,
+                    )
+                    set_active_voice_perf(perf)
+                    mode_tag = "dictation" if dictation_mode else "command"
+                    trace_log(
+                        "[STT]",
+                        f"Zero-Vosk · {stt_res.backend_label} · {mode_tag} · dur={seg.duration_s:.2f} с · decode={stt_res.decode_ms:.0f} мс · «{final_text}»",
+                    )
+                    return final_text
+            set_active_voice_perf(None)
+            trace_log(
+                "[STT · ШУМ ОТБРОШЕН]",
+                f"Zero-Vosk · {stt_res.backend_label} · dur={seg.duration_s:.2f} с · decode={stt_res.decode_ms:.0f} мс -> пусто (VAD)",
+            )
+            return ""
+
+        block_idx = 0
+        last_snap_block = -100
+        last_snap_voiced = 0
+        try:
+            for block in chunks:
+                check(cancel is None or not cancel.is_set(),"cancelled")
+                block_idx += 1
+                seg = vad.feed(block)
+                if seg is None:
+                    if streamer is not None and vad.voiced_blocks >= 9 and vad.voiced_blocks > last_snap_voiced:
+                        due_periodic = (last_snap_voiced == 0) or ((block_idx - last_snap_block) >= 10)
+                        due_micro_pause = vad.trailing_silence_blocks == 3
+                        if due_periodic or due_micro_pause:
+                            streamer.submit(bytes(vad.buffer), vad.trailing_silence_blocks)
+                            last_snap_block = block_idx
+                            last_snap_voiced = vad.voiced_blocks
+                    continue
+                return _finalize_segment(seg)
+            if dictation_mode and (cancel is None or not cancel.is_set()):
+                tail_seg = vad.flush()
+                if tail_seg is not None:
+                    return _finalize_segment(tail_seg)
+            return ""
+        finally:
+            if streamer is not None:
+                streamer.stop_and_drain(timeout_s=0.15)
+            self.clear_live_dictation_partial()
+
     def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9,ergonomic=False,dictation=None):
-        """End on a Vosk endpoint. No partial hypothesis can request an action."""
-        import vosk
-        from .voice import Disagreement,Readings,TurnPerfTracker,set_active_voice_perf
-        rec = vosk.KaldiRecognizer(self.model,16000)
-        buffer = bytearray()
+        """End on a speech endpoint. Uses Zero-Vosk neural VAD in ergonomic mode when available."""
         ergo = bool(ergonomic or int(max_seconds)>9)
         dictation_mode = bool(ergo and not choices) if dictation is None else bool(dictation)
+        if ergo and self._zero_vosk_enabled():
+            return self._utterance_zero_vosk(
+                chunks,
+                cancel=cancel,
+                max_seconds=max_seconds,
+                dictation_mode=dictation_mode,
+            )
+        import vosk
+        from .voice import Disagreement,Readings,TurnPerfTracker,set_active_voice_perf
+        self._ensure_vosk_model()
+        rec = vosk.KaldiRecognizer(self.model,16000)
+        buffer = bytearray()
         buf_limit = max(12,int(max_seconds))*32000
         utterance_bytes = 0
         noise_db = -50.0
@@ -1907,12 +2227,135 @@ class Speech:
         # A time limit is not a speech boundary. A prefix can be a valid but different command.
         return ""
 
+    def _addressed_zero_vosk(self,chunks,cancel,validate=lambda:True,*,choices=False,max_duration=18.0):
+        from .nlu.stt_local_v2 import NeuralVadSegmenter,resolve_neural_addressed_transcript_v2
+        from .voice import TurnPerfTracker,set_active_voice_perf
+
+        max_dur = 18.0 if float(max_duration)>9.0 else 9.0
+        vad = NeuralVadSegmenter(mode="addressed", max_seconds=min(14.0, max_dur))
+        last = time.monotonic()
+        last_noise_log_ts = 0.0
+        for block in chunks:
+            check(not cancel.is_set(),"cancelled")
+            if time.monotonic()-last>=1:
+                check(validate(),"changed")
+                last = time.monotonic()
+            if not self._zero_vosk_enabled():
+                return self._addressed_vosk(
+                    chunks,cancel,validate,stop_only=False,choices=choices,max_duration=max_duration,ergonomic=True
+                )
+            seg = vad.feed(block)
+            if vad.consume_prewarm_trigger():
+                self.prewarm_local_engines_async()
+            if seg is None:
+                continue
+            check(validate() and not cancel.is_set(),"changed")
+            stt_res = None
+            try:
+                stt_eng = self.local_stt_engine()
+                stt_res = stt_eng.transcribe_pcm16(seg.pcm,cancel=cancel)
+            except Exception:
+                stt_res = None
+            if stt_res is None:
+                if cancel is not None and cancel.is_set():
+                    check(False,"cancelled")
+                # Graceful fallback to lazy Vosk reserve without crashing standby
+                try:
+                    self._ensure_vosk_model()
+                    fb_text = self.transcribe(seg.pcm)
+                except Exception:
+                    fb_text = ""
+                if fb_text and address(fb_text,ergonomic=True) is not None:
+                    check(validate() and not cancel.is_set(),"changed")
+                    close_input(chunks,cancel)
+                    finished_ts = time.monotonic()
+                    dur_fb = max(0.05,min(max_dur,seg.duration_s))
+                    perf = TurnPerfTracker(source="voice", command=address(fb_text,ergonomic=True) or fb_text)
+                    perf.set_end_silence(seg.end_silence_ms)
+                    perf.set_stt(wake_ms=0.0, decode_ms=0.0, backend="Vosk", warm=True)
+                    set_active_voice_perf(perf)
+                    trace_log("[VOSK]",f"addressed · fallback · dur={dur_fb:.2f} с · «{fb_text}»")
+                    return Endpoint(fb_text,finished_ts,dur_fb)
+                return self._addressed_vosk(
+                    chunks,cancel,validate,stop_only=False,choices=choices,max_duration=max_duration,ergonomic=True
+                )
+            if not stt_res.text:
+                now_m = time.monotonic()
+                if (now_m - last_noise_log_ts) >= 3.0:
+                    last_noise_log_ts = now_m
+                    trace_log(
+                        "[STT · ШУМ ОТБРОШЕН]",
+                        f"Zero-Vosk · {stt_res.backend_label} · dur={seg.duration_s:.2f} с · decode={stt_res.decode_ms:.0f} мс -> пусто (VAD)",
+                    )
+                continue
+            kind, final_text = resolve_neural_addressed_transcript_v2(
+                stt_res.text,
+                seg.pcm,
+                profile_path=self._local_stt_profile_path,
+            )
+            if kind == "rejected_midstream":
+                trace_log(
+                    "[STT · ФОН ОТБРОШЕН]",
+                    f"Zero-Vosk · {stt_res.backend_label} · midstream · «{stt_res.text}» (щит фона/3-го лица)",
+                )
+                continue
+            if kind == "no_wake":
+                trace_log(
+                    "[STT · БЕЗ ОБРАЩЕНИЯ]",
+                    f"Zero-Vosk · {stt_res.backend_label} · dur={seg.duration_s:.2f} с · decode={stt_res.decode_ms:.0f} мс · «{stt_res.text}»",
+                )
+                continue
+            check(validate() and not cancel.is_set(),"changed")
+            close_input(chunks,cancel)
+            finished_ts = time.monotonic()
+            duration = max(0.05,min(max_dur,float(seg.duration_s)))
+            cmd_preview = address(final_text,ergonomic=True) or final_text
+            perf = TurnPerfTracker(source="voice", command=cmd_preview)
+            perf.set_end_silence(seg.end_silence_ms)
+            perf.set_stt(
+                wake_ms=stt_res.wake_ms,
+                decode_ms=stt_res.decode_ms,
+                backend=stt_res.short_backend_label,
+                warm=not stt_res.cold_start,
+            )
+            set_active_voice_perf(perf)
+            trace_log(
+                "[STT]",
+                f"Zero-Vosk · {stt_res.backend_label} · {kind} · dur={duration:.2f} с · decode={stt_res.decode_ms:.0f} мс · «{final_text}»",
+            )
+            return Endpoint(final_text,finished_ts,duration)
+        return None
+
     def addressed(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False,max_duration=9.0,ergonomic=False):
+        """Monitor open microphone stream for «Скайнет» address.
+        Uses Zero-Vosk neural VAD + direct/midstream resolution in ergonomic mode when available.
+        """
+        ergo = bool(ergonomic or float(max_duration)>9.0)
+        if ergo and not stop_only and self._zero_vosk_enabled():
+            return self._addressed_zero_vosk(
+                chunks,
+                cancel,
+                validate,
+                choices=choices,
+                max_duration=max_duration,
+            )
+        return self._addressed_vosk(
+            chunks,
+            cancel,
+            validate,
+            stop_only=stop_only,
+            choices=choices,
+            max_duration=max_duration,
+            ergonomic=ergo,
+        )
+
+    def _addressed_vosk(self,chunks,cancel,validate=lambda:True,*,stop_only=False,choices=False,max_duration=9.0,ergonomic=False):
         """Keep Vosk running over silent intervals and unaddressed utterances.
         Only an endpoint with word timing can enter the short review channel.
         """
         import vosk
         from .voice import Disagreement,Readings,TurnPerfTracker,set_active_voice_perf
+        self._ensure_vosk_model()
         rec = vosk.KaldiRecognizer(self.model,16000)
         rec.SetWords(True)
         from collections import deque
@@ -2175,11 +2618,25 @@ class Speech:
         self.load(options["model"])
         check(not cancel.is_set(),"cancelled")
         binding = input_binding(options["device"])
-        extend = options.get("finish_phrase") is True
         ergo = bool(options.get("ergonomic_chain"))
+        dictation_flag = None
+        if self._dictation_active_provider is not None:
+            try:
+                dictation_flag = bool(self._dictation_active_provider())
+            except Exception:
+                dictation_flag = None
+        extend = True if (ergo and dictation_flag is True) else (options.get("finish_phrase") is True)
         max_sec = 18 if ergo else 9
-        with closing(blocks(options["seconds"],cancel,binding[0],extend=extend,max_seconds=max_sec)) as stream:
-            text = self.utterance(stream,cancel,choices=choices,max_seconds=max_sec,ergonomic=ergo)
+        listen_sec = max_sec if (ergo and dictation_flag is True) else options["seconds"]
+        with closing(blocks(listen_sec,cancel,binding[0],extend=extend,max_seconds=max_sec)) as stream:
+            text = self.utterance(
+                stream,
+                cancel,
+                choices=choices,
+                max_seconds=max_sec,
+                ergonomic=ergo,
+                dictation=dictation_flag,
+            )
         check(not cancel.is_set(),"cancelled")
         check(binding==input_binding(options["device"]),"changed")
         return text

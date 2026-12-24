@@ -179,9 +179,14 @@ class _WhisperGpuBackend:
 
         vad_path_str = str(manifest.get("silero_vad_path") or "").strip()
         vad_path = Path(vad_path_str) if vad_path_str else (model_dir / "silero_vad.onnx")
+        self.vad_gate: _SileroVadV6Cpu | None = None
         if vad_path.is_file():
             vad_model = fw_vad.SileroVADModel(str(vad_path))
             fw_vad.get_vad_model = lambda _m=vad_model: _m
+            try:
+                self.vad_gate = _SileroVadV6Cpu(vad_path)
+            except Exception:
+                self.vad_gate = None
 
         self.model = WhisperModel(
             str(model_dir),
@@ -191,6 +196,7 @@ class _WhisperGpuBackend:
             local_files_only=True,
         )
         self.default_beam_size = int(manifest.get("whisper_beam_size") or 2)
+        self.last_speech_prob: float | None = None
 
     def transcribe(
         self,
@@ -201,10 +207,26 @@ class _WhisperGpuBackend:
         language: str = "ru",
         vad_filter: bool = True,
     ) -> str:
+        import numpy as np
+
+        self.last_speech_prob = None
+        arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+        if arr.size < 320:
+            self.last_speech_prob = 0.0
+            return ""
+        rms = float(np.sqrt(np.mean(arr * arr)))
+        if rms < 1.5e-4:
+            self.last_speech_prob = 0.0
+            return ""
+        if vad_filter and self.vad_gate is not None:
+            prob = self.vad_gate.max_speech_prob(arr)
+            self.last_speech_prob = float(prob)
+            if prob < 0.30:
+                return ""
         bs = max(1, min(5, int(beam_size or self.default_beam_size)))
         hw = hotwords.strip() or None
         segments, _info = self.model.transcribe(
-            audio,
+            arr,
             language=language or "ru",
             beam_size=bs,
             vad_filter=bool(vad_filter),
@@ -262,6 +284,7 @@ class _ParakeetCpuBackend:
                     break
                 except Exception:
                     self.vad_gate = None
+        self.last_speech_prob: float | None = None
 
     def transcribe(
         self,
@@ -274,14 +297,18 @@ class _ParakeetCpuBackend:
     ) -> str:
         import numpy as np
 
+        self.last_speech_prob = None
         arr = np.asarray(audio, dtype=np.float32).reshape(-1)
         if arr.size < 320:
+            self.last_speech_prob = 0.0
             return ""
         rms = float(np.sqrt(np.mean(arr * arr)))
         if rms < 1.5e-4:
+            self.last_speech_prob = 0.0
             return ""
         if vad_filter and self.vad_gate is not None:
             prob = self.vad_gate.max_speech_prob(arr)
+            self.last_speech_prob = float(prob)
             if prob < 0.35:
                 return ""
         # Pass the FULL untrimmed audio so Parakeet never loses the leading consonant of «Скайнет».
@@ -477,8 +504,10 @@ def main() -> int:
                     with engine_lock:
                         audio = _pcm16_b64_to_float32(pcm_b64)
                         audio_s = round(float(audio.size) / 16000.0, 3)
+                        speech_prob = None
                         if audio.size < 320:
                             text = ""
+                            speech_prob = 0.0
                         else:
                             text = engine.transcribe(
                                 audio,
@@ -487,18 +516,19 @@ def main() -> int:
                                 language=language,
                                 vad_filter=vad_filter,
                             )
+                            speech_prob = getattr(engine, "last_speech_prob", None)
                     dec_ms = round((time.perf_counter() - t_req) * 1000.0, 2)
-                    _emit(
-                        out_lock,
-                        {
-                            "event": "result",
-                            "id": req_id,
-                            "text": text,
-                            "backend": backend_name,
-                            "decode_ms": dec_ms,
-                            "audio_s": audio_s,
-                        },
-                    )
+                    res_payload = {
+                        "event": "result",
+                        "id": req_id,
+                        "text": text,
+                        "backend": backend_name,
+                        "decode_ms": dec_ms,
+                        "audio_s": audio_s,
+                    }
+                    if speech_prob is not None:
+                        res_payload["speech_prob"] = round(float(speech_prob), 3)
+                    _emit(out_lock, res_payload)
                 except Exception as exc:
                     _emit(
                         out_lock,

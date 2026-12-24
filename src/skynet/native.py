@@ -478,6 +478,38 @@ def send_virtual_key(vk: int) -> int:
     sent = int(_get_send_user32().SendInput(2, arr, ctypes.sizeof(INPUT)))
     check(sent == 2, "window_timeout")
     return sent
+
+
+def send_backspaces_fast(
+    count: int,
+    *,
+    key_delay: float = 0.012,
+    batch_size: int = 16,
+    batch_pause: float = 0.025,
+) -> int:
+    """WinUI 3/TSF-safe batched VK_BACK sender (strictly bounded 0 <= count <= 256) for live dictation LCP patching."""
+    n = int(count)
+    if n <= 0:
+        return 0
+    check(n <= 256, "empty")
+    u32 = _get_send_user32()
+    cb_size = ctypes.sizeof(INPUT)
+    total_sent = 0
+    for idx in range(n):
+        down = INPUT(type=_INPUT_KEYBOARD)
+        down.union.ki = _KEYBDINPUT(wVk=_VK_BACK, wScan=0, dwFlags=0, time=0, dwExtraInfo=0)
+        up = INPUT(type=_INPUT_KEYBOARD)
+        up.union.ki = _KEYBDINPUT(wVk=_VK_BACK, wScan=0, dwFlags=_KEYEVENTF_KEYUP, time=0, dwExtraInfo=0)
+        pair = (INPUT * 2)(down, up)
+        sent = int(u32.SendInput(2, pair, cb_size))
+        check(sent == 2, "window_timeout")
+        total_sent += sent
+        if idx + 1 < n:
+            if key_delay > 0:
+                time.sleep(key_delay)
+            if batch_size > 0 and batch_pause > 0 and ((idx + 1) % batch_size == 0):
+                time.sleep(batch_pause)
+    return total_sent
 _FRIENDLY_APP_NAMES = {
     "notepad.exe": "Блокнот",
     "browser.exe": "Яндекс Браузер",
@@ -815,6 +847,196 @@ class Windows:
         self.background = None
         self.response = None
         self._last_window_label = None
+        self._live_dictation_state: dict = self._fresh_live_dictation_state()
+        self._last_live_dictation_finish: dict | None = None
+
+    @staticmethod
+    def _fresh_live_dictation_state() -> dict:
+        return {
+            "session_last_hwnd": 0,
+            "session_needs_space": False,
+            "active_uid": "",
+            "target_hwnd": 0,
+            "target_tuple": (),
+            "focus_key": (),
+            "leading_space": "",
+            "committed_body": "",
+            "last_seq": -1,
+        }
+
+    def _reset_live_dictation_state(self, *, keep_session: bool = False) -> None:
+        st = getattr(self, "_live_dictation_state", None)
+        if keep_session and isinstance(st, dict):
+            st["active_uid"] = ""
+            st["target_hwnd"] = 0
+            st["target_tuple"] = ()
+            st["focus_key"] = ()
+            st["leading_space"] = ""
+            st["committed_body"] = ""
+            st["last_seq"] = -1
+        else:
+            self._live_dictation_state = self._fresh_live_dictation_state()
+
+    @staticmethod
+    def _live_dictation_focus_still_matches(target: list, focus_key: tuple) -> bool:
+        if not target or not focus_key:
+            return False
+        target_hwnd = int(target[0])
+        try:
+            if not (
+                win.same(target)
+                and bool(win.u.IsWindowVisible(win.PTR(target_hwnd)))
+                and win._focus_key(target_hwnd) == focus_key
+            ):
+                return False
+        except Exception:
+            return False
+        try:
+            cur_fg = win.foreground()
+        except Exception:
+            cur_fg = None
+        if cur_fg is not None and cur_fg != focus_key and cur_fg[2] != os.getpid():
+            return False
+        return True
+
+    @staticmethod
+    def _send_unicode_live(text: str) -> int:
+        try:
+            return send_unicode_text(text, char_delay=0.012, batch_size=16, batch_pause=0.025)
+        except TypeError:
+            return send_unicode_text(text)
+
+    def apply_live_dictation_preview(self, uid: str, seq: int, draft_body: str) -> dict:
+        """Apply incremental Smart LCP Backspace + Diff Patch strictly in ergonomic free dictation."""
+        if not (self.ergonomic and self.field is None and self.dictation == ("ergonomic_free",)):
+            return dict(status="IGNORED", code="not_free_dictation", erased=0, typed=0, committed="")
+        if type(uid) is not str or not uid or type(seq) is not int or seq < 0 or type(draft_body) is not str:
+            return dict(status="IGNORED", code="invalid", erased=0, typed=0, committed="")
+
+        st = self._live_dictation_state
+        if st["active_uid"] == uid and seq <= int(st["last_seq"]):
+            return dict(
+                status="IGNORED",
+                code="stale_seq",
+                erased=0,
+                typed=0,
+                committed=str(st["leading_space"]) + str(st["committed_body"]),
+            )
+
+        body = draft_body
+        if body and not body.isprintable():
+            from .voice import _sanitize_dictation_text_v2
+
+            body = _sanitize_dictation_text_v2(body, max_chars=256)
+
+        if st["active_uid"] != uid:
+            self._reset_live_dictation_state(keep_session=True)
+            if not body:
+                return dict(status="NOOP", erased=0, typed=0, committed="")
+            try:
+                key, target, _ = resolve_external_input_target()
+            except ValueError:
+                return dict(status="IGNORED", code="no_external_window", erased=0, typed=0, committed="")
+            target_hwnd = int(target[0])
+            lead = " " if (st["session_needs_space"] and int(st["session_last_hwnd"]) == target_hwnd) else ""
+            st["active_uid"] = uid
+            st["target_hwnd"] = target_hwnd
+            st["target_tuple"] = tuple(target)
+            st["focus_key"] = tuple(key)
+            st["leading_space"] = lead
+            st["committed_body"] = ""
+            st["last_seq"] = -1
+        else:
+            target = list(st["target_tuple"])
+            focus_key = tuple(st["focus_key"])
+            if not self._live_dictation_focus_still_matches(target, focus_key):
+                st["committed_body"] = ""
+                st["leading_space"] = ""
+                st["target_hwnd"] = 0
+                st["target_tuple"] = ()
+                st["focus_key"] = ()
+                st["last_seq"] = seq
+                return dict(status="FOCUS_CHANGED", erased=0, typed=0, committed="")
+
+        target = list(st["target_tuple"])
+        focus_key = tuple(st["focus_key"])
+        committed_full = (str(st["leading_space"]) + str(st["committed_body"])) if st["committed_body"] else ""
+
+        if body == "":
+            if not committed_full:
+                st["last_seq"] = seq
+                return dict(status="NOOP", erased=0, typed=0, committed="")
+            if not _ensure_external_focus(focus_key, target, timeout=0.12):
+                st["committed_body"] = ""
+                st["leading_space"] = ""
+                st["last_seq"] = seq
+                return dict(status="FOCUS_CHANGED", erased=0, typed=0, committed="")
+            erase_n = len(committed_full)
+            time.sleep(0.020)
+            send_backspaces_fast(erase_n)
+            st["committed_body"] = ""
+            st["last_seq"] = seq
+            return dict(status="ROLLED_BACK", erased=erase_n, typed=0, committed="")
+
+        desired_full = (str(st["leading_space"]) + body)[:256]
+        from .nlu.stt_local_v2 import compute_lcp_patch_v2
+
+        erase_n, tail_add = compute_lcp_patch_v2(committed_full, desired_full)
+        erase_n = max(0, min(erase_n, len(committed_full)))
+        if erase_n == 0 and not tail_add:
+            st["last_seq"] = seq
+            return dict(status="UNCHANGED", erased=0, typed=0, committed=committed_full)
+        if not _ensure_external_focus(focus_key, target, timeout=0.12):
+            st["committed_body"] = ""
+            st["leading_space"] = ""
+            st["last_seq"] = seq
+            return dict(status="FOCUS_CHANGED", erased=0, typed=0, committed="")
+        if erase_n > 0:
+            time.sleep(0.020)
+            send_backspaces_fast(erase_n)
+            if tail_add:
+                time.sleep(0.030)
+        if tail_add:
+            self._send_unicode_live(tail_add)
+        lead_s = str(st["leading_space"])
+        if lead_s and desired_full.startswith(lead_s):
+            st["committed_body"] = desired_full[len(lead_s):]
+        else:
+            st["leading_space"] = ""
+            st["committed_body"] = desired_full
+        st["last_seq"] = seq
+        return dict(status="STREAMED", erased=erase_n, typed=len(tail_add), committed=desired_full)
+
+    def rollback_live_dictation_preview(self, uid: str = "") -> int:
+        """Erase only uncommitted live preview characters of the current utterance if focus is unchanged."""
+        st = getattr(self, "_live_dictation_state", None)
+        if not isinstance(st, dict):
+            return 0
+        active_uid = str(st.get("active_uid") or "")
+        if not active_uid:
+            return 0
+        if uid and active_uid != uid:
+            return 0
+        committed_full = (
+            (str(st.get("leading_space") or "") + str(st.get("committed_body") or ""))
+            if st.get("committed_body")
+            else ""
+        )
+        target = list(st.get("target_tuple") or ())
+        focus_key = tuple(st.get("focus_key") or ())
+        erased = 0
+        try:
+            if committed_full and target and focus_key and self._live_dictation_focus_still_matches(target, focus_key):
+                if _ensure_external_focus(focus_key, target, timeout=0.12):
+                    erase_n = len(committed_full)
+                    time.sleep(0.020)
+                    send_backspaces_fast(erase_n)
+                    erased = erase_n
+        except Exception:
+            erased = 0
+        finally:
+            self._reset_live_dictation_state(keep_session=True)
+        return erased
 
     @property
     def target(self):
@@ -834,6 +1056,7 @@ class Windows:
         self.field = field
         self.auto_field = False
         self.dictation = None
+        self._reset_live_dictation_state(keep_session=False)
 
     @staticmethod
     def caption(target):
@@ -1377,8 +1600,13 @@ class Windows:
         if skill=="DICTATION_MODE_OFF":
             old = self.dictation
             check(old is not None,"unchanged")
+            def _apply_dict_off():
+                if self.ergonomic and self.field is None and self.dictation == ("ergonomic_free",):
+                    self.rollback_live_dictation_preview()
+                self.dictation = None
+                self._reset_live_dictation_state(keep_session=False)
             return Plan(skill,"Завершить диктовку",old,lambda:self.dictation==old,
-                        lambda:setattr(self,"dictation",None),lambda:self.dictation is None,Effect.MEMORY)
+                        _apply_dict_off,lambda:self.dictation is None,Effect.MEMORY)
         if skill in WRITING or skill=="DICTATION_MODE_ON":
             if skill=="PRESS_ENTER" and value=="dictation":
                 check(self.dictation is not None,"enter_mode")
@@ -1386,12 +1614,15 @@ class Windows:
                 old = self.dictation
                 if skill=="DICTATION_MODE_ON":
                     check(old is None,"unchanged")
+                    def _apply_dict_on():
+                        self.dictation = ("ergonomic_free",)
+                        self._reset_live_dictation_state(keep_session=False)
                     return Plan(
                         skill,
                         "Свободная диктовка\nТекст вводится напрямую в текущее активное окно.",
                         ("ergonomic_free",),
                         lambda:self.dictation is None,
-                        lambda:setattr(self,"dictation",("ergonomic_free",)),
+                        _apply_dict_on,
                         lambda:self.dictation==("ergonomic_free",),
                         Effect.MEMORY,
                     )
@@ -1421,11 +1652,61 @@ class Windows:
                 def apply_free():
                     check(fresh_free(),"stale_target")
                     check(_ensure_external_focus(key,target,timeout=0.25),"no_external_window")
+                    st = self._live_dictation_state
+                    t_hwnd = int(target[0])
+                    in_free_dict = self.dictation == ("ergonomic_free",)
                     if skill=="APPEND_DRAFT":
-                        send_unicode_text(value)
+                        has_live_same = bool(
+                            in_free_dict
+                            and st.get("active_uid")
+                            and int(st.get("target_hwnd") or 0) == t_hwnd
+                            and tuple(st.get("focus_key") or ()) == tuple(key)
+                            and st.get("committed_body")
+                        )
+                        if has_live_same:
+                            committed_full = str(st.get("leading_space") or "") + str(st.get("committed_body") or "")
+                            lead = str(st.get("leading_space") or "")
+                            final_full = (lead + value)[:256]
+                            from .nlu.stt_local_v2 import compute_lcp_patch_v2
+
+                            erase_n, tail_add = compute_lcp_patch_v2(committed_full, final_full)
+                            erase_n = max(0, min(erase_n, len(committed_full)))
+                            if erase_n > 0:
+                                time.sleep(0.020)
+                                send_backspaces_fast(erase_n)
+                                if tail_add:
+                                    time.sleep(0.030)
+                            if tail_add:
+                                self._send_unicode_live(tail_add)
+                            self._last_live_dictation_finish = {
+                                "had_preview": True,
+                                "erased": erase_n,
+                                "typed": len(tail_add),
+                            }
+                        else:
+                            lead = (
+                                " "
+                                if (in_free_dict and st.get("session_needs_space") and int(st.get("session_last_hwnd") or 0) == t_hwnd)
+                                else ""
+                            )
+                            final_full = (lead + value)[:256]
+                            send_unicode_text(final_full)
+                            self._last_live_dictation_finish = {
+                                "had_preview": False,
+                                "erased": 0,
+                                "typed": len(final_full),
+                            }
+                        self._reset_live_dictation_state(keep_session=True)
+                        if in_free_dict:
+                            st["session_last_hwnd"] = t_hwnd
+                            st["session_needs_space"] = not value.endswith((" ", "\t", "\n"))
                     else:
+                        if in_free_dict and st.get("active_uid"):
+                            self.rollback_live_dictation_preview()
                         vk = {"PRESS_ENTER":_VK_RETURN,"PRESS_TAB":_VK_TAB,"PRESS_BACKSPACE":_VK_BACK}[skill]
                         send_virtual_key(vk)
+                        if in_free_dict and skill in ("PRESS_ENTER", "PRESS_TAB"):
+                            st["session_needs_space"] = False
                     check(win.same(target),"stale_target")
                     applied[0] = True
                 return Plan(

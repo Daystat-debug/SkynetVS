@@ -3816,17 +3816,27 @@ class SettingsPage(QWidget):
         mic_row.addWidget(btn_enum_in)
         form_voice.addRow("Микрофон", mic_row)
 
-        add_combo(
+        stt_cb = add_combo(
             c1_card,
             form_voice,
             "stt_engine",
             [
-                ("Авто · Whisper Turbo GPU + Parakeet CPU в играх (RU+EN)", "auto_hybrid"),
-                ("Whisper Turbo · Макс. точность RU+EN (GPU, парковка 0 МБ)", "whisper_gpu"),
-                ("Parakeet V3 · Быстрый CPU INT8 (0 МБ VRAM всегда)", "parakeet_cpu"),
+                ("Авто · Whisper Turbo GPU + Parakeet CPU (Zero-Vosk, RU+EN)", "auto_hybrid"),
+                ("Whisper Turbo · Макс. точность RU+EN (Zero-Vosk, парковка 0 МБ)", "whisper_gpu"),
+                ("Parakeet V3 · Быстрый CPU INT8 (Zero-Vosk, 0 МБ VRAM всегда)", "parakeet_cpu"),
                 ("Базовый лёгкий · Только встроенный Vosk", "vosk_only"),
             ],
             "Распознавание речи (STT)",
+        )
+        stt_cb.setToolTip(
+            "В режимах Авто / Whisper Turbo / Parakeet V3 работает контур Zero-Vosk (без загрузки Vosk в ОЗУ). "
+            "Режим «Только встроенный Vosk» остаётся резервным."
+        )
+        add_check(
+            c1_card,
+            form_voice,
+            "live_streaming_dictation",
+            "Живая печать диктовки на лету (с автоправкой пунктуации)",
         )
 
         add_spin(c1_card, form_voice, "seconds", "Одиночный ввод и ответ, с", 2, 9)
@@ -4083,7 +4093,7 @@ class SettingsPage(QWidget):
             spoken_mode = "always" if opts.get("spoken") else "off"
         return spoken_mode
 
-    def _saved_voice_prefs(self) -> dict[str, str]:
+    def _saved_voice_prefs(self) -> dict[str, object]:
         from skynet.nlu.tts_local_v2 import load_voice_prefs
 
         prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
@@ -4126,6 +4136,8 @@ class SettingsPage(QWidget):
                 saved = saved_vp["reply_pace"]
             elif key == "stt_engine":
                 saved = saved_vp["stt_engine"]
+            elif key == "live_streaming_dictation":
+                saved = bool(saved_vp.get("live_streaming_dictation", True))
             elif key == "spoken_mode":
                 saved = saved_spoken
             elif key == "global_hotkey":
@@ -4184,6 +4196,7 @@ class SettingsPage(QWidget):
             opts["voice_acoustics"] = saved_vp["acoustics"]
             opts["reply_pace"] = saved_vp["reply_pace"]
             opts["stt_engine"] = saved_vp["stt_engine"]
+            opts["live_streaming_dictation"] = bool(saved_vp.get("live_streaming_dictation", True))
             opts["local_neural_tts"] = is_local
             opts["modern_female_fallback"] = True
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_neural_mode"):
@@ -4191,6 +4204,8 @@ class SettingsPage(QWidget):
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_stt_mode"):
                 prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
                 self.desktop.speech.set_local_stt_mode(saved_vp["stt_engine"], profile_path=prof_path)
+            if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_live_streaming_dictation"):
+                self.desktop.speech.set_live_streaming_dictation(bool(saved_vp.get("live_streaming_dictation", True)))
             spoken_mode = self._saved_spoken_mode()
             for key, w in self._controls.items():
                 if key == "spoken_mode":
@@ -4205,6 +4220,8 @@ class SettingsPage(QWidget):
                     val = saved_vp["reply_pace"]
                 elif key == "stt_engine":
                     val = saved_vp["stt_engine"]
+                elif key == "live_streaming_dictation":
+                    val = bool(saved_vp.get("live_streaming_dictation", True))
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
                 elif key == "audio_ducking":
@@ -4371,9 +4388,11 @@ class SettingsPage(QWidget):
             ac_val = str(self._controls["voice_acoustics"].currentData() or "mainframe_hall")
             rp_val = str(self._controls["reply_pace"].currentData() or "auto")
             stt_val = str(self._controls["stt_engine"].currentData() or "auto_hybrid")
+            live_dict_val = bool(self._controls["live_streaming_dictation"].isChecked())
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
             d.options["stt_engine"] = stt_val
+            d.options["live_streaming_dictation"] = live_dict_val
             d.options["local_neural_tts"] = is_local
             d.options["modern_female_fallback"] = True
             if not d.host.closed:
@@ -4384,6 +4403,7 @@ class SettingsPage(QWidget):
                         acoustics=ac_val,
                         reply_pace=rp_val,
                         stt_engine=stt_val,
+                        live_streaming_dictation=live_dict_val,
                     )
                 except (OSError, ValueError):
                     pass
@@ -4395,6 +4415,8 @@ class SettingsPage(QWidget):
                 if hasattr(d.speech, "set_local_stt_mode"):
                     prof_path = None if d.host.closed else d.host.profile.path
                     d.speech.set_local_stt_mode(stt_val, profile_path=prof_path)
+                if hasattr(d.speech, "set_live_streaming_dictation"):
+                    d.speech.set_live_streaming_dictation(live_dict_val)
             if not is_local and callable(getattr(d, "sync_edge_prewarm", None)):
                 d.sync_edge_prewarm()
         elif hasattr(d.speech, "set_local_neural_mode"):

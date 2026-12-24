@@ -449,15 +449,15 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
         check(panel.notice_label.isVisible() and "восстановлен" in panel.notice_label.text(), "supervisor notice shown")
         check(panel.btn_rollback.isVisible() and panel.btn_rollback.isEnabled(), "rollback button enabled")
 
-        # 3. Server offers newer 0.9.25 -> enables download; test cancel mid-download first!
+        # 3. Server offers newer 0.9.26 -> enables download; test cancel mid-download first!
         new_digest = "b7" * 32
-        new_rel = _FakeRelease("0.9.25", new_digest, 188 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.26", new_digest, 188 * 1024 * 1024)
         hold_dl = threading.Event()
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl", block_download=hold_dl))
         _click(app, panel.btn_check)
-        _wait_until(app, lambda: panel.job is None, label="check 0.9.25")
-        check("0.9.25" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.25 offered")
-        check(panel.btn_download.isEnabled(), "download enabled for 0.9.25")
+        _wait_until(app, lambda: panel.job is None, label="check 0.9.26")
+        check("0.9.26" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.26 offered")
+        check(panel.btn_download.isEnabled(), "download enabled for 0.9.26")
 
         _click(app, panel.btn_download)
         _pump(app)
@@ -939,7 +939,7 @@ def capture_release_screenshots(stand: Path, out_dir: Path) -> list[str]:
             )
             shell.open_expanded("diagnostics")
             panel = shell.diagnostics_page.update_panel
-            new_rel = _FakeRelease("0.9.25", "c4a8910e" * 8, 190_430_163)
+            new_rel = _FakeRelease("0.9.26", "c4a8910e" * 8, 190_430_163)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl"))
             panel.start_check()
             _wait_until(app, lambda: panel.job is None, label="shot check")

@@ -241,7 +241,7 @@ def _assert_zero_foundation_subdirs(profile_path: Path) -> None:
 # GROUP 1: Block 1 — AudioDucker child filtering & detached Yandex Music launch
 # =============================================================================
 def check_group1_audio_ducker_and_detached_music(td_path: Path, modal_guard: _ModalGuard) -> dict:
-    assert lab_release.VERSION in ("0.9.12", "0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24"), f"Expected VERSION in ('0.9.12'..'0.9.24'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.12", "0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25"), f"Expected VERSION in ('0.9.12'..'0.9.25'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -530,14 +530,14 @@ def check_group2_voice_update_and_standby_resume(
             assert shell.state.last_result_text == f"Установлена актуальная версия {lab_release.VERSION}."
             assert "Установлена актуальная версия." in spoken_log
 
-            # (e) Newer version 0.9.25 in stand mode (lab_link is None)
+            # (e) Newer version 0.9.26 in stand mode (lab_link is None)
             spoken_log.clear()
-            rel_0916 = _FakeRelease("0.9.25", "b5" * 32)
+            rel_0916 = _FakeRelease("0.9.26", "b5" * 32)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=rel_0916, out_dir=dl_dir))
             shell.submit_command("проверь обновление")
             _wait_until(app, lambda: panel.job is None and shell._voice_update_state == "", label="stand offer")
             assert shell.state.last_result_text == (
-                "Доступно обновление 0.9.25 (установка слота доступна в установленном режиме Lab)."
+                "Доступно обновление 0.9.26 (установка слота доступна в установленном режиме Lab)."
             ), f"Unexpected stand-mode offer text: {shell.state.last_result_text!r}"
             assert "Доступна новая версия, но сейчас запущен стендовый режим." in spoken_log
 
@@ -554,10 +554,10 @@ def check_group2_voice_update_and_standby_resume(
                 label="voice_update_confirm card",
             )
             clar = shell.state.pending_clarification
-            assert "0.9.25" in clar.prompt and "Запустить обновление?" in clar.prompt
+            assert "0.9.26" in clar.prompt and "Запустить обновление?" in clar.prompt
             assert desk._direct_clarify_nonce == clar.nonce, "7s direct voice confirmation window must be armed!"
             assert desk._has_unconsumed_clarify_direct_listen() is True
-            assert f"Вышло новое обновление 0.9.25. Запустить обновление?" in spoken_log
+            assert f"Вышло новое обновление 0.9.26. Запустить обновление?" in spoken_log
 
             # Reject by voice
             spoken_log.clear()

@@ -40,6 +40,14 @@ DEFAULT_ACOUSTICS = "mainframe_hall"
 DEFAULT_REPLY_PACE = "auto"
 VALID_STT_ENGINES: tuple[str, ...] = ("auto_hybrid", "whisper_gpu", "parakeet_cpu", "vosk_only")
 DEFAULT_STT_ENGINE = "auto_hybrid"
+DEFAULT_LIVE_STREAMING_DICTATION = True
+DEFAULT_VOICE_PREFS: dict[str, object] = {
+    "engine": DEFAULT_ENGINE,
+    "acoustics": DEFAULT_ACOUSTICS,
+    "reply_pace": DEFAULT_REPLY_PACE,
+    "stt_engine": DEFAULT_STT_ENGINE,
+    "live_streaming_dictation": DEFAULT_LIVE_STREAMING_DICTATION,
+}
 
 DEFAULT_RUNTIME_MANIFEST = Path(r"D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\engine_manifest.json")
 
@@ -73,13 +81,8 @@ def _check_safe_runtime_file(profile_path: Path, target_path: Path) -> None:
                 raise ValueError("reparse_voice_prefs_path")
 
 
-def load_voice_prefs(profile_path: Path | None) -> dict[str, str]:
-    defaults = {
-        "engine": DEFAULT_ENGINE,
-        "acoustics": DEFAULT_ACOUSTICS,
-        "reply_pace": DEFAULT_REPLY_PACE,
-        "stt_engine": DEFAULT_STT_ENGINE,
-    }
+def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
+    defaults: dict[str, object] = dict(DEFAULT_VOICE_PREFS)
     if profile_path is None:
         return defaults
     try:
@@ -94,11 +97,14 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, str]:
         ac = str(doc.get("acoustics") or DEFAULT_ACOUSTICS).strip().lower()
         rp = str(doc.get("reply_pace") or DEFAULT_REPLY_PACE).strip().lower()
         stt = str(doc.get("stt_engine") or DEFAULT_STT_ENGINE).strip().lower()
+        raw_live = doc.get("live_streaming_dictation", DEFAULT_LIVE_STREAMING_DICTATION)
+        live_dict = raw_live if type(raw_live) is bool else DEFAULT_LIVE_STREAMING_DICTATION
         return {
             "engine": eng if eng in VALID_ENGINES else DEFAULT_ENGINE,
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
             "reply_pace": rp if rp in VALID_REPLY_PACES else DEFAULT_REPLY_PACE,
             "stt_engine": stt if stt in VALID_STT_ENGINES else DEFAULT_STT_ENGINE,
+            "live_streaming_dictation": live_dict,
         }
     except Exception:
         return defaults
@@ -111,6 +117,7 @@ def save_voice_prefs(
     acoustics: str = DEFAULT_ACOUSTICS,
     reply_pace: str = DEFAULT_REPLY_PACE,
     stt_engine: str | None = None,
+    live_streaming_dictation: bool | None = None,
 ) -> Path:
     eng = str(engine or DEFAULT_ENGINE).strip().lower()
     ac = str(acoustics or DEFAULT_ACOUSTICS).strip().lower()
@@ -123,12 +130,17 @@ def save_voice_prefs(
         rp = DEFAULT_REPLY_PACE
 
     prof = Path(profile_path)
+    existing = load_voice_prefs(prof) if (stt_engine is None or live_streaming_dictation is None) else None
     if stt_engine is None:
-        stt = load_voice_prefs(prof)["stt_engine"]
+        stt = str(existing["stt_engine"]) if existing is not None else DEFAULT_STT_ENGINE
     else:
         stt = str(stt_engine or DEFAULT_STT_ENGINE).strip().lower()
         if stt not in VALID_STT_ENGINES:
             stt = DEFAULT_STT_ENGINE
+    if live_streaming_dictation is None:
+        live_dict = bool(existing["live_streaming_dictation"]) if existing is not None else DEFAULT_LIVE_STREAMING_DICTATION
+    else:
+        live_dict = bool(live_streaming_dictation)
 
     path = voice_prefs_path(prof)
     _check_safe_runtime_file(prof, path)
@@ -141,6 +153,7 @@ def save_voice_prefs(
         "acoustics": ac,
         "reply_pace": rp,
         "stt_engine": stt,
+        "live_streaming_dictation": live_dict,
     }
     raw = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     tmp = path.parent / f".{VOICE_PREFS_FILENAME}.{secrets.token_hex(4)}.tmp"

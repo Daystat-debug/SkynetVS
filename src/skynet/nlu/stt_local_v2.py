@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import atexit
 import base64
+from collections import deque
 from dataclasses import dataclass
 import json
 import math
@@ -72,6 +73,7 @@ class SttResult:
     audio_s: float
     wake_ms: float = 0.0
     cold_start: bool = False
+    speech_prob: float | None = None
 
     @property
     def backend_label(self) -> str:
@@ -411,6 +413,392 @@ def normalize_dictation_control_v2(text: str) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# Whisper Russian Subtitle Hallucination Filter & Pure-Stdlib NeuralVadSegmenter
+# ---------------------------------------------------------------------------
+
+_WHISPER_HALLUCINATION_EXACT_RE = re.compile(
+    r"^(?:"
+    r"продолжение\s+следует|"
+    r"субтитры\s+(?:сделал|создавал|подготовил)(?:\s+[\w.-]+){0,6}|"
+    r"редактор\s+субтитров(?:\s+[\w.-]+){0,6}|"
+    r"спасибо\s+за\s+просмотр|"
+    r"подписывайтесь\s+на\s+канал|"
+    r"ставьте\s+лайки"
+    r")$",
+    re.I,
+)
+_HALLUCINATION_PUNCT_RE = re.compile(r"[.,!?;:…—–\-«»\"'„“()\[\]]+")
+
+
+def filter_whisper_hallucination_v2(text: str) -> str:
+    """Drop known Russian Whisper subtitle hallucinations on quiet/short tails (exact full-phrase match)."""
+    if type(text) is not str:
+        return ""
+    raw = " ".join(text.split()).strip()
+    if not raw:
+        return ""
+    norm = _HALLUCINATION_PUNCT_RE.sub(" ", raw).lower().replace("ё", "е")
+    norm = " ".join(norm.split()).strip()
+    if not norm:
+        return ""
+    if _WHISPER_HALLUCINATION_EXACT_RE.fullmatch(norm):
+        return ""
+    return raw
+
+
+_SIGN_MASK_800 = int.from_bytes(b"\x80" * 800, "little")
+_PAIR_MASK_799 = int.from_bytes(b"\x80" * 799, "little")
+_VAD_IMPULSE_CREST_THR = 6.8
+_VAD_IMPULSE_ZCR_THR = 0.40
+
+
+def _analyze_pcm16_block_v2(block: bytes) -> tuple[float, float, float]:
+    """Pure stdlib PCM16 block analysis (< 0.05 ms for 800 int16 samples): returns (db_fs, crest, zcr)."""
+    even_len = len(block) & ~1
+    if even_len < 4:
+        return (-60.0, 0.0, 0.0)
+    samples = memoryview(block)[:even_len].cast("h")
+    n = len(samples)
+    if n < 2:
+        return (-60.0, 0.0, 0.0)
+    sq_sum = math.sumprod(samples, samples)
+    if sq_sum <= 0:
+        return (-60.0, 0.0, 0.0)
+    rms = math.sqrt(sq_sum / n)
+    rms_norm = rms / 32768.0
+    if rms_norm <= 1e-3:
+        db_fs = -60.0
+    else:
+        db_fs = min(0.0, max(-60.0, 20.0 * math.log10(rms_norm)))
+    lo = min(samples)
+    hi = max(samples)
+    peak = hi if hi >= -lo else -lo
+    crest = float(peak) / max(rms, 1.0)
+    hi_bytes = block[1:even_len:2]
+    if n == 800:
+        signs = int.from_bytes(hi_bytes, "little") & _SIGN_MASK_800
+        zc = ((signs ^ (signs >> 8)) & _PAIR_MASK_799).bit_count()
+    else:
+        sign_mask = int.from_bytes(b"\x80" * n, "little")
+        pair_mask = int.from_bytes(b"\x80" * (n - 1), "little")
+        signs = int.from_bytes(hi_bytes, "little") & sign_mask
+        zc = ((signs ^ (signs >> 8)) & pair_mask).bit_count()
+    zcr = float(zc) / float(n - 1)
+    return (db_fs, crest, zcr)
+
+
+@dataclass(frozen=True)
+class VadSegment:
+    pcm: bytes
+    duration_s: float
+    voiced_blocks: int
+    end_silence_blocks: int
+    end_silence_ms: float
+    reason: str  # "silence" | "soft_split" | "max_seconds" | "stream_end"
+
+
+class NeuralVadSegmenter:
+    """Pure-stdlib adaptive energy + crest/ZCR impulse-rejecting speech segmenter for Zero-Vosk STT."""
+
+    def __init__(
+        self,
+        mode: str = "addressed",
+        *,
+        max_seconds: float | None = None,
+        sample_rate: int = 16000,
+        pre_roll_blocks: int = 7,
+    ) -> None:
+        if mode not in ("addressed", "command_window", "dictation"):
+            raise ValueError(f"invalid_vad_mode: {mode}")
+        self.mode = mode
+        self.sample_rate = max(8000, int(sample_rate))
+        self.pre_roll: deque[bytes] = deque(maxlen=max(1, int(pre_roll_blocks)))
+        self.buffer = bytearray()
+        self.noise_db: float = -50.0
+        self.voiced_blocks: int = 0
+        self.active_blocks: int = 0
+        self.trailing_silence_blocks: int = 0
+        self.impulse_drops: int = 0
+        self.last_db: float = -60.0
+        self.last_crest: float = 0.0
+        self.last_zcr: float = 0.0
+        self._impulse_blocks: int = 0
+        self._prewarm_armed: bool = False
+        self._prewarm_fired: bool = False
+        self._block_s: float = 0.05
+
+        if mode == "addressed":
+            self.min_voiced_blocks = 4
+            self.end_silence_blocks = 8
+            self.max_utterance_s = float(max_seconds) if max_seconds is not None else 14.0
+            self.soft_split_s: float | None = None
+            self.soft_split_silence_blocks = 4
+            self._prewarm_voiced_blocks = 3
+        elif mode == "command_window":
+            self.min_voiced_blocks = 3
+            self.end_silence_blocks = 8
+            self.max_utterance_s = float(max_seconds) if max_seconds is not None else 9.0
+            self.soft_split_s = None
+            self.soft_split_silence_blocks = 4
+            self._prewarm_voiced_blocks = 0
+        else:
+            self.min_voiced_blocks = 3
+            self.end_silence_blocks = 11
+            self.max_utterance_s = float(max_seconds) if max_seconds is not None else 18.0
+            self.soft_split_s = 13.0
+            self.soft_split_silence_blocks = 4
+            self._prewarm_voiced_blocks = 0
+
+    def reset_utterance(self) -> None:
+        self.buffer.clear()
+        self.voiced_blocks = 0
+        self.active_blocks = 0
+        self.trailing_silence_blocks = 0
+        self._impulse_blocks = 0
+        self._prewarm_armed = False
+        self._prewarm_fired = False
+
+    def consume_prewarm_trigger(self) -> bool:
+        if self._prewarm_armed and not self._prewarm_fired:
+            self._prewarm_armed = False
+            self._prewarm_fired = True
+            return True
+        return False
+
+    def _emit_segment(self, reason: str) -> VadSegment:
+        pcm = bytes(self.buffer)
+        voiced_n = self.voiced_blocks
+        sil_n = self.trailing_silence_blocks
+        dur_s = round(max(0.05, voiced_n * self._block_s), 3)
+        end_sil_ms = round(sil_n * self._block_s * 1000.0, 2)
+        self.reset_utterance()
+        return VadSegment(
+            pcm=pcm,
+            duration_s=dur_s,
+            voiced_blocks=voiced_n,
+            end_silence_blocks=sil_n,
+            end_silence_ms=end_sil_ms,
+            reason=reason,
+        )
+
+    def flush(self) -> VadSegment | None:
+        if self.voiced_blocks >= self.min_voiced_blocks and self.buffer:
+            return self._emit_segment("stream_end")
+        self.reset_utterance()
+        return None
+
+    def feed(self, block: bytes) -> VadSegment | None:
+        if not block:
+            return None
+        even_len = len(block) & ~1
+        if even_len >= 4:
+            self._block_s = (even_len // 2) / float(self.sample_rate)
+        db, crest, zcr = _analyze_pcm16_block_v2(block)
+        self.last_db = db
+        self.last_crest = crest
+        self.last_zcr = zcr
+
+        speech_thr = min(-26.0, self.noise_db + 7.5)
+        if db > speech_thr:
+            is_impulse = (crest > _VAD_IMPULSE_CREST_THR) or (zcr > _VAD_IMPULSE_ZCR_THR)
+            if self.voiced_blocks == 0:
+                self.buffer.clear()
+                for pre_blk in self.pre_roll:
+                    self.buffer.extend(pre_blk)
+                self._prewarm_armed = False
+                self._prewarm_fired = False
+            self.buffer.extend(block)
+            self.pre_roll.append(block)
+            self.voiced_blocks += 1
+            self.active_blocks += 1
+            self.trailing_silence_blocks = 0
+            if not is_impulse:
+                self._impulse_blocks = 0
+            elif self.voiced_blocks <= 2:
+                self._impulse_blocks += 1
+            if (
+                self._prewarm_voiced_blocks > 0
+                and not self._prewarm_fired
+                and self.voiced_blocks >= self._prewarm_voiced_blocks
+            ):
+                self._prewarm_armed = True
+            active_s = self.active_blocks * self._block_s
+            if active_s >= self.max_utterance_s:
+                if self.mode == "addressed":
+                    self.reset_utterance()
+                    return None
+                if self.voiced_blocks >= self.min_voiced_blocks:
+                    return self._emit_segment("max_seconds")
+                self.reset_utterance()
+            return None
+
+        # Silent / noise-floor block
+        alpha = 0.12 if self.voiced_blocks == 0 else 0.04
+        self.noise_db = max(-56.0, min(-34.0, (1.0 - alpha) * self.noise_db + alpha * db))
+        if self.voiced_blocks == 0:
+            self.pre_roll.append(block)
+            return None
+
+        self.buffer.extend(block)
+        self.pre_roll.append(block)
+        self.active_blocks += 1
+        self.trailing_silence_blocks += 1
+
+        # Reject 1-2 block impulse bursts (mouse clicks / keystrokes) only after >= 200 ms silence,
+        # preserving Russian sibilant + plosive closures («С-т-оп», «От-крой», «С-к-айнет»).
+        if self.voiced_blocks <= 2 and self._impulse_blocks > 0:
+            if self.trailing_silence_blocks >= 4:
+                self.impulse_drops += 1
+                self.reset_utterance()
+            return None
+
+        if self.voiced_blocks < self.min_voiced_blocks:
+            if self.trailing_silence_blocks >= 4:
+                self.reset_utterance()
+            return None
+
+        active_s = self.active_blocks * self._block_s
+        if (
+            self.soft_split_s is not None
+            and active_s >= self.soft_split_s
+            and self.trailing_silence_blocks >= self.soft_split_silence_blocks
+        ):
+            return self._emit_segment("soft_split")
+        if self.trailing_silence_blocks >= self.end_silence_blocks:
+            return self._emit_segment("silence")
+        if active_s >= self.max_utterance_s:
+            if self.mode == "addressed":
+                self.reset_utterance()
+                return None
+            return self._emit_segment("max_seconds")
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Streaming Dictation 3.0 Stabilizer & Smart LCP Diff Patch (pure stdlib)
+# ---------------------------------------------------------------------------
+
+_DICTATION_CONTROL_PREFIXES: tuple[str, ...] = (
+    "заверш",
+    "поверш",
+    "останов",
+    "выключи дикт",
+    "выключить дикт",
+    "выйди из",
+    "выйти из",
+    "конец дикт",
+    "стоп дикт",
+    "хватит дикт",
+    "хватит печат",
+    "закрой дикт",
+    "отключи дикт",
+    "новая строк",
+    "новый абзац",
+    "перенос строк",
+    "табуляц",
+    "удали симв",
+    "удалить симв",
+    "скайнет",
+    "с скайнет",
+)
+_TRAILING_ELLIPSIS_RE = re.compile(r"(?:\.{2,}|…)+$")
+
+
+def is_dictation_control_prefix_v2(text: str) -> bool:
+    """Return True when a live dictation hypothesis is a stop/control command or its incomplete prefix."""
+    if type(text) is not str:
+        return False
+    raw = " ".join(text.split()).strip()
+    if not raw:
+        return False
+    if _DICTATION_LITERAL_LEAD_RE.match(raw):
+        return False
+    if normalize_dictation_control_v2(raw) is not None:
+        return True
+    bare = raw.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
+    bare = re.sub(r"[,;:—–-]+\s*", " ", bare)
+    bare = " ".join(bare.split()).strip()
+    if not bare:
+        return False
+    from ..language import dictated
+
+    if dictated(bare).skill != "APPEND_DRAFT":
+        return True
+    words = bare.split()
+    if 1 <= len(words) <= 4 and bare.startswith(_DICTATION_CONTROL_PREFIXES):
+        return True
+    return False
+
+
+def _clean_streaming_slice_v2(raw_text: str, *, strip_ellipsis: bool) -> str:
+    from ..voice import _sanitize_dictation_text_v2
+
+    filtered = filter_whisper_hallucination_v2(raw_text)
+    if not filtered:
+        return ""
+    s = _TRAILING_ELLIPSIS_RE.sub("", filtered.strip()).strip() if strip_ellipsis else filtered.strip()
+    if not s:
+        return ""
+    return _sanitize_dictation_text_v2(s, max_chars=256)
+
+
+def _word_key_no_dot_v2(tok: str) -> str:
+    return tok.rstrip(".").lower()
+
+
+def stabilize_streaming_dictation_v2(
+    raw_text: str,
+    prev_raw_text: str,
+    *,
+    trailing_silence_blocks: int,
+    is_final: bool,
+) -> str:
+    """Stabilize intermediate Whisper streaming dictation hypotheses while letting punctuation updates flow."""
+    clean = _clean_streaming_slice_v2(raw_text, strip_ellipsis=not is_final)
+    if not clean:
+        return ""
+    if is_final:
+        return clean
+    if is_dictation_control_prefix_v2(clean):
+        return ""
+    tokens = clean.split()
+    if not tokens:
+        return ""
+    last_confirmed = int(trailing_silence_blocks) >= 3
+    if not last_confirmed and prev_raw_text:
+        prev_clean = _clean_streaming_slice_v2(prev_raw_text, strip_ellipsis=True)
+        prev_tokens = prev_clean.split() if prev_clean else []
+        idx = len(tokens) - 1
+        if idx < len(prev_tokens) and _word_key_no_dot_v2(prev_tokens[idx]) == _word_key_no_dot_v2(tokens[idx]):
+            last_confirmed = True
+    if last_confirmed:
+        return clean
+    if len(tokens) <= 1:
+        return ""
+    out = " ".join(tokens[:-1]).strip()
+    if not out or is_dictation_control_prefix_v2(out):
+        return ""
+    return out
+
+
+def compute_lcp_patch_v2(committed: str, desired: str) -> tuple[int, str]:
+    """Compute minimal (erase_chars, append_tail) patch via LCP without splitting UTF-16 surrogate pairs."""
+    c = str(committed or "")
+    d = str(desired or "")
+    limit = min(len(c), len(d))
+    k = 0
+    while k < limit and c[k] == d[k]:
+        k += 1
+    if k > 0 and k < len(c) and 0xD800 <= ord(c[k - 1]) <= 0xDBFF and 0xDC00 <= ord(c[k]) <= 0xDFFF:
+        k -= 1
+    elif k > 0 and k < len(d) and 0xD800 <= ord(d[k - 1]) <= 0xDBFF and 0xDC00 <= ord(d[k]) <= 0xDFFF:
+        k -= 1
+    erase_chars = len(c) - k
+    append_tail = d[k:]
+    return (erase_chars, append_tail)
+
+
+# ---------------------------------------------------------------------------
 # Midstream Wake-Word Audio & RMS Slicer (`Pre-Wake Audio & RMS Slice`, ergo only)
 # ---------------------------------------------------------------------------
 
@@ -680,6 +1068,130 @@ def is_valid_midstream_command_v2(
     if parse_ergonomic_app_command(clean) is not None:
         return True
     return False
+
+
+_DIRECT_SKYNET_LEAD_RE = re.compile(
+    r"^(?:(?:с\s+)?с\s*кай|сай\s*н[еэи]|(?:с\s+)?skyn)",
+    re.I,
+)
+_NEURAL_MIDSTREAM_MAX_WAKE_INDEX = 18
+
+
+def _voiced_rms_split_dbfs_v2(segment_pcm: bytes, ratio: float, *, block_bytes: int = 1600) -> tuple[float, float] | None:
+    """Compute (pre_voiced_dbfs, cmd_voiced_dbfs) across voiced 50 ms blocks split proportionally by `ratio`."""
+    even_len = len(segment_pcm) & ~1
+    if even_len < block_bytes * 2:
+        return None
+    blocks_all: list[tuple[bytes, float]] = []
+    max_db = -90.0
+    for i in range(0, even_len - block_bytes + 1, block_bytes):
+        blk = segment_pcm[i : i + block_bytes]
+        db = _pcm16_rms_dbfs(blk)
+        blocks_all.append((blk, db))
+        if db > max_db:
+            max_db = db
+    if len(blocks_all) < 2 or max_db <= -65.0:
+        return None
+    voiced_thr = max(-52.0, max_db - 24.0)
+    voiced = [blk for blk, db in blocks_all if db >= voiced_thr]
+    if len(voiced) < 2:
+        voiced = [blk for blk, _db in blocks_all]
+    clamped = max(0.15, min(0.85, float(ratio)))
+    split_idx = max(1, min(len(voiced) - 1, int(round(len(voiced) * clamped))))
+    pre_dbfs = _pcm16_rms_dbfs(b"".join(voiced[:split_idx]))
+    cmd_dbfs = _pcm16_rms_dbfs(b"".join(voiced[split_idx:]))
+    return (pre_dbfs, cmd_dbfs)
+
+
+def resolve_neural_addressed_transcript_v2(
+    text: str,
+    segment_pcm: bytes = b"",
+    *,
+    profile_path: Path | None = None,
+    sample_rate: int = 16000,
+) -> tuple[str, str]:
+    """Resolve direct or midstream «Скайнет» address from neural STT text without Vosk.
+
+    Returns:
+      - `("direct", final_addressed_text)`
+      - `("midstream", f"Скайнет, {tail}")` (all 3 shields passed: indirect speech, -7 dB RMS contrast, 2nd-person command)
+      - `("rejected_midstream", "")`
+      - `("no_wake", "")`
+    """
+    _ = sample_rate
+    clean_text = filter_whisper_hallucination_v2(text)
+    if not clean_text:
+        return ("no_wake", "")
+
+    from ..voice import address
+
+    # Case A: Direct address at phrase start (exact or phonetic wake prefix, incl. bare «Скайнет» -> WAKE)
+    addr_rest = address(clean_text, ergonomic=True)
+    if addr_rest is not None:
+        if not addr_rest:
+            return ("direct", "Скайнет")
+        if re.match(r"^скайнет(?:[\s,.!?:;…—–-]|$)", clean_text, re.I):
+            return ("direct", clean_text)
+        return ("direct", f"Скайнет, {addr_rest}")
+
+    anchored = anchor_wake_prefix_v2(clean_text, vosk_verified_wake=False)
+    if anchored != clean_text and address(anchored, ergonomic=True) is not None:
+        rest = address(anchored, ergonomic=True) or ""
+        if _DIRECT_SKYNET_LEAD_RE.match(clean_text) or (
+            rest and is_valid_midstream_command_v2(rest, profile_path=profile_path)
+        ):
+            return ("direct", anchored)
+
+    # Case B: Midstream wake at word positions 1..18 with all 3 shields
+    raw_tokens = clean_text.split()
+    saw_rejected_midstream = False
+    if len(raw_tokens) >= 3:
+        max_k = min(_NEURAL_MIDSTREAM_MAX_WAKE_INDEX, len(raw_tokens) - 2)
+        for k in range(1, max_k + 1):
+            w_cur = _norm_word_token(raw_tokens[k])
+            if not w_cur:
+                continue
+            span = 0
+            if k + 2 < len(raw_tokens):
+                w_next = _norm_word_token(raw_tokens[k + 1])
+                if w_next and _MIDSTREAM_WAKE_PAIR_RE.fullmatch(f"{w_cur} {w_next}"):
+                    span = 2
+            if span == 0 and _MIDSTREAM_WAKE_SINGLE_RE.fullmatch(w_cur):
+                span = 1
+            if span == 0:
+                continue
+            cmd_start_idx = k + span
+            if cmd_start_idx >= len(raw_tokens):
+                continue
+
+            # Shield 1: Indirect speech / 3rd-person words immediately before wake (1-2 tokens)
+            pre_tokens = raw_tokens[max(0, k - 2) : k]
+            if any(_norm_word_token(tok) in _MIDSTREAM_INDIRECT_PRE_WORDS for tok in pre_tokens):
+                saw_rejected_midstream = True
+                continue
+
+            # Shield 2: Near-field RMS contrast across voiced frames of segment_pcm
+            if segment_pcm:
+                pre_w = sum(len(_norm_word_token(t)) + 1 for t in raw_tokens[:k])
+                tot_w = sum(len(_norm_word_token(t)) + 1 for t in raw_tokens)
+                ratio = pre_w / float(max(tot_w, 1))
+                rms_pair = _voiced_rms_split_dbfs_v2(segment_pcm, ratio)
+                if rms_pair is not None:
+                    pre_voiced_dbfs, cmd_voiced_dbfs = rms_pair
+                    if cmd_voiced_dbfs < (pre_voiced_dbfs - _MIDSTREAM_QUIET_DROP_DB):
+                        saw_rejected_midstream = True
+                        continue
+
+            # Shield 3: Valid 2nd-person command / chain / scenario
+            tail = " ".join(raw_tokens[cmd_start_idx:]).lstrip(" ,.;:!?…—–-").strip()
+            if not tail or not is_valid_midstream_command_v2(tail, profile_path=profile_path):
+                saw_rejected_midstream = True
+                continue
+            return ("midstream", f"Скайнет, {tail}")
+
+    if saw_rejected_midstream:
+        return ("rejected_midstream", "")
+    return ("no_wake", "")
 
 
 # ---------------------------------------------------------------------------
@@ -1057,13 +1569,18 @@ class SttDaemonProcess:
                     continue
                 evt = str(msg.get("event") or "")
                 if evt == "result":
+                    raw_res_text = str(msg.get("text") or "").strip()
+                    clean_res_text = filter_whisper_hallucination_v2(raw_res_text)
+                    raw_prob = msg.get("speech_prob")
+                    prob_val = float(raw_prob) if isinstance(raw_prob, (int, float)) else None
                     return SttResult(
-                        text=str(msg.get("text") or "").strip(),
+                        text=clean_res_text,
                         backend=str(msg.get("backend") or self.backend),
                         decode_ms=float(msg.get("decode_ms") or 0.0),
                         audio_s=float(msg.get("audio_s") or (len(pcm_bytes) / 32000.0)),
                         wake_ms=wake_ms,
                         cold_start=cold_start,
+                        speech_prob=prob_val,
                     )
                 if evt in ("error", "eof", "fatal"):
                     return None
@@ -1236,6 +1753,7 @@ class LocalNeuralSttEngine:
         *,
         cancel=None,
         hotwords: str | None = None,
+        beam_size: int = 2,
         gaming_active: bool | None = None,
         timeout_s: float | None = None,
     ) -> SttResult | None:
@@ -1243,9 +1761,27 @@ class LocalNeuralSttEngine:
             pcm_bytes,
             cancel=cancel,
             hotwords=hotwords,
+            beam_size=beam_size,
             gaming_active=gaming_active,
             timeout_s=timeout_s,
             dictation=True,
+        )
+
+    @staticmethod
+    def _filter_result(res: SttResult | None) -> SttResult | None:
+        if res is None or not res.text:
+            return res
+        cleaned = filter_whisper_hallucination_v2(res.text)
+        if cleaned == res.text:
+            return res
+        return SttResult(
+            text=cleaned,
+            backend=res.backend,
+            decode_ms=res.decode_ms,
+            audio_s=res.audio_s,
+            wake_ms=res.wake_ms,
+            cold_start=res.cold_start,
+            speech_prob=res.speech_prob,
         )
 
     def transcribe_pcm16(
@@ -1254,6 +1790,7 @@ class LocalNeuralSttEngine:
         *,
         cancel=None,
         hotwords: str | None = None,
+        beam_size: int = 2,
         gaming_active: bool | None = None,
         timeout_s: float | None = None,
         dictation: bool = False,
@@ -1271,6 +1808,7 @@ class LocalNeuralSttEngine:
         if mode == "vosk_only":
             return None
 
+        bs = max(1, min(5, int(beam_size)))
         hw = build_dynamic_hotwords_v2(prof, dictation=dictation) if hotwords is None else str(hotwords)
 
         if mode == "parakeet_cpu":
@@ -1278,11 +1816,14 @@ class LocalNeuralSttEngine:
                 self._whisper.park()
             if not self._parakeet.available():
                 return None
-            return self._parakeet.transcribe_pcm16(
-                pcm_bytes,
-                cancel=cancel,
-                hotwords=hw,
-                timeout_s=timeout_s,
+            return self._filter_result(
+                self._parakeet.transcribe_pcm16(
+                    pcm_bytes,
+                    cancel=cancel,
+                    hotwords=hw,
+                    beam_size=bs,
+                    timeout_s=timeout_s,
+                )
             )
 
         if mode == "whisper_gpu":
@@ -1290,14 +1831,16 @@ class LocalNeuralSttEngine:
                 self._parakeet.park()
             if cuda_bad or not self._whisper.available():
                 return None
-            res = self._whisper.transcribe_pcm16(
-                pcm_bytes,
-                cancel=cancel,
-                hotwords=hw,
-                beam_size=2,
-                language="ru",
-                vad_filter=True,
-                timeout_s=timeout_s,
+            res = self._filter_result(
+                self._whisper.transcribe_pcm16(
+                    pcm_bytes,
+                    cancel=cancel,
+                    hotwords=hw,
+                    beam_size=bs,
+                    language="ru",
+                    vad_filter=True,
+                    timeout_s=timeout_s,
+                )
             )
             if res is None and self._cuda_error_from_worker():
                 with self._lock:
@@ -1312,22 +1855,27 @@ class LocalNeuralSttEngine:
                 self._whisper.park()
             if not self._parakeet.available():
                 return None
-            return self._parakeet.transcribe_pcm16(
-                pcm_bytes,
-                cancel=cancel,
-                hotwords=hw,
-                timeout_s=timeout_s,
+            return self._filter_result(
+                self._parakeet.transcribe_pcm16(
+                    pcm_bytes,
+                    cancel=cancel,
+                    hotwords=hw,
+                    beam_size=bs,
+                    timeout_s=timeout_s,
+                )
             )
 
         if not cuda_bad and self._whisper.available():
-            res = self._whisper.transcribe_pcm16(
-                pcm_bytes,
-                cancel=cancel,
-                hotwords=hw,
-                beam_size=2,
-                language="ru",
-                vad_filter=True,
-                timeout_s=timeout_s,
+            res = self._filter_result(
+                self._whisper.transcribe_pcm16(
+                    pcm_bytes,
+                    cancel=cancel,
+                    hotwords=hw,
+                    beam_size=bs,
+                    language="ru",
+                    vad_filter=True,
+                    timeout_s=timeout_s,
+                )
             )
             if res is not None:
                 return res
@@ -1338,19 +1886,25 @@ class LocalNeuralSttEngine:
                     self._cuda_unavailable = True
                 # Seamless fallback to Parakeet CPU on laptops without NVIDIA GPU.
                 if self._parakeet.available():
-                    return self._parakeet.transcribe_pcm16(
-                        pcm_bytes,
-                        cancel=cancel,
-                        hotwords=hw,
-                        timeout_s=timeout_s,
+                    return self._filter_result(
+                        self._parakeet.transcribe_pcm16(
+                            pcm_bytes,
+                            cancel=cancel,
+                            hotwords=hw,
+                            beam_size=bs,
+                            timeout_s=timeout_s,
+                        )
                     )
             return None
 
         if self._parakeet.available():
-            return self._parakeet.transcribe_pcm16(
-                pcm_bytes,
-                cancel=cancel,
-                hotwords=hw,
-                timeout_s=timeout_s,
+            return self._filter_result(
+                self._parakeet.transcribe_pcm16(
+                    pcm_bytes,
+                    cancel=cancel,
+                    hotwords=hw,
+                    beam_size=bs,
+                    timeout_s=timeout_s,
+                )
             )
         return None
