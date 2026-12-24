@@ -3,7 +3,7 @@
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows, 100% offline.
 - Supports two isolated worker modes:
   * `--backend whisper_gpu`: faster-whisper / CTranslate2 FP16 on CUDA + local Silero VAD ONNX.
-    Honest 0.0 MiB VRAM parking: upon `park` command or `--idle-exit-sec` (default 45 s) idle,
+    Honest 0.0 MiB VRAM parking: upon `park` command or `--idle-exit-sec` (default 1200 s / 20 min) idle,
     emits `{"event":"parked","vram_mib":0.0}` and cleanly exits the process so Windows WDDM
     releases 100% of VRAM (including the ~206 MiB CUDA primary context).
   * `--backend parakeet_cpu`: NVIDIA Parakeet TDT 0.6B V3 INT8 strictly on `CPUExecutionProvider`
@@ -322,7 +322,7 @@ def main() -> int:
         "--idle-exit-sec",
         type=float,
         default=None,
-        help="Seconds idle before cleanly exiting (default: 45 for whisper_gpu, 300 for parakeet_cpu)",
+        help="Seconds idle before cleanly exiting (default: 1200 for whisper_gpu, 300 for parakeet_cpu)",
     )
     parser.add_argument("--cpu-threads", type=int, default=None, help="CPU threads override")
     args = parser.parse_args()
@@ -331,7 +331,7 @@ def main() -> int:
     idle_exit_sec = (
         float(args.idle_exit_sec)
         if args.idle_exit_sec is not None
-        else (45.0 if backend_name == "whisper_gpu" else 300.0)
+        else (1200.0 if backend_name == "whisper_gpu" else 300.0)
     )
     cpu_threads = int(args.cpu_threads) if args.cpu_threads is not None else (4 if backend_name == "whisper_gpu" else 6)
 

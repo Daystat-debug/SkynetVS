@@ -3,7 +3,7 @@
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows.
 - Streams 24000 Hz mono int16 PCM sentence-by-sentence (`chunk` events) for minimum TTFA.
 - Supports immediate mid-utterance `cancel` (for voice interruption "Скайнет, замолчи").
-- Auto-parks CUDA weights to CPU RAM (`0.0 MiB` allocated & reserved VRAM) after 20 s idle
+- Auto-parks CUDA weights to CPU RAM (`0.0 MiB` allocated & reserved VRAM) after 1200 s (20 min) idle
   or immediately upon `"park"` / `park_after=true` (gaming mode protection).
 - Automatically exits with 0 orphan processes on stdin EOF or parent PID termination.
 """
@@ -140,9 +140,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="ESpeech-Skynet v2_3 headless JSON-lines TTS daemon")
     parser.add_argument("--manifest", type=Path, default=None, help="Path to engine_manifest.json")
     parser.add_argument("--parent-pid", type=int, default=0, help="Parent PID to auto-exit on death")
-    parser.add_argument("--idle-park-sec", type=float, default=20.0, help="Seconds idle before auto-parking VRAM")
+    parser.add_argument("--idle-park-sec", type=float, default=1200.0, help="Seconds idle before auto-parking VRAM")
     parser.add_argument("--device", type=str, default="cuda", help="cuda or cpu")
-    parser.add_argument("--nfe-step", type=int, default=24, help="Diffusion NFE steps (default 24)")
+    parser.add_argument("--nfe-step", type=int, default=None, help="Diffusion NFE steps (default from manifest or 16)")
     parser.add_argument("--start-parked", action="store_true", help="Park to CPU RAM right after load")
     args = parser.parse_args()
 
@@ -163,14 +163,18 @@ def main() -> int:
     _start_parent_watchdog(args.parent_pid, _force_exit_on_orphan)
 
     t0 = time.perf_counter()
+    warmup_ms = 0.0
     try:
         manifest = _load_manifest(args.manifest)
+        eff_nfe = int(args.nfe_step) if args.nfe_step is not None else int(manifest.get("nfe_step") or 16)
         engine = _build_engine(
             manifest,
             device=args.device,
-            nfe_step=args.nfe_step,
+            nfe_step=eff_nfe,
             start_parked=bool(args.start_parked),
         )
+        if not args.start_parked:
+            warmup_ms = round(float(engine.warmup()), 2)
     except Exception as exc:
         _emit(out_lock, {"event": "fatal", "error": f"{type(exc).__name__}: {exc}"})
         return 2
@@ -225,6 +229,23 @@ def main() -> int:
                 _emit(out_lock, {"event": "parked", "id": req_id, "parked": engine.is_parked, "vram": stats})
                 continue
 
+            if cmd == "wake":
+                with engine_lock:
+                    w_stats = engine.wake_to_gpu() if (engine.use_cuda and engine.is_parked) else {"wake_to_gpu_ms": 0.0}
+                with state_lock:
+                    last_activity[0] = time.monotonic()
+                _emit(
+                    out_lock,
+                    {
+                        "event": "woke",
+                        "id": req_id,
+                        "parked": bool(engine.is_parked),
+                        "wake_ms": float(w_stats.get("wake_to_gpu_ms", 0.0)),
+                        "vram": engine.vram_stats(),
+                    },
+                )
+                continue
+
             if cmd == "synth":
                 text = str(item.get("text") or "").strip()
                 if not text:
@@ -254,6 +275,7 @@ def main() -> int:
                 was_cancelled = False
                 try:
                     with engine_lock:
+                        was_parked_req = bool(engine.is_parked)
                         for ch in engine.synthesize_stream(
                             text,
                             reverb=reverb,
@@ -269,19 +291,20 @@ def main() -> int:
                                 was_cancelled = True
                                 break
                             b64 = base64.b64encode(pcm_bytes).decode("ascii")
-                            _emit(
-                                out_lock,
-                                {
-                                    "event": "chunk",
-                                    "id": req_id,
-                                    "index": int(ch.index),
-                                    "total": int(ch.total_sentences),
-                                    "is_final": bool(ch.is_final),
-                                    "sample_rate": int(ch.sample_rate),
-                                    "pcm16_b64": b64,
-                                    "elapsed_ms": float(ch.elapsed_since_start_ms),
-                                },
-                            )
+                            chunk_payload = {
+                                "event": "chunk",
+                                "id": req_id,
+                                "index": int(ch.index),
+                                "total": int(ch.total_sentences),
+                                "is_final": bool(ch.is_final),
+                                "sample_rate": int(ch.sample_rate),
+                                "pcm16_b64": b64,
+                                "elapsed_ms": float(ch.elapsed_since_start_ms),
+                            }
+                            if sent_chunks == 0:
+                                chunk_payload["wake_ms"] = float(getattr(engine, "_last_wake_ms", 0.0))
+                                chunk_payload["was_parked"] = was_parked_req
+                            _emit(out_lock, chunk_payload)
                             sent_chunks += 1
                             if stop_all.is_set() or active_cancel.is_set():
                                 was_cancelled = True
@@ -328,7 +351,9 @@ def main() -> int:
             "device": engine.active_device,
             "parked": bool(engine.is_parked),
             "sample_rate": int(engine.sr),
+            "nfe_step": int(engine.cfg.nfe_step),
             "load_ms": load_ms,
+            "warmup_ms": warmup_ms,
             "vram": engine.vram_stats(),
         },
     )
@@ -380,7 +405,7 @@ def main() -> int:
                     if target_id:
                         cancelled_ids.add(target_id)
                 _emit(out_lock, {"event": "cancelled", "id": req_id, "target_id": target_id})
-            elif cmd in ("synth", "park"):
+            elif cmd in ("synth", "park", "wake"):
                 work_queue.put(req)
             elif cmd == "shutdown":
                 with state_lock:

@@ -23,6 +23,7 @@ from PySide6.QtCore import QEvent, QPersistentModelIndex, QPoint, QProcess, QRec
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -5197,6 +5198,28 @@ class DiagnosticsPage(QWidget):
         self.trace_retention_combo.setCurrentIndex(1)
         t_ctrl.addWidget(day_lbl)
         t_ctrl.addWidget(self.trace_day_combo)
+        flt_lbl = QLabel("Фильтр:", trace_card)
+        flt_lbl.setObjectName("MutedNote")
+        self.btn_trace_filter_all = QPushButton("Все события", trace_card)
+        self.btn_trace_filter_all.setCheckable(True)
+        self.btn_trace_filter_all.setChecked(True)
+        self.btn_trace_filter_perf = QPushButton("Быстродействие", trace_card)
+        self.btn_trace_filter_perf.setCheckable(True)
+        _flt_btn_qss = (
+            "QPushButton { padding: 3px 9px; font-size: 11.5px; border-radius: 6px; "
+            "border: 1px solid #264954; background: #102127; color: #b7d3d0; } "
+            "QPushButton:checked { background: #1d4e56; border: 1px solid #3ec6c0; "
+            "color: #ecfffd; font-weight: 600; }"
+        )
+        self.btn_trace_filter_all.setStyleSheet(_flt_btn_qss)
+        self.btn_trace_filter_perf.setStyleSheet(_flt_btn_qss)
+        self._trace_filter_group = QButtonGroup(self)
+        self._trace_filter_group.setExclusive(True)
+        self._trace_filter_group.addButton(self.btn_trace_filter_all)
+        self._trace_filter_group.addButton(self.btn_trace_filter_perf)
+        t_ctrl.addWidget(flt_lbl)
+        t_ctrl.addWidget(self.btn_trace_filter_all)
+        t_ctrl.addWidget(self.btn_trace_filter_perf)
         t_ctrl.addWidget(ret_lbl)
         t_ctrl.addWidget(self.trace_retention_combo)
 
@@ -5236,6 +5259,8 @@ class DiagnosticsPage(QWidget):
         self._trace_timer.timeout.connect(self.refresh_trace)
         self.trace_day_combo.currentIndexChanged.connect(self._on_trace_day_changed)
         self.trace_retention_combo.currentIndexChanged.connect(self._on_trace_retention_changed)
+        self.btn_trace_filter_all.toggled.connect(self._on_trace_filter_changed)
+        self.btn_trace_filter_perf.toggled.connect(self._on_trace_filter_changed)
         self.btn_trace_copy.clicked.connect(self.copy_trace_log)
         self.btn_trace_open.clicked.connect(self.open_trace_log_file)
         self.btn_trace_clear.clicked.connect(self.clear_trace_log)
@@ -5330,13 +5355,31 @@ class DiagnosticsPage(QWidget):
     def _selected_trace_day(self) -> str:
         return str(self.trace_day_combo.currentData() or "").strip()
 
+    def trace_filter_mode(self) -> str:
+        return "perf" if self.btn_trace_filter_perf.isChecked() else "all"
+
+    def set_trace_filter(self, mode: str) -> None:
+        want_perf = str(mode or "all").strip().lower() == "perf"
+        target_btn = self.btn_trace_filter_perf if want_perf else self.btn_trace_filter_all
+        if not target_btn.isChecked():
+            target_btn.setChecked(True)
+        else:
+            self._render_selected_trace(force=True)
+
+    def _on_trace_filter_changed(self, checked: bool = True) -> None:
+        if self._updating_trace_controls or not checked:
+            return
+        self._sync_trace_controls()
+        self._render_selected_trace(force=True)
+
     def _sync_trace_controls(self) -> None:
         from skynet.voice import get_voice_trace
 
         trace = get_voice_trace()
         base_dir = self._trace_base_dir()
         retention = trace.get_retention_days(base_dir=base_dir)
-        daily_items = trace.list_daily_logs(base_dir=base_dir)
+        perf_only = self.trace_filter_mode() == "perf"
+        daily_items = trace.list_daily_logs(base_dir=base_dir, perf_only=perf_only)
         cur_day = self._selected_trace_day()
         avail_days = [d for d, _p in daily_items]
         if cur_day and cur_day not in avail_days:
@@ -5390,10 +5433,11 @@ class DiagnosticsPage(QWidget):
 
         trace = get_voice_trace()
         sel_day = self._selected_trace_day()
+        perf_only = self.trace_filter_mode() == "perf"
         if sel_day:
             if not force:
                 return
-            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=self._trace_base_dir())
+            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=self._trace_base_dir(), perf_only=perf_only)
             self.trace_view.setPlainText(txt)
             return
         seq = trace.seq()
@@ -5403,7 +5447,7 @@ class DiagnosticsPage(QWidget):
         sb = self.trace_view.verticalScrollBar()
         was_at_bottom = (sb.value() >= sb.maximum() - 4) if sb is not None else True
         prev_val = sb.value() if sb is not None else 0
-        self.trace_view.setPlainText(trace.format_text())
+        self.trace_view.setPlainText(trace.format_perf_text() if perf_only else trace.format_text())
         if sb is not None:
             sb.setValue(sb.maximum() if was_at_bottom else min(prev_val, sb.maximum()))
 
@@ -5416,11 +5460,14 @@ class DiagnosticsPage(QWidget):
         from skynet.voice import get_voice_trace
 
         sel_day = self._selected_trace_day()
+        perf_only = self.trace_filter_mode() == "perf"
         if sel_day:
-            raw_txt = get_voice_trace().read_daily_log(sel_day, tail_lines=120, base_dir=self._trace_base_dir())
+            raw_txt = get_voice_trace().read_daily_log(
+                sel_day, tail_lines=120, base_dir=self._trace_base_dir(), perf_only=perf_only
+            )
             lines = raw_txt.splitlines() if raw_txt else []
         else:
-            lines = get_voice_trace().tail(120)
+            lines = get_voice_trace().tail_perf(120) if perf_only else get_voice_trace().tail(120)
         text = "\n".join(lines)
         cb = QApplication.clipboard()
         if cb is not None:
@@ -5436,20 +5483,22 @@ class DiagnosticsPage(QWidget):
         trace = get_voice_trace()
         base_dir = self._trace_base_dir()
         sel_day = self._selected_trace_day()
+        perf_only = self.trace_filter_mode() == "perf"
+        prefix = "perf_trace" if perf_only else "voice_nlu_trace"
         path: Path | None = None
         if sel_day:
             if base_dir is not None:
-                cand = base_dir / "logs" / f"voice_nlu_trace_{sel_day}.log"
+                cand = base_dir / "logs" / f"{prefix}_{sel_day}.log"
                 if cand.is_file():
                     path = cand
         else:
             lt = time.localtime()
             today_str = f"{lt.tm_year:04d}-{lt.tm_mon:02d}-{lt.tm_mday:02d}"
             if base_dir is not None:
-                today_daily = base_dir / "logs" / f"voice_nlu_trace_{today_str}.log"
+                today_daily = base_dir / "logs" / f"{prefix}_{today_str}.log"
                 if today_daily.is_file():
                     path = today_daily
-            if path is None:
+            if path is None and not perf_only:
                 fallback = trace.log_path
                 if fallback is None and base_dir is not None:
                     fallback = base_dir / "voice_nlu_trace.log"

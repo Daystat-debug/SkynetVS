@@ -955,6 +955,16 @@ class Windows:
         self.pin = pin
         self.last_open = None
 
+    def _close_allowed(self,target,code,pin):
+        if self.ergonomic:
+            try:
+                return applications.close_allowed(target,code,pin,ergonomic=True)
+            except TypeError as exc:
+                if "ergonomic" not in str(exc):
+                    raise
+                return applications.close_allowed(target,code,pin)
+        return applications.close_allowed(target,code,pin)
+
     def _catalog_close_candidates(self,code):
         if code.startswith("dyn:"):
             if not self.ergonomic:
@@ -967,7 +977,7 @@ class Windows:
             seen_hwnds = set()
             for t in win.windows(images=images):
                 try:
-                    applications.close_allowed(t,code,self.pin)
+                    self._close_allowed(t,code,self.pin)
                     matches.append(t)
                     seen_hwnds.add(t[0])
                 except (ValueError,OSError):
@@ -978,7 +988,7 @@ class Windows:
                         continue
                     try:
                         if applications.is_eclipse_jvm_window(t):
-                            applications.close_allowed(t,code,self.pin)
+                            self._close_allowed(t,code,self.pin)
                             matches.append(t)
                             seen_hwnds.add(t[0])
                     except (ValueError,OSError):
@@ -991,10 +1001,14 @@ class Windows:
             expected_pkg = applications.PACKAGES[code]
             matches = []
             for t in applications.package_windows(code):
+                if self.ergonomic and applications._is_dwm_cloaked(t[0]):
+                    continue
                 try:
                     if applications.package_id(applications.hosted_pid(t))==expected_pkg:
                         matches.append(t)
                 except (ValueError,OSError):
+                    if self.ergonomic and applications.inactive_package_frame_pid(t,code) is not None:
+                        matches.append(t)
                     continue
             return matches
         images = {n.lower() for n in ITEM.get(code,{}).get("image_names",())}
@@ -1003,7 +1017,7 @@ class Windows:
         matches = []
         for t in win.windows(images=images):
             try:
-                applications.close_allowed(t,code,self.pin)
+                self._close_allowed(t,code,self.pin)
                 matches.append(t)
             except (ValueError,OSError):
                 continue
@@ -1187,7 +1201,7 @@ class Windows:
                 if explicit is not None:
                     check(win.same(target) and win.u.IsWindowVisible(win.PTR(target[0]))
                           and (allow_dyn_title or self.caption(target)==caption),"window_changed")
-                return target,caption,applications.close_allowed(target,code,pin)
+                return target,caption,self._close_allowed(target,code,pin)
             job = Lookup(skill,code=code,pin=pin,generation=self.generation,inspect=inspect,
                          on_done=self._notify_background_done)
             job.chosen_target = explicit
@@ -1257,10 +1271,14 @@ class Windows:
             handle = win.PTR(target[0])
             if not win.u.IsWindow(handle):
                 return True
-            return bool(self.ergonomic) and was_visible_before_close[0] and not bool(win.u.IsWindowVisible(handle))
+            if not bool(self.ergonomic) or not was_visible_before_close[0]:
+                return False
+            if not bool(win.u.IsWindowVisible(handle)):
+                return True
+            return bool(code in applications.PACKAGES and applications._is_dwm_cloaked(target[0]))
         def same_window(*,full=True):
             return (self.generation==generation and self.closing(code,chosen_target=explicit)==target
-                    and self.pin==pin and (not full or applications.close_allowed(target,code,pin)==exe)
+                    and self.pin==pin and (not full or self._close_allowed(target,code,pin)==exe)
                     and receiver_ok())
         if ergonomic_active:
             app_label = friendly_app_name(target[4],hwnd=target[0],pid=target[1])
@@ -1490,7 +1508,7 @@ class Windows:
                             main = int(self.ui.winId())
                         check(self.close_focus_matches(target,key,main),"focus_mismatch")
             caption = self.caption(target)
-            exe = applications.close_allowed(target,code,self.pin)
+            exe = self._close_allowed(target,code,self.pin)
             return self.close_plan(
                 skill,code,target,caption,exe,key,main,
                 chosen_target=explicit,

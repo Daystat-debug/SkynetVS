@@ -4,7 +4,7 @@
 Heavy neural inference runs in isolated headless sidecar processes (`ops/stt_daemon.py`
 inside `D:\\SkynetVS-Lab\\desktop-b-runtime\\stt-engine-v1\\`):
 - `whisper_gpu`: Whisper Large-v3-Turbo CTranslate2 FP16 + local Silero VAD (~115 ms warm,
-  honest 0.0 MiB VRAM parking via clean process exit after 45 s idle or on `park`).
+  honest 0.0 MiB VRAM parking via clean process exit after 1200 s (20 min) idle or on `park`).
 - `parakeet_cpu`: NVIDIA Parakeet TDT 0.6B V3 ONNX INT8 strictly on CPUExecutionProvider
   (~70-120 ms, 0.0 MiB VRAM always — used during fullscreen 3D games and on GPU-less laptops).
 - Graceful zero-error degradation to built-in Cascade 1 (Vosk small) whenever `stt-engine-v1`
@@ -16,6 +16,7 @@ import atexit
 import base64
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 import queue
@@ -69,6 +70,8 @@ class SttResult:
     backend: str  # "whisper_gpu" | "parakeet_cpu"
     decode_ms: float
     audio_s: float
+    wake_ms: float = 0.0
+    cold_start: bool = False
 
     @property
     def backend_label(self) -> str:
@@ -76,6 +79,16 @@ class SttResult:
             return "Whisper Turbo GPU FP16"
         if self.backend == "parakeet_cpu":
             return "Parakeet V3 CPU INT8"
+        return self.backend
+
+    @property
+    def short_backend_label(self) -> str:
+        if self.backend == "whisper_gpu":
+            return "Whisper GPU"
+        if self.backend == "parakeet_cpu":
+            return "Parakeet CPU"
+        if self.backend == "vosk":
+            return "Vosk"
         return self.backend
 
 
@@ -398,6 +411,278 @@ def normalize_dictation_control_v2(text: str) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# Midstream Wake-Word Audio & RMS Slicer (`Pre-Wake Audio & RMS Slice`, ergo only)
+# ---------------------------------------------------------------------------
+
+_MIDSTREAM_WAKE_SINGLE_RE = re.compile(
+    r"^(?:скай ?н[еэиі][тдк]|skynet|skynit|скон[еэ][тдк]|сай ?н[еэ]т)$",
+    re.I,
+)
+_MIDSTREAM_WAKE_PAIR_RE = re.compile(
+    r"^(?:с\s+(?:кай ?н[еэиі][тдк]|скай ?н[еэиі][тдк]|skynet|skynit|кон[её]к)|"
+    r"скай\s+н[еэиі][тдк]|сай\s+н[еэ]т)$",
+    re.I,
+)
+_PARTIAL_WAKE_TOKEN_RE = re.compile(
+    r"(?:^|[\s,.!?:;…—–-])(?:скай ?н[еэиі][тдк]|skynet|skynit|с\s+кай ?н[еэиі][тдк]|скай\s+н[еэиі][тдк])(?:$|[\s,.!?:;…—–-])",
+    re.I,
+)
+_MIDSTREAM_INDIRECT_PRE_WORDS = frozenset({
+    "про",
+    "о",
+    "об",
+    "обо",
+    "чтобы",
+    "чтоб",
+    "как",
+    "когда",
+    "если",
+    "будто",
+    "слово",
+    "имя",
+    "помощник",
+    "помощника",
+    "программа",
+    "приложение",
+    "у",
+    "без",
+    "для",
+    "от",
+    "за",
+    "не",
+    "ни",
+    "пусть",
+    "пускай",
+    "почему",
+    "зачем",
+})
+_MIDSTREAM_MAX_WAKE_INDEX = 14
+_MIDSTREAM_PRE_CUT_SEC = 0.280
+_MIDSTREAM_QUIET_DROP_DB = 7.0
+
+
+@dataclass(frozen=True)
+class MidstreamWakeSlice:
+    wake_index: int
+    wake_end_index: int
+    wake_start_s: float
+    cut_start_s: float
+    cut_byte_offset: int
+    pre_dbfs: float
+    cmd_dbfs: float
+    pcm_slice: bytes
+    command_tail_text: str
+
+
+def has_midstream_wake_candidate_v2(text: str) -> bool:
+    """Fast check whether partial/final text contains a wake token (for Wake Pre-Warm and early endpointing)."""
+    if type(text) is not str:
+        return False
+    s = " ".join(text.split()).strip()
+    if not s:
+        return False
+    return bool(_PARTIAL_WAKE_TOKEN_RE.search(s))
+
+
+def _norm_word_token(raw: str) -> str:
+    return str(raw or "").strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
+
+
+def _pcm16_rms_dbfs(pcm_bytes: bytes) -> float:
+    """Pure stdlib PCM16 RMS level in dBFS (-90.0 .. 0.0) without truncating quiet background contrasts."""
+    even_len = len(pcm_bytes) & ~1
+    if even_len < 2:
+        return -90.0
+    samples = memoryview(pcm_bytes)[:even_len].cast("h")
+    n = len(samples)
+    if n == 0:
+        return -90.0
+    sq_sum = 0
+    for s in samples:
+        sq_sum += s * s
+    if sq_sum <= 0:
+        return -90.0
+    rms = math.sqrt(sq_sum / n) / 32768.0
+    if rms <= 1e-9:
+        return -90.0
+    return max(-90.0, min(0.0, 20.0 * math.log10(rms)))
+
+
+def extract_midstream_wake_slice_v2(
+    words: list[dict],
+    pcm_bytes: bytes,
+    *,
+    sample_rate: int = 16000,
+    tail_silence_s: float | None = None,
+) -> MidstreamWakeSlice | None:
+    """Extract a near-field «Скайнет, <command>» slice after background conversation (ergonomic mode ONLY).
+
+    Guards:
+      1. Indirect speech / 3rd-person shield on 1-2 words immediately before the wake token.
+      2. Near-field RMS contrast check (rejects distant/TV wake if cmd_dbfs < pre_dbfs - 7.0 dB)
+         and physical PCM16 slice 280 ms before `wake_start` aligned to 2-byte sample boundaries.
+    """
+    if not words or not isinstance(words, (list, tuple)) or len(words) < 3:
+        return None
+    even_len = len(pcm_bytes) & ~1
+    if even_len < 320 or int(sample_rate) <= 0:
+        return None
+
+    sr = int(sample_rate)
+    audio_dur_s = (even_len // 2) / float(sr)
+    try:
+        first_start = float(words[0]["start"])
+        last_end = float(words[-1]["end"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if last_end <= first_start:
+        return None
+
+    max_k = min(_MIDSTREAM_MAX_WAKE_INDEX, len(words) - 2)
+    for k in range(1, max_k + 1):
+        w_cur = _norm_word_token(words[k].get("word") if isinstance(words[k], dict) else "")
+        if not w_cur:
+            continue
+        span = 0
+        if k + 2 < len(words):
+            w_next = _norm_word_token(words[k + 1].get("word") if isinstance(words[k + 1], dict) else "")
+            if w_next and _MIDSTREAM_WAKE_PAIR_RE.fullmatch(f"{w_cur} {w_next}"):
+                span = 2
+        if span == 0 and _MIDSTREAM_WAKE_SINGLE_RE.fullmatch(w_cur):
+            span = 1
+        if span == 0:
+            continue
+
+        # Must have at least one command word AFTER the wake token(s) (never trigger bare WAKE midstream).
+        cmd_start_idx = k + span
+        if cmd_start_idx >= len(words):
+            continue
+
+        # Guard 1: Indirect speech / 3rd-person shield on 1-2 words directly preceding position k.
+        pre_slice = words[max(0, k - 2) : k]
+        blocked = False
+        for item in pre_slice:
+            pre_tok = _norm_word_token(item.get("word") if isinstance(item, dict) else "")
+            if pre_tok in _MIDSTREAM_INDIRECT_PRE_WORDS:
+                blocked = True
+                break
+        if blocked:
+            continue
+
+        try:
+            wake_start = float(words[k]["start"])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        # Map Vosk word timestamps into `pcm_bytes` (aligned to buffer end for long streaming rings).
+        if tail_silence_s is None and 0.0 <= first_start <= wake_start <= last_end <= (audio_dur_s + 0.05):
+            first_in_buf_s = max(0.0, min(audio_dur_s, first_start))
+            wake_in_buf_s = max(0.0, min(audio_dur_s, wake_start))
+            end_in_buf_s = max(wake_in_buf_s, min(audio_dur_s, last_end))
+        else:
+            utt_span = max(0.0, last_end - first_start)
+            tail_s = (
+                max(0.0, float(tail_silence_s))
+                if tail_silence_s is not None
+                else min(0.40, max(0.0, audio_dur_s - utt_span))
+            )
+            end_in_buf_s = max(0.0, min(audio_dur_s, audio_dur_s - tail_s))
+            wake_in_buf_s = max(0.0, end_in_buf_s - max(0.0, last_end - wake_start))
+            first_in_buf_s = max(0.0, end_in_buf_s - utt_span)
+
+        pre_start_byte = (int(round(first_in_buf_s * sr)) * 2) & ~1
+        wake_byte = (int(round(wake_in_buf_s * sr)) * 2) & ~1
+        end_byte = (int(round(end_in_buf_s * sr)) * 2) & ~1
+        wake_byte = max(0, min(even_len, wake_byte))
+        end_byte = max(wake_byte, min(even_len, end_byte))
+        if pre_start_byte >= wake_byte:
+            pre_start_byte = 0
+
+        # Guard 2: Near-field RMS contrast check (reject quiet/distant TV mentions over loud room foreground).
+        pre_pcm = pcm_bytes[pre_start_byte:wake_byte]
+        cmd_pcm = pcm_bytes[wake_byte:end_byte]
+        if len(cmd_pcm) < 320:
+            cmd_pcm = pcm_bytes[wake_byte:even_len]
+        pre_dbfs = _pcm16_rms_dbfs(pre_pcm) if len(pre_pcm) >= 320 else -90.0
+        cmd_dbfs = _pcm16_rms_dbfs(cmd_pcm) if len(cmd_pcm) >= 320 else -90.0
+        if len(pre_pcm) >= 320 and len(cmd_pcm) >= 320 and cmd_dbfs < (pre_dbfs - _MIDSTREAM_QUIET_DROP_DB):
+            continue
+
+        # Physical PCM16 slice starting 280 ms before wake_start, on an even 2-byte sample boundary.
+        cut_start_s = max(0.0, wake_in_buf_s - _MIDSTREAM_PRE_CUT_SEC)
+        cut_byte_offset = (int(round(cut_start_s * sr)) * 2) & ~1
+        cut_byte_offset = max(0, min(even_len, cut_byte_offset))
+        pcm_slice = pcm_bytes[cut_byte_offset:even_len]
+        if len(pcm_slice) < 320:
+            continue
+
+        tail_tokens = [
+            str(item.get("word") or "").strip()
+            for item in words[cmd_start_idx:]
+            if isinstance(item, dict) and str(item.get("word") or "").strip()
+        ]
+        cmd_tail = " ".join(tail_tokens).strip()
+        if not cmd_tail:
+            continue
+
+        return MidstreamWakeSlice(
+            wake_index=k,
+            wake_end_index=cmd_start_idx,
+            wake_start_s=wake_start,
+            cut_start_s=cut_start_s,
+            cut_byte_offset=cut_byte_offset,
+            pre_dbfs=round(pre_dbfs, 2),
+            cmd_dbfs=round(cmd_dbfs, 2),
+            pcm_slice=pcm_slice,
+            command_tail_text=cmd_tail,
+        )
+    return None
+
+
+def is_valid_midstream_command_v2(
+    tail_text: str,
+    *,
+    profile_path: Path | None = None,
+    now: int | None = None,
+) -> bool:
+    """Guard 3: Strictly verify that a midstream post-wake tail is a real 2nd-person command (never 3rd-person chatter)."""
+    if type(tail_text) is not str:
+        return False
+    clean = normalize_stt_command_text_v2(tail_text) or " ".join(tail_text.split()).strip()
+    if not clean:
+        return False
+    from ..language import interpret_request
+    from ..search import protected
+    from ..voice import is_ergonomic_shell_command
+    from .app_atlas import parse_ergonomic_app_command
+    from .chains_v2 import split_ergonomic_chain_v2
+    from .morphology import canonicalize_ergonomic_command
+
+    if protected(clean):
+        return False
+    if is_ergonomic_shell_command(clean):
+        return True
+    if profile_path is not None:
+        try:
+            from .scenarios_v2 import load_scenarios_v2, match_personal_scenario_v2
+
+            scenarios = load_scenarios_v2(Path(profile_path))
+            if scenarios and match_personal_scenario_v2(clean, scenarios) is not None:
+                return True
+        except Exception:
+            pass
+    if split_ergonomic_chain_v2(clean, now=now).is_chain:
+        return True
+    if canonicalize_ergonomic_command(clean, now=now).ok:
+        return True
+    if interpret_request(clean, now).skill != "DENY":
+        return True
+    if parse_ergonomic_app_command(clean) is not None:
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
 # Headless Sidecar Subprocess Supervisor (`ops/stt_daemon.py`)
 # ---------------------------------------------------------------------------
 
@@ -409,7 +694,7 @@ class SttDaemonProcess:
         backend: str,
         *,
         manifest_path: Path | None = None,
-        idle_exit_sec: float = 45.0,
+        idle_exit_sec: float = 1200.0,
     ) -> None:
         if backend not in ("whisper_gpu", "parakeet_cpu"):
             raise ValueError(f"invalid_stt_backend: {backend}")
@@ -452,6 +737,15 @@ class SttDaemonProcess:
     def is_running(self) -> bool:
         with self._lock:
             return self._proc is not None and self._proc.poll() is None
+
+    def is_ready(self) -> bool:
+        with self._lock:
+            return (
+                self._proc is not None
+                and self._proc.poll() is None
+                and self._ready_event.is_set()
+                and self._ready_info.get("event") == "ready"
+            )
 
     def _resolve_launch_spec(self) -> tuple[Path, Path, Path, dict] | None:
         man_path = self._explicit_manifest or discover_stt_engine_manifest()
@@ -720,13 +1014,17 @@ class SttDaemonProcess:
         if cancel is not None and cancel.is_set():
             return None
 
+        was_ready = self.is_ready()
         was_running = self.is_running()
         budget = float(timeout_s) if timeout_s is not None else (
             _DEFAULT_WARM_TIMEOUT_S if was_running else _DEFAULT_COLD_TIMEOUT_S
         )
         deadline = time.monotonic() + max(0.3, budget)
 
-        ok, _cold = self.ensure_started(deadline=deadline, cancel=cancel)
+        t_wake0 = time.perf_counter()
+        ok, was_cold = self.ensure_started(deadline=deadline, cancel=cancel)
+        wake_ms = 0.0 if was_ready else round(max(0.0, (time.perf_counter() - t_wake0) * 1000.0), 2)
+        cold_start = bool((not was_ready) and (was_cold or wake_ms >= 1.0))
         if not ok or (cancel is not None and cancel.is_set()):
             return None
 
@@ -764,6 +1062,8 @@ class SttDaemonProcess:
                         backend=str(msg.get("backend") or self.backend),
                         decode_ms=float(msg.get("decode_ms") or 0.0),
                         audio_s=float(msg.get("audio_s") or (len(pcm_bytes) / 32000.0)),
+                        wake_ms=wake_ms,
+                        cold_start=cold_start,
                     )
                 if evt in ("error", "eof", "fatal"):
                     return None
@@ -804,7 +1104,7 @@ class LocalNeuralSttEngine:
         mode: str = DEFAULT_STT_ENGINE,
         profile_path: Path | None = None,
         manifest_path: Path | None = None,
-        whisper_idle_exit_sec: float = 45.0,
+        whisper_idle_exit_sec: float = 1200.0,
         parakeet_idle_exit_sec: float = 300.0,
     ) -> None:
         self._lock = threading.Lock()
@@ -823,6 +1123,7 @@ class LocalNeuralSttEngine:
             idle_exit_sec=parakeet_idle_exit_sec,
         )
         self._cuda_unavailable = False
+        self._prewarming = False
 
     @property
     def mode(self) -> str:
@@ -871,6 +1172,47 @@ class LocalNeuralSttEngine:
 
     def is_active(self) -> bool:
         return self.mode != "vosk_only" and self.available()
+
+    def is_gpu_active(self) -> bool:
+        return self._whisper.is_running()
+
+    def prewarm_async(
+        self,
+        *,
+        gaming_active: bool | None = None,
+        timeout_s: float = 15.0,
+    ) -> bool:
+        """Non-blocking, idempotent background pre-warm of `whisper_gpu` when no fullscreen game is active."""
+        with self._lock:
+            mode = self._mode
+            cuda_bad = self._cuda_unavailable
+            if mode not in ("auto_hybrid", "whisper_gpu") or cuda_bad:
+                return False
+            if self._prewarming or self._whisper.is_ready():
+                return False
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        if is_gaming or not self._whisper.available():
+            return False
+        with self._lock:
+            if self._prewarming or self._whisper.is_ready():
+                return False
+            self._prewarming = True
+
+        def _worker() -> None:
+            try:
+                ok, _cold = self._whisper.ensure_started(deadline=time.monotonic() + max(2.0, float(timeout_s)))
+                if not ok and self._cuda_error_from_worker():
+                    with self._lock:
+                        self._cuda_unavailable = True
+            except Exception:
+                pass
+            finally:
+                with self._lock:
+                    self._prewarming = False
+
+        t = threading.Thread(target=_worker, name="skynet-stt-prewarm", daemon=True)
+        t.start()
+        return True
 
     def park(self, *, only_gpu: bool = False) -> None:
         self._whisper.park()

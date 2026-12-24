@@ -1520,6 +1520,8 @@ class Speech:
         self._local_stt_profile_path: Path | None = None
         self._local_stt_lock = threading.Lock()
         self._local_stt = None
+        self._gpu_park_lock = threading.Lock()
+        self._gpu_parking = False
 
     def set_local_neural_mode(self, enabled: bool) -> None:
         """Enable or disable 100% local ESpeech-Skynet neural TTS mode (blocks cloud Edge prewarm/sockets)."""
@@ -1603,6 +1605,77 @@ class Speech:
             return bool(self.local_stt_engine().is_active())
         except Exception:
             return False
+
+    def has_active_gpu_daemons(self) -> bool:
+        """Return True without spawning anything if either GPU sidecar currently holds VRAM."""
+        with self._local_stt_lock:
+            stt_eng = self._local_stt
+        with self._local_neural_lock:
+            tts_eng = self._local_neural
+        stt_gpu = bool(stt_eng is not None and stt_eng.is_gpu_active())
+        tts_gpu = bool(tts_eng is not None and tts_eng.is_gpu_active())
+        return stt_gpu or tts_gpu
+
+    def park_gpu_daemons_async(self) -> bool:
+        """Asynchronously park active GPU STT/TTS daemons to 0.0 MiB VRAM without blocking Qt UI."""
+        if not self.has_active_gpu_daemons():
+            return False
+        with self._gpu_park_lock:
+            if self._gpu_parking:
+                return False
+            self._gpu_parking = True
+
+        def _park_worker() -> None:
+            parked_names: list[str] = []
+            try:
+                with self._local_stt_lock:
+                    stt_eng = self._local_stt
+                if stt_eng is not None and stt_eng.is_gpu_active():
+                    try:
+                        stt_eng.park(only_gpu=True)
+                        parked_names.append("Whisper GPU -> 0.0 MiB")
+                    except Exception:
+                        pass
+                with self._local_neural_lock:
+                    tts_eng = self._local_neural
+                if tts_eng is not None and tts_eng.is_gpu_active():
+                    try:
+                        tts_eng.park()
+                        parked_names.append("ESpeech GPU -> 0.0 MiB")
+                    except Exception:
+                        pass
+                if parked_names:
+                    trace_log("[GPU · ИГРОВОЙ СТОРОЖ]", "обнаружена игра — парковка: " + ", ".join(parked_names))
+            finally:
+                with self._gpu_park_lock:
+                    self._gpu_parking = False
+
+        t = threading.Thread(target=_park_worker, name="skynet-gpu-game-park", daemon=True)
+        t.start()
+        return True
+
+    def prewarm_local_engines_async(self, *, gaming_active: bool | None = None) -> dict[str, bool]:
+        """Silently pre-warm active local neural STT/TTS daemons in background threads (0 audio output)."""
+        from .nlu.reply_variants_v2 import detect_gaming_foreground
+
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        if is_gaming:
+            return {"stt": False, "tts": False}
+        stt_started = False
+        tts_started = False
+        with self._local_stt_lock:
+            stt_mode = self._local_stt_mode
+        if stt_mode in ("auto_hybrid", "whisper_gpu"):
+            try:
+                stt_started = bool(self.local_stt_engine().prewarm_async(gaming_active=False))
+            except Exception:
+                stt_started = False
+        if self._local_neural_mode:
+            try:
+                tts_started = bool(self.local_neural_engine().prewarm_async(gaming_active=False))
+            except Exception:
+                tts_started = False
+        return {"stt": stt_started, "tts": tts_started}
 
     def _edge_circuit_is_open(self) -> bool:
         with self._edge_circuit_lock:
@@ -1722,26 +1795,65 @@ class Speech:
     def utterance(self,chunks,cancel=None,*,choices=False,max_seconds=9,ergonomic=False,dictation=None):
         """End on a Vosk endpoint. No partial hypothesis can request an action."""
         import vosk
-        from .voice import Disagreement,Readings
+        from .voice import Disagreement,Readings,TurnPerfTracker,set_active_voice_perf
         rec = vosk.KaldiRecognizer(self.model,16000)
         buffer = bytearray()
         ergo = bool(ergonomic or int(max_seconds)>9)
+        dictation_mode = bool(ergo and not choices) if dictation is None else bool(dictation)
         buf_limit = max(12,int(max_seconds))*32000
         utterance_bytes = 0
+        noise_db = -50.0
+        active_speech_blocks = 0
+        silent_after_speech = 0
+        silent_limit = 11 if dictation_mode else 8
         for block in chunks:
             check(cancel is None or not cancel.is_set(),"cancelled")
             utterance_bytes += len(block)
             if (self.name=="large" or choices or ergo) and len(buffer)<=buf_limit:
                 buffer.extend(block)
-            if rec.AcceptWaveform(block):
-                text = json.loads(rec.Result())["text"].strip()
+            if ergo:
+                _lvl, db = pcm_level(block)
+                speech_thr = min(-26.0, noise_db + 7.5)
+                if db > speech_thr:
+                    active_speech_blocks += 1
+                    silent_after_speech = 0
+                else:
+                    alpha = 0.12 if active_speech_blocks == 0 else 0.04
+                    noise_db = max(-56.0, min(-34.0, (1.0 - alpha) * noise_db + alpha * db))
+                    if active_speech_blocks >= 5:
+                        silent_after_speech += 1
+            accepted = rec.AcceptWaveform(block)
+            early_text = ""
+            if not accepted and ergo and active_speech_blocks >= 5 and silent_after_speech >= silent_limit:
+                try:
+                    partial_txt = json.loads(rec.PartialResult()).get("partial", "").strip()
+                except (ValueError, TypeError, KeyError):
+                    partial_txt = ""
+                if not partial_txt:
+                    active_speech_blocks = 0
+                    silent_after_speech = 0
+                    buffer.clear()
+                    utterance_bytes = 0
+                    continue
+                try:
+                    early_text = json.loads(rec.FinalResult()).get("text", "").strip()
+                except (ValueError, TypeError, KeyError):
+                    early_text = ""
+                if not early_text:
+                    active_speech_blocks = 0
+                    silent_after_speech = 0
+                    buffer.clear()
+                    utterance_bytes = 0
+                    continue
+            if accepted or early_text:
+                text = early_text if early_text else json.loads(rec.Result())["text"].strip()
                 if text:
                     dur = utterance_bytes/32000.0
+                    end_silence_ms = round(silent_after_speech * 50.0, 2) if (ergo and silent_after_speech > 0) else 0.0
                     close_input(chunks,cancel)
                     if self._local_stt_active(ergo=ergo,stop_only=False) and buffer:
                         try:
                             stt_eng = self.local_stt_engine()
-                            dictation_mode = bool(ergo and not choices) if dictation is None else bool(dictation)
                             if dictation_mode and hasattr(stt_eng,"transcribe_dictation_pcm16"):
                                 stt_res = stt_eng.transcribe_dictation_pcm16(bytes(buffer),cancel=cancel)
                             else:
@@ -1750,22 +1862,36 @@ class Speech:
                             stt_res = None
                         if stt_res is not None:
                             if stt_res.text:
+                                perf = TurnPerfTracker(source="voice", command=stt_res.text)
+                                perf.set_end_silence(end_silence_ms)
+                                perf.set_stt(
+                                    wake_ms=stt_res.wake_ms,
+                                    decode_ms=stt_res.decode_ms,
+                                    backend=stt_res.short_backend_label,
+                                    warm=not stt_res.cold_start,
+                                )
+                                set_active_voice_perf(perf)
                                 trace_log(
                                     "[STT]",
                                     f"{stt_res.backend_label} · dur={dur:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{text}» -> «{stt_res.text}»",
                                 )
                                 return stt_res.text
+                            set_active_voice_perf(None)
                             trace_log(
                                 "[STT · ШУМ ОТБРОШЕН]",
                                 f"{stt_res.backend_label} · dur={dur:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{text}» -> пусто (VAD)",
                             )
                             return ""
-                    t_dec = time.monotonic()
+                    t_dec = time.perf_counter()
                     if choices and self.name=="small":
                         out = self.readings(buffer,text,cancel,time.monotonic()+1,ergonomic=ergo)
                     else:
                         out = self.secondary.compare(buffer,text,cancel)
-                    dec_ms = (time.monotonic()-t_dec)*1000.0
+                    dec_ms = (time.perf_counter()-t_dec)*1000.0
+                    perf = TurnPerfTracker(source="voice", command=text)
+                    perf.set_end_silence(end_silence_ms)
+                    perf.set_stt(wake_ms=0.0, decode_ms=dec_ms, backend="Vosk", warm=True)
+                    set_active_voice_perf(perf)
                     extra = ""
                     if isinstance(out,Readings) and out.alternatives:
                         alts = ", ".join(f"«{a}»" for a in out.alternatives[:5])
@@ -1776,6 +1902,8 @@ class Speech:
                     return out
                 buffer.clear()
                 utterance_bytes = 0
+                active_speech_blocks = 0
+                silent_after_speech = 0
         # A time limit is not a speech boundary. A prefix can be a valid but different command.
         return ""
 
@@ -1784,32 +1912,105 @@ class Speech:
         Only an endpoint with word timing can enter the short review channel.
         """
         import vosk
-        from .voice import Disagreement,Readings
+        from .voice import Disagreement,Readings,TurnPerfTracker,set_active_voice_perf
         rec = vosk.KaldiRecognizer(self.model,16000)
         rec.SetWords(True)
         from collections import deque
         ergo = bool(ergonomic or float(max_duration)>9.0)
+        ergo_smart = bool(ergo and not stop_only)
         max_dur = 18.0 if float(max_duration)>9.0 else 9.0
         max_text = 384 if max_dur>9.0 else 256
         pre_roll = deque(maxlen=6)
         recent = deque(maxlen=max(240,int(max_dur*20)+40))
         need_recent = (not stop_only) and (self.name=="large" or choices or ergo)
         last = time.monotonic()
+        noise_db = -50.0
+        active_speech_blocks = 0
+        silent_after_speech = 0
+        partial_check_ctr = 0
+        wake_prewarmed_this_utt = False
+        early_checked_this_pause = False
+        stream_audio_s = 0.0
         for block in chunks:
             check(not cancel.is_set(),"cancelled")
             if time.monotonic()-last>=1:
                 check(validate(),"changed")
                 last = time.monotonic()
+            stream_audio_s += len(block) / 32000.0
             if not stop_only:
                 if need_recent:
                     if not recent and pre_roll:
                         recent.extend(pre_roll)
                     recent.append(block)
                 pre_roll.append(block)
-            if rec.AcceptWaveform(block):
-                result = json.loads(rec.Result())
+            if ergo_smart:
+                _lvl, db = pcm_level(block)
+                speech_thr = min(-26.0, noise_db + 7.5)
+                if db > speech_thr:
+                    active_speech_blocks += 1
+                    silent_after_speech = 0
+                    early_checked_this_pause = False
+                else:
+                    alpha = 0.12 if active_speech_blocks == 0 else 0.04
+                    noise_db = max(-56.0, min(-34.0, (1.0 - alpha) * noise_db + alpha * db))
+                    if active_speech_blocks >= 5:
+                        silent_after_speech += 1
+                partial_check_ctr += 1
+            accepted = rec.AcceptWaveform(block)
+            if ergo_smart and not accepted and not early_checked_this_pause and not wake_prewarmed_this_utt and active_speech_blocks >= 1 and (partial_check_ctr % 4 == 0):
+                try:
+                    p_txt = json.loads(rec.PartialResult()).get("partial", "").strip()
+                except (ValueError, TypeError, KeyError):
+                    p_txt = ""
+                if p_txt:
+                    from .nlu.stt_local_v2 import has_midstream_wake_candidate_v2
+
+                    if address(p_txt, ergonomic=True) is not None or has_midstream_wake_candidate_v2(p_txt):
+                        wake_prewarmed_this_utt = True
+                        self.prewarm_local_engines_async()
+            early_result = None
+            if ergo_smart and not accepted and not early_checked_this_pause and active_speech_blocks >= 5 and silent_after_speech >= 8:
+                early_checked_this_pause = True
+                try:
+                    p_txt = json.loads(rec.PartialResult()).get("partial", "").strip()
+                except (ValueError, TypeError, KeyError):
+                    p_txt = ""
+                if not p_txt:
+                    active_speech_blocks = 0
+                    silent_after_speech = 0
+                    early_checked_this_pause = False
+                    wake_prewarmed_this_utt = False
+                    recent.clear()
+                    continue
+                from .nlu.stt_local_v2 import has_midstream_wake_candidate_v2
+
+                if address(p_txt, ergonomic=True) is not None or has_midstream_wake_candidate_v2(p_txt):
+                    if not wake_prewarmed_this_utt:
+                        wake_prewarmed_this_utt = True
+                        self.prewarm_local_engines_async()
+                    try:
+                        cand_res = json.loads(rec.FinalResult())
+                    except (ValueError, TypeError, KeyError):
+                        cand_res = {}
+                    if cand_res.get("text", "").strip() and cand_res.get("result"):
+                        early_result = cand_res
+                    else:
+                        # Safe fallback to standard behavior when FinalResult yields empty words.
+                        active_speech_blocks = 0
+                        silent_after_speech = 0
+                        early_checked_this_pause = False
+                        wake_prewarmed_this_utt = False
+                        recent.clear()
+                        continue
+            if accepted or early_result is not None:
+                result = early_result if early_result is not None else json.loads(rec.Result())
                 text = result.get("text","").strip()
                 words = result.get("result")
+                cur_silent_blocks = silent_after_speech
+                active_speech_blocks = 0
+                silent_after_speech = 0
+                early_checked_this_pause = False
+                wake_prewarmed_this_utt = False
                 if not text:
                     recent.clear()
                     continue
@@ -1818,20 +2019,42 @@ class Speech:
                     trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» — причина: нет временных меток слов")
                     recent.clear()
                     continue
+                mid_slice = None
+                tail_silence_s = None
+                try:
+                    delta_tail = stream_audio_s - float(words[-1]["end"])
+                    if 0.0 <= delta_tail <= 2.5:
+                        tail_silence_s = delta_tail
+                except (KeyError, TypeError, ValueError):
+                    tail_silence_s = None
+                if tail_silence_s is None and cur_silent_blocks > 0:
+                    tail_silence_s = cur_silent_blocks * 0.05
+                end_silence_ms = round(max(0.0, (tail_silence_s if tail_silence_s is not None else 0.0) * 1000.0), 2)
                 if stop_only:
                     if not interruption(text):
                         trace_log("[ЭХО КОЛОНОК · ИГНОР]",f"во время речи услышано «{text}» (dur={duration:.2f} с) — нет команды «Скайнет, замолчи»")
                         recent.clear()
                         continue
                 elif address(text,ergonomic=ergo) is None:
-                    trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» (dur={duration:.2f} с) — причина: нет стартового обращения «Скайнет»")
-                    recent.clear()
-                    continue
+                    if ergo_smart and recent:
+                        from .nlu.stt_local_v2 import extract_midstream_wake_slice_v2
+
+                        mid_slice = extract_midstream_wake_slice_v2(
+                            words,
+                            b"".join(recent),
+                            sample_rate=16000,
+                            tail_silence_s=tail_silence_s,
+                        )
+                    if mid_slice is None:
+                        trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» (dur={duration:.2f} с) — причина: нет стартового обращения «Скайнет»")
+                        recent.clear()
+                        continue
+                    duration = max(0.05, float(words[-1]["end"]) - float(mid_slice.wake_start_s))
                 if not 0<duration<=max_dur:
                     trace_log("[VOSK · ОТБРОШЕНО]",f"«{text}» — причина: длительность {duration:.2f} с > лимита {max_dur:.1f} с")
                     recent.clear()
                     continue
-                if len(text)>max_text:
+                if mid_slice is None and len(text)>max_text:
                     trace_log("[VOSK · ОТБРОШЕНО]",f"«{text[:100]}…» (dur={duration:.2f} с) — причина: длина {len(text)} > лимита {max_text}")
                     recent.clear()
                     continue
@@ -1839,34 +2062,85 @@ class Speech:
                 end = time.monotonic()
                 close_input(chunks,cancel)
                 raw_text = text
-                if self._local_stt_active(ergo=ergo,stop_only=stop_only) and recent and not stop_only:
+                pcm_for_stt = mid_slice.pcm_slice if mid_slice is not None else (b"".join(recent) if recent else b"")
+                if self._local_stt_active(ergo=ergo,stop_only=stop_only) and pcm_for_stt and not stop_only:
                     try:
-                        stt_res = self.local_stt_engine().transcribe_pcm16(b"".join(recent),cancel=cancel)
+                        stt_res = self.local_stt_engine().transcribe_pcm16(pcm_for_stt,cancel=cancel)
                     except Exception:
                         stt_res = None
                     if stt_res is not None:
                         finished_ts = time.monotonic()
                         if stt_res.text:
-                            from .nlu.stt_local_v2 import anchor_wake_prefix_v2
+                            from .nlu.stt_local_v2 import anchor_wake_prefix_v2, is_valid_midstream_command_v2
 
                             final_text = anchor_wake_prefix_v2(stt_res.text,vosk_verified_wake=True)
+                            if mid_slice is not None:
+                                tail_after_wake = address(final_text, ergonomic=True)
+                                if not tail_after_wake or not is_valid_midstream_command_v2(
+                                    tail_after_wake,
+                                    profile_path=self._local_stt_profile_path,
+                                ):
+                                    trace_log(
+                                        "[STT · ФОН ОТБРОШЕН]",
+                                        f"{stt_res.backend_label} · midstream · vosk=«{raw_text}» -> «{final_text}» (не команда 2-го лица)",
+                                    )
+                                    set_active_voice_perf(None)
+                                    return Endpoint("",finished_ts,duration)
+                            cmd_preview = address(final_text, ergonomic=ergo) or final_text
+                            perf = TurnPerfTracker(source="voice", command=cmd_preview)
+                            perf.set_end_silence(end_silence_ms)
+                            perf.set_stt(
+                                wake_ms=stt_res.wake_ms,
+                                decode_ms=stt_res.decode_ms,
+                                backend=stt_res.short_backend_label,
+                                warm=not stt_res.cold_start,
+                            )
+                            set_active_voice_perf(perf)
                             trace_log(
                                 "[STT]",
                                 f"{stt_res.backend_label} · addressed · dur={duration:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{raw_text}» -> «{final_text}»",
                             )
                             return Endpoint(final_text,finished_ts,duration)
+                        set_active_voice_perf(None)
                         trace_log(
                             "[STT · ШУМ ОТБРОШЕН]",
                             f"{stt_res.backend_label} · addressed · dur={duration:.2f} с · decode={stt_res.decode_ms:.0f} мс · vosk=«{raw_text}» -> пусто (VAD)",
                         )
                         return Endpoint("",finished_ts,duration)
-                t_dec = time.monotonic()
+                if mid_slice is not None:
+                    from .nlu.stt_local_v2 import is_valid_midstream_command_v2
+
+                    finished_ts = time.monotonic()
+                    if not is_valid_midstream_command_v2(
+                        mid_slice.command_tail_text,
+                        profile_path=self._local_stt_profile_path,
+                    ):
+                        trace_log(
+                            "[STT · ФОН ОТБРОШЕН]",
+                            f"Vosk · midstream · «{raw_text}» (не команда 2-го лица)",
+                        )
+                        set_active_voice_perf(None)
+                        return Endpoint("",finished_ts,duration)
+                    final_mid = f"Скайнет, {mid_slice.command_tail_text}"
+                    perf = TurnPerfTracker(source="voice", command=mid_slice.command_tail_text)
+                    perf.set_end_silence(end_silence_ms)
+                    perf.set_stt(wake_ms=0.0, decode_ms=0.0, backend="Vosk", warm=True)
+                    set_active_voice_perf(perf)
+                    trace_log("[VOSK]",f"addressed · midstream · dur={duration:.2f} с · «{raw_text}» -> «{final_mid}»")
+                    return Endpoint(final_mid,finished_ts,duration)
+                t_dec = time.perf_counter()
                 if recent and self.name=="small":
                     text = self.readings(b"".join(recent),text,cancel,end+.70,ergonomic=ergo)
                 elif recent:
                     text = self.secondary.compare(b"".join(recent),text,cancel,timeout=.70)
-                dec_ms = (time.monotonic()-t_dec)*1000.0
+                dec_ms = (time.perf_counter()-t_dec)*1000.0
                 finished_ts = time.monotonic()
+                if not stop_only:
+                    cmd_preview = address(raw_text, ergonomic=ergo) or raw_text
+                    perf = TurnPerfTracker(source="voice", command=cmd_preview)
+                    perf.set_end_silence(end_silence_ms)
+                    perf.set_stt(wake_ms=0.0, decode_ms=dec_ms, backend="Vosk", warm=True)
+                    set_active_voice_perf(perf)
                 extra = ""
                 if isinstance(text,Readings) and text.alternatives:
                     alts = ", ".join(f"«{a}»" for a in text.alternatives[:5])
@@ -2262,7 +2536,15 @@ class Speech:
         except Exception:
             return True
 
-    def _play_cached_mp3_acm(self, mp3_bytes: bytes, gain: int, cancel, *, live_audio_heal: bool = True) -> bool:
+    def _play_cached_mp3_acm(
+        self,
+        mp3_bytes: bytes,
+        gain: int,
+        cancel,
+        *,
+        live_audio_heal: bool = True,
+        on_first_audio=None,
+    ) -> bool:
         import sounddevice as sd
         if cancel.is_set():
             return False
@@ -2277,6 +2559,7 @@ class Speech:
             return False
         chunk_bytes = max(2, (int(rate * 0.03) * 2) & ~1)
         setter = getattr(cancel, "set_speech_level", None)
+        first_written = False
         with device_stream(sd.RawOutputStream(samplerate=rate, channels=1, dtype="int16")) as out, playback(cancel):
             own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
             pos = 0
@@ -2289,6 +2572,10 @@ class Speech:
                     break
                 if setter:
                     setter(*pcm_level(scaled))
+                if not first_written:
+                    first_written = True
+                    if on_first_audio is not None:
+                        on_first_audio(time.perf_counter())
                 out.write(scaled)
                 if not own_mixer_checked:
                     self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
@@ -2316,6 +2603,7 @@ class Speech:
         phase1_deadline_s: float = _EDGE_PHASE1_DEADLINE_S,
         first_chunk_timeout_s: float | None = None,
         live_audio_heal: bool = True,
+        on_first_audio=None,
     ) -> tuple[bool, bool, BaseException | None]:
         """Run one streaming attempt. Returns (played_ok, allow_retry, error)."""
         import asyncio
@@ -2628,6 +2916,7 @@ class Speech:
 
             # Phase 2: stream ~30 ms PCM chunks concurrently while producer downloads remaining MP3.
             stream_fault: BaseException | None = None
+            first_written = False
             with device_stream(raw_stream) as out, playback(cancel):
                 own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                 while True:
@@ -2642,6 +2931,10 @@ class Speech:
                             break
                         if setter:
                             setter(*pcm_level(scaled))
+                        if not first_written:
+                            first_written = True
+                            if on_first_audio is not None:
+                                on_first_audio(time.perf_counter())
                         out.write(scaled)
                         if not own_mixer_checked:
                             self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
@@ -2690,6 +2983,7 @@ class Speech:
         cancel,
         *,
         live_audio_heal: bool = True,
+        on_first_audio=None,
     ) -> bool:
         import sounddevice as sd
 
@@ -2698,6 +2992,7 @@ class Speech:
         scale = _edge_pcm_scale(gain)
         chunk_bytes = max(2, (int(rate * 0.030) * 2) & ~1)
         setter = getattr(cancel, "set_speech_level", None)
+        first_written = False
         with device_stream(sd.RawOutputStream(samplerate=int(rate), channels=1, dtype="int16")) as out, playback(cancel):
             own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
             pos = 0
@@ -2710,6 +3005,10 @@ class Speech:
                     break
                 if setter:
                     setter(*pcm_level(scaled))
+                if not first_written:
+                    first_written = True
+                    if on_first_audio is not None:
+                        on_first_audio(time.perf_counter())
                 out.write(scaled)
                 if not own_mixer_checked:
                     self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
@@ -2727,6 +3026,8 @@ class Speech:
         cancel,
         *,
         live_audio_heal: bool = True,
+        on_first_audio=None,
+        stats_out: dict | None = None,
     ) -> tuple[bool, int]:
         import sounddevice as sd
 
@@ -2740,6 +3041,9 @@ class Speech:
         out = None
         chunk_bytes = 1440
         own_mixer_checked = True
+        first_written = False
+        played_bytes = 0
+        last_rate = 24000
         try:
             for pcm, rate in chunks_iter:
                 if cancel.is_set():
@@ -2748,6 +3052,7 @@ class Speech:
                     return (False, count)
                 if not pcm or len(pcm) < 2:
                     continue
+                last_rate = int(rate)
                 if out is None:
                     chunk_bytes = max(2, (int(rate * 0.030) * 2) & ~1)
                     out_cm = device_stream(sd.RawOutputStream(samplerate=int(rate), channels=1, dtype="int16"))
@@ -2766,7 +3071,12 @@ class Speech:
                         break
                     if setter:
                         setter(*pcm_level(scaled))
+                    if not first_written:
+                        first_written = True
+                        if on_first_audio is not None:
+                            on_first_audio(time.perf_counter())
                     out.write(scaled)
+                    played_bytes += len(piece)
                     if not own_mixer_checked:
                         self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                         own_mixer_checked = True
@@ -2780,6 +3090,9 @@ class Speech:
                 out.stop(ignore_errors=False)
             return (count > 0, count)
         finally:
+            if stats_out is not None:
+                stats_out["played_bytes"] = played_bytes
+                stats_out["sample_rate"] = last_rate
             if play_cm is not None:
                 try:
                     play_cm.__exit__(None, None, None)
@@ -2791,7 +3104,31 @@ class Speech:
                 except Exception:
                     pass
 
-    def _play_local_neural(self, text: str, options: dict, cancel) -> bool:
+    def _consume_play_perf_ctx(self, perf_tracker=None, t_entry: float | None = None):
+        tls = getattr(self, "_play_perf_tls", None)
+        ctx = getattr(tls, "ctx", None) if tls is not None else None
+        if tls is not None and ctx is not None:
+            tls.ctx = None
+        if perf_tracker is None and ctx is not None:
+            perf_tracker = ctx[0]
+        if t_entry is None and ctx is not None:
+            t_entry = ctx[1]
+        if perf_tracker is None:
+            from .voice import take_pending_tts_perf
+
+            perf_tracker = take_pending_tts_perf()
+        t_start = float(t_entry) if t_entry is not None else time.perf_counter()
+        return perf_tracker, t_start
+
+    def _play_local_neural(
+        self,
+        text: str,
+        options: dict,
+        cancel,
+        *,
+        perf_tracker=None,
+        t_entry: float | None = None,
+    ) -> bool:
         """100% local Russian female neural TTS (Bank -> Disk Cache -> ESpeech FP16 Daemon -> Irina reserve).
 
         Zero Microsoft Edge cloud calls and zero male Ruslan fallback.
@@ -2800,7 +3137,7 @@ class Speech:
             return False
         from .nlu.tts_norm_ru import normalize_for_tts_ru
 
-        t_start = time.monotonic()
+        perf, t_start = self._consume_play_perf_ctx(perf_tracker=perf_tracker, t_entry=t_entry)
         skill = options.get("speech_skill")
         sanitized = sanitize_for_cloud_tts(str(text or ""), skill)
         preview = sanitized[:120] + ("…" if len(sanitized) > 120 else "")
@@ -2821,11 +3158,24 @@ class Speech:
         )
         if hit is not None:
             src_tag, _norm_text, pcm, rate = hit
-            ok_hit = self._play_pcm16_blocks(pcm, rate, gain, cancel, live_audio_heal=live_audio_heal)
+            ttfa_box: list[float] = []
+            perf_src = "банк" if src_tag == "bank" else "кэш"
+
+            def _on_first_hit(ts: float) -> None:
+                ttfa_ms = max(0.0, (ts - t_start) * 1000.0)
+                ttfa_box.append(ttfa_ms)
+                if perf is not None:
+                    perf.finish_tts(ttfa_ms=ttfa_ms, source=perf_src, wake_ms=0.0)
+                    perf.emit()
+
+            ok_hit = self._play_pcm16_blocks(
+                pcm, rate, gain, cancel, live_audio_heal=live_audio_heal, on_first_audio=_on_first_hit
+            )
             if ok_hit:
-                ms = (time.monotonic() - t_start) * 1000.0
+                ttfa_ms = ttfa_box[0] if ttfa_box else max(0.0, (time.perf_counter() - t_start) * 1000.0)
+                dur_ms = (len(pcm) / max(1, int(rate) * 2)) * 1000.0
                 label = "Скайнет · локальный банк" if src_tag == "bank" else "Скайнет · локальный кэш"
-                trace_log("[TTS]", f"«{preview}» -> {label} ({ms:.0f} мс)")
+                trace_log("[TTS]", f"«{preview}» -> {label} (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс)")
             return ok_hit
 
         # Step B: Dynamic sentence-streaming synthesis via local ESpeech-Skynet v2_3 daemon
@@ -2839,10 +3189,33 @@ class Speech:
                 disk_dir=disk_dir,
                 cancel=cancel,
             )
-            ok_dyn, cnt = self._play_pcm16_stream(stream_iter, gain, cancel, live_audio_heal=live_audio_heal)
+            ttfa_box_dyn: list[float] = []
+            stream_stats: dict = {}
+
+            def _on_first_dyn(ts: float) -> None:
+                ttfa_ms = max(0.0, (ts - t_start) * 1000.0)
+                ttfa_box_dyn.append(ttfa_ms)
+                wake_ms = float(getattr(engine.daemon, "last_wake_ms", 0.0))
+                was_waking = bool(getattr(engine.daemon, "last_was_waking", False))
+                perf_src = "FP16 пробуждение" if was_waking else "FP16 тёплый"
+                if perf is not None:
+                    perf.finish_tts(ttfa_ms=ttfa_ms, source=perf_src, wake_ms=wake_ms)
+                    perf.emit()
+
+            ok_dyn, cnt = self._play_pcm16_stream(
+                stream_iter,
+                gain,
+                cancel,
+                live_audio_heal=live_audio_heal,
+                on_first_audio=_on_first_dyn,
+                stats_out=stream_stats,
+            )
             if ok_dyn and cnt > 0:
-                ms = (time.monotonic() - t_start) * 1000.0
-                trace_log("[TTS]", f"«{preview}» -> Скайнет · нейро-движок FP16 ({ms:.0f} мс)")
+                ttfa_ms = ttfa_box_dyn[0] if ttfa_box_dyn else max(0.0, (time.perf_counter() - t_start) * 1000.0)
+                played_b = int(stream_stats.get("played_bytes") or 0)
+                sr_used = max(1, int(stream_stats.get("sample_rate") or 24000))
+                dur_ms = (played_b / (sr_used * 2)) * 1000.0
+                trace_log("[TTS]", f"«{preview}» -> Скайнет · нейро-движок FP16 (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс)")
                 return True
             if cancel.is_set():
                 return False
@@ -2862,20 +3235,39 @@ class Speech:
             check(wav.getsampwidth() == 2 and wav.getnchannels() == 1, "pcm")
             rate = wav.getframerate()
             frames = wav.readframes(wav.getnframes())
-        ok_fb = self._play_pcm16_blocks(frames, rate, gain, cancel, live_audio_heal=live_audio_heal)
+        ttfa_box_fb: list[float] = []
+
+        def _on_first_fb(ts: float) -> None:
+            ttfa_ms = max(0.0, (ts - t_start) * 1000.0)
+            ttfa_box_fb.append(ttfa_ms)
+            if perf is not None:
+                perf.finish_tts(ttfa_ms=ttfa_ms, source="Ирина", wake_ms=0.0)
+                perf.emit()
+
+        ok_fb = self._play_pcm16_blocks(
+            frames, rate, gain, cancel, live_audio_heal=live_audio_heal, on_first_audio=_on_first_fb
+        )
         if ok_fb:
-            ms = (time.monotonic() - t_start) * 1000.0
+            ttfa_ms = ttfa_box_fb[0] if ttfa_box_fb else max(0.0, (time.perf_counter() - t_start) * 1000.0)
+            dur_ms = (len(frames) / max(1, int(rate) * 2)) * 1000.0
             suffix = f", резерв: {daemon_err}" if daemon_err else ""
-            trace_log("[TTS]", f"«{preview}» -> Ирина · локальный резерв ({ms:.0f} мс{suffix})")
+            trace_log("[TTS]", f"«{preview}» -> Ирина · локальный резерв (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс{suffix})")
         return ok_fb
 
-    def online(self,text,options,cancel):
+    def online(self,text,options,cancel,*,perf_tracker=None,t_entry: float | None = None):
         if cancel.is_set():
             return False
         if options.get("local_neural_tts") is True and options.get("voice", "edge") == "edge":
+            if perf_tracker is not None or t_entry is not None:
+                tls = getattr(self, "_play_perf_tls", None)
+                if tls is None:
+                    tls = threading.local()
+                    self._play_perf_tls = tls
+                tls.ctx = (perf_tracker, t_entry if t_entry is not None else time.perf_counter())
             return self._play_local_neural(text, options, cancel)
         import edge_tts
-        t_start = time.monotonic()
+
+        perf, t_start = self._consume_play_perf_ctx(perf_tracker=perf_tracker, t_entry=t_entry)
         skill = options.get("speech_skill")
         sanitized = sanitize_for_cloud_tts(text, skill)
         preview = sanitized[:120] + ("…" if len(sanitized) > 120 else "")
@@ -2892,8 +3284,11 @@ class Speech:
         if not use_streaming:
             ok_leg = self._online_legacy(edge_tts, rendered_text, options, cancel)
             if ok_leg:
-                ms = (time.monotonic() - t_start) * 1000.0
-                trace_log("[TTS]", f"«{preview}» -> Светлана · облако ({ms:.0f} мс, legacy)")
+                ms = (time.perf_counter() - t_start) * 1000.0
+                if perf is not None:
+                    perf.finish_tts(ttfa_ms=ms, source="Светлана", wake_ms=0.0)
+                    perf.emit()
+                trace_log("[TTS]", f"«{preview}» -> Светлана · облако (ttfa={ms:.0f} мс, длит=0 мс, legacy)")
             return ok_leg
 
         speed = int(options["speed"])
@@ -2906,13 +3301,24 @@ class Speech:
         if cacheable:
             cached_mp3 = self._edge_cache.get(cache_key, disk_dir=disk_dir)
             if cached_mp3 is not None:
+                ttfa_edge_c: list[float] = []
+
+                def _on_first_edge_cache(ts: float) -> None:
+                    ttfa_ms = max(0.0, (ts - t_start) * 1000.0)
+                    ttfa_edge_c.append(ttfa_ms)
+                    if perf is not None:
+                        perf.finish_tts(ttfa_ms=ttfa_ms, source="кэш", wake_ms=0.0)
+                        perf.emit()
+
                 try:
                     ok_cache = self._play_cached_mp3_acm(
-                        cached_mp3, gain, cancel, live_audio_heal=live_audio_heal
+                        cached_mp3, gain, cancel, live_audio_heal=live_audio_heal, on_first_audio=_on_first_edge_cache
                     )
                     if ok_cache:
-                        ms = (time.monotonic() - t_start) * 1000.0
-                        trace_log("[TTS]", f"«{preview}» -> Светлана · кэш ({ms:.0f} мс)")
+                        total_ms = (time.perf_counter() - t_start) * 1000.0
+                        ttfa_ms = ttfa_edge_c[0] if ttfa_edge_c else total_ms
+                        dur_ms = max(0.0, total_ms - ttfa_ms)
+                        trace_log("[TTS]", f"«{preview}» -> Светлана · кэш (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс)")
                     return ok_cache
                 except ValueError as exc:
                     if str(exc) in ("invalid_mp3_header", "pcm_decode"):
@@ -2924,8 +3330,11 @@ class Speech:
                         return False
                     ok_fb = self._play_mp3_buffer_fallback(cached_mp3, cancel)
                     if ok_fb:
-                        ms = (time.monotonic() - t_start) * 1000.0
-                        trace_log("[TTS]", f"«{preview}» -> Светлана · кэш ({ms:.0f} мс)")
+                        ms = (time.perf_counter() - t_start) * 1000.0
+                        if perf is not None:
+                            perf.finish_tts(ttfa_ms=ms, source="кэш", wake_ms=0.0)
+                            perf.emit()
+                        trace_log("[TTS]", f"«{preview}» -> Светлана · кэш (ttfa={ms:.0f} мс, длит=0 мс)")
                     return ok_fb
 
         circuit_open = self._edge_circuit_is_open()
@@ -2946,6 +3355,15 @@ class Speech:
                 return False
             if attempt > 0 and cancel.wait(_EDGE_STREAM_RETRY_PAUSE_S):
                 return False
+            ttfa_edge_s: list[float] = []
+
+            def _on_first_edge_stream(ts: float) -> None:
+                ttfa_ms = max(0.0, (ts - t_start) * 1000.0)
+                ttfa_edge_s.append(ttfa_ms)
+                if perf is not None:
+                    perf.finish_tts(ttfa_ms=ttfa_ms, source="Светлана", wake_ms=0.0)
+                    perf.emit()
+
             played, allow_retry, err = self._online_stream_attempt(
                 edge_tts,
                 rendered_text,
@@ -2960,11 +3378,14 @@ class Speech:
                 first_audio_after_ssml_s=audio_t,
                 phase1_deadline_s=phase1_t,
                 live_audio_heal=live_audio_heal,
+                on_first_audio=_on_first_edge_stream,
             )
             if err is None:
                 if played:
-                    ms = (time.monotonic() - t_start) * 1000.0
-                    trace_log("[TTS]", f"«{preview}» -> Светлана · облако ({ms:.0f} мс, попытка {attempt + 1})")
+                    total_ms = (time.perf_counter() - t_start) * 1000.0
+                    ttfa_ms = ttfa_edge_s[0] if ttfa_edge_s else total_ms
+                    dur_ms = max(0.0, total_ms - ttfa_ms)
+                    trace_log("[TTS]", f"«{preview}» -> Светлана · облако (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс, попытка {attempt + 1})")
                 return played
             if cancel.is_set():
                 return False
@@ -2980,47 +3401,64 @@ class Speech:
     def play(self,text,options,cancel):
         if cancel.is_set():
             return False
-        t_start = time.monotonic()
+        from .voice import take_pending_tts_perf
+
+        t_start = time.perf_counter()
+        perf = take_pending_tts_perf()
+        tls = getattr(self, "_play_perf_tls", None)
+        if tls is None:
+            tls = threading.local()
+            self._play_perf_tls = tls
+        tls.ctx = (perf, t_start)
         sanitized_preview = sanitize_for_cloud_tts(str(text or ""), options.get("speech_skill"))
         preview = sanitized_preview[:120] + ("…" if len(sanitized_preview) > 120 else "")
         fallback_reason: str | None = None
-        if options["voice"]=="edge":
-            if options.get("local_neural_tts") is True:
-                return self._play_local_neural(text, options, cancel)
-            if options.get("online_once") and (options.get("network") or options.get("edge_direct")):
-                circuit_was_open = self._edge_circuit_is_open()
-                try:
-                    return self.online(text,options,cancel)
-                except Exception as exc:
-                    if str(exc)=="playback_close":
-                        raise
-                    if cancel.is_set():
-                        return False
-                    err_desc = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
-                    if circuit_was_open or self._edge_circuit_is_open():
-                        fallback_reason = f"{err_desc}; открыт Circuit Breaker"
-                    else:
-                        fallback_reason = err_desc
-            else:
-                fallback_reason = "отсутствует разрешение сети/edge_direct"
-            if options.get("modern_female_fallback") is True:
-                trace_log(
-                    "[TTS]",
-                    f"«{preview}» -> Светлана недоступна ({fallback_reason}) -> переход на локальный голос Скайнет",
-                )
-                return self._play_local_neural(text, options, cancel)
-            options = dict(options,voice="ruslan")
+        try:
+            if options["voice"]=="edge":
+                if options.get("local_neural_tts") is True:
+                    return self._play_local_neural(text, options, cancel)
+                if options.get("online_once") and (options.get("network") or options.get("edge_direct")):
+                    circuit_was_open = self._edge_circuit_is_open()
+                    try:
+                        return self.online(text,options,cancel)
+                    except Exception as exc:
+                        if str(exc)=="playback_close":
+                            raise
+                        if cancel.is_set():
+                            return False
+                        err_desc = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+                        if circuit_was_open or self._edge_circuit_is_open():
+                            fallback_reason = f"{err_desc}; открыт Circuit Breaker"
+                        else:
+                            fallback_reason = err_desc
+                else:
+                    fallback_reason = "отсутствует разрешение сети/edge_direct"
+                if options.get("modern_female_fallback") is True:
+                    trace_log(
+                        "[TTS]",
+                        f"«{preview}» -> Светлана недоступна ({fallback_reason}) -> переход на локальный голос Скайнет",
+                    )
+                    tls.ctx = (perf, t_start)
+                    return self._play_local_neural(text, options, cancel)
+                options = dict(options,voice="ruslan")
+        finally:
+            tls.ctx = None
         import sounddevice as sd
         data = self.render(text,options["voice"],options["speed"],cancel=cancel)
         if cancel.is_set() or data is None:
             return False
         setter = getattr(cancel,"set_speech_level",None)
+        ttfa_ms = 0.0
+        played_frames = 0
+        rate = 22050
         with wave.open(io.BytesIO(data),"rb") as wav:
             check(wav.getsampwidth()==2 and wav.getnchannels()==1,"pcm")
             rate = wav.getframerate()
             if cancel.is_set():
                 return False
             live_audio_heal = bool(options.get("live_audio_heal", True))
+            first_written = False
+            v_label = {"ruslan": "Руслан", "irina": "Ирина", "pavel": "Павел"}.get(options["voice"], options["voice"])
             with device_stream(sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16")) as out, playback(cancel):
                 own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                 while not cancel.is_set() and (raw:=wav.readframes(rate//20)):
@@ -3030,7 +3468,14 @@ class Speech:
                         break
                     if setter:
                         setter(*pcm_level(chunk.tobytes()))
+                    if not first_written:
+                        first_written = True
+                        ttfa_ms = max(0.0, (time.perf_counter() - t_start) * 1000.0)
+                        if perf is not None:
+                            perf.finish_tts(ttfa_ms=ttfa_ms, source=v_label, wake_ms=0.0)
+                            perf.emit()
                     out.write(chunk)
+                    played_frames += len(samples)
                     if not own_mixer_checked:
                         self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                         own_mixer_checked = True
@@ -3038,10 +3483,9 @@ class Speech:
                     out.abort(ignore_errors=False)
                     return False
                 out.stop(ignore_errors=False)
-        ms = (time.monotonic() - t_start) * 1000.0
+        dur_ms = (played_frames / max(1, int(rate))) * 1000.0
         if fallback_reason is not None:
-            trace_log("[TTS]", f"«{preview}» -> Руслан · фолбэк ({ms:.0f} мс, причина: {fallback_reason})")
+            trace_log("[TTS]", f"«{preview}» -> Руслан · фолбэк (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс, причина: {fallback_reason})")
         else:
-            v_label = {"ruslan": "Руслан", "irina": "Ирина", "pavel": "Павел"}.get(options["voice"], options["voice"])
-            trace_log("[TTS]", f"«{preview}» -> {v_label} ({ms:.0f} мс)")
+            trace_log("[TTS]", f"«{preview}» -> {v_label} (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс)")
         return True

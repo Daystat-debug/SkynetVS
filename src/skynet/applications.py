@@ -22,6 +22,125 @@ _LAUNCHER_HANDOFF_IMAGES = frozenset({
     "epicgameslauncher.exe",
     "battle.net.exe",
 })
+_DWMWA_CLOAKED = 14
+_dwmapi_dll = None
+
+
+def _is_dwm_cloaked(hwnd: int) -> bool:
+    """Return True if a top-level window is DWM-cloaked (e.g., suspended background UWP host frame)."""
+    global _dwmapi_dll
+    try:
+        if _dwmapi_dll is None:
+            dll = c.WinDLL("dwmapi", use_last_error=True)
+            dll.DwmGetWindowAttribute.argtypes = (w.HWND, w.DWORD, c.c_void_p, w.DWORD)
+            dll.DwmGetWindowAttribute.restype = c.HRESULT
+            _dwmapi_dll = dll
+        cloaked = w.DWORD(0)
+        hr = int(_dwmapi_dll.DwmGetWindowAttribute(win.PTR(hwnd), _DWMWA_CLOAKED, c.byref(cloaked), c.sizeof(cloaked)))
+        return hr == 0 and int(cloaked.value) != 0
+    except Exception:
+        return False
+
+
+def _core_window_pids(target) -> set[int]:
+    """Enumerate child Windows.UI.Core.CoreWindow owner PIDs inside an ApplicationFrameWindow."""
+    owners: set[int] = set()
+    if not target or target[4] != "applicationframehost.exe" or target[3] != "ApplicationFrameWindow":
+        return owners
+
+    @win.callback
+    def child(hwnd, _):
+        buf = c.create_unicode_buffer(256)
+        if win.u.GetClassNameW(win.PTR(hwnd), buf, len(buf)) and buf.value == "Windows.UI.Core.CoreWindow":
+            pid = w.DWORD()
+            if win.u.GetWindowThreadProcessId(win.PTR(hwnd), c.byref(pid)):
+                owners.add(pid.value)
+        return True
+
+    win.u.EnumChildWindows(win.PTR(target[0]), child, 0)
+    return owners
+
+
+def _find_live_package_process_pid(code: str, package: str, launch_pid: int | None = None) -> int | None:
+    """Return a live non-zombie OS PID matching `package_id(pid) == package`, else None."""
+    import psutil
+
+    if launch_pid is not None and int(launch_pid) > 0:
+        try:
+            proc = psutil.Process(int(launch_pid))
+            if proc.is_running() and proc.status() != psutil.STATUS_ZOMBIE:
+                if package_id(int(launch_pid)) == package:
+                    return int(launch_pid)
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, ValueError, OSError):
+            pass
+
+    allowed_imgs = {str(n).lower() for n in ITEM.get(code, {}).get("image_names", ())}
+    if not allowed_imgs:
+        return None
+    for proc in psutil.process_iter(["pid", "name", "status"]):
+        try:
+            info = proc.info
+            pname = str(info.get("name") or "").lower()
+            if not pname or pname not in allowed_imgs:
+                continue
+            status = str(info.get("status") or "").lower()
+            if status == "zombie" or status == str(psutil.STATUS_ZOMBIE).lower():
+                continue
+            pid = int(info.get("pid") or 0)
+            if pid > 0 and package_id(pid) == package:
+                return pid
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, ValueError, OSError):
+            continue
+    return None
+
+
+def _has_live_package_process(code: str, package: str, launch_pid: int | None = None) -> bool:
+    """Return True strictly when a live OS process matches `package_id(pid) == package`."""
+    return _find_live_package_process_pid(code, package, launch_pid=launch_pid) is not None
+
+
+def _matches_package_frame_title(code: str, hwnd: int) -> bool:
+    """Strict title match for an inactive UWP ApplicationFrameWindow whose CoreWindow is detached."""
+    try:
+        raw_title = str(win.title(hwnd) or "").strip()
+    except Exception:
+        raw_title = ""
+    low = raw_title.casefold()
+    if not low:
+        return False
+    if code == "calc":
+        return low in ("калькулятор", "calculator")
+    if code == "notepad":
+        return low in ("блокнот", "notepad") or low.endswith((
+            "— блокнот",
+            "- блокнот",
+            "– блокнот",
+            "— notepad",
+            "- notepad",
+            "– notepad",
+        ))
+    return False
+
+
+def inactive_package_frame_pid(target, code: str) -> int | None:
+    """Verify an inactive, uncloaked UWP ApplicationFrameWindow with 0 child CoreWindows and return live package PID."""
+    if code not in PACKAGES:
+        return None
+    if not target or len(target) < 5:
+        return None
+    if target[4] != "applicationframehost.exe" or target[3] != "ApplicationFrameWindow":
+        return None
+    if not win.same(target):
+        return None
+    if not bool(win.u.IsWindowVisible(win.PTR(target[0]))):
+        return None
+    if _is_dwm_cloaked(target[0]):
+        return None
+    if len(_core_window_pids(target)) != 0:
+        return None
+    if not _matches_package_frame_title(code, target[0]):
+        return None
+    return _find_live_package_process_pid(code, PACKAGES[code])
 
 
 def activation_manager():
@@ -200,7 +319,7 @@ def is_eclipse_jvm_window(target) -> bool:
     return False
 
 
-def close_allowed(target,code,pin):
+def close_allowed(target,code,pin,*,ergonomic: bool = False):
     path = image(target)
     if code.startswith("pin:"):
         bound = selected(code,pin)
@@ -219,7 +338,14 @@ def close_allowed(target,code,pin):
         title = inst.title if inst is not None else (ent.title if ent is not None else "")
         return f"{title} · {path}" if title else str(path)
     elif code in PACKAGES:
-        pid = hosted_pid(target)
+        try:
+            pid = hosted_pid(target)
+        except ValueError as exc:
+            if not ergonomic or str(exc) != "wrong_app":
+                raise
+            fb_pid = inactive_package_frame_pid(target, code)
+            check(fb_pid is not None, "wrong_app")
+            pid = fb_pid
         check(package_id(pid)==PACKAGES[code],"wrong_app")
         return f"{path} · {PACKAGES[code]} · PID {pid}"
     elif code and code!="explorer":
@@ -298,6 +424,10 @@ class Launch:
             self.version = [self.package]
             self.caption = ITEM[code]["title"]+" · "+self.package
             self.old = package_windows(code)
+            self._uncloaked_old = [
+                t for t in self.old
+                if win.u.IsWindowVisible(win.PTR(t[0])) and not _is_dwm_cloaked(t[0])
+            ] if self.ergonomic else []
             return
         if code.startswith("pin:"):
             self.path = selected(code,pin).path
@@ -388,17 +518,25 @@ class Launch:
             cmd = [str(self.path),*self.args] if self.args else [str(self.path)]
             self.child = subprocess.Popen(cmd,cwd=self.path.parent)
             self.pid = self.child.pid
-        check(self.pid>0,"activation")
-        try:
-            self.birth = psutil.Process(self.pid).create_time()
-        except psutil.NoSuchProcess:
-            if self.ergonomic and self.package:
-                self.birth = None
-            elif (self.ergonomic and not self.package and not self.code.startswith("pin:")
-                    and self.child and self.child.poll() in (None,0)):
-                self.birth = None
+        if self.ergonomic and self.package:
+            check(self.pid >= 0, "activation")
+            if self.pid > 0:
+                try:
+                    self.birth = psutil.Process(self.pid).create_time()
+                except (psutil.NoSuchProcess, psutil.AccessDenied, OSError, ValueError):
+                    self.birth = None
             else:
-                raise
+                self.birth = None
+        else:
+            check(self.pid>0,"activation")
+            try:
+                self.birth = psutil.Process(self.pid).create_time()
+            except psutil.NoSuchProcess:
+                if (self.ergonomic and not self.package and not self.code.startswith("pin:")
+                        and self.child and self.child.poll() in (None,0)):
+                    self.birth = None
+                else:
+                    raise
 
     def observe(self):
         if not self.ergonomic or self.code.startswith("pin:"):
@@ -426,16 +564,19 @@ class Launch:
             self.window = target
             return True
         if self.package:
+            uncloaked_old = getattr(self, "_uncloaked_old", self.old)
+            visible_uncloaked = [
+                t for t in package_windows(self.code)
+                if win.u.IsWindowVisible(win.PTR(t[0])) and not _is_dwm_cloaked(t[0])
+            ]
             pkg_wins = []
-            for t in package_windows(self.code):
-                if not win.u.IsWindowVisible(win.PTR(t[0])):
-                    continue
+            for t in visible_uncloaked:
                 try:
                     if package_id(hosted_pid(t))==self.package:
                         pkg_wins.append(t)
                 except (ValueError,OSError):
                     continue
-            new_wins = [t for t in pkg_wins if t not in self.old]
+            new_wins = [t for t in pkg_wins if t not in uncloaked_old]
             if new_wins:
                 self.window = _pick_primary_window(new_wins,prefer_classes=("Notepad","ApplicationFrameWindow"))
                 return True
@@ -443,6 +584,30 @@ class Launch:
             if existing:
                 self.window = _pick_primary_window(existing,prefer_classes=("Notepad","ApplicationFrameWindow"))
                 return True
+            # Inactive UWP window without foreground focus (Windows 11 ForegroundLockTimeout):
+            # ApplicationFrameWindow is visible and uncloaked, but holds 0 child CoreWindow frames yet.
+            frame_candidates = []
+            for t in visible_uncloaked:
+                if t[4] != "applicationframehost.exe" or t[3] != "ApplicationFrameWindow":
+                    continue
+                if win.u.IsIconic(win.PTR(t[0])) or not win.same(t):
+                    continue
+                if len(_core_window_pids(t)) != 0:
+                    continue
+                frame_candidates.append(t)
+            if frame_candidates and _has_live_package_process(self.code, self.package, getattr(self, "pid", None)):
+                new_frames = [t for t in frame_candidates if t not in uncloaked_old]
+                if new_frames:
+                    titled_new = [t for t in new_frames if _matches_package_frame_title(self.code, t[0])]
+                    self.window = _pick_primary_window(
+                        titled_new if titled_new else new_frames,
+                        prefer_classes=("ApplicationFrameWindow",),
+                    )
+                    return True
+                titled_frames = [t for t in frame_candidates if _matches_package_frame_title(self.code, t[0])]
+                if titled_frames:
+                    self.window = _pick_primary_window(titled_frames, prefer_classes=("ApplicationFrameWindow",))
+                    return True
             return False
         if self.ergonomic and self.code.startswith("dyn:"):
             if self.reused_existing:

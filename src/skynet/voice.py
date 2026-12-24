@@ -20,8 +20,19 @@ VALID_TRACE_RETENTION_DAYS = (5, 7, 30)
 DEFAULT_TRACE_RETENTION_DAYS = 7
 TRACE_PREFS_SCHEMA = "sv-trace-prefs-v1"
 TRACE_PREFS_FILENAME = "trace_prefs.json"
+PERF_TRACE_TAG = "[БЫСТРОДЕЙСТВИЕ]"
+PERF_SPIKE_TRACE_TAG = "[БЫСТРОДЕЙСТВИЕ · ПРОСАДКА]"
 _DAILY_TRACE_LOG_RE = re.compile(r"^voice_nlu_trace_(\d{4}-\d{2}-\d{2})\.log$")
+_DAILY_PERF_LOG_RE = re.compile(r"^perf_trace_(\d{4}-\d{2}-\d{2})\.log$")
 _ISO_DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+_PERF_NETWORK_SKILLS = frozenset({
+    "WEATHER",
+    "SHOW_IP",
+    "SEARCH_WEB",
+    "VOICE_UPDATE_CHECK",
+    "DEVTUNNEL",
+})
 
 
 def _trace_has_reparse_flag(path: Path) -> bool:
@@ -64,6 +75,7 @@ class VoiceTraceRecorder:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._lines: deque[str] = deque(maxlen=self.MAX_LINES)
+        self._perf_lines: deque[str] = deque(maxlen=self.MAX_LINES)
         self._seq: int = 0
         self._log_path: Path | None = None
         self._disk_enabled: bool = False
@@ -116,12 +128,15 @@ class VoiceTraceRecorder:
         lt = time.localtime(now_t)
         ms = int((now_t - int(now_t)) * 1000.0) % 1000
         line = f"{lt.tm_hour:02d}:{lt.tm_min:02d}:{lt.tm_sec:02d}.{ms:03d} {clean_tag} {clean_msg}"
+        is_perf = clean_tag.startswith("[БЫСТРОДЕЙСТВИЕ")
         with self._lock:
             self._lines.append(line)
+            if is_perf:
+                self._perf_lines.append(line)
             self._seq += 1
             path = self._log_path if self._disk_enabled else None
             if path is not None:
-                self._append_disk_locked(path, line, lt)
+                self._append_disk_locked(path, line, lt, is_perf=is_perf)
         return line
 
     def _read_retention_days_locked(self, base_dir: Path | None) -> int:
@@ -159,7 +174,7 @@ class VoiceTraceRecorder:
         removed = 0
         try:
             for child in list(logs_dir.iterdir()):
-                m = _DAILY_TRACE_LOG_RE.fullmatch(child.name)
+                m = _DAILY_TRACE_LOG_RE.fullmatch(child.name) or _DAILY_PERF_LOG_RE.fullmatch(child.name)
                 if not m:
                     continue
                 if _trace_has_reparse_flag(child) or not child.is_file():
@@ -178,14 +193,8 @@ class VoiceTraceRecorder:
             pass
         return removed
 
-    def _append_daily_archive_locked(self, base_dir: Path, today_str: str, line: str) -> None:
-        logs_dir = base_dir / "logs"
-        if not _is_safe_trace_path(logs_dir):
-            return
-        logs_dir.mkdir(parents=True, exist_ok=True)
-        if not _is_safe_trace_path(logs_dir):
-            return
-        daily_path = logs_dir / f"voice_nlu_trace_{today_str}.log"
+    def _append_daily_file_locked(self, logs_dir: Path, filename: str, line: str) -> None:
+        daily_path = logs_dir / filename
         if not _is_safe_trace_path(daily_path):
             return
         if os.path.lexists(daily_path):
@@ -222,7 +231,32 @@ class VoiceTraceRecorder:
         with daily_path.open("a", encoding="utf-8", newline="\n") as dfh:
             dfh.write(line + "\n")
 
-    def _append_disk_locked(self, path: Path, line: str, lt: time.struct_time | None = None) -> None:
+    def _append_daily_archive_locked(
+        self,
+        base_dir: Path,
+        today_str: str,
+        line: str,
+        *,
+        is_perf: bool = False,
+    ) -> None:
+        logs_dir = base_dir / "logs"
+        if not _is_safe_trace_path(logs_dir):
+            return
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        if not _is_safe_trace_path(logs_dir):
+            return
+        self._append_daily_file_locked(logs_dir, f"voice_nlu_trace_{today_str}.log", line)
+        if is_perf:
+            self._append_daily_file_locked(logs_dir, f"perf_trace_{today_str}.log", line)
+
+    def _append_disk_locked(
+        self,
+        path: Path,
+        line: str,
+        lt: time.struct_time | None = None,
+        *,
+        is_perf: bool = False,
+    ) -> None:
         try:
             if not _is_safe_trace_path(path):
                 return
@@ -252,7 +286,7 @@ class VoiceTraceRecorder:
             open_mode = "w" if reset_for_new_day else "a"
             with path.open(open_mode, encoding="utf-8", newline="\n") as fh:
                 fh.write(line + "\n")
-            self._append_daily_archive_locked(path.parent, today_str, line)
+            self._append_daily_archive_locked(path.parent, today_str, line, is_perf=is_perf)
             if self._last_pruned_day != today_str:
                 self._last_pruned_day = today_str
                 self._prune_daily_logs_locked(path.parent, today_date=today_d)
@@ -302,7 +336,7 @@ class VoiceTraceRecorder:
             resolved = self._resolve_base_dir_locked(base_dir)
             return self._prune_daily_logs_locked(resolved, today_date=today)
 
-    def list_daily_logs(self, base_dir: Path | None = None) -> list[tuple[str, Path]]:
+    def list_daily_logs(self, base_dir: Path | None = None, *, perf_only: bool = False) -> list[tuple[str, Path]]:
         with self._lock:
             resolved = self._resolve_base_dir_locked(base_dir)
         if resolved is None or not _is_safe_trace_path(resolved):
@@ -312,10 +346,11 @@ class VoiceTraceRecorder:
             return []
         if not _is_safe_trace_path(logs_dir):
             return []
+        rx = _DAILY_PERF_LOG_RE if perf_only else _DAILY_TRACE_LOG_RE
         items: list[tuple[str, Path]] = []
         try:
             for child in logs_dir.iterdir():
-                m = _DAILY_TRACE_LOG_RE.fullmatch(child.name)
+                m = rx.fullmatch(child.name)
                 if not m:
                     continue
                 if _trace_has_reparse_flag(child) or not child.is_file():
@@ -328,14 +363,22 @@ class VoiceTraceRecorder:
         items.sort(key=lambda pair: pair[0], reverse=True)
         return items
 
-    def read_daily_log(self, date_str: str, tail_lines: int = 400, *, base_dir: Path | None = None) -> str:
+    def read_daily_log(
+        self,
+        date_str: str,
+        tail_lines: int = 400,
+        *,
+        base_dir: Path | None = None,
+        perf_only: bool = False,
+    ) -> str:
         if _parse_iso_day(date_str) is None:
             return ""
         with self._lock:
             resolved = self._resolve_base_dir_locked(base_dir)
         if resolved is None or not _is_safe_trace_path(resolved):
             return ""
-        target = resolved / "logs" / f"voice_nlu_trace_{date_str}.log"
+        prefix = "perf_trace" if perf_only else "voice_nlu_trace"
+        target = resolved / "logs" / f"{prefix}_{date_str}.log"
         if not _is_safe_trace_path(target) or not os.path.lexists(target):
             return ""
         if _trace_has_reparse_flag(target) or not target.is_file():
@@ -362,12 +405,25 @@ class VoiceTraceRecorder:
                 return list(self._lines)
             return list(self._lines)[-n:]
 
+    def tail_perf(self, count: int = MAX_LINES) -> list[str]:
+        n = max(0, int(count))
+        with self._lock:
+            if n == 0:
+                return []
+            if n >= len(self._perf_lines):
+                return list(self._perf_lines)
+            return list(self._perf_lines)[-n:]
+
     def format_text(self, count: int = MAX_LINES) -> str:
         return "\n".join(self.tail(count))
+
+    def format_perf_text(self, count: int = MAX_LINES) -> str:
+        return "\n".join(self.tail_perf(count))
 
     def clear(self) -> None:
         with self._lock:
             self._lines.clear()
+            self._perf_lines.clear()
             self._seq += 1
 
 
@@ -380,6 +436,258 @@ def get_voice_trace() -> VoiceTraceRecorder:
 
 def trace_log(tag: str, message: str) -> str:
     return VOICE_TRACE.record(tag, message)
+
+
+class TurnPerfTracker:
+    """Zero-overhead (< 0.02 ms) 6-phase latency waterfall tracker for voice and text turns."""
+
+    END_SILENCE_BUDGET_MS = 550.0
+    STT_WAKE_BUDGET_MS = 100.0
+    STT_DECODE_BUDGET_MS = 450.0
+    NLU_BUDGET_MS = 40.0
+    TTS_TTFA_BUDGET_MS = 550.0
+    TOTAL_LOCAL_BUDGET_MS = 1000.0
+
+    def __init__(self, *, source: str = "voice", command: str = "") -> None:
+        self.source: str = "text" if source == "text" else "voice"
+        self.command: str = " ".join(str(command or "").split()).strip()
+        self.created_at: float = time.perf_counter()
+        self.end_silence_ms: float = 0.0
+        self.stt_wake_ms: float = 0.0
+        self.stt_warm: bool = True
+        self.stt_decode_ms: float = 0.0
+        self.stt_backend: str = "текст" if self.source == "text" else "Vosk"
+        self.nlu_ms: float = 0.0
+        self.exec_ms: float = 0.0
+        self.tts_ttfa_ms: float = 0.0
+        self.tts_wake_ms: float = 0.0
+        self.tts_source: str = "без озвучки"
+        self.skill: str = ""
+        self.is_network: bool = False
+        self._exec_start: float | None = None
+        self._emitted: bool = False
+        self._lock = threading.Lock()
+
+    @property
+    def stt_state(self) -> str:
+        return "warm" if self.stt_warm else "cold"
+
+    @property
+    def total_to_voice_ms(self) -> float:
+        return (
+            max(0.0, float(self.end_silence_ms))
+            + max(0.0, float(self.stt_wake_ms))
+            + max(0.0, float(self.stt_decode_ms))
+            + max(0.0, float(self.nlu_ms))
+            + max(0.0, float(self.exec_ms))
+            + max(0.0, float(self.tts_ttfa_ms))
+        )
+
+    def set_end_silence(self, ms: float) -> None:
+        with self._lock:
+            self.end_silence_ms = max(0.0, float(ms))
+
+    def set_stt(
+        self,
+        *,
+        wake_ms: float = 0.0,
+        decode_ms: float = 0.0,
+        backend: str = "Vosk",
+        warm: bool = True,
+    ) -> None:
+        with self._lock:
+            self.stt_wake_ms = max(0.0, float(wake_ms))
+            self.stt_decode_ms = max(0.0, float(decode_ms))
+            self.stt_backend = str(backend or "Vosk").strip()
+            self.stt_warm = bool(warm)
+
+    def set_nlu(self, ms: float, *, command: str | None = None) -> None:
+        with self._lock:
+            self.nlu_ms = max(0.0, float(ms))
+            if command:
+                clean = " ".join(str(command).split()).strip()
+                if clean:
+                    self.command = clean
+
+    def mark_exec_start(self, *, command: str | None = None, is_network: bool | None = None) -> None:
+        with self._lock:
+            self._exec_start = time.perf_counter()
+            if command:
+                clean = " ".join(str(command).split()).strip()
+                if clean:
+                    self.command = clean
+            if is_network is not None:
+                self.is_network = bool(is_network)
+
+    def mark_exec_end(
+        self,
+        *,
+        skill: str = "",
+        is_network: bool | None = None,
+        exec_ms: float | None = None,
+    ) -> float:
+        now = time.perf_counter()
+        with self._lock:
+            if exec_ms is not None:
+                self.exec_ms = max(0.0, float(exec_ms))
+            elif self._exec_start is not None:
+                self.exec_ms = max(0.0, (now - self._exec_start) * 1000.0)
+            self._exec_start = None
+            if skill:
+                sk = str(skill).strip().upper()
+                self.skill = sk
+                if sk in _PERF_NETWORK_SKILLS:
+                    self.is_network = True
+            if is_network is not None:
+                self.is_network = bool(is_network)
+            return self.exec_ms
+
+    def finish_tts(
+        self,
+        *,
+        ttfa_ms: float = 0.0,
+        source: str = "без озвучки",
+        wake_ms: float = 0.0,
+    ) -> None:
+        with self._lock:
+            self.tts_ttfa_ms = max(0.0, float(ttfa_ms))
+            self.tts_source = str(source or "без озвучки").strip()
+            self.tts_wake_ms = max(0.0, float(wake_ms))
+
+    def analyze(self) -> tuple[bool, str, float]:
+        """Detect latency spike and identify the primary bottleneck phase."""
+        with self._lock:
+            end_s = max(0.0, float(self.end_silence_ms))
+            stt_w = max(0.0, float(self.stt_wake_ms))
+            stt_d = max(0.0, float(self.stt_decode_ms))
+            nlu = max(0.0, float(self.nlu_ms))
+            exc = max(0.0, float(self.exec_ms))
+            ttfa = max(0.0, float(self.tts_ttfa_ms))
+            is_net = bool(self.is_network)
+
+        total = end_s + stt_w + stt_d + nlu + exc + ttfa
+        breaches: list[tuple[str, float]] = []
+        if end_s > self.END_SILENCE_BUDGET_MS:
+            breaches.append(("конец речи", end_s))
+        if stt_w > self.STT_WAKE_BUDGET_MS:
+            breaches.append(("STT прогрев", stt_w))
+        if stt_d > self.STT_DECODE_BUDGET_MS:
+            breaches.append(("STT декод", stt_d))
+        if nlu > self.NLU_BUDGET_MS:
+            breaches.append(("NLU", nlu))
+        if ttfa > self.TTS_TTFA_BUDGET_MS:
+            breaches.append(("TTS 1-й звук", ttfa))
+
+        if breaches:
+            phase, val = max(breaches, key=lambda item: item[1])
+            return (True, phase, val)
+        if not is_net and total > self.TOTAL_LOCAL_BUDGET_MS:
+            all_phases = (
+                ("конец речи", end_s),
+                ("STT прогрев", stt_w),
+                ("STT декод", stt_d),
+                ("NLU", nlu),
+                ("действие", exc),
+                ("TTS 1-й звук", ttfa),
+            )
+            phase, val = max(all_phases, key=lambda item: item[1])
+            return (True, phase, val)
+        return (False, "", 0.0)
+
+    def format_entry(self) -> tuple[str, str]:
+        is_spike, b_phase, b_ms = self.analyze()
+        with self._lock:
+            cmd = self.command or "команда"
+            if len(cmd) > 96:
+                cmd = cmd[:95].rstrip() + "…"
+            end_s = max(0.0, float(self.end_silence_ms))
+            stt_w = max(0.0, float(self.stt_wake_ms))
+            stt_d = max(0.0, float(self.stt_decode_ms))
+            nlu = max(0.0, float(self.nlu_ms))
+            exc = max(0.0, float(self.exec_ms))
+            ttfa = max(0.0, float(self.tts_ttfa_ms))
+            tts_w = max(0.0, float(self.tts_wake_ms))
+            src = self.source
+            stt_backend = self.stt_backend
+            stt_warm = self.stt_warm
+            tts_src = self.tts_source
+
+        total = end_s + stt_w + stt_d + nlu + exc + ttfa
+        if src == "text":
+            stt_meta = "текст"
+        else:
+            warm_ru = "тёплый" if stt_warm else "холодный"
+            stt_meta = f"{stt_backend}, {warm_ru}"
+        if tts_w >= 1.0:
+            tts_meta = f"{tts_src}, прогрев={tts_w:.0f} мс"
+        else:
+            tts_meta = tts_src
+
+        msg = (
+            f"«{cmd}» -> до 1-го звука {total:.0f} мс "
+            f"(конец речи={end_s:.0f} мс | STT прогрев={stt_w:.0f} мс, декод={stt_d:.0f} мс [{stt_meta}] "
+            f"| NLU={nlu:.0f} мс | действие={exc:.0f} мс | TTS 1-й звук={ttfa:.0f} мс [{tts_meta}])"
+        )
+        if is_spike:
+            msg += f" | УЗКОЕ МЕСТО: {b_phase} ({b_ms:.0f} мс)"
+            return (PERF_SPIKE_TRACE_TAG, msg)
+        return (PERF_TRACE_TAG, msg)
+
+    def emit(self) -> str | None:
+        with self._lock:
+            if self._emitted:
+                return None
+            self._emitted = True
+        tag, msg = self.format_entry()
+        return trace_log(tag, msg)
+
+
+_TURN_PERF_LOCK = threading.Lock()
+_ACTIVE_VOICE_PERF: TurnPerfTracker | None = None
+_PENDING_TTS_PERF: TurnPerfTracker | None = None
+_PERF_SLOT_TTL_S = 20.0
+
+
+def set_active_voice_perf(tracker: TurnPerfTracker | None) -> None:
+    global _ACTIVE_VOICE_PERF
+    with _TURN_PERF_LOCK:
+        _ACTIVE_VOICE_PERF = tracker
+
+
+def peek_active_voice_perf() -> TurnPerfTracker | None:
+    global _ACTIVE_VOICE_PERF
+    with _TURN_PERF_LOCK:
+        tr = _ACTIVE_VOICE_PERF
+        if tr is not None and (time.perf_counter() - tr.created_at) > _PERF_SLOT_TTL_S:
+            _ACTIVE_VOICE_PERF = None
+            return None
+        return tr
+
+
+def take_active_voice_perf() -> TurnPerfTracker | None:
+    global _ACTIVE_VOICE_PERF
+    with _TURN_PERF_LOCK:
+        tr = _ACTIVE_VOICE_PERF
+        _ACTIVE_VOICE_PERF = None
+        if tr is not None and (time.perf_counter() - tr.created_at) > _PERF_SLOT_TTL_S:
+            return None
+        return tr
+
+
+def attach_pending_tts_perf(tracker: TurnPerfTracker | None) -> None:
+    global _PENDING_TTS_PERF
+    with _TURN_PERF_LOCK:
+        _PENDING_TTS_PERF = tracker
+
+
+def take_pending_tts_perf() -> TurnPerfTracker | None:
+    global _PENDING_TTS_PERF
+    with _TURN_PERF_LOCK:
+        tr = _PENDING_TTS_PERF
+        _PENDING_TTS_PERF = None
+        if tr is not None and (time.perf_counter() - tr.created_at) > _PERF_SLOT_TTL_S:
+            return None
+        return tr
 
 
 @dataclass(frozen=True)
@@ -1293,6 +1601,27 @@ class Voice:
             return self.receive(window.id,result.text,final=True)
 
     def receive(self,uid,text,*,final,variants=()):
+        t_nlu0 = time.perf_counter()
+        result = self._receive_impl(uid,text,final=final,variants=variants)
+        nlu_ms = (time.perf_counter() - t_nlu0) * 1000.0
+        if result is None:
+            take_active_voice_perf()
+        elif isinstance(result, dict):
+            st = str(result.get("status") or "")
+            if st in ("DRAFT", "CORRECTION", "DISAGREEMENT", "DECISION_IGNORED"):
+                take_active_voice_perf()
+            else:
+                perf = peek_active_voice_perf()
+                if perf is None:
+                    perf = TurnPerfTracker(source="voice")
+                    set_active_voice_perf(perf)
+                cmd_txt = str(result.get("text") or "").strip()
+                if not cmd_txt and st == "WAKE":
+                    cmd_txt = "Скайнет"
+                perf.set_nlu(nlu_ms, command=cmd_txt)
+        return result
+
+    def _receive_impl(self,uid,text,*,final,variants=()):
         with self.host.lock:
             w = self.window
             if not w or w.id!=uid or self.output or final is not True:

@@ -517,7 +517,7 @@ class ESpeechDaemonClient:
         self,
         *,
         manifest_path: Path | None = None,
-        idle_park_sec: float = 20.0,
+        idle_park_sec: float = 1200.0,
         startup_timeout_s: float = 30.0,
     ) -> None:
         self._explicit_manifest = Path(manifest_path) if manifest_path is not None else None
@@ -528,6 +528,9 @@ class ESpeechDaemonClient:
         self._reader_thread: threading.Thread | None = None
         self._ready_event = threading.Event()
         self._ready_info: dict = {}
+        self._is_parked: bool = False
+        self._last_wake_ms: float = 0.0
+        self._last_was_waking: bool = False
         self._waiters_lock = threading.Lock()
         self._waiters: dict[str, queue.Queue] = {}
         self._closed = False
@@ -542,6 +545,34 @@ class ESpeechDaemonClient:
     def is_running(self) -> bool:
         with self._lock:
             return self._proc is not None and self._proc.poll() is None
+
+    @property
+    def is_parked(self) -> bool:
+        with self._lock:
+            return bool(self._is_parked)
+
+    @property
+    def last_wake_ms(self) -> float:
+        with self._lock:
+            return float(self._last_wake_ms)
+
+    @property
+    def last_was_waking(self) -> bool:
+        with self._lock:
+            return bool(self._last_was_waking)
+
+    @property
+    def last_ready_info(self) -> dict:
+        with self._lock:
+            return dict(self._ready_info)
+
+    def is_gpu_active(self) -> bool:
+        with self._lock:
+            running = self._proc is not None and self._proc.poll() is None
+            if not running or self._is_parked:
+                return False
+            dev = str(self._ready_info.get("device") or "")
+            return dev != "cpu"
 
     def _resolve_launch_spec(self) -> tuple[Path, Path, Path] | None:
         man_path = self._explicit_manifest or discover_voice_engine_manifest()
@@ -576,9 +607,22 @@ class ESpeechDaemonClient:
                 evt = str(msg.get("event") or "")
                 req_id = str(msg.get("id") or "")
                 if evt in ("ready", "fatal"):
-                    self._ready_info = msg
+                    with self._lock:
+                        self._ready_info = msg
+                        if evt == "ready":
+                            self._is_parked = bool(msg.get("parked", False))
                     self._ready_event.set()
                     continue
+                if evt == "auto_parked":
+                    with self._lock:
+                        self._is_parked = True
+                    continue
+                if evt in ("parked", "woke", "done", "pong", "status") and "parked" in msg:
+                    with self._lock:
+                        self._is_parked = bool(msg.get("parked", False))
+                elif evt == "chunk":
+                    with self._lock:
+                        self._is_parked = False
                 if req_id:
                     with self._waiters_lock:
                         q = self._waiters.get(req_id)
@@ -744,7 +788,18 @@ class ESpeechDaemonClient:
     def park(self, timeout_s: float = 10.0) -> dict | None:
         if not self.is_running():
             return {"event": "parked", "parked": True, "vram": {"allocated_bytes": 0, "reserved_bytes": 0}}
-        return self._rpc_simple("park", timeout_s=timeout_s)
+        res = self._rpc_simple("park", timeout_s=timeout_s)
+        if res is not None and res.get("event") == "parked":
+            with self._lock:
+                self._is_parked = bool(res.get("parked", True))
+        return res
+
+    def wake(self, timeout_s: float = 10.0) -> dict | None:
+        res = self._rpc_simple("wake", timeout_s=timeout_s)
+        if res is not None and res.get("event") == "woke":
+            with self._lock:
+                self._is_parked = bool(res.get("parked", False))
+        return res
 
     def synthesize_stream(
         self,
@@ -758,13 +813,21 @@ class ESpeechDaemonClient:
     ) -> Iterator[tuple[bytes, int]]:
         if cancel is not None and cancel.is_set():
             return
+        was_running = self.is_running()
+        was_parked_before = self.is_parked
+        t_start_wake = time.perf_counter()
         if not self.ensure_started():
             raise RuntimeError("espeech_daemon_unavailable")
+        proc_wake_ms = 0.0 if was_running else max(0.0, (time.perf_counter() - t_start_wake) * 1000.0)
+        with self._lock:
+            self._last_wake_ms = round(proc_wake_ms, 2)
+            self._last_was_waking = bool((not was_running) or was_parked_before)
         req_id = f"syn-{secrets.token_hex(6)}"
         q: queue.Queue = queue.Queue()
         with self._waiters_lock:
             self._waiters[req_id] = q
         cancel_sent = False
+        first_chunk_seen = False
         deadline = time.monotonic() + max(2.0, float(timeout_s))
         try:
             ok = self._send_line(
@@ -800,6 +863,15 @@ class ESpeechDaemonClient:
                             cancel_sent = True
                             self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
                         return
+                    if not first_chunk_seen:
+                        first_chunk_seen = True
+                        gpu_wake_ms = float(msg.get("wake_ms") or 0.0)
+                        daemon_was_parked = bool(msg.get("was_parked", False))
+                        with self._lock:
+                            self._last_wake_ms = round(proc_wake_ms + gpu_wake_ms, 2)
+                            self._last_was_waking = bool(
+                                (not was_running) or was_parked_before or daemon_was_parked or gpu_wake_ms >= 1.0
+                            )
                     b64 = str(msg.get("pcm16_b64") or "")
                     sr = int(msg.get("sample_rate") or 24000)
                     if b64:
@@ -837,11 +909,50 @@ class LocalNeuralTtsEngine:
         assets_root: Path | None = None,
         bank_dir: Path | None = None,
         manifest_path: Path | None = None,
-        idle_park_sec: float = 20.0,
+        idle_park_sec: float = 1200.0,
     ) -> None:
         self.bank = VoiceBankV1(bank_dir=bank_dir, assets_root=assets_root)
         self.cache = LocalPcmCache()
         self.daemon = ESpeechDaemonClient(manifest_path=manifest_path, idle_park_sec=idle_park_sec)
+        self._prewarm_lock = threading.Lock()
+        self._prewarming = False
+
+    def is_gpu_active(self) -> bool:
+        return self.daemon.is_gpu_active()
+
+    def park(self, timeout_s: float = 10.0) -> dict | None:
+        return self.daemon.park(timeout_s=timeout_s)
+
+    def prewarm_async(self, *, gaming_active: bool | None = None) -> bool:
+        """Non-blocking, idempotent silent pre-warm / wake of ESpeech daemon when no game is active."""
+        with self._prewarm_lock:
+            if self._prewarming:
+                return False
+        if self.daemon.is_running() and not self.daemon.is_parked:
+            return False
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        if is_gaming or not self.daemon.available():
+            return False
+        with self._prewarm_lock:
+            if self._prewarming or (self.daemon.is_running() and not self.daemon.is_parked):
+                return False
+            self._prewarming = True
+
+        def _worker() -> None:
+            try:
+                if not self.daemon.is_running():
+                    self.daemon.ensure_started()
+                elif self.daemon.is_parked:
+                    self.daemon.wake()
+            except Exception:
+                pass
+            finally:
+                with self._prewarm_lock:
+                    self._prewarming = False
+
+        t = threading.Thread(target=_worker, name="skynet-tts-prewarm", daemon=True)
+        t.start()
+        return True
 
     def lookup_instant(
         self,

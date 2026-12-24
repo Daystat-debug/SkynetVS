@@ -111,6 +111,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._want_animated = bool(animated)
         self._active = False
         self._shut_down = False
+        self._active_turn_perf = None
+        self._waiting_turn_perf = None
+        self._queue_turn_perf = None
+        self._devtunnel_turn_perf = None
+        self._update_turn_perf = None
+        self._last_gaming_guard_check: float = 0.0
         self._waiting_source: str = "text"
         self._waiting_command: str = ""
         self._last_action_page: str | None = None
@@ -779,7 +785,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._waiting_source = "text"
         self._waiting_command = ""
         self._sync_windows_waiting()
+        if not in_queue and self._waiting_turn_perf is not None:
+            self._active_turn_perf = self._waiting_turn_perf
+            self._waiting_turn_perf = None
         if not epoch_matches and status in ("ASK", "ANSWER"):
+            self._active_turn_perf = None
             if in_queue:
                 step_txt = self._current_queue_step_text() or cmd
                 self._stop_queue_on_failure(step_txt, "Состояние сеанса изменилось.")
@@ -886,22 +896,31 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     def _configure_local_neural_tts(self) -> None:
         self._configure_local_neural_speech()
 
-    def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> None:
+    def _maybe_speak(self, raw: dict, fallback_msg: str, *, source: str = "text") -> bool:
         if self._queue_suppress_tts:
-            return
+            return False
         if not source or not raw:
-            return
+            return False
+        if self.desktop.exiting or self.desktop.host.closed:
+            return False
         if not self.desktop.should_speak_result(raw, source=source):
-            return
+            return False
         from skynet.responses import spoken_reply
 
-        spoken_override = str(raw.get("spoken_phrase") or "").strip()
+        has_spoken_override = "spoken_phrase" in raw
+        spoken_override = str(raw.get("spoken_phrase") or "").strip() if has_spoken_override else ""
         ergo = bool(self.desktop.modern_active or getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic")
-        phrase = spoken_override or spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo)
-        if ergo and not spoken_override and not self.desktop.smoke:
+        if has_spoken_override:
+            phrase = spoken_override
+        else:
+            phrase = spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo)
+        if ergo and not has_spoken_override and not self.desktop.smoke:
             pace = str(self.desktop.options.get("reply_pace") or "auto")
             phrase = self._reply_variants.choose_for_outcome(raw, phrase, ergonomic=True, pace=pace)
+        if not str(phrase or "").strip():
+            return False
         self.desktop.speak_reply(phrase, skill=raw.get("skill") or raw.get("action"))
+        return True
 
     def _finish_command_window_after_outcome(
         self,
@@ -1101,9 +1120,30 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return str(spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo) or "").strip()
         return str(fallback_msg or "").strip()
 
+    def _bind_perf_for_tts(self, perf, *, will_speak: bool) -> None:
+        """Route a completed turn's TurnPerfTracker either to Speech.play() (TTFA) or immediate silent emit."""
+        if perf is None:
+            return
+        from skynet import voice as skynet_voice
+
+        if will_speak and not self.desktop.smoke:
+            skynet_voice.attach_pending_tts_perf(perf)
+        else:
+            perf.finish_tts(ttfa_ms=0.0, source="без озвучки", wake_ms=0.0)
+            perf.emit()
+
+    def _will_speak_shell_phrase(self, phrase: str, *, source: str = "text") -> bool:
+        if not phrase or self.desktop.exiting or self.desktop.host.closed:
+            return False
+        mode = self.desktop.get_spoken_mode()
+        return (mode == "always") or (mode == "voice_only" and source == "voice")
+
     def _on_outcome_consumed(self, command: str, outcome, *, source: str = "text") -> None:
         raw = getattr(outcome, "raw", None) or {}
         if outcome.kind == "waiting":
+            if self._active_turn_perf is not None and not self.is_command_queue_active():
+                self._waiting_turn_perf = self._active_turn_perf
+                self._active_turn_perf = None
             self._enter_waiting(raw, command=command, source=source or "text")
             return
         if self.state.waiting_label:
@@ -1117,12 +1157,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             skill = str(raw["preview"].get("skill") or "")
         trace_status = "REFUSED" if status == "DENIED" else status
         self._trace_execution(skill, trace_status, str(outcome.message or raw.get("message") or ""), code=code)
+        turn_perf = None
+        if not self.is_command_queue_active() and self._active_turn_perf is not None:
+            turn_perf = self._active_turn_perf
+            self._active_turn_perf = None
+            turn_perf.mark_exec_end(skill=skill)
         if skill.startswith("AUDIO_OUTPUT_"):
             try:
                 self.desktop.enumerate_outputs()
             except Exception:
                 pass
             if status == "UNKNOWN":
+                self._bind_perf_for_tts(turn_perf, will_speak=False)
                 return
         if skill in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING", "STOP_RECORDING", "EXPORT_RECORDING"):
             wp = getattr(self, "windows_page", None)
@@ -1202,7 +1248,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.desktop.arm_clarify_direct_listen(rem_clar_nonce)
         else:
             self._reminders_speak_payload = None
-        self._maybe_speak(raw, outcome.message, source=source)
+        if will_speak:
+            self._bind_perf_for_tts(turn_perf, will_speak=True)
+            spoke_ok = self._maybe_speak(raw, outcome.message, source=source)
+            if not spoke_ok and turn_perf is not None:
+                from skynet import voice as skynet_voice
+
+                leaked = skynet_voice.take_pending_tts_perf()
+                if leaked is turn_perf or not getattr(turn_perf, "_emitted", False):
+                    turn_perf.finish_tts(ttfa_ms=0.0, source="без озвучки", wake_ms=0.0)
+                    turn_perf.emit()
+        else:
+            self._bind_perf_for_tts(turn_perf, will_speak=False)
+            self._maybe_speak(raw, outcome.message, source=source)
         if ergo_decision and not self._queue_suppress_tts and not will_speak and source == "voice":
             if self.desktop.arm_decision_direct_listen(dec.nonce):
                 self.desktop.open_decision_direct_listen()
@@ -1339,6 +1397,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.add_journal(cmd, "Ошибка", "err", err_msg, source=source)
             self._trace_execution("OPEN_FOLDER_SHORTCUT", "REFUSED", err_msg, code="folder_open_failed")
             if speak:
+                perf = self._active_turn_perf
+                self._active_turn_perf = None
+                if perf is not None:
+                    perf.mark_exec_end(skill="OPEN_FOLDER_SHORTCUT")
+                    self._bind_perf_for_tts(perf, will_speak=self._will_speak_shell_phrase(err_msg, source=source))
                 self._speak_shell_phrase(err_msg, source=source)
             self.poll_voice(force=True)
             return (False, err_msg)
@@ -1349,6 +1412,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic" and not self.desktop.host.closed:
             self.desktop.host._record_dialogue_context("OPEN_FOLDER_SHORTCUT", target)
         if speak:
+            perf = self._active_turn_perf
+            self._active_turn_perf = None
+            if perf is not None:
+                perf.mark_exec_end(skill="OPEN_FOLDER_SHORTCUT")
+                self._bind_perf_for_tts(perf, will_speak=self._will_speak_shell_phrase(spoken, source=source))
             will_speak = self._speak_shell_phrase(spoken, source=source)
             if self.desktop.is_command_window_open():
                 if will_speak:
@@ -1383,6 +1451,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic" and not self.desktop.host.closed:
             self.desktop.host._record_dialogue_context(clock_skill, target, now=now_ts)
         if speak:
+            perf = self._active_turn_perf
+            self._active_turn_perf = None
+            if perf is not None:
+                perf.mark_exec_end(skill=clock_skill)
+                self._bind_perf_for_tts(perf, will_speak=self._will_speak_shell_phrase(msg, source=source))
             will_speak = self._speak_shell_phrase(msg, source=source)
             if self.desktop.is_command_window_open():
                 if will_speak:
@@ -1487,7 +1560,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         if is_partial and not (2 <= total_n <= MAX_SCENARIO_STEPS):
             return
+        q_perf = self._active_turn_perf
+        self._active_turn_perf = None
         self._clear_queue_state()
+        self._queue_turn_perf = q_perf
         self._queue_preapproved_close_codes = frozenset(str(c) for c in preapproved_close_codes if str(c))
         self._queue_steps = clean_steps
         self._queue_raw_steps = (
@@ -1922,6 +1998,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         source = self._queue_source
         last_skill = self._queue_last_skill
         had_audio = self._queue_had_audio_skill
+        q_perf = self._queue_turn_perf
+        self._queue_turn_perf = None
         self._clear_queue_state()
         self.state.waiting_label = ""
         self.state.waiting_cancellable = False
@@ -1973,6 +2051,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop._unduck_after_reply = False
                 self.desktop._voice_duck_turn = False
                 self.desktop._sync_audio_ducking()
+        if q_perf is not None:
+            q_perf.mark_exec_end(skill="COMMAND_QUEUE")
+            self._bind_perf_for_tts(q_perf, will_speak=will_speak)
         if will_speak:
             effective_tail = (
                 self._pick_shell_variant("queue_done", spoken_tail)
@@ -2003,6 +2084,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         total = len(self._queue_steps)
         failed_idx = max(1, min(total, self._queue_index + 1)) if total else 1
         source = source_override or self._queue_source
+        q_perf = self._queue_turn_perf
+        self._queue_turn_perf = None
         self._clear_queue_state()
         self.state.waiting_label = ""
         self.state.waiting_cancellable = False
@@ -2024,6 +2107,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         self._trace_execution("COMMAND_QUEUE", "REFUSED", summary, code="cancelled" if cancelled else "stopped")
         phrase_to_speak = spoken_override or self._pick_shell_variant("queue_stopped", "Очередь остановлена.")
+        if q_perf is not None:
+            q_perf.mark_exec_end(skill="COMMAND_QUEUE")
+            self._bind_perf_for_tts(
+                q_perf,
+                will_speak=bool(speak and self._will_speak_shell_phrase(phrase_to_speak, source=source)),
+            )
         will_speak = speak and self._speak_shell_phrase(phrase_to_speak, source=source)
         if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
@@ -2114,6 +2203,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._voice_update_state = "checking"
         self._voice_update_source = source
         self._voice_update_version = ""
+        if not in_queue and self._active_turn_perf is not None:
+            self._update_turn_perf = self._active_turn_perf
+            self._active_turn_perf = None
+            self._update_turn_perf.is_network = True
         self.state.last_user_text = cmd
         if in_queue:
             self._set_queue_waiting_label()
@@ -2132,6 +2225,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         source = self._voice_update_source
         in_queue = self._queue_state == "waiting_update"
+        upd_perf = None
+        if not in_queue and self._update_turn_perf is not None:
+            upd_perf = self._update_turn_perf
+            self._update_turn_perf = None
+            upd_perf.mark_exec_end(skill="VOICE_UPDATE_CHECK", is_network=True)
         self.state.waiting_label = ""
         self.state.waiting_cancellable = False
         cmd = self._current_queue_step_text() if in_queue else (self.state.last_user_text or "Проверка обновлений")
@@ -2143,6 +2241,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if in_queue:
                 self._stop_queue_on_failure(cmd, msg)
                 return
+            self._bind_perf_for_tts(upd_perf, will_speak=self._will_speak_shell_phrase(msg, source=source))
             self._speak_update_phrase(msg, source=source)
             self._apply_all()
             return
@@ -2155,6 +2254,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if in_queue:
                 self._on_queue_step_succeeded(cmd, skill="VOICE_UPDATE_CHECK", message=msg)
                 return
+            self._bind_perf_for_tts(
+                upd_perf,
+                will_speak=self._will_speak_shell_phrase("Установлена актуальная версия.", source=source),
+            )
             self._speak_update_phrase("Установлена актуальная версия.", source=source)
             self._apply_all()
             return
@@ -2166,7 +2269,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if in_queue:
                 self._on_queue_step_succeeded(cmd, skill="VOICE_UPDATE_CHECK", message=msg)
                 return
-            self._speak_update_phrase("Доступна новая версия, но сейчас запущен стендовый режим.", source=source)
+            stand_msg = "Доступна новая версия, но сейчас запущен стендовый режим."
+            self._bind_perf_for_tts(upd_perf, will_speak=self._will_speak_shell_phrase(stand_msg, source=source))
+            self._speak_update_phrase(stand_msg, source=source)
             self._apply_all()
             return
         from skynet.profile import token as skynet_token
@@ -2193,6 +2298,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.add_journal(cmd, "Ожидает подтверждения", "warn", prompt_txt, source=source)
         mode = self.desktop.get_spoken_mode()
         will_speak = (mode == "always") or (mode == "voice_only" and source == "voice")
+        self._bind_perf_for_tts(upd_perf, will_speak=will_speak)
         if will_speak:
             if self.desktop.standby or source == "voice" or not self.desktop.smoke:
                 self.desktop.arm_clarify_direct_listen(nonce)
@@ -2377,6 +2483,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._devtunnel_action = action
         self._devtunnel_in_queue = bool(in_queue)
         self._devtunnel_cancel_event = cancel_ev
+        if not in_queue and self._active_turn_perf is not None:
+            self._devtunnel_turn_perf = self._active_turn_perf
+            self._active_turn_perf = None
+            self._devtunnel_turn_perf.is_network = True
 
         if not in_queue:
             self.state.voice_suggestion = None
@@ -2540,6 +2650,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         j_title = "DevTunnel" if ok_flag else "DevTunnel · отказ"
         self.state.last_result_text = screen_msg
         self.state.add_journal(cmd, j_title, "ok" if ok_flag else "warn", screen_msg, source=source)
+        dt_perf = self._devtunnel_turn_perf
+        self._devtunnel_turn_perf = None
+        if dt_perf is not None:
+            dt_perf.mark_exec_end(skill="DEVTUNNEL", is_network=True)
+            self._bind_perf_for_tts(dt_perf, will_speak=self._will_speak_shell_phrase(spoken_msg, source=source))
         will_speak = self._speak_update_phrase(spoken_msg, source=source)
         if not will_speak and self.desktop.is_command_window_open() and not self.desktop.host.dictating():
             self.desktop.client.voice.awaiting = None
@@ -2858,6 +2973,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet.language import parse
 
         clean = str(text or "").strip()
+        text_perf = skynet_voice.TurnPerfTracker(source="text", command=clean) if clean else None
+        t_text_nlu0 = time.perf_counter()
         if (
             self.is_command_queue_active()
             and self._queue_state not in ("paused_ask", "paused_clarify")
@@ -2947,6 +3064,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 skynet_voice.trace_log(
                     SCENARIO_TRACE_TAG, format_scenario_trace_v2(clean, matched_sc)
                 )
+                if text_perf is not None:
+                    text_perf.set_nlu((time.perf_counter() - t_text_nlu0) * 1000.0, command=clean)
+                    text_perf.mark_exec_start()
+                    self._active_turn_perf = text_perf
                 self.state.draft_text = ""
                 self._launch_personal_scenario(
                     matched_sc.title,
@@ -2971,6 +3092,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     CONTEXT_TRACE_TAG,
                     format_context_trace_v2(clean, ctx_cmd, ctx_snap.last_skill, ctx_snap.age_s),
                 )
+                if text_perf is not None:
+                    text_perf.set_nlu((time.perf_counter() - t_text_nlu0) * 1000.0, command=clean)
+                    text_perf.mark_exec_start()
+                    self._active_turn_perf = text_perf
                 if ctx_cmd.kind == "shell":
                     if ctx_cmd.shell_kind == "update_check":
                         self._trace_nlu_single(clean, source="text", route="VOICE_UPDATE_CHECK")
@@ -3027,6 +3152,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
             chain_v2 = split_ergonomic_chain_v2(clean, now=now_ts, current_volume=cur_vol)
             if chain_v2.is_chain:
+                if text_perf is not None:
+                    text_perf.set_nlu((time.perf_counter() - t_text_nlu0) * 1000.0, command=clean)
+                    text_perf.mark_exec_start()
+                    self._active_turn_perf = text_perf
                 self.state.draft_text = ""
                 self.start_command_queue(
                     [s.canonical_text for s in chain_v2.executable_steps],
@@ -3051,6 +3180,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 return
             canon = canonicalize_ergonomic_command(clean, now=now_ts, current_volume=cur_vol)
             if canon.kind == "shell":
+                if text_perf is not None:
+                    text_perf.set_nlu((time.perf_counter() - t_text_nlu0) * 1000.0, command=clean)
+                    text_perf.mark_exec_start()
+                    self._active_turn_perf = text_perf
                 if canon.transformed:
                     if canon.reason == "nlu_v2_model":
                         skynet_voice.trace_log(
@@ -3093,6 +3226,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.state.last_result_text += " Черновик сохранён. Проверьте его перед новой отправкой."
                     self._apply_all()
                     return
+                if text_perf is not None:
+                    text_perf.set_nlu((time.perf_counter() - t_text_nlu0) * 1000.0, command=clean)
+                    text_perf.mark_exec_start()
+                    self._active_turn_perf = text_perf
                 if canon.reason == "nlu_v2_model":
                     skynet_voice.trace_log(
                         "[NLU v2 · МОДЕЛЬ]",
@@ -3130,6 +3267,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._maybe_enable_session_recycle(clean)
         elif clean and not self.desktop.host.dictating() and not self.state.has_active_clarification():
             self._trace_nlu_single(clean, source="text")
+        if text_perf is not None:
+            text_perf.set_nlu((time.perf_counter() - t_text_nlu0) * 1000.0, command=clean)
+            text_perf.mark_exec_start()
+            self._active_turn_perf = text_perf
         super().submit_command(text, card_id=card_id)
 
     def answer_clarification(self, reply_text: str, card_id: str) -> None:
@@ -3180,6 +3321,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         """Modalless Modern UI voice router (zero QMessageBox/QDialog calls)."""
         from skynet import voice as skynet_voice
 
+        voice_perf = skynet_voice.take_active_voice_perf()
         status = str(r.get("status") or "")
         raw_val = raw_result.text if isinstance(raw_result, skynet_voice.Endpoint) else raw_result
         if isinstance(raw_val, skynet_voice.Readings):
@@ -3203,7 +3345,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.last_result_text = "Слушаю…"
             self.desktop.write("Скайнет", "Слушаю.")
             opened_cw = self.desktop.open_command_window(paused=True)
-            if self.desktop.get_spoken_mode() != "off":
+            will_speak_wake = self.desktop.get_spoken_mode() != "off"
+            if voice_perf is not None:
+                voice_perf.mark_exec_end(skill="WAKE", exec_ms=0.0)
+                self._bind_perf_for_tts(voice_perf, will_speak=will_speak_wake)
+            if will_speak_wake:
                 self.desktop.say(self._pick_shell_variant("wake", "Слушаю."), ack=True)
             elif opened_cw:
                 self.desktop.client.voice.awaiting = None
@@ -3336,6 +3482,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             stopped_focus = bool(r.get("stopped_before_focus_step", False))
             sc_title = str(r.get("scenario_title") or "").strip()
             sc_id = str(r.get("scenario_id") or "").strip()
+            if voice_perf is not None:
+                voice_perf.mark_exec_start(command=str(r.get("text") or raw_spoken or "").strip())
+                self._active_turn_perf = voice_perf
             if (sc_id or sc_title) and len(steps) >= 2 and not skipped and not stopped_focus:
                 self._launch_personal_scenario(
                     sc_title or "Сценарий",
@@ -3361,6 +3510,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             kind = str(r.get("kind") or "")
             target = str(r.get("target") or "")
             spoken_cmd = str(r.get("text") or raw_spoken or "").strip()
+            if voice_perf is not None:
+                voice_perf.mark_exec_start(command=spoken_cmd)
+                self._active_turn_perf = voice_perf
             if kind == "folder" and target in ("screenshots", "recordings"):
                 self._trace_nlu_single(spoken_cmd, source="voice", route=f"OPEN_FOLDER_SHORTCUT ({target})")
                 self._run_folder_shortcut(target, spoken_cmd, source="voice", speak=True)
@@ -3376,6 +3528,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
         if status == "VOICE_UPDATE_CHECK":
             upd_cmd = str(r.get("text") or raw_spoken or "проверь обновления")
+            if voice_perf is not None:
+                voice_perf.mark_exec_start(command=upd_cmd, is_network=True)
+                self._active_turn_perf = voice_perf
             self._trace_nlu_single(upd_cmd, source="voice", route="VOICE_UPDATE_CHECK")
             self.start_voice_update_check(upd_cmd, source="voice")
             return
@@ -3528,6 +3683,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     return
             self._trace_nlu_single(text, source="voice")
             self._maybe_enable_session_recycle(text)
+            if voice_perf is not None:
+                voice_perf.mark_exec_start(command=display_text)
+                self._active_turn_perf = voice_perf
             res = self.desktop.client.invoke("review", uid)
             self.desktop._command_window_suppress_duck = False
             if self.desktop.is_command_window_open():
@@ -3731,7 +3889,37 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.recording_seconds = elapsed
         return changed
 
+    def _poll_gaming_vram_guard(self, *, now: float | None = None, force: bool = False) -> bool:
+        """Proactively park active GPU STT/TTS daemons (0.0 MiB VRAM) within <= 2.5 s of a fullscreen game launch."""
+        if not force:
+            if self.desktop.smoke or QApplication.platformName().lower() != "windows":
+                return False
+        now_m = time.monotonic() if now is None else float(now)
+        if not force and (now_m - self._last_gaming_guard_check) < 2.5:
+            return False
+        self._last_gaming_guard_check = now_m
+        speech = getattr(self.desktop, "speech", None)
+        if speech is None or not hasattr(speech, "has_active_gpu_daemons"):
+            return False
+        if not speech.has_active_gpu_daemons():
+            return False
+        from skynet.nlu.reply_variants_v2 import detect_gaming_foreground
+
+        if detect_gaming_foreground():
+            return bool(speech.park_gpu_daemons_async())
+        return False
+
+    def _run_startup_prewarm(self) -> None:
+        if self._shut_down or self.desktop.exiting or not self._active:
+            return
+        if self.desktop.smoke or QApplication.platformName().lower() != "windows":
+            return
+        speech = getattr(self.desktop, "speech", None)
+        if speech is not None and hasattr(speech, "prewarm_local_engines_async"):
+            speech.prewarm_local_engines_async()
+
     def poll_voice(self, *, force: bool = False) -> bool:
+        self._poll_gaming_vram_guard()
         rec_changed = self._sync_real_recording()
         unread = self.state.unread_count
         if not self.desktop.host.closed:
@@ -3991,6 +4179,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.hotkey_manager.unregister(QApplication.instance())
         self.start_polling()
         self.poll_voice(force=True)
+        if not self.desktop.smoke and QApplication.platformName().lower() == "windows":
+            QTimer.singleShot(2200, self._run_startup_prewarm)
 
     def hide_surfaces(self) -> None:
         """Stop all hidden-state animation/polling and hide both Qt surfaces without closing Host."""
