@@ -86,6 +86,24 @@ class VoiceSuggestion:
 
 
 @dataclass(frozen=True)
+class StageTelemetrySnapshot:
+    """Lightweight self-resource snapshot of SkynetVS and its neural sidecars for Core Stage HUD."""
+
+    cpu_percent: float = 0.0
+    ram_total_mb: float = 0.0
+    core_ram_mb: float = 0.0
+    stt_ram_mb: float = 0.0
+    tts_ram_mb: float = 0.0
+    vram_total_mb: float = 0.0
+    stt_vram_mb: float = 0.0
+    tts_vram_mb: float = 0.0
+    gpu_mode: str = "parked"  # "warm_gpu" | "parked" | "gaming_parked" | "cpu_only"
+    stack_label: str = "Zero-Vosk · FP16"
+    last_turn_ttfa_ms: float | None = None
+    tunnel_label: str = ""
+
+
+@dataclass(frozen=True)
 class JournalEntry:
     timestamp: str
     command: str
@@ -145,6 +163,9 @@ class UIState:
     command_window_active: bool = False
     command_window_remaining_sec: int = 0
     command_window_paused: bool = False
+    dictation_active: bool = False
+    show_stage_hud: bool = True
+    telemetry: StageTelemetrySnapshot = field(default_factory=StageTelemetrySnapshot)
     window_choices: tuple = ()
 
     def add_journal(

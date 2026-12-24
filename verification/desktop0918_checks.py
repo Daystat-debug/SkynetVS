@@ -891,7 +891,7 @@ def check_group4_lesson_export_and_invariants(
             ok_ver, ver_reason = verify_approved_lessons_export_v2(doc)
             assert ok_ver is True and ver_reason == "ok", (ok_ver, ver_reason)
             assert doc["schema"] == APPROVED_LESSONS_SCHEMA
-            assert doc["version"] in ("0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25")
+            assert doc["version"] in ("0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26")
             assert len(doc["approved_lessons"]) == 1
             al = doc["approved_lessons"][0]
             assert al["id"] == lesson_id and al["name"] == "пора налить чашку чая"
@@ -952,7 +952,7 @@ def check_group4_lesson_export_and_invariants(
     assert hashlib.sha256(weights_path.read_bytes()).hexdigest() == weights_sha_before
 
     # 4.4 Release 0.9.18+ invariants + 13 frozen paths 0-byte diff + strict_lab isolation
-    assert lab_release.VERSION in ("0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25"), f"Expected VERSION in ('0.9.18'..'0.9.25'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26"), f"Expected VERSION in ('0.9.18'..'0.9.25', '0.9.26'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

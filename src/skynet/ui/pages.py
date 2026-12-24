@@ -3892,6 +3892,12 @@ class SettingsPage(QWidget):
             "global_hotkey",
             "Глобальная клавиша Ctrl+Shift+Space для голосового ввода",
         )
+        add_check(
+            c2_card,
+            form_ui,
+            "show_stage_hud",
+            "Показывать монитор ресурсов Скайнета на Сцене Ядра",
+        )
 
         # Card 3: Сеть, звук и системные разрешения
         c3_card, _c3_lay, form_sys = _make_section_card("СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ")
@@ -4142,6 +4148,8 @@ class SettingsPage(QWidget):
                 saved = saved_spoken
             elif key == "global_hotkey":
                 saved = bool(opts.get("global_hotkey", True))
+            elif key == "show_stage_hud":
+                saved = bool(opts.get("show_stage_hud", True))
             elif key == "audio_ducking":
                 saved = bool(opts.get("audio_ducking", True))
             elif key == "command_window":
@@ -4224,6 +4232,8 @@ class SettingsPage(QWidget):
                     val = bool(saved_vp.get("live_streaming_dictation", True))
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
+                elif key == "show_stage_hud":
+                    val = opts.get("show_stage_hud", True)
                 elif key == "audio_ducking":
                     val = opts.get("audio_ducking", True)
                 elif key == "command_window":
@@ -4361,6 +4371,7 @@ class SettingsPage(QWidget):
         if "spoken" in d.widgets and isinstance(d.widgets["spoken"], QCheckBox):
             d.widgets["spoken"].setChecked(mode != "off")
         hotkey_enabled = bool(self._controls["global_hotkey"].isChecked())
+        hud_enabled = bool(self._controls["show_stage_hud"].isChecked())
         ducking_enabled = bool(self._controls["audio_ducking"].isChecked())
         cw_enabled = bool(self._controls["command_window"].isChecked())
         cw_sec = int(self._controls["command_window_sec"].value())
@@ -4369,6 +4380,7 @@ class SettingsPage(QWidget):
             "compact_mode": self._controls["compact_mode"].currentData(),
             "spoken_mode": mode,
             "global_hotkey": hotkey_enabled,
+            "show_stage_hud": hud_enabled,
             "audio_ducking": ducking_enabled,
             "command_window": cw_enabled,
             "command_window_sec": cw_sec,
@@ -4434,6 +4446,10 @@ class SettingsPage(QWidget):
             if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "state"):
                 if hasattr(d.modern_shell.state, "spoken_mode"):
                     d.modern_shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
+                if hasattr(d.modern_shell.state, "show_stage_hud"):
+                    d.modern_shell.state.show_stage_hud = bool(d.options.get("show_stage_hud", hud_enabled))
+                if hasattr(d.modern_shell, "_sync_stage_telemetry_timer"):
+                    d.modern_shell._sync_stage_telemetry_timer(sample_now=True)
                 if hasattr(d.modern_shell, "_recycle_manually_disabled_in_session"):
                     now_recycle = bool(d.options.get("recycle", False))
                     if now_recycle:

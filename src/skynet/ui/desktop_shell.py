@@ -10,6 +10,8 @@ Strict single-instance lifecycle:
 from __future__ import annotations
 
 from dataclasses import replace as dc_replace
+import ctypes
+from ctypes import wintypes
 import os
 from pathlib import Path
 import threading
@@ -44,7 +46,7 @@ from .pages import (
     user_screenshots_dir,
 )
 from .service import HostCommandService, VoiceSourceAdapter
-from .state import BehaviorMode, PendingClarification, PendingDictation, SurfaceMode, VoiceSuggestion
+from .state import BehaviorMode, PendingClarification, PendingDictation, StageTelemetrySnapshot, SurfaceMode, VoiceSuggestion
 
 
 _WAITING_LABELS: dict[str, str] = {
@@ -96,6 +98,184 @@ class _DevTunnelSignalBridge(QObject):
     finished = Signal(int, object)
 
 
+class _FILETIME(ctypes.Structure):
+    _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+
+class _PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+    _fields_ = [
+        ("cb", wintypes.DWORD),
+        ("PageFaultCount", wintypes.DWORD),
+        ("PeakWorkingSetSize", ctypes.c_size_t),
+        ("WorkingSetSize", ctypes.c_size_t),
+        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+        ("PagefileUsage", ctypes.c_size_t),
+        ("PeakPagefileUsage", ctypes.c_size_t),
+    ]
+
+
+class _SkynetResourceSampler:
+    """Zero-dependency Win32 ctypes sampler for SkynetVS process tree (CPU % + WorkingSet MB)."""
+
+    _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+
+    def __init__(self) -> None:
+        self._last_wall: float = 0.0
+        self._last_cpu_100ns: dict[int, int] = {}
+        self._smoothed_cpu: float = 0.0
+        self._cpu_count: int = max(1, int(os.cpu_count() or 1))
+        self._k32 = None
+        self._mem_fn = None
+        self._supervisor_pid: int = 0
+        if os.name == "nt":
+            try:
+                k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+                k32.OpenProcess.restype = wintypes.HANDLE
+                k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+                k32.CloseHandle.restype = wintypes.BOOL
+                k32.GetProcessTimes.argtypes = (
+                    wintypes.HANDLE,
+                    ctypes.POINTER(_FILETIME),
+                    ctypes.POINTER(_FILETIME),
+                    ctypes.POINTER(_FILETIME),
+                    ctypes.POINTER(_FILETIME),
+                )
+                k32.GetProcessTimes.restype = wintypes.BOOL
+                self._k32 = k32
+                mem_fn = getattr(k32, "K32GetProcessMemoryInfo", None)
+                if mem_fn is None:
+                    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+                    mem_fn = getattr(psapi, "GetProcessMemoryInfo", None)
+                if mem_fn is not None:
+                    mem_fn.argtypes = (
+                        wintypes.HANDLE,
+                        ctypes.POINTER(_PROCESS_MEMORY_COUNTERS),
+                        wintypes.DWORD,
+                    )
+                    mem_fn.restype = wintypes.BOOL
+                    self._mem_fn = mem_fn
+                self._supervisor_pid = self._detect_supervisor_pid()
+            except Exception:
+                self._k32 = None
+                self._mem_fn = None
+
+    def _detect_supervisor_pid(self) -> int:
+        if self._k32 is None:
+            return 0
+        ppid = os.getppid()
+        if ppid <= 0 or ppid == os.getpid():
+            return 0
+        try:
+            fn = getattr(self._k32, "QueryFullProcessImageNameW", None)
+            if fn is None:
+                return 0
+            fn.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+            fn.restype = wintypes.BOOL
+            h = self._k32.OpenProcess(self._PROCESS_QUERY_LIMITED_INFORMATION, False, int(ppid))
+            if not h:
+                return 0
+            try:
+                buf = ctypes.create_unicode_buffer(512)
+                sz = wintypes.DWORD(512)
+                if fn(h, 0, buf, ctypes.byref(sz)):
+                    exe_name = os.path.basename(buf.value).lower()
+                    if exe_name == "skynetvs.exe":
+                        return int(ppid)
+            finally:
+                self._k32.CloseHandle(h)
+        except Exception:
+            pass
+        return 0
+
+    def _read_pid_stats(self, pid: int) -> tuple[int, float] | None:
+        if self._k32 is None or pid <= 0:
+            return None
+        h = self._k32.OpenProcess(self._PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not h:
+            return None
+        try:
+            c_ft, e_ft, k_ft, u_ft = _FILETIME(), _FILETIME(), _FILETIME(), _FILETIME()
+            cpu_100ns = 0
+            if self._k32.GetProcessTimes(
+                h,
+                ctypes.byref(c_ft),
+                ctypes.byref(e_ft),
+                ctypes.byref(k_ft),
+                ctypes.byref(u_ft),
+            ):
+                k_val = (int(k_ft.dwHighDateTime) << 32) | int(k_ft.dwLowDateTime)
+                u_val = (int(u_ft.dwHighDateTime) << 32) | int(u_ft.dwLowDateTime)
+                cpu_100ns = k_val + u_val
+            ram_mb = 0.0
+            if self._mem_fn is not None:
+                pmc = _PROCESS_MEMORY_COUNTERS()
+                pmc.cb = ctypes.sizeof(_PROCESS_MEMORY_COUNTERS)
+                if self._mem_fn(h, ctypes.byref(pmc), pmc.cb):
+                    ram_mb = float(pmc.WorkingSetSize) / (1024.0 * 1024.0)
+            return (cpu_100ns, ram_mb)
+        except Exception:
+            return None
+        finally:
+            self._k32.CloseHandle(h)
+
+    def sample(
+        self,
+        *,
+        stt_pids: list[int] | tuple[int, ...] = (),
+        tts_pid: int = 0,
+        tts_pids: list[int] | tuple[int, ...] = (),
+    ) -> dict:
+        now = time.monotonic()
+        core_pids = {os.getpid()}
+        if self._supervisor_pid > 0:
+            core_pids.add(self._supervisor_pid)
+        stt_set = {int(p) for p in stt_pids if isinstance(p, int) and p > 0} - core_pids
+        tts_raw = list(tts_pids) if tts_pids else ([int(tts_pid)] if isinstance(tts_pid, int) and tts_pid > 0 else [])
+        tts_set = {int(p) for p in tts_raw if isinstance(p, int) and p > 0} - core_pids - stt_set
+        all_pids = core_pids | stt_set | tts_set
+
+        core_ram = 0.0
+        stt_ram = 0.0
+        tts_ram = 0.0
+        new_cpu: dict[int, int] = {}
+        delta_100ns = 0
+        for pid in all_pids:
+            st = self._read_pid_stats(pid)
+            if st is None:
+                continue
+            cpu_val, ram_val = st
+            new_cpu[pid] = cpu_val
+            if pid in self._last_cpu_100ns and cpu_val >= self._last_cpu_100ns[pid]:
+                delta_100ns += cpu_val - self._last_cpu_100ns[pid]
+            if pid in stt_set:
+                stt_ram += ram_val
+            elif pid in tts_set:
+                tts_ram += ram_val
+            else:
+                core_ram += ram_val
+
+        wall_delta = now - self._last_wall if self._last_wall > 0.0 else 0.0
+        if wall_delta >= 0.15 and self._last_cpu_100ns:
+            raw_pct = ((delta_100ns * 1e-7) / (wall_delta * self._cpu_count)) * 100.0
+            raw_pct = max(0.0, min(100.0, raw_pct))
+            self._smoothed_cpu = 0.55 * raw_pct + 0.45 * self._smoothed_cpu
+        self._last_wall = now
+        self._last_cpu_100ns = new_cpu
+
+        return {
+            "cpu_percent": round(float(self._smoothed_cpu), 1),
+            "ram_total_mb": round(core_ram + stt_ram + tts_ram, 1),
+            "core_ram_mb": round(core_ram, 1),
+            "stt_ram_mb": round(stt_ram, 1),
+            "tts_ram_mb": round(tts_ram, 1),
+            "pids": sorted(new_cpu.keys()),
+        }
+
+
 class ProductionDesktopShell(DesktopShellCoordinator):
     """Full Desktop 3.2 shell running on top of a real skynet.desk.Desktop controller."""
 
@@ -117,6 +297,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._devtunnel_turn_perf = None
         self._update_turn_perf = None
         self._last_gaming_guard_check: float = 0.0
+        self._last_gaming_guard_parked: bool = False
         self._live_dictation_stream_ticket: str = ""
         self._live_dictation_stream_ticks: int = 0
         self._waiting_source: str = "text"
@@ -236,6 +417,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         mode_opt = str(desktop.options.get("compact_mode", "B"))
         self.state.behavior = BehaviorMode.AUTO_EXPAND if mode_opt == "A" else BehaviorMode.SILENT
         self.state.global_hotkey = bool(desktop.options.get("global_hotkey", True))
+        self.state.show_stage_hud = bool(desktop.options.get("show_stage_hud", True))
+        self._resource_sampler = _SkynetResourceSampler()
+        self._stage_telemetry_timer = QTimer()
+        self._stage_telemetry_timer.setInterval(1500)
+        self._stage_telemetry_timer.timeout.connect(self._sample_stage_telemetry)
         saved_pos = desktop.options.get("compact_pos")
         if (
             isinstance(saved_pos, (list, tuple))
@@ -343,6 +529,98 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             view.stop_recording_requested.connect(self.stop_recording_modern)
 
         self.expanded.select_page("commands")
+        self.expanded.page_selected.connect(self._on_expanded_page_selected)
+
+    def _on_expanded_page_selected(self, _page: str) -> None:
+        self._sync_stage_telemetry_timer(sample_now=True)
+
+    def _should_poll_stage_telemetry(self) -> bool:
+        if self._shut_down or not self._active:
+            return False
+        if not bool(getattr(self.state, "show_stage_hud", True)):
+            return False
+        return bool(
+            self.expanded.isVisible()
+            and not self.expanded.isMinimized()
+            and self.expanded.current_page == "commands"
+        )
+
+    def _sync_stage_telemetry_timer(self, *, sample_now: bool = False) -> None:
+        if not hasattr(self, "_stage_telemetry_timer"):
+            return
+        if self._should_poll_stage_telemetry():
+            if not self._stage_telemetry_timer.isActive():
+                self._stage_telemetry_timer.start()
+            if sample_now:
+                self._sample_stage_telemetry()
+        else:
+            if self._stage_telemetry_timer.isActive():
+                self._stage_telemetry_timer.stop()
+            if hasattr(self.expanded, "apply_stage_telemetry"):
+                self.expanded.apply_stage_telemetry(self.state)
+
+    def _sample_stage_telemetry(self) -> StageTelemetrySnapshot:
+        from skynet.nlu.stt_local_v2 import get_active_stt_telemetry_v2
+        from skynet.nlu.tts_local_v2 import get_active_tts_telemetry_v2
+        from skynet.voice import get_last_turn_ttfa_ms
+
+        stt_tel = get_active_stt_telemetry_v2()
+        tts_tel = get_active_tts_telemetry_v2()
+        res = self._resource_sampler.sample(
+            stt_pids=stt_tel.get("pids") or (),
+            tts_pid=int(tts_tel.get("pid") or 0),
+            tts_pids=tts_tel.get("pids") or (),
+        )
+        stt_vram = float(stt_tel.get("vram_mib") or 0.0)
+        tts_vram = float(tts_tel.get("vram_mib") or 0.0)
+        vram_total = round(stt_vram + tts_vram, 1)
+        stt_mode = str(stt_tel.get("mode") or "auto_hybrid")
+        gaming_parked = bool(getattr(self, "_last_gaming_guard_parked", False))
+        if stt_mode == "parakeet_cpu" and tts_tel.get("state") != "warm":
+            gpu_mode = "cpu_only"
+        elif stt_mode == "vosk_only" and tts_tel.get("state") != "warm":
+            gpu_mode = "cpu_only"
+        elif vram_total > 0.0 or stt_tel.get("state") == "warm" or tts_tel.get("state") == "warm":
+            gpu_mode = "warm_gpu"
+        elif gaming_parked:
+            gpu_mode = "gaming_parked"
+        else:
+            gpu_mode = "parked"
+
+        stack_label = {
+            "whisper_gpu": "Whisper GPU · FP16",
+            "parakeet_cpu": "Parakeet CPU · INT8",
+            "vosk_only": "Vosk · Лёгкий",
+        }.get(stt_mode, "Zero-Vosk · FP16")
+
+        tunnel_lbl = ""
+        if self._devtunnel_active:
+            tunnel_lbl = "Туннель · выполняется…"
+        elif hasattr(self, "tunnels_page"):
+            rows = getattr(self.tunnels_page, "_cached_rows", None)
+            if isinstance(rows, list):
+                active_cnt = sum(1 for r in rows if isinstance(r, dict) and r.get("running"))
+                if active_cnt > 0:
+                    tunnel_lbl = f"Туннель · активно ({active_cnt})"
+
+        snap = StageTelemetrySnapshot(
+            cpu_percent=float(res["cpu_percent"]),
+            ram_total_mb=float(res["ram_total_mb"]),
+            core_ram_mb=float(res["core_ram_mb"]),
+            stt_ram_mb=float(res["stt_ram_mb"]),
+            tts_ram_mb=float(res["tts_ram_mb"]),
+            vram_total_mb=vram_total,
+            stt_vram_mb=round(stt_vram, 1),
+            tts_vram_mb=round(tts_vram, 1),
+            gpu_mode=gpu_mode,
+            stack_label=stack_label,
+            last_turn_ttfa_ms=get_last_turn_ttfa_ms(),
+            tunnel_label=tunnel_lbl,
+        )
+        self.state.telemetry = snap
+        if hasattr(self.expanded, "apply_stage_telemetry"):
+            self.expanded.apply_stage_telemetry(self.state)
+        return snap
 
     def _orb_backend_label(self) -> str:
         if getattr(self.orb.volume, "software", True):
@@ -4001,14 +4279,16 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if not force and (now_m - self._last_gaming_guard_check) < 2.5:
             return False
         self._last_gaming_guard_check = now_m
+        from skynet.nlu.reply_variants_v2 import detect_gaming_foreground
+
+        is_gaming = bool(detect_gaming_foreground())
+        self._last_gaming_guard_parked = is_gaming
         speech = getattr(self.desktop, "speech", None)
         if speech is None or not hasattr(speech, "has_active_gpu_daemons"):
             return False
         if not speech.has_active_gpu_daemons():
             return False
-        from skynet.nlu.reply_variants_v2 import detect_gaming_foreground
-
-        if detect_gaming_foreground():
+        if is_gaming:
             return bool(speech.park_gpu_daemons_async())
         return False
 
@@ -4072,9 +4352,21 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.command_window_active = cw_active
         self.state.command_window_remaining_sec = cw_rem
         self.state.command_window_paused = cw_paused
+        dict_active = False
+        if not self.desktop.host.closed:
+            try:
+                dict_active = bool(self.desktop.host.dictating())
+            except Exception:
+                dict_active = False
+        dict_changed = dict_active != bool(getattr(self.state, "dictation_active", False))
+        self.state.dictation_active = dict_active
         updated = super().poll_voice(
-            force=force or rec_changed or unread_changed or cw_changed or live_stream_changed
+            force=force or rec_changed or unread_changed or cw_changed or dict_changed or live_stream_changed
         )
+        if hasattr(self, "_stage_telemetry_timer"):
+            want_tel = self._should_poll_stage_telemetry()
+            if want_tel != self._stage_telemetry_timer.isActive():
+                self._sync_stage_telemetry_timer(sample_now=want_tel)
         if updated and hasattr(self, "diagnostics_page"):
             self.diagnostics_page.update_from_state(self.state)
         return updated
@@ -4321,6 +4613,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     def hide_surfaces(self) -> None:
         """Stop all hidden-state animation/polling and hide both Qt surfaces without closing Host."""
         self.stop_polling()
+        if hasattr(self, "_stage_telemetry_timer"):
+            self._stage_telemetry_timer.stop()
         self.orb.set_animated(False)
         self.compact.hide()
         self.expanded.hide()
@@ -4360,6 +4654,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if getattr(self.desktop, "modern_shell", None) is self:
             self.desktop.modern_shell = None
         self.stop_polling()
+        if hasattr(self, "_stage_telemetry_timer"):
+            self._stage_telemetry_timer.stop()
         self._rec_timer.stop()
         self._voice_update_apply_timer.stop()
         if self._devtunnel_cancel_event is not None:

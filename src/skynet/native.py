@@ -855,6 +855,7 @@ class Windows:
         return {
             "session_last_hwnd": 0,
             "session_needs_space": False,
+            "session_continues_clause": False,
             "active_uid": "",
             "target_hwnd": 0,
             "target_tuple": (),
@@ -938,7 +939,10 @@ class Windows:
             except ValueError:
                 return dict(status="IGNORED", code="no_external_window", erased=0, typed=0, committed="")
             target_hwnd = int(target[0])
-            lead = " " if (st["session_needs_space"] and int(st["session_last_hwnd"]) == target_hwnd) else ""
+            same_hwnd = int(st.get("session_last_hwnd") or 0) == target_hwnd
+            if not same_hwnd:
+                st["session_continues_clause"] = False
+            lead = " " if (st["session_needs_space"] and same_hwnd) else ""
             st["active_uid"] = uid
             st["target_hwnd"] = target_hwnd
             st["target_tuple"] = tuple(target)
@@ -978,6 +982,10 @@ class Windows:
             st["last_seq"] = seq
             return dict(status="ROLLED_BACK", erased=erase_n, typed=0, committed="")
 
+        if body and st.get("session_continues_clause") and int(st.get("session_last_hwnd") or 0) == int(st.get("target_hwnd") or 0):
+            from .nlu.stt_local_v2 import adjust_dictation_continuation_case_v2
+
+            body = adjust_dictation_continuation_case_v2(body, continues_clause=True)
         desired_full = (str(st["leading_space"]) + body)[:256]
         from .nlu.stt_local_v2 import compute_lcp_patch_v2
 
@@ -1656,6 +1664,15 @@ class Windows:
                     t_hwnd = int(target[0])
                     in_free_dict = self.dictation == ("ergonomic_free",)
                     if skill=="APPEND_DRAFT":
+                        same_hwnd = int(st.get("session_last_hwnd") or 0) == t_hwnd
+                        continues_clause = bool(in_free_dict and same_hwnd and st.get("session_continues_clause"))
+                        effective_value = value
+                        if continues_clause and effective_value:
+                            from .nlu.stt_local_v2 import adjust_dictation_continuation_case_v2
+
+                            effective_value = adjust_dictation_continuation_case_v2(
+                                effective_value, continues_clause=True
+                            )
                         has_live_same = bool(
                             in_free_dict
                             and st.get("active_uid")
@@ -1666,7 +1683,7 @@ class Windows:
                         if has_live_same:
                             committed_full = str(st.get("leading_space") or "") + str(st.get("committed_body") or "")
                             lead = str(st.get("leading_space") or "")
-                            final_full = (lead + value)[:256]
+                            final_full = (lead + effective_value)[:256]
                             from .nlu.stt_local_v2 import compute_lcp_patch_v2
 
                             erase_n, tail_add = compute_lcp_patch_v2(committed_full, final_full)
@@ -1686,10 +1703,10 @@ class Windows:
                         else:
                             lead = (
                                 " "
-                                if (in_free_dict and st.get("session_needs_space") and int(st.get("session_last_hwnd") or 0) == t_hwnd)
+                                if (in_free_dict and st.get("session_needs_space") and same_hwnd)
                                 else ""
                             )
-                            final_full = (lead + value)[:256]
+                            final_full = (lead + effective_value)[:256]
                             send_unicode_text(final_full)
                             self._last_live_dictation_finish = {
                                 "had_preview": False,
@@ -1699,7 +1716,14 @@ class Windows:
                         self._reset_live_dictation_state(keep_session=True)
                         if in_free_dict:
                             st["session_last_hwnd"] = t_hwnd
-                            st["session_needs_space"] = not value.endswith((" ", "\t", "\n"))
+                            st["session_needs_space"] = not effective_value.endswith((" ", "\t", "\n"))
+                            stripped_tail = effective_value.rstrip()
+                            if stripped_tail.endswith((",", ";", ":", "—", "–")):
+                                st["session_continues_clause"] = True
+                            elif stripped_tail.endswith((".", "!", "?", "…")):
+                                st["session_continues_clause"] = False
+                            else:
+                                st["session_continues_clause"] = False
                     else:
                         if in_free_dict and st.get("active_uid"):
                             self.rollback_live_dictation_preview()
@@ -1707,6 +1731,7 @@ class Windows:
                         send_virtual_key(vk)
                         if in_free_dict and skill in ("PRESS_ENTER", "PRESS_TAB"):
                             st["session_needs_space"] = False
+                            st["session_continues_clause"] = False
                     check(win.same(target),"stale_target")
                     applied[0] = True
                 return Plan(

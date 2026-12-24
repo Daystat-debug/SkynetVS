@@ -158,8 +158,30 @@ class _SileroVadV6Cpu:
         return float(np.max(merged)) if merged.size else 0.0
 
 
+def _query_cuda_free_total_bytes() -> tuple[int, int] | None:
+    """Query CUDA free/total bytes via ctypes (nvcuda.dll / cudart64_12.dll), zero subprocesses."""
+    if os.name != "nt":
+        return None
+    for dll_name, fn_name in (("nvcuda.dll", "cuMemGetInfo_v2"), ("cudart64_12.dll", "cudaMemGetInfo")):
+        try:
+            lib = ctypes.WinDLL(dll_name)
+            fn = getattr(lib, fn_name)
+            fn.argtypes = (ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(ctypes.c_size_t))
+            fn.restype = ctypes.c_int
+            free_b = ctypes.c_size_t(0)
+            total_b = ctypes.c_size_t(0)
+            rc = int(fn(ctypes.byref(free_b), ctypes.byref(total_b)))
+            if rc == 0 and total_b.value > 0:
+                return (int(free_b.value), int(total_b.value))
+        except Exception:
+            continue
+    return None
+
+
 class _WhisperGpuBackend:
     """Whisper Large-v3-Turbo on CUDA FP16 via CTranslate2 / faster-whisper with local Silero VAD."""
+
+    _FALLBACK_VRAM_MIB = 1680.0
 
     def __init__(self, manifest: dict, *, cpu_threads: int = 4) -> None:
         _register_nvidia_dll_dirs()
@@ -169,6 +191,8 @@ class _WhisperGpuBackend:
 
         if ctranslate2.get_cuda_device_count() < 1:
             raise RuntimeError("cuda_device_unavailable")
+
+        mem_before = _query_cuda_free_total_bytes()
 
         model_dir_str = str(manifest.get("whisper_model_dir") or "").strip()
         if not model_dir_str:
@@ -195,6 +219,13 @@ class _WhisperGpuBackend:
             cpu_threads=max(1, int(cpu_threads)),
             local_files_only=True,
         )
+        mem_after = _query_cuda_free_total_bytes()
+        measured_mib = 0.0
+        if mem_before is not None and mem_after is not None:
+            delta_b = mem_before[0] - mem_after[0]
+            if delta_b > 64 * 1024 * 1024:
+                measured_mib = float(delta_b) / (1024.0 * 1024.0)
+        self.vram_mib: float = round(measured_mib if measured_mib >= 128.0 else self._FALLBACK_VRAM_MIB, 1)
         self.default_beam_size = int(manifest.get("whisper_beam_size") or 2)
         self.last_speech_prob: float | None = None
 
@@ -285,6 +316,7 @@ class _ParakeetCpuBackend:
                 except Exception:
                     self.vad_gate = None
         self.last_speech_prob: float | None = None
+        self.vram_mib: float = 0.0
 
     def transcribe(
         self,
@@ -435,6 +467,7 @@ def main() -> int:
     watcher = threading.Thread(target=_idle_watcher, name="stt-idle-watcher", daemon=True)
     watcher.start()
 
+    vram_mib = round(float(getattr(engine, "vram_mib", 0.0) if backend_name == "whisper_gpu" else 0.0), 1)
     _emit(
         out_lock,
         {
@@ -444,6 +477,7 @@ def main() -> int:
             "pid": os.getpid(),
             "load_ms": load_ms,
             "idle_exit_sec": idle_exit_sec,
+            "vram_mib": vram_mib,
         },
     )
 
@@ -488,6 +522,7 @@ def main() -> int:
                         "device": device_label,
                         "pid": os.getpid(),
                         "idle_sec": idle_now,
+                        "vram_mib": vram_mib,
                     },
                 )
             elif cmd == "transcribe":

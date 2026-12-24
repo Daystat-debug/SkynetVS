@@ -59,7 +59,8 @@ class Motion:
         approach("thinkAmt", core == Core.PROCESSING)
         approach("errorAmt", core == Core.ERROR)
         approach("confirmAmt", core == Core.CONFIRMING)
-        approach("linksPresence", core == Core.PROCESSING, 4.4 if core == Core.PROCESSING else 2.8)
+        target_links = 1.0 if core == Core.PROCESSING else (min(1.0, 0.42 + 0.45 * self.skynetAmp) if core == Core.SPEAKING else 0.0)
+        approach("linksPresence", target_links, 4.4 if core == Core.PROCESSING else (6.0 if core == Core.SPEAKING else 2.8))
         approach("wavePresence", core == Core.SPEAKING, 4.8 if core == Core.SPEAKING else 2.6)
         approach("ring", 1, 16)
         speed = 1-self.confirmAmt*.88-self.errorAmt*.78

@@ -206,7 +206,7 @@ def main() -> int:
                             continue
                     if not engine.is_parked:
                         stats = engine.park_to_ram()
-                        _emit(out_lock, {"event": "auto_parked", "vram": stats})
+                        _emit(out_lock, {"event": "auto_parked", "parked": True, "vram": stats})
                 except Exception:
                     pass
                 finally:
@@ -321,6 +321,7 @@ def main() -> int:
                             "chunks": sent_chunks,
                             "total_ms": total_ms,
                             "parked": bool(engine.is_parked),
+                            "vram": engine.vram_stats(),
                         },
                     )
                 except Exception as exc:
@@ -349,6 +350,7 @@ def main() -> int:
             "event": "ready",
             "version": "espeech-skynet-v23",
             "device": engine.active_device,
+            "pid": os.getpid(),
             "parked": bool(engine.is_parked),
             "sample_rate": int(engine.sr),
             "nfe_step": int(engine.cfg.nfe_step),
@@ -382,6 +384,7 @@ def main() -> int:
                         "event": "pong",
                         "id": req_id,
                         "device": engine.active_device,
+                        "pid": os.getpid(),
                         "parked": bool(engine.is_parked),
                         "vram": engine.vram_stats(),
                     },
@@ -393,6 +396,7 @@ def main() -> int:
                         "event": "status",
                         "id": req_id,
                         "device": engine.active_device,
+                        "pid": os.getpid(),
                         "parked": bool(engine.is_parked),
                         "vram": engine.vram_stats(),
                     },

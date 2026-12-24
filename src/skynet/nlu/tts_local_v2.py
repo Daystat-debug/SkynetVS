@@ -26,6 +26,7 @@ import threading
 import time
 from typing import Iterator
 import wave
+import weakref
 
 from .. import profile as skynet_profile
 from .reply_variants_v2 import VALID_REPLY_PACES, detect_gaming_foreground
@@ -542,6 +543,8 @@ class ESpeechDaemonClient:
         self._ready_event = threading.Event()
         self._ready_info: dict = {}
         self._is_parked: bool = False
+        self._worker_pid: int = 0
+        self._last_vram_stats: dict = {}
         self._last_wake_ms: float = 0.0
         self._last_was_waking: bool = False
         self._waiters_lock = threading.Lock()
@@ -563,6 +566,48 @@ class ESpeechDaemonClient:
     def is_parked(self) -> bool:
         with self._lock:
             return bool(self._is_parked)
+
+    @property
+    def pid(self) -> int:
+        with self._lock:
+            if self._proc is not None and self._proc.poll() is None:
+                return int(self._worker_pid or self._proc.pid)
+            return 0
+
+    @property
+    def live_pids(self) -> tuple[int, ...]:
+        with self._lock:
+            if self._proc is None or self._proc.poll() is not None:
+                return ()
+            out: list[int] = []
+            for cand in (int(self._proc.pid), int(self._worker_pid)):
+                if cand > 0 and cand not in out:
+                    out.append(cand)
+            return tuple(out)
+
+    def current_vram_mib(self) -> float:
+        with self._lock:
+            running = self._proc is not None and self._proc.poll() is None
+            if not running or self._is_parked:
+                return 0.0
+            stats = self._last_vram_stats if isinstance(self._last_vram_stats, dict) else {}
+            alloc_b = stats.get("allocated_bytes")
+            resv_b = stats.get("reserved_bytes")
+            max_b = max(
+                float(alloc_b) if isinstance(alloc_b, (int, float)) else 0.0,
+                float(resv_b) if isinstance(resv_b, (int, float)) else 0.0,
+            )
+            if max_b > 0.0:
+                return round(max_b / (1024.0 * 1024.0), 1)
+            alloc_m = stats.get("allocated_mib")
+            resv_m = stats.get("reserved_mib")
+            max_m = max(
+                float(alloc_m) if isinstance(alloc_m, (int, float)) else 0.0,
+                float(resv_m) if isinstance(resv_m, (int, float)) else 0.0,
+            )
+            if max_m > 0.0:
+                return round(max_m, 1)
+            return 0.0
 
     @property
     def last_wake_ms(self) -> float:
@@ -624,15 +669,34 @@ class ESpeechDaemonClient:
                         self._ready_info = msg
                         if evt == "ready":
                             self._is_parked = bool(msg.get("parked", False))
+                            raw_pid = msg.get("pid")
+                            if isinstance(raw_pid, int) and raw_pid > 0:
+                                self._worker_pid = int(raw_pid)
+                            vram = msg.get("vram")
+                            if isinstance(vram, dict):
+                                self._last_vram_stats = dict(vram)
                     self._ready_event.set()
                     continue
                 if evt == "auto_parked":
                     with self._lock:
                         self._is_parked = True
+                        vram = msg.get("vram")
+                        if isinstance(vram, dict):
+                            self._last_vram_stats = dict(vram)
+                        else:
+                            self._last_vram_stats = {"allocated_bytes": 0, "reserved_bytes": 0}
                     continue
-                if evt in ("parked", "woke", "done", "pong", "status") and "parked" in msg:
+                if evt in ("parked", "woke", "done", "pong", "status"):
                     with self._lock:
-                        self._is_parked = bool(msg.get("parked", False))
+                        if evt in ("pong", "status"):
+                            raw_pid = msg.get("pid")
+                            if isinstance(raw_pid, int) and raw_pid > 0:
+                                self._worker_pid = int(raw_pid)
+                        if "parked" in msg:
+                            self._is_parked = bool(msg.get("parked", False))
+                        vram = msg.get("vram")
+                        if isinstance(vram, dict):
+                            self._last_vram_stats = dict(vram)
                 elif evt == "chunk":
                     with self._lock:
                         self._is_parked = False
@@ -690,6 +754,7 @@ class ESpeechDaemonClient:
         with self._lock:
             proc = self._proc
             self._proc = None
+            self._worker_pid = 0
         self._shutdown_proc(proc, timeout_s=timeout_s)
 
     def ensure_started(self) -> bool:
@@ -906,12 +971,56 @@ class ESpeechDaemonClient:
             self._closed = True
             proc = self._proc
             self._proc = None
+            self._worker_pid = 0
         self._shutdown_proc(proc, timeout_s=timeout_s)
 
 
 # ---------------------------------------------------------------------------
 # Unified Local Neural TTS Coordinator (Bank -> Cache -> Streaming Daemon)
 # ---------------------------------------------------------------------------
+
+_ACTIVE_TTS_LOCK = threading.Lock()
+_ACTIVE_TTS_ENGINES: "weakref.WeakSet[LocalNeuralTtsEngine]" = weakref.WeakSet()
+
+
+def get_active_tts_telemetry_v2() -> dict:
+    """Return live telemetry of already-instantiated LocalNeuralTtsEngine objects (never spawns daemon)."""
+    with _ACTIVE_TTS_LOCK:
+        engines = list(_ACTIVE_TTS_ENGINES)
+    pid = 0
+    pids: list[int] = []
+    vram_mib = 0.0
+    warm = False
+    parked = False
+    daemon_running = False
+    for eng in reversed(engines):
+        d = eng.daemon
+        if d.is_running():
+            daemon_running = True
+            pid = d.pid
+            pids = list(d.live_pids)
+            if d.is_parked:
+                parked = True
+                vram_mib = 0.0
+            else:
+                warm = True
+                vram_mib = d.current_vram_mib()
+            break
+    if warm:
+        state = "warm"
+    elif parked:
+        state = "parked"
+    else:
+        state = "bank_only"
+    return {
+        "pid": int(pid),
+        "pids": pids,
+        "state": state,
+        "vram_mib": round(float(vram_mib), 1),
+        "running": bool(daemon_running),
+        "parked": bool(parked),
+    }
+
 
 class LocalNeuralTtsEngine:
     """Coordinated 100% local Russian female neural TTS backend used by Speech."""
@@ -929,6 +1038,8 @@ class LocalNeuralTtsEngine:
         self.daemon = ESpeechDaemonClient(manifest_path=manifest_path, idle_park_sec=idle_park_sec)
         self._prewarm_lock = threading.Lock()
         self._prewarming = False
+        with _ACTIVE_TTS_LOCK:
+            _ACTIVE_TTS_ENGINES.add(self)
 
     def is_gpu_active(self) -> bool:
         return self.daemon.is_gpu_active()

@@ -933,7 +933,7 @@ def check_group6_spotlight_alignment_and_7tabs(assets: Assets) -> dict:
 # =============================================================================
 
 def check_group7_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.23", "0.9.24", "0.9.25"), f"Expected VERSION in ('0.9.23', '0.9.24', '0.9.25'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.23", "0.9.24", "0.9.25", "0.9.26"), f"Expected VERSION in ('0.9.23', '0.9.24', '0.9.25', '0.9.26'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     ctx_proc = subprocess.run(

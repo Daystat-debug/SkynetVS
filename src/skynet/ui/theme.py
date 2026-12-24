@@ -681,4 +681,112 @@ QMenu::indicator {
     height: 14px;
     margin-left: 4px;
 }
+
+/* Desktop 0.9.26: Core Stage Telemetry HUD Wings, Compact Pill, Help Drawer */
+QFrame#StageHudWing {
+    background-color: rgba(11, 20, 30, 148);
+    border: 1px solid rgba(92, 214, 198, 42);
+    border-radius: 12px;
+}
+QLabel#StageHudCap {
+    color: #779b97;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+}
+QLabel#StageHudValue {
+    color: #eff9f7;
+    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
+    font-size: 16px;
+    font-weight: 700;
+}
+QLabel#StageHudSub {
+    color: #88a8a4;
+    font-size: 10.5px;
+}
+QLabel#StageHudBadge {
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 9px;
+    font-weight: 700;
+}
+QLabel#StageHudBadge[gpuTone="parked"] {
+    background-color: rgba(46, 198, 174, 28);
+    border: 1px solid rgba(74, 224, 202, 92);
+    color: #8ef5e4;
+}
+QLabel#StageHudBadge[gpuTone="gaming"] {
+    background-color: rgba(245, 179, 66, 32);
+    border: 1px solid rgba(245, 179, 66, 120);
+    color: #ffe0a3;
+}
+QLabel#StageHudBadge[gpuTone="warm"] {
+    background-color: rgba(56, 189, 248, 32);
+    border: 1px solid rgba(96, 206, 255, 125);
+    color: #9ce0ff;
+}
+QLabel#StageHudBadge[gpuTone="cpu"] {
+    background-color: rgba(148, 186, 196, 28);
+    border: 1px solid rgba(148, 186, 196, 86);
+    color: #c7dde4;
+}
+QProgressBar#StageHudBar {
+    background-color: rgba(255, 255, 255, 14);
+    border: none;
+    border-radius: 2px;
+    min-height: 4px;
+    max-height: 4px;
+}
+QProgressBar#StageHudBar::chunk {
+    background-color: #36d8be;
+    border-radius: 2px;
+}
+QProgressBar#StageHudBar[barTone="vram"]::chunk {
+    background-color: #54c6f8;
+}
+QLabel#StageHudCompactPill {
+    background-color: rgba(12, 22, 34, 176);
+    border: 1px solid rgba(92, 214, 198, 52);
+    border-radius: 11px;
+    padding: 2px 12px;
+    color: #b4d8d2;
+    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
+    font-size: 10.5px;
+}
+QLabel#StageSubtitle[subTone="cmd_window"] {
+    color: #7fd4ff;
+    font-weight: 600;
+}
+QLabel#StageSubtitle[subTone="dictation"] {
+    color: #8bf5e2;
+    font-weight: 600;
+}
+QPushButton#HelpChipBtn {
+    background-color: rgba(22, 42, 54, 150);
+    color: #9fe8dc;
+    border: 1px solid rgba(92, 220, 200, 62);
+    border-radius: 12px;
+    padding: 4px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+QPushButton#HelpChipBtn:hover:!disabled {
+    background-color: rgba(38, 184, 160, 48);
+    border-color: #54ebd3;
+    color: #ffffff;
+}
+QPushButton#HelpExampleBtn {
+    text-align: left;
+    background-color: #0b1420;
+    color: #e6f5f2;
+    border: 1px solid rgba(136, 196, 188, 38);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+}
+QPushButton#HelpExampleBtn:hover:!disabled {
+    background-color: rgba(38, 184, 160, 36);
+    border-color: rgba(74, 224, 202, 118);
+    color: #ffffff;
+}
 """

@@ -241,7 +241,7 @@ def _assert_zero_foundation_subdirs(profile_path: Path) -> None:
 # GROUP 1: Block 1 — AudioDucker child filtering & detached Yandex Music launch
 # =============================================================================
 def check_group1_audio_ducker_and_detached_music(td_path: Path, modal_guard: _ModalGuard) -> dict:
-    assert lab_release.VERSION in ("0.9.12", "0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25"), f"Expected VERSION in ('0.9.12'..'0.9.25'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.12", "0.9.13", "0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26"), f"Expected VERSION in ('0.9.12'..'0.9.25', '0.9.26'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

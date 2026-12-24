@@ -638,6 +638,15 @@ class TurnPerfTracker:
             if self._emitted:
                 return None
             self._emitted = True
+            total_ms = (
+                max(0.0, float(self.end_silence_ms))
+                + max(0.0, float(self.stt_wake_ms))
+                + max(0.0, float(self.stt_decode_ms))
+                + max(0.0, float(self.nlu_ms))
+                + max(0.0, float(self.exec_ms))
+                + max(0.0, float(self.tts_ttfa_ms))
+            )
+        record_last_turn_ttfa_ms(total_ms)
         tag, msg = self.format_entry()
         return trace_log(tag, msg)
 
@@ -645,7 +654,19 @@ class TurnPerfTracker:
 _TURN_PERF_LOCK = threading.Lock()
 _ACTIVE_VOICE_PERF: TurnPerfTracker | None = None
 _PENDING_TTS_PERF: TurnPerfTracker | None = None
+_LAST_TURN_TTFA_MS: float | None = None
 _PERF_SLOT_TTL_S = 20.0
+
+
+def record_last_turn_ttfa_ms(val: float | None) -> None:
+    global _LAST_TURN_TTFA_MS
+    with _TURN_PERF_LOCK:
+        _LAST_TURN_TTFA_MS = round(float(val), 1) if isinstance(val, (int, float)) and val >= 0.0 else None
+
+
+def get_last_turn_ttfa_ms() -> float | None:
+    with _TURN_PERF_LOCK:
+        return _LAST_TURN_TTFA_MS
 
 
 def set_active_voice_perf(tracker: TurnPerfTracker | None) -> None:

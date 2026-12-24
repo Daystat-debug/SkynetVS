@@ -26,6 +26,7 @@ import secrets
 import subprocess
 import threading
 import time
+import weakref
 
 from .. import profile as skynet_profile
 from .reply_variants_v2 import detect_gaming_foreground
@@ -1242,6 +1243,29 @@ class SttDaemonProcess:
             return self._worker_pid or self._last_pid
 
     @property
+    def live_pids(self) -> tuple[int, ...]:
+        with self._lock:
+            if self._proc is None or self._proc.poll() is not None:
+                return ()
+            out: list[int] = []
+            for cand in (int(self._proc.pid), int(self._worker_pid)):
+                if cand > 0 and cand not in out:
+                    out.append(cand)
+            return tuple(out)
+
+    @property
+    def vram_mib(self) -> float:
+        with self._lock:
+            if self.backend != "whisper_gpu":
+                return 0.0
+            if self._proc is None or self._proc.poll() is not None:
+                return 0.0
+            raw = self._ready_info.get("vram_mib")
+            if isinstance(raw, (int, float)) and raw >= 0.0:
+                return round(float(raw), 1)
+            return 0.0
+
+    @property
     def last_ready_info(self) -> dict:
         with self._lock:
             return dict(self._ready_info)
@@ -1612,6 +1636,103 @@ class SttDaemonProcess:
 # All-Weather Router: Auto-Hybrid (Whisper GPU <-> Parakeet CPU) / Manual / Vosk
 # ---------------------------------------------------------------------------
 
+_ACTIVE_STT_LOCK = threading.Lock()
+_ACTIVE_STT_ENGINES: "weakref.WeakSet[LocalNeuralSttEngine]" = weakref.WeakSet()
+
+_DICTATION_PROPER_NOUNS_RU: frozenset[str] = frozenset(
+    {
+        "Сергей",
+        "Сергея",
+        "Сергею",
+        "Сергеем",
+        "Скайнет",
+        "Яндекс",
+        "Москва",
+        "Россия",
+        "Пушкин",
+        "Аламан",
+    }
+)
+
+
+def adjust_dictation_continuation_case_v2(text: str, *, continues_clause: bool = False) -> str:
+    """Lowercase the first letter of an ordinary Russian word when continuing after `,`, `;`, `:`, `—`.
+
+    Preserves Latin identifiers (`WebStorm`, `Docker`), acronyms with >=2 uppercase letters
+    (`ПК`, `АПИ`, `США`), and proper nouns from `_DICTATION_PROPER_NOUNS_RU`.
+    """
+    if not continues_clause or not text:
+        return text
+    idx = 0
+    while idx < len(text) and text[idx].isspace():
+        idx += 1
+    if idx >= len(text):
+        return text
+    first = text[idx]
+    if not ("А" <= first <= "Я" or first == "Ё"):
+        return text
+    end = idx + 1
+    while end < len(text) and text[end].isalpha():
+        end += 1
+    word = text[idx:end]
+    if not word:
+        return text
+    # Preserve acronyms with >=2 uppercase letters (e.g. ПК, АПИ, США)
+    if sum(1 for ch in word if ch.isupper()) >= 2:
+        return text
+    if word in _DICTATION_PROPER_NOUNS_RU:
+        return text
+    return text[:idx] + first.lower() + text[idx + 1 :]
+
+
+def get_active_stt_telemetry_v2() -> dict:
+    """Return live telemetry of already-instantiated LocalNeuralSttEngine objects (never spawns daemon)."""
+    with _ACTIVE_STT_LOCK:
+        engines = list(_ACTIVE_STT_ENGINES)
+    whisper_pid = 0
+    parakeet_pid = 0
+    whisper_running = False
+    parakeet_running = False
+    vram_mib = 0.0
+    mode = DEFAULT_STT_ENGINE
+    pids: list[int] = []
+    for eng in reversed(engines):
+        mode = eng.mode
+        w = eng.whisper_worker
+        p = eng.parakeet_worker
+        if w.is_running():
+            whisper_running = True
+            whisper_pid = w.worker_pid
+            vram_mib = w.vram_mib
+            for cand in w.live_pids:
+                if cand > 0 and cand not in pids:
+                    pids.append(cand)
+        if p.is_running():
+            parakeet_running = True
+            parakeet_pid = p.worker_pid
+            for cand in p.live_pids:
+                if cand > 0 and cand not in pids:
+                    pids.append(cand)
+        if whisper_running or parakeet_running:
+            break
+    if whisper_running:
+        state = "warm"
+    elif parakeet_running:
+        state = "cpu"
+    else:
+        state = "parked"
+    return {
+        "mode": mode,
+        "state": state,
+        "whisper_pid": int(whisper_pid),
+        "parakeet_pid": int(parakeet_pid),
+        "pids": pids,
+        "vram_mib": round(float(vram_mib), 1),
+        "whisper_running": bool(whisper_running),
+        "parakeet_running": bool(parakeet_running),
+    }
+
+
 class LocalNeuralSttEngine:
     """Coordinated all-weather local neural STT engine used as Cascade 2 behind Vosk."""
 
@@ -1641,6 +1762,8 @@ class LocalNeuralSttEngine:
         )
         self._cuda_unavailable = False
         self._prewarming = False
+        with _ACTIVE_STT_LOCK:
+            _ACTIVE_STT_ENGINES.add(self)
 
     @property
     def mode(self) -> str:

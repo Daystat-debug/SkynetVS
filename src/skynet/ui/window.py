@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QLayout,
     QLineEdit,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -248,22 +249,87 @@ class _AttentionScrollArea(QScrollArea):
 
 
 class StageDrawer(QFrame):
-    """Slide-out right glass drawer ("История и таймер") overlaying the right side of Core Stage."""
+    """Slide-out right glass drawer ("История и таймер" | "Что я умею") overlaying Core Stage."""
 
     close_requested = Signal()
     command_requested = Signal(str)
     open_reminders_requested = Signal()
+    open_learning_requested = Signal()
     history_insert_requested = Signal(str)
+
+    _HELP_CATEGORIES: tuple[tuple[str, tuple[tuple[str, str], ...], str], ...] = (
+        (
+            "Обращение и диалог 60 с",
+            (
+                ("Скайнет, сколько времени", "сколько времени"),
+                ("Ответы без «Скайнет» 60 с", "повтори, какая погода"),
+                ("Скайнет, замолчи", "замолчи"),
+            ),
+            "",
+        ),
+        (
+            "Живая диктовка 3.0 на лету",
+            (
+                ("Скайнет, включи диктовку", "включи диктовку"),
+                ("Новая строка", "новая строка"),
+                ("Заверши диктовку", "заверши диктовку"),
+            ),
+            "",
+        ),
+        (
+            "Окна, программы и очереди",
+            (
+                ("Открой блокнот и калькулятор", "открой блокнот и калькулятор"),
+                ("Закрой вебшторм", "закрой вебшторм"),
+                ("Сверни окно", "сверни окно"),
+                ("Сделай скриншот", "сделай скриншот"),
+                ("Начни запись экрана", "начни запись экрана"),
+            ),
+            "",
+        ),
+        (
+            "Личные сценарии (макросы)",
+            (
+                ("Выполни сценарий начинаем работу", "выполни сценарий начинаем работу"),
+            ),
+            "learning",
+        ),
+        (
+            "Музыка, звук, таймеры и быт",
+            (
+                ("Включи музыку", "включи музыку"),
+                ("Следующий трек", "следующий трек"),
+                ("Громкость на 40 процентов", "громкость на 40 процентов"),
+                ("Таймер на 5 минут", "поставь таймер на 5 минут"),
+                ("Напомни завтра в 9 утра купить хлеб", "напомни завтра в 9 утра купить хлеб"),
+                ("Какая погода", "какая погода"),
+            ),
+            "",
+        ),
+        (
+            "Туннели и обновления",
+            (
+                ("Подними туннель Аламан", "подними туннель аламан"),
+                ("Статус туннеля", "статус туннеля"),
+                ("Останови туннель", "останови туннель"),
+                ("Проверь обновления", "проверь обновления"),
+            ),
+            "",
+        ),
+    )
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("StageDrawer")
         self.setAttribute(Qt.WA_StyledBackground, True)
+        self._mode: str = "history"
         self._rendered_reminders_sig: tuple | None = None
         self._rendered_history_sig: tuple | None = None
         self.timer_preset_buttons: dict[int, QPushButton] = {}
         self.history_items: list[QFrame] = []
         self.reminder_items: list[QFrame] = []
+        self.help_cards: list[tuple[QFrame, str, list[tuple[QPushButton, str]]]] = []
+        self.help_example_buttons: list[QPushButton] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 10)
@@ -273,8 +339,8 @@ class StageDrawer(QFrame):
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
         head.setSpacing(6)
-        title = QLabel("История и таймер", self)
-        title.setStyleSheet("font-size: 14px; font-weight: 600; color: #eff8f6;")
+        self.title_label = QLabel("История и таймер", self)
+        self.title_label.setStyleSheet("font-size: 14px; font-weight: 600; color: #eff8f6;")
         self.btn_close = QPushButton("", self)
         self.btn_close.setObjectName("IconBtn")
         self.btn_close.setFixedSize(26, 24)
@@ -283,12 +349,16 @@ class StageDrawer(QFrame):
         self.btn_close.setAccessibleName("Закрыть панель")
         self.btn_close.setToolTip("Закрыть панель")
         self.btn_close.clicked.connect(self.close_requested)
-        head.addWidget(title, 1)
+        head.addWidget(self.title_label, 1)
         head.addWidget(self.btn_close)
         root.addLayout(head)
 
-        # Scrollable drawer content (guarantees 0 clipping on 1280x552 and 125% DPI)
-        self.scroll = QScrollArea(self)
+        # Mode switcher stack inside the single right glass drawer
+        self._mode_stack = QStackedWidget(self)
+        root.addWidget(self._mode_stack, 1)
+
+        # Scrollable history & timer content (guarantees 0 clipping on 1280x552 and 125% DPI)
+        self.scroll = QScrollArea(self._mode_stack)
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.NoFrame)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -297,7 +367,64 @@ class StageDrawer(QFrame):
         bl.setContentsMargins(0, 0, 4, 0)
         bl.setSpacing(10)
         self.scroll.setWidget(body)
-        root.addWidget(self.scroll, 1)
+        self._mode_stack.addWidget(self.scroll)
+
+        # Help mode ("Что я умею")
+        help_page = QWidget(self._mode_stack)
+        hpl = QVBoxLayout(help_page)
+        hpl.setContentsMargins(0, 0, 0, 0)
+        hpl.setSpacing(8)
+        self.help_search_edit = QLineEdit(help_page)
+        self.help_search_edit.setPlaceholderText("Найти команду или пример…")
+        self.help_search_edit.textChanged.connect(self._filter_help_cards)
+        hpl.addWidget(self.help_search_edit)
+
+        self.help_scroll = QScrollArea(help_page)
+        self.help_scroll.setWidgetResizable(True)
+        self.help_scroll.setFrameShape(QFrame.NoFrame)
+        self.help_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        help_body = QWidget(self.help_scroll)
+        hbl = QVBoxLayout(help_body)
+        hbl.setContentsMargins(0, 0, 4, 0)
+        hbl.setSpacing(8)
+        self.help_scroll.setWidget(help_body)
+        hpl.addWidget(self.help_scroll, 1)
+
+        self.help_empty_label = QLabel("По вашему запросу примеров не найдено", help_body)
+        self.help_empty_label.setObjectName("MutedNote")
+        self.help_empty_label.setWordWrap(True)
+        self.help_empty_label.hide()
+        hbl.addWidget(self.help_empty_label)
+
+        self.btn_help_open_learning: QPushButton | None = None
+        for cat_title, examples, extra_action in self._HELP_CATEGORIES:
+            card = QFrame(help_body)
+            card.setObjectName("PanelCard")
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(10, 8, 10, 8)
+            cl.setSpacing(5)
+            cap = QLabel(cat_title.upper(), card)
+            cap.setObjectName("SectionCap")
+            cl.addWidget(cap)
+            ex_entries: list[tuple[QPushButton, str]] = []
+            for label, cmd in examples:
+                btn = QPushButton(f"«{label}»", card)
+                btn.setObjectName("HelpExampleBtn")
+                btn.setToolTip("Подставить команду в строку ввода")
+                btn.clicked.connect(lambda _c=False, c=cmd: self.history_insert_requested.emit(c))
+                cl.addWidget(btn)
+                ex_entries.append((btn, f"{label} {cmd}".lower()))
+                self.help_example_buttons.append(btn)
+            if extra_action == "learning":
+                btn_learn = QPushButton("Открыть раздел «Обучение» →", card)
+                btn_learn.setObjectName("QuickChip")
+                btn_learn.clicked.connect(self.open_learning_requested)
+                cl.addWidget(btn_learn)
+                self.btn_help_open_learning = btn_learn
+            hbl.addWidget(card)
+            self.help_cards.append((card, cat_title.lower(), ex_entries))
+        hbl.addStretch(1)
+        self._mode_stack.addWidget(help_page)
 
         # 1. Quick Timer Card
         t_card = QFrame(body)
@@ -406,6 +533,38 @@ class StageDrawer(QFrame):
         bl.addWidget(h_card)
 
         bl.addStretch(1)
+
+    @property
+    def mode(self) -> str:
+        return self._mode
+
+    def set_mode(self, mode: str) -> None:
+        want = "help" if mode == "help" else "history"
+        self._mode = want
+        if want == "help":
+            self.title_label.setText("Что я умею")
+            self._mode_stack.setCurrentIndex(1)
+            self._filter_help_cards(self.help_search_edit.text())
+        else:
+            self.title_label.setText("История и таймер")
+            self._mode_stack.setCurrentIndex(0)
+
+    def _filter_help_cards(self, query: str) -> None:
+        q = str(query or "").strip().lower()
+        visible_any = False
+        for card, cat_low, ex_entries in self.help_cards:
+            cat_hit = bool(q) and q in cat_low
+            card_hit = False
+            for btn, search_blob in ex_entries:
+                show_btn = (not q) or cat_hit or (q in search_blob)
+                btn.setVisible(show_btn)
+                if show_btn:
+                    card_hit = True
+            show_card = (not q) or cat_hit or card_hit
+            card.setVisible(show_card)
+            if show_card:
+                visible_any = True
+        self.help_empty_label.setVisible(not visible_any)
 
     def apply_live_data(self, state: UIState) -> None:
         rem = getattr(state, "timer_remaining_sec", None)
@@ -590,6 +749,7 @@ class ExpandedWindow(QWidget):
         self._any_attention_cached = False
         self._last_low_height: bool | None = None
         self._last_orb_center: tuple[int, int] | None = None
+        self._show_stage_hud: bool = True
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -686,6 +846,15 @@ class ExpandedWindow(QWidget):
         self.btn_voice.setProperty("voiceActive", False)
         self.btn_voice.setToolTip("Включить дежурный микрофон по фразе «Скайнет»")
 
+        self.btn_help = QPushButton("", self.header)
+        self.btn_help.setObjectName("HeaderIconBtn")
+        self.btn_help.setFixedSize(32, 30)
+        self.btn_help.setIconSize(QSize(15, 15))
+        self.btn_help.setIcon(make_icon("help", 15, "#c9e2de"))
+        self.btn_help.setCheckable(True)
+        self.btn_help.setAccessibleName("Что я умею")
+        self.btn_help.setToolTip("Что я умею — справочник голосовых команд")
+
         self.btn_drawer = QPushButton("", self.header)
         self.btn_drawer.setObjectName("HeaderIconBtn")
         self.btn_drawer.setFixedSize(32, 30)
@@ -721,6 +890,7 @@ class ExpandedWindow(QWidget):
         self.sidebar_footer.hide()
 
         hl.addWidget(self.btn_voice, 0, Qt.AlignVCenter)
+        hl.addWidget(self.btn_help, 0, Qt.AlignVCenter)
         hl.addWidget(self.btn_drawer, 0, Qt.AlignVCenter)
         hl.addWidget(self.btn_sections, 0, Qt.AlignVCenter)
         hl.addWidget(self.btn_to_compact, 0, Qt.AlignVCenter)
@@ -806,11 +976,13 @@ class ExpandedWindow(QWidget):
         self.btn_spoken_mode.clicked.connect(self.spoken_mode_cycle_requested)
         self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
         self.btn_mode.clicked.connect(self.behavior_toggle_requested)
+        self.btn_help.clicked.connect(self._on_help_btn_clicked)
         self.btn_drawer.clicked.connect(self._on_drawer_btn_clicked)
         self.btn_sections.clicked.connect(self._on_sections_btn_clicked)
         self.drawer.close_requested.connect(lambda: self.set_drawer_open(False))
         self.drawer.command_requested.connect(self._on_drawer_command)
         self.drawer.open_reminders_requested.connect(self._on_drawer_open_reminders)
+        self.drawer.open_learning_requested.connect(self._on_drawer_open_learning)
         self.drawer.history_insert_requested.connect(self._on_drawer_history_insert)
         self.ptt_shortcut = QShortcut(QKeySequence("Ctrl+Space"), self)
         self.ptt_shortcut.setContext(Qt.WindowShortcut)
@@ -897,12 +1069,27 @@ class ExpandedWindow(QWidget):
         super().resizeEvent(event)
         if self._is_low_height() != self._last_low_height:
             self._apply_height_adaptation()
+        self._sync_stage_hud_layout()
         if self._current_page == "commands":
             self._sync_spotlight_feed_geometry()
             self.update()
 
     def _on_drawer_btn_clicked(self, checked: bool) -> None:
-        self.set_drawer_open(bool(checked))
+        if checked:
+            self.open_drawer_mode("history")
+        else:
+            self.set_drawer_open(False)
+
+    def _on_help_btn_clicked(self, checked: bool) -> None:
+        if checked:
+            self.open_drawer_mode("help")
+        else:
+            self.set_drawer_open(False)
+
+    def open_drawer_mode(self, mode: str) -> None:
+        want = "help" if mode == "help" else "history"
+        self.drawer.set_mode(want)
+        self.set_drawer_open(True)
 
     def _on_sections_btn_clicked(self) -> None:
         if self._current_page == "commands":
@@ -919,6 +1106,10 @@ class ExpandedWindow(QWidget):
         self.set_drawer_open(False)
         self.select_page("reminders")
 
+    def _on_drawer_open_learning(self) -> None:
+        self.set_drawer_open(False)
+        self.select_page("learning")
+
     def _on_drawer_history_insert(self, cmd: str) -> None:
         clean = str(cmd or "").strip()
         if not clean:
@@ -932,23 +1123,28 @@ class ExpandedWindow(QWidget):
         self.cmd_input.end(False)
 
     def _on_timer_pill_clicked(self) -> None:
-        if self.drawer.isVisible():
+        if self.drawer.isVisible() and self.drawer.mode == "history":
             self.set_drawer_open(False)
             self.select_page("reminders")
         else:
-            self.set_drawer_open(True)
+            self.open_drawer_mode("history")
 
     def toggle_drawer(self) -> None:
-        self.set_drawer_open(not self.drawer.isVisible())
+        if self.drawer.isVisible() and self.drawer.mode == "history":
+            self.set_drawer_open(False)
+        else:
+            self.open_drawer_mode("history")
 
     def set_drawer_open(self, opened: bool) -> None:
         want = bool(opened)
-        if self.btn_drawer.isChecked() != want:
-            self.btn_drawer.blockSignals(True)
-            try:
-                self.btn_drawer.setChecked(want)
-            finally:
-                self.btn_drawer.blockSignals(False)
+        mode = self.drawer.mode if want else ""
+        for btn, should_check in ((self.btn_drawer, mode == "history"), (self.btn_help, mode == "help")):
+            if btn.isChecked() != should_check:
+                btn.blockSignals(True)
+                try:
+                    btn.setChecked(should_check)
+                finally:
+                    btn.blockSignals(False)
         if want:
             self._position_drawer()
             self.drawer.show()
@@ -958,6 +1154,7 @@ class ExpandedWindow(QWidget):
         else:
             self.drawer.hide()
         self._sync_cmd_page_margins()
+        self._sync_stage_hud_layout()
         self.update()
 
     def _drawer_width(self) -> int:
@@ -1039,14 +1236,117 @@ class ExpandedWindow(QWidget):
         # Elastic top air spacer centering the 3D Core on the Stage
         pl.addStretch(2)
 
-        # A. Center Hero: Full-size 3D Core Orb slot (270x270 standard / 168x168 short <=600px)
+        # A. Center Hero Row: [Left Wing 192px] -- 18px -- [3D Core Orb 270/168] -- 18px -- [Right Wing 192px]
+        self.stage_hero_row = QHBoxLayout()
+        self.stage_hero_row.setContentsMargins(0, 0, 0, 0)
+        self.stage_hero_row.setSpacing(18)
+        self.stage_hero_row.addStretch(1)
+
+        # Left Telemetry Wing (CPU / RAM) — strictly fixed 192px
+        self.hud_wing_left = QFrame(page)
+        self.hud_wing_left.setObjectName("StageHudWing")
+        self.hud_wing_left.setFixedWidth(192)
+        hl_left = QVBoxLayout(self.hud_wing_left)
+        hl_left.setContentsMargins(12, 10, 12, 10)
+        hl_left.setSpacing(6)
+
+        cpu_cap = QLabel("CPU · СКАЙНЕТ", self.hud_wing_left)
+        cpu_cap.setObjectName("StageHudCap")
+        self.hud_cpu_value = QLabel("0.0%", self.hud_wing_left)
+        self.hud_cpu_value.setObjectName("StageHudValue")
+        self.hud_cpu_bar = QProgressBar(self.hud_wing_left)
+        self.hud_cpu_bar.setObjectName("StageHudBar")
+        self.hud_cpu_bar.setRange(0, 100)
+        self.hud_cpu_bar.setValue(0)
+        self.hud_cpu_bar.setTextVisible(False)
+        hl_left.addWidget(cpu_cap)
+        hl_left.addWidget(self.hud_cpu_value)
+        hl_left.addWidget(self.hud_cpu_bar)
+
+        sep_left = QFrame(self.hud_wing_left)
+        sep_left.setFixedHeight(1)
+        sep_left.setStyleSheet("background-color: rgba(136, 196, 188, 30);")
+        hl_left.addWidget(sep_left)
+
+        ram_cap = QLabel("ОЗУ · ПАМЯТЬ", self.hud_wing_left)
+        ram_cap.setObjectName("StageHudCap")
+        self.hud_ram_value = QLabel("0 МБ", self.hud_wing_left)
+        self.hud_ram_value.setObjectName("StageHudValue")
+        self.hud_ram_sub = QLabel("Ядро + ИИ", self.hud_wing_left)
+        self.hud_ram_sub.setObjectName("StageHudSub")
+        hl_left.addWidget(ram_cap)
+        hl_left.addWidget(self.hud_ram_value)
+        hl_left.addWidget(self.hud_ram_sub)
+        self.stage_hero_row.addWidget(self.hud_wing_left, 0, Qt.AlignVCenter)
+
         self.stage_orb_slot = QWidget(page)
         self.stage_orb_slot.setFixedSize(270, 270)
         self.stage_orb_slot.installEventFilter(self)
         self.stage_orb_slot_layout = QHBoxLayout(self.stage_orb_slot)
         self.stage_orb_slot_layout.setContentsMargins(0, 0, 0, 0)
         self.stage_orb_slot_layout.setAlignment(Qt.AlignCenter)
-        pl.addWidget(self.stage_orb_slot, 0, Qt.AlignHCenter)
+        self.stage_hero_row.addWidget(self.stage_orb_slot, 0, Qt.AlignVCenter)
+
+        # Right Telemetry Wing (VRAM / Stack & TTFA) — strictly identical fixed 192px
+        self.hud_wing_right = QFrame(page)
+        self.hud_wing_right.setObjectName("StageHudWing")
+        self.hud_wing_right.setFixedWidth(192)
+        hl_right = QVBoxLayout(self.hud_wing_right)
+        hl_right.setContentsMargins(12, 10, 12, 10)
+        hl_right.setSpacing(6)
+
+        vram_head = QHBoxLayout()
+        vram_head.setContentsMargins(0, 0, 0, 0)
+        vram_head.setSpacing(4)
+        vram_cap = QLabel("VRAM · НЕЙРОЯДРО", self.hud_wing_right)
+        vram_cap.setObjectName("StageHudCap")
+        self.hud_gpu_badge = QLabel("ПАРКОВКА", self.hud_wing_right)
+        self.hud_gpu_badge.setObjectName("StageHudBadge")
+        self.hud_gpu_badge.setProperty("gpuTone", "parked")
+        vram_head.addWidget(vram_cap, 1)
+        vram_head.addWidget(self.hud_gpu_badge, 0, Qt.AlignVCenter)
+        hl_right.addLayout(vram_head)
+
+        self.hud_vram_value = QLabel("0 МБ", self.hud_wing_right)
+        self.hud_vram_value.setObjectName("StageHudValue")
+        self.hud_vram_bar = QProgressBar(self.hud_wing_right)
+        self.hud_vram_bar.setObjectName("StageHudBar")
+        self.hud_vram_bar.setProperty("barTone", "vram")
+        self.hud_vram_bar.setRange(0, 4096)
+        self.hud_vram_bar.setValue(0)
+        self.hud_vram_bar.setTextVisible(False)
+        hl_right.addWidget(self.hud_vram_value)
+        hl_right.addWidget(self.hud_vram_bar)
+
+        sep_right = QFrame(self.hud_wing_right)
+        sep_right.setFixedHeight(1)
+        sep_right.setStyleSheet("background-color: rgba(136, 196, 188, 30);")
+        hl_right.addWidget(sep_right)
+
+        stack_cap = QLabel("КОНТУР · ОТКЛИК", self.hud_wing_right)
+        stack_cap.setObjectName("StageHudCap")
+        self.hud_stack_label = QLabel("Zero-Vosk · FP16", self.hud_wing_right)
+        self.hud_stack_label.setObjectName("StageHudSub")
+        self.hud_ttfa_value = QLabel("Готов", self.hud_wing_right)
+        self.hud_ttfa_value.setObjectName("StageHudValue")
+        self.hud_tunnel_label = QLabel("", self.hud_wing_right)
+        self.hud_tunnel_label.setObjectName("StageHudSub")
+        self.hud_tunnel_label.hide()
+        hl_right.addWidget(stack_cap)
+        hl_right.addWidget(self.hud_stack_label)
+        hl_right.addWidget(self.hud_ttfa_value)
+        hl_right.addWidget(self.hud_tunnel_label)
+        self.stage_hero_row.addWidget(self.hud_wing_right, 0, Qt.AlignVCenter)
+
+        self.stage_hero_row.addStretch(1)
+        pl.addLayout(self.stage_hero_row)
+
+        # Compact single-line HUD pill shown automatically when available stage width < 720 px
+        self.stage_hud_compact_pill = QLabel("CPU 0.0% · ОЗУ 0 МБ · VRAM 0 МБ [Парковка]", page)
+        self.stage_hud_compact_pill.setObjectName("StageHudCompactPill")
+        self.stage_hud_compact_pill.setAlignment(Qt.AlignCenter)
+        self.stage_hud_compact_pill.hide()
+        pl.addWidget(self.stage_hud_compact_pill, 0, Qt.AlignHCenter)
 
         # Live active timer pill right beneath the Orb (vector timer icon + 04:58; hidden when inactive)
         self.stage_timer_pill = QPushButton("", page)
@@ -1112,6 +1412,12 @@ class ExpandedWindow(QWidget):
             ex_grid.addWidget(chip, idx // 2, idx % 2)
             self.example_buttons.append(chip)
         wl.addLayout(ex_grid)
+        self.btn_welcome_help = QPushButton("Что я умею", self.welcome_card)
+        self.btn_welcome_help.setObjectName("HelpChipBtn")
+        self.btn_welcome_help.setIcon(make_icon("help", 13, "#9fe8dc"))
+        self.btn_welcome_help.setIconSize(QSize(13, 13))
+        self.btn_welcome_help.clicked.connect(lambda: self.open_drawer_mode("help"))
+        wl.addWidget(self.btn_welcome_help, 0, Qt.AlignHCenter)
         self.feed_layout.addLayout(self._centered_row(self.welcome_card, max_width=520))
 
         self._cards_layout = QVBoxLayout()
@@ -1683,6 +1989,83 @@ class ExpandedWindow(QWidget):
     def update_mic_level(self, level: float, db_fs: float, *, active: bool) -> None:
         self.mic_meter.set_reading(level, db_fs, active=active)
 
+    def _sync_stage_hud_layout(self) -> None:
+        if not hasattr(self, "hud_wing_left"):
+            return
+        if not self._show_stage_hud:
+            self.hud_wing_left.hide()
+            self.hud_wing_right.hide()
+            self.stage_hud_compact_pill.hide()
+            return
+        bw = self._body_container.width()
+        if bw <= 0:
+            bw = self.width()
+        if self.drawer.isVisible() and bw >= 760:
+            avail_w = bw - self._drawer_width()
+        elif self.drawer.isVisible():
+            avail_w = bw - self._drawer_width()
+        else:
+            avail_w = bw
+        show_wings = (avail_w >= 720) and (not self._is_low_height())
+        self.hud_wing_left.setVisible(show_wings)
+        self.hud_wing_right.setVisible(show_wings)
+        self.stage_hud_compact_pill.setVisible(not show_wings)
+
+    def apply_stage_telemetry(self, state: UIState) -> None:
+        show_hud = bool(getattr(state, "show_stage_hud", True))
+        self._show_stage_hud = show_hud
+        self._sync_stage_hud_layout()
+        if not show_hud:
+            return
+        tel = getattr(state, "telemetry", None)
+        if tel is None:
+            return
+        cpu = max(0.0, min(100.0, float(getattr(tel, "cpu_percent", 0.0) or 0.0)))
+        ram = max(0.0, float(getattr(tel, "ram_total_mb", 0.0) or 0.0))
+        core_ram = max(0.0, float(getattr(tel, "core_ram_mb", 0.0) or 0.0))
+        stt_ram = max(0.0, float(getattr(tel, "stt_ram_mb", 0.0) or 0.0))
+        tts_ram = max(0.0, float(getattr(tel, "tts_ram_mb", 0.0) or 0.0))
+        vram = max(0.0, float(getattr(tel, "vram_total_mb", 0.0) or 0.0))
+        stt_vram = max(0.0, float(getattr(tel, "stt_vram_mb", 0.0) or 0.0))
+        tts_vram = max(0.0, float(getattr(tel, "tts_vram_mb", 0.0) or 0.0))
+        gpu_mode = str(getattr(tel, "gpu_mode", "parked") or "parked")
+        stack_lbl = str(getattr(tel, "stack_label", "Zero-Vosk · FP16") or "Zero-Vosk · FP16")
+        ttfa = getattr(tel, "last_turn_ttfa_ms", None)
+        tunnel_lbl = str(getattr(tel, "tunnel_label", "") or "").strip()
+
+        self.hud_cpu_value.setText(f"{cpu:.1f}%")
+        self.hud_cpu_bar.setValue(int(round(cpu)))
+        self.hud_ram_value.setText(f"{ram:.0f} МБ")
+        self.hud_ram_sub.setText(f"Ядро + ИИ")
+        self.hud_wing_left.setToolTip(
+            f"Ядро и UI: {core_ram:.0f} МБ · Слух: {stt_ram:.0f} МБ · Голос: {tts_ram:.0f} МБ"
+        )
+
+        badge_text, badge_tone, compact_tag = {
+            "warm_gpu": ("ТЁПЛЫЙ GPU", "warm", "Тёплый GPU"),
+            "gaming_parked": ("ИГРА", "gaming", "Игра"),
+            "cpu_only": ("CPU", "cpu", "CPU"),
+        }.get(gpu_mode, ("ПАРКОВКА", "parked", "Парковка"))
+        self.hud_gpu_badge.setText(badge_text)
+        if self.hud_gpu_badge.property("gpuTone") != badge_tone:
+            self.hud_gpu_badge.setProperty("gpuTone", badge_tone)
+            self.hud_gpu_badge.style().unpolish(self.hud_gpu_badge)
+            self.hud_gpu_badge.style().polish(self.hud_gpu_badge)
+
+        self.hud_vram_value.setText(f"{vram:.0f} МБ")
+        self.hud_vram_bar.setValue(min(4096, int(round(vram))))
+        self.hud_stack_label.setText(stack_lbl)
+        self.hud_ttfa_value.setText(f"{float(ttfa):.0f} мс" if isinstance(ttfa, (int, float)) else "Готов")
+        self.hud_tunnel_label.setText(tunnel_lbl)
+        self.hud_tunnel_label.setVisible(bool(tunnel_lbl))
+        self.hud_wing_right.setToolTip(
+            f"STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+        )
+
+        self.stage_hud_compact_pill.setText(
+            f"CPU {cpu:.1f}% · ОЗУ {ram:.0f} МБ · VRAM {vram:.0f} МБ [{compact_tag}]"
+        )
+
     def apply_stage_live_data(self, state: UIState) -> None:
         rem = getattr(state, "timer_remaining_sec", None)
         if rem is not None:
@@ -1691,6 +2074,7 @@ class ExpandedWindow(QWidget):
         else:
             self.stage_timer_pill.setVisible(False)
             self.stage_timer_pill.setText("")
+        self.apply_stage_telemetry(state)
         self.drawer.apply_live_data(state)
 
     def apply_state(self, state: UIState) -> None:
@@ -1745,11 +2129,17 @@ class ExpandedWindow(QWidget):
         cw_active = bool(getattr(state, "command_window_active", False))
         cw_rem = max(0, int(getattr(state, "command_window_remaining_sec", 0) or 0))
         cw_paused = bool(getattr(state, "command_window_paused", False))
-        if vs.core == Core.SPEAKING:
+        dict_active = bool(getattr(state, "dictation_active", False))
+        sub_tone = "normal"
+        if dict_active:
+            sub_txt = "Живая диктовка активна · говорите текст («Заверши диктовку» — выход)"
+            sub_tone = "dictation"
+        elif vs.core == Core.SPEAKING:
             sub_txt = "Отвечаю голосом…"
         elif cw_active and not cw_paused and (
             vs.mic in (Mic.COMMAND, Mic.OPENING) or vs.core in (Core.RECEIVING, Core.STANDBY, Core.WAKING)
         ):
+            sub_tone = "cmd_window"
             if cw_rem > 0:
                 sub_txt = f"Окно команд · говорите без «Скайнет» ({cw_rem} с)…"
             else:
@@ -1764,6 +2154,10 @@ class ExpandedWindow(QWidget):
             sub_txt = "Жду обращения «Скайнет»…"
         else:
             sub_txt = ""
+        if self.voice_sub.property("subTone") != sub_tone:
+            self.voice_sub.setProperty("subTone", sub_tone)
+            self.voice_sub.style().unpolish(self.voice_sub)
+            self.voice_sub.style().polish(self.voice_sub)
         self.voice_sub.setText(sub_txt)
         self.voice_sub.setVisible(bool(sub_txt))
 

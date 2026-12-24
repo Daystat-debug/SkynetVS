@@ -94,9 +94,10 @@ def constellation(p, r, a, large, small):
                 continue
             depth = min(1,max(.15 if large else .16,(z[i]+z[j]+2)*.28))
             pulse = max(0,sin((a.phase*4.4 if large else a.flowPhase*4.2)+off*22))
-            alpha = depth*links*((.28+.36*pulse) if large else (.30+.34*pulse))
-            color = mix(a,(175,245,255) if large else (180,248,255), .35+.25*pulse)
-            stroke(p,ink(color,alpha), (.75 if tiny else .72) if small else .85+pulse*(.45 if large else .35))
+            speak_boost = a.wavePresence * a.skynetAmp * 0.42
+            alpha = min(1.0, depth*links*((.28+.36*pulse) if large else (.30+.34*pulse)) + speak_boost * 0.28)
+            color = mix(a,(175,245,255) if large else (180,248,255), .35+.25*pulse + speak_boost * 0.35)
+            stroke(p,ink(color,alpha), (.75 if tiny else .72) if small else .85+pulse*(.45 if large else .35)+speak_boost*0.35)
             p.drawLine(xy[i],xy[j])
             if not tiny and e%2 == 0:
                 u = (a.t*1.45+off*6)%1
@@ -104,7 +105,7 @@ def constellation(p, r, a, large, small):
                     ink((210,252,255), depth*links*(.88 if large else .85)))
     p.setCompositionMode(QPainter.CompositionMode_Plus)
     pop = max(a.linksPresence,a.wakePinch*.9,a.wakeBloom*.7,a.confirmAmt*.85)
-    base = (1-a.errorAmt*.9)*(1-a.wavePresence*.68)*(.42+a.energy*.45)
+    base = (1-a.errorAmt*.9)*(1-a.wavePresence*.28)*(.42+a.energy*.45)
     color = mix(a,(245,255,252),.58)
     for i,pt in enumerate(xy):
         if tiny and i%8:

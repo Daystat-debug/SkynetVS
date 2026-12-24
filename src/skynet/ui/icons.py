@@ -31,6 +31,7 @@ SUPPORTED_ICONS: frozenset[str] = frozenset(
         "expand",
         "chevron_down",
         "chevron_right",
+        "help",
     }
 )
 
@@ -252,6 +253,19 @@ def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
         path.lineTo(15.2, 12.0)
         path.lineTo(9.4, 17.8)
         p.drawPath(path)
+    elif kind == "help":
+        p.setPen(_pen(col, 1.7))
+        p.setBrush(Qt.NoBrush)
+        p.drawEllipse(QPointF(12.0, 12.0), 8.6, 8.6)
+        path = QPainterPath()
+        path.moveTo(9.3, 9.1)
+        path.cubicTo(9.4, 7.1, 14.8, 6.9, 14.6, 9.4)
+        path.cubicTo(14.5, 11.2, 12.0, 11.4, 12.0, 13.4)
+        p.setPen(_pen(col, 1.85))
+        p.drawPath(path)
+        p.setPen(Qt.NoPen)
+        p.setBrush(col)
+        p.drawEllipse(QPointF(12.0, 16.6), 1.25, 1.25)
     else:
         raise ValueError(f"Unsupported icon kind: {kind!r}")
 

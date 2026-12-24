@@ -1,0 +1,148 @@
+{
+  "release": "0.9.26",
+  "channel": "lab",
+  "build": "build82-lab-0926-a1",
+  "base_commit": "903e0d8d8d320e161ebeec773230393d3019bf88",
+  "stage": "Stage A-B LIVE PASS (ready for Lab publish approval)",
+  "title": "Сцена Ядра 2.0: HUD потребления самого Скайнета (CPU / ОЗУ / GPU VRAM), синаптическая пластика 3D-Сферы, выдвижная шторка '? Что я умею' и склейка регистра после запятой в диктовке",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0926-Lab-20261225",
+  "artifacts": {
+    "pin": "4966fcaad19473f281fe952d03bb6ef012d09477bcad0cb14a8325ec01b713b8",
+    "slot": "slot-700a25edacb6",
+    "previous_slot": "slot-2fe0fa1a4705",
+    "zip_bytes": 251570983,
+    "zip_files": 693,
+    "zip_sha256": "e11f15feb698247aab00a48a0077f4a16757deeb4c22a0e9d3f2bd6560292711",
+    "exe_bytes": 6410963,
+    "exe_sha256": "695e5b8028f1ea11e88857a66cf19c9529f34643a950b9f9d8135953111d98b1",
+    "contents_json": "contents-f6173c8dd01d.json",
+    "probe_json": "desk-probe-f961d453d8.json",
+    "cycle_json": "desk-cycle-357e5861384a81ef780e7adc.json"
+  },
+  "stage_a1_fixes": {
+    "worker_pids_tracked": "espeech_daemon emits pid on ready/pong/status; ESpeechDaemonClient.live_pids and SttDaemonProcess.live_pids expose unique (stub_pid, worker_pid); _SkynetResourceSampler accepts tts_pids",
+    "gaming_guard_flag": "ProductionDesktopShell._last_gaming_guard_parked updated before has_active_gpu_daemons() early return (tested True->gaming_parked, False->parked)",
+    "single_keypress_event_and_low_height_hud": "Removed duplicate keyPressEvent in ExpandedWindow (strictly 1 canonical definition); _sync_stage_hud_layout collapses wings on <= 580 px (1280x552 verified)",
+    "docs_and_manifest": "desktop-0926-lab.json registered in manifest.json; 0.9.24 archived verbatim to releases-0917-0920.md; README.md 12466 B; backlog.md 31859 B"
+  },
+  "blocks": {
+    "block1_stage_hud": {
+      "stt_daemon_vram_probe": "cuMemGetInfo_v2 / cudaMemGetInfo ctypes delta (fallback 1680.0 MiB, parakeet_cpu=0.0)",
+      "stt_daemon_measured_vram_mib": 1568.0,
+      "espeech_daemon_vram_events": ["ready", "auto_parked", "parked", "woke", "done", "pong", "status"],
+      "win32_sampler": "_SkynetResourceSampler (OpenProcess 0x1000, GetProcessTimes, K32GetProcessMemoryInfo/psapi, 0 psutil)",
+      "timer_ms": 1500,
+      "idle_overhead_pct": 0.0,
+      "centering_deltas_px": {"1180x660": 0, "920x640": 0, "680x560": 0, "1280x552": 0},
+      "compact_pill_breakpoint_px": 720,
+      "low_height_collapse_px": 580,
+      "settings_toggle": "show_stage_hud (default True)"
+    },
+    "block2_synaptic_orb_and_modes": {
+      "speaking_links_presence": 0.491,
+      "command_window_tone": "cmd_window (#7fd4ff)",
+      "dictation_active_indicator": true
+    },
+    "block3_help_drawer_and_dictation_case": {
+      "help_icon": "help (monochrome vector QPainter)",
+      "help_cards": 6,
+      "help_examples": 22,
+      "mutual_exclusion_with_history_drawer": true,
+      "dictation_continuation_helper": "adjust_dictation_continuation_case_v2",
+      "continuation_cases_passed": 10
+    }
+  },
+  "daemon_sync_sha256": {
+    "stt_daemon.py": "7e51928a4baa2b78dafc808268fef1027ff47a1139ec91597fe78a9eecefffd0",
+    "espeech_daemon.py": "ac059c727773b21fab7101cffaf67c948dbb7d621f2acef5d5075882d69ed10a"
+  },
+  "checks": {
+    "desktop0926_checks": "5/5 PASS",
+    "desktop0923_checks": "PASS (7/7, Spotlight center_delta_px_920=0)",
+    "modern_release_checks": "PASS (5/5)",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "PASS (launch1=2921ms, launch2=1719ms, leftover=0)",
+    "sv_gates": ["build", "verify", "restore", "contents", "probe", "cycle", "slots"]
+  },
+  "invariants": {
+    "version": "0.9.26",
+    "frozen_paths_14_diff_bytes": 0,
+    "top_level_modules": 51,
+    "nlu_files": 16,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 32.11,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0926-Lab-20261225/live-acceptance-0926.json",
+    "package_unchanged": {
+      "zip_bytes": 251570983,
+      "zip_sha256": "e11f15feb698247aab00a48a0077f4a16757deeb4c22a0e9d3f2bd6560292711",
+      "exe_bytes": 6410963,
+      "exe_sha256": "695e5b8028f1ea11e88857a66cf19c9529f34643a950b9f9d8135953111d98b1"
+    },
+    "scenario1a_packaged_exe": {
+      "window_title": "SkynetVS Desktop 0.9.26 Lab · foundation-desk-b",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1604.3,
+      "exit_code": 0
+    },
+    "scenario1b_qpa_windows": {
+      "platform": "windows",
+      "centering_deltas_px": {"1180x660": 0, "920x640": 0, "680x560": 0, "1280x552": 0},
+      "roundtrip_delta_px": 0,
+      "tabs_checked": 7,
+      "speaking_links_presence": 0.491,
+      "show_stage_hud_default": true,
+      "help_drawer_ok": true
+    },
+    "scenario2_wasapi_whisper_hud_telemetry": {
+      "stt_transcript": "Сцена ядра 0926 готова",
+      "stt_decode_ms": 320.46,
+      "warm_telemetry": {
+        "gpu_mode": "warm_gpu",
+        "badge": "ТЁПЛЫЙ GPU",
+        "vram_text": "3532 МБ",
+        "vram_total_mb": 3532.0,
+        "stt_vram_mb": 1568.0,
+        "tts_vram_mb": 1964.0,
+        "cpu_percent": 0.4,
+        "ram_total_mb": 3373.0,
+        "core_ram_mb": 237.2,
+        "stt_ram_mb": 730.7,
+        "tts_ram_mb": 2405.1,
+        "stt_pids": [23820, 39604],
+        "tts_pids": [24436, 22020]
+      },
+      "parked_telemetry": {
+        "gpu_mode": "parked",
+        "badge": "ПАРКОВКА",
+        "vram_text": "0 МБ",
+        "vram_total_mb": 0.0,
+        "espeech_allocated_bytes": 0,
+        "espeech_reserved_bytes": 0,
+        "stt_running": false
+      },
+      "timer_stopped_when_hidden": true
+    },
+    "scenario3_notepad_dictation_comma_case": {
+      "expected": "Привет, Сергей, проверяю новую сцену ядра. Всё работает чётко!",
+      "actual": "Привет, Сергей, проверяю новую сцену ядра. Всё работает чётко!",
+      "exact_match": true
+    },
+    "safety": {
+      "clipboard_seq_before": 1316,
+      "clipboard_seq_after": 1316,
+      "volume_before": [1.0, false],
+      "volume_after": [1.0, false],
+      "test_orphans": 0,
+      "owner_skynet_pid_preserved": 43372,
+      "devtunnel_untouched": true
+    }
+  }
+}
