@@ -408,6 +408,7 @@
         "ops/*",
         "sv.py",
         "AGENTS.md",
+        "docs/architect/*",
         "docs/project/*",
         "docs/project/rules/*",
         "docs/project/history/*",
