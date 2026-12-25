@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build86-lab-0930-a1",
   "base_commit": "9330c8a7",
-  "stage": "STAGE_B_LIVE_WIN11_PASS (awaiting Lab publication)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.30-becc2528567a)",
   "title": "Чистый UI 3.0 без архива 0.8.9, именной HUD CPU · RYZEN 7 9800X3D с чтением температуры через штатный atiadlxx.dll, голосовой вызов шпаргалки, правка голосом в Диктовке 3.2 и точное разведение окна/плеера Яндекс Музыки",
   "stand": "D:\\SkynetVS-Lab\\Desktop0930-Lab-20261225",
   "artifacts": {
@@ -324,6 +324,41 @@
         39464
       ],
       "devtunnel_pids_preserved": []
+    }
+  },
+  "lab_publication": {
+    "published": true,
+    "version": "0.9.30",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.30-becc2528567a",
+    "active_compose": "deploy\\updates-0.9.30-becc2528567a\\updates.yaml",
+    "accepted_checkpoint": "07147b4d9b03a6cda3bf46e088a4e3e2cecc1fdd",
+    "manifest_sha256": "2d5f23988ba8d401acda4943886c10e6815be68713071b92d557027792f4d92e",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 251653305,
+    "http_zip_sha256": "becc2528567ac5e7769baa2be3f5fbe005a8976cb4b910a75d5b1f6d12d0485a",
+    "delta_0929_to_0930_bytes": 6826191,
+    "delta_0929_to_0930_sha256": "b4251e4bc3cd131ee149bdcce10821e3ae1fe595dca9c79c0b10dd0db1aa200f",
+    "delta_reused_compressed_bytes": 244839119,
+    "reconstructed_bytes": 251653305,
+    "reconstructed_sha256": "becc2528567ac5e7769baa2be3f5fbe005a8976cb4b910a75d5b1f6d12d0485a",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "b1259d49b3c956463b94763d4d20018798dcf24d9e36591e5b9129d87ded1242",
+    "old_container_id": "9cc892fedb387e4ace701ab1383c0129f952bac04ce6acce5479eb0b29cd9052",
+    "container_health": "healthy",
+    "recovery_version": "0.9.29",
+    "recovery_catalog": "catalog-0.9.29-8034d9c7f71d",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0930-becc2528567a\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 422,
+      "errors": 0,
+      "freed_bytes": 2438578176,
+      "free_after_bytes": 217488150528,
+      "top_level_remaining": 45
     }
   }
 }
