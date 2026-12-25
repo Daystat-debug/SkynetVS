@@ -4,6 +4,7 @@
     uniform float uTime;
     uniform float uPhase, uLargeSpin, uLargeCalm;
     uniform float uHybrid;       // 0.0 = Baseline #2, 1.0 = Hybrid #2+#3 (keeps deep volumetric backdrop)
+    uniform float uRubyCore;     // 1.0 = Salvation Emerald+Ruby core, 0.0 = pure emerald/classic
     uniform vec3  uCol1;
     uniform vec3  uCol2;
     uniform float uEnergy;
@@ -108,6 +109,7 @@
 
       // In Hybrid mode, keep volumetric core rich & deep (slightly darker center only during thinking so 3D links gleam cleanly)
       float hybridGain = mix(1.0, 0.86 - uThinkAmt * 0.18 - uWavePresence * 0.10, uHybrid);
+      float rubyAmt = uRubyCore * (1.0 - 0.85 * max(uConfirmAmt, uErrorAmt));
 
       for (int i = 0; i < STEPS; i++) {
         float t = tNear + (float(i) + 0.5) * stepLen;
@@ -169,6 +171,15 @@
 
         vec3 col = mix(uCol2, uCol1, clamp(ridge * 0.85 + coreFalloff * 0.58 + vocalPulse, 0.0, 1.0));
         col = mix(col, vec3(0.86, 1.0, 0.97), clamp(coreFalloff * (0.30 + uSkynetAmp * 0.42 + uWakePinch * 0.52), 0.0, 0.82));
+        vec3 rubyEmission = vec3(0.0);
+        if (rubyAmt > 0.005) {
+          float rubyFalloff = exp(-pr * pr * 5.0) * (1.0 - smoothstep(0.05, 0.56, pr));
+          float rubyHeat = clamp(uSkynetAmp * 0.72 + uUserAmp * 0.45 + uThinkAmt * 0.55 + uWakeBloom * 0.40, 0.0, 1.0);
+          vec3 rubyCol = mix(vec3(0.90, 0.15, 0.27), vec3(1.0, 0.38, 0.46), rubyHeat);
+          float rubyMix = clamp(rubyFalloff * (1.35 + rubyHeat * 0.25) * rubyAmt, 0.0, 0.98);
+          col = mix(col, rubyCol, rubyMix);
+          rubyEmission = rubyCol * rubyFalloff * rubyAmt * (0.56 + uEnergy * 0.55 + uSkynetAmp * 0.58 + uUserAmp * 0.32 + uThinkAmt * 0.46);
+        }
         if (uConfirmAmt > 0.01) {
           col = mix(col, vec3(1.0, 0.86, 0.54), coreFalloff * 0.48 * uConfirmAmt);
         }
@@ -178,7 +189,7 @@
           accum += trans * wCol * waveHalo * stepLen * (2.3 + uSmall * 0.8);
         }
 
-        vec3 emission = col * (dens + vocalPulse * 0.52 + thinkBands * 0.75 + listenLift);
+        vec3 emission = col * (dens + vocalPulse * 0.52 + thinkBands * 0.75 + listenLift) + rubyEmission;
         accum += trans * emission * stepLen * (1.72 + uSmall * 0.28);
         trans *= exp(-dens * stepLen * 1.38);
       }

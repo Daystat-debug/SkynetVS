@@ -20,7 +20,7 @@ import time
 from PySide6.QtCore import QObject, QRect, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
-from skynet.indication import Mic
+from skynet.indication import Core, Mic, VoiceState
 from .compact import EDGE_PAD, ORB_COLLAPSED_SIDE
 from .coordinator import DesktopShellCoordinator
 from .hotkey import GlobalHotkeyManager
@@ -115,6 +115,291 @@ class _PROCESS_MEMORY_COUNTERS(ctypes.Structure):
         ("PagefileUsage", ctypes.c_size_t),
         ("PeakPagefileUsage", ctypes.c_size_t),
     ]
+
+
+class _MEMORYSTATUSEX(ctypes.Structure):
+    _fields_ = [
+        ("dwLength", wintypes.DWORD),
+        ("dwMemoryLoad", wintypes.DWORD),
+        ("ullTotalPhys", ctypes.c_uint64),
+        ("ullAvailPhys", ctypes.c_uint64),
+        ("ullTotalPageFile", ctypes.c_uint64),
+        ("ullAvailPageFile", ctypes.c_uint64),
+        ("ullTotalVirtual", ctypes.c_uint64),
+        ("ullAvailVirtual", ctypes.c_uint64),
+        ("ullAvailExtendedVirtual", ctypes.c_uint64),
+    ]
+
+
+class _PROCESSOR_POWER_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("Number", ctypes.c_ulong),
+        ("MaxMhz", ctypes.c_ulong),
+        ("CurrentMhz", ctypes.c_ulong),
+        ("MhzLimit", ctypes.c_ulong),
+        ("MaxIdleState", ctypes.c_ulong),
+        ("CurrentIdleState", ctypes.c_ulong),
+    ]
+
+
+class _NVML_UTILIZATION(ctypes.Structure):
+    _fields_ = [
+        ("gpu", ctypes.c_uint),
+        ("memory", ctypes.c_uint),
+    ]
+
+
+class _NVML_MEMORY(ctypes.Structure):
+    _fields_ = [
+        ("total", ctypes.c_uint64),
+        ("free", ctypes.c_uint64),
+        ("used", ctypes.c_uint64),
+    ]
+
+
+def _shorten_gpu_name(raw: str) -> str:
+    s = " ".join(str(raw or "").split())
+    for pref in ("NVIDIA GeForce ", "NVIDIA ", "GeForce "):
+        if s.startswith(pref):
+            s = s[len(pref):].strip()
+            break
+    return s
+
+
+class _PcHardwareSampler:
+    """Zero-dependency ctypes sampler for whole-PC CPU/GHz, RAM, and NVIDIA NVML GPU/VRAM (< 0.5 ms)."""
+
+    _PROCESSOR_INFORMATION = 11
+    _NVML_TEMPERATURE_GPU = 0
+
+    def __init__(self, *, nvml_paths: tuple[str, ...] | None = None) -> None:
+        self._k32 = None
+        self._powrprof = None
+        self._cpu_count: int = max(1, int(os.cpu_count() or 1))
+        self._last_sys_times: tuple[int, int, int] | None = None
+        self._smoothed_pc_cpu: float = 0.0
+        self._nvml_paths: tuple[str, ...] | None = tuple(nvml_paths) if nvml_paths is not None else None
+        self._nvml_init_failed_permanently: bool = os.name != "nt"
+        self._nvml = None
+        self._nvml_inited: bool = False
+        self._nvml_handle = None
+        self.nvml_available: bool = False
+        self.gpu_name: str = ""
+
+        if os.name == "nt":
+            try:
+                k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                k32.GlobalMemoryStatusEx.argtypes = (ctypes.POINTER(_MEMORYSTATUSEX),)
+                k32.GlobalMemoryStatusEx.restype = wintypes.BOOL
+                k32.GetSystemTimes.argtypes = (
+                    ctypes.POINTER(_FILETIME),
+                    ctypes.POINTER(_FILETIME),
+                    ctypes.POINTER(_FILETIME),
+                )
+                k32.GetSystemTimes.restype = wintypes.BOOL
+                self._k32 = k32
+                self._last_sys_times = self._read_system_times()
+            except Exception:
+                self._k32 = None
+
+            try:
+                pp = ctypes.WinDLL("powrprof", use_last_error=True)
+                pp.CallNtPowerInformation.argtypes = (
+                    ctypes.c_int,
+                    ctypes.c_void_p,
+                    wintypes.ULONG,
+                    ctypes.c_void_p,
+                    wintypes.ULONG,
+                )
+                pp.CallNtPowerInformation.restype = ctypes.c_long
+                self._powrprof = pp
+            except Exception:
+                self._powrprof = None
+
+            self._init_nvml(nvml_paths)
+
+    def _init_nvml(self, nvml_paths: tuple[str, ...] | None = None) -> None:
+        if nvml_paths is None:
+            prog64 = os.environ.get("ProgramW6432") or r"C:\Program Files"
+            candidates: tuple[str, ...] = (
+                "nvml.dll",
+                r"C:\Windows\System32\nvml.dll",
+                os.path.join(prog64, "NVIDIA Corporation", "NVSMI", "nvml.dll"),
+            )
+        else:
+            candidates = tuple(nvml_paths)
+        for cand in candidates:
+            if not cand:
+                continue
+            try:
+                lib = ctypes.WinDLL(cand)
+            except OSError:
+                continue
+            try:
+                lib.nvmlInit_v2.argtypes = ()
+                lib.nvmlInit_v2.restype = ctypes.c_int
+                lib.nvmlShutdown.argtypes = ()
+                lib.nvmlShutdown.restype = ctypes.c_int
+                lib.nvmlDeviceGetHandleByIndex_v2.argtypes = (ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p))
+                lib.nvmlDeviceGetHandleByIndex_v2.restype = ctypes.c_int
+                lib.nvmlDeviceGetName.argtypes = (ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint)
+                lib.nvmlDeviceGetName.restype = ctypes.c_int
+                lib.nvmlDeviceGetUtilizationRates.argtypes = (ctypes.c_void_p, ctypes.POINTER(_NVML_UTILIZATION))
+                lib.nvmlDeviceGetUtilizationRates.restype = ctypes.c_int
+                lib.nvmlDeviceGetTemperature.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_uint))
+                lib.nvmlDeviceGetTemperature.restype = ctypes.c_int
+                lib.nvmlDeviceGetMemoryInfo.argtypes = (ctypes.c_void_p, ctypes.POINTER(_NVML_MEMORY))
+                lib.nvmlDeviceGetMemoryInfo.restype = ctypes.c_int
+
+                if lib.nvmlInit_v2() != 0:
+                    continue
+                self._nvml = lib
+                self._nvml_inited = True
+                handle = ctypes.c_void_p()
+                if lib.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle)) != 0 or not handle.value:
+                    self.shutdown()
+                    continue
+                self._nvml_handle = handle
+                name_buf = ctypes.create_string_buffer(96)
+                if lib.nvmlDeviceGetName(handle, name_buf, len(name_buf)) == 0:
+                    raw_name = name_buf.value.decode("utf-8", errors="replace")
+                    self.gpu_name = _shorten_gpu_name(raw_name)
+                self.nvml_available = True
+                self._nvml_init_failed_permanently = False
+                return
+            except Exception:
+                self.shutdown()
+        self._nvml_init_failed_permanently = True
+
+    def _read_system_times(self) -> tuple[int, int, int] | None:
+        if self._k32 is None:
+            return None
+        try:
+            i_ft, k_ft, u_ft = _FILETIME(), _FILETIME(), _FILETIME()
+            if not self._k32.GetSystemTimes(ctypes.byref(i_ft), ctypes.byref(k_ft), ctypes.byref(u_ft)):
+                return None
+            idle = (int(i_ft.dwHighDateTime) << 32) | int(i_ft.dwLowDateTime)
+            kern = (int(k_ft.dwHighDateTime) << 32) | int(k_ft.dwLowDateTime)
+            user = (int(u_ft.dwHighDateTime) << 32) | int(u_ft.dwLowDateTime)
+            return (idle, kern, user)
+        except Exception:
+            return None
+
+    def _read_cpu_ghz(self) -> float | None:
+        if self._powrprof is None:
+            return None
+        try:
+            arr_type = _PROCESSOR_POWER_INFORMATION * self._cpu_count
+            buf = arr_type()
+            status = self._powrprof.CallNtPowerInformation(
+                self._PROCESSOR_INFORMATION,
+                None,
+                0,
+                ctypes.byref(buf),
+                ctypes.sizeof(buf),
+            )
+            if status != 0:
+                return None
+            cur_vals = [int(item.CurrentMhz) for item in buf if int(item.CurrentMhz) > 0]
+            if cur_vals:
+                return round((sum(cur_vals) / float(len(cur_vals))) / 1000.0, 2)
+            max_vals = [int(item.MaxMhz) for item in buf if int(item.MaxMhz) > 0]
+            if max_vals:
+                return round((sum(max_vals) / float(len(max_vals))) / 1000.0, 2)
+        except Exception:
+            pass
+        return None
+
+    def _read_ram(self) -> tuple[float, float, float]:
+        if self._k32 is None:
+            return (0.0, 0.0, 0.0)
+        try:
+            ms = _MEMORYSTATUSEX()
+            ms.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+            if not self._k32.GlobalMemoryStatusEx(ctypes.byref(ms)) or ms.ullTotalPhys <= 0:
+                return (0.0, 0.0, 0.0)
+            total_gb = float(ms.ullTotalPhys) / (1024.0 ** 3)
+            used_bytes = max(0, int(ms.ullTotalPhys) - int(ms.ullAvailPhys))
+            used_gb = float(used_bytes) / (1024.0 ** 3)
+            pct = max(0.0, min(100.0, (used_gb / total_gb) * 100.0)) if total_gb > 0.0 else float(ms.dwMemoryLoad)
+            return (round(used_gb, 1), round(total_gb, 1), round(pct, 1))
+        except Exception:
+            return (0.0, 0.0, 0.0)
+
+    def _read_nvml(self) -> tuple[float, int | None, float, float]:
+        if not self.nvml_available or self._nvml is None or self._nvml_handle is None:
+            return (0.0, None, 0.0, 0.0)
+        gpu_util = 0.0
+        temp_c: int | None = None
+        vram_used_mb = 0.0
+        vram_total_mb = 0.0
+        try:
+            util = _NVML_UTILIZATION()
+            if self._nvml.nvmlDeviceGetUtilizationRates(self._nvml_handle, ctypes.byref(util)) == 0:
+                gpu_util = max(0.0, min(100.0, float(util.gpu)))
+            t_val = ctypes.c_uint(0)
+            if (
+                self._nvml.nvmlDeviceGetTemperature(
+                    self._nvml_handle,
+                    self._NVML_TEMPERATURE_GPU,
+                    ctypes.byref(t_val),
+                )
+                == 0
+            ):
+                temp_c = int(t_val.value)
+            mem = _NVML_MEMORY()
+            if self._nvml.nvmlDeviceGetMemoryInfo(self._nvml_handle, ctypes.byref(mem)) == 0:
+                vram_used_mb = round(float(mem.used) / (1024.0 * 1024.0), 1)
+                vram_total_mb = round(float(mem.total) / (1024.0 * 1024.0), 1)
+        except Exception:
+            pass
+        return (gpu_util, temp_c, vram_used_mb, vram_total_mb)
+
+    def sample(self) -> dict[str, object]:
+        cur_times = self._read_system_times()
+        if cur_times is not None and self._last_sys_times is not None:
+            di = cur_times[0] - self._last_sys_times[0]
+            dk = cur_times[1] - self._last_sys_times[1]
+            du = cur_times[2] - self._last_sys_times[2]
+            total = dk + du
+            if total > 0:
+                busy = max(0, total - di)
+                raw_pct = max(0.0, min(100.0, (float(busy) / float(total)) * 100.0))
+                if self._smoothed_pc_cpu > 0.0:
+                    self._smoothed_pc_cpu = 0.65 * raw_pct + 0.35 * self._smoothed_pc_cpu
+                else:
+                    self._smoothed_pc_cpu = raw_pct
+        if cur_times is not None:
+            self._last_sys_times = cur_times
+
+        ram_used_gb, ram_total_gb, ram_pct = self._read_ram()
+        cpu_ghz = self._read_cpu_ghz()
+        if not self._nvml_inited and not self._nvml_init_failed_permanently and os.name == "nt":
+            self._init_nvml(self._nvml_paths)
+        gpu_util, gpu_temp_c, vram_used_mb, vram_total_mb = self._read_nvml()
+        return {
+            "pc_cpu_percent": round(float(self._smoothed_pc_cpu), 1),
+            "pc_cpu_ghz": cpu_ghz,
+            "pc_ram_used_gb": ram_used_gb,
+            "pc_ram_total_gb": ram_total_gb,
+            "pc_ram_percent": ram_pct,
+            "gpu_name": self.gpu_name,
+            "gpu_util_percent": round(float(gpu_util), 1),
+            "gpu_temp_c": gpu_temp_c,
+            "gpu_vram_used_mb": vram_used_mb,
+            "gpu_vram_total_mb": vram_total_mb,
+            "nvml_available": bool(self.nvml_available and vram_total_mb > 0.0),
+        }
+
+    def shutdown(self) -> None:
+        if self._nvml_inited and self._nvml is not None:
+            try:
+                self._nvml.nvmlShutdown()
+            except Exception:
+                pass
+        self._nvml_inited = False
+        self._nvml_handle = None
+        self.nvml_available = False
 
 
 class _SkynetResourceSampler:
@@ -300,6 +585,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._last_gaming_guard_parked: bool = False
         self._live_dictation_stream_ticket: str = ""
         self._live_dictation_stream_ticks: int = 0
+        self._last_dictation_command_ts: float = 0.0
+        self._dictation_hold_active: bool = False
         self._waiting_source: str = "text"
         self._waiting_command: str = ""
         self._last_action_page: str | None = None
@@ -404,6 +691,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             workarea = QRect(screen.availableGeometry()) if screen is not None else QRect(0, 0, 1536, 816)
 
         voice = VoiceSourceAdapter.from_desktop(desktop)
+        voice._snapshot_fn = self._read_ui_voice_state
+        voice._level_fn = self._read_ui_mic_level
         commands = HostCommandService(desktop.client)
         super().__init__(
             commands,
@@ -422,8 +711,25 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         mode_opt = str(desktop.options.get("compact_mode", "B"))
         self.state.behavior = BehaviorMode.AUTO_EXPAND if mode_opt == "A" else BehaviorMode.SILENT
         self.state.global_hotkey = bool(desktop.options.get("global_hotkey", True))
-        self.state.show_stage_hud = bool(desktop.options.get("show_stage_hud", True))
+        from skynet.nlu.tts_local_v2 import load_voice_prefs, voice_prefs_path
+
+        prof_path = None if desktop.host.closed else desktop.host.profile.path
+        vp = load_voice_prefs(prof_path)
+        has_vp_file = bool(prof_path is not None and voice_prefs_path(prof_path).is_file())
+        self.state.orb_style = str(vp.get("orb_style") or "salvation_ruby")
+        self.state.stage_neural_bg = bool(vp.get("stage_neural_bg", True))
+        if has_vp_file:
+            self.state.show_stage_hud = bool(vp.get("show_stage_hud", True))
+        else:
+            self.state.show_stage_hud = bool(desktop.options.get("show_stage_hud", vp.get("show_stage_hud", True)))
+        desktop.options["orb_style"] = self.state.orb_style
+        desktop.options["stage_neural_bg"] = self.state.stage_neural_bg
+        desktop.options["show_stage_hud"] = self.state.show_stage_hud
+        self.orb.set_style(self.state.orb_style)
+        self.expanded.apply_state(self.state)
         self._resource_sampler = _SkynetResourceSampler()
+        self._pc_hw_sampler = _PcHardwareSampler()
+        self._pc_cpu_fast_sample_pending: bool = False
         self._stage_telemetry_timer = QTimer()
         self._stage_telemetry_timer.setInterval(1500)
         self._stage_telemetry_timer.timeout.connect(self._sample_stage_telemetry)
@@ -550,6 +856,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             and self.expanded.current_page == "commands"
         )
 
+    def _on_fast_pc_cpu_sample(self) -> None:
+        self._pc_cpu_fast_sample_pending = False
+        if self._shut_down or not self._should_poll_stage_telemetry():
+            return
+        self._sample_stage_telemetry()
+
     def _sync_stage_telemetry_timer(self, *, sample_now: bool = False) -> None:
         if not hasattr(self, "_stage_telemetry_timer"):
             return
@@ -558,6 +870,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._stage_telemetry_timer.start()
             if sample_now:
                 self._sample_stage_telemetry()
+            pc_sampler = getattr(self, "_pc_hw_sampler", None)
+            if (
+                pc_sampler is not None
+                and float(getattr(pc_sampler, "_smoothed_pc_cpu", 0.0) or 0.0) <= 0.0
+                and not getattr(self, "_pc_cpu_fast_sample_pending", False)
+            ):
+                self._pc_cpu_fast_sample_pending = True
+                QTimer.singleShot(180, self._on_fast_pc_cpu_sample)
         else:
             if self._stage_telemetry_timer.isActive():
                 self._stage_telemetry_timer.stop()
@@ -576,6 +896,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             tts_pid=int(tts_tel.get("pid") or 0),
             tts_pids=tts_tel.get("pids") or (),
         )
+        pc_sampler = getattr(self, "_pc_hw_sampler", None)
+        pc = pc_sampler.sample() if pc_sampler is not None else {}
         stt_vram = float(stt_tel.get("vram_mib") or 0.0)
         tts_vram = float(tts_tel.get("vram_mib") or 0.0)
         vram_total = round(stt_vram + tts_vram, 1)
@@ -621,6 +943,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             stack_label=stack_label,
             last_turn_ttfa_ms=get_last_turn_ttfa_ms(),
             tunnel_label=tunnel_lbl,
+            pc_cpu_percent=float(pc.get("pc_cpu_percent") or 0.0),
+            pc_cpu_ghz=pc.get("pc_cpu_ghz"),
+            pc_ram_used_gb=float(pc.get("pc_ram_used_gb") or 0.0),
+            pc_ram_total_gb=float(pc.get("pc_ram_total_gb") or 0.0),
+            pc_ram_percent=float(pc.get("pc_ram_percent") or 0.0),
+            gpu_name=str(pc.get("gpu_name") or ""),
+            gpu_util_percent=float(pc.get("gpu_util_percent") or 0.0),
+            gpu_temp_c=pc.get("gpu_temp_c"),
+            gpu_vram_used_mb=float(pc.get("gpu_vram_used_mb") or 0.0),
+            gpu_vram_total_mb=float(pc.get("gpu_vram_total_mb") or 0.0),
+            nvml_available=bool(pc.get("nvml_available", False)),
         )
         self.state.telemetry = snap
         if hasattr(self.expanded, "apply_stage_telemetry"):
@@ -1175,18 +1508,30 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._after_page_mutation()
 
     def _configure_local_neural_speech(self) -> None:
-        from skynet.nlu.tts_local_v2 import load_voice_prefs
+        from skynet.nlu.tts_local_v2 import load_voice_prefs, voice_prefs_path
 
         d = self.desktop
         if d.options.get("voice") == "ruslan":
             d.options["voice"] = "edge"
         prof_path = None if d.host.closed else d.host.profile.path
         vp = load_voice_prefs(prof_path)
+        has_vp_file = bool(prof_path is not None and voice_prefs_path(prof_path).is_file())
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
         d.options["stt_engine"] = vp["stt_engine"]
         live_stream = bool(vp.get("live_streaming_dictation", True))
         d.options["live_streaming_dictation"] = live_stream
+        orb_style = str(vp.get("orb_style") or "salvation_ruby")
+        neural_bg = bool(vp.get("stage_neural_bg", True))
+        show_hud = bool(vp.get("show_stage_hud", True)) if has_vp_file else bool(d.options.get("show_stage_hud", True))
+        d.options["orb_style"] = orb_style
+        d.options["stage_neural_bg"] = neural_bg
+        d.options["show_stage_hud"] = show_hud
+        self.state.orb_style = orb_style
+        self.state.stage_neural_bg = neural_bg
+        self.state.show_stage_hud = show_hud
+        if hasattr(self, "orb") and hasattr(self.orb, "set_style"):
+            self.orb.set_style(orb_style)
         is_local = vp.get("engine") != "svetlana_cloud"
         d.options["local_neural_tts"] = is_local
         d.options["modern_female_fallback"] = True
@@ -4161,6 +4506,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.set_behavior(BehaviorMode.AUTO_EXPAND if mode_code == "A" else BehaviorMode.SILENT)
 
     def _on_page_selected(self, key: str) -> None:
+        if key != "settings" and hasattr(self, "settings_page") and hasattr(self.settings_page, "revert_orb_style_preview"):
+            self.settings_page.revert_orb_style_preview()
         if key == "commands":
             if self._sync_stage_live_data():
                 self.expanded.apply_stage_live_data(self.state)
@@ -4347,6 +4694,41 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.last_result_text = "Живая диктовка: ожидание речи…"
             return True
         return False
+
+    def _read_ui_voice_state(self) -> VoiceState:
+        raw_vs = self.desktop.voice_state()
+        d = self.desktop
+        in_live_dictation = (
+            not d.host.closed
+            and bool(d.host.dictating())
+            and bool(d.standby)
+            and not bool(d.exiting)
+            and not bool(d.stopping())
+        )
+        if not in_live_dictation:
+            self._last_dictation_command_ts = 0.0
+            self._dictation_hold_active = False
+            return raw_vs
+        now = time.monotonic()
+        if raw_vs == VoiceState(Core.RECEIVING, Mic.COMMAND, raw_vs.input_release_unconfirmed):
+            self._last_dictation_command_ts = now
+            self._dictation_hold_active = False
+            return raw_vs
+        if (
+            self._last_dictation_command_ts > 0.0
+            and (now - self._last_dictation_command_ts) < 0.26
+            and raw_vs.core in (Core.IDLE, Core.STANDBY)
+            and raw_vs.mic == Mic.OFF
+        ):
+            self._dictation_hold_active = True
+            return VoiceState(Core.RECEIVING, Mic.COMMAND, raw_vs.input_release_unconfirmed)
+        self._dictation_hold_active = False
+        return raw_vs
+
+    def _read_ui_mic_level(self) -> tuple[float, float]:
+        if self._dictation_hold_active:
+            return (0.0, -60.0)
+        return self.desktop.mic_level()
 
     def poll_voice(self, *, force: bool = False) -> bool:
         self._poll_gaming_vram_guard()
@@ -4632,6 +5014,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.stop_polling()
         if hasattr(self, "_stage_telemetry_timer"):
             self._stage_telemetry_timer.stop()
+        if hasattr(self, "_pc_hw_sampler") and self._pc_hw_sampler is not None:
+            self._pc_hw_sampler._last_sys_times = None
         self.orb.set_animated(False)
         self.compact.hide()
         self.expanded.hide()
@@ -4662,6 +5046,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.expanded.raise_()
             self.expanded.activateWindow()
         self.poll_voice(force=True)
+        self._sync_stage_telemetry_timer(sample_now=True)
 
     def shutdown(self) -> None:
         if self._shut_down:
@@ -4675,6 +5060,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.stop_polling()
         if hasattr(self, "_stage_telemetry_timer"):
             self._stage_telemetry_timer.stop()
+        if hasattr(self, "_pc_hw_sampler") and self._pc_hw_sampler is not None:
+            self._pc_hw_sampler.shutdown()
         self._rec_timer.stop()
         self._voice_update_apply_timer.stop()
         if self._devtunnel_cancel_event is not None:

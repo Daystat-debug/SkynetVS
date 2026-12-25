@@ -2,6 +2,15 @@
 from math import sin, pi, exp
 from skynet.indication import Core, Mic
 
+VALID_ORB_STYLES = ("salvation_ruby", "synaptic_emerald", "classic_mist")
+DEFAULT_ORB_STYLE = "salvation_ruby"
+
+
+def normalize_orb_style(style):
+    clean = str(style or DEFAULT_ORB_STYLE).strip().lower()
+    return clean if clean in VALID_ORB_STYLES else DEFAULT_ORB_STYLE
+
+
 PALETTE = {
     Core.IDLE:       (62,120,118, 28,60,66, .16,.05),
     Core.STANDBY:    (34,204,176, 12,118,120, .38,.28),
@@ -24,7 +33,8 @@ def sample(t, seed):
 
 
 class Motion:
-    def __init__(self, state):
+    def __init__(self, state, style=DEFAULT_ORB_STYLE):
+        self.style = normalize_orb_style(style)
         self.t = self.phase = self.flowPhase = self.thinkSpin = 0.
         self.turn = self.tilt = self.largeSpin = self.largeCalm = 0.
         self.rotX = self.rotXPhase = self.rotY = 0.
@@ -33,6 +43,37 @@ class Motion:
         self.ring = 1.
         self.level = None
         self.change(None, state, True)
+
+    def _target_links(self, core):
+        if self.style == "classic_mist":
+            if core == Core.PROCESSING:
+                return 1.0
+            if core == Core.SPEAKING:
+                return min(1.0, 0.42 + 0.45 * self.skynetAmp)
+            return 0.0
+        if core == Core.PROCESSING:
+            return 1.0
+        if core == Core.SPEAKING:
+            return min(1.0, 0.58 + 0.42 * self.skynetAmp)
+        if core in (Core.STANDBY, Core.RECEIVING):
+            return 0.46
+        if core == Core.IDLE:
+            return 0.30
+        if core == Core.WAKING:
+            return 0.55
+        if core == Core.CONFIRMING:
+            return 0.34
+        if core == Core.STOPPING:
+            return 0.24
+        return 0.0
+
+    def set_style(self, style, state=None):
+        norm = normalize_orb_style(style)
+        changed = norm != self.style
+        self.style = norm
+        if state is not None:
+            self.linksPresence = float(self._target_links(state.core))
+        return changed
 
     def change(self, previous, state, instant):
         if not previous or previous.core != state.core:
@@ -59,7 +100,7 @@ class Motion:
         approach("thinkAmt", core == Core.PROCESSING)
         approach("errorAmt", core == Core.ERROR)
         approach("confirmAmt", core == Core.CONFIRMING)
-        target_links = 1.0 if core == Core.PROCESSING else (min(1.0, 0.42 + 0.45 * self.skynetAmp) if core == Core.SPEAKING else 0.0)
+        target_links = self._target_links(core)
         approach("linksPresence", target_links, 4.4 if core == Core.PROCESSING else (6.0 if core == Core.SPEAKING else 2.8))
         approach("wavePresence", core == Core.SPEAKING, 4.8 if core == Core.SPEAKING else 2.6)
         approach("ring", 1, 16)
@@ -104,10 +145,13 @@ class Motion:
         approach("userAmp", inp if mic in (Mic.COMMAND, Mic.INTERRUPT) else 0, 13.5)
 
     def uniforms(self, small):
-        return dict(Time=self.t, Phase=self.phase, Hybrid=1., LargeSpin=self.largeSpin,
-                    LargeCalm=self.largeCalm, ThinkSpin=self.thinkSpin, FlowPhase=self.flowPhase,
-                    Col1=(self.r/255,self.g/255,self.b/255), Col2=(self.r2/255,self.g2/255,self.b2/255),
-                    Energy=self.energy, SkynetAmp=self.skynetAmp, UserAmp=self.listen,
-                    WakePinch=self.wakePinch, WakeBloom=self.wakeBloom, ThinkAmt=self.thinkAmt,
+        hybrid = 0.65 if self.style == "classic_mist" else 1.0
+        ruby_core = 1.0 if self.style == "salvation_ruby" else 0.0
+        return dict(Time=self.t, Phase=self.phase, Hybrid=hybrid, RubyCore=ruby_core,
+                    LargeSpin=self.largeSpin, LargeCalm=self.largeCalm, ThinkSpin=self.thinkSpin,
+                    FlowPhase=self.flowPhase, Col1=(self.r/255,self.g/255,self.b/255),
+                    Col2=(self.r2/255,self.g2/255,self.b2/255), Energy=self.energy,
+                    SkynetAmp=self.skynetAmp, UserAmp=self.listen, WakePinch=self.wakePinch,
+                    WakeBloom=self.wakeBloom, ThinkAmt=self.thinkAmt,
                     WavePresence=self.wavePresence, ConfirmAmt=self.confirmAmt,
                     ErrorAmt=self.errorAmt, Small=small)

@@ -87,7 +87,7 @@ class VoiceSuggestion:
 
 @dataclass(frozen=True)
 class StageTelemetrySnapshot:
-    """Lightweight self-resource snapshot of SkynetVS and its neural sidecars for Core Stage HUD."""
+    """Lightweight resource snapshot of PC hardware + SkynetVS share for Core Stage 2x2 HUD."""
 
     cpu_percent: float = 0.0
     ram_total_mb: float = 0.0
@@ -101,6 +101,17 @@ class StageTelemetrySnapshot:
     stack_label: str = "Zero-Vosk · FP16"
     last_turn_ttfa_ms: float | None = None
     tunnel_label: str = ""
+    pc_cpu_percent: float = 0.0
+    pc_cpu_ghz: float | None = None
+    pc_ram_used_gb: float = 0.0
+    pc_ram_total_gb: float = 0.0
+    pc_ram_percent: float = 0.0
+    gpu_name: str = ""
+    gpu_util_percent: float = 0.0
+    gpu_temp_c: int | None = None
+    gpu_vram_used_mb: float = 0.0
+    gpu_vram_total_mb: float = 0.0
+    nvml_available: bool = False
 
 
 @dataclass(frozen=True)
@@ -164,6 +175,8 @@ class UIState:
     command_window_remaining_sec: int = 0
     command_window_paused: bool = False
     dictation_active: bool = False
+    orb_style: str = "salvation_ruby"
+    stage_neural_bg: bool = True
     show_stage_hud: bool = True
     telemetry: StageTelemetrySnapshot = field(default_factory=StageTelemetrySnapshot)
     window_choices: tuple = ()

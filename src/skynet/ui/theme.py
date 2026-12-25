@@ -682,37 +682,63 @@ QMenu::indicator {
     margin-left: 4px;
 }
 
-/* Desktop 0.9.26: Core Stage Telemetry HUD Wings, Compact Pill, Help Drawer */
-QFrame#StageHudWing {
-    background-color: rgba(11, 20, 30, 148);
-    border: 1px solid rgba(92, 214, 198, 42);
-    border-radius: 12px;
+/* Desktop 0.9.26–0.9.28: Core Stage 2x2 Telemetry HUD Cards, Compact Pill, Help Drawer */
+QWidget#StageHudWing {
+    background: transparent;
+    border: none;
+}
+QFrame#StageHudCard {
+    background-color: rgba(10, 19, 29, 178);
+    border: 1px solid rgba(86, 214, 198, 56);
+    border-radius: 11px;
 }
 QLabel#StageHudCap {
-    color: #779b97;
+    color: #84aba6;
+    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
     font-size: 9.5px;
     font-weight: 700;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.15px;
+}
+QLabel#StageHudAiTag {
+    color: #7ee3d2;
+    background-color: rgba(34, 168, 148, 22);
+    border: 1px solid rgba(74, 224, 202, 58);
+    border-radius: 5px;
+    padding: 0px 4px;
+    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-size: 8.5px;
+    font-weight: 600;
+}
+QLabel#StageHudTemp {
+    color: #9ed2ca;
+    font-family: "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif;
+    font-size: 9.5px;
+    font-weight: 700;
+}
+QLabel#StageHudTemp[tempTone="hot"] {
+    color: #ff9c8a;
 }
 QLabel#StageHudValue {
-    color: #eff9f7;
-    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
-    font-size: 16px;
+    color: #f0faf8;
+    font-family: "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif;
+    font-size: 14.5px;
     font-weight: 700;
 }
 QLabel#StageHudSub {
-    color: #88a8a4;
-    font-size: 10.5px;
+    color: #89aba6;
+    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-size: 9px;
 }
 QLabel#StageHudBadge {
-    border-radius: 6px;
-    padding: 1px 6px;
-    font-size: 9px;
+    border-radius: 5px;
+    padding: 0px 4px;
+    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-size: 8.5px;
     font-weight: 700;
 }
 QLabel#StageHudBadge[gpuTone="parked"] {
-    background-color: rgba(46, 198, 174, 28);
-    border: 1px solid rgba(74, 224, 202, 92);
+    background-color: rgba(46, 198, 174, 26);
+    border: 1px solid rgba(74, 224, 202, 88);
     color: #8ef5e4;
 }
 QLabel#StageHudBadge[gpuTone="gaming"] {
@@ -731,7 +757,7 @@ QLabel#StageHudBadge[gpuTone="cpu"] {
     color: #c7dde4;
 }
 QProgressBar#StageHudBar {
-    background-color: rgba(255, 255, 255, 14);
+    background-color: rgba(255, 255, 255, 16);
     border: none;
     border-radius: 2px;
     min-height: 4px;
@@ -741,8 +767,14 @@ QProgressBar#StageHudBar::chunk {
     background-color: #36d8be;
     border-radius: 2px;
 }
-QProgressBar#StageHudBar[barTone="vram"]::chunk {
+QProgressBar#StageHudBar[barTone="ram"]::chunk {
+    background-color: #42c9c4;
+}
+QProgressBar#StageHudBar[barTone="gpu"]::chunk {
     background-color: #54c6f8;
+}
+QProgressBar#StageHudBar[barTone="vram"]::chunk {
+    background-color: #6ab5ff;
 }
 QLabel#StageHudCompactPill {
     background-color: rgba(12, 22, 34, 176);

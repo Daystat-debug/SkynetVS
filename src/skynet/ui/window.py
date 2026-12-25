@@ -17,8 +17,10 @@ Design & honesty rules:
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QRadialGradient, QShortcut
+from math import cos, pi, radians, sin, sqrt
+
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QKeySequence, QPainter, QPainterPath, QPen, QPolygonF, QRadialGradient, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -63,6 +65,131 @@ def _format_timer_span(seconds: int) -> str:
     mm, ss = divmod(rem, 60)
     hh, mm = divmod(mm, 60)
     return f"{hh:02d}:{mm:02d}:{ss:02d}" if hh else f"{mm:02d}:{ss:02d}"
+
+
+def _format_ai_mem_compact(mb: float) -> str:
+    val = max(0.0, float(mb or 0.0))
+    if val >= 1024.0:
+        return f"ИИ {val / 1024.0:.1f} ГБ"
+    return f"ИИ {val:.0f} МБ"
+
+
+def _segment_intersects_rect(p1: QPointF, p2: QPointF, rect: QRectF) -> bool:
+    """Exact Liang-Barsky 2D segment-vs-AABB intersection test for neural readability mask."""
+    x0, y0 = p1.x(), p1.y()
+    dx, dy = p2.x() - x0, p2.y() - y0
+    t0, t1 = 0.0, 1.0
+    for p_val, q_val in (
+        (-dx, x0 - rect.left()),
+        (dx, rect.right() - x0),
+        (-dy, y0 - rect.top()),
+        (dy, rect.bottom() - y0),
+    ):
+        if abs(p_val) < 1e-9:
+            if q_val < 0.0:
+                return False
+        else:
+            r = q_val / p_val
+            if p_val < 0.0:
+                if r > t1:
+                    return False
+                if r > t0:
+                    t0 = r
+            else:
+                if r < t0:
+                    return False
+                if r < t1:
+                    t1 = r
+    return t0 <= t1
+
+
+# Precomputed Terminator Salvation Mainframe neural backdrop graph (Stage A.1):
+# - tier == 0 (8 roots: 0..3 left, 13..16 right): circular arc anchors at r_anchor = slot_w * 0.445
+#   left hemisphere angles ~128..232 deg, right hemisphere angles -52..+52 deg.
+#   Tuple format: (side, param_a, param_b, is_hub, hub_r, tier)
+#     * tier == 0: param_a = angle_deg, param_b = 0.0 (radial circular anchor around (cx, cy))
+#     * tier >= 1: param_a = u_out (0..1 outward from orb halo to window edge), param_b = ny (0..1 height)
+# - 4 asymmetric rotating 7-vertex geodesic mini-hubs: radii 16.0, 13.0, 14.0, 10.5 px.
+_SALVATION_NEURAL_NODES: tuple[tuple[int, float, float, bool, float, int], ...] = (
+    # Left hemisphere (0..12)
+    (-1, 229.0, 0.0, False, 0.0, 0),   # 0: upper-left circular root (exits cleanly via corner)
+    (-1, 198.0, 0.0, False, 0.0, 0),   # 1: mid-upper-left circular root
+    (-1, 162.0, 0.0, False, 0.0, 0),   # 2: mid-lower-left circular root
+    (-1, 131.0, 0.0, False, 0.0, 0),   # 3: lower-left circular root (exits cleanly via corner)
+    (-1, 0.31, 0.12, False, 0.0, 1),   # 4
+    (-1, 0.44, 0.27, False, 0.0, 1),   # 5
+    (-1, 0.37, 0.47, False, 0.0, 1),   # 6
+    (-1, 0.48, 0.64, False, 0.0, 1),   # 7
+    (-1, 0.31, 0.82, False, 0.0, 1),   # 8
+    (-1, 0.83, 0.17, True, 16.0, 2),   # 9: Hub 1 (upper-left, r=16.0 px)
+    (-1, 0.91, 0.45, False, 0.0, 2),   # 10
+    (-1, 0.79, 0.78, True, 13.0, 2),   # 11: Hub 2 (lower-left, r=13.0 px)
+    (-1, 0.57, 0.91, False, 0.0, 2),   # 12
+    # Right hemisphere (13..25)
+    (1, -49.0, 0.0, False, 0.0, 0),    # 13: upper-right circular root (exits cleanly via corner)
+    (1, -18.0, 0.0, False, 0.0, 0),    # 14: mid-upper-right circular root
+    (1, 18.0, 0.0, False, 0.0, 0),     # 15: mid-lower-right circular root
+    (1, 49.0, 0.0, False, 0.0, 0),     # 16: lower-right circular root (exits cleanly via corner)
+    (1, 0.35, 0.15, False, 0.0, 1),    # 17
+    (1, 0.46, 0.31, False, 0.0, 1),    # 18
+    (1, 0.34, 0.49, False, 0.0, 1),    # 19
+    (1, 0.45, 0.66, False, 0.0, 1),    # 20
+    (1, 0.33, 0.84, False, 0.0, 1),    # 21
+    (1, 0.85, 0.23, True, 14.0, 2),    # 22: Hub 3 (upper-right, r=14.0 px)
+    (1, 0.93, 0.49, False, 0.0, 2),    # 23
+    (1, 0.74, 0.71, True, 10.5, 2),    # 24: Hub 4 (lower-right, r=10.5 px)
+    (1, 0.61, 0.89, False, 0.0, 2),    # 25
+)
+
+# 44 outward-oriented axon edges: (src_idx, dst_idx, phase_offset, has_pulse)
+_SALVATION_NEURAL_EDGES: tuple[tuple[int, int, float, bool], ...] = (
+    # Left (22)
+    (0, 4, 0.05, True),
+    (0, 5, 0.18, True),
+    (1, 5, 0.31, True),
+    (1, 6, 0.44, True),
+    (2, 6, 0.57, True),
+    (2, 7, 0.70, True),
+    (3, 7, 0.83, True),
+    (3, 8, 0.24, True),
+    (4, 5, 0.52, False),
+    (4, 9, 0.65, True),
+    (5, 9, 0.78, True),
+    (5, 10, 0.91, False),
+    (6, 10, 0.14, True),
+    (6, 7, 0.27, False),
+    (7, 10, 0.40, False),
+    (7, 11, 0.53, True),
+    (8, 11, 0.66, True),
+    (8, 12, 0.79, False),
+    (9, 10, 0.92, False),
+    (11, 12, 0.08, False),
+    (5, 6, 0.36, False),
+    (7, 8, 0.61, False),
+    # Right (22)
+    (13, 17, 0.11, True),
+    (13, 18, 0.24, True),
+    (14, 18, 0.37, True),
+    (14, 19, 0.50, True),
+    (15, 19, 0.63, True),
+    (15, 20, 0.76, True),
+    (16, 20, 0.89, True),
+    (16, 21, 0.30, True),
+    (17, 18, 0.58, False),
+    (17, 22, 0.71, True),
+    (18, 22, 0.84, True),
+    (18, 23, 0.97, False),
+    (19, 23, 0.20, True),
+    (19, 20, 0.33, False),
+    (20, 23, 0.46, False),
+    (20, 24, 0.59, True),
+    (21, 24, 0.72, True),
+    (21, 25, 0.85, False),
+    (22, 23, 0.98, False),
+    (24, 25, 0.14, False),
+    (18, 19, 0.42, False),
+    (20, 21, 0.68, False),
+)
 
 
 class _StatusDot(QWidget):
@@ -750,6 +877,12 @@ class ExpandedWindow(QWidget):
         self._last_low_height: bool | None = None
         self._last_orb_center: tuple[int, int] | None = None
         self._show_stage_hud: bool = True
+        self._orb_style: str = "salvation_ruby"
+        self._stage_neural_bg: bool = True
+        self._neural_phase: float = 0.0
+        self._neural_activity: float = 0.0
+        self._neural_tick_count: int = 0
+        self._connected_orb_tick: QWidget | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -1030,6 +1163,343 @@ class ExpandedWindow(QWidget):
             return 168 if self._is_low_height() else 270
         return 44
 
+    def _on_orb_ticked(self, dt: float) -> None:
+        if (
+            not self._stage_neural_bg
+            or self._current_page != "commands"
+            or not self.isVisible()
+            or self.isMinimized()
+        ):
+            return
+        act = 0.0
+        orb = self._mounted_orb
+        m = getattr(orb, "motion", None) if orb is not None else None
+        if m is not None:
+            act = max(
+                float(getattr(m, "skynetAmp", 0.0)),
+                float(getattr(m, "thinkAmt", 0.0)),
+                float(getattr(m, "userAmp", 0.0)) * 0.85,
+            )
+        self._neural_activity = max(0.0, min(1.0, act))
+        speed = 0.42 + self._neural_activity * 1.45
+        self._neural_phase = (self._neural_phase + max(0.0, float(dt)) * speed) % 10000.0
+        self._neural_tick_count += 1
+        self.update()
+
+    def _collect_stage_readability_rects(self) -> list[QRectF]:
+        """Collect visible Stage content card bounding boxes (+6 px pad) for neural Readability Mask."""
+        rects: list[QRectF] = []
+        candidates: list[QWidget | None] = [
+            getattr(self, "hud_card_cpu", None),
+            getattr(self, "hud_card_ram", None),
+            getattr(self, "hud_card_gpu", None),
+            getattr(self, "hud_card_vram", None),
+            getattr(self, "stage_hud_compact_pill", None),
+            getattr(self, "stage_timer_pill", None),
+            getattr(self, "welcome_card", None),
+            getattr(self, "attention_zone", None),
+        ]
+        if getattr(self, "feed_cards", None) and getattr(self, "feed_scroll", None) is not None and self.feed_scroll.isVisible():
+            candidates.append(self.feed_cards[0])
+        for w in candidates:
+            if w is None or not w.isVisible() or w.width() <= 0 or w.height() <= 0:
+                continue
+            tl = w.mapTo(self, QPoint(0, 0))
+            rects.append(QRectF(float(tl.x()), float(tl.y()), float(w.width()), float(w.height())).adjusted(-6.0, -6.0, 6.0, 6.0))
+        return rects
+
+    def _paint_salvation_neural_backdrop(self, p: QPainter, cx: float, cy: float, w: float, h: float) -> None:
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        is_ruby = self._orb_style == "salvation_ruby" and self._stage_aura not in ("confirm", "error")
+        act = self._neural_activity
+
+        if self.stage_orb_slot.isVisible() and self.stage_orb_slot.width() > 0:
+            slot_tl = self.stage_orb_slot.mapTo(self, QPoint(0, 0))
+            slot_w = float(self.stage_orb_slot.width())
+            slot_h = float(self.stage_orb_slot.height())
+            slot_left = float(slot_tl.x())
+            slot_right = float(slot_tl.x() + slot_w)
+            slot_top = float(slot_tl.y())
+            slot_bottom = float(slot_tl.y() + slot_h)
+        else:
+            slot_w = 168.0 if self._is_low_height() else 270.0
+            slot_h = slot_w
+            half_s = slot_w * 0.5
+            slot_left, slot_right = cx - half_s, cx + half_s
+            slot_top, slot_bottom = cy - half_s, cy + half_s
+
+        # 1. Delicate warm ruby core undertone behind the 3D Core (fades cleanly to 0 before slot border)
+        if is_ruby:
+            ruby_r = max(68.0, slot_w * 0.44)
+            rhaze = QRadialGradient(cx, cy, ruby_r)
+            rhaze.setColorAt(0.0, QColor(154, 28, 50, int(round(28 + act * 18))))
+            rhaze.setColorAt(0.55, QColor(98, 18, 36, 10))
+            rhaze.setColorAt(1.0, QColor(20, 8, 14, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(rhaze)
+            p.drawEllipse(QPointF(cx, cy), ruby_r, ruby_r)
+
+        # 2. Circular tier-0 roots at r_anchor = slot_w * 0.445 + outer organic mainframe web
+        r_anchor = slot_w * 0.445
+        left_inner = max(14.0, slot_left - 14.0)
+        left_span = max(20.0, left_inner - 10.0)
+        right_inner = min(w - 14.0, slot_right + 14.0)
+        right_span = max(20.0, (w - 10.0) - right_inner)
+        y_top = 48.0
+        y_span = max(80.0, h - y_top - 16.0)
+        phase = self._neural_phase
+
+        pts: list[QPointF] = []
+        root_exits: dict[int, QPointF] = {}
+        for idx, (side, pa_val, pb_val, _hub, _hr, tier) in enumerate(_SALVATION_NEURAL_NODES):
+            if tier == 0:
+                ang = radians(pa_val)
+                px = cx + cos(ang) * r_anchor
+                py = cy + sin(ang) * r_anchor
+                pts.append(QPointF(px, py))
+                # Boundary-safe exit waypoint keeping stage_orb_slot perimeter delta <= 1:
+                # diagonal roots (~±49/131/229 deg) exit through exact slot corner;
+                # lateral roots (~±18/162/198 deg) cross slot_left/slot_right strictly horizontally.
+                if abs(sin(ang)) > 0.62:
+                    ex_x = (slot_left - 4.0) if side < 0 else (slot_right + 4.0)
+                    ex_y = (slot_top - 4.0) if sin(ang) < 0.0 else (slot_bottom + 4.0)
+                else:
+                    ex_x = (slot_left - 6.0) if side < 0 else (slot_right + 6.0)
+                    ex_y = float(round(py))
+                    pts[-1] = QPointF(px, ex_y)
+                root_exits[idx] = QPointF(ex_x, ex_y)
+            else:
+                if side < 0:
+                    px = left_inner - pa_val * left_span
+                else:
+                    px = right_inner + pa_val * right_span
+                py = y_top + pb_val * y_span
+                # Subtle organic breathing (±1.65 px) on outer tiers
+                px += sin(phase * 0.55 + idx * 1.37) * 1.65
+                py += cos(phase * 0.47 + idx * 1.91) * 1.65
+                pts.append(QPointF(px, py))
+
+        read_rects = self._collect_stage_readability_rects()
+
+        if self._stage_aura == "confirm":
+            axon_rgb = (232, 174, 72)
+            pulse_outer_rgb = (255, 212, 118)
+        elif self._stage_aura == "error":
+            axon_rgb = (224, 94, 102)
+            pulse_outer_rgb = (255, 148, 152)
+        else:
+            axon_rgb = (86, 218, 206)
+            pulse_outer_rgb = (144, 250, 236)
+        pulse_inner_rgb = (255, 122, 146) if is_ruby else pulse_outer_rgb
+
+        # 2A. Two ultra-delicate upper & lower inter-hemisphere orbital bridges outside r_anchor (alpha <= 15, no pulses)
+        for bridge_y_edge, ctrl_y in (
+            (slot_top - 4.0, max(48.0, slot_top - 22.0)),
+            (slot_bottom + 4.0, min(h - 22.0, slot_bottom + 24.0)),
+        ):
+            b_start = QPointF(slot_left - 10.0, bridge_y_edge)
+            b_ctrl = QPointF(cx, ctrl_y)
+            b_end = QPointF(slot_right + 10.0, bridge_y_edge)
+            b_box = QRectF(b_start.x(), min(bridge_y_edge, ctrl_y), b_end.x() - b_start.x(), abs(ctrl_y - bridge_y_edge) + 2.0)
+            b_alpha = 9 if any(r.intersects(b_box) for r in read_rects) else 14
+            bpen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], b_alpha), 0.9)
+            bpen.setCapStyle(Qt.RoundCap)
+            p.setPen(bpen)
+            p.setBrush(Qt.NoBrush)
+            bpath = QPainterPath(b_start)
+            bpath.quadTo(b_ctrl, b_end)
+            p.drawPath(bpath)
+
+        # 2B. Outward axons + traveling pulses with Readability Mask
+        for e_idx, (i, j, off, has_pulse) in enumerate(_SALVATION_NEURAL_EDGES):
+            tier_i = _SALVATION_NEURAL_NODES[i][5]
+            tier_j = _SALVATION_NEURAL_NODES[j][5]
+            base_a = 33 if (tier_i == 0 and tier_j <= 1) else (27 if tier_i <= 1 else 22)
+            alpha = min(37, max(21, int(round(base_a + act * 5))))
+            p1, p2 = pts[i], pts[j]
+            mid = root_exits.get(i)
+
+            if mid is not None:
+                segs = ((p1, mid), (mid, p2))
+            else:
+                segs = ((p1, p2),)
+
+            intersects_card = any(
+                _segment_intersects_rect(s_a, s_b, r) for s_a, s_b in segs for r in read_rects
+            )
+            draw_alpha = min(alpha, 9) if intersects_card else alpha
+            pen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], draw_alpha), 0.95)
+            pen.setCapStyle(Qt.RoundCap)
+            pen.setJoinStyle(Qt.RoundJoin)
+            p.setPen(pen)
+            p.setBrush(Qt.NoBrush)
+            if mid is not None:
+                p.drawPolyline(QPolygonF([p1, mid, p2]))
+            else:
+                p.drawLine(p1, p2)
+
+            if has_pulse:
+                u = (phase * (0.28 + (e_idx % 4) * 0.06) + off) % 1.0
+                env = sin(u * pi)
+                if env > 0.08:
+                    if mid is not None:
+                        l1 = sqrt((mid.x() - p1.x()) ** 2 + (mid.y() - p1.y()) ** 2)
+                        l2 = sqrt((p2.x() - mid.x()) ** 2 + (p2.y() - mid.y()) ** 2)
+                        tot = max(1e-6, l1 + l2)
+                        dist_u = u * tot
+                        if dist_u <= l1:
+                            t_seg = dist_u / max(1e-6, l1)
+                            qx = p1.x() + (mid.x() - p1.x()) * t_seg
+                            qy = p1.y() + (mid.y() - p1.y()) * t_seg
+                        else:
+                            t_seg = (dist_u - l1) / max(1e-6, l2)
+                            qx = mid.x() + (p2.x() - mid.x()) * t_seg
+                            qy = mid.y() + (p2.y() - mid.y()) * t_seg
+                    else:
+                        qx = p1.x() + (p2.x() - p1.x()) * u
+                        qy = p1.y() + (p2.y() - p1.y()) * u
+
+                    qpt = QPointF(qx, qy)
+                    if not any(r.contains(qpt) for r in read_rects):
+                        prgb = pulse_inner_rgb if (tier_i == 0 and is_ruby) else pulse_outer_rgb
+                        prad = 1.4 + 0.7 * act
+                        pa = int(round((72 + 108 * act) * env))
+                        p.setPen(Qt.NoPen)
+                        p.setBrush(QColor(prgb[0], prgb[1], prgb[2], max(18, min(195, pa // 3))))
+                        p.drawEllipse(qpt, prad * 2.1, prad * 2.1)
+                        p.setBrush(QColor(prgb[0], prgb[1], prgb[2], max(32, min(225, pa))))
+                        p.drawEllipse(qpt, prad, prad)
+
+        # 3. Regular nodes & 4 asymmetric slowly rotating 7-vertex geodesic mini-hubs
+        hub_idx = 0
+        for idx, (_side, _pa, _pb, is_hub, hub_r, tier) in enumerate(_SALVATION_NEURAL_NODES):
+            pt = pts[idx]
+            in_card = any(r.contains(pt) for r in read_rects)
+            if not is_hub:
+                if in_card:
+                    continue
+                node_rgb = pulse_inner_rgb if (tier == 0 and is_ruby) else axon_rgb
+                na = int(round((52 if tier == 0 else 40) + act * 26))
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(node_rgb[0], node_rgb[1], node_rgb[2], min(135, na)))
+                p.drawEllipse(pt, 1.8 if tier == 0 else 1.45, 1.8 if tier == 0 else 1.45)
+                continue
+
+            # Rotating 7-vertex geodesic cluster (1 center + 6 outer tilted vertices)
+            ang0 = phase * (0.34 + 0.05 * (hub_idx % 3)) + hub_idx * 1.57
+            hub_idx += 1
+            ring_pts: list[QPointF] = []
+            for k in range(6):
+                a = ang0 + k * (pi / 3.0)
+                rx = cos(a) * hub_r
+                ry = sin(a) * hub_r * 0.82
+                ring_pts.append(QPointF(pt.x() + rx, pt.y() + ry))
+
+            dim_scale = 0.28 if in_card else 1.0
+            hpen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], int(round((36 + act * 22) * dim_scale))), 0.85)
+            p.setPen(hpen)
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(pt, hub_r * 1.18, hub_r * 1.18)
+
+            gpen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], int(round((46 + act * 28) * dim_scale))), 0.85)
+            p.setPen(gpen)
+            for k in range(6):
+                p.drawLine(ring_pts[k], ring_pts[(k + 1) % 6])
+                p.drawLine(pt, ring_pts[k])
+                if k < 3:
+                    p.drawLine(ring_pts[k], ring_pts[(k + 2) % 6])
+
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(pulse_outer_rgb[0], pulse_outer_rgb[1], pulse_outer_rgb[2], int(round((92 + act * 55) * dim_scale))))
+            for rp in ring_pts:
+                p.drawEllipse(rp, 1.35, 1.35)
+            c_rgb = pulse_inner_rgb if is_ruby else pulse_outer_rgb
+            p.setBrush(QColor(c_rgb[0], c_rgb[1], c_rgb[2], int(round((135 + act * 65) * dim_scale))))
+            p.drawEllipse(pt, 2.1, 2.1)
+
+        p.restore()
+
+    def _paint_hud_callout_lines(self, p: QPainter, cx: float, cy: float) -> None:
+        if not (
+            self._show_stage_hud
+            and hasattr(self, "hud_wing_left")
+            and self.hud_wing_left.isVisible()
+            and self.hud_wing_right.isVisible()
+            and self.stage_orb_slot.isVisible()
+            and self.stage_orb_slot.width() > 0
+        ):
+            return
+        slot_tl = self.stage_orb_slot.mapTo(self, QPoint(0, 0))
+        slot_w = float(self.stage_orb_slot.width())
+        slot_left = float(slot_tl.x())
+        slot_right = float(slot_tl.x() + slot_w)
+        ring_r = slot_w * 0.415
+        anchor_r = min(slot_w * 0.455, ring_r + 8.0)
+
+        if self._stage_aura == "confirm":
+            line_rgb = (245, 185, 76)
+            dot_rgb = (255, 218, 126)
+        elif self._stage_aura == "error":
+            line_rgb = (238, 102, 108)
+            dot_rgb = (255, 162, 166)
+        else:
+            line_rgb = (92, 224, 210)
+            dot_rgb = (255, 132, 152) if self._orb_style == "salvation_ruby" else (144, 250, 236)
+
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        line_pen = QPen(QColor(line_rgb[0], line_rgb[1], line_rgb[2], 84), 1.0)
+        line_pen.setCapStyle(Qt.RoundCap)
+        line_pen.setJoinStyle(Qt.RoundJoin)
+
+        cards = (
+            (self.hud_card_cpu, -1, -1),
+            (self.hud_card_ram, -1, 1),
+            (self.hud_card_gpu, 1, -1),
+            (self.hud_card_vram, 1, 1),
+        )
+        for card, side, v_sign in cards:
+            if not card.isVisible() or card.width() <= 0 or card.height() <= 0:
+                continue
+            c_tl = card.mapTo(self, QPoint(0, 0))
+            c_cy = float(c_tl.y()) + float(card.height()) * 0.5
+            y_end = float(round(cy + v_sign * (anchor_r * 0.375)))
+            dx_ring = sqrt(max(1.0, anchor_r * anchor_r - (y_end - cy) ** 2))
+            if side < 0:
+                x_start = float(c_tl.x() + card.width()) + 1.0
+                x_stub = x_start + 4.0
+                x_knee = min(slot_left - 6.0, x_start + max(6.0, (slot_left - x_start) * 0.62))
+                x_end = cx - dx_ring
+            else:
+                x_start = float(c_tl.x()) - 1.0
+                x_stub = x_start - 4.0
+                x_knee = max(slot_right + 6.0, x_start - max(6.0, (x_start - slot_right) * 0.62))
+                x_end = cx + dx_ring
+
+            poly = QPolygonF([
+                QPointF(x_start, c_cy),
+                QPointF(x_stub, c_cy),
+                QPointF(x_knee, y_end),
+                QPointF(x_end, y_end),
+            ])
+            p.setPen(line_pen)
+            p.setBrush(Qt.NoBrush)
+            p.drawPolyline(poly)
+
+            # Card edge socket dot
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(line_rgb[0], line_rgb[1], line_rgb[2], 140))
+            p.drawEllipse(QPointF(x_start, c_cy), 1.6, 1.6)
+
+            # Glowing ring anchor dot (well inside slot, never on slot border)
+            p.setBrush(QColor(dot_rgb[0], dot_rgb[1], dot_rgb[2], 54))
+            p.drawEllipse(QPointF(x_end, y_end), 4.2, 4.2)
+            p.setBrush(QColor(dot_rgb[0], dot_rgb[1], dot_rgb[2], 205))
+            p.drawEllipse(QPointF(x_end, y_end), 1.9, 1.9)
+
+        p.restore()
+
     def paintEvent(self, event) -> None:
         w, h = float(self.width()), float(self.height())
         if w <= 0.0 or h <= 0.0:
@@ -1054,16 +1524,26 @@ class ExpandedWindow(QWidget):
             else:
                 cx, cy = w * 0.5, h * 0.36
             radius = max(1.0, 0.68 * max(w, h))
-            center_col = {
-                "confirm": QColor(36, 27, 14),
-                "error": QColor(38, 16, 22),
-                "active": QColor(14, 42, 50),
-            }.get(self._stage_aura, QColor(11, 29, 36))
+            if self._stage_neural_bg:
+                center_col = {
+                    "confirm": QColor(42, 31, 16),
+                    "error": QColor(44, 18, 24),
+                    "active": QColor(16, 49, 58),
+                }.get(self._stage_aura, QColor(13, 36, 44))
+            else:
+                center_col = {
+                    "confirm": QColor(36, 27, 14),
+                    "error": QColor(38, 16, 22),
+                    "active": QColor(14, 42, 50),
+                }.get(self._stage_aura, QColor(11, 29, 36))
             grad = QRadialGradient(cx, cy, radius)
             grad.setColorAt(0.0, center_col)
             grad.setColorAt(0.62, QColor(8, 13, 20))
             grad.setColorAt(1.0, QColor(5, 8, 13))
             p.fillRect(self.rect(), grad)
+            if self._stage_neural_bg:
+                self._paint_salvation_neural_backdrop(p, cx, cy, w, h)
+            self._paint_hud_callout_lines(p, cx, cy)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -1236,47 +1716,97 @@ class ExpandedWindow(QWidget):
         # Elastic top air spacer centering the 3D Core on the Stage
         pl.addStretch(2)
 
-        # A. Center Hero Row: [Left Wing 192px] -- 18px -- [3D Core Orb 270/168] -- 18px -- [Right Wing 192px]
+        # A. Center Hero Row: [Left 2x1 Cards 208px] -- 20px -- [3D Core Orb 270/168] -- 20px -- [Right 2x1 Cards 208px]
         self.stage_hero_row = QHBoxLayout()
         self.stage_hero_row.setContentsMargins(0, 0, 0, 0)
-        self.stage_hero_row.setSpacing(18)
+        self.stage_hero_row.setSpacing(20)
         self.stage_hero_row.addStretch(1)
 
-        # Left Telemetry Wing (CPU / RAM) — strictly fixed 192px
-        self.hud_wing_left = QFrame(page)
-        self.hud_wing_left.setObjectName("StageHudWing")
-        self.hud_wing_left.setFixedWidth(192)
-        hl_left = QVBoxLayout(self.hud_wing_left)
-        hl_left.setContentsMargins(12, 10, 12, 10)
-        hl_left.setSpacing(6)
+        def _make_hud_card(parent_col: QWidget) -> tuple[QFrame, QVBoxLayout]:
+            card = QFrame(parent_col)
+            card.setObjectName("StageHudCard")
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(10, 8, 10, 8)
+            cl.setSpacing(5)
+            return card, cl
 
-        cpu_cap = QLabel("CPU · СКАЙНЕТ", self.hud_wing_left)
-        cpu_cap.setObjectName("StageHudCap")
-        self.hud_cpu_value = QLabel("0.0%", self.hud_wing_left)
+        # Left Telemetry Column (2 separate cards: CPU & ОЗУ) — strictly fixed 208px
+        self.hud_wing_left = QWidget(page)
+        self.hud_wing_left.setObjectName("StageHudWing")
+        self.hud_wing_left.setFixedWidth(208)
+        hl_left = QVBoxLayout(self.hud_wing_left)
+        hl_left.setContentsMargins(0, 0, 0, 0)
+        hl_left.setSpacing(13)
+
+        # Card 1: CPU (top-left)
+        self.hud_card_cpu, cpu_lay = _make_hud_card(self.hud_wing_left)
+        cpu_head = QHBoxLayout()
+        cpu_head.setContentsMargins(0, 0, 0, 0)
+        cpu_head.setSpacing(4)
+        self.hud_cpu_cap = QLabel("CPU", self.hud_card_cpu)
+        self.hud_cpu_cap.setObjectName("StageHudCap")
+        self.hud_cpu_ai_badge = QLabel("ИИ 0.0%", self.hud_card_cpu)
+        self.hud_cpu_ai_badge.setObjectName("StageHudAiTag")
+        cpu_head.addWidget(self.hud_cpu_cap, 0, Qt.AlignVCenter)
+        cpu_head.addStretch(1)
+        cpu_head.addWidget(self.hud_cpu_ai_badge, 0, Qt.AlignVCenter)
+        cpu_lay.addLayout(cpu_head)
+
+        cpu_main = QHBoxLayout()
+        cpu_main.setContentsMargins(0, 0, 0, 0)
+        cpu_main.setSpacing(4)
+        self.hud_cpu_value = QLabel("0%", self.hud_card_cpu)
         self.hud_cpu_value.setObjectName("StageHudValue")
-        self.hud_cpu_bar = QProgressBar(self.hud_wing_left)
+        self.hud_cpu_ghz = QLabel("", self.hud_card_cpu)
+        self.hud_cpu_ghz.setObjectName("StageHudSub")
+        cpu_main.addWidget(self.hud_cpu_value, 0, Qt.AlignBaseline)
+        cpu_main.addStretch(1)
+        cpu_main.addWidget(self.hud_cpu_ghz, 0, Qt.AlignBaseline)
+        cpu_lay.addLayout(cpu_main)
+
+        self.hud_cpu_bar = QProgressBar(self.hud_card_cpu)
         self.hud_cpu_bar.setObjectName("StageHudBar")
         self.hud_cpu_bar.setRange(0, 100)
         self.hud_cpu_bar.setValue(0)
         self.hud_cpu_bar.setTextVisible(False)
-        hl_left.addWidget(cpu_cap)
-        hl_left.addWidget(self.hud_cpu_value)
-        hl_left.addWidget(self.hud_cpu_bar)
+        cpu_lay.addWidget(self.hud_cpu_bar)
+        hl_left.addWidget(self.hud_card_cpu)
 
-        sep_left = QFrame(self.hud_wing_left)
-        sep_left.setFixedHeight(1)
-        sep_left.setStyleSheet("background-color: rgba(136, 196, 188, 30);")
-        hl_left.addWidget(sep_left)
+        # Card 2: ОЗУ (bottom-left)
+        self.hud_card_ram, ram_lay = _make_hud_card(self.hud_wing_left)
+        ram_head = QHBoxLayout()
+        ram_head.setContentsMargins(0, 0, 0, 0)
+        ram_head.setSpacing(4)
+        self.hud_ram_cap = QLabel("ОЗУ", self.hud_card_ram)
+        self.hud_ram_cap.setObjectName("StageHudCap")
+        self.hud_ram_ai_badge = QLabel("ИИ 0 МБ", self.hud_card_ram)
+        self.hud_ram_ai_badge.setObjectName("StageHudAiTag")
+        ram_head.addWidget(self.hud_ram_cap, 0, Qt.AlignVCenter)
+        ram_head.addStretch(1)
+        ram_head.addWidget(self.hud_ram_ai_badge, 0, Qt.AlignVCenter)
+        ram_lay.addLayout(ram_head)
 
-        ram_cap = QLabel("ОЗУ · ПАМЯТЬ", self.hud_wing_left)
-        ram_cap.setObjectName("StageHudCap")
-        self.hud_ram_value = QLabel("0 МБ", self.hud_wing_left)
+        ram_main = QHBoxLayout()
+        ram_main.setContentsMargins(0, 0, 0, 0)
+        ram_main.setSpacing(4)
+        self.hud_ram_value = QLabel("0 МБ", self.hud_card_ram)
         self.hud_ram_value.setObjectName("StageHudValue")
-        self.hud_ram_sub = QLabel("Ядро + ИИ", self.hud_wing_left)
+        self.hud_ram_sub = QLabel("Ядро + ИИ", self.hud_card_ram)
         self.hud_ram_sub.setObjectName("StageHudSub")
-        hl_left.addWidget(ram_cap)
-        hl_left.addWidget(self.hud_ram_value)
-        hl_left.addWidget(self.hud_ram_sub)
+        ram_main.addWidget(self.hud_ram_value, 0, Qt.AlignBaseline)
+        ram_main.addStretch(1)
+        ram_main.addWidget(self.hud_ram_sub, 0, Qt.AlignBaseline)
+        ram_lay.addLayout(ram_main)
+
+        self.hud_ram_bar = QProgressBar(self.hud_card_ram)
+        self.hud_ram_bar.setObjectName("StageHudBar")
+        self.hud_ram_bar.setProperty("barTone", "ram")
+        self.hud_ram_bar.setRange(0, 1000)
+        self.hud_ram_bar.setValue(0)
+        self.hud_ram_bar.setTextVisible(False)
+        ram_lay.addWidget(self.hud_ram_bar)
+        hl_left.addWidget(self.hud_card_ram)
+
         self.stage_hero_row.addWidget(self.hud_wing_left, 0, Qt.AlignVCenter)
 
         self.stage_orb_slot = QWidget(page)
@@ -1287,62 +1817,104 @@ class ExpandedWindow(QWidget):
         self.stage_orb_slot_layout.setAlignment(Qt.AlignCenter)
         self.stage_hero_row.addWidget(self.stage_orb_slot, 0, Qt.AlignVCenter)
 
-        # Right Telemetry Wing (VRAM / Stack & TTFA) — strictly identical fixed 192px
-        self.hud_wing_right = QFrame(page)
+        # Right Telemetry Column (2 separate cards: GPU & VRAM) — strictly identical fixed 208px
+        self.hud_wing_right = QWidget(page)
         self.hud_wing_right.setObjectName("StageHudWing")
-        self.hud_wing_right.setFixedWidth(192)
+        self.hud_wing_right.setFixedWidth(208)
         hl_right = QVBoxLayout(self.hud_wing_right)
-        hl_right.setContentsMargins(12, 10, 12, 10)
-        hl_right.setSpacing(6)
+        hl_right.setContentsMargins(0, 0, 0, 0)
+        hl_right.setSpacing(13)
 
+        # Card 3: GPU (top-right)
+        self.hud_card_gpu, gpu_lay = _make_hud_card(self.hud_wing_right)
+        gpu_head = QHBoxLayout()
+        gpu_head.setContentsMargins(0, 0, 0, 0)
+        gpu_head.setSpacing(4)
+        self.hud_gpu_cap = QLabel("GPU", self.hud_card_gpu)
+        self.hud_gpu_cap.setObjectName("StageHudCap")
+        self.hud_gpu_temp = QLabel("—", self.hud_card_gpu)
+        self.hud_gpu_temp.setObjectName("StageHudTemp")
+        self.hud_gpu_temp.setProperty("tempTone", "normal")
+        gpu_head.addWidget(self.hud_gpu_cap, 0, Qt.AlignVCenter)
+        gpu_head.addStretch(1)
+        gpu_head.addWidget(self.hud_gpu_temp, 0, Qt.AlignVCenter)
+        gpu_lay.addLayout(gpu_head)
+
+        gpu_main = QHBoxLayout()
+        gpu_main.setContentsMargins(0, 0, 0, 0)
+        gpu_main.setSpacing(4)
+        self.hud_gpu_value = QLabel("0%", self.hud_card_gpu)
+        self.hud_gpu_value.setObjectName("StageHudValue")
+        self.hud_gpu_name = QLabel("GPU", self.hud_card_gpu)
+        self.hud_gpu_name.setObjectName("StageHudSub")
+        gpu_main.addWidget(self.hud_gpu_value, 0, Qt.AlignBaseline)
+        gpu_main.addStretch(1)
+        gpu_main.addWidget(self.hud_gpu_name, 0, Qt.AlignBaseline)
+        gpu_lay.addLayout(gpu_main)
+
+        self.hud_gpu_bar = QProgressBar(self.hud_card_gpu)
+        self.hud_gpu_bar.setObjectName("StageHudBar")
+        self.hud_gpu_bar.setProperty("barTone", "gpu")
+        self.hud_gpu_bar.setRange(0, 100)
+        self.hud_gpu_bar.setValue(0)
+        self.hud_gpu_bar.setTextVisible(False)
+        gpu_lay.addWidget(self.hud_gpu_bar)
+        hl_right.addWidget(self.hud_card_gpu)
+
+        # Card 4: VRAM (bottom-right)
+        self.hud_card_vram, vram_lay = _make_hud_card(self.hud_wing_right)
         vram_head = QHBoxLayout()
         vram_head.setContentsMargins(0, 0, 0, 0)
         vram_head.setSpacing(4)
-        vram_cap = QLabel("VRAM · НЕЙРОЯДРО", self.hud_wing_right)
-        vram_cap.setObjectName("StageHudCap")
-        self.hud_gpu_badge = QLabel("ПАРКОВКА", self.hud_wing_right)
+        self.hud_vram_cap = QLabel("VRAM", self.hud_card_vram)
+        self.hud_vram_cap.setObjectName("StageHudCap")
+        self.hud_gpu_badge = QLabel("ИИ 0 МБ · ПАРК", self.hud_card_vram)
         self.hud_gpu_badge.setObjectName("StageHudBadge")
         self.hud_gpu_badge.setProperty("gpuTone", "parked")
-        vram_head.addWidget(vram_cap, 1)
+        vram_head.addWidget(self.hud_vram_cap, 0, Qt.AlignVCenter)
+        vram_head.addStretch(1)
         vram_head.addWidget(self.hud_gpu_badge, 0, Qt.AlignVCenter)
-        hl_right.addLayout(vram_head)
+        vram_lay.addLayout(vram_head)
 
-        self.hud_vram_value = QLabel("0 МБ", self.hud_wing_right)
+        vram_main = QHBoxLayout()
+        vram_main.setContentsMargins(0, 0, 0, 0)
+        vram_main.setSpacing(4)
+        self.hud_vram_value = QLabel("0 МБ", self.hud_card_vram)
         self.hud_vram_value.setObjectName("StageHudValue")
-        self.hud_vram_bar = QProgressBar(self.hud_wing_right)
+        self.hud_vram_sub = QLabel("ИИ VRAM", self.hud_card_vram)
+        self.hud_vram_sub.setObjectName("StageHudSub")
+        vram_main.addWidget(self.hud_vram_value, 0, Qt.AlignBaseline)
+        vram_main.addStretch(1)
+        vram_main.addWidget(self.hud_vram_sub, 0, Qt.AlignBaseline)
+        vram_lay.addLayout(vram_main)
+
+        self.hud_vram_bar = QProgressBar(self.hud_card_vram)
         self.hud_vram_bar.setObjectName("StageHudBar")
         self.hud_vram_bar.setProperty("barTone", "vram")
-        self.hud_vram_bar.setRange(0, 4096)
+        self.hud_vram_bar.setRange(0, 100)
         self.hud_vram_bar.setValue(0)
         self.hud_vram_bar.setTextVisible(False)
-        hl_right.addWidget(self.hud_vram_value)
-        hl_right.addWidget(self.hud_vram_bar)
+        vram_lay.addWidget(self.hud_vram_bar)
+        hl_right.addWidget(self.hud_card_vram)
 
-        sep_right = QFrame(self.hud_wing_right)
-        sep_right.setFixedHeight(1)
-        sep_right.setStyleSheet("background-color: rgba(136, 196, 188, 30);")
-        hl_right.addWidget(sep_right)
-
-        stack_cap = QLabel("КОНТУР · ОТКЛИК", self.hud_wing_right)
-        stack_cap.setObjectName("StageHudCap")
+        # Compatibility metadata mirrors (updated on every telemetry tick; tooltip shows stack/TTFA cleanly)
         self.hud_stack_label = QLabel("Zero-Vosk · FP16", self.hud_wing_right)
         self.hud_stack_label.setObjectName("StageHudSub")
+        self.hud_stack_label.hide()
         self.hud_ttfa_value = QLabel("Готов", self.hud_wing_right)
-        self.hud_ttfa_value.setObjectName("StageHudValue")
+        self.hud_ttfa_value.setObjectName("StageHudSub")
+        self.hud_ttfa_value.hide()
         self.hud_tunnel_label = QLabel("", self.hud_wing_right)
         self.hud_tunnel_label.setObjectName("StageHudSub")
         self.hud_tunnel_label.hide()
-        hl_right.addWidget(stack_cap)
-        hl_right.addWidget(self.hud_stack_label)
-        hl_right.addWidget(self.hud_ttfa_value)
-        hl_right.addWidget(self.hud_tunnel_label)
+
         self.stage_hero_row.addWidget(self.hud_wing_right, 0, Qt.AlignVCenter)
 
         self.stage_hero_row.addStretch(1)
         pl.addLayout(self.stage_hero_row)
 
-        # Compact single-line HUD pill shown automatically when available stage width < 720 px
-        self.stage_hud_compact_pill = QLabel("CPU 0.0% · ОЗУ 0 МБ · VRAM 0 МБ [Парковка]", page)
+        # Compact single-line HUD pill shown automatically when available stage width < 760 px or low height
+        self.stage_hud_compact_pill = QLabel("CPU 0% · ОЗУ 0 МБ · VRAM 0 МБ [Парковка]", page)
         self.stage_hud_compact_pill.setObjectName("StageHudCompactPill")
         self.stage_hud_compact_pill.setAlignment(Qt.AlignCenter)
         self.stage_hud_compact_pill.hide()
@@ -1959,7 +2531,7 @@ class ExpandedWindow(QWidget):
         w = min(1180, max_client_w)
         h = min(660, max_client_h)
         self.setMinimumSize(min(620, w), min(420, h))
-        self.setMaximumSize(max_client_w, max_client_h)
+        self.setMaximumSize(w, h)
         self.resize(w, h)
         total_w = w + frame_dw
         total_h = h + frame_dh
@@ -1973,6 +2545,18 @@ class ExpandedWindow(QWidget):
 
     def mount_orb(self, orb_widget: QWidget) -> None:
         self._mounted_orb = orb_widget
+        if self._connected_orb_tick is not orb_widget:
+            if self._connected_orb_tick is not None:
+                old_sig = getattr(self._connected_orb_tick, "ticked", None)
+                if old_sig is not None:
+                    try:
+                        old_sig.disconnect(self._on_orb_ticked)
+                    except (TypeError, RuntimeError):
+                        pass
+            new_sig = getattr(orb_widget, "ticked", None)
+            if new_sig is not None:
+                new_sig.connect(self._on_orb_ticked)
+            self._connected_orb_tick = orb_widget
         is_stage = self._current_page == "commands"
         target_slot = self.stage_orb_slot if is_stage else self.header_orb_slot
         target_layout = self.stage_orb_slot_layout if is_stage else self.header_orb_slot_layout
@@ -2006,7 +2590,7 @@ class ExpandedWindow(QWidget):
             avail_w = bw - self._drawer_width()
         else:
             avail_w = bw
-        show_wings = (avail_w >= 720) and (not self._is_low_height())
+        show_wings = (avail_w >= 760) and (not self._is_low_height())
         self.hud_wing_left.setVisible(show_wings)
         self.hud_wing_right.setVisible(show_wings)
         self.stage_hud_compact_pill.setVisible(not show_wings)
@@ -2033,38 +2617,134 @@ class ExpandedWindow(QWidget):
         ttfa = getattr(tel, "last_turn_ttfa_ms", None)
         tunnel_lbl = str(getattr(tel, "tunnel_label", "") or "").strip()
 
-        self.hud_cpu_value.setText(f"{cpu:.1f}%")
-        self.hud_cpu_bar.setValue(int(round(cpu)))
-        self.hud_ram_value.setText(f"{ram:.0f} МБ")
-        self.hud_ram_sub.setText(f"Ядро + ИИ")
-        self.hud_wing_left.setToolTip(
-            f"Ядро и UI: {core_ram:.0f} МБ · Слух: {stt_ram:.0f} МБ · Голос: {tts_ram:.0f} МБ"
-        )
+        pc_cpu = max(0.0, min(100.0, float(getattr(tel, "pc_cpu_percent", 0.0) or 0.0)))
+        pc_cpu_ghz = getattr(tel, "pc_cpu_ghz", None)
+        pc_ram_used_gb = max(0.0, float(getattr(tel, "pc_ram_used_gb", 0.0) or 0.0))
+        pc_ram_total_gb = max(0.0, float(getattr(tel, "pc_ram_total_gb", 0.0) or 0.0))
+        pc_ram_pct = max(0.0, min(100.0, float(getattr(tel, "pc_ram_percent", 0.0) or 0.0)))
+        nvml_ok = bool(getattr(tel, "nvml_available", False))
+        gpu_name = str(getattr(tel, "gpu_name", "") or "").strip()
+        gpu_util = max(0.0, min(100.0, float(getattr(tel, "gpu_util_percent", 0.0) or 0.0)))
+        gpu_temp_c = getattr(tel, "gpu_temp_c", None)
+        gpu_vram_used_mb = max(0.0, float(getattr(tel, "gpu_vram_used_mb", 0.0) or 0.0))
+        gpu_vram_total_mb = max(0.0, float(getattr(tel, "gpu_vram_total_mb", 0.0) or 0.0))
 
-        badge_text, badge_tone, compact_tag = {
-            "warm_gpu": ("ТЁПЛЫЙ GPU", "warm", "Тёплый GPU"),
-            "gaming_parked": ("ИГРА", "gaming", "Игра"),
-            "cpu_only": ("CPU", "cpu", "CPU"),
-        }.get(gpu_mode, ("ПАРКОВКА", "parked", "Парковка"))
+        # Card 1: CPU (PC + AI share)
+        self.hud_cpu_ai_badge.setText(f"ИИ {cpu:.1f}%")
+        self.hud_cpu_value.setText(f"{pc_cpu:.0f}%" if pc_ram_total_gb > 0.0 or pc_cpu > 0.0 else f"{cpu:.1f}%")
+        self.hud_cpu_ghz.setText(
+            f"{float(pc_cpu_ghz):.2f} ГГц" if isinstance(pc_cpu_ghz, (int, float)) and pc_cpu_ghz > 0.0 else ""
+        )
+        self.hud_cpu_bar.setValue(int(round(pc_cpu if (pc_ram_total_gb > 0.0 or pc_cpu > 0.0) else cpu)))
+        ghz_tip = f" · {float(pc_cpu_ghz):.2f} ГГц" if isinstance(pc_cpu_ghz, (int, float)) and pc_cpu_ghz > 0.0 else ""
+        self.hud_card_cpu.setToolTip(f"ПК CPU: {pc_cpu:.1f}%{ghz_tip} · Доля Скайнет: {cpu:.1f}%")
+
+        # Card 2: ОЗУ (PC + AI share)
+        self.hud_ram_ai_badge.setText(_format_ai_mem_compact(ram))
+        if pc_ram_total_gb > 0.0:
+            total_gb_int = max(1, int(round(pc_ram_total_gb)))
+            self.hud_ram_value.setText(f"{pc_ram_used_gb:.1f} ГБ")
+            self.hud_ram_sub.setText(f"из {total_gb_int} ГБ")
+            self.hud_ram_bar.setRange(0, 1000)
+            self.hud_ram_bar.setValue(max(0, min(1000, int(round(pc_ram_pct * 10.0)))))
+            ram_tip = (
+                f"ОЗУ ПК: {pc_ram_used_gb:.1f} из {pc_ram_total_gb:.1f} ГБ ({pc_ram_pct:.0f}%)\n"
+                f"Скайнет: {ram:.0f} МБ (Ядро: {core_ram:.0f} · Слух: {stt_ram:.0f} · Голос: {tts_ram:.0f} МБ)"
+            )
+        else:
+            self.hud_ram_value.setText(f"{ram:.0f} МБ")
+            self.hud_ram_sub.setText("Скайнет")
+            self.hud_ram_bar.setRange(0, 1000)
+            self.hud_ram_bar.setValue(0)
+            ram_tip = f"Ядро и UI: {core_ram:.0f} МБ · Слух: {stt_ram:.0f} МБ · Голос: {tts_ram:.0f} МБ"
+        self.hud_card_ram.setToolTip(ram_tip)
+        self.hud_wing_left.setToolTip(ram_tip)
+
+        # Card 3: GPU (model in header + temperature; core % + live latency right)
+        has_ttfa = isinstance(ttfa, (int, float)) and float(ttfa) > 0.0
+        ttfa_txt = f"{float(ttfa):.0f} мс" if has_ttfa else "Готов"
+        self.hud_stack_label.setText(stack_lbl)
+        self.hud_ttfa_value.setText(ttfa_txt)
+        self.hud_tunnel_label.setText(tunnel_lbl)
+        if nvml_ok:
+            short_gpu = gpu_name or "NVIDIA GPU"
+            if len(short_gpu) > 13:
+                short_gpu = short_gpu[:12].rstrip() + "…"
+            self.hud_gpu_cap.setText(f"GPU · {short_gpu}")
+            self.hud_gpu_value.setText(f"{gpu_util:.0f}%")
+            self.hud_gpu_name.setText(f"отклик {float(ttfa):.0f} мс" if has_ttfa else "Готов")
+            temp_hot = isinstance(gpu_temp_c, (int, float)) and int(gpu_temp_c) >= 78
+            self.hud_gpu_temp.setText(f"{int(gpu_temp_c)} °C" if isinstance(gpu_temp_c, (int, float)) else "—")
+            temp_tone = "hot" if temp_hot else "normal"
+            self.hud_gpu_bar.setValue(int(round(gpu_util)))
+            temp_tip = f" · {int(gpu_temp_c)} °C" if isinstance(gpu_temp_c, (int, float)) else ""
+            gpu_tip = f"GPU: {gpu_name or 'NVIDIA GPU'} ({gpu_util:.0f}%{temp_tip})\nСтек: {stack_lbl} · Отклик: {ttfa_txt}"
+        else:
+            short_stack = stack_lbl.split("·")[0].strip() if stack_lbl else "CPU"
+            self.hud_gpu_cap.setText("GPU")
+            self.hud_gpu_value.setText("—")
+            self.hud_gpu_name.setText(f"отклик {float(ttfa):.0f} мс" if has_ttfa else short_stack)
+            self.hud_gpu_temp.setText("CPU" if gpu_mode == "cpu_only" else "—")
+            temp_tone = "normal"
+            self.hud_gpu_bar.setValue(0)
+            gpu_tip = f"Датчики NVIDIA NVML недоступны\nСтек: {stack_lbl} · Отклик: {ttfa_txt}"
+        if tunnel_lbl:
+            gpu_tip += f"\n{tunnel_lbl}"
+        if self.hud_gpu_temp.property("tempTone") != temp_tone:
+            self.hud_gpu_temp.setProperty("tempTone", temp_tone)
+            self.hud_gpu_temp.style().unpolish(self.hud_gpu_temp)
+            self.hud_gpu_temp.style().polish(self.hud_gpu_temp)
+        self.hud_card_gpu.setToolTip(gpu_tip)
+
+        # Card 4: VRAM (real GPU total scale from NVML + compact AI badge)
+        if gpu_mode == "warm_gpu":
+            badge_text = _format_ai_mem_compact(vram)
+            badge_tone, compact_tag = "warm", "Тёплый GPU"
+        elif gpu_mode == "gaming_parked":
+            badge_text, badge_tone, compact_tag = "ИИ · ИГРА", "gaming", "Игра"
+        elif gpu_mode == "cpu_only":
+            badge_text, badge_tone, compact_tag = "CPU", "cpu", "CPU"
+        else:
+            badge_text = "ИИ 0 МБ · ПАРК" if vram <= 0.0 else _format_ai_mem_compact(vram)
+            badge_tone, compact_tag = "parked", "Парковка"
+
         self.hud_gpu_badge.setText(badge_text)
         if self.hud_gpu_badge.property("gpuTone") != badge_tone:
             self.hud_gpu_badge.setProperty("gpuTone", badge_tone)
             self.hud_gpu_badge.style().unpolish(self.hud_gpu_badge)
             self.hud_gpu_badge.style().polish(self.hud_gpu_badge)
 
-        self.hud_vram_value.setText(f"{vram:.0f} МБ")
-        self.hud_vram_bar.setValue(min(4096, int(round(vram))))
-        self.hud_stack_label.setText(stack_lbl)
-        self.hud_ttfa_value.setText(f"{float(ttfa):.0f} мс" if isinstance(ttfa, (int, float)) else "Готов")
-        self.hud_tunnel_label.setText(tunnel_lbl)
-        self.hud_tunnel_label.setVisible(bool(tunnel_lbl))
-        self.hud_wing_right.setToolTip(
-            f"STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
-        )
-
-        self.stage_hud_compact_pill.setText(
-            f"CPU {cpu:.1f}% · ОЗУ {ram:.0f} МБ · VRAM {vram:.0f} МБ [{compact_tag}]"
-        )
+        if nvml_ok and gpu_vram_total_mb > 0.0:
+            vram_total_gb = max(1, int(round(gpu_vram_total_mb / 1024.0)))
+            self.hud_vram_value.setText(f"{gpu_vram_used_mb / 1024.0:.1f} ГБ")
+            self.hud_vram_sub.setText(f"из {vram_total_gb} ГБ")
+            bar_max = max(1, int(round(gpu_vram_total_mb)))
+            self.hud_vram_bar.setRange(0, bar_max)
+            self.hud_vram_bar.setValue(max(0, min(bar_max, int(round(gpu_vram_used_mb)))))
+            vram_tip = (
+                f"VRAM видеокарты: {gpu_vram_used_mb / 1024.0:.2f} из {gpu_vram_total_mb / 1024.0:.1f} ГБ\n"
+                f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+            )
+            self.stage_hud_compact_pill.setText(
+                f"CPU {pc_cpu:.0f}% · ОЗУ {pc_ram_used_gb:.1f}/{max(1, int(round(pc_ram_total_gb))) if pc_ram_total_gb > 0 else 0} ГБ · "
+                f"GPU {gpu_util:.0f}% · VRAM {gpu_vram_used_mb / 1024.0:.1f}/{vram_total_gb} ГБ [{compact_tag}]"
+            )
+        else:
+            self.hud_vram_value.setText(f"{vram:.0f} МБ")
+            self.hud_vram_sub.setText("ИИ VRAM")
+            if vram > 0.0:
+                bar_max = max(8192, int(round(vram * 1.25)))
+                self.hud_vram_bar.setRange(0, bar_max)
+                self.hud_vram_bar.setValue(min(bar_max, int(round(vram))))
+            else:
+                self.hud_vram_bar.setRange(0, 100)
+                self.hud_vram_bar.setValue(0)
+            vram_tip = f"STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+            self.stage_hud_compact_pill.setText(
+                f"CPU {cpu:.1f}% · ОЗУ {ram:.0f} МБ · VRAM {vram:.0f} МБ [{compact_tag}]"
+            )
+        self.hud_card_vram.setToolTip(vram_tip)
+        self.hud_wing_right.setToolTip(f"{gpu_tip}\n{vram_tip}")
 
     def apply_stage_live_data(self, state: UIState) -> None:
         rem = getattr(state, "timer_remaining_sec", None)
@@ -2081,6 +2761,13 @@ class ExpandedWindow(QWidget):
         self.card_id = state.card_id()
         vs = state.voice_state
         self.voice_title.setText(CORE_LABELS[vs.core])
+
+        want_style = str(getattr(state, "orb_style", "salvation_ruby") or "salvation_ruby")
+        want_neural_bg = bool(getattr(state, "stage_neural_bg", True))
+        if want_style != self._orb_style or want_neural_bg != self._stage_neural_bg:
+            self._orb_style = want_style
+            self._stage_neural_bg = want_neural_bg
+            self.update()
 
         # Semantic aura & header status dot tone
         if vs.core == Core.ERROR or vs.mic in (Mic.ERROR, Mic.UNKNOWN):

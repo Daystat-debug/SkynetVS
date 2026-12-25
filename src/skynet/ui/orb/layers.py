@@ -88,6 +88,7 @@ def constellation(p, r, a, large, small):
         f = r*.88*2.75*scale/(2.75-z[-1])
         xy.append(Pt(x1*f,y2*f))
     links = a.linksPresence*(1-.85*a.errorAmt)
+    ruby_amt = (1. if getattr(a, "style", "salvation_ruby") == "salvation_ruby" else 0.) * (1. - .85 * max(a.confirmAmt, a.errorAmt))
     if links > .02:
         for e,(i,j,off) in enumerate(edges):
             if tiny and e%5 and (i%8 or j%8):
@@ -96,17 +97,28 @@ def constellation(p, r, a, large, small):
             pulse = max(0,sin((a.phase*4.4 if large else a.flowPhase*4.2)+off*22))
             speak_boost = a.wavePresence * a.skynetAmp * 0.42
             alpha = min(1.0, depth*links*((.28+.36*pulse) if large else (.30+.34*pulse)) + speak_boost * 0.28)
-            color = mix(a,(175,245,255) if large else (180,248,255), .35+.25*pulse + speak_boost * 0.35)
+            both_inner = bool(points[i][3] and points[j][3])
+            if ruby_amt > .05 and both_inner:
+                base_col = mix(a, (255, 118, 140), min(1., (.68 + .24 * pulse) * ruby_amt))
+                color = [c + (t - c) * (.55 * ruby_amt) for c, t in zip(base_col, (255, 118, 140))]
+                pulse_rgb = (255, 140, 160)
+            elif ruby_amt > .05:
+                color = mix(a, (144, 250, 236), .42 + .26 * pulse + speak_boost * 0.32)
+                pulse_rgb = (144, 250, 236)
+            else:
+                color = mix(a,(175,245,255) if large else (180,248,255), .35+.25*pulse + speak_boost * 0.35)
+                pulse_rgb = (210,252,255)
             stroke(p,ink(color,alpha), (.75 if tiny else .72) if small else .85+pulse*(.45 if large else .35)+speak_boost*0.35)
             p.drawLine(xy[i],xy[j])
             if not tiny and e%2 == 0:
                 u = (a.t*1.45+off*6)%1
                 dot(p, xy[i]*(1-u)+xy[j]*u, 1 if small else depth*(1.65 if large else 1.35),
-                    ink((210,252,255), depth*links*(.88 if large else .85)))
+                    ink(pulse_rgb, depth*links*(.88 if large else .85)))
     p.setCompositionMode(QPainter.CompositionMode_Plus)
     pop = max(a.linksPresence,a.wakePinch*.9,a.wakeBloom*.7,a.confirmAmt*.85)
     base = (1-a.errorAmt*.9)*(1-a.wavePresence*.28)*(.42+a.energy*.45)
-    color = mix(a,(245,255,252),.58)
+    outer_color = mix(a, (144, 250, 236), .64) if ruby_amt > .05 else mix(a, (245, 255, 252), .58)
+    inner_ruby_color = [c + (t - c) * min(1., .86 * ruby_amt) for c, t in zip(outer_color, (255, 118, 140))]
     for i,pt in enumerate(xy):
         if tiny and i%8:
             continue
@@ -120,7 +132,8 @@ def constellation(p, r, a, large, small):
         else:
             size = (1.18 if small else 1.50)*(.65+d*.55)*(1+a.wakePinch*.35)
             twinkle = .74+.26*sin(a.t*2+i*1.73)
-        dot(p,pt,size,ink(color,d*vis*base*twinkle))
+        v_col = inner_ruby_color if (ruby_amt > .05 and points[i][3]) else outer_color
+        dot(p,pt,size,ink(v_col,d*vis*base*twinkle))
     p.restore()
 
 

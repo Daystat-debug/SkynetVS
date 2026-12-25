@@ -3885,6 +3885,18 @@ class SettingsPage(QWidget):
             [("Режим Б · тихий (по умолчанию)", "B"), ("Режим А · автораскрытие", "A")],
             "Компактный спутник",
         )
+        orb_cb = add_combo(
+            c2_card,
+            form_ui,
+            "orb_style",
+            [
+                ("Мейнфрейм Salvation · Изумруд + Рубин (по умолчанию)", "salvation_ruby"),
+                ("Синаптический Мейнфрейм · Чистый Изумруд", "synaptic_emerald"),
+                ("Живая дымка · Классика UI 3.0", "classic_mist"),
+            ],
+            "Стиль 3D-Ядра",
+        )
+        orb_cb.currentIndexChanged.connect(self._on_orb_style_preview_changed)
         add_check(c2_card, form_ui, "tray", "Сворачивать в трей при закрытии")
         add_check(
             c2_card,
@@ -3895,8 +3907,14 @@ class SettingsPage(QWidget):
         add_check(
             c2_card,
             form_ui,
+            "stage_neural_bg",
+            "Фоновые нейронные пути Мейнфрейма на Сцене Ядра",
+        )
+        add_check(
+            c2_card,
+            form_ui,
             "show_stage_hud",
-            "Показывать монитор ресурсов Скайнета на Сцене Ядра",
+            "Показывать HUD-телеметрию ПК и Скайнета на Сцене Ядра",
         )
 
         # Card 3: Сеть, звук и системные разрешения
@@ -4144,12 +4162,20 @@ class SettingsPage(QWidget):
                 saved = saved_vp["stt_engine"]
             elif key == "live_streaming_dictation":
                 saved = bool(saved_vp.get("live_streaming_dictation", True))
+            elif key == "orb_style":
+                saved = str(saved_vp.get("orb_style") or "salvation_ruby")
+            elif key == "stage_neural_bg":
+                saved = bool(saved_vp.get("stage_neural_bg", True))
             elif key == "spoken_mode":
                 saved = saved_spoken
             elif key == "global_hotkey":
                 saved = bool(opts.get("global_hotkey", True))
             elif key == "show_stage_hud":
-                saved = bool(opts.get("show_stage_hud", True))
+                from skynet.nlu.tts_local_v2 import voice_prefs_path
+
+                prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
+                has_vp = bool(prof_p is not None and voice_prefs_path(prof_p).is_file())
+                saved = bool(saved_vp.get("show_stage_hud", True)) if has_vp else bool(opts.get("show_stage_hud", True))
             elif key == "audio_ducking":
                 saved = bool(opts.get("audio_ducking", True))
             elif key == "command_window":
@@ -4205,6 +4231,14 @@ class SettingsPage(QWidget):
             opts["reply_pace"] = saved_vp["reply_pace"]
             opts["stt_engine"] = saved_vp["stt_engine"]
             opts["live_streaming_dictation"] = bool(saved_vp.get("live_streaming_dictation", True))
+            from skynet.nlu.tts_local_v2 import voice_prefs_path
+
+            prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
+            has_vp = bool(prof_p is not None and voice_prefs_path(prof_p).is_file())
+            opts["orb_style"] = str(saved_vp.get("orb_style") or "salvation_ruby")
+            opts["stage_neural_bg"] = bool(saved_vp.get("stage_neural_bg", True))
+            if has_vp or "show_stage_hud" not in opts:
+                opts["show_stage_hud"] = bool(saved_vp.get("show_stage_hud", True))
             opts["local_neural_tts"] = is_local
             opts["modern_female_fallback"] = True
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_neural_mode"):
@@ -4230,6 +4264,10 @@ class SettingsPage(QWidget):
                     val = saved_vp["stt_engine"]
                 elif key == "live_streaming_dictation":
                     val = bool(saved_vp.get("live_streaming_dictation", True))
+                elif key == "orb_style":
+                    val = str(opts.get("orb_style") or "salvation_ruby")
+                elif key == "stage_neural_bg":
+                    val = bool(opts.get("stage_neural_bg", True))
                 elif key == "global_hotkey":
                     val = opts.get("global_hotkey", True)
                 elif key == "show_stage_hud":
@@ -4268,6 +4306,46 @@ class SettingsPage(QWidget):
                 self.import_wizard.show()
         finally:
             self._syncing = False
+        self.revert_orb_style_preview()
+
+    def _on_orb_style_preview_changed(self) -> None:
+        if self._syncing:
+            return
+        cb = self._controls.get("orb_style")
+        if not isinstance(cb, QComboBox):
+            return
+        style_val = str(cb.currentData() or "salvation_ruby")
+        shell = getattr(self.desktop, "modern_shell", None)
+        if shell is not None and hasattr(shell, "orb") and hasattr(shell.orb, "set_style"):
+            shell.orb.set_style(style_val)
+            exp = getattr(shell, "expanded", None)
+            if exp is not None:
+                exp.update()
+
+    def revert_orb_style_preview(self) -> None:
+        saved_style = str(self.desktop.options.get("orb_style") or "salvation_ruby")
+        shell = getattr(self.desktop, "modern_shell", None)
+        if shell is None:
+            return
+        state = getattr(shell, "state", None)
+        if state is not None and hasattr(state, "orb_style"):
+            state.orb_style = saved_style
+        orb = getattr(shell, "orb", None)
+        if orb is not None and hasattr(orb, "set_style"):
+            orb.set_style(saved_style)
+        exp = getattr(shell, "expanded", None)
+        if exp is not None and state is not None:
+            exp.apply_state(state)
+            exp.update()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if not self._syncing:
+            self._on_orb_style_preview_changed()
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        self.revert_orb_style_preview()
 
     def _on_recycle_toggled(self, checked: bool) -> None:
         if self._syncing:
@@ -4371,6 +4449,8 @@ class SettingsPage(QWidget):
         if "spoken" in d.widgets and isinstance(d.widgets["spoken"], QCheckBox):
             d.widgets["spoken"].setChecked(mode != "off")
         hotkey_enabled = bool(self._controls["global_hotkey"].isChecked())
+        orb_style_val = str(self._controls["orb_style"].currentData() or "salvation_ruby")
+        neural_bg_val = bool(self._controls["stage_neural_bg"].isChecked())
         hud_enabled = bool(self._controls["show_stage_hud"].isChecked())
         ducking_enabled = bool(self._controls["audio_ducking"].isChecked())
         cw_enabled = bool(self._controls["command_window"].isChecked())
@@ -4405,6 +4485,9 @@ class SettingsPage(QWidget):
             d.options["reply_pace"] = rp_val
             d.options["stt_engine"] = stt_val
             d.options["live_streaming_dictation"] = live_dict_val
+            d.options["orb_style"] = orb_style_val
+            d.options["stage_neural_bg"] = neural_bg_val
+            d.options["show_stage_hud"] = hud_enabled
             d.options["local_neural_tts"] = is_local
             d.options["modern_female_fallback"] = True
             if not d.host.closed:
@@ -4416,6 +4499,9 @@ class SettingsPage(QWidget):
                         reply_pace=rp_val,
                         stt_engine=stt_val,
                         live_streaming_dictation=live_dict_val,
+                        orb_style=orb_style_val,
+                        stage_neural_bg=neural_bg_val,
+                        show_stage_hud=hud_enabled,
                     )
                 except (OSError, ValueError):
                     pass
@@ -4444,18 +4530,28 @@ class SettingsPage(QWidget):
                     self._syncing = prev_sync
             self._clear_dirty_ui()
             if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "state"):
-                if hasattr(d.modern_shell.state, "spoken_mode"):
-                    d.modern_shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
-                if hasattr(d.modern_shell.state, "show_stage_hud"):
-                    d.modern_shell.state.show_stage_hud = bool(d.options.get("show_stage_hud", hud_enabled))
-                if hasattr(d.modern_shell, "_sync_stage_telemetry_timer"):
-                    d.modern_shell._sync_stage_telemetry_timer(sample_now=True)
-                if hasattr(d.modern_shell, "_recycle_manually_disabled_in_session"):
+                shell = d.modern_shell
+                if hasattr(shell, "orb") and hasattr(shell.orb, "set_style"):
+                    shell.orb.set_style(orb_style_val)
+                if hasattr(shell.state, "spoken_mode"):
+                    shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
+                if hasattr(shell.state, "orb_style"):
+                    shell.state.orb_style = orb_style_val
+                if hasattr(shell.state, "stage_neural_bg"):
+                    shell.state.stage_neural_bg = neural_bg_val
+                if hasattr(shell.state, "show_stage_hud"):
+                    shell.state.show_stage_hud = hud_enabled
+                if hasattr(shell, "expanded"):
+                    shell.expanded.apply_state(shell.state)
+                    shell.expanded.update()
+                if hasattr(shell, "_sync_stage_telemetry_timer"):
+                    shell._sync_stage_telemetry_timer(sample_now=True)
+                if hasattr(shell, "_recycle_manually_disabled_in_session"):
                     now_recycle = bool(d.options.get("recycle", False))
                     if now_recycle:
-                        d.modern_shell._recycle_manually_disabled_in_session = False
+                        shell._recycle_manually_disabled_in_session = False
                     elif was_recycle or self._recycle_toggled_off:
-                        d.modern_shell._recycle_manually_disabled_in_session = True
+                        shell._recycle_manually_disabled_in_session = True
             self._recycle_toggled_off = False
             self.compact_mode_changed.emit(str(d.options.get("compact_mode", "B")))
             self.global_hotkey_changed.emit(bool(d.options.get("global_hotkey", hotkey_enabled)))

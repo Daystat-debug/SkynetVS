@@ -9,7 +9,7 @@ from PySide6.QtCore import Qt, QTimer, QRectF, Signal
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter
 from skynet.indication import Core, Mic, VoiceState
-from .motion import Motion
+from .motion import DEFAULT_ORB_STYLE, Motion
 from .volume import Volume
 from .layers import constellation, wave, core_marks, ring, warning
 
@@ -20,11 +20,11 @@ class Orb(QWidget):
     ticked = Signal(float)
 
     def __init__(self, parent=None, *, side=102, state=VoiceState(Core.IDLE,Mic.OFF),
-                 backend="auto", animated=True, external_clock=False):
+                 backend="auto", animated=True, external_clock=False, style=DEFAULT_ORB_STYLE):
         super().__init__(parent)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.state = state
-        self.motion = Motion(state)
+        self.motion = Motion(state, style=style)
         self.animated = animated
         self.external_clock = external_clock
         self.timer = QTimer(self)
@@ -61,6 +61,15 @@ class Orb(QWidget):
         ):
             return
         self.setFixedSize(side, side)
+        self.texture = None
+        self.update()
+
+    @property
+    def style(self) -> str:
+        return self.motion.style
+
+    def set_style(self, style: str) -> None:
+        self.motion.set_style(style, self.state)
         self.texture = None
         self.update()
 

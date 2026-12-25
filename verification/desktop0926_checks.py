@@ -236,13 +236,14 @@ def test_group_1_hud_and_centering() -> dict:
         last_turn_ttfa_ms=520.0,
     )
     win.apply_stage_telemetry(state)
-    assert win.hud_gpu_badge.text() == "ТЁПЛЫЙ GPU"
+    assert win.hud_gpu_badge.property("gpuTone") == "warm", win.hud_gpu_badge.text()
+    assert "1.6" in win.hud_gpu_badge.text() or "1680" in win.hud_gpu_badge.text(), win.hud_gpu_badge.text()
     assert "1680" in win.hud_vram_value.text()
     assert win.hud_ttfa_value.text() == "520 мс"
 
     state.telemetry = StageTelemetrySnapshot(gpu_mode="gaming_parked", vram_total_mb=0.0)
     win.apply_stage_telemetry(state)
-    assert win.hud_gpu_badge.text() == "ИГРА"
+    assert win.hud_gpu_badge.property("gpuTone") == "gaming" and "ИГРА" in win.hud_gpu_badge.text()
 
     # HUD disabled hides wings and pill
     state.show_stage_hud = False

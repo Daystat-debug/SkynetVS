@@ -1,0 +1,259 @@
+{
+  "release": "0.9.28",
+  "channel": "lab",
+  "build": "build84-lab-0928-a2",
+  "base_commit": "8dc51b9a",
+  "stage": "Stage A+B LIVE Win11 PASS (ready for Lab publication approval)",
+  "title": "Творческое Визуальное Ядро Salvation: 3 стиля 3D-Сферы, радиальные нейронные пути + маска читаемости, HUD 2×2 всего ПК + Скайнета и потолок стартового габарита окна",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0928-Lab-20261225",
+  "artifacts": {
+    "pin": "fe380952b8cb67e66bf1c9a5b0677e2dba6b628d75fe2c098eb82d5b803a56b6",
+    "slot": "slot-90d7774921a1",
+    "previous_slot": "slot-9ead8c5dbca9",
+    "zip_bytes": 251615016,
+    "zip_files": 693,
+    "zip_sha256": "98e99c6b7687d7e19b69ac65b1c22d4c74957f70ee1e5bb77d90405cedd31223",
+    "exe_bytes": 6454135,
+    "exe_sha256": "f14b7c9265e70015e46eac941f3aed61d41ad0d2b3d82f026eae0da0aaac36d7",
+    "contents_json": "contents-19ceb4a101bc.json",
+    "probe_json": "desk-probe-26f68d42e7.json",
+    "cycle_json": "desk-cycle-23dbe11f89c12e024d7540c8.json",
+    "preview_shots_dir": "D:\\SkynetVS-Lab\\Desktop0928-Lab-20261225\\preview_shots"
+  },
+  "nodes": {
+    "node1_three_orb_styles": {
+      "valid_styles": [
+        "salvation_ruby",
+        "synaptic_emerald",
+        "classic_mist"
+      ],
+      "default_style": "salvation_ruby",
+      "gpu_and_cpu_parity": true,
+      "sizes_verified_px": [
+        270,
+        168,
+        102,
+        44
+      ],
+      "confirm_error_semantic_attenuation": true
+    },
+    "node2_salvation_neural_backdrop": {
+      "circular_tier0_roots": 8,
+      "r_anchor_ratio": 0.445,
+      "orbital_bridges": 2,
+      "asymmetric_mini_hubs_px": [
+        16.0,
+        13.0,
+        14.0,
+        10.5
+      ],
+      "readability_mask_includes": [
+        "hud_card_cpu",
+        "hud_card_ram",
+        "hud_card_gpu",
+        "hud_card_vram",
+        "stage_hud_compact_pill",
+        "stage_timer_pill",
+        "welcome_card",
+        "feed_cards[0]",
+        "attention_zone"
+      ],
+      "max_slot_boundary_rgb_delta": 1,
+      "zero_idle_background_ticks": true
+    },
+    "node3_hud_2x2_pure_ctypes": {
+      "sampler": "_PcHardwareSampler (nvml.dll + GlobalMemoryStatusEx + GetSystemTimes + CallNtPowerInformation)",
+      "fast_startup_cpu_sample_ms": 180,
+      "tray_hide_reveal_nvml_preserved": true,
+      "nvml_self_heal_after_shutdown": true,
+      "wings_symmetry_px": [
+        208,
+        208
+      ],
+      "centering_delta_px": 0,
+      "typography": "Segoe UI Variable Display (0.15px cap tracking)",
+      "gpu_header_min_slack_150dpi_px": 57.7,
+      "vram_bar_real_gpu_scale": true,
+      "honest_bios_reserved_ram_gb": true
+    },
+    "node4_settings_live_preview_and_r42_persistence": {
+      "prefs_file": "runtime-<profile>/voice_prefs.json",
+      "persisted_fields": [
+        "orb_style",
+        "stage_neural_bg",
+        "show_stage_hud"
+      ],
+      "live_preview_show_hide_rollback": true,
+      "r42_zero_foundation_files": true
+    },
+    "node5_window_cap_and_dictation_anti_blink": {
+      "window_bounds_px": "620x420..1180x660",
+      "dictation_anti_blink_hold_ms": 260,
+      "r40_mic_level_zero_preserved": true
+    }
+  },
+  "stage_a_checks": {
+    "context_validate_and_strict_frozen": "PASS (8 domains, 14 frozen paths, 0 violations)",
+    "context_v2_checks": "PASS",
+    "desktop0928_checks": "5/5 PASS",
+    "desktop0927_checks": "4/4 PASS",
+    "desktop0926_checks": "5/5 PASS",
+    "modern_release_checks": "5/5 PASS",
+    "desktop0911_checks": "5/5 PASS",
+    "desktop0914_checks": "4/4 PASS",
+    "desktop099_checks": "5/5 PASS (max_slot_boundary_rgb_delta=1)",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "PASS (2188/1312 ms, rc=[0, 0], 0 orphans, R42 clean)",
+    "sv_test": "ok 161980 p95 ms 3.6253",
+    "sv_gates": [
+      "build",
+      "verify",
+      "restore",
+      "contents",
+      "probe",
+      "cycle",
+      "slots",
+      "evidence"
+    ]
+  },
+  "invariants": {
+    "version": "0.9.28",
+    "frozen_paths_14_diff_bytes": 0,
+    "desktop31_entries": 22,
+    "top_level_modules": 51,
+    "nlu_files": 16,
+    "packaged_sources": 89,
+    "packaged_pyz": 669,
+    "ui_pure_ctypes_zero_psutil_pynvml_nvidia_smi": true,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 11.96,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0928-Lab-20261225/live-acceptance-0928.json",
+    "package_unchanged": {
+      "zip_bytes": 251615016,
+      "zip_sha256": "98e99c6b7687d7e19b69ac65b1c22d4c74957f70ee1e5bb77d90405cedd31223",
+      "exe_bytes": 6454135,
+      "exe_sha256": "f14b7c9265e70015e46eac941f3aed61d41ad0d2b3d82f026eae0da0aaac36d7"
+    },
+    "scenario1_packaged_exe": {
+      "pass": true,
+      "exe": "D:\\SkynetVS-Lab\\Desktop0928-Lab-20261225\\slot-90d7774921a1\\SkynetVS.exe",
+      "window_title": "SkynetVS Desktop 0.9.28 Lab · foundation-desk-default",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 2331.9,
+      "exit_code": 0,
+      "r42_clean": true
+    },
+    "scenario2_live_shell_win32_opengl": {
+      "pass": true,
+      "platform": "windows",
+      "device_pixel_ratio": 1.25,
+      "hardware_gpu_opengl": true,
+      "opengl_driver": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 / 4.6.0 NVIDIA 610.88",
+      "orb_270_center_rgb": {
+        "salvation_ruby": [
+          151.9,
+          69.9,
+          87.3
+        ],
+        "synaptic_emerald": [
+          56.6,
+          85.9,
+          85.8
+        ],
+        "classic_mist": [
+          56.2,
+          85.1,
+          84.7
+        ]
+      },
+      "orb_44_center_rgb": {
+        "salvation_ruby": [
+          151.6,
+          72.2,
+          89.4
+        ],
+        "synaptic_emerald": [
+          57.8,
+          88.0,
+          87.9
+        ],
+        "classic_mist": [
+          58.8,
+          89.4,
+          89.0
+        ]
+      },
+      "neural_ticks_commands": 15,
+      "neural_ticks_settings": 0,
+      "neural_ticks_hidden_tray": 0,
+      "live_hud_2x2": {
+        "gpu_cap": "GPU · RTX 5070 Ti",
+        "gpu_temp_c": 45,
+        "gpu_util_percent": 10.0,
+        "vram_used_mb": 4751.4,
+        "vram_total_mb": 16303.0,
+        "vram_sub": "из 16 ГБ",
+        "pc_cpu_percent": 12.8,
+        "pc_cpu_ghz": 4.7,
+        "pc_ram_used_gb": 21.8,
+        "pc_ram_total_gb": 31.1,
+        "ram_sub": "из 31 ГБ"
+      },
+      "tray_reveal_nvml_preserved": true,
+      "tray_reveal_gpu_cap": "GPU · RTX 5070 Ti",
+      "window_bounds_verified": "620x420..1180x660",
+      "centering_delta_px": 0,
+      "settings_preview_resync_and_restart_persist_ok": true,
+      "live_bank_playback": {
+        "phrase": "Скайнет на связи.",
+        "source": "skynet-voice-v1 bank",
+        "duration_ms": 1728.6,
+        "core_speaking_observed": true,
+        "max_skynet_amp": 0.984,
+        "tts_vram_mib": 0.0,
+        "tts_daemon_spawned": false
+      },
+      "r42_clean": true
+    },
+    "safety": {
+      "clipboard_before": {
+        "seq": 414,
+        "text_len": 4870,
+        "sha256": "a421674b07346c905d07d2799ecc78631957026a1ac520eb7508f280df3e1a13"
+      },
+      "clipboard_after": {
+        "seq": 414,
+        "text_len": 4870,
+        "sha256": "a421674b07346c905d07d2799ecc78631957026a1ac520eb7508f280df3e1a13"
+      },
+      "volume_before": [
+        1.0,
+        false
+      ],
+      "volume_after": [
+        1.0,
+        false
+      ],
+      "test_orphans": 0,
+      "owner_skynet_pids_preserved": [
+        17560,
+        37328
+      ],
+      "devtunnel_pids_preserved": [
+        36432
+      ]
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "note": "Stopped before Lab update-server publication pending explicit owner confirmation."
+  }
+}

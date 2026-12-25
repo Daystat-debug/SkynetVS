@@ -42,12 +42,19 @@ DEFAULT_REPLY_PACE = "auto"
 VALID_STT_ENGINES: tuple[str, ...] = ("auto_hybrid", "whisper_gpu", "parakeet_cpu", "vosk_only")
 DEFAULT_STT_ENGINE = "auto_hybrid"
 DEFAULT_LIVE_STREAMING_DICTATION = True
+VALID_ORB_STYLES: tuple[str, ...] = ("salvation_ruby", "synaptic_emerald", "classic_mist")
+DEFAULT_ORB_STYLE = "salvation_ruby"
+DEFAULT_STAGE_NEURAL_BG = True
+DEFAULT_SHOW_STAGE_HUD = True
 DEFAULT_VOICE_PREFS: dict[str, object] = {
     "engine": DEFAULT_ENGINE,
     "acoustics": DEFAULT_ACOUSTICS,
     "reply_pace": DEFAULT_REPLY_PACE,
     "stt_engine": DEFAULT_STT_ENGINE,
     "live_streaming_dictation": DEFAULT_LIVE_STREAMING_DICTATION,
+    "orb_style": DEFAULT_ORB_STYLE,
+    "stage_neural_bg": DEFAULT_STAGE_NEURAL_BG,
+    "show_stage_hud": DEFAULT_SHOW_STAGE_HUD,
 }
 
 DEFAULT_RUNTIME_MANIFEST = Path(r"D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\engine_manifest.json")
@@ -100,12 +107,20 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         stt = str(doc.get("stt_engine") or DEFAULT_STT_ENGINE).strip().lower()
         raw_live = doc.get("live_streaming_dictation", DEFAULT_LIVE_STREAMING_DICTATION)
         live_dict = raw_live if type(raw_live) is bool else DEFAULT_LIVE_STREAMING_DICTATION
+        orb_st = str(doc.get("orb_style") or DEFAULT_ORB_STYLE).strip().lower()
+        raw_nbg = doc.get("stage_neural_bg", DEFAULT_STAGE_NEURAL_BG)
+        neural_bg = raw_nbg if type(raw_nbg) is bool else DEFAULT_STAGE_NEURAL_BG
+        raw_hud = doc.get("show_stage_hud", DEFAULT_SHOW_STAGE_HUD)
+        show_hud = raw_hud if type(raw_hud) is bool else DEFAULT_SHOW_STAGE_HUD
         return {
             "engine": eng if eng in VALID_ENGINES else DEFAULT_ENGINE,
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
             "reply_pace": rp if rp in VALID_REPLY_PACES else DEFAULT_REPLY_PACE,
             "stt_engine": stt if stt in VALID_STT_ENGINES else DEFAULT_STT_ENGINE,
             "live_streaming_dictation": live_dict,
+            "orb_style": orb_st if orb_st in VALID_ORB_STYLES else DEFAULT_ORB_STYLE,
+            "stage_neural_bg": neural_bg,
+            "show_stage_hud": show_hud,
         }
     except Exception:
         return defaults
@@ -119,6 +134,9 @@ def save_voice_prefs(
     reply_pace: str = DEFAULT_REPLY_PACE,
     stt_engine: str | None = None,
     live_streaming_dictation: bool | None = None,
+    orb_style: str | None = None,
+    stage_neural_bg: bool | None = None,
+    show_stage_hud: bool | None = None,
 ) -> Path:
     eng = str(engine or DEFAULT_ENGINE).strip().lower()
     ac = str(acoustics or DEFAULT_ACOUSTICS).strip().lower()
@@ -131,7 +149,10 @@ def save_voice_prefs(
         rp = DEFAULT_REPLY_PACE
 
     prof = Path(profile_path)
-    existing = load_voice_prefs(prof) if (stt_engine is None or live_streaming_dictation is None) else None
+    need_existing = any(
+        v is None for v in (stt_engine, live_streaming_dictation, orb_style, stage_neural_bg, show_stage_hud)
+    )
+    existing = load_voice_prefs(prof) if need_existing else None
     if stt_engine is None:
         stt = str(existing["stt_engine"]) if existing is not None else DEFAULT_STT_ENGINE
     else:
@@ -142,6 +163,20 @@ def save_voice_prefs(
         live_dict = bool(existing["live_streaming_dictation"]) if existing is not None else DEFAULT_LIVE_STREAMING_DICTATION
     else:
         live_dict = bool(live_streaming_dictation)
+    if orb_style is None:
+        orb_st = str(existing["orb_style"]) if existing is not None else DEFAULT_ORB_STYLE
+    else:
+        orb_st = str(orb_style or DEFAULT_ORB_STYLE).strip().lower()
+        if orb_st not in VALID_ORB_STYLES:
+            orb_st = DEFAULT_ORB_STYLE
+    if stage_neural_bg is None:
+        neural_bg = bool(existing["stage_neural_bg"]) if existing is not None else DEFAULT_STAGE_NEURAL_BG
+    else:
+        neural_bg = bool(stage_neural_bg)
+    if show_stage_hud is None:
+        show_hud = bool(existing["show_stage_hud"]) if existing is not None else DEFAULT_SHOW_STAGE_HUD
+    else:
+        show_hud = bool(show_stage_hud)
 
     path = voice_prefs_path(prof)
     _check_safe_runtime_file(prof, path)
@@ -155,6 +190,9 @@ def save_voice_prefs(
         "reply_pace": rp,
         "stt_engine": stt,
         "live_streaming_dictation": live_dict,
+        "orb_style": orb_st,
+        "stage_neural_bg": neural_bg,
+        "show_stage_hud": show_hud,
     }
     raw = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     tmp = path.parent / f".{VOICE_PREFS_FILENAME}.{secrets.token_hex(4)}.tmp"
