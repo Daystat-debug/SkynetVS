@@ -70,6 +70,34 @@ _KEYEVENTF_UNICODE = 0x0004
 _VK_BACK = 0x08
 _VK_TAB = 0x09
 _VK_RETURN = 0x0D
+_VK_SHIFT = 0x10
+_SOFT_NEWLINE_APP_IMAGES = frozenset({
+    "antigravity.exe",
+    "code.exe",
+    "cursor.exe",
+    "windsurf.exe",
+    "telegram.exe",
+    "ayugram.exe",
+    "discord.exe",
+    "slack.exe",
+    "teams.exe",
+    "ms-teams.exe",
+    "whatsapp.exe",
+    "whatsapp.root.exe",
+    "viber.exe",
+    "signal.exe",
+    "mattermost.exe",
+    "element.exe",
+    "chrome.exe",
+    "msedge.exe",
+    "browser.exe",
+    "yandex.exe",
+    "firefox.exe",
+    "opera.exe",
+    "brave.exe",
+    "vivaldi.exe",
+    "arc.exe",
+})
 _ULONG_PTR = ctypes.c_uint64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_uint32
 
 
@@ -480,6 +508,22 @@ def send_virtual_key(vk: int) -> int:
     return sent
 
 
+def send_shift_enter() -> int:
+    """Atomically send Shift+Enter via a single SendInput(4) call so Shift can never get stuck."""
+    sh_down = INPUT(type=_INPUT_KEYBOARD)
+    sh_down.union.ki = _KEYBDINPUT(wVk=_VK_SHIFT, wScan=0x2A, dwFlags=0, time=0, dwExtraInfo=0)
+    ret_down = INPUT(type=_INPUT_KEYBOARD)
+    ret_down.union.ki = _KEYBDINPUT(wVk=_VK_RETURN, wScan=0x1C, dwFlags=0, time=0, dwExtraInfo=0)
+    ret_up = INPUT(type=_INPUT_KEYBOARD)
+    ret_up.union.ki = _KEYBDINPUT(wVk=_VK_RETURN, wScan=0x1C, dwFlags=_KEYEVENTF_KEYUP, time=0, dwExtraInfo=0)
+    sh_up = INPUT(type=_INPUT_KEYBOARD)
+    sh_up.union.ki = _KEYBDINPUT(wVk=_VK_SHIFT, wScan=0x2A, dwFlags=_KEYEVENTF_KEYUP, time=0, dwExtraInfo=0)
+    arr = (INPUT * 4)(sh_down, ret_down, ret_up, sh_up)
+    sent = int(_get_send_user32().SendInput(4, arr, ctypes.sizeof(INPUT)))
+    check(sent == 4, "window_timeout")
+    return sent
+
+
 def send_backspaces_fast(
     count: int,
     *,
@@ -849,11 +893,17 @@ class Windows:
         self._last_window_label = None
         self._live_dictation_state: dict = self._fresh_live_dictation_state()
         self._last_live_dictation_finish: dict | None = None
+        self._pending_enter_mode: str = "hard_enter"
+
+    def set_pending_enter_mode(self, mode: str) -> None:
+        m = str(mode or "hard_enter")
+        self._pending_enter_mode = m if m in ("soft_newline", "soft_paragraph", "hard_enter") else "hard_enter"
 
     @staticmethod
     def _fresh_live_dictation_state() -> dict:
         return {
             "session_last_hwnd": 0,
+            "session_last_tail": "",
             "session_needs_space": False,
             "session_continues_clause": False,
             "active_uid": "",
@@ -877,6 +927,13 @@ class Windows:
             st["last_seq"] = -1
         else:
             self._live_dictation_state = self._fresh_live_dictation_state()
+            self._pending_enter_mode = "hard_enter"
+            try:
+                from .nlu.stt_local_v2 import clear_dictation_context_tail_v2
+
+                clear_dictation_context_tail_v2()
+            except Exception:
+                pass
 
     @staticmethod
     def _live_dictation_focus_still_matches(target: list, focus_key: tuple) -> bool:
@@ -941,13 +998,20 @@ class Windows:
             target_hwnd = int(target[0])
             same_hwnd = int(st.get("session_last_hwnd") or 0) == target_hwnd
             if not same_hwnd:
+                st["session_last_tail"] = ""
+                st["session_needs_space"] = False
                 st["session_continues_clause"] = False
-            lead = " " if (st["session_needs_space"] and same_hwnd) else ""
+                try:
+                    from .nlu.stt_local_v2 import clear_dictation_context_tail_v2
+
+                    clear_dictation_context_tail_v2()
+                except Exception:
+                    pass
             st["active_uid"] = uid
             st["target_hwnd"] = target_hwnd
             st["target_tuple"] = tuple(target)
             st["focus_key"] = tuple(key)
-            st["leading_space"] = lead
+            st["leading_space"] = ""
             st["committed_body"] = ""
             st["last_seq"] = -1
         else:
@@ -979,15 +1043,18 @@ class Windows:
             time.sleep(0.020)
             send_backspaces_fast(erase_n)
             st["committed_body"] = ""
+            st["leading_space"] = ""
             st["last_seq"] = seq
             return dict(status="ROLLED_BACK", erased=erase_n, typed=0, committed="")
 
-        if body and st.get("session_continues_clause") and int(st.get("session_last_hwnd") or 0) == int(st.get("target_hwnd") or 0):
-            from .nlu.stt_local_v2 import adjust_dictation_continuation_case_v2
+        same_hwnd_now = int(st.get("session_last_hwnd") or 0) == int(st.get("target_hwnd") or 0)
+        prev_tail = str(st.get("session_last_tail") or "") if same_hwnd_now else ""
+        if not prev_tail and same_hwnd_now and st.get("session_needs_space"):
+            prev_tail = "," if st.get("session_continues_clause") else "."
+        from .nlu.stt_local_v2 import compute_lcp_patch_v2, resolve_dictation_junction_v2
 
-            body = adjust_dictation_continuation_case_v2(body, continues_clause=True)
-        desired_full = (str(st["leading_space"]) + body)[:256]
-        from .nlu.stt_local_v2 import compute_lcp_patch_v2
+        lead_prefix, effective_body = resolve_dictation_junction_v2(prev_tail, body)
+        desired_full = (lead_prefix + effective_body)[:256]
 
         erase_n, tail_add = compute_lcp_patch_v2(committed_full, desired_full)
         erase_n = max(0, min(erase_n, len(committed_full)))
@@ -1006,9 +1073,9 @@ class Windows:
                 time.sleep(0.030)
         if tail_add:
             self._send_unicode_live(tail_add)
-        lead_s = str(st["leading_space"])
-        if lead_s and desired_full.startswith(lead_s):
-            st["committed_body"] = desired_full[len(lead_s):]
+        if lead_prefix and desired_full.startswith(lead_prefix):
+            st["leading_space"] = lead_prefix
+            st["committed_body"] = desired_full[len(lead_prefix):]
         else:
             st["leading_space"] = ""
             st["committed_body"] = desired_full
@@ -1613,6 +1680,8 @@ class Windows:
                     self.rollback_live_dictation_preview()
                 self.dictation = None
                 self._reset_live_dictation_state(keep_session=False)
+                if self.ui is not None and hasattr(getattr(self.ui, "speech", None), "close_dictation_session"):
+                    self.ui.speech.close_dictation_session()
             return Plan(skill,"Завершить диктовку",old,lambda:self.dictation==old,
                         _apply_dict_off,lambda:self.dictation is None,Effect.MEMORY)
         if skill in WRITING or skill=="DICTATION_MODE_ON":
@@ -1665,14 +1734,20 @@ class Windows:
                     in_free_dict = self.dictation == ("ergonomic_free",)
                     if skill=="APPEND_DRAFT":
                         same_hwnd = int(st.get("session_last_hwnd") or 0) == t_hwnd
-                        continues_clause = bool(in_free_dict and same_hwnd and st.get("session_continues_clause"))
-                        effective_value = value
-                        if continues_clause and effective_value:
-                            from .nlu.stt_local_v2 import adjust_dictation_continuation_case_v2
-
-                            effective_value = adjust_dictation_continuation_case_v2(
-                                effective_value, continues_clause=True
+                        prev_tail = str(st.get("session_last_tail") or "") if (in_free_dict and same_hwnd) else ""
+                        if in_free_dict and not prev_tail and same_hwnd and st.get("session_needs_space"):
+                            prev_tail = "," if st.get("session_continues_clause") else "."
+                        if in_free_dict:
+                            from .nlu.stt_local_v2 import (
+                                compute_lcp_patch_v2,
+                                resolve_dictation_junction_v2,
+                                set_dictation_context_tail_v2,
                             )
+
+                            lead_prefix, effective_value = resolve_dictation_junction_v2(prev_tail, value)
+                        else:
+                            lead_prefix, effective_value = "", value
+                        final_full = (lead_prefix + effective_value)[:256]
                         has_live_same = bool(
                             in_free_dict
                             and st.get("active_uid")
@@ -1682,10 +1757,6 @@ class Windows:
                         )
                         if has_live_same:
                             committed_full = str(st.get("leading_space") or "") + str(st.get("committed_body") or "")
-                            lead = str(st.get("leading_space") or "")
-                            final_full = (lead + effective_value)[:256]
-                            from .nlu.stt_local_v2 import compute_lcp_patch_v2
-
                             erase_n, tail_add = compute_lcp_patch_v2(committed_full, final_full)
                             erase_n = max(0, min(erase_n, len(committed_full)))
                             if erase_n > 0:
@@ -1701,12 +1772,6 @@ class Windows:
                                 "typed": len(tail_add),
                             }
                         else:
-                            lead = (
-                                " "
-                                if (in_free_dict and st.get("session_needs_space") and same_hwnd)
-                                else ""
-                            )
-                            final_full = (lead + effective_value)[:256]
                             send_unicode_text(final_full)
                             self._last_live_dictation_finish = {
                                 "had_preview": False,
@@ -1716,6 +1781,9 @@ class Windows:
                         self._reset_live_dictation_state(keep_session=True)
                         if in_free_dict:
                             st["session_last_hwnd"] = t_hwnd
+                            new_tail = (prev_tail + final_full)[-160:]
+                            st["session_last_tail"] = new_tail
+                            set_dictation_context_tail_v2(new_tail)
                             st["session_needs_space"] = not effective_value.endswith((" ", "\t", "\n"))
                             stripped_tail = effective_value.rstrip()
                             if stripped_tail.endswith((",", ";", ":", "—", "–")):
@@ -1727,11 +1795,49 @@ class Windows:
                     else:
                         if in_free_dict and st.get("active_uid"):
                             self.rollback_live_dictation_preview()
-                        vk = {"PRESS_ENTER":_VK_RETURN,"PRESS_TAB":_VK_TAB,"PRESS_BACKSPACE":_VK_BACK}[skill]
-                        send_virtual_key(vk)
+                        enter_mode = self._pending_enter_mode
+                        self._pending_enter_mode = "hard_enter"
+                        if skill == "PRESS_ENTER":
+                            app_img = str(target[4] or "").lower()
+                            use_soft = (
+                                in_free_dict
+                                and enter_mode in ("soft_newline", "soft_paragraph")
+                                and app_img in _SOFT_NEWLINE_APP_IMAGES
+                            )
+                            if use_soft:
+                                send_shift_enter()
+                                if enter_mode == "soft_paragraph":
+                                    time.sleep(0.015)
+                                    send_shift_enter()
+                            else:
+                                send_virtual_key(_VK_RETURN)
+                                if enter_mode == "soft_paragraph":
+                                    time.sleep(0.015)
+                                    send_virtual_key(_VK_RETURN)
+                        else:
+                            vk = {"PRESS_TAB":_VK_TAB,"PRESS_BACKSPACE":_VK_BACK}[skill]
+                            send_virtual_key(vk)
                         if in_free_dict and skill in ("PRESS_ENTER", "PRESS_TAB"):
+                            st["session_last_tail"] = ""
                             st["session_needs_space"] = False
                             st["session_continues_clause"] = False
+                            try:
+                                from .nlu.stt_local_v2 import clear_dictation_context_tail_v2
+
+                                clear_dictation_context_tail_v2()
+                            except Exception:
+                                pass
+                        elif in_free_dict and skill == "PRESS_BACKSPACE":
+                            new_tail = str(st.get("session_last_tail") or "")[:-1]
+                            st["session_last_tail"] = new_tail
+                            st["session_needs_space"] = bool(new_tail) and not new_tail.endswith((" ", "\t", "\n"))
+                            st["session_continues_clause"] = new_tail.rstrip().endswith((",", ";", ":", "—", "–"))
+                            try:
+                                from .nlu.stt_local_v2 import set_dictation_context_tail_v2
+
+                                set_dictation_context_tail_v2(new_tail)
+                            except Exception:
+                                pass
                     check(win.same(target),"stale_target")
                     applied[0] = True
                 return Plan(

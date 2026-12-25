@@ -1088,7 +1088,7 @@ def check_group4_host_shell_and_settings_ui(stand: Path) -> dict:
                     desk.speech._live_dictation_utt_seq = 2
                     desk.speech._publish_live_dictation_partial(2, 1, "заведи", 55.0)
                     shell.poll_voice(force=False)
-                    assert sim_ed.text == "Заголовок: Привет, Сергей, как дела? заведи", sim_ed.text
+                    assert sim_ed.text == "Заголовок: Привет, Сергей, как дела? Заведи", sim_ed.text
 
                     r_off = desk.client.voice.receive(w_off.id, "Заверши диктовку.", final=True)
                     assert r_off and "review" in r_off
@@ -1350,8 +1350,8 @@ def check_group4_host_shell_and_settings_ui(stand: Path) -> dict:
 # =============================================================================
 
 def check_group5_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.25", "0.9.26"), f"Expected VERSION == '0.9.25', got {lab_release.VERSION}"
-    assert ("0.9.25" in APP_VERSION or "0.9.26" in APP_VERSION), f"Expected '0.9.25' in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.25", "0.9.26", "0.9.27"), f"Expected VERSION in ('0.9.25', '0.9.26', '0.9.27'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.25", "0.9.26", "0.9.27")), f"Expected 0.9.25..0.9.27 in APP_VERSION, got {APP_VERSION}"
 
     ctx_proc = subprocess.run(
         [sys.executable, "-I", "-S", "-B", str(ROOT / "ops" / "context.py"), "--changed", "--strict-frozen"],

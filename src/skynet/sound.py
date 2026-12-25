@@ -1,7 +1,7 @@
 """Audio I/O independent of the action layer. No audio persistence for microphone input."""
 import array
 import base64
-from collections import OrderedDict
+from collections import OrderedDict, deque
 import concurrent.futures
 import hashlib
 import io
@@ -1496,6 +1496,257 @@ def close_input(chunks,cancel):
     check(cancel is None or not cancel.is_set(),"cancelled")
 
 
+_DEFAULT_BLOCKS_FN = blocks
+
+
+class _DictationAudioSession:
+    """Continuous 16kHz PCM16 WASAPI stream kept open across consecutive free-dictation hear() turns.
+
+    Eliminates the ~370-500 ms blind window between utterances while strictly enforcing R40:
+    mic level resets to (0.0, -60.0) and activity.mic becomes Mic.OFF immediately when a turn detaches,
+    and the underlying stream closes immediately on cancel, stop command, explicit close, device change,
+    or a 1.2 s idle watchdog between turns.
+    """
+
+    def __init__(self, binding: tuple, *, idle_timeout_s: float = 1.2, max_queue_blocks: int = 40) -> None:
+        import sounddevice as sd
+
+        self.binding = binding
+        self._sd = sd
+        self._idle_timeout_s = float(idle_timeout_s)
+        self._lock = threading.Lock()
+        self._cond = threading.Condition(self._lock)
+        self._ring: deque[tuple[float, bytes]] = deque(maxlen=max(8, int(max_queue_blocks)))
+        self._active_cancel = None
+        self._closed = False
+        self._overflow = False
+        self._last_audio_at: float = time.monotonic()
+        self._idle_timer: threading.Timer | None = None
+        self._stream = sd.RawInputStream(
+            device=binding[0],
+            samplerate=16000,
+            channels=1,
+            dtype="int16",
+            blocksize=800,
+            callback=self._on_audio,
+        )
+        self._stream.start()
+
+    @property
+    def is_closed(self) -> bool:
+        with self._lock:
+            return self._closed
+
+    def _on_audio(self, data, frames, timing, status) -> None:
+        if status or frames != 800 or len(data) != 1600:
+            with self._cond:
+                self._overflow = True
+                self._cond.notify_all()
+            raise self._sd.CallbackAbort()
+        payload = bytes(data)
+        now = time.monotonic()
+        with self._cond:
+            if self._closed:
+                raise self._sd.CallbackStop()
+            cancel = self._active_cancel
+            if cancel is not None and cancel.is_set():
+                raise self._sd.CallbackStop()
+            self._ring.append((now, payload))
+            self._last_audio_at = now
+            self._cond.notify()
+
+    def _cancel_idle_timer_locked(self) -> None:
+        timer = self._idle_timer
+        self._idle_timer = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
+
+    def _arm_idle_timer_locked(self) -> None:
+        self._cancel_idle_timer_locked()
+        if self._closed or self._idle_timeout_s <= 0.0:
+            return
+        timer = threading.Timer(self._idle_timeout_s, self.close)
+        timer.daemon = True
+        self._idle_timer = timer
+        timer.start()
+
+    def arm_idle_watchdog(self) -> None:
+        """Arm the post-turn idle watchdog after hear() finishes decoding the utterance."""
+        with self._cond:
+            if not self._closed:
+                self._arm_idle_timer_locked()
+
+    @staticmethod
+    def _reset_cancel_mic(cancel) -> None:
+        if cancel is None:
+            return
+        setter = getattr(cancel, "set_level", None)
+        if setter:
+            try:
+                setter(0.0, -60.0)
+            except Exception:
+                pass
+        else:
+            try:
+                cancel.level, cancel.db_fs = 0.0, -60.0
+            except Exception:
+                pass
+        act = getattr(cancel, "activity", None)
+        if act is not None:
+            try:
+                if act.mic != Mic.ERROR:
+                    act.mic = Mic.OFF
+            except Exception:
+                pass
+
+    def iter_blocks(self, cancel, *, max_seconds: float = 18.0):
+        check(cancel is None or not cancel.is_set(), "cancelled")
+        with self._cond:
+            check(not self._closed, "changed")
+            self._cancel_idle_timer_locked()
+            self._active_cancel = cancel
+            act = getattr(cancel, "activity", None) if cancel is not None else None
+            if act is not None:
+                try:
+                    act.mic = Mic.COMMAND
+                except Exception:
+                    pass
+        now0 = time.monotonic()
+        deadline = now0 + max(1.0, float(max_seconds))
+        last_rx = now0
+        should_close_stream = False
+        try:
+            while True:
+                if cancel is not None and cancel.is_set():
+                    should_close_stream = True
+                    check(False, "cancelled")
+                now = time.monotonic()
+                if now >= deadline:
+                    break
+                with self._cond:
+                    if self._closed:
+                        break
+                    if self._overflow:
+                        should_close_stream = True
+                        overrun = True
+                    else:
+                        overrun = False
+                    if not overrun:
+                        if not self._ring:
+                            last_seen = max(last_rx, self._last_audio_at)
+                            if (now - last_seen) >= 1.2:
+                                should_close_stream = True
+                                stalled = True
+                            else:
+                                stalled = False
+                                wait_s = min(0.05, max(0.005, deadline - now))
+                                self._cond.wait(timeout=wait_s)
+                                continue
+                        else:
+                            stalled = False
+                            _at, block = self._ring.popleft()
+                            last_rx = time.monotonic()
+                if overrun:
+                    check(False, "input_overrun")
+                if stalled:
+                    check(False, "input_stalled")
+                if cancel is not None:
+                    lvl, db = pcm_level(block)
+                    setter = getattr(cancel, "set_level", None)
+                    if setter:
+                        setter(lvl, db)
+                    else:
+                        cancel.level, cancel.db_fs = lvl, db
+                yield block
+        finally:
+            if cancel is not None and cancel.is_set():
+                should_close_stream = True
+            self._reset_cancel_mic(cancel)
+            with self._cond:
+                if self._active_cancel is cancel:
+                    self._active_cancel = None
+                need_close = bool(should_close_stream)
+            if need_close:
+                self.close()
+
+    def close(self) -> None:
+        with self._cond:
+            self._cancel_idle_timer_locked()
+            if self._closed:
+                return
+            self._closed = True
+            cancel = self._active_cancel
+            self._active_cancel = None
+            stream = self._stream
+            self._stream = None
+            self._ring.clear()
+            self._cond.notify_all()
+        close_err: Exception | None = None
+        if stream is not None:
+            try:
+                stream.close(ignore_errors=False)
+            except Exception as exc:
+                close_err = exc
+        if close_err is not None:
+            if cancel is not None:
+                act = getattr(cancel, "activity", None)
+                if act is not None:
+                    try:
+                        act.mic = Mic.UNKNOWN
+                    except Exception:
+                        pass
+                setter = getattr(cancel, "set_level", None)
+                if setter:
+                    try:
+                        setter(0.0, -60.0)
+                    except Exception:
+                        pass
+                else:
+                    try:
+                        cancel.level, cancel.db_fs = 0.0, -60.0
+                    except Exception:
+                        pass
+                raise close_err
+            raise close_err
+        self._reset_cancel_mic(cancel)
+
+
+def _should_use_dictation_audio_session() -> bool:
+    if blocks is not _DEFAULT_BLOCKS_FN:
+        return False
+    try:
+        import sounddevice as sd
+
+        cls = sd.RawInputStream
+        if hasattr(cls, "_mock_name"):
+            return False
+        mod = str(getattr(cls, "__module__", "") or "")
+        if mod.startswith("unittest.mock"):
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def _is_dictation_exit_command(text: str) -> bool:
+    if not text:
+        return False
+    try:
+        from .language import dictated
+        from .nlu.stt_local_v2 import normalize_dictation_control_v2
+
+        norm = normalize_dictation_control_v2(text)
+        cand = norm if norm is not None else text.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
+        if not cand:
+            return False
+        return dictated(cand).skill in ("DICTATION_MODE_OFF", "STOP_LISTEN", "STOP_TALKING")
+    except Exception:
+        return False
+
+
 def capture(seconds,cancel,device=None):
     return b"".join(blocks(seconds,cancel,device))
 
@@ -1629,6 +1880,15 @@ class Speech:
         self._live_dictation_latest: tuple[int, int, str, float] | None = None
         self._live_dictation_consumed: tuple[int, int] | None = None
         self._live_dictation_last_ticks: int = 0
+        self._dictation_audio_lock = threading.Lock()
+        self._dictation_audio_session: _DictationAudioSession | None = None
+
+    def close_dictation_session(self) -> None:
+        with self._dictation_audio_lock:
+            sess = self._dictation_audio_session
+            self._dictation_audio_session = None
+        if sess is not None:
+            sess.close()
 
     def set_live_streaming_dictation(self, enabled: bool) -> None:
         self._live_streaming_dictation = bool(enabled)
@@ -1893,6 +2153,7 @@ class Speech:
 
     def close_edge_warm(self) -> None:
         """Close the warm Edge TTS WebSocket, session, background asyncio thread, and local neural daemons."""
+        self.close_dictation_session()
         self.close_local_neural()
         self.close_local_stt()
         try:
@@ -2068,6 +2329,8 @@ class Speech:
                         "[STT]",
                         f"Zero-Vosk · {stt_res.backend_label} · {mode_tag} · dur={seg.duration_s:.2f} с · decode={stt_res.decode_ms:.0f} мс · «{final_text}»",
                     )
+                    if dictation_mode and _is_dictation_exit_command(final_text):
+                        self.close_dictation_session()
                     return final_text
             set_active_voice_perf(None)
             trace_log(
@@ -2596,6 +2859,7 @@ class Speech:
         return None
 
     def wait_address(self,options,cancel):
+        self.close_dictation_session()
         self.load(options["model"])
         binding = input_binding(options["device"])
         device = binding[0]
@@ -2628,20 +2892,72 @@ class Speech:
         extend = True if (ergo and dictation_flag is True) else (options.get("finish_phrase") is True)
         max_sec = 18 if ergo else 9
         listen_sec = max_sec if (ergo and dictation_flag is True) else options["seconds"]
-        with closing(blocks(listen_sec,cancel,binding[0],extend=extend,max_seconds=max_sec)) as stream:
-            text = self.utterance(
-                stream,
-                cancel,
-                choices=choices,
-                max_seconds=max_sec,
-                ergonomic=ergo,
-                dictation=dictation_flag,
-            )
+        use_continuous = bool(
+            ergo
+            and dictation_flag is True
+            and not choices
+            and self._zero_vosk_enabled()
+            and _should_use_dictation_audio_session()
+        )
+        if use_continuous:
+            with self._dictation_audio_lock:
+                sess = self._dictation_audio_session
+                if sess is not None and (sess.is_closed or sess.binding != binding):
+                    old_sess = sess
+                    self._dictation_audio_session = None
+                    sess = None
+                else:
+                    old_sess = None
+            if old_sess is not None:
+                old_sess.close()
+            if sess is None:
+                sess = _DictationAudioSession(binding, idle_timeout_s=1.2)
+                with self._dictation_audio_lock:
+                    if self._dictation_audio_session is not None:
+                        extra = self._dictation_audio_session
+                    else:
+                        extra = None
+                    self._dictation_audio_session = sess
+                if extra is not None:
+                    extra.close()
+            try:
+                with closing(sess.iter_blocks(cancel, max_seconds=max_sec)) as stream:
+                    text = self.utterance(
+                        stream,
+                        cancel,
+                        choices=choices,
+                        max_seconds=max_sec,
+                        ergonomic=ergo,
+                        dictation=dictation_flag,
+                    )
+                if cancel.is_set() or (text and _is_dictation_exit_command(text)):
+                    self.close_dictation_session()
+            finally:
+                stream_dead = not bool(getattr(getattr(sess, "_stream", None), "active", True))
+                if cancel.is_set() or stream_dead:
+                    self.close_dictation_session()
+                else:
+                    with self._dictation_audio_lock:
+                        cur_sess = self._dictation_audio_session
+                    if cur_sess is sess and not sess.is_closed:
+                        sess.arm_idle_watchdog()
+        else:
+            self.close_dictation_session()
+            with closing(blocks(listen_sec,cancel,binding[0],extend=extend,max_seconds=max_sec)) as stream:
+                text = self.utterance(
+                    stream,
+                    cancel,
+                    choices=choices,
+                    max_seconds=max_sec,
+                    ergonomic=ergo,
+                    dictation=dictation_flag,
+                )
         check(not cancel.is_set(),"cancelled")
         check(binding==input_binding(options["device"]),"changed")
         return text
 
     def speak(self,text,options,cancel):
+        self.close_dictation_session()
         if cancel.is_set():
             return False
         if not options.get("interrupt"):
@@ -3856,6 +4172,7 @@ class Speech:
         return False
 
     def play(self,text,options,cancel):
+        self.close_dictation_session()
         if cancel.is_set():
             return False
         from .voice import take_pending_tts_perf

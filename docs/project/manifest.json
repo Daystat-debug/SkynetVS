@@ -43,6 +43,7 @@
         "src/skynet/language.py",
         "src/skynet/search.py",
         "ops/fit_v2.py",
+        "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
         "verification/desktop0924_checks.py",
@@ -71,6 +72,7 @@
         "verification/audit.py:frames_transfer() (не трогать language.py и search.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0927_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0926_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0925_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0924_checks.py",
@@ -117,6 +119,7 @@
         "ops/stt_daemon.py",
         "ops/build_voice_bank.py",
         "ops/register_espeech_v23.py",
+        "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
         "verification/desktop0924_checks.py",
@@ -141,6 +144,7 @@
         "verification/audit.py:package()->changes (skynet/sound.py, skynet/voice.py, skynet/desk.py, skynet/mp3_acm.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0927_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0926_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0925_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0924_checks.py",
@@ -173,6 +177,7 @@
         "src/skynet/chat.py",
         "ops/build_app_icon.py",
         "verification/modern_release_checks.py",
+        "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
         "verification/desktop0924_checks.py",
@@ -230,6 +235,7 @@
         "src/skynet/snapshots.py",
         "src/skynet/services.py",
         "src/skynet/win32.py",
+        "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
         "verification/desktop0924_checks.py",
@@ -419,8 +425,10 @@
         "docs/project/rules/*",
         "docs/project/history/*",
         "docs/desktop/evidence/sha256.json",
+        "docs/desktop/evidence/desktop-0927-lab.json",
         "docs/desktop/evidence/desktop-0926-lab.json",
         "verification/audit.py",
+        "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
         "verification/context_v2_checks.py",

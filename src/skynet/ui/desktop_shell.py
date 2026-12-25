@@ -363,6 +363,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         orig_stop_audio = getattr(desktop, "stop_audio", None)
         if callable(orig_stop_audio) and not getattr(orig_stop_audio, "_sv_stream_rollback_wrapped", False):
             def _stop_audio_with_live_rollback():
+                try:
+                    if hasattr(desktop.speech, "close_dictation_session"):
+                        desktop.speech.close_dictation_session()
+                except Exception:
+                    pass
                 if not desktop.host.closed and desktop.host.dictating():
                     try:
                         if hasattr(desktop.speech, "clear_live_dictation_partial"):
@@ -3970,6 +3975,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                             self._live_dictation_stream_ticks = 0
                             self._live_dictation_stream_ticket = ""
                         field_val = intent.value if intent.skill == "APPEND_DRAFT" else ""
+                        if intent.skill == "PRESS_ENTER" and hasattr(self.desktop.port, "set_pending_enter_mode"):
+                            from skynet.nlu.stt_local_v2 import classify_dictation_enter_mode_v2
+
+                            self.desktop.port.set_pending_enter_mode(
+                                classify_dictation_enter_mode_v2(raw_spoken or display_text)
+                            )
                         t_fin0 = time.perf_counter()
                         res = self.desktop.client.invoke("review_field", uid, intent.skill, field_val)
                         fin_ms = (time.perf_counter() - t_fin0) * 1000.0
@@ -4017,6 +4028,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.poll_voice(force=True)
                     return
                 if intent.skill == "DICTATION_MODE_OFF":
+                    if hasattr(self.desktop.speech, "close_dictation_session"):
+                        self.desktop.speech.close_dictation_session()
                     t_rb0 = time.perf_counter()
                     rb = self.desktop.client.invoke("rollback_stream_field", "")
                     rb_ms = (time.perf_counter() - t_rb0) * 1000.0
@@ -4052,6 +4065,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.poll_voice(force=True)
             return
         if raw_result is None:
+            if hasattr(self.desktop.speech, "close_dictation_session"):
+                self.desktop.speech.close_dictation_session()
             if not self.desktop.host.closed and self.desktop.host.dictating():
                 self.desktop.client.invoke("rollback_stream_field", "")
                 self._live_dictation_stream_ticks = 0
@@ -4112,6 +4127,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             and d.stop_event is not None
             and getattr(d.stop_event, "kind", "") == "listen"
         ):
+            if hasattr(d.speech, "close_dictation_session"):
+                d.speech.close_dictation_session()
             if hasattr(d.speech, "clear_live_dictation_partial"):
                 d.speech.clear_live_dictation_partial()
             d.client.invoke("rollback_stream_field", "")
@@ -4621,6 +4638,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def deactivate_to_classic(self) -> None:
         self._active = False
+        if hasattr(self.desktop.speech, "close_dictation_session"):
+            self.desktop.speech.close_dictation_session()
         self.desktop.options.pop("local_neural_tts", None)
         self.desktop.options.pop("modern_female_fallback", None)
         self.desktop.speech.set_local_neural_mode(False)
@@ -4672,6 +4691,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.settings_page.pack_view.shutdown()
         self.diagnostics_page.shutdown_trace()
         self.diagnostics_page.update_panel.shutdown()
+        if hasattr(self.desktop.speech, "close_dictation_session"):
+            self.desktop.speech.close_dictation_session()
         self.desktop.speech.close_local_neural()
         self.expanded._close_handler = None
         self.close_all()

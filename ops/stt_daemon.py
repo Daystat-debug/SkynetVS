@@ -234,6 +234,8 @@ class _WhisperGpuBackend:
         audio,
         *,
         hotwords: str = "",
+        initial_prompt: str = "",
+        dictation: bool = False,
         beam_size: int | None = None,
         language: str = "ru",
         vad_filter: bool = True,
@@ -249,25 +251,36 @@ class _WhisperGpuBackend:
         if rms < 1.5e-4:
             self.last_speech_prob = 0.0
             return ""
+        vad_thr = 0.22 if dictation else 0.30
         if vad_filter and self.vad_gate is not None:
             prob = self.vad_gate.max_speech_prob(arr)
             self.last_speech_prob = float(prob)
-            if prob < 0.30:
+            if prob < vad_thr:
                 return ""
         bs = max(1, min(5, int(beam_size or self.default_beam_size)))
         hw = hotwords.strip() or None
+        prompt = initial_prompt.strip() or None
+        vad_params = (
+            {
+                "min_silence_duration_ms": 400,
+                "speech_pad_ms": 550,
+                "threshold": 0.22,
+            }
+            if dictation
+            else {
+                "min_silence_duration_ms": 250,
+                "speech_pad_ms": 400,
+                "threshold": 0.38,
+            }
+        )
         segments, _info = self.model.transcribe(
             arr,
             language=language or "ru",
             beam_size=bs,
             vad_filter=bool(vad_filter),
-            vad_parameters={
-                "min_silence_duration_ms": 250,
-                "speech_pad_ms": 400,
-                "threshold": 0.38,
-            },
+            vad_parameters=vad_params,
             condition_on_previous_text=False,
-            initial_prompt=hw,
+            initial_prompt=prompt,
             hotwords=hw,
         )
         return " ".join(seg.text.strip() for seg in segments if seg.text and seg.text.strip()).strip()
@@ -323,6 +336,8 @@ class _ParakeetCpuBackend:
         audio,
         *,
         hotwords: str = "",
+        initial_prompt: str = "",
+        dictation: bool = False,
         beam_size: int | None = None,
         language: str = "ru",
         vad_filter: bool = True,
@@ -528,6 +543,8 @@ def main() -> int:
             elif cmd == "transcribe":
                 pcm_b64 = str(req.get("pcm_b64") or "")
                 hotwords = str(req.get("hotwords") or "")
+                initial_prompt = str(req.get("initial_prompt") or "")
+                dictation = bool(req.get("dictation", False))
                 beam_size = int(req.get("beam_size") or 2)
                 language = str(req.get("language") or "ru")
                 vad_filter = bool(req.get("vad_filter", True))
@@ -547,6 +564,8 @@ def main() -> int:
                             text = engine.transcribe(
                                 audio,
                                 hotwords=hotwords,
+                                initial_prompt=initial_prompt,
+                                dictation=dictation,
                                 beam_size=beam_size,
                                 language=language,
                                 vad_filter=vad_filter,

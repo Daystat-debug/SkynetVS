@@ -387,8 +387,9 @@ def test_group_4_dictation_continuation_case() -> dict:
 
 
 def test_group_5_release_invariants() -> dict:
-    assert lab_release.VERSION == "0.9.26", f"Expected VERSION == '0.9.26', got {lab_release.VERSION}"
-    assert "0.9.26" in APP_VERSION, f"Expected '0.9.26' in APP_VERSION, got {APP_VERSION}"
+    ver_tuple = tuple(int(p) for p in lab_release.VERSION.split(".")[:3])
+    assert ver_tuple >= (0, 9, 26), f"Expected VERSION >= 0.9.26, got {lab_release.VERSION}"
+    assert lab_release.VERSION in APP_VERSION, f"Expected '{lab_release.VERSION}' in APP_VERSION, got {APP_VERSION}"
 
     # Frozen paths: 0 bytes diff
     proc = subprocess.run(

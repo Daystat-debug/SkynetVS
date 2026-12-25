@@ -1,0 +1,167 @@
+{
+  "release": "0.9.27",
+  "channel": "lab",
+  "build": "build83-lab-0927-a2",
+  "base_commit": "0dfacdb5",
+  "stage": "Stage A.2 + Stage B LIVE Windows 11 PASS (awaiting Lab publication confirmation)",
+  "title": "Живая диктовка 3.1: Точки и связность на стыке фраз, контекстный initial_prompt Whisper, бесшовный микрофон без потери первых слогов и умный Shift+Enter в чатах",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0927-Lab-20261225",
+  "artifacts": {
+    "pin": "a4fd968230a71811b8687d862c4254587bbc0dca01ae5c3775f8252582ab1516",
+    "slot": "slot-6556c4aff489",
+    "previous_slot": "slot-6ca5d8757864",
+    "zip_bytes": 251584151,
+    "zip_files": 693,
+    "zip_sha256": "6572f718976b0b3b35cf486d6c4b5a40c8ef6ebf61a5fa3763f2b8cfa1271524",
+    "exe_bytes": 6423673,
+    "exe_sha256": "62e1ecfd6422ba49a6b82664ef0cf5f0bd27308d37619c05a838c5c2765afc8f",
+    "contents_json": "contents-b8cec2ff84a1.json",
+    "probe_json": "desk-probe-97701f13be.json",
+    "cycle_json": "desk-cycle-234549cff804e13913b8afb3.json"
+  },
+  "nodes": {
+    "node1_prompt_and_dictation_vad": {
+      "hotwords_decoupled_from_initial_prompt": true,
+      "command_initial_prompt": null,
+      "dictation_prompt_helper": "build_dictation_initial_prompt_v2 (<=240 chars, punctuated RU anchor + session tail)",
+      "dictation_vad_threshold": 0.22,
+      "dictation_vad_speech_pad_ms": 550,
+      "dictation_vad_min_silence_ms": 400
+    },
+    "node2_junction_and_double_space_guard": {
+      "helper": "resolve_dictation_junction_v2 + ensure_sentence_capital_ru_v2",
+      "session_last_tail_max_chars": 160,
+      "mid_sentence_lowercase_continuation_without_false_period": true,
+      "press_backspace_trims_session_last_tail": true,
+      "live_lcp_rewrite_verified": ". При -> , при этом начинает"
+    },
+    "node3_seamless_dictation_audio_session": {
+      "neural_vad_dictation_end_silence_blocks": 14,
+      "neural_vad_dictation_pre_roll_blocks": 9,
+      "continuous_session_class": "_DictationAudioSession (ring=40 blocks / 2.0 s, 0 ms blind window)",
+      "r40_detached_reset": [0.0, -60.0, "Mic.OFF"],
+      "r40_close_error_state": "Mic.UNKNOWN + re-raise",
+      "idle_watchdog_s": 1.2,
+      "immediate_close_triggers": ["cancel.is_set()", "stream_dead", "DICTATION_MODE_OFF", "STOP_LISTEN", "STOP_TALKING", "close_dictation_session()", "PTT", "_apply_dict_off"]
+    },
+    "node4_smart_shift_enter": {
+      "atomic_sender": "send_shift_enter() via SendInput(4) [VK_SHIFT dn, VK_RETURN dn, VK_RETURN up, VK_SHIFT up]",
+      "enter_mode_classifier": "classify_dictation_enter_mode_v2(raw_spoken or display_text)",
+      "soft_newline_apps_count": 25,
+      "control_prefixes_suppressed": ["с новой строк", "с нового абзац", "переведи на нов", "нажми энтер", "нажми enter", "нажми клавиш"]
+    }
+  },
+  "daemon_sync_sha256": {
+    "stt_daemon.py": "488d08ab9ade87d2833bb9ae1db5027b6b2a03df7f1153c8e96d493765256b4b",
+    "espeech_daemon.py": "ac059c727773b21fab7101cffaf67c948dbb7d621f2acef5d5075882d69ed10a"
+  },
+  "stage_a_checks": {
+    "desktop0927_checks": "4/4 PASS (including Qt E2E 'Новый абзац.' -> send_shift_enter x2)",
+    "desktop0926_checks": "5/5 PASS",
+    "desktop0925_checks": "5/5 PASS (avg_vad_block_ms=0.04492)",
+    "desktop0924_checks": "5/5 PASS",
+    "desktop0914_checks": "4/4 PASS",
+    "desktop0915_checks": "4/4 PASS",
+    "desktop0912_checks": "4/4 PASS",
+    "modern_release_checks": "5/5 PASS",
+    "sv_test": "ok 161980 p95 ms 3.6036",
+    "sv_gates": ["build", "verify", "restore", "contents", "probe", "cycle", "slots", "evidence"]
+  },
+  "invariants": {
+    "version": "0.9.27",
+    "frozen_paths_14_diff_bytes": 0,
+    "top_level_modules": 51,
+    "nlu_files": 16,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 26.04,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0927-Lab-20261225/live-acceptance-0927.json",
+    "package_unchanged": {
+      "zip_bytes": 251584151,
+      "zip_sha256": "6572f718976b0b3b35cf486d6c4b5a40c8ef6ebf61a5fa3763f2b8cfa1271524",
+      "exe_bytes": 6423673,
+      "exe_sha256": "62e1ecfd6422ba49a6b82664ef0cf5f0bd27308d37619c05a838c5c2765afc8f"
+    },
+    "scenario1a_packaged_exe": {
+      "pass": true,
+      "exe": "D:\\SkynetVS-Lab\\Desktop0927-Lab-20261225\\slot-6556c4aff489\\SkynetVS.exe",
+      "window_title": "SkynetVS  ·  Desktop Lab",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 865.6,
+      "exit_code": 0,
+      "r42_clean": true
+    },
+    "scenario1b_qpa_windows": {
+      "pass": true,
+      "platform": "windows",
+      "expanded_window_title": "SkynetVS Desktop 0.9.27 Lab · foundation-desk-live0927-qpa",
+      "tabs_checked": 7
+    },
+    "scenario2_whisper_gpu_and_vad": {
+      "pass": true,
+      "phrase1_input": "Проверяю новую сборку живой диктовки.",
+      "phrase1_transcript": "Проверяю новую сборку живой диктовки.",
+      "phrase1_decode_ms": 282.14,
+      "phrase1_speech_prob": 0.988,
+      "phrase2_input": "При этом всё работает отлично.",
+      "phrase2_initial_prompt": "Привет, Сергей! Проверяю живую диктовку. Точки, запятые и вопросы расставляются точно. Проверяю новую сборку живой диктовки.",
+      "phrase2_transcript": "При этом все работает отлично.",
+      "phrase2_decode_ms": 100.41,
+      "phrase2_speech_prob": 0.985,
+      "leading_pri_preserved": true,
+      "espeech_ttfa_ms": [9507.46, 306.59, 312.48],
+      "warm_vram_mib": {"stt": 1568.0, "tts": 1956.0},
+      "parked_vram": {
+        "stt_running": false,
+        "stt_vram_mib": 0.0,
+        "tts_allocated_bytes": 0,
+        "tts_reserved_bytes": 0
+      }
+    },
+    "scenario3_live_notepad_dictation": {
+      "pass": true,
+      "file": "D:\\SkynetVS-Lab\\Desktop0927-Lab-20261225\\live_dictation_0927.txt",
+      "tick1": {"status": "STREAMED", "erased": 0, "typed": 5, "committed": ". При"},
+      "tick2": {"status": "STREAMED", "erased": 5, "typed": 19, "committed": ", при этом начинает"},
+      "final_finish": {"had_preview": true, "erased": 0, "typed": 19},
+      "shift_stuck_after_send_shift_enter": false,
+      "line_separator": "\\n",
+      "expected_lines": [
+        "Привет, Архитектор! Проверяю новую сборку. Мне кажется, что-то пошло не так. Он не всегда точки расставляет в конце предложения, при этом начинает с заглавной буквы.",
+        "Это новая строка без двойных пробелов."
+      ],
+      "actual_lines": [
+        "Привет, Архитектор! Проверяю новую сборку. Мне кажется, что-то пошло не так. Он не всегда точки расставляет в конце предложения, при этом начинает с заглавной буквы.",
+        "Это новая строка без двойных пробелов."
+      ],
+      "double_spaces": 0,
+      "exact_match": true
+    },
+    "scenario4_wasapi_mic_and_playback": {
+      "pass": true,
+      "turn1_blocks": 3,
+      "queued_during_180ms_gap": 3,
+      "turn2_drain_ms": 0.1,
+      "r40_detached_reset_ok": true,
+      "session_closed_cleanly": true,
+      "live_playback_phrase": "Диктовка три один проверена.",
+      "live_playback_ms": 2926.2
+    },
+    "safety": {
+      "clipboard_before": {"seq": 191, "text_len": 5607},
+      "clipboard_after": {"seq": 191, "text_len": 5607},
+      "volume_before": [1.0, false],
+      "volume_after": [1.0, false],
+      "test_orphans": 0,
+      "owner_skynet_pids_preserved": [17560, 39468],
+      "devtunnel_pids_preserved": []
+    }
+  }
+}

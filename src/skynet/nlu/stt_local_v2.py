@@ -390,8 +390,40 @@ _DICTATION_STOP_PHRASE_RE = re.compile(
 )
 
 
+_DICTATION_SOFT_NEWLINE_RE = re.compile(
+    r"^(?:новая\s+строка|перенос\s+строки|с\s+новой\s+строки|переведи\s+на\s+новую\s+строку)$"
+)
+_DICTATION_SOFT_PARAGRAPH_RE = re.compile(
+    r"^(?:новый\s+абзац|с\s+нового\s+абзаца)$"
+)
+_DICTATION_HARD_ENTER_RE = re.compile(
+    r"^(?:энтер|enter|ввод|нажми\s+энтер|нажми\s+enter|нажми\s+клавишу\s+энтер)$"
+)
+
+
+def classify_dictation_enter_mode_v2(spoken_text: str) -> str:
+    """Classify a dictation newline/enter voice command as soft_newline, soft_paragraph, or hard_enter."""
+    if type(spoken_text) is not str:
+        return "hard_enter"
+    raw = " ".join(spoken_text.split()).strip()
+    if not raw or _DICTATION_LITERAL_LEAD_RE.match(raw):
+        return "hard_enter"
+    bare = raw.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
+    bare = re.sub(r"[,;:—–-]+\s*", " ", bare)
+    bare = " ".join(bare.split()).strip()
+    if not bare:
+        return "hard_enter"
+    if _DICTATION_SOFT_PARAGRAPH_RE.fullmatch(bare):
+        return "soft_paragraph"
+    if _DICTATION_SOFT_NEWLINE_RE.fullmatch(bare):
+        return "soft_newline"
+    if _DICTATION_HARD_ENTER_RE.fullmatch(bare):
+        return "hard_enter"
+    return "hard_enter"
+
+
 def normalize_dictation_control_v2(text: str) -> str | None:
-    """Recognize standalone stop-dictation control utterances in active free dictation (0 bytes in language.py).
+    """Recognize standalone stop-dictation and newline control utterances in active free dictation (0 bytes in language.py).
 
     Preserves the sacred literal escape prefix (`буквально ...`) and never triggers inside
     multi-word dictated sentences (`fullmatch` only).
@@ -410,6 +442,8 @@ def normalize_dictation_control_v2(text: str) -> str | None:
         return None
     if _DICTATION_STOP_VERB_RE.fullmatch(bare) or _DICTATION_STOP_PHRASE_RE.fullmatch(bare):
         return "заверши диктовку"
+    if _DICTATION_SOFT_NEWLINE_RE.fullmatch(bare) or _DICTATION_SOFT_PARAGRAPH_RE.fullmatch(bare):
+        return "новая строка"
     return None
 
 
@@ -507,13 +541,14 @@ class NeuralVadSegmenter:
         *,
         max_seconds: float | None = None,
         sample_rate: int = 16000,
-        pre_roll_blocks: int = 7,
+        pre_roll_blocks: int | None = None,
     ) -> None:
         if mode not in ("addressed", "command_window", "dictation"):
             raise ValueError(f"invalid_vad_mode: {mode}")
         self.mode = mode
         self.sample_rate = max(8000, int(sample_rate))
-        self.pre_roll: deque[bytes] = deque(maxlen=max(1, int(pre_roll_blocks)))
+        eff_pre_roll = (9 if mode == "dictation" else 7) if pre_roll_blocks is None else int(pre_roll_blocks)
+        self.pre_roll: deque[bytes] = deque(maxlen=max(1, eff_pre_roll))
         self.buffer = bytearray()
         self.noise_db: float = -50.0
         self.voiced_blocks: int = 0
@@ -544,7 +579,7 @@ class NeuralVadSegmenter:
             self._prewarm_voiced_blocks = 0
         else:
             self.min_voiced_blocks = 3
-            self.end_silence_blocks = 11
+            self.end_silence_blocks = 14
             self.max_utterance_s = float(max_seconds) if max_seconds is not None else 18.0
             self.soft_split_s = 13.0
             self.soft_split_silence_blocks = 4
@@ -696,6 +731,12 @@ _DICTATION_CONTROL_PREFIXES: tuple[str, ...] = (
     "новая строк",
     "новый абзац",
     "перенос строк",
+    "с новой строк",
+    "с нового абзац",
+    "переведи на нов",
+    "нажми энтер",
+    "нажми enter",
+    "нажми клавиш",
     "табуляц",
     "удали симв",
     "удалить симв",
@@ -726,7 +767,10 @@ def is_dictation_control_prefix_v2(text: str) -> bool:
     if dictated(bare).skill != "APPEND_DRAFT":
         return True
     words = bare.split()
-    if 1 <= len(words) <= 4 and bare.startswith(_DICTATION_CONTROL_PREFIXES):
+    if 1 <= len(words) <= 4 and (
+        bare.startswith(_DICTATION_CONTROL_PREFIXES)
+        or bare in ("с новой", "с нового", "переведи на", "переведи на новую")
+    ):
         return True
     return False
 
@@ -1540,6 +1584,8 @@ class SttDaemonProcess:
         *,
         cancel=None,
         hotwords: str = "",
+        initial_prompt: str = "",
+        dictation: bool = False,
         beam_size: int = 2,
         language: str = "ru",
         vad_filter: bool = True,
@@ -1574,6 +1620,8 @@ class SttDaemonProcess:
                 "id": req_id,
                 "pcm_b64": base64.b64encode(pcm_bytes).decode("ascii"),
                 "hotwords": hotwords,
+                "initial_prompt": str(initial_prompt or ""),
+                "dictation": bool(dictation),
                 "beam_size": int(beam_size),
                 "language": str(language or "ru"),
                 "vad_filter": bool(vad_filter),
@@ -1653,6 +1701,178 @@ _DICTATION_PROPER_NOUNS_RU: frozenset[str] = frozenset(
         "Аламан",
     }
 )
+
+
+_DICTATION_CTX_LOCK = threading.Lock()
+_DICTATION_CTX_TAIL = ""
+_DICTATION_PROMPT_ANCHOR_RU = (
+    "Привет, Сергей! Проверяю живую диктовку. "
+    "Точки, запятые и вопросы расставляются точно."
+)
+
+_DICTATION_CONJUNCTION_PHRASES_RU: tuple[str, ...] = (
+    "при всем этом",
+    "в то время как",
+    "для того чтобы",
+    "после того как",
+    "перед тем как",
+    "вместо того чтобы",
+    "с тем чтобы",
+    "в том числе",
+    "при этом",
+    "потому что",
+    "так как",
+    "оттого что",
+    "то есть",
+    "а также",
+    "да и",
+    "несмотря на",
+)
+
+_DICTATION_CONJUNCTION_WORDS_RU: frozenset[str] = frozenset(
+    {
+        "а",
+        "но",
+        "зато",
+        "однако",
+        "причем",
+        "притом",
+        "что",
+        "чтобы",
+        "чтоб",
+        "который",
+        "которая",
+        "которое",
+        "которые",
+        "которого",
+        "которой",
+        "которых",
+        "которым",
+        "которую",
+        "которыми",
+        "чьи",
+        "чей",
+        "чья",
+        "чье",
+        "где",
+        "куда",
+        "откуда",
+        "когда",
+        "пока",
+        "если",
+        "хотя",
+        "хоть",
+        "пускай",
+        "словно",
+        "будто",
+        "чем",
+        "нежели",
+        "или",
+        "либо",
+        "то",
+        "ведь",
+        "поскольку",
+        "ибо",
+    }
+)
+
+
+def set_dictation_context_tail_v2(text: str) -> None:
+    """Store the trailing confirmed text of the active dictation session (thread-safe)."""
+    global _DICTATION_CTX_TAIL
+    cleaned = " ".join(str(text or "").split()).strip()
+    if len(cleaned) > 160:
+        cleaned = cleaned[-160:]
+    with _DICTATION_CTX_LOCK:
+        _DICTATION_CTX_TAIL = cleaned
+
+
+def get_dictation_context_tail_v2() -> str:
+    """Return the trailing confirmed text of the active dictation session."""
+    with _DICTATION_CTX_LOCK:
+        return _DICTATION_CTX_TAIL
+
+
+def clear_dictation_context_tail_v2() -> None:
+    """Clear the stored dictation context tail."""
+    global _DICTATION_CTX_TAIL
+    with _DICTATION_CTX_LOCK:
+        _DICTATION_CTX_TAIL = ""
+
+
+def build_dictation_initial_prompt_v2(session_tail: str = "", *, max_chars: int = 240) -> str:
+    """Build a punctuated Russian Whisper initial_prompt combining an anchor and session tail."""
+    limit = max(40, int(max_chars))
+    anchor = _DICTATION_PROMPT_ANCHOR_RU
+    tail = " ".join(str(session_tail or "").split()).strip()
+    if not tail:
+        return anchor[:limit]
+    if len(anchor) + 1 >= limit:
+        return anchor[:limit]
+    budget = min(140, limit - len(anchor) - 1)
+    if len(tail) > budget:
+        slice_tail = tail[-budget:]
+        sp = slice_tail.find(" ")
+        if 0 <= sp < len(slice_tail) - 1:
+            slice_tail = slice_tail[sp + 1 :]
+        tail = slice_tail.strip()
+    if not tail:
+        return anchor[:limit]
+    return f"{anchor} {tail}"[:limit]
+
+
+def ensure_sentence_capital_ru_v2(text: str) -> str:
+    """Capitalize the first lowercase Russian letter while leaving Latin identifiers untouched."""
+    if not text:
+        return text
+    idx = 0
+    while idx < len(text) and text[idx].isspace():
+        idx += 1
+    if idx >= len(text):
+        return text
+    first = text[idx]
+    if "а" <= first <= "я" or first == "ё":
+        return text[:idx] + first.upper() + text[idx + 1 :]
+    return text
+
+
+def _starts_with_russian_conjunction_v2(body: str) -> bool:
+    norm = " ".join(body.lower().replace("ё", "е").split()).strip()
+    if not norm:
+        return False
+    for phrase in _DICTATION_CONJUNCTION_PHRASES_RU:
+        if norm == phrase or norm.startswith(phrase + " ") or (
+            len(norm) > len(phrase) and norm.startswith(phrase) and norm[len(phrase)] in ",;:—–-.!?…"
+        ):
+            return True
+    first_word = norm.split(" ", 1)[0].strip(".,;:!?…—–-«»\"'„“()[]{}")
+    return first_word in _DICTATION_CONJUNCTION_WORDS_RU
+
+
+def resolve_dictation_junction_v2(prev_tail: str, raw_body: str) -> tuple[str, str]:
+    """Resolve spacing, punctuation, and Russian capitalization between consecutive dictation phrases."""
+    body = " ".join(str(raw_body or "").split()).strip()
+    if not body:
+        return ("", "")
+    if not prev_tail or not str(prev_tail).strip():
+        return ("", body)
+    tail = str(prev_tail).rstrip()
+    if not tail:
+        return ("", body)
+    last_ch = tail[-1]
+    if last_ch in ("(", "[", "{", "«", "„"):
+        return ("", body)
+    if last_ch in (",", ";", ":", "—", "–"):
+        return (" ", adjust_dictation_continuation_case_v2(body, continues_clause=True))
+    stripped_closers = tail.rstrip("»\"'”’)]}")
+    if stripped_closers and stripped_closers[-1] in (".", "!", "?", "…"):
+        return (" ", ensure_sentence_capital_ru_v2(body))
+    if _starts_with_russian_conjunction_v2(body):
+        return (", ", adjust_dictation_continuation_case_v2(body, continues_clause=True))
+    first_ch = body[0]
+    if "а" <= first_ch <= "я" or first_ch == "ё" or "a" <= first_ch <= "z":
+        return (" ", body)
+    return (". ", ensure_sentence_capital_ru_v2(body))
 
 
 def adjust_dictation_continuation_case_v2(text: str, *, continues_clause: bool = False) -> str:
@@ -1876,6 +2096,7 @@ class LocalNeuralSttEngine:
         *,
         cancel=None,
         hotwords: str | None = None,
+        initial_prompt: str | None = None,
         beam_size: int = 2,
         gaming_active: bool | None = None,
         timeout_s: float | None = None,
@@ -1884,6 +2105,7 @@ class LocalNeuralSttEngine:
             pcm_bytes,
             cancel=cancel,
             hotwords=hotwords,
+            initial_prompt=initial_prompt,
             beam_size=beam_size,
             gaming_active=gaming_active,
             timeout_s=timeout_s,
@@ -1913,6 +2135,7 @@ class LocalNeuralSttEngine:
         *,
         cancel=None,
         hotwords: str | None = None,
+        initial_prompt: str | None = None,
         beam_size: int = 2,
         gaming_active: bool | None = None,
         timeout_s: float | None = None,
@@ -1933,6 +2156,11 @@ class LocalNeuralSttEngine:
 
         bs = max(1, min(5, int(beam_size)))
         hw = build_dynamic_hotwords_v2(prof, dictation=dictation) if hotwords is None else str(hotwords)
+        prompt = (
+            build_dictation_initial_prompt_v2(get_dictation_context_tail_v2())
+            if (dictation and initial_prompt is None)
+            else str(initial_prompt or "")
+        )
 
         if mode == "parakeet_cpu":
             if self._whisper.is_running():
@@ -1944,6 +2172,8 @@ class LocalNeuralSttEngine:
                     pcm_bytes,
                     cancel=cancel,
                     hotwords=hw,
+                    initial_prompt=prompt,
+                    dictation=dictation,
                     beam_size=bs,
                     timeout_s=timeout_s,
                 )
@@ -1959,6 +2189,8 @@ class LocalNeuralSttEngine:
                     pcm_bytes,
                     cancel=cancel,
                     hotwords=hw,
+                    initial_prompt=prompt,
+                    dictation=dictation,
                     beam_size=bs,
                     language="ru",
                     vad_filter=True,
@@ -1983,6 +2215,8 @@ class LocalNeuralSttEngine:
                     pcm_bytes,
                     cancel=cancel,
                     hotwords=hw,
+                    initial_prompt=prompt,
+                    dictation=dictation,
                     beam_size=bs,
                     timeout_s=timeout_s,
                 )
@@ -1994,6 +2228,8 @@ class LocalNeuralSttEngine:
                     pcm_bytes,
                     cancel=cancel,
                     hotwords=hw,
+                    initial_prompt=prompt,
+                    dictation=dictation,
                     beam_size=bs,
                     language="ru",
                     vad_filter=True,
@@ -2014,6 +2250,8 @@ class LocalNeuralSttEngine:
                             pcm_bytes,
                             cancel=cancel,
                             hotwords=hw,
+                            initial_prompt=prompt,
+                            dictation=dictation,
                             beam_size=bs,
                             timeout_s=timeout_s,
                         )
@@ -2026,6 +2264,8 @@ class LocalNeuralSttEngine:
                     pcm_bytes,
                     cancel=cancel,
                     hotwords=hw,
+                    initial_prompt=prompt,
+                    dictation=dictation,
                     beam_size=bs,
                     timeout_s=timeout_s,
                 )
