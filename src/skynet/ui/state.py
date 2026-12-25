@@ -101,6 +101,7 @@ class StageTelemetrySnapshot:
     stack_label: str = "Zero-Vosk · FP16"
     last_turn_ttfa_ms: float | None = None
     tunnel_label: str = ""
+    pc_cpu_name: str = ""
     pc_cpu_percent: float = 0.0
     pc_cpu_ghz: float | None = None
     pc_cpu_temp_c: int | None = None
@@ -180,6 +181,7 @@ class UIState:
     orb_voice_wave: bool = True
     stage_neural_bg: bool = True
     show_stage_hud: bool = True
+    pc_cpu_name: str = ""
     telemetry: StageTelemetrySnapshot = field(default_factory=StageTelemetrySnapshot)
     window_choices: tuple = ()
 

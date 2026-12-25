@@ -1409,10 +1409,17 @@ def parse_ergonomic_app_command(text: str) -> Intent | None:
 def resolve_app_alias(raw_name: str) -> AppResolution | None:
     """Resolve a Russian/English spoken app or game alias against Atlas + live PCAppIndex (< 1 ms)."""
     norm = _norm_alias(raw_name)
-    if not norm or norm in _RESERVED_DYNAMIC_ALIASES:
+    if not norm:
+        return None
+    norm_sp = " ".join(re.sub(r"[.\-–—]+", " ", norm).split())
+    if norm in _RESERVED_DYNAMIC_ALIASES or norm_sp in _RESERVED_DYNAMIC_ALIASES:
         return None
     snap = _GLOBAL_INDEX.snapshot()
     eid = snap.alias_to_id.get(norm)
+    if eid is None and norm_sp and norm_sp != norm:
+        eid = snap.alias_to_id.get(norm_sp)
+    if eid is None and norm_sp == "яндекс музыке":
+        eid = snap.alias_to_id.get("яндекс музыку")
     if eid is None:
         # Trigger throttled background refresh on miss (at most once per 60 s)
         _GLOBAL_INDEX.ensure_background_scan()

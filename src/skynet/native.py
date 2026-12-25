@@ -894,16 +894,91 @@ class Windows:
         self._live_dictation_state: dict = self._fresh_live_dictation_state()
         self._last_live_dictation_finish: dict | None = None
         self._pending_enter_mode: str = "hard_enter"
+        self._pending_erase_mode: str = "char"
 
     def set_pending_enter_mode(self, mode: str) -> None:
         m = str(mode or "hard_enter")
-        self._pending_enter_mode = m if m in ("soft_newline", "soft_paragraph", "hard_enter") else "hard_enter"
+        self._pending_enter_mode = (
+            m if m in ("soft_newline", "soft_paragraph", "hard_enter", "hard_send_enter") else "hard_enter"
+        )
+
+    def set_pending_erase_mode(self, mode: str) -> None:
+        m = str(mode or "char")
+        self._pending_erase_mode = m if m in ("char", "word", "phrase") else "char"
+
+    @staticmethod
+    def _utf16_len(text: str) -> int:
+        if not text:
+            return 0
+        return len(text.encode("utf-16-le")) // 2
+
+    @classmethod
+    def _compute_dictation_erase(
+        cls,
+        tail: str,
+        mode: str,
+        last_phrase_len: int,
+        last_phrase_utf16: int = 0,
+    ) -> tuple[int, str, int]:
+        """Compute (utf16_backspaces, new_tail, new_last_phrase_len) safely without Ctrl+Backspace."""
+        if mode == "char":
+            if not tail:
+                return (1, "", 0)
+            removed = tail[-1:]
+            return (max(1, cls._utf16_len(removed)), tail[:-1], max(0, int(last_phrase_len) - 1))
+        if mode == "word":
+            if not tail:
+                return (1, "", 0)
+            i = len(tail)
+            while i > 0 and tail[i - 1].isspace():
+                i -= 1
+            while i > 0 and (not tail[i - 1].isalnum()) and (not tail[i - 1].isspace()):
+                i -= 1
+            while i > 0 and (
+                tail[i - 1].isalnum()
+                or tail[i - 1] == "_"
+                or (tail[i - 1] in ("-", "'", "’") and i >= 2 and tail[i - 2].isalnum())
+            ):
+                i -= 1
+            while i > 0 and tail[i - 1] in (" ", "\t"):
+                i -= 1
+            removed = tail[i:]
+            new_tail = tail[:i]
+            return (max(1, cls._utf16_len(removed)), new_tail, max(0, int(last_phrase_len) - len(removed)))
+        if mode == "phrase":
+            lp = int(last_phrase_len)
+            lp_u16 = int(last_phrase_utf16)
+            if lp > 0:
+                tail_slice = tail[-min(lp, len(tail)) :] if tail else ""
+                erase_n = max(1, lp_u16 if lp_u16 > 0 else cls._utf16_len(tail_slice))
+                new_tail = tail[: -min(lp, len(tail))] if lp < len(tail) else ""
+                return (erase_n, new_tail, 0)
+            if tail:
+                end_i = len(tail)
+                while end_i > 0 and tail[end_i - 1] in " \t.!?\u2026":
+                    end_i -= 1
+                cut = -1
+                for pos in range(end_i - 1, -1, -1):
+                    if tail[pos] in ".!?\u2026\n":
+                        cut = pos
+                        break
+                if cut >= 0:
+                    removed = tail[cut + 1 :]
+                    new_tail = tail[: cut + 1]
+                else:
+                    removed = tail
+                    new_tail = ""
+                return (max(1, cls._utf16_len(removed)), new_tail, 0)
+            return (1, "", 0)
+        return (1, tail[:-1] if tail else "", max(0, int(last_phrase_len) - 1))
 
     @staticmethod
     def _fresh_live_dictation_state() -> dict:
         return {
             "session_last_hwnd": 0,
             "session_last_tail": "",
+            "last_phrase_len": 0,
+            "last_phrase_utf16": 0,
             "session_needs_space": False,
             "session_continues_clause": False,
             "active_uid": "",
@@ -928,6 +1003,7 @@ class Windows:
         else:
             self._live_dictation_state = self._fresh_live_dictation_state()
             self._pending_enter_mode = "hard_enter"
+            self._pending_erase_mode = "char"
             try:
                 from .nlu.stt_local_v2 import clear_dictation_context_tail_v2
 
@@ -999,6 +1075,8 @@ class Windows:
             same_hwnd = int(st.get("session_last_hwnd") or 0) == target_hwnd
             if not same_hwnd:
                 st["session_last_tail"] = ""
+                st["last_phrase_len"] = 0
+                st["last_phrase_utf16"] = 0
                 st["session_needs_space"] = False
                 st["session_continues_clause"] = False
                 try:
@@ -1783,6 +1861,8 @@ class Windows:
                             st["session_last_hwnd"] = t_hwnd
                             new_tail = (prev_tail + final_full)[-160:]
                             st["session_last_tail"] = new_tail
+                            st["last_phrase_len"] = len(final_full)
+                            st["last_phrase_utf16"] = self._utf16_len(final_full)
                             set_dictation_context_tail_v2(new_tail)
                             st["session_needs_space"] = not effective_value.endswith((" ", "\t", "\n"))
                             stripped_tail = effective_value.rstrip()
@@ -1795,8 +1875,10 @@ class Windows:
                     else:
                         if in_free_dict and st.get("active_uid"):
                             self.rollback_live_dictation_preview()
-                        enter_mode = self._pending_enter_mode
+                        enter_mode = getattr(self, "_pending_enter_mode", "hard_enter")
                         self._pending_enter_mode = "hard_enter"
+                        erase_mode = getattr(self, "_pending_erase_mode", "char")
+                        self._pending_erase_mode = "char"
                         if skill == "PRESS_ENTER":
                             app_img = str(target[4] or "").lower()
                             use_soft = (
@@ -1814,28 +1896,52 @@ class Windows:
                                 if enter_mode == "soft_paragraph":
                                     time.sleep(0.015)
                                     send_virtual_key(_VK_RETURN)
+                        elif skill == "PRESS_BACKSPACE":
+                            if in_free_dict:
+                                last_hwnd_bs = int(st.get("session_last_hwnd") or 0)
+                                same_hwnd_bs = last_hwnd_bs == 0 or last_hwnd_bs == t_hwnd
+                                cur_tail = str(st.get("session_last_tail") or "") if same_hwnd_bs else ""
+                                cur_phrase_len = int(st.get("last_phrase_len") or 0) if same_hwnd_bs else 0
+                                cur_phrase_u16 = int(st.get("last_phrase_utf16") or 0) if same_hwnd_bs else 0
+                                if erase_mode == "char":
+                                    removed_ch = cur_tail[-1:] if cur_tail else ""
+                                    u16_ch = self._utf16_len(removed_ch) if removed_ch else 1
+                                    send_virtual_key(_VK_BACK)
+                                    new_tail = cur_tail[:-1]
+                                    new_phrase_len = max(0, cur_phrase_len - 1)
+                                    new_phrase_u16 = max(0, cur_phrase_u16 - u16_ch)
+                                else:
+                                    erase_n, new_tail, new_phrase_len = self._compute_dictation_erase(
+                                        cur_tail, erase_mode, cur_phrase_len, cur_phrase_u16
+                                    )
+                                    new_phrase_u16 = 0 if new_phrase_len == 0 else max(0, cur_phrase_u16 - erase_n)
+                                    send_backspaces_fast(erase_n)
+                                st["session_last_hwnd"] = t_hwnd
+                                st["session_last_tail"] = new_tail
+                                st["last_phrase_len"] = new_phrase_len
+                                st["last_phrase_utf16"] = new_phrase_u16
+                                st["session_needs_space"] = bool(new_tail) and not new_tail.endswith((" ", "\t", "\n"))
+                                st["session_continues_clause"] = new_tail.rstrip().endswith((",", ";", ":", "—", "–"))
+                                try:
+                                    from .nlu.stt_local_v2 import set_dictation_context_tail_v2
+
+                                    set_dictation_context_tail_v2(new_tail)
+                                except Exception:
+                                    pass
+                            else:
+                                send_virtual_key(_VK_BACK)
                         else:
-                            vk = {"PRESS_TAB":_VK_TAB,"PRESS_BACKSPACE":_VK_BACK}[skill]
-                            send_virtual_key(vk)
+                            send_virtual_key(_VK_TAB)
                         if in_free_dict and skill in ("PRESS_ENTER", "PRESS_TAB"):
                             st["session_last_tail"] = ""
+                            st["last_phrase_len"] = 0
+                            st["last_phrase_utf16"] = 0
                             st["session_needs_space"] = False
                             st["session_continues_clause"] = False
                             try:
                                 from .nlu.stt_local_v2 import clear_dictation_context_tail_v2
 
                                 clear_dictation_context_tail_v2()
-                            except Exception:
-                                pass
-                        elif in_free_dict and skill == "PRESS_BACKSPACE":
-                            new_tail = str(st.get("session_last_tail") or "")[:-1]
-                            st["session_last_tail"] = new_tail
-                            st["session_needs_space"] = bool(new_tail) and not new_tail.endswith((" ", "\t", "\n"))
-                            st["session_continues_clause"] = new_tail.rstrip().endswith((",", ";", ":", "—", "–"))
-                            try:
-                                from .nlu.stt_local_v2 import set_dictation_context_tail_v2
-
-                                set_dictation_context_tail_v2(new_tail)
                             except Exception:
                                 pass
                     check(win.same(target),"stale_target")

@@ -225,7 +225,10 @@ def _isolated_stand(stand: Path):
     prev_lab = skynet_profile.LAB
     tmp_root = stand / "_tmp"
     tmp_root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="d0914-", dir=str(tmp_root)) as td:
+    with (
+        tempfile.TemporaryDirectory(prefix="d0914-", dir=str(tmp_root)) as td,
+        patch("skynet.nlu.reply_variants_v2.detect_gaming_foreground", return_value=False),
+    ):
         td_path = Path(td)
         skynet_profile.LAB = td_path
         try:
@@ -292,7 +295,7 @@ def check_group1_invariants_and_flight_recorder(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29"), f"Expected VERSION in ('0.9.14'..'0.9.29'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30"), f"Expected VERSION in ('0.9.14'..'0.9.30'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

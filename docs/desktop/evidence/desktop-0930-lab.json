@@ -1,0 +1,329 @@
+{
+  "release": "0.9.30",
+  "channel": "lab",
+  "build": "build86-lab-0930-a1",
+  "base_commit": "9330c8a7",
+  "stage": "STAGE_B_LIVE_WIN11_PASS (awaiting Lab publication)",
+  "title": "Чистый UI 3.0 без архива 0.8.9, именной HUD CPU · RYZEN 7 9800X3D с чтением температуры через штатный atiadlxx.dll, голосовой вызов шпаргалки, правка голосом в Диктовке 3.2 и точное разведение окна/плеера Яндекс Музыки",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0930-Lab-20261225",
+  "artifacts": {
+    "pin": "9413c35b7796c0833c760b40376c7bdf397114e437c2b1e26ef21507c03e0be0",
+    "slot": "slot-06280ad9e5d9",
+    "previous_slot": "slot-a08ea1a8790d",
+    "zip_bytes": 251653305,
+    "zip_files": 693,
+    "zip_sha256": "becc2528567ac5e7769baa2be3f5fbe005a8976cb4b910a75d5b1f6d12d0485a",
+    "exe_bytes": 6492378,
+    "exe_sha256": "cf6ddfc87bc82c701eacfca303c9fdc8ff79526256f19528912f7f699083b114",
+    "contents_json": "contents-1e2d8d54cd85.json",
+    "probe_json": "desk-probe-eb97d92ca8.json",
+    "cycle_json": "desk-cycle-cb63b90da22f8062727a7628.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    }
+  },
+  "nodes": {
+    "node1_clean_settings_zero_vosk_and_pages_polish": {
+      "c4_card_hidden_in_zero_vosk_clean_or_imported": true,
+      "visible_settings_cards_in_zero_vosk": 3,
+      "c4_card_auto_shows_on_vosk_only_or_unimported_089": true,
+      "pages_geometry_audited": [
+        "settings",
+        "learning",
+        "capture",
+        "diagnostics"
+      ],
+      "sizes_audited": [
+        "1180x660",
+        "920x600",
+        "680x520",
+        "1280x552"
+      ],
+      "dpi_scales_audited": [
+        "100%",
+        "125%",
+        "150%"
+      ],
+      "modals": 0
+    },
+    "node2_named_cpu_hud_and_amd_adl2": {
+      "winreg_cpu_brand_host": "RYZEN 7 9800X3D",
+      "host_atiadlxx_temp_c": 51,
+      "host_sample_ms": 1.78,
+      "qt_gap_px": 39,
+      "gdi_150_slack_px": 25.1,
+      "intel_plus_radeon_rx_guard_ok": true,
+      "tray_hide_reveal_ctx_preserved": true,
+      "shutdown_destroy_and_lazy_reopen_ok": true,
+      "alloc_bufs_cleared_after_adapter_info": true,
+      "pure_ctypes_zero_admin_zero_ring0": true
+    },
+    "node3_help_drawer_voice_and_text": {
+      "shell_kind": "help_drawer",
+      "shell_target": "capabilities",
+      "skill": "HELP_CAPABILITIES",
+      "positive_phrases_verified": 22,
+      "blocked_phrases_verified": 8,
+      "help_cards": 6,
+      "help_examples": 22,
+      "cold_espeech_daemon_spawns": 0,
+      "bank_instant_reply_sample": "Готово, открыла."
+    },
+    "node4_dictation_32_erase_and_addressed_send": {
+      "erase_modes": [
+        "char",
+        "word",
+        "phrase"
+      ],
+      "long_phrase_180_erase_with_last_phrase_utf16": true,
+      "stroka_strochka_erase_ok": true,
+      "utf16_backspaces_no_ctrl_backspace": true,
+      "seamless_junction_after_erase_ok": true,
+      "streaming_prefix_guard_smart_2nd_word_allows_short_sentences": true,
+      "addressed_send_hard_enter_in_soft_newline_apps": true,
+      "addressed_non_control_suppressed_in_dictation": true,
+      "unaddressed_send_and_negation_append_draft_zero_enter": true,
+      "outside_dictation_denied_zero_enter": true
+    },
+    "node5_yandex_music_window_vs_player": {
+      "matrix_cases_verified": 60,
+      "separators_normalized": [
+        "space",
+        "dot",
+        "hyphen"
+      ],
+      "negations_verified": 4,
+      "chains_verified": 2
+    }
+  },
+  "stage_a1_fixes": {
+    "fix1_dictation_wake_guard_long_phrase_161_256_and_smart_prefix": true,
+    "fix2_help_drawer_pokazhi_and_voobshche_forms": true,
+    "fix3_readme_under_15200_bytes": true,
+    "fix4_manifest_zero_unmapped_and_parallel_git_changes": true
+  },
+  "stage_a_checks": {
+    "context_validate_and_strict_frozen": "PASS (8 domains, 14 frozen paths, 0 unmapped paths, 0 violations)",
+    "context_v2_checks": "PASS (inproc_changed_ms=111.4)",
+    "desktop0930_checks": "5/5 PASS",
+    "desktop0929_checks": "5/5 PASS",
+    "desktop0928_checks": "5/5 PASS",
+    "desktop0927_checks": "4/4 PASS",
+    "desktop0926_checks": "5/5 PASS",
+    "desktop0925_checks": "5/5 PASS (avg_vad_block_ms=0.04545)",
+    "desktop0924_checks": "Groups 1,3,4,5 PASS (Group 2 GPU NFE=16 warm TTFA best=371.32 ms, median=395.09 ms vs 380 ms)",
+    "desktop0923_checks": "7/7 PASS",
+    "desktop0922_checks": "5/5 PASS (Whisper GPU 26/26, Parakeet CPU 23/26)",
+    "desktop0921_checks": "3/3 PASS",
+    "desktop0920_checks": "3/3 PASS",
+    "desktop0919_checks": "3/3 PASS (393 bank phrases, real espeech_daemon.py)",
+    "desktop0918_checks": "4/4 PASS",
+    "desktop0917_checks": "4/4 PASS",
+    "desktop0916_checks": "6/6 PASS (102/102)",
+    "desktop0915_checks": "4/4 PASS",
+    "desktop0914_checks": "4/4 PASS",
+    "desktop0913_checks": "4/4 PASS",
+    "desktop0912_checks": "4/4 PASS",
+    "desktop0911_checks": "5/5 PASS",
+    "desktop0910_checks": "5/5 PASS",
+    "desktop099_checks": "5/5 PASS",
+    "desktop091b_checks": "6/6 PASS (0 clipping at 100/125% DPI)",
+    "modern_release_checks": "5/5 PASS",
+    "desktop32_checks": "6/6 PASS",
+    "desktop321_checks": "4/4 PASS",
+    "r36_unit_checks": "PASS",
+    "turns": "PASS",
+    "r24_passage_run": "PASS (306 rows x 2 paths x 2 modes, calls=0; sv.py passage CLI pinned to build49 f4039d93)",
+    "desktop096_checks_exe": "4/4 PASS (3000/1813 ms, rc=[0, 0], 0 orphans, R42 clean)",
+    "sv_test": "ok 161980 p95 ms 9.0702",
+    "sv_gates": [
+      "models",
+      "test",
+      "targets",
+      "close-guard",
+      "recycle",
+      "snapshots",
+      "playback",
+      "interruptions",
+      "migration",
+      "disputes",
+      "build",
+      "verify",
+      "restore",
+      "contents",
+      "probe",
+      "cycle",
+      "slots",
+      "evidence"
+    ]
+  },
+  "invariants": {
+    "version": "0.9.30",
+    "frozen_paths_14_diff_bytes": 0,
+    "desktop31_entries": 22,
+    "top_level_modules": 51,
+    "nlu_files": 16,
+    "packaged_sources": 89,
+    "packaged_pyz": 669,
+    "ui_pure_ctypes_zero_psutil_pynvml_winring0": true,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 14.27,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0930-Lab-20261225/live-acceptance-0930.json",
+    "package_unchanged": {
+      "zip_bytes": 251653305,
+      "zip_sha256": "becc2528567ac5e7769baa2be3f5fbe005a8976cb4b910a75d5b1f6d12d0485a",
+      "exe_bytes": 6492378,
+      "exe_sha256": "cf6ddfc87bc82c701eacfca303c9fdc8ff79526256f19528912f7f699083b114"
+    },
+    "scenario1_packaged_exe": {
+      "pass": true,
+      "exe": "D:\\SkynetVS-Lab\\Desktop0930-Lab-20261225\\slot-06280ad9e5d9\\SkynetVS.exe",
+      "hwnd": 593790,
+      "window_title": "SkynetVS Desktop 0.9.30 Lab · foundation-desk-live0930-82c5983b",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1692.8,
+      "exit_code": 0,
+      "r42_clean": true
+    },
+    "scenario2_live_shell_win32_opengl": {
+      "pass": true,
+      "platform": "windows",
+      "device_pixel_ratio": 1.25,
+      "hardware_gpu_opengl": true,
+      "opengl_driver": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 / 4.6.0 NVIDIA 610.88",
+      "node1_clean_settings_3_cards": {
+        "zero_vosk_c4_hidden": true,
+        "visible_cards": [
+          "ГОЛОС И ОЗВУЧИВАНИЕ",
+          "ИНТЕРФЕЙС И КОМПАКТНАЯ СФЕРА",
+          "СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ"
+        ],
+        "vosk_only_auto_show": true,
+        "auto_hybrid_rehide": true,
+        "internal_pages_zero_clip": [
+          {
+            "page": "learning",
+            "checked_buttons": 13,
+            "clipping_issues": 0
+          },
+          {
+            "page": "capture",
+            "checked_buttons": 17,
+            "clipping_issues": 0
+          },
+          {
+            "page": "diagnostics",
+            "checked_buttons": 10,
+            "clipping_issues": 0
+          }
+        ]
+      },
+      "node2_named_cpu_hud_and_adl2": {
+        "hud_cpu_cap": "CPU · RYZEN 7 9800X3D",
+        "hud_cpu_ghz": "4.70 ГГц · 51 °C",
+        "pc_cpu_name": "RYZEN 7 9800X3D",
+        "pc_cpu_temp_c": 51,
+        "pc_cpu_temp_c_after_tray": 51,
+        "pc_cpu_ghz": 4.7,
+        "hud_gpu_cap": "GPU · RTX 5070 Ti",
+        "gpu_temp_c": 45,
+        "live_cpu_header_gap_px": 39,
+        "tray_reveal_nvml_and_adl2_preserved": true
+      },
+      "node3_help_drawer_voice_bank": {
+        "phrase": "Скайнет, покажи, что ты умеешь",
+        "drawer_mode": "help",
+        "search_cleared": true,
+        "help_cards": 6,
+        "help_examples": 22,
+        "spoken_reply": "Готово, открыла.",
+        "bank_playback_ms": 1716.5,
+        "tts_daemon_spawned": false,
+        "tts_vram_mib": 0.0
+      },
+      "node5_yandex_music_nlu": {
+        "открой Яндекс-Музыку": {
+          "skill": "OPEN_APP",
+          "value": "dyn:yandex_music_app",
+          "canonical": "открой приложение dyn:yandex_music_app"
+        },
+        "запусти Яндекс Музыку": {
+          "skill": "OPEN_APP",
+          "value": "dyn:yandex_music_app",
+          "canonical": "открой приложение dyn:yandex_music_app"
+        },
+        "закрой приложение Яндекс Музыка": {
+          "skill": "CLOSE_APP",
+          "value": "dyn:yandex_music_app",
+          "canonical": "закрой приложение dyn:yandex_music_app"
+        },
+        "включи Яндекс Музыку": {
+          "skill": "MUSIC_PLAY",
+          "value": "",
+          "canonical": "включи Яндекс Музыку"
+        }
+      },
+      "r42_clean": true
+    },
+    "scenario3_live_notepad_dictation_32": {
+      "pass": true,
+      "notepad_pid": 16808,
+      "notepad_hwnd": 5247510,
+      "edit_hwnd": 724926,
+      "edit_class": "RichEditD2DPT",
+      "step1a_initial": "Привет, тестовое слово.",
+      "step1b_after_erase_word": "Привет, тестовое",
+      "step1c_after_seamless_join": "Привет, тестовое сообщение.",
+      "step2a_second_phrase": "Привет, тестовое сообщение. Это вторая фраза для проверки удаления.",
+      "step2b_after_erase_phrase": "Привет, тестовое сообщение.",
+      "step3_after_negated_addressed": "Привет, тестовое сообщение.",
+      "step4_raw_after_hard_send_enter": "Привет, тестовое сообщение.\r\n",
+      "step4_normalized": "Привет, тестовое сообщение.\n",
+      "double_spaces": 0,
+      "exact_match": true
+    },
+    "safety": {
+      "clipboard_before": {
+        "seq": 873,
+        "text_len": 7999,
+        "sha256": "27e1c369a823532e04e99553e0c33b1c454c56d70f65e0ed65651f6d41640769"
+      },
+      "clipboard_after": {
+        "seq": 873,
+        "text_len": 7999,
+        "sha256": "27e1c369a823532e04e99553e0c33b1c454c56d70f65e0ed65651f6d41640769"
+      },
+      "volume_before": [
+        1.0,
+        false
+      ],
+      "volume_after": [
+        1.0,
+        false
+      ],
+      "b16_slots_before": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "b16_slots_after": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "test_orphans": 0,
+      "owner_skynet_pids_preserved": [
+        17560,
+        39464
+      ],
+      "devtunnel_pids_preserved": []
+    }
+  }
+}

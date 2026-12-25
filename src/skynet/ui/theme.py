@@ -269,13 +269,14 @@ QLabel#PageTitle {
     color: #eff8f6;
 }
 QLabel#MutedNote {
-    color: #96b0ac;
+    color: #96b2ae;
     font-size: 12px;
 }
 QLabel#SectionCap {
-    color: #7ea09c;
+    color: #82a7a2;
     font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.35px;
 }
 QLabel#WarningText {
     color: #ffe8bc;
@@ -695,7 +696,7 @@ QFrame#StageHudCard {
 QLabel#StageHudCap {
     color: #84aba6;
     font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
-    font-size: 9.5px;
+    font-size: 8.5px;
     font-weight: 700;
     letter-spacing: 0.15px;
 }
@@ -704,9 +705,9 @@ QLabel#StageHudAiTag {
     background-color: rgba(34, 168, 148, 22);
     border: 1px solid rgba(74, 224, 202, 58);
     border-radius: 5px;
-    padding: 0px 4px;
+    padding: 0px 3px;
     font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 600;
 }
 QLabel#StageHudTemp {

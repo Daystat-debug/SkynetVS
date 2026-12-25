@@ -26,8 +26,8 @@ class CanonicalCommand:
     kind: str  # "intent" | "shell" | "deny"
     skill: str
     value: object = ""
-    shell_kind: str = ""  # "" | "clock" | "folder" | "update_check" | "devtunnel"
-    shell_target: str = ""  # "" | "time" | "date" | "screenshots" | "recordings" | "update_check" | "start[:p]" | "stop[:p]" | "status[:p]" | "urls[:p]"
+    shell_kind: str = ""  # "" | "clock" | "folder" | "update_check" | "devtunnel" | "help_drawer"
+    shell_target: str = ""  # "" | "time" | "date" | "screenshots" | "recordings" | "update_check" | "capabilities" | "start[:p]" | "stop[:p]" | "status[:p]" | "urls[:p]"
     transformed: bool = False
     healed: bool = False
     reason: str = ""
@@ -81,6 +81,7 @@ def _shell_cmd(
         ("folder", "screenshots"): "OPEN_FOLDER_SHORTCUT",
         ("folder", "recordings"): "OPEN_FOLDER_SHORTCUT",
         ("update_check", "update_check"): "VOICE_UPDATE_CHECK",
+        ("help_drawer", "capabilities"): "HELP_CAPABILITIES",
     }
     if shell_kind == "devtunnel":
         act = shell_target.split(":", 1)[0]
@@ -718,6 +719,21 @@ _UPDATE_CHECK_RE = re.compile(
     r")$",
     re.I,
 )
+_HELP_DRAWER_RE = re.compile(
+    r"^(?:"
+    r"(?:(?:покажи|открой)\s+)?что\s+(?:(?:вообще|еще|тут|сейчас)\s+)?(?:ты\s+)?(?:(?:вообще|еще|тут|сейчас)\s+)?(?:умеешь|можешь)(?:\s+делать)?|"
+    r"(?:(?:покажи|открой)\s+)?что\s+(?:(?:вообще|еще|тут|сейчас)\s+)?ты\s+(?:(?:вообще|еще|тут|сейчас)\s+)?знаешь\s+и\s+умеешь|"
+    r"какие\s+(?:у\s+тебя\s+)?(?:есть\s+)?команды(?:\s+(?:ты\s+знаешь|у\s+тебя\s+есть|есть))?|"
+    r"какие\s+команды\s+(?:ты\s+)?знаешь|"
+    r"(?:(?:открой|покажи)\s+)?(?:список\s+(?:твоих\s+|своих\s+)?команд|(?:твои|свои)\s+команды)|"
+    r"(?:открой|покажи)\s+команды|"
+    r"(?:список\s+(?:твоих\s+|своих\s+)?команд|команды)\s+(?:открой|покажи)|"
+    r"(?:открой|покажи)\s+(?:свою\s+|твою\s+)?шпаргалку(?:\s+(?:команд|возможностей|по\s+командам))?|"
+    r"шпаргалку(?:\s+(?:команд|возможностей|по\s+командам))?\s+(?:открой|покажи)|"
+    r"(?:(?:открой|покажи)\s+)?справк[ау]\s+по\s+командам"
+    r")$",
+    re.I,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -860,11 +876,20 @@ _MUSIC_VOL_UP_RE = re.compile(
 )
 
 # Music & Media
+_YANDEX_MUSIC_LAUNCH_WINDOW_RE = re.compile(
+    r"^(?:"
+    r"запусти(?:ть)?\s+(?:(?:приложение|программу|окно|клиент)\s+)?яндекс(?:[\s.\-–—]+)музык[ауие]|"
+    r"(?:(?:приложение|программу|окно|клиент)\s+)?яндекс(?:[\s.\-–—]+)музык[ауие]\s+запусти(?:ть)?"
+    r")$",
+    re.I,
+)
 _MUSIC_PLAY_RE = re.compile(
     r"^(?:"
-    r"(?:яндекс\s+)?музыку\s+(?:включи|запусти|поставь|вруби|продолжи|возобнови|играй)|"
+    r"музыку\s+(?:включи|запусти|поставь|вруби|продолжи|возобнови|играй)|"
+    r"яндекс(?:[\s.\-–—]+)музыку\s+(?:включи|поставь|вруби|продолжи|возобнови|играй)|"
     r"музыку\s+открой|"
-    r"(?:включи|запусти|поставь|вруби|продолжи|возобнови|играй)\s+(?:мою\s+)?(?:яндекс\s+)?музыку|"
+    r"(?:включи|запусти|поставь|вруби|продолжи|возобнови|играй)\s+(?:мою\s+)?музыку|"
+    r"(?:включи|поставь|вруби|продолжи|возобнови|играй)\s+(?:мою\s+)?яндекс(?:[\s.\-–—]+)музыку|"
     r"открой\s+(?:мою\s+)?музыку|"
     r"(?:трек|песню)\s+(?:включи|запусти|продолжи|возобнови)"
     r")$",
@@ -872,10 +897,12 @@ _MUSIC_PLAY_RE = re.compile(
 )
 _MUSIC_PAUSE_RE = re.compile(
     r"^(?:"
-    r"(?:яндекс\s+)?музыку\s+(?:останови|выключи|отключи|приостанови|тормозни|прекрати|выруби|на\s+паузу(?:\s+поставь)?)|"
-    r"(?:останови|выключи|отключи|приостанови|тормозни|прекрати|выруби)\s+(?:яндекс\s+)?музыку|"
-    r"(?:поставь\s+)?на\s+паузу\s+(?:яндекс\s+)?музыку|"
-    r"на\s+паузу\s+(?:яндекс\s+)?музыку\s+поставь|"
+    r"музыку\s+(?:останови|выключи|отключи|приостанови|тормозни|прекрати|выруби|на\s+паузу(?:\s+поставь)?)|"
+    r"яндекс(?:[\s.\-–—]+)музыку\s+(?:останови|выключи|отключи|приостанови|тормозни|прекрати|на\s+паузу(?:\s+поставь)?)|"
+    r"(?:останови|выключи|отключи|приостанови|тормозни|прекрати|выруби)\s+музыку|"
+    r"(?:останови|выключи|отключи|приостанови|тормозни|прекрати)\s+яндекс(?:[\s.\-–—]+)музыку|"
+    r"(?:поставь\s+)?на\s+паузу\s+(?:яндекс(?:[\s.\-–—]+))?музыку|"
+    r"на\s+паузу\s+(?:яндекс(?:[\s.\-–—]+))?музыку\s+поставь|"
     r"(?:трек|песню)\s+(?:останови|выключи|тормозни|на\s+паузу(?:\s+поставь)?)"
     r")$",
     re.I,
@@ -1241,6 +1268,8 @@ def canonicalize_ergonomic_command(
             return _deny(body, "recording_mention")
         if direct_intent.skill == "WEATHER" and _WEATHER_FORBID_RE.search(body):
             return _deny(body, "weather_non_current_date")
+        if direct_intent.skill == "MUSIC_PLAY" and _YANDEX_MUSIC_LAUNCH_WINDOW_RE.fullmatch(_clean_clause(body)):
+            direct_intent = skynet_language.Intent("DENY")
         if direct_intent.skill != "DENY":
             return CanonicalCommand(
                 raw_text=body,
@@ -1492,10 +1521,15 @@ def _match_closed_clause(
 
     # 7. Domain rules on `stripped_clause`:
 
-    # 7a. Shell routes: updates, folders, clock/date, devtunnel
+    # 7a. Shell routes: updates, help drawer, folders, clock/date, devtunnel
     dt_cmd = _match_devtunnel_shell(body, stripped_clause, was_healed=was_healed)
     if dt_cmd is not None:
         return dt_cmd
+    if _HELP_DRAWER_RE.fullmatch(stripped_clause):
+        return _shell_cmd(
+            body, "открой шпаргалку", "help_drawer", "capabilities",
+            transformed=True, healed=was_healed, reason="help_drawer_nlu",
+        )
     if _UPDATE_CHECK_RE.fullmatch(stripped_clause):
         return _shell_cmd(
             body, "проверь обновления", "update_check", "update_check",

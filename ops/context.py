@@ -730,15 +730,42 @@ def _parse_numstat_into(stdout: str, line_counts: dict[str, int], root: Path) ->
 
 
 def _git_changes(root: Path = ROOT) -> tuple[list[str], dict[str, int], str | None]:
-    status = _run_git(["status", "--porcelain", "-uall"], root)
-    if status.returncode != 0:
-        err = (status.stderr or status.stdout).strip() or f"git status rc={status.returncode}"
+    import subprocess
+
+    popen_kw = dict(
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    base_cmd = ["git", "-C", str(root), "-c", "core.quotepath=false"]
+    p_status = subprocess.Popen([*base_cmd, "status", "--porcelain", "-uall"], **popen_kw)
+    p_diff = subprocess.Popen([*base_cmd, "diff", "HEAD", "--numstat"], **popen_kw)
+    try:
+        st_out, st_err = p_status.communicate(timeout=15)
+    except subprocess.TimeoutExpired:
+        p_status.kill()
+        p_status.communicate()
+        p_diff.kill()
+        p_diff.communicate()
+        return [], {}, "git status timeout"
+    try:
+        diff_out, _diff_err = p_diff.communicate(timeout=15)
+        diff_rc = p_diff.returncode
+    except subprocess.TimeoutExpired:
+        p_diff.kill()
+        p_diff.communicate()
+        diff_out, diff_rc = "", 1
+
+    if p_status.returncode != 0:
+        err = (st_err or st_out).strip() or f"git status rc={p_status.returncode}"
         return [], {}, err
 
     changed_paths: list[str] = []
     untracked_paths: set[str] = set()
     has_tracked_diff = False
-    for line in status.stdout.splitlines():
+    for line in st_out.splitlines():
         if len(line) < 4:
             continue
         xy = line[:2]
@@ -761,10 +788,8 @@ def _git_changes(root: Path = ROOT) -> tuple[list[str], dict[str, int], str | No
 
     line_counts: dict[str, int] = {p: 0 for p in changed_paths}
     if has_tracked_diff:
-        # Single git diff HEAD --numstat covers both index and working tree in 1 spawn.
-        combined = _run_git(["diff", "HEAD", "--numstat"], root)
-        if combined.returncode == 0:
-            _parse_numstat_into(combined.stdout, line_counts, root)
+        if diff_rc == 0:
+            _parse_numstat_into(diff_out, line_counts, root)
         else:
             for diff_args in (["diff", "--numstat"], ["diff", "--cached", "--numstat"]):
                 res = _run_git(diff_args, root)

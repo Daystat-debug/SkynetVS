@@ -15,9 +15,15 @@ from ctypes import wintypes
 import math
 import os
 from pathlib import Path
+import re
 import struct
 import threading
 import time
+
+try:
+    import winreg
+except ImportError:  # pragma: no cover
+    winreg = None  # type: ignore[assignment]
 
 from PySide6.QtCore import QObject, QRect, QTimer, Signal
 from PySide6.QtWidgets import QApplication
@@ -195,6 +201,43 @@ class _PDH_FMT_COUNTERVALUE_ITEM_W(ctypes.Structure):
     ]
 
 
+class _ADLAdapterInfo(ctypes.Structure):
+    _fields_ = [
+        ("iSize", ctypes.c_int),
+        ("iAdapterIndex", ctypes.c_int),
+        ("strUDID", ctypes.c_char * 256),
+        ("iBusNumber", ctypes.c_int),
+        ("iDeviceNumber", ctypes.c_int),
+        ("iFunctionNumber", ctypes.c_int),
+        ("iVendorID", ctypes.c_int),
+        ("strAdapterName", ctypes.c_char * 256),
+        ("strDisplayName", ctypes.c_char * 256),
+        ("iPresent", ctypes.c_int),
+        ("iExist", ctypes.c_int),
+        ("strDriverPath", ctypes.c_char * 256),
+        ("strDriverPathExt", ctypes.c_char * 256),
+        ("strPNPString", ctypes.c_char * 256),
+        ("iOSDisplayIndex", ctypes.c_int),
+    ]
+
+
+class _ADLSingleSensorData(ctypes.Structure):
+    _fields_ = [
+        ("supported", ctypes.c_int),
+        ("value", ctypes.c_int),
+    ]
+
+
+class _ADLPMLogDataOutput(ctypes.Structure):
+    _fields_ = [
+        ("size", ctypes.c_int),
+        ("sensors", _ADLSingleSensorData * 256),
+    ]
+
+
+_ADL_ALLOC_CALLBACK = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_int)
+
+
 def _shorten_gpu_name(raw: str) -> str:
     s = " ".join(str(raw or "").split())
     for pref in ("NVIDIA GeForce ", "NVIDIA ", "GeForce "):
@@ -202,6 +245,523 @@ def _shorten_gpu_name(raw: str) -> str:
             s = s[len(pref):].strip()
             break
     return s
+
+
+def _shorten_cpu_brand(raw_name: str) -> str:
+    """Compact Windows ProcessorNameString into a crisp <=22-char HUD title (0 child processes)."""
+    s = str(raw_name or "").strip()
+    if not s:
+        return ""
+    s = re.sub(r"@.*$", "", s)
+    s = re.sub(r"\(R\)|\(TM\)|®|™", "", s, flags=re.I)
+    s = re.sub(r"\b\d+(?:st|nd|rd|th)\s+Gen\b", "", s, flags=re.I)
+    s = re.sub(r"\b\d+-Cores?\b", "", s, flags=re.I)
+    s = re.sub(r"\b(?:AMD|Intel|Processor|CPU)\b", "", s, flags=re.I)
+    s = " ".join(s.split()).strip(" -·")
+    if not s:
+        return ""
+    s = s.upper()
+    s = re.sub(r"\bI([3579])(?=-|\b)", r"i\1", s)
+    if len(s) > 22:
+        s = s[:21].rstrip(" -·") + "…"
+    return s
+
+
+def _read_cpu_registry_info() -> tuple[str, str]:
+    """Read (ProcessorNameString, VendorIdentifier) once from HKLM registry via stdlib winreg (< 0.1 ms)."""
+    if os.name != "nt" or winreg is None:
+        return ("", "")
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE,
+            r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+        ) as key:
+            try:
+                raw_name = str(winreg.QueryValueEx(key, "ProcessorNameString")[0] or "").strip()
+            except OSError:
+                raw_name = ""
+            try:
+                vendor = str(winreg.QueryValueEx(key, "VendorIdentifier")[0] or "").strip()
+            except OSError:
+                vendor = ""
+            return (raw_name, vendor)
+    except OSError:
+        return ("", "")
+
+
+def _decode_c_str(raw: bytes) -> str:
+    head = raw.split(b"\x00", 1)[0]
+    if not head:
+        return ""
+    try:
+        return head.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        return head.decode("latin-1", errors="ignore").strip()
+
+
+def _valid_cpu_temp_c(val: float) -> int | None:
+    if not math.isfinite(val):
+        return None
+    rounded = int(round(val))
+    return rounded if 15 <= rounded <= 115 else None
+
+
+def _parse_coretemp_shm_buf(buf: bytes) -> int | None:
+    if len(buf) < 2686:
+        return None
+    ui_core_cnt = int(struct.unpack_from("<I", buf, 1536)[0])
+    if ui_core_cnt <= 0 or ui_core_cnt > 256:
+        return None
+    uc_fahr = int(buf[2684])
+    uc_delta = int(buf[2685])
+    tj_max = int(struct.unpack_from("<I", buf, 1024)[0])
+    temps = struct.unpack_from(f"<{ui_core_cnt}f", buf, 1544)
+    valid: list[float] = []
+    for raw_t in temps:
+        if not math.isfinite(raw_t):
+            continue
+        if not uc_delta and raw_t == 0.0:
+            continue
+        c_val = (float(tj_max) - float(raw_t)) if (uc_delta and tj_max > 0) else float(raw_t)
+        if uc_fahr:
+            c_val = (c_val - 32.0) * 5.0 / 9.0
+        if 15.0 <= c_val <= 115.0:
+            valid.append(c_val)
+    return _valid_cpu_temp_c(max(valid)) if valid else None
+
+
+def _parse_mahm_shm_buf(buf: bytes) -> int | None:
+    if len(buf) < 20:
+        return None
+    sig, _ver, hdr_size, num_entries, entry_size = struct.unpack_from("<5I", buf, 0)
+    if sig != 0x4D41484D or hdr_size < 20 or entry_size < 1304 or num_entries <= 0:
+        return None
+    best_prio = 99
+    best_val: int | None = None
+    buf_len = len(buf)
+    for i in range(min(int(num_entries), 1024)):
+        off = int(hdr_size) + i * int(entry_size)
+        if off + 1304 > buf_len:
+            break
+        name = _decode_c_str(buf[off : off + 260]).lower()
+        unit = _decode_c_str(buf[off + 260 : off + 520]).lower().replace(" ", "")
+        if unit not in ("°c", "c", "°с") and "°c" not in unit:
+            continue
+        prio = 99
+        if name in ("cpu temperature", "cpu package", "cpu package temperature"):
+            prio = 1
+        elif "cpu" in name and ("temperature" in name or "package" in name) and "gpu" not in name and "vrm" not in name:
+            prio = 2
+        if prio >= best_prio:
+            continue
+        t_int = _valid_cpu_temp_c(float(struct.unpack_from("<f", buf, off + 1300)[0]))
+        if t_int is not None:
+            best_prio, best_val = prio, t_int
+            if prio == 1:
+                break
+    return best_val
+
+
+def _parse_hwinfo_shm_buf(buf: bytes) -> int | None:
+    if len(buf) < 44:
+        return None
+    sig, _ver, _rev, _poll, sens_off, sens_sz, sens_cnt, read_off, read_sz, read_cnt = struct.unpack_from("<3Iq6I", buf, 0)
+    if sig != 0x53695748 or read_sz < 292 or read_cnt <= 0:
+        return None
+    buf_len = len(buf)
+    sensors: dict[int, str] = {}
+    if sens_sz >= 264 and sens_cnt > 0:
+        for i in range(min(int(sens_cnt), 512)):
+            soff = int(sens_off) + i * int(sens_sz)
+            if soff + 264 > buf_len:
+                break
+            s_orig = _decode_c_str(buf[soff + 8 : soff + 136]).lower()
+            s_user = _decode_c_str(buf[soff + 136 : soff + 264]).lower()
+            sensors[i] = f"{s_orig} {s_user}".strip()
+    best_prio = 99
+    best_val: int | None = None
+    for i in range(min(int(read_cnt), 4096)):
+        roff = int(read_off) + i * int(read_sz)
+        if roff + 292 > buf_len:
+            break
+        r_type, s_idx, _r_id = struct.unpack_from("<3I", buf, roff)
+        if r_type != 1:  # SENSOR_TYPE_TEMP
+            continue
+        lbl = f"{_decode_c_str(buf[roff + 12 : roff + 140]).lower()} {_decode_c_str(buf[roff + 140 : roff + 268]).lower()}".strip()
+        unit = _decode_c_str(buf[roff + 268 : roff + 284]).lower()
+        raw_val = float(struct.unpack_from("<d", buf, roff + 284)[0])
+        if not math.isfinite(raw_val):
+            continue
+        if "f" in unit and "c" not in unit:
+            raw_val = (raw_val - 32.0) * 5.0 / 9.0
+        t_int = _valid_cpu_temp_c(raw_val)
+        if t_int is None:
+            continue
+        s_name = sensors.get(int(s_idx), "")
+        if any(bad in lbl for bad in ("gpu", "nvme", "ssd", "drive", "dimm", "vrm", "mos", "pch", "chipset", "water", "liquid")):
+            continue
+        if any(bad in s_name for bad in ("gpu", "geforce", "radeon", "nvme", "ssd", "drive")) and "cpu" not in lbl:
+            continue
+        prio = 99
+        if any(k in lbl for k in ("tctl/tdie", "cpu package", "cpu (tctl", "core package")):
+            prio = 1
+        elif any(k in lbl for k in ("tdie", "tctl", "cpu die", "cpu temperature", "core max")):
+            prio = 2
+        elif "cpu" in lbl and "socket" not in lbl and "aux" not in lbl:
+            prio = 3
+        elif "cpu" in s_name and any(k in lbl for k in ("package", "core", "ccd", "tctl", "tdie", "cpu")):
+            prio = 4
+        if prio < best_prio:
+            best_prio, best_val = prio, t_int
+            if prio == 1:
+                break
+    return best_val
+
+
+class _AmdAdlCpuTempReader:
+    """User-mode AMD Ryzen CPU/SoC temperature reader via system atiadlxx.dll (0 admin, 0 Ring-0)."""
+
+    _ADL_PMLOG_TEMPERATURE_SOC = 29
+    _ADL_PMLOG_TEMPERATURE_CPU = 32
+    _AMD_VENDOR_IDS = (1002, 0x1002)
+    _DISCRETE_ADAPTER_TOKENS = (" rx ", " pro ", " vega 56", " vega 64", " r9 ", " r7 ", " r5 ", " hd ", " instinct", " firepro")
+
+    def __init__(self, *, cpu_vendor: str = "", cpu_raw_name: str = "", dll_paths: tuple[str, ...] | None = None, dll_loader=None) -> None:
+        self._cpu_vendor = str(cpu_vendor or "").strip()
+        self._cpu_raw_name = str(cpu_raw_name or "").strip()
+        v_low, n_low = self._cpu_vendor.lower(), self._cpu_raw_name.lower()
+        self._is_amd_cpu = v_low == "authenticamd" or "amd" in n_low or "ryzen" in n_low
+        self._dll_paths = tuple(dll_paths) if dll_paths is not None else (r"C:\Windows\System32\atiadlxx.dll",)
+        self._dll_loader = dll_loader
+        self._dll = None
+        self._ctx = ctypes.c_void_p(0)
+        self._adapter_index = -1
+        self._use_soc_fallback = False
+        self._alloc_bufs: list = []
+        self._alloc_cb = _ADL_ALLOC_CALLBACK(self._alloc_mem)
+        self._permanently_unavailable = (os.name != "nt") or (not self._is_amd_cpu)
+        self.available = False
+        if not self._permanently_unavailable:
+            self._open()
+
+    def _alloc_mem(self, size: int) -> int:
+        buf = ctypes.create_string_buffer(max(1, int(size)))
+        self._alloc_bufs.append(buf)
+        return ctypes.addressof(buf)
+
+    @classmethod
+    def _is_integrated_amd_adapter(cls, adapter_name: str) -> bool:
+        low = " ".join(str(adapter_name or "").lower().split())
+        if not low or any(tok in f" {low} " for tok in cls._DISCRETE_ADAPTER_TOKENS):
+            return False
+        return ("radeon(tm) graphics" in low) or ("radeon graphics" in low)
+
+    @staticmethod
+    def _valid_temp_c(val: int) -> int | None:
+        iv = int(val)
+        return iv if 15 <= iv <= 115 else None
+
+    def _load_dll(self):
+        loader = self._dll_loader if callable(self._dll_loader) else ctypes.CDLL
+        for cand in self._dll_paths:
+            if not cand:
+                continue
+            try:
+                return loader(cand)
+            except OSError:
+                continue
+        return None
+
+    def _open(self) -> bool:
+        if self._permanently_unavailable or not self._is_amd_cpu:
+            return False
+        if self._ctx.value and self._dll is not None and self._adapter_index >= 0:
+            self.available = True
+            return True
+        dll = self._load_dll()
+        if dll is None:
+            self._permanently_unavailable = True
+            self.available = False
+            return False
+        ctx = ctypes.c_void_p(0)
+        try:
+            if isinstance(dll, ctypes.CDLL):
+                dll.ADL2_Main_Control_Create.argtypes = (_ADL_ALLOC_CALLBACK, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))
+                dll.ADL2_Main_Control_Create.restype = ctypes.c_int
+                dll.ADL2_Main_Control_Destroy.argtypes = (ctypes.c_void_p,)
+                dll.ADL2_Main_Control_Destroy.restype = ctypes.c_int
+                dll.ADL2_Adapter_NumberOfAdapters_Get.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_int))
+                dll.ADL2_Adapter_NumberOfAdapters_Get.restype = ctypes.c_int
+                dll.ADL2_Adapter_AdapterInfo_Get.argtypes = (ctypes.c_void_p, ctypes.POINTER(_ADLAdapterInfo), ctypes.c_int)
+                dll.ADL2_Adapter_AdapterInfo_Get.restype = ctypes.c_int
+                dll.ADL2_New_QueryPMLogData_Get.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(_ADLPMLogDataOutput))
+                dll.ADL2_New_QueryPMLogData_Get.restype = ctypes.c_int
+
+            if int(dll.ADL2_Main_Control_Create(self._alloc_cb, 1, ctypes.byref(ctx))) != 0 or not ctx.value:
+                self._alloc_bufs.clear()
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            num_adapters = ctypes.c_int(0)
+            if int(dll.ADL2_Adapter_NumberOfAdapters_Get(ctx, ctypes.byref(num_adapters))) != 0 or num_adapters.value <= 0:
+                dll.ADL2_Main_Control_Destroy(ctx)
+                self._alloc_bufs.clear()
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            count = min(int(num_adapters.value), 64)
+            arr = (_ADLAdapterInfo * count)()
+            rc_info = int(dll.ADL2_Adapter_AdapterInfo_Get(ctx, arr, ctypes.sizeof(arr)))
+            # Release any temporary allocator buffers immediately after one-shot AdapterInfo_Get
+            self._alloc_bufs.clear()
+            if rc_info != 0:
+                dll.ADL2_Main_Control_Destroy(ctx)
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            integrated_candidates: list[int] = []
+            other_amd_candidates: list[int] = []
+            seen_bdf: set[tuple[int, int, int, str]] = set()
+            for idx in range(count):
+                info = arr[idx]
+                if int(info.iVendorID) not in self._AMD_VENDOR_IDS:
+                    continue
+                name = info.strAdapterName.split(b"\x00", 1)[0].decode("latin-1", errors="ignore").strip()
+                bdf_key = (int(info.iBusNumber), int(info.iDeviceNumber), int(info.iFunctionNumber), name.lower())
+                if bdf_key in seen_bdf:
+                    continue
+                seen_bdf.add(bdf_key)
+                (integrated_candidates if self._is_integrated_amd_adapter(name) else other_amd_candidates).append(int(info.iAdapterIndex))
+
+            chosen_idx, use_soc = -1, False
+            pm = _ADLPMLogDataOutput()
+            for a_idx in integrated_candidates:
+                ctypes.memset(ctypes.byref(pm), 0, ctypes.sizeof(pm))
+                pm.size = ctypes.sizeof(pm)
+                if int(dll.ADL2_New_QueryPMLogData_Get(ctx, a_idx, ctypes.byref(pm))) != 0:
+                    continue
+                s_cpu = pm.sensors[self._ADL_PMLOG_TEMPERATURE_CPU]
+                s_soc = pm.sensors[self._ADL_PMLOG_TEMPERATURE_SOC]
+                if (int(s_cpu.supported) != 0 and self._valid_temp_c(s_cpu.value) is not None) or (
+                    int(s_soc.supported) != 0 and self._valid_temp_c(s_soc.value) is not None
+                ):
+                    chosen_idx, use_soc = a_idx, True
+                    break
+
+            if chosen_idx < 0:
+                for a_idx in other_amd_candidates:
+                    ctypes.memset(ctypes.byref(pm), 0, ctypes.sizeof(pm))
+                    pm.size = ctypes.sizeof(pm)
+                    if int(dll.ADL2_New_QueryPMLogData_Get(ctx, a_idx, ctypes.byref(pm))) != 0:
+                        continue
+                    s_cpu = pm.sensors[self._ADL_PMLOG_TEMPERATURE_CPU]
+                    if int(s_cpu.supported) != 0 and self._valid_temp_c(s_cpu.value) is not None:
+                        chosen_idx, use_soc = a_idx, False
+                        break
+
+            if chosen_idx < 0:
+                dll.ADL2_Main_Control_Destroy(ctx)
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            self._dll, self._ctx, self._adapter_index, self._use_soc_fallback, self.available = dll, ctx, chosen_idx, use_soc, True
+            return True
+        except Exception:
+            if ctx.value:
+                try:
+                    dll.ADL2_Main_Control_Destroy(ctx)
+                except Exception:
+                    pass
+            self._alloc_bufs.clear()
+            self._permanently_unavailable = True
+            self.available = False
+            return False
+
+    def read_temp_c(self) -> int | None:
+        if self._permanently_unavailable or not self._is_amd_cpu:
+            return None
+        if not self._ctx.value or self._dll is None or self._adapter_index < 0:
+            if not self._open():
+                return None
+        try:
+            pm = _ADLPMLogDataOutput()
+            pm.size = ctypes.sizeof(pm)
+            if int(self._dll.ADL2_New_QueryPMLogData_Get(self._ctx, self._adapter_index, ctypes.byref(pm))) != 0:
+                self.shutdown()
+                return None
+            s_cpu = pm.sensors[self._ADL_PMLOG_TEMPERATURE_CPU]
+            if int(s_cpu.supported) != 0:
+                t_cpu = self._valid_temp_c(s_cpu.value)
+                if t_cpu is not None:
+                    return t_cpu
+            if self._use_soc_fallback:
+                s_soc = pm.sensors[self._ADL_PMLOG_TEMPERATURE_SOC]
+                if int(s_soc.supported) != 0:
+                    t_soc = self._valid_temp_c(s_soc.value)
+                    if t_soc is not None:
+                        return t_soc
+            return None
+        except Exception:
+            self.shutdown()
+            return None
+
+    def shutdown(self) -> None:
+        if self._ctx.value and self._dll is not None:
+            try:
+                self._dll.ADL2_Main_Control_Destroy(self._ctx)
+            except Exception:
+                pass
+        self._ctx = ctypes.c_void_p(0)
+        self._adapter_index = -1
+        self._alloc_bufs.clear()
+        self.available = False
+
+
+class _CpuTempReader:
+    """Anti-cheat-safe user-mode CPU temperature reader (SHM -> AMD atiadlxx.dll -> PDH Thermal Zone -> None)."""
+
+    _FILE_MAP_READ = 0x0004
+    _PDH_FMT_DOUBLE = 0x00000200
+    _PDH_MORE_DATA = 0x800007D2
+
+    _decode_c_str = staticmethod(_decode_c_str)
+    _valid_cpu_temp_c = staticmethod(_valid_cpu_temp_c)
+    parse_coretemp_shm = staticmethod(_parse_coretemp_shm_buf)
+    parse_mahm_shm = staticmethod(_parse_mahm_shm_buf)
+    parse_hwinfo_shm = staticmethod(_parse_hwinfo_shm_buf)
+
+    def __init__(self, *, k32=None, cpu_vendor: str = "", cpu_raw_name: str = "", adl_dll_paths: tuple[str, ...] | None = None, adl_reader: _AmdAdlCpuTempReader | None = None) -> None:
+        self._k32 = k32
+        self._pdh = None
+        self._pdh_query = ctypes.c_void_p(0)
+        self._pdh_counter = ctypes.c_void_p(0)
+        self.pdh_thermal_supported = False
+        self.adl_reader = adl_reader if adl_reader is not None else _AmdAdlCpuTempReader(cpu_vendor=cpu_vendor, cpu_raw_name=cpu_raw_name, dll_paths=adl_dll_paths)
+        self._init_pdh_thermal()
+
+    def _init_pdh_thermal(self) -> None:
+        self.pdh_thermal_supported = False
+        if os.name != "nt":
+            return
+        try:
+            pdh = ctypes.WinDLL("pdh", use_last_error=True)
+            pdh.PdhOpenQueryW.argtypes = (wintypes.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p))
+            pdh.PdhOpenQueryW.restype = ctypes.c_ulong
+            pdh.PdhAddEnglishCounterW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p))
+            pdh.PdhAddEnglishCounterW.restype = ctypes.c_ulong
+            pdh.PdhCollectQueryData.argtypes = (ctypes.c_void_p,)
+            pdh.PdhCollectQueryData.restype = ctypes.c_ulong
+            pdh.PdhGetFormattedCounterArrayW.argtypes = (ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p)
+            pdh.PdhGetFormattedCounterArrayW.restype = ctypes.c_ulong
+            pdh.PdhCloseQuery.argtypes = (ctypes.c_void_p,)
+            pdh.PdhCloseQuery.restype = ctypes.c_ulong
+            q = ctypes.c_void_p(0)
+            if int(pdh.PdhOpenQueryW(None, 0, ctypes.byref(q))) != 0 or not q.value:
+                return
+            c = ctypes.c_void_p(0)
+            if int(pdh.PdhAddEnglishCounterW(q, r"\Thermal Zone Information(*)\High Precision Temperature", 0, ctypes.byref(c))) != 0 or not c.value:
+                pdh.PdhCloseQuery(q)
+                return
+            self._pdh, self._pdh_query, self._pdh_counter, self.pdh_thermal_supported = pdh, q, c, True
+        except Exception:
+            self.pdh_thermal_supported = False
+
+    def _read_shm_bytes(self, name: str, max_bytes: int = 2 * 1024 * 1024) -> bytes | None:
+        if self._k32 is None or os.name != "nt":
+            return None
+        handle = self._k32.OpenFileMappingW(self._FILE_MAP_READ, False, name)
+        if not handle:
+            return None
+        view = None
+        try:
+            view = self._k32.MapViewOfFile(handle, self._FILE_MAP_READ, 0, 0, 0)
+            if not view:
+                return None
+            mbi = _MEMORY_BASIC_INFORMATION()
+            if not self._k32.VirtualQuery(view, ctypes.byref(mbi), ctypes.sizeof(mbi)):
+                return None
+            copy_len = min(int(mbi.RegionSize), int(max_bytes))
+            return ctypes.string_at(view, copy_len) if copy_len > 0 else None
+        except Exception:
+            return None
+        finally:
+            if view:
+                try:
+                    self._k32.UnmapViewOfFile(view)
+                except Exception:
+                    pass
+            try:
+                self._k32.CloseHandle(handle)
+            except Exception:
+                pass
+
+    def _read_pdh_cpu_temp_c(self) -> int | None:
+        if not self.pdh_thermal_supported or self._pdh is None or not self._pdh_query.value or not self._pdh_counter.value:
+            return None
+        try:
+            if int(self._pdh.PdhCollectQueryData(self._pdh_query)) != 0:
+                return None
+            buf_size, item_cnt = wintypes.DWORD(0), wintypes.DWORD(0)
+            rc = int(self._pdh.PdhGetFormattedCounterArrayW(self._pdh_counter, self._PDH_FMT_DOUBLE, ctypes.byref(buf_size), ctypes.byref(item_cnt), None))
+            if rc != self._PDH_MORE_DATA or buf_size.value <= 0 or item_cnt.value <= 0:
+                return None
+            raw_buf = (ctypes.c_byte * buf_size.value)()
+            if int(self._pdh.PdhGetFormattedCounterArrayW(self._pdh_counter, self._PDH_FMT_DOUBLE, ctypes.byref(buf_size), ctypes.byref(item_cnt), ctypes.byref(raw_buf))) != 0:
+                return None
+            items = ctypes.cast(raw_buf, ctypes.POINTER(_PDH_FMT_COUNTERVALUE_ITEM_W))
+            valid: list[float] = []
+            for idx in range(int(item_cnt.value)):
+                item = items[idx]
+                if int(item.FmtValue.CStatus) != 0:
+                    continue
+                val_dk = float(item.FmtValue.value.doubleValue)
+                if abs(val_dk - 2900.0) < 0.5:  # UEFI ACPI dummy stub 0x0B54
+                    continue
+                temp_c = (val_dk / 10.0) - 273.15
+                if 15.0 <= temp_c <= 115.0:
+                    valid.append(temp_c)
+            return _valid_cpu_temp_c(max(valid)) if valid else None
+        except Exception:
+            return None
+
+    def read_temp_c(self) -> int | None:
+        if os.name != "nt":
+            return None
+        for hw_name in (r"Global\HWiNFO_SENS_SM2", r"Local\HWiNFO_SENS_SM2"):
+            buf = self._read_shm_bytes(hw_name, max_bytes=2 * 1024 * 1024)
+            if buf is not None:
+                t_hw = _parse_hwinfo_shm_buf(buf)
+                if t_hw is not None:
+                    return t_hw
+        buf = self._read_shm_bytes("CoreTempMappingObjectEx", max_bytes=16384)
+        if buf is not None:
+            t_ct = _parse_coretemp_shm_buf(buf)
+            if t_ct is not None:
+                return t_ct
+        buf = self._read_shm_bytes("MAHMSharedMemory", max_bytes=2 * 1024 * 1024)
+        if buf is not None:
+            t_ab = _parse_mahm_shm_buf(buf)
+            if t_ab is not None:
+                return t_ab
+        t_adl = self.adl_reader.read_temp_c()
+        if t_adl is not None:
+            return t_adl
+        return self._read_pdh_cpu_temp_c() if self.pdh_thermal_supported else None
+
+    def shutdown(self) -> None:
+        self.adl_reader.shutdown()
+        if self._pdh is not None and self._pdh_query and self._pdh_query.value:
+            try:
+                self._pdh.PdhCloseQuery(self._pdh_query)
+            except Exception:
+                pass
+        self._pdh_query = ctypes.c_void_p(0)
+        self._pdh_counter = ctypes.c_void_p(0)
+        self.pdh_thermal_supported = False
 
 
 class _PcHardwareSampler:
@@ -214,13 +774,14 @@ class _PcHardwareSampler:
     _PDH_MORE_DATA = 0x800007D2
     _PDH_CSTATUS_NO_OBJECT = 0xC0000BC8
 
-    def __init__(self, *, nvml_paths: tuple[str, ...] | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        nvml_paths: tuple[str, ...] | None = None,
+        adl_dll_paths: tuple[str, ...] | None = None,
+    ) -> None:
         self._k32 = None
         self._powrprof = None
-        self._pdh = None
-        self._pdh_query = ctypes.c_void_p(0)
-        self._pdh_counter = ctypes.c_void_p(0)
-        self._pdh_thermal_supported: bool = False
         self._cpu_count: int = max(1, int(os.cpu_count() or 1))
         self._last_sys_times: tuple[int, int, int] | None = None
         self._smoothed_pc_cpu: float = 0.0
@@ -231,6 +792,8 @@ class _PcHardwareSampler:
         self._nvml_handle = None
         self.nvml_available: bool = False
         self.gpu_name: str = ""
+        self._cpu_raw_name, self._cpu_vendor = _read_cpu_registry_info()
+        self.cpu_name: str = _shorten_cpu_brand(self._cpu_raw_name)
 
         if os.name == "nt":
             try:
@@ -282,298 +845,47 @@ class _PcHardwareSampler:
             except Exception:
                 self._powrprof = None
 
-            self._init_pdh_thermal()
             self._init_nvml(nvml_paths)
 
-    def _init_pdh_thermal(self) -> None:
-        self._pdh_thermal_supported = False
-        if os.name != "nt":
-            return
-        try:
-            pdh = ctypes.WinDLL("pdh", use_last_error=True)
-            pdh.PdhOpenQueryW.argtypes = (wintypes.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p))
-            pdh.PdhOpenQueryW.restype = ctypes.c_ulong
-            pdh.PdhAddEnglishCounterW.argtypes = (
-                ctypes.c_void_p,
-                wintypes.LPCWSTR,
-                ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_void_p),
-            )
-            pdh.PdhAddEnglishCounterW.restype = ctypes.c_ulong
-            pdh.PdhCollectQueryData.argtypes = (ctypes.c_void_p,)
-            pdh.PdhCollectQueryData.restype = ctypes.c_ulong
-            pdh.PdhGetFormattedCounterArrayW.argtypes = (
-                ctypes.c_void_p,
-                wintypes.DWORD,
-                ctypes.POINTER(wintypes.DWORD),
-                ctypes.POINTER(wintypes.DWORD),
-                ctypes.c_void_p,
-            )
-            pdh.PdhGetFormattedCounterArrayW.restype = ctypes.c_ulong
-            pdh.PdhCloseQuery.argtypes = (ctypes.c_void_p,)
-            pdh.PdhCloseQuery.restype = ctypes.c_ulong
-            q = ctypes.c_void_p(0)
-            if int(pdh.PdhOpenQueryW(None, 0, ctypes.byref(q))) != 0 or not q.value:
-                return
-            c = ctypes.c_void_p(0)
-            rc = int(
-                pdh.PdhAddEnglishCounterW(
-                    q,
-                    r"\Thermal Zone Information(*)\High Precision Temperature",
-                    0,
-                    ctypes.byref(c),
-                )
-            )
-            if rc != 0 or not c.value:
-                pdh.PdhCloseQuery(q)
-                return
-            self._pdh = pdh
-            self._pdh_query = q
-            self._pdh_counter = c
-            self._pdh_thermal_supported = True
-        except Exception:
-            self._pdh_thermal_supported = False
+        self._cpu_temp_reader = _CpuTempReader(
+            k32=self._k32,
+            cpu_vendor=self._cpu_vendor,
+            cpu_raw_name=self._cpu_raw_name,
+            adl_dll_paths=adl_dll_paths,
+        )
+
+    @property
+    def _pdh_thermal_supported(self) -> bool:
+        return bool(self._cpu_temp_reader.pdh_thermal_supported)
 
     @staticmethod
     def _decode_c_str(raw: bytes) -> str:
-        head = raw.split(b"\x00", 1)[0]
-        if not head:
-            return ""
-        try:
-            return head.decode("utf-8").strip()
-        except UnicodeDecodeError:
-            return head.decode("latin-1", errors="ignore").strip()
+        return _CpuTempReader._decode_c_str(raw)
 
     @staticmethod
     def _valid_cpu_temp_c(val: float) -> int | None:
-        if not math.isfinite(val):
-            return None
-        rounded = int(round(val))
-        return rounded if 15 <= rounded <= 115 else None
+        return _CpuTempReader._valid_cpu_temp_c(val)
 
     @classmethod
     def _parse_coretemp_shm(cls, buf: bytes) -> int | None:
-        if len(buf) < 2686:
-            return None
-        ui_core_cnt = int(struct.unpack_from("<I", buf, 1536)[0])
-        if ui_core_cnt <= 0 or ui_core_cnt > 256:
-            return None
-        uc_fahr = int(buf[2684])
-        uc_delta = int(buf[2685])
-        tj_max = int(struct.unpack_from("<I", buf, 1024)[0])
-        temps = struct.unpack_from(f"<{ui_core_cnt}f", buf, 1544)
-        valid: list[float] = []
-        for raw_t in temps:
-            if not math.isfinite(raw_t):
-                continue
-            if not uc_delta and raw_t == 0.0:
-                continue
-            c_val = (float(tj_max) - float(raw_t)) if (uc_delta and tj_max > 0) else float(raw_t)
-            if uc_fahr:
-                c_val = (c_val - 32.0) * 5.0 / 9.0
-            if 15.0 <= c_val <= 115.0:
-                valid.append(c_val)
-        return cls._valid_cpu_temp_c(max(valid)) if valid else None
+        return _CpuTempReader.parse_coretemp_shm(buf)
 
     @classmethod
     def _parse_mahm_shm(cls, buf: bytes) -> int | None:
-        if len(buf) < 20:
-            return None
-        sig, _ver, hdr_size, num_entries, entry_size = struct.unpack_from("<5I", buf, 0)
-        if sig != 0x4D41484D or hdr_size < 20 or entry_size < 1304 or num_entries <= 0:
-            return None
-        best_prio = 99
-        best_val: int | None = None
-        limit = min(int(num_entries), 1024)
-        buf_len = len(buf)
-        for i in range(limit):
-            off = int(hdr_size) + i * int(entry_size)
-            if off + 1304 > buf_len:
-                break
-            name = cls._decode_c_str(buf[off : off + 260]).lower()
-            unit = cls._decode_c_str(buf[off + 260 : off + 520]).lower().replace(" ", "")
-            if unit not in ("°c", "c", "°с") and "°c" not in unit:
-                continue
-            prio = 99
-            if name in ("cpu temperature", "cpu package", "cpu package temperature"):
-                prio = 1
-            elif "cpu" in name and ("temperature" in name or "package" in name) and "gpu" not in name and "vrm" not in name:
-                prio = 2
-            if prio >= best_prio:
-                continue
-            raw_val = float(struct.unpack_from("<f", buf, off + 1300)[0])
-            t_int = cls._valid_cpu_temp_c(raw_val)
-            if t_int is not None:
-                best_prio = prio
-                best_val = t_int
-                if prio == 1:
-                    break
-        return best_val
+        return _CpuTempReader.parse_mahm_shm(buf)
 
     @classmethod
     def _parse_hwinfo_shm(cls, buf: bytes) -> int | None:
-        if len(buf) < 44:
-            return None
-        sig, _ver, _rev, _poll, sens_off, sens_sz, sens_cnt, read_off, read_sz, read_cnt = struct.unpack_from(
-            "<3Iq6I", buf, 0
-        )
-        if sig != 0x53695748 or read_sz < 292 or read_cnt <= 0:
-            return None
-        buf_len = len(buf)
-        sensors: dict[int, str] = {}
-        if sens_sz >= 264 and sens_cnt > 0:
-            for i in range(min(int(sens_cnt), 512)):
-                soff = int(sens_off) + i * int(sens_sz)
-                if soff + 264 > buf_len:
-                    break
-                s_orig = cls._decode_c_str(buf[soff + 8 : soff + 136]).lower()
-                s_user = cls._decode_c_str(buf[soff + 136 : soff + 264]).lower()
-                sensors[i] = f"{s_orig} {s_user}".strip()
-        best_prio = 99
-        best_val: int | None = None
-        for i in range(min(int(read_cnt), 4096)):
-            roff = int(read_off) + i * int(read_sz)
-            if roff + 292 > buf_len:
-                break
-            r_type, s_idx, _r_id = struct.unpack_from("<3I", buf, roff)
-            if r_type != 1:  # SENSOR_TYPE_TEMP
-                continue
-            lbl_orig = cls._decode_c_str(buf[roff + 12 : roff + 140]).lower()
-            lbl_user = cls._decode_c_str(buf[roff + 140 : roff + 268]).lower()
-            lbl = f"{lbl_orig} {lbl_user}".strip()
-            unit = cls._decode_c_str(buf[roff + 268 : roff + 284]).lower()
-            raw_val = float(struct.unpack_from("<d", buf, roff + 284)[0])
-            if not math.isfinite(raw_val):
-                continue
-            if "f" in unit and "c" not in unit:
-                raw_val = (raw_val - 32.0) * 5.0 / 9.0
-            t_int = cls._valid_cpu_temp_c(raw_val)
-            if t_int is None:
-                continue
-            s_name = sensors.get(int(s_idx), "")
-            if any(bad in lbl for bad in ("gpu", "nvme", "ssd", "drive", "dimm", "vrm", "mos", "pch", "chipset", "water", "liquid")):
-                continue
-            if any(bad in s_name for bad in ("gpu", "geforce", "radeon", "nvme", "ssd", "drive")) and "cpu" not in lbl:
-                continue
-            prio = 99
-            if any(k in lbl for k in ("tctl/tdie", "cpu package", "cpu (tctl", "core package")):
-                prio = 1
-            elif any(k in lbl for k in ("tdie", "tctl", "cpu die", "cpu temperature", "core max")):
-                prio = 2
-            elif "cpu" in lbl and "socket" not in lbl and "aux" not in lbl:
-                prio = 3
-            elif "cpu" in s_name and any(k in lbl for k in ("package", "core", "ccd", "tctl", "tdie", "cpu")):
-                prio = 4
-            if prio < best_prio:
-                best_prio = prio
-                best_val = t_int
-                if prio == 1:
-                    break
-        return best_val
+        return _CpuTempReader.parse_hwinfo_shm(buf)
 
     def _read_shm_bytes(self, name: str, max_bytes: int = 2 * 1024 * 1024) -> bytes | None:
-        if self._k32 is None or os.name != "nt":
-            return None
-        handle = self._k32.OpenFileMappingW(self._FILE_MAP_READ, False, name)
-        if not handle:
-            return None
-        view = None
-        try:
-            view = self._k32.MapViewOfFile(handle, self._FILE_MAP_READ, 0, 0, 0)
-            if not view:
-                return None
-            mbi = _MEMORY_BASIC_INFORMATION()
-            if not self._k32.VirtualQuery(view, ctypes.byref(mbi), ctypes.sizeof(mbi)):
-                return None
-            copy_len = min(int(mbi.RegionSize), int(max_bytes))
-            if copy_len <= 0:
-                return None
-            return ctypes.string_at(view, copy_len)
-        except Exception:
-            return None
-        finally:
-            if view:
-                try:
-                    self._k32.UnmapViewOfFile(view)
-                except Exception:
-                    pass
-            try:
-                self._k32.CloseHandle(handle)
-            except Exception:
-                pass
+        return self._cpu_temp_reader._read_shm_bytes(name, max_bytes=max_bytes)
 
     def _read_pdh_cpu_temp_c(self) -> int | None:
-        if not self._pdh_thermal_supported or self._pdh is None or not self._pdh_query.value or not self._pdh_counter.value:
-            return None
-        try:
-            if int(self._pdh.PdhCollectQueryData(self._pdh_query)) != 0:
-                return None
-            buf_size = wintypes.DWORD(0)
-            item_cnt = wintypes.DWORD(0)
-            rc = int(
-                self._pdh.PdhGetFormattedCounterArrayW(
-                    self._pdh_counter,
-                    self._PDH_FMT_DOUBLE,
-                    ctypes.byref(buf_size),
-                    ctypes.byref(item_cnt),
-                    None,
-                )
-            )
-            if rc != self._PDH_MORE_DATA or buf_size.value <= 0 or item_cnt.value <= 0:
-                return None
-            raw_buf = (ctypes.c_byte * buf_size.value)()
-            rc = int(
-                self._pdh.PdhGetFormattedCounterArrayW(
-                    self._pdh_counter,
-                    self._PDH_FMT_DOUBLE,
-                    ctypes.byref(buf_size),
-                    ctypes.byref(item_cnt),
-                    ctypes.byref(raw_buf),
-                )
-            )
-            if rc != 0:
-                return None
-            items = ctypes.cast(raw_buf, ctypes.POINTER(_PDH_FMT_COUNTERVALUE_ITEM_W))
-            valid: list[float] = []
-            for idx in range(int(item_cnt.value)):
-                item = items[idx]
-                if int(item.FmtValue.CStatus) != 0:
-                    continue
-                val_dk = float(item.FmtValue.value.doubleValue)
-                # Filter the well-known Intel/ASUS UEFI ACPI dummy stub 0x0B54 (2900 dK = 16.85 C on \_TZ.TZ10)
-                if abs(val_dk - 2900.0) < 0.5:
-                    continue
-                temp_c = (val_dk / 10.0) - 273.15
-                if 15.0 <= temp_c <= 115.0:
-                    valid.append(temp_c)
-            return self._valid_cpu_temp_c(max(valid)) if valid else None
-        except Exception:
-            return None
+        return self._cpu_temp_reader._read_pdh_cpu_temp_c()
 
     def _read_cpu_temp_c(self) -> int | None:
-        if os.name != "nt":
-            return None
-        # Source A: read-only Shared Memory of running monitoring tools (< 0.05 ms, 0 admin, 0 Ring-0)
-        buf = self._read_shm_bytes("CoreTempMappingObjectEx", max_bytes=16384)
-        if buf is not None:
-            t_ct = self._parse_coretemp_shm(buf)
-            if t_ct is not None:
-                return t_ct
-        buf = self._read_shm_bytes("MAHMSharedMemory", max_bytes=2 * 1024 * 1024)
-        if buf is not None:
-            t_ab = self._parse_mahm_shm(buf)
-            if t_ab is not None:
-                return t_ab
-        for hw_name in (r"Global\HWiNFO_SENS_SM2", r"Local\HWiNFO_SENS_SM2"):
-            buf = self._read_shm_bytes(hw_name, max_bytes=2 * 1024 * 1024)
-            if buf is not None:
-                t_hw = self._parse_hwinfo_shm(buf)
-                if t_hw is not None:
-                    return t_hw
-        # Source B: Windows PDH Thermal Zone (0 calls when unsupported on desktop boards)
-        if self._pdh_thermal_supported:
-            return self._read_pdh_cpu_temp_c()
-        return None
+        return self._cpu_temp_reader.read_temp_c()
 
     def _init_nvml(self, nvml_paths: tuple[str, ...] | None = None) -> None:
         if nvml_paths is None:
@@ -736,6 +1048,7 @@ class _PcHardwareSampler:
             self._init_nvml(self._nvml_paths)
         gpu_util, gpu_temp_c, vram_used_mb, vram_total_mb = self._read_nvml()
         return {
+            "pc_cpu_name": self.cpu_name,
             "pc_cpu_percent": round(float(self._smoothed_pc_cpu), 1),
             "pc_cpu_ghz": cpu_ghz,
             "pc_cpu_temp_c": cpu_temp_c,
@@ -751,14 +1064,8 @@ class _PcHardwareSampler:
         }
 
     def shutdown(self) -> None:
-        if self._pdh is not None and self._pdh_query and self._pdh_query.value:
-            try:
-                self._pdh.PdhCloseQuery(self._pdh_query)
-            except Exception:
-                pass
-        self._pdh_query = ctypes.c_void_p(0)
-        self._pdh_counter = ctypes.c_void_p(0)
-        self._pdh_thermal_supported = False
+        if hasattr(self, "_cpu_temp_reader") and self._cpu_temp_reader is not None:
+            self._cpu_temp_reader.shutdown()
         if self._nvml_inited and self._nvml is not None:
             try:
                 self._nvml.nvmlShutdown()
@@ -1312,6 +1619,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 if active_cnt > 0:
                     tunnel_lbl = f"Туннель · активно ({active_cnt})"
 
+        cpu_brand = str(pc.get("pc_cpu_name") or "")
         snap = StageTelemetrySnapshot(
             cpu_percent=float(res["cpu_percent"]),
             ram_total_mb=float(res["ram_total_mb"]),
@@ -1325,6 +1633,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             stack_label=stack_label,
             last_turn_ttfa_ms=get_last_turn_ttfa_ms(),
             tunnel_label=tunnel_lbl,
+            pc_cpu_name=cpu_brand,
             pc_cpu_percent=float(pc.get("pc_cpu_percent") or 0.0),
             pc_cpu_ghz=pc.get("pc_cpu_ghz"),
             pc_cpu_temp_c=pc.get("pc_cpu_temp_c"),
@@ -1338,6 +1647,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             gpu_vram_total_mb=float(pc.get("gpu_vram_total_mb") or 0.0),
             nvml_available=bool(pc.get("nvml_available", False)),
         )
+        self.state.pc_cpu_name = cpu_brand
         self.state.telemetry = snap
         if hasattr(self.expanded, "apply_stage_telemetry"):
             self.expanded.apply_stage_telemetry(self.state)
@@ -2117,12 +2427,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         pace = str(self.desktop.options.get("reply_pace") or "auto")
         return self._reply_variants.pick(category, pace=pace, fallback=default_phrase)
 
-    def _pick_unrecognized_command_reply(self) -> str:
-        """Select anti-repeat reply for unrecognized addressed commands without waking cold ESpeech PyTorch."""
+    def _pick_instant_category_reply(
+        self,
+        category: str,
+        default_phrase: str,
+        *,
+        cold_fallback_empty: bool = False,
+    ) -> str:
+        """Select anti-repeat reply for category without waking cold ESpeech PyTorch."""
         from skynet.nlu.reply_variants_v2 import REPLY_CATALOG
         from skynet.profile import tts_cache_dir
 
-        default_phrase = "Не удалось однозначно разобрать команду."
         pace = str(self.desktop.options.get("reply_pace") or "auto")
         opts = self.desktop.options
         voice_opt = str(opts.get("voice", "edge") or "edge")
@@ -2134,7 +2449,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 eng = self.desktop.speech.local_neural_engine()
                 if not eng.is_gpu_active():
                     resolved = self._reply_variants.resolve_pace(pace)
-                    bucket = REPLY_CATALOG.get("unrecognized_command") or {}
+                    bucket = REPLY_CATALOG.get(category) or {}
                     opts_list = bucket.get(resolved) or bucket.get("conversational") or ()
                     ac = str(opts.get("voice_acoustics") or "mainframe_hall")
                     spd = int(opts.get("speed") or 100)
@@ -2146,15 +2461,30 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     )
                     if instant_allowed:
                         return self._reply_variants.pick(
-                            "unrecognized_command",
+                            category,
                             pace=pace,
                             fallback=instant_allowed[0],
                             allowed=instant_allowed,
                         )
-                    return default_phrase
+                    return "" if cold_fallback_empty else default_phrase
             except Exception:
-                return default_phrase
-        return self._reply_variants.pick("unrecognized_command", pace=pace, fallback=default_phrase)
+                return "" if cold_fallback_empty else default_phrase
+        return self._reply_variants.pick(category, pace=pace, fallback=default_phrase)
+
+    def _pick_unrecognized_command_reply(self) -> str:
+        """Select anti-repeat reply for unrecognized addressed commands without waking cold ESpeech PyTorch."""
+        return self._pick_instant_category_reply(
+            "unrecognized_command",
+            "Не удалось однозначно разобрать команду.",
+        )
+
+    def _pick_help_drawer_reply(self) -> str:
+        """Select instant anti-repeat reply for capabilities help drawer without waking cold ESpeech PyTorch."""
+        return self._pick_instant_category_reply(
+            "help_drawer",
+            "Готово, открыла.",
+            cold_fallback_empty=True,
+        )
 
     @staticmethod
     def _compose_queue_spoken_summary(
@@ -2552,6 +2882,44 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.poll_voice(force=True)
         return (True, msg)
 
+    def _run_help_drawer_command(
+        self,
+        cmd: str,
+        *,
+        source: str = "text",
+        speak: bool = True,
+    ) -> tuple[bool, str]:
+        msg = "Открыта шпаргалка возможностей Скайнета (6 разделов, 22 примера)."
+        self.state.last_user_text = cmd
+        self.state.blocked_second_request = None
+        self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
+        self.state.quick_actions = []
+        self.state.last_result_text = msg
+        self.state.add_journal(cmd, "Выполнено", "ok", msg, source=source)
+        self._trace_execution("HELP_CAPABILITIES", "SUCCEEDED", msg)
+        self.open_expanded("commands")
+        self.expanded.open_drawer_mode("help", reset_search=True)
+        if speak:
+            spoken_reply = self._pick_help_drawer_reply()
+            perf = self._active_turn_perf
+            self._active_turn_perf = None
+            will_want = bool(spoken_reply and self._will_speak_shell_phrase(spoken_reply, source=source))
+            if perf is not None:
+                perf.mark_exec_end(skill="HELP_CAPABILITIES")
+                self._bind_perf_for_tts(perf, will_speak=will_want)
+            will_speak = self._speak_shell_phrase(spoken_reply, source=source) if spoken_reply else False
+            if self.desktop.is_command_window_open():
+                if will_speak:
+                    self.desktop.pause_command_window()
+                else:
+                    self.desktop.client.voice.awaiting = None
+                    self.desktop.reset_command_window_timer()
+                    if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                        self.desktop.schedule_resume(80)
+        self.poll_voice(force=True)
+        return (True, msg)
+
     # ------------------------------------------------------------------
     # Multi-Command Pipeline 1.0 (non-blocking sequential queue executor)
     # ------------------------------------------------------------------
@@ -2891,6 +3259,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             from skynet.nlu.morphology import canonicalize_ergonomic_command
 
             dt_step = canonicalize_ergonomic_command(step_text, now=self.desktop.host.ready(), use_model=False)
+            if dt_step.kind == "shell" and dt_step.shell_kind == "help_drawer":
+                ok, msg = self._run_help_drawer_command(step_text, source=self._queue_source, speak=False)
+                if ok:
+                    self._on_queue_step_succeeded(step_text, skill="HELP_CAPABILITIES", message=msg)
+                else:
+                    self._stop_queue_on_failure(step_text, msg)
+                return
             if dt_step.kind == "shell" and dt_step.shell_kind == "devtunnel":
                 self._queue_state = "waiting_devtunnel"
                 self.start_devtunnel_command(
@@ -4200,6 +4575,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self.state.draft_text = ""
                         self._run_time_date_command(ctx_cmd.shell_target, clean, source="text", speak=True)
                         return
+                    if ctx_cmd.shell_kind == "help_drawer":
+                        self._trace_nlu_single(clean, source="text", route="HELP_CAPABILITIES")
+                        self.state.draft_text = ""
+                        self._run_help_drawer_command(clean, source="text", speak=True)
+                        return
                     if ctx_cmd.shell_kind == "devtunnel":
                         self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({ctx_cmd.shell_target})")
                         self.state.draft_text = ""
@@ -4297,6 +4677,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self._trace_nlu_single(clean, source="text", route=f"CLOCK ({canon.shell_target})")
                     self.state.draft_text = ""
                     self._run_time_date_command(canon.shell_target, clean, source="text", speak=True)
+                    return
+                if canon.shell_kind == "help_drawer":
+                    self._trace_nlu_single(clean, source="text", route="HELP_CAPABILITIES")
+                    self.state.draft_text = ""
+                    self._run_help_drawer_command(clean, source="text", speak=True)
                     return
                 if canon.shell_kind == "devtunnel":
                     self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({canon.shell_target})")
@@ -4418,7 +4803,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             raw_spoken = raw_val
         else:
             raw_spoken = ""
-        had_prefix = bool(raw_spoken and skynet_voice.address(raw_spoken, ergonomic=True) is not None)
+        had_prefix = bool(
+            r.get("had_wake_prefix")
+            or (raw_spoken and skynet_voice.address(raw_spoken, ergonomic=True) is not None)
+        )
         cw_active = bool(from_command_window or self.desktop.is_command_window_open())
 
         if status == "WAKE":
@@ -4607,6 +4995,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._trace_nlu_single(spoken_cmd, source="voice", route=f"CLOCK ({target})")
                 self._run_time_date_command(target, spoken_cmd, source="voice", speak=True)
                 return
+            if kind == "help_drawer":
+                self._trace_nlu_single(spoken_cmd, source="voice", route="HELP_CAPABILITIES")
+                self._run_help_drawer_command(spoken_cmd, source="voice", speak=True)
+                return
             if kind == "devtunnel" and target:
                 self._trace_nlu_single(spoken_cmd, source="voice", route=f"DEVTUNNEL ({target})")
                 self.start_devtunnel_command(target, spoken_cmd, source="voice")
@@ -4760,7 +5152,16 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                             from skynet.nlu.stt_local_v2 import classify_dictation_enter_mode_v2
 
                             self.desktop.port.set_pending_enter_mode(
-                                classify_dictation_enter_mode_v2(raw_spoken or display_text)
+                                classify_dictation_enter_mode_v2(
+                                    raw_spoken or display_text,
+                                    had_wake_prefix=had_prefix,
+                                )
+                            )
+                        elif intent.skill == "PRESS_BACKSPACE" and hasattr(self.desktop.port, "set_pending_erase_mode"):
+                            from skynet.nlu.stt_local_v2 import classify_dictation_erase_mode_v2
+
+                            self.desktop.port.set_pending_erase_mode(
+                                classify_dictation_erase_mode_v2(raw_spoken or display_text)
                             )
                         t_fin0 = time.perf_counter()
                         res = self.desktop.client.invoke("review_field", uid, intent.skill, field_val)

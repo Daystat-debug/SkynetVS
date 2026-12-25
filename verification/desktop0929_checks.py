@@ -505,7 +505,7 @@ def test_group_2_zero_vosk_settings_and_cpu_temp(stand: Path) -> dict:
                         assert "ПЕРЕХОД С ВЕРСИИ 0.8.9 И МОДЕЛИ РЕЧИ" in caps
                         assert "model" in sp._controls and sp.pack_view is not None
 
-                        # All 3 Zero-Vosk modes hide model & pack_view and show compact note
+                        # All 3 Zero-Vosk modes on clean install hide c4_card completely (0 mentions of 0.8.9/Vosk)
                         stt_cb = sp._controls["stt_engine"]
                         model_w = sp._controls["model"]
                         for mode_val in ("auto_hybrid", "whisper_gpu", "parakeet_cpu"):
@@ -513,16 +513,17 @@ def test_group_2_zero_vosk_settings_and_cpu_temp(stand: Path) -> dict:
                             assert idx >= 0
                             stt_cb.setCurrentIndex(idx)
                             _pump(app)
+                            assert sp._c4_card.isVisible() is False, f"c4_card visible in clean Zero-Vosk {mode_val}"
                             assert model_w.isVisible() is False, f"model visible in {mode_val}"
                             assert sp.pack_view.isVisible() is False, f"pack_view visible in {mode_val}"
-                            assert sp.zero_vosk_archive_note.isVisible() is True, f"note hidden in {mode_val}"
                             assert "Zero-Vosk" in sp.zero_vosk_archive_note.text()
 
-                        # Switching to vosk_only shows model & pack_view and hides note
+                        # Switching to vosk_only shows c4_card, model & pack_view and hides note
                         idx_v = stt_cb.findData("vosk_only")
                         assert idx_v >= 0
                         stt_cb.setCurrentIndex(idx_v)
                         _pump(app)
+                        assert sp._c4_card.isVisible() is True
                         assert model_w.isVisible() is True
                         assert sp.pack_view.isVisible() is True
                         assert sp.zero_vosk_archive_note.isVisible() is False
@@ -1384,8 +1385,8 @@ def test_group_4_dictation_duck_hold_music_nlu_and_spoken_deny(stand: Path) -> d
 
 
 def test_group_5_release_invariants() -> dict:
-    assert lab_release.VERSION == "0.9.29", f"Expected VERSION == '0.9.29', got {lab_release.VERSION}"
-    assert "0.9.29" in APP_VERSION, f"Expected '0.9.29' in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.29", "0.9.30"), f"Expected VERSION in ('0.9.29', '0.9.30'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30")), f"Expected 0.9.29/0.9.30 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS],

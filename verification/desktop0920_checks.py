@@ -474,7 +474,12 @@ def check_group1_block1(
                     "acoustics": "dry_cinema",
                     "reply_pace": "gaming",
                     "stt_engine": "auto_hybrid",
+                    "gpu_idle_park_sec": 1200,
                     "live_streaming_dictation": True,
+                    "orb_style": "salvation_ruby",
+                    "orb_voice_wave": True,
+                    "stage_neural_bg": True,
+                    "show_stage_hud": True,
                 }, legacy_loaded
 
                 # Switch UI to Svetlana cloud -> acoustics disabled, reply_pace stays enabled!
@@ -1315,7 +1320,7 @@ def check_group2_block2(
 # GROUP 3: Release 0.9.20 Hard Invariants
 # =============================================================================
 def check_group3_invariants(modal_guard: _ModalGuard) -> dict:
-    assert lab_release.VERSION in ("0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26"), f"Expected VERSION in ('0.9.20'..'0.9.25', '0.9.26'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30"), f"Expected VERSION in ('0.9.20'..'0.9.30'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

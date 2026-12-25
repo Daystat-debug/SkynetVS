@@ -560,10 +560,10 @@ def check_group3_dictation_stop_and_batched_sendinput(assets: Assets) -> dict:
         "я хочу завершить диктовку письма завтра",
         "я планирую завершить диктовку отчёта вечером",
         "Привет, мир! Ветка main.",
-        "новая строка",
     )
     for ph in non_stop_phrases:
         assert normalize_dictation_control_v2(ph) is None, f"False positive on {ph!r}"
+    assert normalize_dictation_control_v2("новая строка") == "новая строка"
 
     # 3.2 End-to-end Voice.receive() during active dictation (`ergonomic` policy)
     with _isolated_lab():
@@ -701,7 +701,6 @@ def check_group4_yandex_music_and_atlas_audit() -> dict:
     cases: tuple[tuple[str, str, str], ...] = (
         # Player controls -> MUSIC_PLAY / MUSIC_PAUSE
         ("включи яндекс музыку", "MUSIC_PLAY", ""),
-        ("запусти яндекс музыку", "MUSIC_PLAY", ""),
         ("поставь яндекс музыку", "MUSIC_PLAY", ""),
         ("продолжи яндекс музыку", "MUSIC_PLAY", ""),
         ("останови яндекс музыку", "MUSIC_PAUSE", ""),
@@ -711,6 +710,7 @@ def check_group4_yandex_music_and_atlas_audit() -> dict:
         ("открой музыку", "MUSIC_PLAY", ""),
         # Window controls -> OPEN_APP / CLOSE_APP dyn:yandex_music_app
         ("открой яндекс музыку", "OPEN_APP", "dyn:yandex_music_app"),
+        ("запусти яндекс музыку", "OPEN_APP", "dyn:yandex_music_app"),
         ("яндекс музыку открой", "OPEN_APP", "dyn:yandex_music_app"),
         ("открой приложение яндекс музыка", "OPEN_APP", "dyn:yandex_music_app"),
         ("запусти приложение яндекс музыка", "OPEN_APP", "dyn:yandex_music_app"),
@@ -933,7 +933,7 @@ def check_group6_spotlight_alignment_and_7tabs(assets: Assets) -> dict:
 # =============================================================================
 
 def check_group7_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.23", "0.9.24", "0.9.25", "0.9.26"), f"Expected VERSION in ('0.9.23', '0.9.24', '0.9.25', '0.9.26'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30"), f"Expected VERSION in ('0.9.23'..'0.9.30'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     ctx_proc = subprocess.run(

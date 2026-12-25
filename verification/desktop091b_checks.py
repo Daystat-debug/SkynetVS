@@ -1091,7 +1091,7 @@ def check_group3_modalless_updates_and_diagnostics(
 
         # --- 3A. LabUpdatePanel modalless inline confirm_bar (install & rollback) ---
         new_digest = "c4" * 32
-        new_rel = _FakeRelease("0.9.30", new_digest, 180 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.31", new_digest, 180 * 1024 * 1024)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl-g3"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="g3 update check")
@@ -1104,7 +1104,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # Install click -> inline confirm_bar (0 QMessageBox!), Cancel aborts cleanly
         _click(app, panel.btn_install)
         assert panel.confirm_bar.isVisible()
-        assert "0.9.30" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
+        assert "0.9.31" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
         assert len(fake_link.sent) == 0
         _click(app, panel.btn_confirm_cancel)
         assert not panel.confirm_bar.isVisible()
@@ -1413,7 +1413,7 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
                 assert rows_after_bad == rows_before_bad, "Malformed JSON must write 0 rows!"
                 assert cp.input.toPlainText() == "draft-survives-bad-json"
 
-        # --- 4D. 4-Card SettingsPage & Collapsible Import089Wizard + Persistence across restart ---
+        # --- 4D. 4-Card SettingsPage: Zero-Vosk hides c4_card when clean/imported, shows on unimported 0.8.9 or vosk_only ---
         shell.open_expanded("settings")
         _pump(app)
         sp = shell.settings_page
@@ -1430,35 +1430,47 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
         }
         assert expected_caps <= found_caps, f"Missing SettingsPage section cards: {expected_caps - found_caps}"
 
+        # Unimported external 0.8.9 profile present -> c4_card and wizard automatically shown!
         wiz = sp.import_wizard
+        assert sp._c4_card.isVisible() is True
         assert wiz.isVisible() and not sp.import_collapsed_bar.isVisible()
 
-        # Collapse & expand before import
+        # Collapse & expand before import (c4_card stays visible while pending unimported 0.8.9 exists)
         _click(app, wiz.btn_collapse_import)
+        assert sp._c4_card.isVisible() is True
         assert not wiz.isVisible() and sp.import_collapsed_bar.isVisible()
         _click(app, sp.btn_expand_import)
+        assert sp._c4_card.isVisible() is True
         assert wiz.isVisible() and not sp.import_collapsed_bar.isVisible()
 
-        # Run real 0.8.9 import -> persists imported_089: True, stays open in same session, collapses to ✓ bar!
+        # Run real 0.8.9 import -> persists imported_089: True, stays open in same session, collapses & hides c4_card in Zero-Vosk!
         assert wiz.current_plan is not None and wiz.btn_import.isEnabled()
         _click(app, wiz.btn_import)
         assert wiz.imported_profile_name is not None
+        assert sp._c4_card.isVisible() is True
         assert wiz.isVisible() and wiz.btn_restart_imported.isVisible()
         disk_imp = json.loads((host.profile.path / "settings.json").read_bytes())
         assert disk_imp["user_prefs"]["imported_089"] is True
 
         _click(app, wiz.btn_collapse_import)
-        assert not wiz.isVisible() and sp.import_collapsed_bar.isVisible()
+        assert not wiz.isVisible()
+        assert sp._c4_card.isVisible() is False, "After import collapse in Zero-Vosk, c4_card must hide completely!"
         assert sp.import_collapsed_label.text() == "✓ Данные из 0.8.9 перенесены"
         assert sp.btn_expand_import.text() == "Открыть мастер импорта"
 
+        # Switching to vosk_only reveals c4_card with collapsed imported bar, allowing manual expand
+        stt_cb = sp._controls["stt_engine"]
+        stt_cb.setCurrentIndex(stt_cb.findData("vosk_only"))
+        _pump(app)
+        assert sp._c4_card.isVisible() is True
+        assert sp.import_collapsed_bar.isVisible() is True
         _click(app, sp.btn_expand_import)
         assert wiz.isVisible() and not sp.import_collapsed_bar.isVisible()
 
         desk.exit()
         _pump(app)
 
-    # Restart fresh Desktop on same profile -> imported_089: True auto-collapses wizard!
+    # Restart fresh Desktop on same profile -> imported_089: True hides c4_card completely in Zero-Vosk (3 clean cards visible)!
     host2, desk2 = _make_desktop(app, assets, pname, now, create=False)
     with closing(host2):
         shell2 = _open_modern(app, desk2, workarea=QRect(0, 0, 1280, 720))
@@ -1466,9 +1478,25 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
         _pump(app)
         sp2 = shell2.settings_page
         assert desk2.options.get("imported_089") is True
-        assert sp2.import_collapsed_bar.isVisible() is True, "Import wizard did not auto-collapse on restart!"
+        assert sp2._c4_card.isVisible() is False, "c4_card must be hidden on restart for already-imported Zero-Vosk profile!"
+        visible_caps2 = {
+            lbl.text()
+            for lbl in sp2.findChildren(QLabel, "SectionCap")
+            if lbl.parent() is not None and lbl.parent().objectName() == "PanelCard" and lbl.isVisible()
+        }
+        assert visible_caps2 == {
+            "ГОЛОС И ОЗВУЧИВАНИЕ",
+            "ИНТЕРФЕЙС И КОМПАКТНАЯ СФЕРА",
+            "СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ",
+        }, f"Expected exactly 3 clean visible cards, got {visible_caps2}"
         assert sp2.import_collapsed_label.text() == "✓ Данные из 0.8.9 перенесены"
         assert sp2.import_wizard.isVisible() is False
+        # Switching stt_engine to vosk_only brings c4_card back automatically
+        stt_cb2 = sp2._controls["stt_engine"]
+        stt_cb2.setCurrentIndex(stt_cb2.findData("vosk_only"))
+        _pump(app)
+        assert sp2._c4_card.isVisible() is True
+        assert sp2.import_collapsed_bar.isVisible() is True
         _click(app, sp2.btn_expand_import)
         assert sp2.import_wizard.isVisible() is True
         desk2.exit()

@@ -20,7 +20,7 @@ from __future__ import annotations
 from math import cos, pi, radians, sin, sqrt
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QPainterPath, QPen, QPolygonF, QRadialGradient, QShortcut
+from PySide6.QtGui import QColor, QFontMetrics, QKeySequence, QPainter, QPainterPath, QPen, QPolygonF, QRadialGradient, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -1567,8 +1567,10 @@ class ExpandedWindow(QWidget):
         else:
             self.set_drawer_open(False)
 
-    def open_drawer_mode(self, mode: str) -> None:
+    def open_drawer_mode(self, mode: str, *, reset_search: bool = False) -> None:
         want = "help" if mode == "help" else "history"
+        if reset_search and want == "help":
+            self.drawer.help_search_edit.clear()
         self.drawer.set_mode(want)
         self.set_drawer_open(True)
 
@@ -1744,7 +1746,7 @@ class ExpandedWindow(QWidget):
         cpu_head = QHBoxLayout()
         cpu_head.setContentsMargins(0, 0, 0, 0)
         cpu_head.setSpacing(4)
-        self.hud_cpu_cap = QLabel("CPU", self.hud_card_cpu)
+        self.hud_cpu_cap = QLabel("CPU · ПРОЦЕССОР", self.hud_card_cpu)
         self.hud_cpu_cap.setObjectName("StageHudCap")
         self.hud_cpu_ai_badge = QLabel("ИИ 0.0%", self.hud_card_cpu)
         self.hud_cpu_ai_badge.setObjectName("StageHudAiTag")
@@ -2631,8 +2633,22 @@ class ExpandedWindow(QWidget):
         gpu_vram_used_mb = max(0.0, float(getattr(tel, "gpu_vram_used_mb", 0.0) or 0.0))
         gpu_vram_total_mb = max(0.0, float(getattr(tel, "gpu_vram_total_mb", 0.0) or 0.0))
 
-        # Card 1: CPU (PC + AI share)
+        # Card 1: CPU (PC + AI share + named CPU brand header)
+        cpu_brand = str(getattr(state, "pc_cpu_name", "") or getattr(tel, "pc_cpu_name", "") or "").strip()
+        full_cpu_cap = f"CPU · {cpu_brand}" if cpu_brand else "CPU · ПРОЦЕССОР"
         self.hud_cpu_ai_badge.setText(f"ИИ {cpu:.1f}%")
+        card_w = self.hud_card_cpu.contentsRect().width()
+        if card_w < 100:
+            card_w = 206
+        inner_w = max(80, card_w - 20)
+        fm_badge = QFontMetrics(self.hud_cpu_ai_badge.font())
+        badge_w = max(
+            self.hud_cpu_ai_badge.sizeHint().width(),
+            fm_badge.horizontalAdvance(self.hud_cpu_ai_badge.text()) + 10,
+        )
+        avail_w = max(48, inner_w - badge_w - 6)
+        fm_cap = QFontMetrics(self.hud_cpu_cap.font())
+        self.hud_cpu_cap.setText(fm_cap.elidedText(full_cpu_cap, Qt.ElideRight, avail_w))
         self.hud_cpu_value.setText(f"{pc_cpu:.0f}%" if pc_ram_total_gb > 0.0 or pc_cpu > 0.0 else f"{cpu:.1f}%")
         has_cpu_ghz = isinstance(pc_cpu_ghz, (int, float)) and not isinstance(pc_cpu_ghz, bool) and float(pc_cpu_ghz) > 0.0
         cpu_temp_int: int | None = None
@@ -2651,7 +2667,8 @@ class ExpandedWindow(QWidget):
         self.hud_cpu_bar.setValue(int(round(pc_cpu if (pc_ram_total_gb > 0.0 or pc_cpu > 0.0) else cpu)))
         ghz_tip = f" · {float(pc_cpu_ghz):.2f} ГГц" if has_cpu_ghz else ""
         cpu_temp_tip = f" · {cpu_temp_int} °C" if cpu_temp_int is not None else ""
-        self.hud_card_cpu.setToolTip(f"ПК CPU: {pc_cpu:.1f}%{ghz_tip}{cpu_temp_tip} · Доля Скайнет: {cpu:.1f}%")
+        cpu_title_tip = f"{cpu_brand}: " if cpu_brand else "ПК CPU: "
+        self.hud_card_cpu.setToolTip(f"{cpu_title_tip}{pc_cpu:.1f}%{ghz_tip}{cpu_temp_tip} · Доля Скайнет: {cpu:.1f}%")
 
         # Card 2: ОЗУ (PC + AI share)
         self.hud_ram_ai_badge.setText(_format_ai_mem_compact(ram))

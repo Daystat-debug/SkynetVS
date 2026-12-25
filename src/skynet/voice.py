@@ -1736,6 +1736,8 @@ class Voice:
                 self.awaiting = (w.epoch,self.host.ready()+15)
                 trace_log("[VOICE]", "пробуждение по обращению «Скайнет» (WAKE)")
                 return dict(status="WAKE")
+            raw_before_wake = text
+            had_wake_prefix = bool(prefix)
             if prefix:
                 text = prefix
             original_spoken_text = text
@@ -1744,14 +1746,27 @@ class Voice:
             now_ts = self.host.ready()
             if ergo_policy and self.host.dictating() and not p:
                 from .language import dictated as _dictated_cmd
-                from .nlu.stt_local_v2 import normalize_dictation_control_v2
+                from .nlu.stt_local_v2 import _DICTATION_LITERAL_LEAD_RE, normalize_dictation_control_v2
 
+                is_literal_lead = bool(
+                    _DICTATION_LITERAL_LEAD_RE.match(" ".join(raw_before_wake.split()).strip())
+                )
                 sanitized = _sanitize_dictation_text_v2(text, max_chars=256)
-                ctrl_cmd = normalize_dictation_control_v2(sanitized)
+                ctrl_cmd = (
+                    None
+                    if is_literal_lead
+                    else normalize_dictation_control_v2(sanitized, had_wake_prefix=had_wake_prefix)
+                )
                 bare = ctrl_cmd or sanitized.strip().strip(".,!?;:—–-«»\"'„“").lower().replace("ё", "е")
-                if bare and _dictated_cmd(bare).skill != "APPEND_DRAFT":
+                if not is_literal_lead and bare and _dictated_cmd(bare).skill != "APPEND_DRAFT":
                     text = bare
                     effective_text = bare
+                elif had_wake_prefix and not is_literal_lead:
+                    trace_log(
+                        "[VOICE]",
+                        f"нераспознанная или отменённая адресная команда в диктовке: «{sanitized}» — вставка текста подавлена (IGNORED)",
+                    )
+                    return None
                 else:
                     text = sanitized
                     original_spoken_text = sanitized
@@ -1815,7 +1830,7 @@ class Voice:
                     if ctx_cmd.kind == "shell":
                         if ctx_cmd.shell_kind == "update_check":
                             return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                        if ctx_cmd.shell_kind in ("folder", "clock", "devtunnel"):
+                        if ctx_cmd.shell_kind in ("folder", "clock", "devtunnel", "help_drawer"):
                             return dict(
                                 status="VOICE_SHELL_COMMAND",
                                 kind=ctx_cmd.shell_kind,
@@ -1866,7 +1881,7 @@ class Voice:
                                 trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
                         if nlu_cmd.shell_kind == "update_check":
                             return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                        if nlu_cmd.shell_kind in ("folder", "clock", "devtunnel"):
+                        if nlu_cmd.shell_kind in ("folder", "clock", "devtunnel", "help_drawer"):
                             return dict(
                                 status="VOICE_SHELL_COMMAND",
                                 kind=nlu_cmd.shell_kind,
@@ -1997,6 +2012,8 @@ class Voice:
             out_dict = dict(text=original_spoken_text,review=self.preview[0])
             if effective_text != original_spoken_text:
                 out_dict["canonical_text"] = effective_text
+            if had_wake_prefix:
+                out_dict["had_wake_prefix"] = True
             return out_dict
 
     def take_correction(self,uid):

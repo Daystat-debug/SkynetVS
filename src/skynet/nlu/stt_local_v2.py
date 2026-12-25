@@ -399,20 +399,52 @@ _DICTATION_SOFT_PARAGRAPH_RE = re.compile(
 _DICTATION_HARD_ENTER_RE = re.compile(
     r"^(?:энтер|enter|ввод|нажми\s+энтер|нажми\s+enter|нажми\s+клавишу\s+энтер)$"
 )
+_DICTATION_SEND_MESSAGE_RE = re.compile(
+    r"^(?:(?:отправь|отправить)(?:\s+(?:это\s+|текущее\s+)?(?:сообщение|текст|письмо))?(?:\s+пожалуйста)?|нажми\s+отправить(?:\s+сообщение)?)$"
+)
+_DICTATION_ERASE_CHAR_RE = re.compile(
+    r"^(?:"
+    r"удали(?:ть)?|сотри|стереть|"
+    r"(?:удали(?:ть)?|сотри|стереть)\s+(?:последний\s+)?символ"
+    r")$"
+)
+_DICTATION_ERASE_WORD_RE = re.compile(
+    r"^(?:удали(?:ть)?|сотри|стереть)\s+(?:последнее\s+)?слово$"
+)
+_DICTATION_ERASE_PHRASE_RE = re.compile(
+    r"^(?:удали(?:ть)?|сотри|стереть)\s+(?:(?:последнюю|последнее)\s+)?(?:фразу|предложение|строку|строчку)$"
+)
 
 
-def classify_dictation_enter_mode_v2(spoken_text: str) -> str:
-    """Classify a dictation newline/enter voice command as soft_newline, soft_paragraph, or hard_enter."""
-    if type(spoken_text) is not str:
-        return "hard_enter"
-    raw = " ".join(spoken_text.split()).strip()
+def _strip_dictation_control_bare(raw_text: str, *, strip_wake: bool = True) -> str:
+    if type(raw_text) is not str:
+        return ""
+    raw = " ".join(raw_text.split()).strip()
     if not raw or _DICTATION_LITERAL_LEAD_RE.match(raw):
-        return "hard_enter"
+        return ""
+    if strip_wake:
+        try:
+            from ..voice import address
+
+            body = address(raw, ergonomic=True)
+            if body:
+                raw = body.strip()
+        except Exception:
+            pass
+        if _DICTATION_LITERAL_LEAD_RE.match(raw):
+            return ""
     bare = raw.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
     bare = re.sub(r"[,;:—–-]+\s*", " ", bare)
-    bare = " ".join(bare.split()).strip()
+    return " ".join(bare.split()).strip()
+
+
+def classify_dictation_enter_mode_v2(spoken_text: str, *, had_wake_prefix: bool = False) -> str:
+    """Classify a dictation newline/enter voice command as soft_newline, soft_paragraph, hard_send_enter, or hard_enter."""
+    bare = _strip_dictation_control_bare(spoken_text, strip_wake=True)
     if not bare:
         return "hard_enter"
+    if had_wake_prefix and not bare.startswith(("не ", "нет ")) and _DICTATION_SEND_MESSAGE_RE.fullmatch(bare):
+        return "hard_send_enter"
     if _DICTATION_SOFT_PARAGRAPH_RE.fullmatch(bare):
         return "soft_paragraph"
     if _DICTATION_SOFT_NEWLINE_RE.fullmatch(bare):
@@ -422,11 +454,23 @@ def classify_dictation_enter_mode_v2(spoken_text: str) -> str:
     return "hard_enter"
 
 
-def normalize_dictation_control_v2(text: str) -> str | None:
-    """Recognize standalone stop-dictation and newline control utterances in active free dictation (0 bytes in language.py).
+def classify_dictation_erase_mode_v2(raw_text: str) -> str:
+    """Classify a dictation backspace/erase voice command as 'char', 'word', or 'phrase'."""
+    bare = _strip_dictation_control_bare(raw_text, strip_wake=True)
+    if not bare:
+        return "char"
+    if _DICTATION_ERASE_PHRASE_RE.fullmatch(bare):
+        return "phrase"
+    if _DICTATION_ERASE_WORD_RE.fullmatch(bare):
+        return "word"
+    return "char"
+
+
+def normalize_dictation_control_v2(text: str, *, had_wake_prefix: bool = False) -> str | None:
+    """Recognize standalone dictation control utterances in active free dictation (0 bytes in language.py).
 
     Preserves the sacred literal escape prefix (`буквально ...`) and never triggers inside
-    multi-word dictated sentences (`fullmatch` only).
+    multi-word dictated sentences (`fullmatch` only). Send-message Enter requires explicit wake prefix.
     """
     if type(text) is not str:
         return None
@@ -443,6 +487,14 @@ def normalize_dictation_control_v2(text: str) -> str | None:
     if _DICTATION_STOP_VERB_RE.fullmatch(bare) or _DICTATION_STOP_PHRASE_RE.fullmatch(bare):
         return "заверши диктовку"
     if _DICTATION_SOFT_NEWLINE_RE.fullmatch(bare) or _DICTATION_SOFT_PARAGRAPH_RE.fullmatch(bare):
+        return "новая строка"
+    if (
+        _DICTATION_ERASE_CHAR_RE.fullmatch(bare)
+        or _DICTATION_ERASE_WORD_RE.fullmatch(bare)
+        or _DICTATION_ERASE_PHRASE_RE.fullmatch(bare)
+    ):
+        return "удали символ"
+    if had_wake_prefix and not bare.startswith(("не ", "нет ")) and _DICTATION_SEND_MESSAGE_RE.fullmatch(bare):
         return "новая строка"
     return None
 
@@ -743,6 +795,16 @@ _DICTATION_CONTROL_PREFIXES: tuple[str, ...] = (
     "скайнет",
     "с скайнет",
 )
+_DICTATION_ERASE_VERBS: frozenset[str] = frozenset({"удали", "удалить", "сотри", "стереть"})
+_DICTATION_ERASE_OBJ_PREFIXES: tuple[str, ...] = (
+    "симв",
+    "слов",
+    "фраз",
+    "предлож",
+    "строк",
+    "строч",
+    "последн",
+)
 _TRAILING_ELLIPSIS_RE = re.compile(r"(?:\.{2,}|…)+$")
 
 
@@ -767,6 +829,8 @@ def is_dictation_control_prefix_v2(text: str) -> bool:
     if dictated(bare).skill != "APPEND_DRAFT":
         return True
     words = bare.split()
+    if 2 <= len(words) <= 4 and words[0] in _DICTATION_ERASE_VERBS:
+        return words[1].startswith(_DICTATION_ERASE_OBJ_PREFIXES)
     if 1 <= len(words) <= 4 and (
         bare.startswith(_DICTATION_CONTROL_PREFIXES)
         or bare in ("с новой", "с нового", "переведи на", "переведи на новую")
