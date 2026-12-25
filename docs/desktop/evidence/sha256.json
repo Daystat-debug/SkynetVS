@@ -1,7 +1,7 @@
 {
   "sv.py": "a0910894ec19179329c6c030db253ab3f739f99e83d4b96353861e69f606fef6",
-  "docs/project/backlog.md": "b286849750db35a56c79ca9113f85ee1ad551974d10e13d3f1e739165a243a82",
-  "docs/project/README.md": "6fff55d6187bf55905fb308b0668ad4bb375b056d59a936d2c3130f8cc20af9d",
+  "docs/project/backlog.md": "07334d9a64caafd6d996f0652c68047df7fdf3dbe0449064318ab1aff9cd0c84",
+  "docs/project/README.md": "6afadf8841a2901cc6ac18a133c4f96acffc44489cad1735ebd5eabb4d48886f",
   "src/skynet/applications.py": "4a321495018265efb5d696fb8f4b6495519ee208177cd7ca5b8f426c3562513a",
   "src/skynet/assets.py": "233af1534a69e7c73d4f98fe22b8345d19d06b6aeeb7646a9418d4d9a88a18e0",
   "src/skynet/background.py": "25a2b73a1bf0b3a4edbd0857410b42a428f2cc4fbf6b3fe4098c5612041a44d5",
@@ -732,5 +732,5 @@
   "docs/desktop/memory42/control/questions.json": "2271e691ecd1aaf89107aadf78dd384582eb43bf44ae6b8a27e9e5ea078aff34",
   "docs/desktop/memory42/control/teacher.json": "50bc625abd76f63bc18dd1d924d76568d5ef6c6de015860d5be0d1bed3eccedc",
   "verification/desktop0929_checks.py": "07957fa195e23c48c3256c1cea3542297366dc733535167d0042656e7f8fc8e8",
-  "docs/desktop/evidence/desktop-0929-lab.json": "6f85a98854ac5ee46514bef8fc82365f059411787ac3a224003c8a4215138203"
+  "docs/desktop/evidence/desktop-0929-lab.json": "26534c8177def8ab7032aecb12635d15f65952ed935673d12e3cc6b2b262a484"
 }

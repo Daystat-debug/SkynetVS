@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build85-lab-0929-a1",
   "base_commit": "00e8a170",
-  "stage": "STAGE_B_LIVE_WIN11_PASS (awaiting Lab publication)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.29-8034d9c7f71d)",
   "title": "Комфорт Ядра, Памяти и Звука: тумблер голосовой волны 3D-Ядра, автоскрытие архивного Vosk и чтение CPU °C, управление автовыгрузкой VRAM + диета системного ОЗУ (-3 ГБ), бесшовный дакинг в диктовке и голосовой отклик на нераспознанные адресные команды",
   "stand": "D:\\SkynetVS-Lab\\Desktop0929-Lab-20261225",
   "artifacts": {
@@ -263,5 +263,33 @@
         36432
       ]
     }
+  },
+  "lab_publication": {
+    "published": true,
+    "version": "0.9.29",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.29-8034d9c7f71d",
+    "active_compose": "deploy\\updates-0.9.29-8034d9c7f71d\\updates.yaml",
+    "accepted_checkpoint": "03e7cdcfeffa10d71ae86e38ed45d5ff66c8e687",
+    "manifest_sha256": "76d6272e62074cf80547b91d22dcbea3eb9c637de0dde8758db8272a215d7b0a",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 251635588,
+    "http_zip_sha256": "8034d9c7f71d89496500114a90dceb6768a2a757169caffe922a6585af16a77b",
+    "delta_0928_to_0929_bytes": 6808474,
+    "delta_0928_to_0929_sha256": "4e162caf9767fd2f011640a396a563c7af9eddb01241bd7e867e68a0ca2d6abf",
+    "delta_reused_compressed_bytes": 244839119,
+    "reconstructed_bytes": 251635588,
+    "reconstructed_sha256": "8034d9c7f71d89496500114a90dceb6768a2a757169caffe922a6585af16a77b",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "9cc892fedb387e4ace701ab1383c0129f952bac04ce6acce5479eb0b29cd9052",
+    "old_container_id": "71644de432cb4dbc70ad48e2ed08ae961d18bc575da5e5767b7874b5b89636e6",
+    "container_health": "healthy",
+    "recovery_version": "0.9.28",
+    "recovery_catalog": "catalog-0.9.28-98e99c6b7687",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0929-8034d9c7f71d\\published.json",
+    "diagnostics_unchanged": true
   }
 }
