@@ -63,6 +63,12 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+for _dep_cand in (
+    Path(r"D:\SkynetVS-Lab\B16-afe96736\deps"),
+    Path(r"D:\SkynetVS-Lab\desktop-089\env\Lib\site-packages"),
+):
+    if _dep_cand.is_dir() and str(_dep_cand) not in sys.path:
+        sys.path.append(str(_dep_cand))
 
 from PySide6.QtCore import QEvent, QObject, QRect
 from PySide6.QtWidgets import (
@@ -1039,7 +1045,7 @@ def check_group6_strict_lab_and_invariants(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 6.1 Version, skill counts, 0-byte invariant diffs, 0 new top-level src/skynet/*.py
-    assert lab_release.VERSION in ("0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30"), f"Expected VERSION in ('0.9.16'..'0.9.30'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31"), f"Expected VERSION in ('0.9.16'..'0.9.31'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -1129,7 +1135,7 @@ def check_group6_strict_lab_and_invariants(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Desktop 0.9.16 Lab (build72-lab-0916) verification suite")
-    parser.add_argument("--stand", type=Path, required=True, help="Stand path on D:/SkynetVS-Lab with assets/")
+    parser.add_argument("--stand", type=Path, default=Path("D:/SkynetVS-Lab/B16-afe96736"), help="Stand path on D:/SkynetVS-Lab with assets/")
     parser.add_argument("--out", type=Path, default=None, help="Optional JSON report output path")
     args = parser.parse_args()
 

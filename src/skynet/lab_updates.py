@@ -592,6 +592,7 @@ class Client:
         return None
 
     def transfer(self, current: Release, out, progress) -> None:
+        self.last_transfer_mode = "full"
         base = self.installed_archive() if self.full_retry != current.digest else None
         if base is not None:
             path, digest = base
@@ -600,6 +601,7 @@ class Client:
                     if 0 < length < current.size:
                         with path.open("rb") as stream:
                             reconstruct(stream, reply, length, out, current, progress, self.ensure_running)
+                        self.last_transfer_mode = "delta"
                         return
             except Unavailable:
                 pass

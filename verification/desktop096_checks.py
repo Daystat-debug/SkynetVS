@@ -36,6 +36,12 @@ for _i, _arg in enumerate(sys.argv[1:]):
         if _deps.is_dir() and str(_deps) not in sys.path:
             sys.path.insert(0, str(_deps))
         break
+for _dep_cand in (
+    Path(r"D:\SkynetVS-Lab\B16-afe96736\deps"),
+    Path(r"D:\SkynetVS-Lab\desktop-089\env\Lib\site-packages"),
+):
+    if _dep_cand.is_dir() and str(_dep_cand) not in sys.path:
+        sys.path.append(str(_dep_cand))
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -820,12 +826,17 @@ def run_suite(stand: Path, *, exe_path: Path | None = None) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Desktop 0.9.6 P0 hotfix verification suite")
-    ap.add_argument("--stand", type=Path, required=True, help="Stand path on D:/SkynetVS-Lab")
+    ap.add_argument("--stand", type=Path, default=None, help="Stand path on D:/SkynetVS-Lab")
     ap.add_argument("--exe", type=Path, default=None, help="Optional built SkynetVS.exe for Group 4 real-EXE test")
     ap.add_argument("--out", type=Path, default=None, help="Optional JSON report output path")
     args = ap.parse_args()
 
-    stand = args.stand.resolve()
+    if args.stand is not None:
+        stand = args.stand.resolve()
+    elif args.exe is not None and args.exe.resolve().parent.parent.is_dir() and (args.exe.resolve().parent.parent / "assets").is_dir():
+        stand = args.exe.resolve().parent.parent
+    else:
+        stand = Path("D:/SkynetVS-Lab/B16-afe96736").resolve()
     deps = stand / "deps"
     if deps.is_dir() and str(deps) not in sys.path:
         sys.path.insert(0, str(deps))

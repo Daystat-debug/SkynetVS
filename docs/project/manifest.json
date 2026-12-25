@@ -43,6 +43,7 @@
         "src/skynet/language.py",
         "src/skynet/search.py",
         "ops/fit_v2.py",
+        "verification/desktop0931_checks.py",
         "verification/desktop0930_checks.py",
         "verification/desktop0929_checks.py",
         "verification/desktop0927_checks.py",
@@ -74,6 +75,7 @@
         "verification/audit.py:frames_transfer() (не трогать language.py и search.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0931_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0930_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0927_checks.py",
@@ -92,7 +94,7 @@
       "live_check_required": false
     },
     "voice-tts": {
-      "description": "Голосовой цикл, двухкаскадный RU+EN STT (Whisper Turbo GPU + Parakeet CPU, stt_local_v2.py, ops/stt_daemon.py, Vosk), локальный нейро-TTS ESpeech-Skynet v2_3 (tts_local_v2.py, tts_norm_ru.py, reply_variants_v2.py, ops/espeech_daemon.py), облачный голос Светлана Edge (кэш 160 фраз, фолбэк Светлана->Скайнет), Flight Recorder и прерывания",
+      "description": "Голосовой цикл, двухкаскадный RU+EN STT (Whisper Turbo GPU + Parakeet CPU, stt_local_v2.py, ops/stt_daemon.py, Vosk), локальный нейро-TTS ESpeech-Skynet v2_3 (tts_local_v2.py, tts_norm_ru.py, reply_variants_v2.py, ops/espeech_daemon.py), облачный голос Светлана Edge (кэш 160 фраз, фолбэк Светлана->Скайнет), 4 посуточных операционных журнала Flight Recorder и прерывания",
       "read_first": [
         "src/skynet/sound.py",
         "src/skynet/voice.py",
@@ -123,6 +125,7 @@
         "ops/stt_daemon.py",
         "ops/build_voice_bank.py",
         "ops/register_espeech_v23.py",
+        "verification/desktop0931_checks.py",
         "verification/desktop0930_checks.py",
         "verification/desktop0929_checks.py",
         "verification/desktop0927_checks.py",
@@ -150,6 +153,7 @@
         "verification/audit.py:package()->changes (skynet/sound.py, skynet/voice.py, skynet/desk.py, skynet/mp3_acm.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0931_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0930_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0927_checks.py",
@@ -168,7 +172,7 @@
       "live_check_required": true
     },
     "ui-stage": {
-      "description": "UI 3.0 «Сцена Ядра», ProductionDesktopShell, 3D-сфера CompactCompanion, 7 вкладок pages.py (включая TunnelsPage, stt_engine в SettingsPage и посуточную ротацию Flight Recorder в DiagnosticsPage), 7-слойная иконка skynetvs.ico, орба OpenGL/CPU и хоткей",
+      "description": "UI 3.0 «Сцена Ядра», ProductionDesktopShell, 3D-сфера CompactCompanion, 7 вкладок pages.py (включая Запись 2.0 в WindowsRecordingPage, TunnelsPage, stt_engine в SettingsPage и 4 фильтра операционных журналов в DiagnosticsPage), 7-слойная иконка skynetvs.ico, орба OpenGL/CPU и хоткей",
       "read_first": [
         "src/skynet/ui/desktop_shell.py",
         "src/skynet/ui/window.py",
@@ -185,6 +189,7 @@
         "src/skynet/chat.py",
         "ops/build_app_icon.py",
         "verification/modern_release_checks.py",
+        "verification/desktop0931_checks.py",
         "verification/desktop0930_checks.py",
         "verification/desktop0929_checks.py",
         "verification/desktop0928_checks.py",
@@ -214,6 +219,7 @@
         "verification/audit.py:package()->changes (skynet/desk.py, skynet/chat.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0931_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0930_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0928_checks.py",
@@ -249,6 +255,7 @@
         "src/skynet/snapshots.py",
         "src/skynet/services.py",
         "src/skynet/win32.py",
+        "verification/desktop0931_checks.py",
         "verification/desktop0930_checks.py",
         "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
@@ -274,6 +281,7 @@
         "verification/audit.py:package()->changes (skynet/host.py, skynet/native.py, skynet/applications.py, skynet/recycle.py, skynet/snapshots.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0931_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0930_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0921_checks.py",
@@ -287,7 +295,7 @@
       "live_check_required": true
     },
     "media-ducking": {
-      "description": "Anti-Ratchet AudioDucker 2.0 (WASAPI), музыка WinRT SMTC (Яндекс Музыка, MUSIC_RESTART на Electron SMTC), аудиовыходы, запись экрана/аудио и экспорт",
+      "description": "Anti-Ratchet AudioDucker 2.0 (WASAPI), музыка WinRT SMTC (Яндекс Музыка, MUSIC_RESTART на Electron SMTC), аудиовыходы, Запись экрана и звука 2.0 (ops/recorder_v2.cpp, 3440x1440@60, AAC 96..320 kbps) и экспорт",
       "read_first": [
         "src/skynet/ducking.py",
         "src/skynet/music.py",
@@ -301,7 +309,9 @@
         "src/skynet/output.py",
         "src/skynet/recording.py",
         "src/skynet/media_check.cpp",
+        "ops/recorder_v2.cpp",
         "ops/media.py",
+        "verification/desktop0931_checks.py",
         "verification/desktop0929_checks.py",
         "verification/desktop0921_checks.py",
         "verification/desktop0915_checks.py",
@@ -318,6 +328,7 @@
         "verification/audit.py:package()->changes (skynet/ducking.py, skynet/music.py, skynet/recording.py, skynet/media_check.cpp)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0931_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0921_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0915_checks.py",
@@ -447,6 +458,7 @@
         "docs/desktop/evidence/sha256.json",
         "docs/desktop/evidence/desktop-*-lab.json",
         "verification/audit.py",
+        "verification/desktop0931_checks.py",
         "verification/desktop0930_checks.py",
         "verification/desktop0929_checks.py",
         "verification/desktop0928_checks.py",
@@ -476,6 +488,7 @@
       "fast_checks": [
         ".\\.venv\\Scripts\\python.exe -I -S -B ops/context.py --validate",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/context_v2_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0931_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 sv.py evidence",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/r36_unit_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop096_checks.py",

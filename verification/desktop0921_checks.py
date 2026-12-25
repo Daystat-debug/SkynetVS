@@ -69,6 +69,12 @@ for _i, _arg in enumerate(sys.argv[1:]):
         if _deps.is_dir() and str(_deps) not in sys.path:
             sys.path.insert(0, str(_deps))
         break
+for _dep_cand in (
+    Path(r"D:\SkynetVS-Lab\B16-afe96736\deps"),
+    Path(r"D:\SkynetVS-Lab\desktop-089\env\Lib\site-packages"),
+):
+    if _dep_cand.is_dir() and str(_dep_cand) not in sys.path:
+        sys.path.append(str(_dep_cand))
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
@@ -1263,7 +1269,7 @@ def check_group2_block2(
 # GROUP 3: Release 0.9.21 Hard Invariants
 # =============================================================================
 def check_group3_invariants(modal_guard: _ModalGuard) -> dict:
-    assert lab_release.VERSION in ("0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30"), f"Expected VERSION in ('0.9.21'..'0.9.30'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31"), f"Expected VERSION in ('0.9.21'..'0.9.31'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

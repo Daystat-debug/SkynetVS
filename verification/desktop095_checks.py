@@ -75,6 +75,9 @@ def _bootstrap_stand_deps(argv: list[str]) -> None:
 
 
 _bootstrap_stand_deps(sys.argv)
+_env_sp = Path(r"D:\SkynetVS-Lab\desktop-089\env\Lib\site-packages")
+if _env_sp.is_dir() and str(_env_sp) not in sys.path:
+    sys.path.append(str(_env_sp))
 
 import aiohttp
 from aiohttp import web

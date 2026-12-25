@@ -1166,9 +1166,9 @@ def test_group_5_yandex_music_and_invariants() -> dict:
     assert ch2.executable_steps[0].skill == "MUSIC_PLAY"
     assert ch2.executable_steps[1].skill == "VOLUME_DOWN"
 
-    # 5B. Release 0.9.30 Hard Invariants
-    assert lab_release.VERSION == "0.9.30", f"Expected VERSION == '0.9.30', got {lab_release.VERSION}"
-    assert "0.9.30" in APP_VERSION, f"Expected '0.9.30' in APP_VERSION, got {APP_VERSION}"
+    # 5B. Release 0.9.30+ Hard Invariants
+    assert lab_release.VERSION in ("0.9.30", "0.9.31"), f"Expected VERSION in ('0.9.30', '0.9.31'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.30", "0.9.31")), f"Expected 0.9.30/0.9.31 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14],

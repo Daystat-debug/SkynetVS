@@ -15,6 +15,7 @@ from nacl.signing import SigningKey,VerifyKey
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import ROOT,LAB,freeze,sha,verified
+from media import RECORDER_V2_META,RECORDER_V2_SHA256,recorder_v2 as ensure_recorder_v2
 from skynet.lab_release import CHANNEL as RELEASE_CHANNEL,VERSION as RELEASE_VERSION
 from skynet.profile import check,token
 from slots import exclusive,local,state,switch
@@ -131,6 +132,13 @@ def assemble(stand,work,folder):
             shutil.copyfile(origin,dest)
         verified(assets,meta)
         asset_hashes[meta["path"]] = meta["sha256"]
+    if not (stand/"assets"/RECORDER_V2_META["path"]).is_file():
+        ensure_recorder_v2(stand/"assets")
+    rec_v2_origin = verified(stand/"assets",RECORDER_V2_META)
+    rec_v2_dest = assets/RECORDER_V2_META["path"]
+    shutil.copyfile(rec_v2_origin,rec_v2_dest)
+    verified(assets,RECORDER_V2_META)
+    asset_hashes[RECORDER_V2_META["path"]] = RECORDER_V2_SHA256
     voice_bank_src = stand/"assets/vendor/skynet-voice-v1"
     check(
         voice_bank_src.is_dir()

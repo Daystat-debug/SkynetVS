@@ -1250,6 +1250,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._want_animated = bool(animated)
         self._active = False
         self._shut_down = False
+        self._system_start_logged = False
         self._active_turn_perf = None
         self._waiting_turn_perf = None
         self._queue_turn_perf = None
@@ -1263,6 +1264,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._dictation_hold_active: bool = False
         self._waiting_source: str = "text"
         self._waiting_command: str = ""
+        self._pending_export_dest_name: str = ""
         self._last_action_page: str | None = None
         self._reminders_speak_payload: dict | None = None
         self._scenario_confirm_payload: dict | None = None
@@ -1778,6 +1780,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 wp.recording_feedback.setText(msg)
             return
         port = self.desktop.port
+        dest_name = Path(dest).name if dest is not None else str(item or "")
+        self._pending_export_dest_name = dest_name
         port.export_item, port.export_destination, port.export_folder = item, dest, folder
         res: dict = {}
         keep_selection = False
@@ -1798,6 +1802,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._last_action_page = "capture"
         self.state.last_user_text = "Сохранить копию записи"
         self._consume_outcome("Сохранить копию записи", outcome, independent=False, source="text")
+        if outcome.kind == "completed":
+            from skynet import voice as skynet_voice
+
+            skynet_voice.trace_log("[ЗАПИСЬ]", f"экспорт записи завершён · файл={dest_name}")
+            self._pending_export_dest_name = ""
+        elif outcome.kind not in ("waiting", "decision"):
+            self._pending_export_dest_name = ""
         self._sync_windows_waiting()
         if wp is not None:
             cb = getattr(wp, "on_command_outcome", None)
@@ -1884,6 +1895,38 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.compact.show()
         self.trigger_push_to_talk()
 
+    def _trace_recording_started(self, skill: str) -> None:
+        from skynet import native as skynet_native
+        from skynet import voice as skynet_voice
+
+        prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
+        prefs = skynet_native.effective_recording_prefs(
+            prof_path,
+            self.desktop.options,
+            smoke=bool(getattr(self.desktop, "smoke", False)),
+        )
+        audio_kbps = int(prefs.get("audio_bitrate") or 128000) // 1000
+        if skill == "START_SCREEN_RECORDING":
+            mon_id = str(prefs.get("monitor_id") or "primary")
+            preset = str(prefs.get("video_preset") or "720p_15")
+            preset_spec = skynet_native.RECORDING_VIDEO_PRESET_MAP.get(preset)
+            if preset_spec is not None:
+                _, max_h, fps = preset_spec
+            else:
+                max_h, fps = 720, 15
+            mon = skynet_native.resolve_display_monitor(mon_id)
+            out_w, out_h = skynet_native.compute_recorder_v2_dimensions(mon.w, mon.h, max_h)
+            skynet_voice.trace_log(
+                "[ЗАПИСЬ]",
+                f"старт записи экрана · экран={mon.id} ({mon.w}×{mon.h} -> {out_w}×{out_h} @ {fps} FPS)"
+                f" · пресет={preset} · аудио={audio_kbps} kbps",
+            )
+        elif skill == "START_AUDIO_RECORDING":
+            skynet_voice.trace_log(
+                "[ЗАПИСЬ]",
+                f"старт записи звука · аудио={audio_kbps} kbps",
+            )
+
     def start_recording_direct(self, skill: str) -> None:
         if skill not in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING"):
             return
@@ -1892,6 +1935,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._last_action_page = "capture"
         self.state.last_user_text = label
         self._consume_outcome(label, outcome, independent=True, source="text")
+        if outcome.kind == "completed":
+            self._trace_recording_started(skill)
         if hasattr(self, "windows_page"):
             self.windows_page.recording_feedback.setText(outcome.message)
 
@@ -2075,11 +2120,20 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._sync_windows_waiting()
         display_result = result
         saved_path = self._autosave_recording_if_needed(result)
+        from skynet import voice as skynet_voice
+
+        rec_st = str((result or {}).get("status") or "")
         if saved_path is not None:
             display_result = dict(result)
             display_result["message"] = f"Запись сохранена: {saved_path}"
             display_result["autosaved_path"] = str(saved_path)
             display_result["spoken_phrase"] = AUTOSAVE_RECORDING_SPOKEN
+            skynet_voice.trace_log(
+                "[ЗАПИСЬ]",
+                f"остановка и финализация · статус={rec_st} · автосохранение={saved_path.name}",
+            )
+        elif rec_st:
+            skynet_voice.trace_log("[ЗАПИСЬ]", f"остановка и финализация · статус={rec_st}")
         outcome = self.commands.interpret_raw(display_result, fallback_command=cmd)
         self._consume_outcome(cmd, outcome, independent=False, source=src)
         wp = getattr(self, "windows_page", None)
@@ -2115,6 +2169,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._waiting_turn_perf = None
         if not epoch_matches and status in ("ASK", "ANSWER"):
             self._active_turn_perf = None
+            self._pending_export_dest_name = ""
             if in_queue:
                 step_txt = self._current_queue_step_text() or cmd
                 self._stop_queue_on_failure(step_txt, "Состояние сеанса изменилось.")
@@ -2123,11 +2178,28 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         outcome = self.commands.interpret_raw(result, fallback_command=cmd)
         if in_queue:
+            self._pending_export_dest_name = ""
             step_txt = self._current_queue_step_text() or cmd
             self._handle_queue_step_outcome(step_txt, outcome)
             return
         speak_source = src if epoch_matches else ""
         self._consume_outcome(cmd, outcome, independent=False, source=speak_source)
+        bg_skill = str((outcome.raw or {}).get("skill") or (outcome.raw or {}).get("action") or "")
+        export_name = self._pending_export_dest_name if bg_skill == "EXPORT_RECORDING" else ""
+        if bg_skill == "EXPORT_RECORDING" or self._pending_export_dest_name:
+            self._pending_export_dest_name = ""
+        if outcome.kind == "completed":
+            if bg_skill in ("START_SCREEN_RECORDING", "START_AUDIO_RECORDING"):
+                self._trace_recording_started(bg_skill)
+            elif bg_skill == "EXPORT_RECORDING":
+                from skynet import voice as skynet_voice
+
+                if not export_name:
+                    val_raw = (outcome.raw or {}).get("value")
+                    if isinstance(val_raw, str) and val_raw.strip():
+                        export_name = Path(val_raw.strip()).name
+                suffix = f" · файл={export_name}" if export_name else ""
+                skynet_voice.trace_log("[ЗАПИСЬ]", f"экспорт записи завершён{suffix}")
         if (
             self.desktop.is_command_window_open()
             and not self.desktop.worker
@@ -5418,6 +5490,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.learning_page.refresh()
         elif key == "capture":
             self.windows_page.program_note.setText(self.desktop.program_note.text())
+            ref_m = getattr(self.windows_page, "refresh_monitors", None)
+            if callable(ref_m):
+                ref_m(preserve_selection=True)
             ref = getattr(self.windows_page, "refresh_recordings", None)
             if callable(ref):
                 ref()
@@ -5850,6 +5925,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._trace_execution(dec_before.skill, "REFUSED", "Отменено владельцем.", code="cancelled")
             if dec_before.skill == "EXPORT_RECORDING":
                 self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
+                self._pending_export_dest_name = ""
             if was_queue_ask:
                 self._stop_queue_on_failure(
                     queue_step_txt or dec_before.command,
@@ -5889,6 +5965,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.spoken_mode = self.desktop.get_spoken_mode()
         self.state.global_hotkey = bool(self.desktop.options.get("global_hotkey", True))
         self.orb.set_animated(self._want_animated)
+        if not self._system_start_logged:
+            from skynet import voice as skynet_voice
+            from skynet.lab_release import VERSION as _REL_VER
+
+            self._system_start_logged = True
+            prof_lbl = self.desktop.host.profile.path.name if not self.desktop.host.closed else "closed"
+            stt_mode = str(getattr(self.desktop.speech, "_local_stt_mode", None) or self.desktop.options.get("stt_engine") or "auto_hybrid")
+            skynet_voice.trace_log(
+                "[СИСТЕМА]",
+                f"старт оболочки · версия={_REL_VER} · профиль={prof_lbl} · сфера={self._orb_backend_label()} · stt={stt_mode}",
+            )
         self.settings_page.sync_from_options()
         self.windows_page.sync_from_options()
         self.learning_page.refresh()
@@ -5954,6 +6041,25 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         self._shut_down = True
         self._active = False
+        try:
+            from skynet import voice as skynet_voice
+            from skynet.lab_release import VERSION as _REL_VER
+
+            prof_lbl = self.desktop.host.profile.path.name if not self.desktop.host.closed else "closed"
+            if bool(getattr(self.desktop, "handoff_exit", False)):
+                exit_reason = "переключение слота обновления"
+            elif bool(getattr(self.desktop, "restart", False)):
+                exit_reason = "перезапуск помощника"
+            elif bool(getattr(self.desktop, "exiting", False)):
+                exit_reason = "штатный выход"
+            else:
+                exit_reason = "закрытие оболочки"
+            skynet_voice.trace_log(
+                "[СИСТЕМА]",
+                f"завершение оболочки · версия={_REL_VER} · профиль={prof_lbl} · причина={exit_reason}",
+            )
+        except Exception:
+            pass
         self.hotkey_manager.unregister(QApplication.instance())
         self.desktop.port.export_item = self.desktop.port.export_destination = self.desktop.port.export_folder = None
         if getattr(self.desktop, "modern_shell", None) is self:

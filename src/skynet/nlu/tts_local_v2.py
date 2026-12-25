@@ -1088,6 +1088,12 @@ class ESpeechDaemonClient:
                 with self._waiters_lock:
                     self._waiters.pop(req_id, None)
             if retry_eof:
+                try:
+                    from ..voice import trace_log
+
+                    trace_log("[GPU / ПАМЯТЬ]", "авторестарт демона ESpeech TTS после неожиданного eof")
+                except Exception:
+                    pass
                 self._stop_process(timeout_s=0.5)
                 continue
             return

@@ -703,7 +703,7 @@ def _run_git(args: list[str], root: Path = ROOT):
     import subprocess
 
     return subprocess.run(
-        ["git", "-C", str(root), "-c", "core.quotepath=false", *args],
+        ["git", "--no-optional-locks", "-C", str(root), "-c", "core.quotepath=false", *args],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -739,7 +739,7 @@ def _git_changes(root: Path = ROOT) -> tuple[list[str], dict[str, int], str | No
         encoding="utf-8",
         errors="replace",
     )
-    base_cmd = ["git", "-C", str(root), "-c", "core.quotepath=false"]
+    base_cmd = ["git", "--no-optional-locks", "-C", str(root), "-c", "core.quotepath=false"]
     p_status = subprocess.Popen([*base_cmd, "status", "--porcelain", "-uall"], **popen_kw)
     p_diff = subprocess.Popen([*base_cmd, "diff", "HEAD", "--numstat"], **popen_kw)
     try:

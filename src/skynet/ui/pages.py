@@ -2640,6 +2640,7 @@ class WindowsRecordingPage(QWidget):
         super().__init__(parent)
         self.desktop = desktop
         self._syncing = False
+        self._cached_monitors: list = []
         self._last_auto_export_stem: str = ""
         self._pending_pin = None
         self._pending_pin_target = None
@@ -2785,12 +2786,27 @@ class WindowsRecordingPage(QWidget):
         rl.addWidget(self.chk_record_mic)
         rl.addWidget(self.chk_loopback)
 
+        from skynet import native as skynet_native
+
+        m_row = QHBoxLayout()
+        m_row.setSpacing(8)
+        self.monitor_combo = _WheelSafeComboBox(r_card)
+        self.monitor_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.monitor_combo.setMinimumContentsLength(14)
+        self.monitor_combo.setMinimumWidth(0)
+        self.btn_refresh_monitors = QPushButton("Обновить экраны", r_card)
+        m_row.addWidget(self.monitor_combo, 1)
+        m_row.addWidget(self.btn_refresh_monitors)
+        rl.addLayout(m_row)
+
         q_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         self.quality_combo = _WheelSafeComboBox(r_card)
-        self.quality_combo.addItem("720p · 15 FPS", 0)
-        self.quality_combo.addItem("1080p · 30 FPS", 1)
+        self.quality_combo.setMinimumWidth(0)
+        for preset_id, preset_label, _mh, _fps in skynet_native.RECORDING_VIDEO_PRESETS:
+            self.quality_combo.addItem(preset_label, preset_id)
         self.bitrate_combo = _WheelSafeComboBox(r_card)
-        for kbps in (96, 128, 192):
+        self.bitrate_combo.setMinimumWidth(0)
+        for kbps in (96, 128, 192, 256, 320):
             self.bitrate_combo.addItem(f"{kbps} kbps", kbps * 1000)
         self.btn_apply_recording = QPushButton("Применить настройки записи", r_card)
         self.btn_apply_recording.setObjectName("PrimaryBtn")
@@ -2916,6 +2932,7 @@ class WindowsRecordingPage(QWidget):
             ("loopback", self.chk_loopback),
         ):
             chk.toggled.connect(lambda checked, k=key: self._on_capture_toggle(k, checked))
+        self.btn_refresh_monitors.clicked.connect(lambda: self.refresh_monitors(preserve_selection=True))
         self.btn_apply_recording.clicked.connect(self.apply_recording_settings)
         self.btn_rec_screen.clicked.connect(
             lambda: self._start_recording_from_card("START_SCREEN_RECORDING")
@@ -2935,16 +2952,55 @@ class WindowsRecordingPage(QWidget):
         self.sync_from_options()
         self.refresh_recordings()
 
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.refresh_monitors(preserve_selection=True)
+
+    def _current_recording_prefs(self) -> dict[str, object]:
+        from skynet import native as skynet_native
+
+        prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
+        return skynet_native.effective_recording_prefs(
+            prof_path,
+            self.desktop.options,
+            smoke=bool(getattr(self.desktop, "smoke", False)),
+        )
+
+    def refresh_monitors(self, *, preserve_selection: bool = True) -> None:
+        from skynet import native as skynet_native
+
+        mons = skynet_native.enumerate_display_monitors()
+        self._cached_monitors = list(mons)
+        if preserve_selection and self.monitor_combo.count() > 0:
+            want_id = str(self.monitor_combo.currentData() or "primary")
+        else:
+            want_id = str(self._current_recording_prefs().get("monitor_id") or "primary")
+        resolved = skynet_native.resolve_display_monitor(want_id, mons)
+        prev_sync = self._syncing
+        self._syncing = True
+        try:
+            self.monitor_combo.clear()
+            for mon in mons:
+                self.monitor_combo.addItem(f"Экран: {mon.label}", mon.id)
+            idx = self.monitor_combo.findData(resolved.id)
+            self.monitor_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        finally:
+            self._syncing = prev_sync
+
     def sync_from_options(self) -> None:
         self._syncing = True
         try:
             opts = self.desktop.options
+            prefs = self._current_recording_prefs()
+            self.refresh_monitors(preserve_selection=False)
             self.chk_screens.setChecked(bool(self.desktop.port.screens))
             self.chk_capture.setChecked(bool(opts.get("capture", False)))
             self.chk_record_mic.setChecked(bool(opts.get("record_mic", False)))
             self.chk_loopback.setChecked(bool(opts.get("loopback", False)))
-            self.quality_combo.setCurrentIndex(max(0, self.quality_combo.findData(opts.get("quality", 0))))
-            self.bitrate_combo.setCurrentIndex(max(0, self.bitrate_combo.findData(opts.get("bitrate", 128000))))
+            q_idx = self.quality_combo.findData(prefs.get("video_preset", "720p_15"))
+            self.quality_combo.setCurrentIndex(q_idx if q_idx >= 0 else max(0, self.quality_combo.findData("720p_15")))
+            b_idx = self.bitrate_combo.findData(prefs.get("audio_bitrate", 128000))
+            self.bitrate_combo.setCurrentIndex(b_idx if b_idx >= 0 else max(0, self.bitrate_combo.findData(128000)))
             self.program_note.setText(self.desktop.program_note.text())
         finally:
             self._syncing = False
@@ -3084,7 +3140,15 @@ class WindowsRecordingPage(QWidget):
 
     def apply_recording_settings(self) -> None:
         """Apply ONLY recording options atomically via Desktop.save(recording=True) (F06/R39)."""
+        from skynet import native as skynet_native
+        from skynet.voice import trace_log
+
         d = self.desktop
+        mon_id = str(self.monitor_combo.currentData() or "primary")
+        preset = str(self.quality_combo.currentData() or "720p_15")
+        audio_bps = int(self.bitrate_combo.currentData() or 128000)
+        classic_q = skynet_native.classic_quality_for_preset(preset)
+        classic_bps = skynet_native.classic_bitrate_for_audio_bps(audio_bps)
         d.widgets["capture"].blockSignals(True)
         d.widgets["record_mic"].blockSignals(True)
         d.widgets["loopback"].blockSignals(True)
@@ -3092,16 +3156,37 @@ class WindowsRecordingPage(QWidget):
             d.widgets["capture"].setChecked(self.chk_capture.isChecked())
             d.widgets["record_mic"].setChecked(self.chk_record_mic.isChecked())
             d.widgets["loopback"].setChecked(self.chk_loopback.isChecked())
-            d.widgets["quality"].setCurrentIndex(max(0, d.widgets["quality"].findData(self.quality_combo.currentData())))
-            d.widgets["bitrate"].setCurrentIndex(max(0, d.widgets["bitrate"].findData(self.bitrate_combo.currentData())))
+            d.widgets["quality"].setCurrentIndex(max(0, d.widgets["quality"].findData(classic_q)))
+            d.widgets["bitrate"].setCurrentIndex(max(0, d.widgets["bitrate"].findData(classic_bps)))
         finally:
             d.widgets["capture"].blockSignals(False)
             d.widgets["record_mic"].blockSignals(False)
             d.widgets["loopback"].blockSignals(False)
         d.save(recording=True)
-        self.recording_feedback.setText(d.recording_saved.text())
+        saved_msg = d.recording_saved.text()
+        if not d.host.closed and saved_msg == "Настройки записи применены":
+            try:
+                skynet_native.save_recording_prefs(
+                    d.host.profile.path,
+                    monitor_id=mon_id,
+                    video_preset=preset,
+                    audio_bitrate=audio_bps,
+                    smoke=bool(getattr(d, "smoke", False)),
+                )
+            except (OSError, ValueError):
+                pass
+            trace_log(
+                "[ЗАПИСЬ]",
+                f"настройки применены · экран={mon_id} · пресет={preset} · аудио={audio_bps // 1000} kbps "
+                f"· захват={'да' if self.chk_capture.isChecked() else 'нет'} "
+                f"· микр={'да' if self.chk_record_mic.isChecked() else 'нет'} "
+                f"· сист={'да' if self.chk_loopback.isChecked() else 'нет'}",
+            )
+        self.recording_feedback.setText(saved_msg)
 
     def _start_recording_from_card(self, skill: str) -> None:
+        from skynet import native as skynet_native
+
         d = self.desktop
         if (
             not d.host.closed
@@ -3110,12 +3195,18 @@ class WindowsRecordingPage(QWidget):
             and not d.port.finalizing
         ):
             opts = d.options
+            prefs = self._current_recording_prefs()
+            cur_mon = skynet_native.resolve_display_monitor(
+                str(prefs.get("monitor_id") or "primary"),
+                self._cached_monitors or None,
+            ).id
             card_differs = (
                 (self.chk_capture.isChecked() and not bool(opts.get("capture", False)))
                 or (self.chk_record_mic.isChecked() and not bool(opts.get("record_mic", False)))
                 or (self.chk_loopback.isChecked() and not bool(opts.get("loopback", False)))
-                or self.quality_combo.currentData() != opts.get("quality", 0)
-                or self.bitrate_combo.currentData() != opts.get("bitrate", 128000)
+                or str(self.monitor_combo.currentData() or "primary") != cur_mon
+                or str(self.quality_combo.currentData() or "720p_15") != str(prefs.get("video_preset") or "720p_15")
+                or int(self.bitrate_combo.currentData() or 128000) != int(prefs.get("audio_bitrate") or 128000)
             )
             if card_differs and (self.chk_capture.isChecked() or not bool(opts.get("capture", False))):
                 self.apply_recording_settings()
@@ -5077,12 +5168,20 @@ class LabUpdatePanel(QFrame):
         self._job = None
         self._job_kind = None
         self._active_client = None
+        from skynet.voice import trace_log
+
         if not ok or rel is None:
             stopped = bool(client is not None and getattr(client, "stopped", None) is not None and client.stopped.is_set())
             self.status_label.setText(
                 "Проверка обновлений отменена."
                 if stopped
                 else f"Не удалось проверить обновления: {err_text}"
+            )
+            trace_log(
+                "[ОБНОВЛЕНИЯ LAB]",
+                "проверка обновлений отменена"
+                if stopped
+                else f"ошибка проверки обновлений: {err_text}",
             )
             self._sync_buttons()
             return
@@ -5093,9 +5192,14 @@ class LabUpdatePanel(QFrame):
             self.status_label.setText(
                 f"Доступна новая версия {rel.version} · {mib:.2f} МиБ · SHA-256: {rel.digest[:16]}…"
             )
+            trace_log(
+                "[ОБНОВЛЕНИЯ LAB]",
+                f"найдена новая версия {rel.version} ({mib:.2f} МиБ, sha256={rel.digest[:16]}…)",
+            )
         else:
             self.offered_release = None
             self.status_label.setText(f"Установлена актуальная версия {cur_ver}.")
+            trace_log("[ОБНОВЛЕНИЯ LAB]", f"установлена актуальная версия {cur_ver}")
         self._sync_buttons()
 
     def start_download(self) -> None:
@@ -5151,6 +5255,8 @@ class LabUpdatePanel(QFrame):
         self._job = None
         self._job_kind = None
         self._active_client = None
+        from skynet.voice import trace_log
+
         if not ok or pkg_path is None:
             self.progress_bar.hide()
             stopped = bool(client is not None and getattr(client, "stopped", None) is not None and client.stopped.is_set())
@@ -5158,6 +5264,12 @@ class LabUpdatePanel(QFrame):
                 "Скачивание пакета отменено."
                 if stopped
                 else f"Не удалось скачать или проверить пакет: {err_text}"
+            )
+            trace_log(
+                "[ОБНОВЛЕНИЯ LAB]",
+                "скачивание пакета отменено"
+                if stopped
+                else f"ошибка скачивания пакета: {err_text}",
             )
             self._sync_buttons()
             return
@@ -5169,6 +5281,12 @@ class LabUpdatePanel(QFrame):
         file_sz = p.stat().st_size if p.is_file() else 0
         sz = rel_sz if rel_sz > file_sz else file_sz
         mib = sz / (1024 * 1024)
+        tr_mode = str(getattr(client, "last_transfer_mode", "") or "")
+        pkg_kind = "дельта-пакет" if tr_mode == "delta" else "полный пакет"
+        trace_log(
+            "[ОБНОВЛЕНИЯ LAB]",
+            f"скачан и проверен {pkg_kind} {self.verified_release.version} ({mib:.2f} МиБ, sha256={self.verified_release.digest[:16]}…)",
+        )
         tail = (
             " Готово к установке через супервизор Lab."
             if getattr(self.desktop, "lab_link", None) is not None
@@ -5234,14 +5352,22 @@ class LabUpdatePanel(QFrame):
             self.status_label.setText("Подтвердите или отмените переключение версии на панели ниже.")
             return False
 
+        from skynet.voice import trace_log
+
         self.confirm_bar.hide()
         try:
             if rollback:
                 link.send("rollback", None)
+                trace_log("[ОБНОВЛЕНИЯ LAB]", "запрос отката на предыдущий слот передан супервизору Lab")
             else:
                 link.send("install", self.verified_release.digest)
+                trace_log(
+                    "[ОБНОВЛЕНИЯ LAB]",
+                    f"запрос установки версии {self.verified_release.version} (sha256={self.verified_release.digest[:16]}…) передан супервизору Lab",
+                )
         except Exception as exc:
             self.status_label.setText(f"Не удалось передать запрос супервизору Lab: {exc}")
+            trace_log("[ОБНОВЛЕНИЯ LAB]", f"ошибка передачи запроса супервизору Lab: {exc}")
             return False
 
         self._waiting_supervisor = True
@@ -5265,9 +5391,12 @@ class LabUpdatePanel(QFrame):
             except Exception:
                 reply = None
             if reply is not None:
+                from skynet.voice import trace_log
+
                 self._waiting_supervisor = False
                 self._link_timer.stop()
                 self.status_label.setText(f"Отказ супервизора Lab: {reply}")
+                trace_log("[ОБНОВЛЕНИЯ LAB]", f"отказ супервизора Lab: {reply}")
         self._sync_buttons(info)
 
     def shutdown(self) -> None:
@@ -5503,21 +5632,29 @@ class DiagnosticsPage(QWidget):
         self.btn_trace_filter_all.setChecked(True)
         self.btn_trace_filter_perf = QPushButton("Быстродействие", trace_card)
         self.btn_trace_filter_perf.setCheckable(True)
+        self.btn_trace_filter_actions = QPushButton("Действия Windows", trace_card)
+        self.btn_trace_filter_actions.setCheckable(True)
+        self.btn_trace_filter_system = QPushButton("Система и сбои", trace_card)
+        self.btn_trace_filter_system.setCheckable(True)
         _flt_btn_qss = (
             "QPushButton { padding: 3px 9px; font-size: 11.5px; border-radius: 6px; "
             "border: 1px solid #264954; background: #102127; color: #b7d3d0; } "
             "QPushButton:checked { background: #1d4e56; border: 1px solid #3ec6c0; "
             "color: #ecfffd; font-weight: 600; }"
         )
-        self.btn_trace_filter_all.setStyleSheet(_flt_btn_qss)
-        self.btn_trace_filter_perf.setStyleSheet(_flt_btn_qss)
+        self._trace_filter_buttons: dict[str, QPushButton] = {
+            "all": self.btn_trace_filter_all,
+            "perf": self.btn_trace_filter_perf,
+            "actions": self.btn_trace_filter_actions,
+            "system": self.btn_trace_filter_system,
+        }
         self._trace_filter_group = QButtonGroup(self)
         self._trace_filter_group.setExclusive(True)
-        self._trace_filter_group.addButton(self.btn_trace_filter_all)
-        self._trace_filter_group.addButton(self.btn_trace_filter_perf)
         t_ctrl.addWidget(flt_lbl)
-        t_ctrl.addWidget(self.btn_trace_filter_all)
-        t_ctrl.addWidget(self.btn_trace_filter_perf)
+        for btn in self._trace_filter_buttons.values():
+            btn.setStyleSheet(_flt_btn_qss)
+            self._trace_filter_group.addButton(btn)
+            t_ctrl.addWidget(btn)
         t_ctrl.addWidget(ret_lbl)
         t_ctrl.addWidget(self.trace_retention_combo)
 
@@ -5557,8 +5694,8 @@ class DiagnosticsPage(QWidget):
         self._trace_timer.timeout.connect(self.refresh_trace)
         self.trace_day_combo.currentIndexChanged.connect(self._on_trace_day_changed)
         self.trace_retention_combo.currentIndexChanged.connect(self._on_trace_retention_changed)
-        self.btn_trace_filter_all.toggled.connect(self._on_trace_filter_changed)
-        self.btn_trace_filter_perf.toggled.connect(self._on_trace_filter_changed)
+        for btn in self._trace_filter_buttons.values():
+            btn.toggled.connect(self._on_trace_filter_changed)
         self.btn_trace_copy.clicked.connect(self.copy_trace_log)
         self.btn_trace_open.clicked.connect(self.open_trace_log_file)
         self.btn_trace_clear.clicked.connect(self.clear_trace_log)
@@ -5657,14 +5794,21 @@ class DiagnosticsPage(QWidget):
         return str(self.trace_day_combo.currentData() or "").strip()
 
     def trace_filter_mode(self) -> str:
-        return "perf" if self.btn_trace_filter_perf.isChecked() else "all"
+        if self.btn_trace_filter_perf.isChecked():
+            return "perf"
+        if self.btn_trace_filter_actions.isChecked():
+            return "actions"
+        if self.btn_trace_filter_system.isChecked():
+            return "system"
+        return "all"
 
     def set_trace_filter(self, mode: str) -> None:
-        want_perf = str(mode or "all").strip().lower() == "perf"
-        target_btn = self.btn_trace_filter_perf if want_perf else self.btn_trace_filter_all
+        norm = str(mode or "all").strip().lower()
+        target_btn = self._trace_filter_buttons.get(norm, self.btn_trace_filter_all)
         if not target_btn.isChecked():
             target_btn.setChecked(True)
         else:
+            self._sync_trace_controls()
             self._render_selected_trace(force=True)
 
     def _on_trace_filter_changed(self, checked: bool = True) -> None:
@@ -5679,8 +5823,8 @@ class DiagnosticsPage(QWidget):
         trace = get_voice_trace()
         base_dir = self._trace_base_dir()
         retention = trace.get_retention_days(base_dir=base_dir)
-        perf_only = self.trace_filter_mode() == "perf"
-        daily_items = trace.list_daily_logs(base_dir=base_dir, perf_only=perf_only)
+        cat = self.trace_filter_mode()
+        daily_items = trace.list_daily_logs(base_dir=base_dir, category=cat)
         cur_day = self._selected_trace_day()
         avail_days = [d for d, _p in daily_items]
         if cur_day and cur_day not in avail_days:
@@ -5734,11 +5878,11 @@ class DiagnosticsPage(QWidget):
 
         trace = get_voice_trace()
         sel_day = self._selected_trace_day()
-        perf_only = self.trace_filter_mode() == "perf"
+        cat = self.trace_filter_mode()
         if sel_day:
             if not force:
                 return
-            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=self._trace_base_dir(), perf_only=perf_only)
+            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=self._trace_base_dir(), category=cat)
             self.trace_view.setPlainText(txt)
             return
         seq = trace.seq()
@@ -5748,7 +5892,7 @@ class DiagnosticsPage(QWidget):
         sb = self.trace_view.verticalScrollBar()
         was_at_bottom = (sb.value() >= sb.maximum() - 4) if sb is not None else True
         prev_val = sb.value() if sb is not None else 0
-        self.trace_view.setPlainText(trace.format_perf_text() if perf_only else trace.format_text())
+        self.trace_view.setPlainText(trace.format_text(category=cat))
         if sb is not None:
             sb.setValue(sb.maximum() if was_at_bottom else min(prev_val, sb.maximum()))
 
@@ -5761,14 +5905,14 @@ class DiagnosticsPage(QWidget):
         from skynet.voice import get_voice_trace
 
         sel_day = self._selected_trace_day()
-        perf_only = self.trace_filter_mode() == "perf"
+        cat = self.trace_filter_mode()
         if sel_day:
             raw_txt = get_voice_trace().read_daily_log(
-                sel_day, tail_lines=120, base_dir=self._trace_base_dir(), perf_only=perf_only
+                sel_day, tail_lines=120, base_dir=self._trace_base_dir(), category=cat
             )
             lines = raw_txt.splitlines() if raw_txt else []
         else:
-            lines = get_voice_trace().tail_perf(120) if perf_only else get_voice_trace().tail(120)
+            lines = get_voice_trace().tail(120, category=cat)
         text = "\n".join(lines)
         cb = QApplication.clipboard()
         if cb is not None:
@@ -5784,8 +5928,13 @@ class DiagnosticsPage(QWidget):
         trace = get_voice_trace()
         base_dir = self._trace_base_dir()
         sel_day = self._selected_trace_day()
-        perf_only = self.trace_filter_mode() == "perf"
-        prefix = "perf_trace" if perf_only else "voice_nlu_trace"
+        cat = self.trace_filter_mode()
+        prefix = {
+            "all": "voice_nlu_trace",
+            "perf": "perf_trace",
+            "actions": "actions_windows",
+            "system": "system_health",
+        }.get(cat, "voice_nlu_trace")
         path: Path | None = None
         if sel_day:
             if base_dir is not None:
@@ -5799,7 +5948,7 @@ class DiagnosticsPage(QWidget):
                 today_daily = base_dir / "logs" / f"{prefix}_{today_str}.log"
                 if today_daily.is_file():
                     path = today_daily
-            if path is None and not perf_only:
+            if path is None and cat == "all":
                 fallback = trace.log_path
                 if fallback is None and base_dir is not None:
                     fallback = base_dir / "voice_nlu_trace.log"

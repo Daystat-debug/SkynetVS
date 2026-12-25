@@ -3,13 +3,20 @@ import ctypes
 from ctypes import wintypes
 from dataclasses import asdict,dataclass
 import json
+import math
 import os
 from pathlib import Path
+import queue
 import re
+import secrets
+import shutil
 import time
 import threading
 from urllib.parse import quote_plus
 
+from . import assets as _skynet_assets
+from . import profile as _skynet_profile
+from . import services as _skynet_services
 from . import win32 as win
 from . import recording,applications,recycle
 from .kernel.action_broker import ExecutorRegistration,compose_action_boundary
@@ -20,7 +27,7 @@ from .kernel.action_contract import (
 from .kernel.coordinator import digest
 from .targets import ITEM,url
 from .profile import check,transaction
-from .services import Finalization,Recorder,weather
+from .services import Finalization,Recorder as _BaseRecorder,weather
 from .music import ACTIONS,MEDIA_TARGETS,MediaAction,is_yandex_music_source
 from .background import BackgroundAction,Lookup,_make_media_action
 
@@ -168,6 +175,589 @@ def _ergonomic_recordings_dir() -> Path:
     except Exception:
         base = Path.home() / "Documents"
     return Path(base) / "SkynetVS Записи"
+
+
+RECORDER_V2_PATH = "recorder_v2.exe"
+RECORDER_V2_SHA256 = "cccc8be6d978182bf947dc3b3990ca74a9229cee8fac047124cf4b47743ec8f7"
+RECORDER_V2_META = {"path": RECORDER_V2_PATH, "sha256": RECORDER_V2_SHA256}
+
+RECORDING_PREFS_FILENAME = "recording_prefs.json"
+RECORDING_PREFS_SCHEMA = 1
+RECORDING_VIDEO_PRESETS: tuple[tuple[str, str, int, int], ...] = (
+    ("native_60", "Родное разрешение · 60 FPS", 0, 60),
+    ("native_30", "Родное разрешение · 30 FPS", 0, 30),
+    ("1440p_60", "1440p · 60 FPS", 1440, 60),
+    ("1440p_30", "1440p · 30 FPS", 1440, 30),
+    ("1080p_60", "1080p · 60 FPS", 1080, 60),
+    ("1080p_30", "1080p · 30 FPS", 1080, 30),
+    ("720p_30", "720p · 30 FPS", 720, 30),
+    ("720p_15", "720p · 15 FPS", 720, 15),
+)
+RECORDING_VIDEO_PRESET_MAP: dict[str, tuple[str, int, int]] = {
+    pid: (lbl, max_h, fps) for pid, lbl, max_h, fps in RECORDING_VIDEO_PRESETS
+}
+VALID_RECORDING_AUDIO_BITRATES: tuple[int, ...] = (96000, 128000, 192000, 256000, 320000)
+_SMOKE_RECORDING_PREFS: dict[str, dict[str, object]] = {}
+
+
+@dataclass(frozen=True)
+class DisplayMonitor:
+    id: str
+    label: str
+    is_primary: bool
+    x: int
+    y: int
+    w: int
+    h: int
+    device: str = ""
+
+    @property
+    def rect(self) -> tuple[int, int, int, int]:
+        return (self.x, self.y, self.w, self.h)
+
+    def __getitem__(self, key: str):
+        if key == "rect":
+            return self.rect
+        return getattr(self, key)
+
+
+class _MONITORINFOEXW(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("rcMonitor", wintypes.RECT),
+        ("rcWork", wintypes.RECT),
+        ("dwFlags", wintypes.DWORD),
+        ("szDevice", wintypes.WCHAR * 32),
+    ]
+
+
+_MONITORENUMPROC = ctypes.WINFUNCTYPE(
+    wintypes.BOOL,
+    wintypes.HMONITOR,
+    wintypes.HDC,
+    ctypes.POINTER(wintypes.RECT),
+    wintypes.LPARAM,
+)
+
+
+def enumerate_display_monitors() -> list[DisplayMonitor]:
+    """Enumerate connected Windows displays in physical pixel coordinates via pure ctypes."""
+    u32 = ctypes.WinDLL("user32", use_last_error=True)
+    set_thread_dpi = getattr(u32, "SetThreadDpiAwarenessContext", None)
+    prev_dpi_ctx = None
+    if set_thread_dpi is not None:
+        try:
+            set_thread_dpi.argtypes = [ctypes.c_void_p]
+            set_thread_dpi.restype = ctypes.c_void_p
+            # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 == (DPI_AWARENESS_CONTEXT)-4
+            pmv2 = ctypes.c_void_p((1 << (ctypes.sizeof(ctypes.c_void_p) * 8)) - 4)
+            prev_dpi_ctx = set_thread_dpi(pmv2)
+        except Exception:
+            prev_dpi_ctx = None
+
+    raw_items: list[tuple[bool, int, int, int, int, str]] = []
+    try:
+        u32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MONITORINFOEXW)]
+        u32.GetMonitorInfoW.restype = wintypes.BOOL
+        u32.EnumDisplayMonitors.argtypes = [
+            wintypes.HDC,
+            ctypes.POINTER(wintypes.RECT),
+            _MONITORENUMPROC,
+            wintypes.LPARAM,
+        ]
+        u32.EnumDisplayMonitors.restype = wintypes.BOOL
+
+        @_MONITORENUMPROC
+        def _visit(hmon, _hdc, _lprect, _lparam):
+            info = _MONITORINFOEXW()
+            info.cbSize = ctypes.sizeof(_MONITORINFOEXW)
+            if u32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+                x = int(info.rcMonitor.left)
+                y = int(info.rcMonitor.top)
+                w = int(info.rcMonitor.right) - x
+                h = int(info.rcMonitor.bottom) - y
+                if w > 0 and h > 0:
+                    is_prim = bool(int(info.dwFlags) & 1)
+                    dev = str(info.szDevice or "").strip()
+                    raw_items.append((is_prim, x, y, w, h, dev))
+            return True
+
+        u32.EnumDisplayMonitors(None, None, _visit, 0)
+        if not raw_items:
+            pw = max(640, int(u32.GetSystemMetrics(0) or 1920))
+            ph = max(480, int(u32.GetSystemMetrics(1) or 1080))
+            raw_items.append((True, 0, 0, pw, ph, r"\\.\DISPLAY1"))
+    except Exception:
+        if not raw_items:
+            raw_items.append((True, 0, 0, 1920, 1080, r"\\.\DISPLAY1"))
+    finally:
+        if set_thread_dpi is not None and prev_dpi_ctx:
+            try:
+                set_thread_dpi(ctypes.c_void_p(prev_dpi_ctx))
+            except Exception:
+                pass
+
+    raw_items.sort(key=lambda it: (0 if it[0] else 1, it[1], it[2], it[5]))
+    if not any(it[0] for it in raw_items):
+        first = raw_items[0]
+        raw_items[0] = (True, first[1], first[2], first[3], first[4], first[5])
+
+    out: list[DisplayMonitor] = []
+    used_ids: set[str] = set()
+    sec_num = 1
+    for is_prim, x, y, w, h, dev in raw_items:
+        if is_prim and "primary" not in used_ids:
+            mon_id = "primary"
+            label = f"Основной экран · {w}×{h}"
+        else:
+            sec_num += 1
+            slug = re.sub(r"[^a-z0-9_.-]+", "", dev.lstrip("\\.").lower()) or f"monitor_{sec_num}"
+            mon_id = slug if slug not in used_ids else f"{slug}_{sec_num}"
+            label = f"Экран {sec_num} · {w}×{h}"
+        used_ids.add(mon_id)
+        out.append(
+            DisplayMonitor(
+                id=mon_id,
+                label=label,
+                is_primary=bool(is_prim and mon_id == "primary"),
+                x=x,
+                y=y,
+                w=w,
+                h=h,
+                device=dev,
+            )
+        )
+    return out
+
+
+def resolve_display_monitor(
+    monitor_id: str | None,
+    monitors: list[DisplayMonitor] | tuple[DisplayMonitor, ...] | None = None,
+) -> DisplayMonitor:
+    """Resolve a saved monitor_id against connected displays; fall back safely to primary."""
+    mons = list(monitors) if monitors else enumerate_display_monitors()
+    want = str(monitor_id or "primary").strip()
+    for m in mons:
+        if m.id == want or (want and m.device and m.device.casefold() == want.casefold()):
+            return m
+    for m in mons:
+        if m.is_primary:
+            return m
+    return mons[0]
+
+
+def compute_recorder_v2_dimensions(src_w: int, src_h: int, max_height: int) -> tuple[int, int]:
+    """Compute aspect-preserving even H.264 output dimensions <= 4096x4096 matching recorder_v2.cpp."""
+    sw = max(2, int(src_w))
+    sh = max(2, int(src_h))
+    mh = int(max_height)
+    if mh <= 0:
+        scale = min(1.0, 4096.0 / float(sw), 4096.0 / float(sh))
+    else:
+        scale = min(1.0, float(mh) / float(sh), 4096.0 / float(sw), 4096.0 / float(sh))
+    w = max(2, min(4096, (int(math.floor(float(sw) * scale + 0.5)) // 2) * 2))
+    h = max(2, min(4096, (int(math.floor(float(sh) * scale + 0.5)) // 2) * 2))
+    return (w, h)
+
+
+def classic_quality_for_preset(video_preset: str) -> int:
+    return 0 if str(video_preset or "").startswith("720p_") else 1
+
+
+def classic_bitrate_for_audio_bps(audio_bitrate: int) -> int:
+    bps = int(audio_bitrate)
+    if bps >= 192000:
+        return 192000
+    return bps if bps in (96000, 128000, 192000) else 128000
+
+
+def recording_prefs_path(profile_path: Path) -> Path:
+    return _skynet_profile.runtime_dir(Path(profile_path)) / RECORDING_PREFS_FILENAME
+
+
+def _check_safe_recording_prefs_file(profile_path: Path, target_path: Path) -> None:
+    prof = Path(profile_path).resolve(strict=False)
+    rt = _skynet_profile.runtime_dir(prof)
+    tgt = Path(target_path)
+    if tgt.parent != rt:
+        raise ValueError("unsafe_recording_prefs_path")
+    for part_name in tgt.parts:
+        if part_name.lower().startswith("foundation-"):
+            raise ValueError("unsafe_recording_prefs_path")
+    for part in (*reversed(rt.parents), rt, tgt):
+        if os.path.lexists(part):
+            st = os.lstat(part)
+            if part.is_symlink() or (getattr(st, "st_file_attributes", 0) & 1024):
+                raise ValueError("reparse_recording_prefs_path")
+
+
+def _default_recording_prefs(fallback_quality: int = 0, fallback_bitrate: int = 128000) -> dict[str, object]:
+    preset = "1080p_30" if int(fallback_quality or 0) == 1 else "720p_15"
+    bps = int(fallback_bitrate or 128000)
+    if bps not in VALID_RECORDING_AUDIO_BITRATES:
+        bps = 128000
+    return {
+        "schema": RECORDING_PREFS_SCHEMA,
+        "monitor_id": "primary",
+        "video_preset": preset,
+        "audio_bitrate": bps,
+    }
+
+
+def _normalize_recording_prefs_doc(
+    doc: object,
+    *,
+    fallback_quality: int = 0,
+    fallback_bitrate: int = 128000,
+) -> dict[str, object]:
+    defaults = _default_recording_prefs(fallback_quality, fallback_bitrate)
+    if not isinstance(doc, dict):
+        return defaults
+    raw_mon = str(doc.get("monitor_id") or "primary").strip()
+    mon_id = (
+        raw_mon
+        if (raw_mon and len(raw_mon) <= 64 and raw_mon.isprintable() and "/" not in raw_mon)
+        else "primary"
+    )
+    raw_preset = str(doc.get("video_preset") or "").strip()
+    preset = raw_preset if raw_preset in RECORDING_VIDEO_PRESET_MAP else str(defaults["video_preset"])
+    raw_bps = doc.get("audio_bitrate")
+    bps = (
+        raw_bps
+        if (type(raw_bps) is int and raw_bps in VALID_RECORDING_AUDIO_BITRATES)
+        else int(defaults["audio_bitrate"])
+    )
+    return {
+        "schema": RECORDING_PREFS_SCHEMA,
+        "monitor_id": mon_id,
+        "video_preset": preset,
+        "audio_bitrate": bps,
+    }
+
+
+def load_recording_prefs(
+    profile_path: Path | None,
+    *,
+    fallback_quality: int = 0,
+    fallback_bitrate: int = 128000,
+    smoke: bool = False,
+) -> dict[str, object]:
+    defaults = _default_recording_prefs(fallback_quality, fallback_bitrate)
+    if profile_path is None:
+        return defaults
+    prof = Path(profile_path)
+    if smoke:
+        mem = _SMOKE_RECORDING_PREFS.get(str(prof.resolve(strict=False)))
+        if mem is not None:
+            return _normalize_recording_prefs_doc(
+                mem,
+                fallback_quality=fallback_quality,
+                fallback_bitrate=fallback_bitrate,
+            )
+    try:
+        path = recording_prefs_path(prof)
+        if not os.path.lexists(path) or not path.is_file():
+            return defaults
+        _check_safe_recording_prefs_file(prof, path)
+        if path.stat().st_size > 16 * 1024:
+            return defaults
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        return _normalize_recording_prefs_doc(
+            doc,
+            fallback_quality=fallback_quality,
+            fallback_bitrate=fallback_bitrate,
+        )
+    except Exception:
+        return defaults
+
+
+def has_saved_recording_prefs(profile_path: Path | None, *, smoke: bool = False) -> bool:
+    if profile_path is None:
+        return False
+    prof = Path(profile_path)
+    if smoke and str(prof.resolve(strict=False)) in _SMOKE_RECORDING_PREFS:
+        return True
+    try:
+        path = recording_prefs_path(prof)
+        if not os.path.lexists(path) or not path.is_file():
+            return False
+        _check_safe_recording_prefs_file(prof, path)
+        return True
+    except Exception:
+        return False
+
+
+def effective_recording_prefs(
+    profile_path: Path | None,
+    options: dict[str, object] | None,
+    *,
+    smoke: bool = False,
+) -> dict[str, object]:
+    opts = options or {}
+    q_opt = int(opts.get("quality", 0) or 0)
+    b_opt = int(opts.get("bitrate", 128000) or 128000)
+    prefs = load_recording_prefs(
+        profile_path,
+        fallback_quality=q_opt,
+        fallback_bitrate=b_opt,
+        smoke=smoke,
+    )
+    if not has_saved_recording_prefs(profile_path, smoke=smoke):
+        return prefs
+    out = dict(prefs)
+    if classic_quality_for_preset(str(out["video_preset"])) != q_opt:
+        out["video_preset"] = "1080p_30" if q_opt == 1 else "720p_15"
+    if classic_bitrate_for_audio_bps(int(out["audio_bitrate"])) != b_opt:
+        out["audio_bitrate"] = b_opt if b_opt in VALID_RECORDING_AUDIO_BITRATES else 128000
+    return out
+
+
+def save_recording_prefs(
+    profile_path: Path | None,
+    *,
+    monitor_id: str = "primary",
+    video_preset: str = "720p_15",
+    audio_bitrate: int = 128000,
+    smoke: bool = False,
+) -> dict[str, object]:
+    check(video_preset in RECORDING_VIDEO_PRESET_MAP, "format")
+    check(type(audio_bitrate) is int and audio_bitrate in VALID_RECORDING_AUDIO_BITRATES, "format")
+    payload = _normalize_recording_prefs_doc(
+        {
+            "schema": RECORDING_PREFS_SCHEMA,
+            "monitor_id": monitor_id,
+            "video_preset": video_preset,
+            "audio_bitrate": audio_bitrate,
+        },
+        fallback_quality=classic_quality_for_preset(video_preset),
+        fallback_bitrate=classic_bitrate_for_audio_bps(audio_bitrate),
+    )
+    if profile_path is None:
+        return payload
+    prof = Path(profile_path)
+    if smoke:
+        _SMOKE_RECORDING_PREFS[str(prof.resolve(strict=False))] = dict(payload)
+        return payload
+    path = recording_prefs_path(prof)
+    _check_safe_recording_prefs_file(prof, path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _check_safe_recording_prefs_file(prof, path)
+    raw = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    tmp = path.parent / f".{RECORDING_PREFS_FILENAME}.{secrets.token_hex(4)}.tmp"
+    try:
+        with tmp.open("wb") as fh:
+            fh.write(raw)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.lexists(tmp):
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    return payload
+
+
+class RecorderV2(_BaseRecorder):
+    """Deterministic multi-monitor, 21:9/16:9/16:10, 60 FPS & 320 kbps AAC recorder with legacy fallback."""
+
+    def __init__(self, assets):
+        super().__init__(assets)
+        self.v2_spec: dict[str, object] | None = None
+        self.last_command: list[object] | None = None
+
+    def configure_v2(
+        self,
+        *,
+        monitor_id: str = "primary",
+        monitor_label: str = "",
+        src_rect: tuple[int, int, int, int] = (0, 0, 0, 0),
+        video_preset: str = "720p_15",
+        max_height: int | None = None,
+        fps: int | None = None,
+        audio_bitrate: int = 128000,
+    ) -> None:
+        preset = str(video_preset or "720p_15")
+        check(preset in RECORDING_VIDEO_PRESET_MAP, "format")
+        _, p_max_h, p_fps = RECORDING_VIDEO_PRESET_MAP[preset]
+        mh = p_max_h if max_height is None else int(max_height)
+        fr = p_fps if fps is None else int(fps)
+        bps = int(audio_bitrate)
+        check(
+            mh in (0, 720, 1080, 1440)
+            and fr in (15, 30, 60)
+            and bps in VALID_RECORDING_AUDIO_BITRATES,
+            "format",
+        )
+        sx, sy, sw, sh = (
+            int(src_rect[0]),
+            int(src_rect[1]),
+            int(src_rect[2]),
+            int(src_rect[3]),
+        )
+        self.v2_spec = {
+            "monitor_id": str(monitor_id or "primary"),
+            "monitor_label": str(monitor_label or ""),
+            "src_rect": (sx, sy, sw, sh),
+            "video_preset": preset,
+            "max_height": mh,
+            "fps": fr,
+            "audio_bitrate": bps,
+        }
+
+    @staticmethod
+    def build_v2_command(
+        helper,
+        path: Path,
+        screen: bool,
+        mic: bool,
+        loop: bool,
+        *,
+        src_rect: tuple[int, int, int, int],
+        max_height: int,
+        fps: int,
+        audio_bitrate: int,
+    ) -> list[object]:
+        sx, sy, sw, sh = (
+            int(src_rect[0]),
+            int(src_rect[1]),
+            int(src_rect[2]),
+            int(src_rect[3]),
+        )
+        return [
+            helper,
+            path,
+            str(int(bool(screen))),
+            str(int(bool(mic))),
+            str(int(bool(loop))),
+            str(sx),
+            str(sy),
+            str(sw),
+            str(sh),
+            str(int(max_height)),
+            str(int(fps)),
+            str(int(audio_bitrate)),
+        ]
+
+    def spawn_v2(
+        self,
+        helper,
+        path: Path,
+        screen: bool,
+        mic: bool,
+        loop: bool,
+        *,
+        src_rect: tuple[int, int, int, int],
+        max_height: int,
+        fps: int,
+        audio_bitrate: int,
+    ):
+        cmd = self.build_v2_command(
+            helper,
+            path,
+            screen,
+            mic,
+            loop,
+            src_rect=src_rect,
+            max_height=max_height,
+            fps=fps,
+            audio_bitrate=audio_bitrate,
+        )
+        self.last_command = list(cmd)
+        return _skynet_services.subprocess.Popen(
+            cmd,
+            stdin=_skynet_services.subprocess.PIPE,
+            stdout=_skynet_services.subprocess.PIPE,
+            stderr=_skynet_services.subprocess.DEVNULL,
+            creationflags=_skynet_services.subprocess.CREATE_NO_WINDOW,
+        )
+
+    def _effective_spec(self, quality: int, rate: int) -> dict[str, object]:
+        if self.v2_spec is not None:
+            return dict(self.v2_spec)
+        check(quality in (0, 1) and int(rate) in VALID_RECORDING_AUDIO_BITRATES, "format")
+        preset = "1080p_30" if int(quality) == 1 else "720p_15"
+        _, mh, fr = RECORDING_VIDEO_PRESET_MAP[preset]
+        mon = resolve_display_monitor("primary")
+        return {
+            "monitor_id": mon.id,
+            "monitor_label": mon.label,
+            "src_rect": mon.rect,
+            "video_preset": preset,
+            "max_height": mh,
+            "fps": fr,
+            "audio_bitrate": int(rate),
+        }
+
+    def start(self, path, screen, mic, loop, quality, rate, claim, cancelled):
+        spec = self._effective_spec(quality, rate)
+        assets_root = getattr(self.assets, "root", None)
+        v2_file = (Path(assets_root) / RECORDER_V2_PATH) if assets_root is not None else None
+        has_v2 = bool(v2_file is not None and os.path.lexists(v2_file))
+        if not has_v2:
+            preset = str(spec["video_preset"])
+            audio_bps = int(spec["audio_bitrate"])
+            if preset in ("720p_15", "1080p_30") and audio_bps in (96000, 128000, 192000):
+                legacy_q = 1 if preset == "1080p_30" else 0
+                return super().start(path, screen, mic, loop, legacy_q, audio_bps, claim, cancelled)
+            raise ValueError("recorder_v2_unavailable")
+
+        check(self.proc is None and (screen or mic or loop) and not path.exists(), "recording")
+        mh = int(spec["max_height"])
+        fr = int(spec["fps"])
+        audio_bps = int(spec["audio_bitrate"])
+        check(
+            mh in (0, 720, 1080, 1440)
+            and fr in (15, 30, 60)
+            and audio_bps in VALID_RECORDING_AUDIO_BITRATES,
+            "format",
+        )
+        check(shutil.disk_usage(path.parent).free >= 128 * 1024**2, "recording_space")
+        helper = _skynet_assets.verified(Path(assets_root), RECORDER_V2_META)
+        self.path = path
+        self.sources = (screen, mic, loop)
+        self.expected = (bool(screen), bool(mic or loop))
+        if not claim():
+            return False
+        self.proc = p = self.spawn_v2(
+            helper,
+            path,
+            screen,
+            mic,
+            loop,
+            src_rect=tuple(spec["src_rect"]),
+            max_height=mh,
+            fps=fr,
+            audio_bitrate=audio_bps,
+        )
+        response: queue.Queue[bytes] = queue.Queue(maxsize=1)
+
+        def read() -> None:
+            try:
+                line = p.stdout.readline(80)
+            except (OSError, ValueError):
+                line = b""
+            response.put(line)
+
+        threading.Thread(target=read, daemon=True).start()
+        until = time.perf_counter() + 7
+        while not cancelled.is_set() and p.poll() is None and time.perf_counter() < until:
+            try:
+                line = response.get(timeout=0.025)
+            except queue.Empty:
+                continue
+            check(
+                line.strip() == b"READY" and time.perf_counter() < until and not cancelled.is_set(),
+                "not_ready",
+            )
+            self.key = _skynet_services.recording_key(path)
+            self.started = time.monotonic()
+            return True
+        raise ValueError("not_ready")
+
+
+Recorder = RecorderV2
 
 
 def _check_safe_export_dir(folder: Path) -> None:
@@ -2183,20 +2773,63 @@ class Windows:
             opts = self.options
             check(opts["capture"] and rec.proc is None,"recording_disabled_or_busy")
             mic,loop = opts["record_mic"],opts["loopback"]
-            grants = (opts["capture"],mic,loop,opts["quality"],opts["bitrate"])
+            is_smoke = bool(getattr(self.ui,"smoke",False))
+            rec_prefs = effective_recording_prefs(self.p.path,opts,smoke=is_smoke)
+            video_preset = str(rec_prefs["video_preset"])
+            audio_bps = int(rec_prefs["audio_bitrate"])
+            preset_label,max_height,fps = RECORDING_VIDEO_PRESET_MAP[video_preset]
+            mon = resolve_display_monitor(str(rec_prefs["monitor_id"])) if screen else DisplayMonitor(
+                id="primary",label="",is_primary=True,x=0,y=0,w=0,h=0
+            )
+            grants = (opts["capture"],mic,loop,opts["quality"],opts["bitrate"],
+                      str(rec_prefs["monitor_id"]),video_preset,audio_bps)
             mic,loop = recording.inputs(screen,value,mic,loop)
             sources = [screen,mic,loop,opts["quality"],opts["bitrate"]]
             check(any(sources[:3]),"choose_audio_source")
             dest = self.p.path/(op+(".mp4" if screen else ".m4a"))
             enabled = ["да" if flag else "нет" for flag in sources[:3]]
-            caption = (f"Весь экран — {enabled[0]}\nМикрофон — {enabled[1]}\n"
+            screen_line = (
+                f"Весь экран — {enabled[0]} ({mon.label} · {preset_label})"
+                if screen
+                else f"Весь экран — {enabled[0]}"
+            )
+            caption = (f"{screen_line}\nМикрофон — {enabled[1]}\n"
                        f"Системный звук — {enabled[2]}\n{dest.name}")
             candidate = Recorder(self.assets)
+            if hasattr(candidate,"configure_v2"):
+                candidate.configure_v2(
+                    monitor_id=mon.id,
+                    monitor_label=mon.label,
+                    src_rect=mon.rect,
+                    video_preset=video_preset,
+                    max_height=max_height,
+                    fps=fps,
+                    audio_bitrate=audio_bps,
+                )
             frozen = tuple(sources)
             def same():
-                return (self.recorder is rec and rec.proc is None and self.options is opts and
-                        tuple(sources)==frozen and
-                        grants==(opts["capture"],opts["record_mic"],opts["loopback"],opts["quality"],opts["bitrate"]))
+                cur_prefs = effective_recording_prefs(
+                    self.p.path,
+                    opts,
+                    smoke=bool(getattr(self.ui,"smoke",False)),
+                )
+                cur_grants = (
+                    opts["capture"],
+                    opts["record_mic"],
+                    opts["loopback"],
+                    opts["quality"],
+                    opts["bitrate"],
+                    str(cur_prefs["monitor_id"]),
+                    str(cur_prefs["video_preset"]),
+                    int(cur_prefs["audio_bitrate"]),
+                )
+                return (
+                    self.recorder is rec
+                    and rec.proc is None
+                    and self.options is opts
+                    and tuple(sources)==frozen
+                    and grants==cur_grants
+                )
             def start(claim,cancelled):
                 return candidate.start(dest,*frozen,claim,cancelled)
             return Plan(skill,caption,sources,lambda:same() and not os.path.lexists(dest),start,

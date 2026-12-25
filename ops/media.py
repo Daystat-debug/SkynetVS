@@ -11,6 +11,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import ROOT,LAB,verified,sha
 from skynet.profile import check
 
+RECORDER_V2_PATH = "recorder_v2.exe"
+RECORDER_V2_SHA256 = "cccc8be6d978182bf947dc3b3990ca74a9229cee8fac047124cf4b47743ec8f7"
+RECORDER_V2_META = {"path": RECORDER_V2_PATH, "sha256": RECORDER_V2_SHA256}
+
 
 def compiler():
     vc = Path(os.environ["ProgramFiles(x86)"])/"Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
@@ -36,6 +40,30 @@ def compile_cpp(src,work):
                     "mfuuid.lib","ole32.lib","uuid.lib","/link","/Brepro","/INCREMENTAL:NO"],
                    cwd=work,env=env,check=True,timeout=90)
     return out
+
+
+def compile_recorder_v2(work):
+    exe,env = compiler()
+    src = ROOT/"ops/recorder_v2.cpp"
+    out = work/(src.stem+".exe")
+    check(work.resolve()==work and LAB in work.parents and not out.exists(),"fresh directory required")
+    subprocess.run([exe,"/nologo","/std:c++17","/EHsc","/O2","/MT","/utf-8","/Brepro",src,
+                    "mfreadwrite.lib","mfplat.lib","mfuuid.lib","ole32.lib","user32.lib","gdi32.lib","winmm.lib",
+                    "/link","/Brepro","/INCREMENTAL:NO"],
+                   cwd=work,env=env,check=True,timeout=90)
+    return out
+
+
+def recorder_v2(assets):
+    dest = assets/RECORDER_V2_PATH
+    check(assets.resolve()==assets and LAB in assets.parents and assets.is_dir(),"prepare lab assets first")
+    with tempfile.TemporaryDirectory(dir=assets.parent) as tmp:
+        exe = compile_recorder_v2(Path(tmp))
+        check(sha(exe)==RECORDER_V2_SHA256,"different recorder_v2 toolchain or source")
+        if not dest.exists() or sha(dest)!=RECORDER_V2_SHA256:
+            os.replace(exe,dest)
+        print("recorder_v2",sha(verified(assets,RECORDER_V2_META)))
+    return dest
 
 
 def inspector(assets):
@@ -67,5 +95,6 @@ def fixtures(stand):
 if __name__=="__main__":
     stand = Path(sys.argv[1])
     inspector(stand/"assets")
+    recorder_v2(stand/"assets")
     if not (stand/"generated-media").exists():
         fixtures(stand)

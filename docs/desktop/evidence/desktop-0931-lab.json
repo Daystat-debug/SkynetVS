@@ -1,0 +1,357 @@
+{
+  "release": "0.9.31",
+  "channel": "lab",
+  "build": "build87-lab-0931-a1",
+  "base_commit": "047f92c7",
+  "stage": "Stage B LIVE Win11 PASS — ready for Lab publication upon owner confirmation",
+  "title": "Запись экрана и звука 2.0 (нативный детерминированный recorder_v2.exe до 3440x1440@60 + 320 kbps AAC, выбор монитора, 8 пресетов, recording_prefs.json по R42), 4 посуточных операционных журнала Flight Recorder с фильтрами в Диагностике и фонетический фикс безударных -ие/-ия в Диктовке 3.2",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225",
+  "artifacts": {
+    "pin": "e0a090a942b0565857684a23e79c269a9537664a8934b32a2c5fd514f96e1564",
+    "slot": "slot-b124d2c48e28",
+    "previous_slot": "slot-b5964258e33c",
+    "recorder_v2_bytes": 183296,
+    "recorder_v2_sha256": "cccc8be6d978182bf947dc3b3990ca74a9229cee8fac047124cf4b47743ec8f7",
+    "zip_bytes": 251769886,
+    "zip_files": 694,
+    "zip_sha256": "3b2ef45875c3bc41538eae7a0790b7ea441fc4380518ae4bfc3d6e5b2f1ba590",
+    "exe_bytes": 6517432,
+    "exe_sha256": "0ef357ad42b4a4f337046056c8696e3d12e9b832222023f67f1ff0068482b139",
+    "contents_json": "contents-e382158e6c93.json",
+    "probe_json": "desk-probe-bfca5ee599.json",
+    "cycle_json": "desk-cycle-5b866e5024ef5e1284d9a526.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    }
+  },
+  "nodes": {
+    "node0_version_0931_and_r36_synthetic_versions": {
+      "version": "0.9.31",
+      "r36_synthetic_newer_versions": [
+        "0.9.32",
+        "0.9.33"
+      ],
+      "r36_bad_cases_synced_with_release_version": true
+    },
+    "node1_recording_20_and_recorder_v2": {
+      "source_path": "ops/recorder_v2.cpp",
+      "compiler": "MSVC 2022 BuildTools x64 (/std:c++17 /EHsc /O2 /MT /utf-8 /Brepro + /link /Brepro /INCREMENTAL:NO)",
+      "recorder_v2_sha256": "cccc8be6d978182bf947dc3b3990ca74a9229cee8fac047124cf4b47743ec8f7",
+      "recorder_v2_bytes": 183296,
+      "legacy_recorder_and_resources_json_untouched": true,
+      "per_monitor_dpi_v2": true,
+      "aspect_preserving_even_dimensions_cap_4096": {
+        "3440x1440_native": [
+          3440,
+          1440
+        ],
+        "3440x1440_1080p": [
+          2580,
+          1080
+        ],
+        "3440x1440_720p": [
+          1720,
+          720
+        ],
+        "5120x1440_native": [
+          4096,
+          1152
+        ]
+      },
+      "bitblt_1_to_1_native_and_halftone_stretchblt_scaled": true,
+      "h264_level_52_cascade_nvenc_and_sw_mft": true,
+      "time_begin_period_1_for_60fps": true,
+      "audio_bitrates_bps": [
+        96000,
+        128000,
+        192000,
+        256000,
+        320000
+      ],
+      "video_presets_count": 8,
+      "recording_prefs_r42_path": "runtime-<profile>/recording_prefs.json",
+      "smoke_zero_disk_writes": true,
+      "transparent_fallback_to_legacy_recorder_in_minimal_tests": true,
+      "one_step_start_and_f06_r39_isolation_verified": true
+    },
+    "node2_four_operational_logs_and_diagnostics_filters": {
+      "categories": [
+        "all",
+        "perf",
+        "actions",
+        "system"
+      ],
+      "files": [
+        "voice_nlu_trace_YYYY-MM-DD.log",
+        "perf_trace_YYYY-MM-DD.log",
+        "actions_windows_YYYY-MM-DD.log",
+        "system_health_YYYY-MM-DD.log"
+      ],
+      "system_health_failure_mirroring_strict_outside_quotes": true,
+      "user_speech_false_positives": 0,
+      "retention_days_options": [
+        5,
+        7,
+        30
+      ],
+      "max_file_bytes": 2097152,
+      "diagnostics_filter_buttons": [
+        "Все события",
+        "Быстродействие",
+        "Действия Windows",
+        "Система и сбои"
+      ],
+      "show_ip_raw_ip_absent": true
+    },
+    "node3_dictation_32_phonetic_ie_iya": {
+      "addressed_send_variants_verified": true,
+      "possessive_pronouns_supported": [
+        "моё",
+        "мои",
+        "наше",
+        "наши"
+      ],
+      "erase_phrase_ie_iya_supported": true,
+      "streaming_prefix_guard_latin_skynet_and_dot_after_wake": true,
+      "matrix_phrases_verified": 56,
+      "wake_negation_literal_shields_preserved": true
+    }
+  },
+  "stage_a1_fixes": {
+    "fix1_system_health_no_false_positives_on_quoted_user_speech_or_succeeded_reminders": true,
+    "fix2_dictation_prefix_guard_latin_skynet_and_dot_plus_possessive_send": true,
+    "fix3_recording_log_actual_dimensions_async_export_filename_and_git_no_optional_locks": true
+  },
+  "stage_a_checks": {
+    "context_validate_and_strict_frozen": "PASS (8 domains, 14 frozen paths, 0 unmapped paths, 0 violations)",
+    "context_v2_checks": "PASS (inproc_changed_ms=127.6)",
+    "desktop0931_checks": "4/4 PASS (56 dictation phrases, 0 UI clipping at 100/125/150% DPI)",
+    "desktop0930_checks": "5/5 PASS",
+    "desktop0929_checks": "5/5 PASS",
+    "desktop0928_checks": "5/5 PASS",
+    "desktop0927_checks": "4/4 PASS",
+    "desktop0925_checks": "5/5 PASS",
+    "desktop0924_checks": "Groups 1,3,4,5 PASS",
+    "desktop0921_checks": "3/3 PASS",
+    "desktop0916_checks": "6/6 PASS (102/102)",
+    "desktop0915_checks": "4/4 PASS",
+    "desktop0914_checks": "4/4 PASS",
+    "desktop0911_checks": "5/5 PASS",
+    "desktop099_checks": "5/5 PASS",
+    "desktop097_checks": "4/4 PASS",
+    "desktop095_checks": "PASS",
+    "modern_release_checks": "5/5 PASS",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "4/4 PASS (3594/2016 ms, rc=[0, 0], 0 orphans, R42 clean)",
+    "sv_test": "ok 161980 p95 ms 7.6725",
+    "sv_gates": [
+      "playback",
+      "evidence",
+      "test",
+      "build",
+      "verify",
+      "restore",
+      "slots",
+      "contents",
+      "probe",
+      "cycle"
+    ]
+  },
+  "invariants": {
+    "version": "0.9.31",
+    "frozen_paths_14_diff_bytes": 0,
+    "recording_py_diff_bytes": 0,
+    "services_py_diff_bytes": 0,
+    "desktop31_entries": 22,
+    "top_level_modules": 51,
+    "nlu_files": 16,
+    "packaged_sources": 89,
+    "packaged_pyz": 669,
+    "ui_pure_ctypes_zero_psutil_pynvml_wmi_winring0": true,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 14.02,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0931-Lab-20261225/live-acceptance-0931.json",
+    "package_unchanged": {
+      "pin": "e0a090a942b0565857684a23e79c269a9537664a8934b32a2c5fd514f96e1564",
+      "slot": "slot-b124d2c48e28",
+      "previous_slot": "slot-b5964258e33c",
+      "zip_bytes": 251769886,
+      "zip_sha256": "3b2ef45875c3bc41538eae7a0790b7ea441fc4380518ae4bfc3d6e5b2f1ba590",
+      "exe_bytes": 6517432,
+      "exe_sha256": "0ef357ad42b4a4f337046056c8696e3d12e9b832222023f67f1ff0068482b139",
+      "recorder_v2_bytes": 183296,
+      "recorder_v2_sha256": "cccc8be6d978182bf947dc3b3990ca74a9229cee8fac047124cf4b47743ec8f7"
+    },
+    "scenario1_packaged_exe": {
+      "pass": true,
+      "exe": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\slot-b124d2c48e28\\SkynetVS.exe",
+      "hwnd": 2821718,
+      "window_title": "SkynetVS  ·  Desktop Lab",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 984.0,
+      "exit_code": 0,
+      "r42_clean": true
+    },
+    "scenario2_live_ui_and_screenshots": {
+      "pass": true,
+      "platform": "windows",
+      "device_pixel_ratio": 1.25,
+      "hardware_gpu_opengl": true,
+      "opengl_driver": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 / 4.6.0 NVIDIA 610.88",
+      "visual_inspection_zero_clipping": true,
+      "screenshots": {
+        "recording_page": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\live-shots\\live_0931_recording_page.png",
+        "recording_page_bytes": 87961,
+        "diagnostics_actions": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\live-shots\\live_0931_diagnostics_actions.png",
+        "diagnostics_actions_bytes": 114765,
+        "diagnostics_system": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\live-shots\\live_0931_diagnostics_system.png",
+        "diagnostics_system_bytes": 80017
+      },
+      "r42_clean": true
+    },
+    "scenario3_live_recording_20": {
+      "pass": true,
+      "monitor_label": "Экран: Основной экран · 3440×1440",
+      "preset": "native_60",
+      "audio_bitrate_bps": 320000,
+      "loopback": true,
+      "record_mic": false,
+      "start_ready_ms": 1172.0,
+      "stop_finalize_ms": 531.0,
+      "profile_mp4": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\live-run-0931-5d7eb2\\isolated\\foundation-desk-live0931-ui-bb1721fc\\97c29a1144b60e8daba98461fdceacdd.mp4",
+      "profile_mp4_bytes": 5296559,
+      "export_mp4": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\live-exports\\Запись_экрана_2026-12-26_02-24-40.mp4",
+      "export_mp4_bytes": 5296559,
+      "export_sha256_matches_profile": true,
+      "db_recording_row": {
+        "name": "97c29a1144b60e8daba98461fdceacdd.mp4",
+        "stamp": "[2533274790485051, 5296559, 1798241080174988900]",
+        "audio": 1,
+        "checksum": "746ed366a659040de4d1ab48967e0ab0934d4d4296d3f045caf1ed6eea1ec200"
+      },
+      "media_check": {
+        "ms": 1799,
+        "seek": false,
+        "tracks": [
+          {
+            "codec": "AAC",
+            "samples": 85,
+            "first_ms": 0,
+            "last_ms": 1791,
+            "width": 0,
+            "height": 0,
+            "rate": 48000,
+            "channels": 2
+          },
+          {
+            "codec": "H264",
+            "samples": 108,
+            "first_ms": 0,
+            "last_ms": 1783,
+            "width": 3440,
+            "height": 1440,
+            "rate": 0,
+            "channels": 0
+          }
+        ]
+      }
+    },
+    "scenario4_live_offline_voice_bank": {
+      "pass": true,
+      "phrase": "Скайнет, покажи, что ты умеешь",
+      "bank_playback_ms": 1750.0,
+      "turn_total_to_first_sound_ms": 90.0,
+      "tts_daemon_spawned": false,
+      "tts_vram_mib": 0.0,
+      "volume_preserved": [
+        1.0,
+        false
+      ]
+    },
+    "scenario5_live_notepad_dictation_32": {
+      "pass": true,
+      "notepad_pid": 15520,
+      "notepad_hwnd": 1117142,
+      "edit_hwnd": 265210,
+      "edit_class": "RichEditD2DPT",
+      "step1_initial": "Первое предложение.",
+      "step2_with_error_word": "Первое предложение. Лишний черновик со словом ошибка.",
+      "step3_after_erase_phrase": "Первое предложение.",
+      "step4_raw_after_hard_send_enter": "Первое предложение.\r\n",
+      "step4_normalized": "Первое предложение.\n",
+      "exact_match": true,
+      "notepad_closed_strictly_by_pid": true
+    },
+    "scenario6_four_operational_logs_on_disk": {
+      "pass": true,
+      "logs_dir": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225\\live-run-0931-5d7eb2\\isolated\\runtime-foundation-desk-live0931-ui-bb1721fc\\logs",
+      "date": "2026-12-26",
+      "voice_nlu_trace_lines": 21,
+      "perf_trace_lines": 1,
+      "actions_windows_lines": 11,
+      "system_health_lines": 3,
+      "recording_log_verified": true,
+      "system_lifecycle_verified": true,
+      "dictated_error_word_false_positives": 0,
+      "r42_clean": true
+    },
+    "safety": {
+      "clipboard_before": {
+        "seq": 1011,
+        "text_len": 6284,
+        "sha256": "e6b92bbe223006c4ab5f79057fc9f50f890801f238859d8b071005c0c53c4779"
+      },
+      "clipboard_after": {
+        "seq": 1011,
+        "text_len": 6284,
+        "sha256": "e6b92bbe223006c4ab5f79057fc9f50f890801f238859d8b071005c0c53c4779"
+      },
+      "volume_before": [
+        1.0,
+        false
+      ],
+      "volume_after": [
+        1.0,
+        false
+      ],
+      "b16_slots_before": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "b16_slots_after": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "stand_slots_before": {
+        "active": "slot-b124d2c48e28",
+        "previous": "slot-b5964258e33c"
+      },
+      "stand_slots_after": {
+        "active": "slot-b124d2c48e28",
+        "previous": "slot-b5964258e33c"
+      },
+      "test_orphans": 0,
+      "owner_skynet_pids_preserved": [
+        17560,
+        31140
+      ],
+      "owner_devtunnel_pids_preserved": []
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "ready_for_lab_publication_pending_owner_confirmation",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "ready_zip_sha256": "3b2ef45875c3bc41538eae7a0790b7ea441fc4380518ae4bfc3d6e5b2f1ba590"
+  }
+}

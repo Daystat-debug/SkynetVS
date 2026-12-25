@@ -56,6 +56,12 @@ from edge_tts.drm import DRM
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+for _dep_cand in (
+    Path(r"D:\SkynetVS-Lab\B16-afe96736\deps"),
+    Path(r"D:\SkynetVS-Lab\desktop-089\env\Lib\site-packages"),
+):
+    if _dep_cand.is_dir() and str(_dep_cand) not in sys.path:
+        sys.path.append(str(_dep_cand))
 
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QInputDialog, QMessageBox
@@ -736,11 +742,18 @@ def check_group1_svetlana_all_skills_and_protocol(app: QApplication, assets: Ass
     host_s, desk_s = _make_desktop(app, assets, "d097-g1-sweep-" + token()[:8], now, ergonomic=True, smoke=True)
     with (
         closing(host_s),
+        patch.object(
+            desk_s.speech._edge_warm,
+            "stream_chunks_on_loop",
+            side_effect=RuntimeError("offline_warm"),
+        ),
         patch.dict(sys.modules, {"edge_tts": SimpleNamespace(Communicate=_SweepComm), "sounddevice": fake_sd_sweep}),
         patch.object(desk_s.speech, "render", side_effect=AssertionError("Ruslan fallback during 44-skill sweep!")),
     ):
         shell = _open_modern(app, desk_s)
         desk_s.options["voice"] = "edge"
+        desk_s.options["local_neural_tts"] = False
+        desk_s.options["modern_female_fallback"] = False
         desk_s.options["spoken_mode"] = "always"
         desk_s.options["spoken"] = True
         desk_s.options["network"] = False  # Edge must work in ergonomic even with network=False!
@@ -802,6 +815,18 @@ def check_group2_win11_stub_pid_launch() -> dict:
             def IsIconic(ptr):
                 return vis.get(int(ptr), (True, False))[1]
 
+            @staticmethod
+            def EnumChildWindows(_ptr, _cb, _lp):
+                return 1
+
+            @staticmethod
+            def GetWindowTextLengthW(_ptr):
+                return 0
+
+            @staticmethod
+            def GetWindowTextW(_ptr, _buf, _n):
+                return 0
+
         def _wait_until_local(pred, timeout):
             deadline = time.monotonic() + float(timeout)
             while time.monotonic() < deadline:
@@ -810,7 +835,13 @@ def check_group2_win11_stub_pid_launch() -> dict:
                 time.sleep(0.01)
             return bool(pred())
 
-        return SimpleNamespace(u=_U, PTR=lambda h: int(h), wait_until=_wait_until_local)
+        return SimpleNamespace(
+            u=_U,
+            PTR=lambda h: int(h),
+            wait_until=_wait_until_local,
+            same=lambda _t: True,
+            callback=lambda fn: fn,
+        )
 
     pkg_np = skynet_apps.PACKAGES["notepad"]
     pkg_calc = skynet_apps.PACKAGES["calc"]
@@ -1668,9 +1699,25 @@ def check_group7_media_check_autosave_and_stop_button(
     }
 
 
+def _default_097_stand() -> Path:
+    for cand_str in (
+        "D:/SkynetVS-Lab/Desktop0931-Lab-20261225",
+        "D:/SkynetVS-Lab/Desktop0930-Lab-20261225",
+        "D:/SkynetVS-Lab/B16-afe96736",
+    ):
+        cand = Path(cand_str)
+        if cand.is_dir() and (cand / "assets" / "media_check.exe").is_file():
+            try:
+                Assets(cand / "assets").get("inspector")
+                return cand
+            except ValueError:
+                continue
+    return Path("D:/SkynetVS-Lab/B16-afe96736")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Desktop 0.9.7 (build63-lab-097) verification suite")
-    parser.add_argument("--stand", type=Path, default=Path("D:/SkynetVS-Lab/B16-afe96736"))
+    parser.add_argument("--stand", type=Path, default=_default_097_stand())
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
 

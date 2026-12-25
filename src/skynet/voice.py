@@ -18,13 +18,76 @@ from .profile import token,check
 
 VALID_TRACE_RETENTION_DAYS = (5, 7, 30)
 DEFAULT_TRACE_RETENTION_DAYS = 7
+VALID_TRACE_CATEGORIES = ("all", "perf", "actions", "system")
 TRACE_PREFS_SCHEMA = "sv-trace-prefs-v1"
 TRACE_PREFS_FILENAME = "trace_prefs.json"
 PERF_TRACE_TAG = "[БЫСТРОДЕЙСТВИЕ]"
 PERF_SPIKE_TRACE_TAG = "[БЫСТРОДЕЙСТВИЕ · ПРОСАДКА]"
 _DAILY_TRACE_LOG_RE = re.compile(r"^voice_nlu_trace_(\d{4}-\d{2}-\d{2})\.log$")
 _DAILY_PERF_LOG_RE = re.compile(r"^perf_trace_(\d{4}-\d{2}-\d{2})\.log$")
+_DAILY_ACTIONS_LOG_RE = re.compile(r"^actions_windows_(\d{4}-\d{2}-\d{2})\.log$")
+_DAILY_SYSTEM_LOG_RE = re.compile(r"^system_health_(\d{4}-\d{2}-\d{2})\.log$")
+_TRACE_CATEGORY_PREFIX: dict[str, str] = {
+    "all": "voice_nlu_trace",
+    "perf": "perf_trace",
+    "actions": "actions_windows",
+    "system": "system_health",
+}
+_DAILY_CATEGORY_REGEX: dict[str, re.Pattern[str]] = {
+    "all": _DAILY_TRACE_LOG_RE,
+    "perf": _DAILY_PERF_LOG_RE,
+    "actions": _DAILY_ACTIONS_LOG_RE,
+    "system": _DAILY_SYSTEM_LOG_RE,
+}
+_ACTION_TRACE_TAGS = frozenset({
+    "[ИСПОЛНЕНИЕ]",
+    "[ЗАПИСЬ]",
+    "[КОРЗИНА]",
+    "[СЦЕНАРИЙ]",
+    "[NLU v2 · СЦЕНАРИЙ]",
+    "[NLU / ОЧЕРЕДЬ]",
+    "[NLU / ОЧЕРЕДЬ v2]",
+})
+_DIRECT_SYSTEM_TAGS = frozenset({
+    "[СИСТЕМА]",
+    "[GPU / ПАМЯТЬ]",
+    "[ОБНОВЛЕНИЯ LAB]",
+    "[DEVTUNNEL]",
+    "[МОНИТОР]",
+    "[ОШИБКА]",
+    "[ПРЕДУПРЕЖДЕНИЕ]",
+})
+_EXEC_FAILURE_STATUS_RE = re.compile(r"^[^«]*·\s*(?:FAILED|UNKNOWN|REFUSED|DENIED)\b")
+_QUOTED_TRACE_SPAN_RE = re.compile(r"«[^»]*»")
+_SPEECH_FAILURE_RE = re.compile(
+    r"(?:ошибк|\beof\b|\bfallback\b|фолбэк|не\s+удалось|\bсбо[йяиюе])",
+    re.I,
+)
 _ISO_DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _normalize_trace_category(category: str = "all", *, perf_only: bool = False) -> str:
+    cat = str(category or "all").strip().lower()
+    if perf_only and cat == "all":
+        cat = "perf"
+    return cat if cat in VALID_TRACE_CATEGORIES else "all"
+
+
+def _classify_trace_categories(clean_tag: str, clean_msg: str) -> tuple[bool, bool, bool]:
+    is_perf = clean_tag.startswith("[БЫСТРОДЕЙСТВИЕ")
+    is_actions = clean_tag in _ACTION_TRACE_TAGS
+    is_direct_sys = (
+        clean_tag in _DIRECT_SYSTEM_TAGS
+        or clean_tag.startswith("[GPU")
+        or clean_tag.startswith("[DEVTUNNEL")
+    )
+    is_exec_fail = clean_tag == "[ИСПОЛНЕНИЕ]" and bool(_EXEC_FAILURE_STATUS_RE.search(clean_msg))
+    is_speech_tag = clean_tag in ("[STT]", "[TTS]", "[VOICE]") or clean_tag.startswith(
+        ("[STT ", "[STT·", "[TTS ", "[TTS·", "[VOICE ", "[VOICE·")
+    )
+    unquoted_msg = _QUOTED_TRACE_SPAN_RE.sub("«»", clean_msg) if is_speech_tag else clean_msg
+    is_speech_fail = is_speech_tag and bool(_SPEECH_FAILURE_RE.search(unquoted_msg))
+    return (is_perf, is_actions, bool(is_direct_sys or is_exec_fail or is_speech_fail))
 
 _PERF_NETWORK_SKILLS = frozenset({
     "WEATHER",
@@ -71,11 +134,14 @@ class VoiceTraceRecorder:
     MAX_FILE_BYTES = 2 * 1024 * 1024
     VALID_TRACE_RETENTION_DAYS = VALID_TRACE_RETENTION_DAYS
     DEFAULT_TRACE_RETENTION_DAYS = DEFAULT_TRACE_RETENTION_DAYS
+    VALID_TRACE_CATEGORIES = VALID_TRACE_CATEGORIES
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._lines: deque[str] = deque(maxlen=self.MAX_LINES)
         self._perf_lines: deque[str] = deque(maxlen=self.MAX_LINES)
+        self._actions_lines: deque[str] = deque(maxlen=self.MAX_LINES)
+        self._system_lines: deque[str] = deque(maxlen=self.MAX_LINES)
         self._seq: int = 0
         self._log_path: Path | None = None
         self._disk_enabled: bool = False
@@ -128,15 +194,26 @@ class VoiceTraceRecorder:
         lt = time.localtime(now_t)
         ms = int((now_t - int(now_t)) * 1000.0) % 1000
         line = f"{lt.tm_hour:02d}:{lt.tm_min:02d}:{lt.tm_sec:02d}.{ms:03d} {clean_tag} {clean_msg}"
-        is_perf = clean_tag.startswith("[БЫСТРОДЕЙСТВИЕ")
+        is_perf, is_actions, is_system = _classify_trace_categories(clean_tag, clean_msg)
         with self._lock:
             self._lines.append(line)
             if is_perf:
                 self._perf_lines.append(line)
+            if is_actions:
+                self._actions_lines.append(line)
+            if is_system:
+                self._system_lines.append(line)
             self._seq += 1
             path = self._log_path if self._disk_enabled else None
             if path is not None:
-                self._append_disk_locked(path, line, lt, is_perf=is_perf)
+                self._append_disk_locked(
+                    path,
+                    line,
+                    lt,
+                    is_perf=is_perf,
+                    is_actions=is_actions,
+                    is_system=is_system,
+                )
         return line
 
     def _read_retention_days_locked(self, base_dir: Path | None) -> int:
@@ -174,7 +251,12 @@ class VoiceTraceRecorder:
         removed = 0
         try:
             for child in list(logs_dir.iterdir()):
-                m = _DAILY_TRACE_LOG_RE.fullmatch(child.name) or _DAILY_PERF_LOG_RE.fullmatch(child.name)
+                m = (
+                    _DAILY_TRACE_LOG_RE.fullmatch(child.name)
+                    or _DAILY_PERF_LOG_RE.fullmatch(child.name)
+                    or _DAILY_ACTIONS_LOG_RE.fullmatch(child.name)
+                    or _DAILY_SYSTEM_LOG_RE.fullmatch(child.name)
+                )
                 if not m:
                     continue
                 if _trace_has_reparse_flag(child) or not child.is_file():
@@ -238,6 +320,8 @@ class VoiceTraceRecorder:
         line: str,
         *,
         is_perf: bool = False,
+        is_actions: bool = False,
+        is_system: bool = False,
     ) -> None:
         logs_dir = base_dir / "logs"
         if not _is_safe_trace_path(logs_dir):
@@ -248,6 +332,10 @@ class VoiceTraceRecorder:
         self._append_daily_file_locked(logs_dir, f"voice_nlu_trace_{today_str}.log", line)
         if is_perf:
             self._append_daily_file_locked(logs_dir, f"perf_trace_{today_str}.log", line)
+        if is_actions:
+            self._append_daily_file_locked(logs_dir, f"actions_windows_{today_str}.log", line)
+        if is_system:
+            self._append_daily_file_locked(logs_dir, f"system_health_{today_str}.log", line)
 
     def _append_disk_locked(
         self,
@@ -256,6 +344,8 @@ class VoiceTraceRecorder:
         lt: time.struct_time | None = None,
         *,
         is_perf: bool = False,
+        is_actions: bool = False,
+        is_system: bool = False,
     ) -> None:
         try:
             if not _is_safe_trace_path(path):
@@ -286,7 +376,14 @@ class VoiceTraceRecorder:
             open_mode = "w" if reset_for_new_day else "a"
             with path.open(open_mode, encoding="utf-8", newline="\n") as fh:
                 fh.write(line + "\n")
-            self._append_daily_archive_locked(path.parent, today_str, line, is_perf=is_perf)
+            self._append_daily_archive_locked(
+                path.parent,
+                today_str,
+                line,
+                is_perf=is_perf,
+                is_actions=is_actions,
+                is_system=is_system,
+            )
             if self._last_pruned_day != today_str:
                 self._last_pruned_day = today_str
                 self._prune_daily_logs_locked(path.parent, today_date=today_d)
@@ -336,7 +433,14 @@ class VoiceTraceRecorder:
             resolved = self._resolve_base_dir_locked(base_dir)
             return self._prune_daily_logs_locked(resolved, today_date=today)
 
-    def list_daily_logs(self, base_dir: Path | None = None, *, perf_only: bool = False) -> list[tuple[str, Path]]:
+    def list_daily_logs(
+        self,
+        base_dir: Path | None = None,
+        *,
+        perf_only: bool = False,
+        category: str = "all",
+    ) -> list[tuple[str, Path]]:
+        cat = _normalize_trace_category(category, perf_only=perf_only)
         with self._lock:
             resolved = self._resolve_base_dir_locked(base_dir)
         if resolved is None or not _is_safe_trace_path(resolved):
@@ -346,7 +450,7 @@ class VoiceTraceRecorder:
             return []
         if not _is_safe_trace_path(logs_dir):
             return []
-        rx = _DAILY_PERF_LOG_RE if perf_only else _DAILY_TRACE_LOG_RE
+        rx = _DAILY_CATEGORY_REGEX[cat]
         items: list[tuple[str, Path]] = []
         try:
             for child in logs_dir.iterdir():
@@ -370,14 +474,16 @@ class VoiceTraceRecorder:
         *,
         base_dir: Path | None = None,
         perf_only: bool = False,
+        category: str = "all",
     ) -> str:
         if _parse_iso_day(date_str) is None:
             return ""
+        cat = _normalize_trace_category(category, perf_only=perf_only)
         with self._lock:
             resolved = self._resolve_base_dir_locked(base_dir)
         if resolved is None or not _is_safe_trace_path(resolved):
             return ""
-        prefix = "perf_trace" if perf_only else "voice_nlu_trace"
+        prefix = _TRACE_CATEGORY_PREFIX[cat]
         target = resolved / "logs" / f"{prefix}_{date_str}.log"
         if not _is_safe_trace_path(target) or not os.path.lexists(target):
             return ""
@@ -396,34 +502,53 @@ class VoiceTraceRecorder:
         with self._lock:
             return self._seq
 
-    def tail(self, count: int = MAX_LINES) -> list[str]:
+    def _buffer_for_category_locked(self, cat: str) -> deque[str]:
+        if cat == "perf":
+            return self._perf_lines
+        if cat == "actions":
+            return self._actions_lines
+        if cat == "system":
+            return self._system_lines
+        return self._lines
+
+    def tail(self, count: int = MAX_LINES, *, category: str = "all") -> list[str]:
         n = max(0, int(count))
+        cat = _normalize_trace_category(category)
         with self._lock:
             if n == 0:
                 return []
-            if n >= len(self._lines):
-                return list(self._lines)
-            return list(self._lines)[-n:]
+            buf = self._buffer_for_category_locked(cat)
+            if n >= len(buf):
+                return list(buf)
+            return list(buf)[-n:]
 
     def tail_perf(self, count: int = MAX_LINES) -> list[str]:
-        n = max(0, int(count))
-        with self._lock:
-            if n == 0:
-                return []
-            if n >= len(self._perf_lines):
-                return list(self._perf_lines)
-            return list(self._perf_lines)[-n:]
+        return self.tail(count, category="perf")
 
-    def format_text(self, count: int = MAX_LINES) -> str:
-        return "\n".join(self.tail(count))
+    def tail_actions(self, count: int = MAX_LINES) -> list[str]:
+        return self.tail(count, category="actions")
+
+    def tail_system(self, count: int = MAX_LINES) -> list[str]:
+        return self.tail(count, category="system")
+
+    def format_text(self, count: int = MAX_LINES, *, category: str = "all") -> str:
+        return "\n".join(self.tail(count, category=category))
 
     def format_perf_text(self, count: int = MAX_LINES) -> str:
         return "\n".join(self.tail_perf(count))
+
+    def format_actions_text(self, count: int = MAX_LINES) -> str:
+        return "\n".join(self.tail_actions(count))
+
+    def format_system_text(self, count: int = MAX_LINES) -> str:
+        return "\n".join(self.tail_system(count))
 
     def clear(self) -> None:
         with self._lock:
             self._lines.clear()
             self._perf_lines.clear()
+            self._actions_lines.clear()
+            self._system_lines.clear()
             self._seq += 1
 
 

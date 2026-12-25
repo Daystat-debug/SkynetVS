@@ -1872,6 +1872,7 @@ class Speech:
         self._local_stt_lock = threading.Lock()
         self._local_stt = None
         self._gpu_idle_park_sec: int = 1200
+        self._gpu_idle_park_initialized: bool = False
         self._gpu_idle_rpc_lock = threading.Lock()
         self._gpu_park_lock = threading.Lock()
         self._gpu_parking = False
@@ -1952,10 +1953,14 @@ class Speech:
             eng = self._local_neural
             self._local_neural = None
         if eng is not None:
+            was_gpu = False
             try:
+                was_gpu = bool(eng.is_gpu_active())
                 eng.close()
             except Exception:
                 pass
+            if was_gpu:
+                trace_log("[GPU / ПАМЯТЬ]", "демон ESpeech TTS выгружен -> 0.0 MiB VRAM")
 
     def set_local_stt_mode(self, mode: str, *, profile_path: Path | None = None) -> None:
         """Configure Cascade 2 local neural STT mode (`auto_hybrid`, `whisper_gpu`, `parakeet_cpu`, `vosk_only`)."""
@@ -1982,10 +1987,17 @@ class Speech:
         val = sec if (type(sec) is int and sec in VALID_GPU_IDLE_PARK_SECS) else DEFAULT_GPU_IDLE_PARK_SEC
         fval = float(val)
         with self._local_stt_lock:
+            prev_val = self._gpu_idle_park_sec
+            was_init = self._gpu_idle_park_initialized
             self._gpu_idle_park_sec = val
+            self._gpu_idle_park_initialized = True
             stt_eng = self._local_stt
         with self._local_neural_lock:
             tts_eng = self._local_neural
+        if was_init and prev_val != val:
+            prev_lbl = "выкл" if prev_val == 0 else f"{prev_val} с"
+            new_lbl = "выкл" if val == 0 else f"{val} с"
+            trace_log("[GPU / ПАМЯТЬ]", f"таймер автопарковки VRAM изменён: {prev_lbl} -> {new_lbl}")
 
         # Immediately update created client thresholds without blocking Qt GUI (0 ms).
         if stt_eng is not None:
@@ -2064,20 +2076,28 @@ class Speech:
         with self._local_stt_lock:
             eng = self._local_stt
         if eng is not None:
+            was_gpu = False
             try:
+                was_gpu = bool(eng.is_gpu_active())
                 eng.park()
             except Exception:
                 pass
+            if was_gpu:
+                trace_log("[GPU / ПАМЯТЬ]", "демон Whisper STT запаркован -> 0.0 MiB VRAM")
 
     def close_local_stt(self) -> None:
         with self._local_stt_lock:
             eng = self._local_stt
             self._local_stt = None
         if eng is not None:
+            was_gpu = False
             try:
+                was_gpu = bool(eng.is_gpu_active())
                 eng.close()
             except Exception:
                 pass
+            if was_gpu:
+                trace_log("[GPU / ПАМЯТЬ]", "демон Whisper STT выгружен -> 0.0 MiB VRAM")
 
     def _local_stt_active(self, *, ergo: bool, stop_only: bool = False) -> bool:
         if not ergo or stop_only or self._local_stt_mode == "vosk_only":
@@ -4113,7 +4133,7 @@ class Speech:
         if ok_fb:
             ttfa_ms = ttfa_box_fb[0] if ttfa_box_fb else max(0.0, (time.perf_counter() - t_start) * 1000.0)
             dur_ms = (len(frames) / max(1, int(rate) * 2)) * 1000.0
-            suffix = f", резерв: {daemon_err}" if daemon_err else ""
+            suffix = f", fallback после ошибки демона: {daemon_err}" if daemon_err else ""
             trace_log("[TTS]", f"«{preview}» -> Ирина · локальный резерв (ttfa={ttfa_ms:.0f} мс, длит={dur_ms:.0f} мс{suffix})")
         return ok_fb
 

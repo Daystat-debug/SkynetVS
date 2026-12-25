@@ -399,8 +399,13 @@ _DICTATION_SOFT_PARAGRAPH_RE = re.compile(
 _DICTATION_HARD_ENTER_RE = re.compile(
     r"^(?:энтер|enter|ввод|нажми\s+энтер|нажми\s+enter|нажми\s+клавишу\s+энтер)$"
 )
+_DICTATION_SEND_DEM_RE = r"(?:эт[ои]|этот|текущ(?:ее|ие|ий)|мо(?:е|и|й|я)|наш(?:е|и|его)?)"
+_DICTATION_SEND_OBJ_RE = r"(?:сообщени[ея]|письм[оа]|текст(?:ы)?)"
 _DICTATION_SEND_MESSAGE_RE = re.compile(
-    r"^(?:(?:отправь|отправить)(?:\s+(?:это\s+|текущее\s+)?(?:сообщение|текст|письмо))?(?:\s+пожалуйста)?|нажми\s+отправить(?:\s+сообщение)?)$"
+    rf"^(?:"
+    rf"(?:отправь|отправить)(?:\s+пожалуйста)?(?:\s+(?:{_DICTATION_SEND_DEM_RE}\s+)?{_DICTATION_SEND_OBJ_RE})?(?:\s+пожалуйста)?|"
+    rf"нажми\s+отправить(?:\s+пожалуйста)?(?:\s+(?:{_DICTATION_SEND_DEM_RE}\s+)?{_DICTATION_SEND_OBJ_RE})?(?:\s+пожалуйста)?"
+    rf")$"
 )
 _DICTATION_ERASE_CHAR_RE = re.compile(
     r"^(?:"
@@ -412,7 +417,7 @@ _DICTATION_ERASE_WORD_RE = re.compile(
     r"^(?:удали(?:ть)?|сотри|стереть)\s+(?:последнее\s+)?слово$"
 )
 _DICTATION_ERASE_PHRASE_RE = re.compile(
-    r"^(?:удали(?:ть)?|сотри|стереть)\s+(?:(?:последнюю|последнее)\s+)?(?:фразу|предложение|строку|строчку)$"
+    r"^(?:удали(?:ть)?|сотри|стереть)\s+(?:последн(?:юю|ее|ие)\s+)?(?:фраз[уы]|предложени[ея]|строк[уи]|строчк[уи])$"
 )
 
 
@@ -494,8 +499,10 @@ def normalize_dictation_control_v2(text: str, *, had_wake_prefix: bool = False) 
         or _DICTATION_ERASE_PHRASE_RE.fullmatch(bare)
     ):
         return "удали символ"
-    if had_wake_prefix and not bare.startswith(("не ", "нет ")) and _DICTATION_SEND_MESSAGE_RE.fullmatch(bare):
-        return "новая строка"
+    if had_wake_prefix:
+        wake_bare = _strip_dictation_control_bare(raw, strip_wake=True)
+        if wake_bare and not wake_bare.startswith(("не ", "нет ")) and _DICTATION_SEND_MESSAGE_RE.fullmatch(wake_bare):
+            return "новая строка"
     return None
 
 
@@ -819,11 +826,29 @@ def is_dictation_control_prefix_v2(text: str) -> bool:
         return False
     if normalize_dictation_control_v2(raw) is not None:
         return True
+    from ..voice import address
+
+    wake_body = address(raw, ergonomic=True)
+    if wake_body is not None:
+        if not wake_body:
+            return True
+        if _DICTATION_LITERAL_LEAD_RE.match(wake_body):
+            return False
+        wake_bare = wake_body.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
+        wake_bare = re.sub(r"[.!?,;:—–-]+\s*", " ", wake_bare)
+        wake_bare = " ".join(wake_bare.split()).strip()
+        wake_words = wake_bare.split()
+        if 1 <= len(wake_words) <= 7:
+            return True
+        if normalize_dictation_control_v2(raw, had_wake_prefix=True) is not None:
+            return True
     bare = raw.strip(" .,:;!?…—–-«»\"'„“").lower().replace("ё", "е")
     bare = re.sub(r"[,;:—–-]+\s*", " ", bare)
     bare = " ".join(bare.split()).strip()
     if not bare:
         return False
+    if bare in ("скайнет", "skynet", "с скайнет", "скай нет"):
+        return True
     from ..language import dictated
 
     if dictated(bare).skill != "APPEND_DRAFT":
