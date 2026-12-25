@@ -1,7 +1,7 @@
 {
   "sv.py": "a0910894ec19179329c6c030db253ab3f739f99e83d4b96353861e69f606fef6",
-  "docs/project/backlog.md": "cf43ee86e02e6cc8f4946ab4e33ba18e5254b6f57facdbe5f53f747e0030e0e0",
-  "docs/project/README.md": "3598e45dc35232a5ec6a41918ef6f95ba33ddac2e245269b4364a2daadf98cfa",
+  "docs/project/backlog.md": "d72e2f7aace74de96b9098fb139d44ff73f7e8c365b0d2084bf6510cb4c6ff56",
+  "docs/project/README.md": "37dbd9222800a515050262f9215a45d7fd7c5709099e0dbde73b0af5ddf8f013",
   "src/skynet/applications.py": "4a321495018265efb5d696fb8f4b6495519ee208177cd7ca5b8f426c3562513a",
   "src/skynet/assets.py": "233af1534a69e7c73d4f98fe22b8345d19d06b6aeeb7646a9418d4d9a88a18e0",
   "src/skynet/background.py": "25a2b73a1bf0b3a4edbd0857410b42a428f2cc4fbf6b3fe4098c5612041a44d5",
@@ -494,7 +494,7 @@
   "docs/desktop/evidence/desktop-0925-lab.json": "d393df6d1621468a01d0200d42275bf9e33f74265cae429726a830afb459da22",
   "docs/desktop/evidence/desktop-0926-lab.json": "b062ba67f88f226f43dcc91ae9097c2a7b4ef04275e2e9c6e59b109451d576d6",
   "docs/desktop/evidence/desktop-0927-lab.json": "e61b45b4f5ef2b41b15d6b5a53a155c9d976d8d7a951fc5136e6e93d3861e195",
-  "docs/desktop/evidence/desktop-0928-lab.json": "fe7b20a512fec864ed965bde043cf6deb6dc783ec01a25e887bfa50326c33f20",
+  "docs/desktop/evidence/desktop-0928-lab.json": "5477b10975fd01dad27e52cb09a4014c676687a400bd078e781a37c71c7a20fa",
   "docs/desktop/evidence/desktop-093-lab.json": "d0c89882618c6194cf4b44073112851121b3e88de4370f6fbe2da67e7fb44a3f",
   "docs/desktop/evidence/desktop-094-lab.json": "0a9e464d1b96731d32a7cc73e0b99940578a7dabf49640667cda8352ccab168e",
   "docs/desktop/evidence/desktop-095-lab.json": "1c469721a0e95f35c85ed5649773e6451a096afb910be0003423c683ea5404fc",
