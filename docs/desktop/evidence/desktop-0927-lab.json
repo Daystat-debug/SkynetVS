@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build83-lab-0927-a2",
   "base_commit": "0dfacdb5",
-  "stage": "Stage A.2 + Stage B LIVE Windows 11 PASS (awaiting Lab publication confirmation)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.27-6572f718976b)",
   "title": "Живая диктовка 3.1: Точки и связность на стыке фраз, контекстный initial_prompt Whisper, бесшовный микрофон без потери первых слогов и умный Shift+Enter в чатах",
   "stand": "D:\\SkynetVS-Lab\\Desktop0927-Lab-20261225",
   "artifacts": {
@@ -163,5 +163,33 @@
       "owner_skynet_pids_preserved": [17560, 39468],
       "devtunnel_pids_preserved": []
     }
+  },
+  "lab_publication": {
+    "published": true,
+    "version": "0.9.27",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.27-6572f718976b",
+    "active_compose": "deploy\\updates-0.9.27-6572f718976b\\updates.yaml",
+    "accepted_checkpoint": "0b412e817ef760fa1d29a677a00c8adb0bc81870",
+    "manifest_sha256": "fb994f8514a3ca125ca28c7069c73cfe92c9456a84bb2028db547b2a9f601054",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 251584151,
+    "http_zip_sha256": "6572f718976b0b3b35cf486d6c4b5a40c8ef6ebf61a5fa3763f2b8cfa1271524",
+    "delta_0926_to_0927_bytes": 6757484,
+    "delta_0926_to_0927_sha256": "19a2f7d2b3a0a878914af4a763b93260d6f5ad0beffa32863e04c9f5c198e189",
+    "delta_reused_compressed_bytes": 244838672,
+    "reconstructed_bytes": 251584151,
+    "reconstructed_sha256": "6572f718976b0b3b35cf486d6c4b5a40c8ef6ebf61a5fa3763f2b8cfa1271524",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "31f4c0a02b7879e3e1ba5e1a04ec8be9b1c32ab89e40973dca7e051bab972a09",
+    "old_container_id": "fcc5105847e6bd7286fc7ca8246177f5ae001cc2cd230e1f53a6d1dca3c9a2b9",
+    "container_health": "healthy",
+    "recovery_version": "0.9.26",
+    "recovery_catalog": "catalog-0.9.26-e11f15feb698",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0927-6572f718976b\\published.json",
+    "diagnostics_unchanged": true
   }
 }
