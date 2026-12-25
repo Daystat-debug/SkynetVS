@@ -20,11 +20,12 @@ class Orb(QWidget):
     ticked = Signal(float)
 
     def __init__(self, parent=None, *, side=102, state=VoiceState(Core.IDLE,Mic.OFF),
-                 backend="auto", animated=True, external_clock=False, style=DEFAULT_ORB_STYLE):
+                 backend="auto", animated=True, external_clock=False, style=DEFAULT_ORB_STYLE,
+                 voice_wave=True):
         super().__init__(parent)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.state = state
-        self.motion = Motion(state, style=style)
+        self.motion = Motion(state, style=style, show_wave=voice_wave)
         self.animated = animated
         self.external_clock = external_clock
         self.timer = QTimer(self)
@@ -70,6 +71,15 @@ class Orb(QWidget):
 
     def set_style(self, style: str) -> None:
         self.motion.set_style(style, self.state)
+        self.texture = None
+        self.update()
+
+    @property
+    def voice_wave(self) -> bool:
+        return bool(self.motion.show_wave)
+
+    def set_voice_wave(self, enabled: bool) -> None:
+        self.motion.set_show_wave(enabled)
         self.texture = None
         self.update()
 

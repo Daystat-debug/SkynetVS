@@ -33,8 +33,9 @@ def sample(t, seed):
 
 
 class Motion:
-    def __init__(self, state, style=DEFAULT_ORB_STYLE):
+    def __init__(self, state, style=DEFAULT_ORB_STYLE, show_wave=True):
         self.style = normalize_orb_style(style)
+        self.show_wave = bool(show_wave)
         self.t = self.phase = self.flowPhase = self.thinkSpin = 0.
         self.turn = self.tilt = self.largeSpin = self.largeCalm = 0.
         self.rotX = self.rotXPhase = self.rotY = 0.
@@ -73,6 +74,12 @@ class Motion:
         self.style = norm
         if state is not None:
             self.linksPresence = float(self._target_links(state.core))
+        return changed
+
+    def set_show_wave(self, enabled):
+        val = bool(enabled)
+        changed = val != self.show_wave
+        self.show_wave = val
         return changed
 
     def change(self, previous, state, instant):
@@ -153,5 +160,5 @@ class Motion:
                     Col2=(self.r2/255,self.g2/255,self.b2/255), Energy=self.energy,
                     SkynetAmp=self.skynetAmp, UserAmp=self.listen, WakePinch=self.wakePinch,
                     WakeBloom=self.wakeBloom, ThinkAmt=self.thinkAmt,
-                    WavePresence=self.wavePresence, ConfirmAmt=self.confirmAmt,
+                    WavePresence=(self.wavePresence if self.show_wave else 0.0), ConfirmAmt=self.confirmAmt,
                     ErrorAmt=self.errorAmt, Small=small)

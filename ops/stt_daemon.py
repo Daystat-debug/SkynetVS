@@ -450,20 +450,21 @@ def main() -> int:
     state_lock = threading.Lock()
     busy_flag = [False]
     last_activity = [time.monotonic()]
+    idle_exit_box = [max(0.0, float(idle_exit_sec))]
 
     def _idle_watcher() -> None:
-        if idle_exit_sec <= 0.0:
-            return
         while not stop_all.wait(0.25):
             with state_lock:
                 busy = busy_flag[0]
+                cur_limit = idle_exit_box[0]
                 elapsed = time.monotonic() - last_activity[0]
-            if busy or elapsed < idle_exit_sec:
+            if cur_limit <= 0.0 or busy or elapsed < cur_limit:
                 continue
             if engine_lock.acquire(blocking=False):
                 try:
                     with state_lock:
-                        if busy_flag[0] or (time.monotonic() - last_activity[0]) < idle_exit_sec:
+                        cur_limit = idle_exit_box[0]
+                        if cur_limit <= 0.0 or busy_flag[0] or (time.monotonic() - last_activity[0]) < cur_limit:
                             continue
                     _emit(
                         out_lock,
@@ -528,6 +529,7 @@ def main() -> int:
             elif cmd == "status":
                 with state_lock:
                     idle_now = round(max(0.0, time.monotonic() - last_activity[0]), 2)
+                    cur_limit = idle_exit_box[0]
                 _emit(
                     out_lock,
                     {
@@ -537,7 +539,26 @@ def main() -> int:
                         "device": device_label,
                         "pid": os.getpid(),
                         "idle_sec": idle_now,
+                        "idle_exit_sec": cur_limit,
                         "vram_mib": vram_mib,
+                    },
+                )
+            elif cmd == "set_idle_sec":
+                raw_val = req.get("idle_sec")
+                try:
+                    new_sec = max(0.0, float(raw_val))
+                except (TypeError, ValueError):
+                    _emit(out_lock, {"event": "error", "id": req_id, "error": "invalid_idle_sec"})
+                    continue
+                with state_lock:
+                    idle_exit_box[0] = new_sec
+                _emit(
+                    out_lock,
+                    {
+                        "event": "idle_updated",
+                        "id": req_id,
+                        "backend": backend_name,
+                        "idle_sec": new_sec,
                     },
                 )
             elif cmd == "transcribe":

@@ -12,8 +12,10 @@ from __future__ import annotations
 from dataclasses import replace as dc_replace
 import ctypes
 from ctypes import wintypes
+import math
 import os
 from pathlib import Path
+import struct
 import threading
 import time
 
@@ -157,6 +159,42 @@ class _NVML_MEMORY(ctypes.Structure):
     ]
 
 
+class _MEMORY_BASIC_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("BaseAddress", ctypes.c_void_p),
+        ("AllocationBase", ctypes.c_void_p),
+        ("AllocationProtect", wintypes.DWORD),
+        ("RegionSize", ctypes.c_size_t),
+        ("State", wintypes.DWORD),
+        ("Protect", wintypes.DWORD),
+        ("Type", wintypes.DWORD),
+    ]
+
+
+class _PDH_FMT_VALUE_UNION(ctypes.Union):
+    _fields_ = [
+        ("longValue", ctypes.c_long),
+        ("doubleValue", ctypes.c_double),
+        ("largeValue", ctypes.c_longlong),
+        ("AnsiStringValue", ctypes.c_char_p),
+        ("WideStringValue", wintypes.LPCWSTR),
+    ]
+
+
+class _PDH_FMT_COUNTERVALUE(ctypes.Structure):
+    _fields_ = [
+        ("CStatus", wintypes.DWORD),
+        ("value", _PDH_FMT_VALUE_UNION),
+    ]
+
+
+class _PDH_FMT_COUNTERVALUE_ITEM_W(ctypes.Structure):
+    _fields_ = [
+        ("szName", wintypes.LPWSTR),
+        ("FmtValue", _PDH_FMT_COUNTERVALUE),
+    ]
+
+
 def _shorten_gpu_name(raw: str) -> str:
     s = " ".join(str(raw or "").split())
     for pref in ("NVIDIA GeForce ", "NVIDIA ", "GeForce "):
@@ -167,14 +205,22 @@ def _shorten_gpu_name(raw: str) -> str:
 
 
 class _PcHardwareSampler:
-    """Zero-dependency ctypes sampler for whole-PC CPU/GHz, RAM, and NVIDIA NVML GPU/VRAM (< 0.5 ms)."""
+    """Zero-dependency ctypes sampler for whole-PC CPU/GHz/°C, RAM, and NVIDIA NVML GPU/VRAM (< 0.5 ms)."""
 
     _PROCESSOR_INFORMATION = 11
     _NVML_TEMPERATURE_GPU = 0
+    _FILE_MAP_READ = 0x0004
+    _PDH_FMT_DOUBLE = 0x00000200
+    _PDH_MORE_DATA = 0x800007D2
+    _PDH_CSTATUS_NO_OBJECT = 0xC0000BC8
 
     def __init__(self, *, nvml_paths: tuple[str, ...] | None = None) -> None:
         self._k32 = None
         self._powrprof = None
+        self._pdh = None
+        self._pdh_query = ctypes.c_void_p(0)
+        self._pdh_counter = ctypes.c_void_p(0)
+        self._pdh_thermal_supported: bool = False
         self._cpu_count: int = max(1, int(os.cpu_count() or 1))
         self._last_sys_times: tuple[int, int, int] | None = None
         self._smoothed_pc_cpu: float = 0.0
@@ -197,6 +243,26 @@ class _PcHardwareSampler:
                     ctypes.POINTER(_FILETIME),
                 )
                 k32.GetSystemTimes.restype = wintypes.BOOL
+                k32.OpenFileMappingW.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR)
+                k32.OpenFileMappingW.restype = wintypes.HANDLE
+                k32.MapViewOfFile.argtypes = (
+                    wintypes.HANDLE,
+                    wintypes.DWORD,
+                    wintypes.DWORD,
+                    wintypes.DWORD,
+                    ctypes.c_size_t,
+                )
+                k32.MapViewOfFile.restype = ctypes.c_void_p
+                k32.UnmapViewOfFile.argtypes = (ctypes.c_void_p,)
+                k32.UnmapViewOfFile.restype = wintypes.BOOL
+                k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+                k32.CloseHandle.restype = wintypes.BOOL
+                k32.VirtualQuery.argtypes = (
+                    ctypes.c_void_p,
+                    ctypes.POINTER(_MEMORY_BASIC_INFORMATION),
+                    ctypes.c_size_t,
+                )
+                k32.VirtualQuery.restype = ctypes.c_size_t
                 self._k32 = k32
                 self._last_sys_times = self._read_system_times()
             except Exception:
@@ -216,7 +282,298 @@ class _PcHardwareSampler:
             except Exception:
                 self._powrprof = None
 
+            self._init_pdh_thermal()
             self._init_nvml(nvml_paths)
+
+    def _init_pdh_thermal(self) -> None:
+        self._pdh_thermal_supported = False
+        if os.name != "nt":
+            return
+        try:
+            pdh = ctypes.WinDLL("pdh", use_last_error=True)
+            pdh.PdhOpenQueryW.argtypes = (wintypes.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p))
+            pdh.PdhOpenQueryW.restype = ctypes.c_ulong
+            pdh.PdhAddEnglishCounterW.argtypes = (
+                ctypes.c_void_p,
+                wintypes.LPCWSTR,
+                ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_void_p),
+            )
+            pdh.PdhAddEnglishCounterW.restype = ctypes.c_ulong
+            pdh.PdhCollectQueryData.argtypes = (ctypes.c_void_p,)
+            pdh.PdhCollectQueryData.restype = ctypes.c_ulong
+            pdh.PdhGetFormattedCounterArrayW.argtypes = (
+                ctypes.c_void_p,
+                wintypes.DWORD,
+                ctypes.POINTER(wintypes.DWORD),
+                ctypes.POINTER(wintypes.DWORD),
+                ctypes.c_void_p,
+            )
+            pdh.PdhGetFormattedCounterArrayW.restype = ctypes.c_ulong
+            pdh.PdhCloseQuery.argtypes = (ctypes.c_void_p,)
+            pdh.PdhCloseQuery.restype = ctypes.c_ulong
+            q = ctypes.c_void_p(0)
+            if int(pdh.PdhOpenQueryW(None, 0, ctypes.byref(q))) != 0 or not q.value:
+                return
+            c = ctypes.c_void_p(0)
+            rc = int(
+                pdh.PdhAddEnglishCounterW(
+                    q,
+                    r"\Thermal Zone Information(*)\High Precision Temperature",
+                    0,
+                    ctypes.byref(c),
+                )
+            )
+            if rc != 0 or not c.value:
+                pdh.PdhCloseQuery(q)
+                return
+            self._pdh = pdh
+            self._pdh_query = q
+            self._pdh_counter = c
+            self._pdh_thermal_supported = True
+        except Exception:
+            self._pdh_thermal_supported = False
+
+    @staticmethod
+    def _decode_c_str(raw: bytes) -> str:
+        head = raw.split(b"\x00", 1)[0]
+        if not head:
+            return ""
+        try:
+            return head.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            return head.decode("latin-1", errors="ignore").strip()
+
+    @staticmethod
+    def _valid_cpu_temp_c(val: float) -> int | None:
+        if not math.isfinite(val):
+            return None
+        rounded = int(round(val))
+        return rounded if 15 <= rounded <= 115 else None
+
+    @classmethod
+    def _parse_coretemp_shm(cls, buf: bytes) -> int | None:
+        if len(buf) < 2686:
+            return None
+        ui_core_cnt = int(struct.unpack_from("<I", buf, 1536)[0])
+        if ui_core_cnt <= 0 or ui_core_cnt > 256:
+            return None
+        uc_fahr = int(buf[2684])
+        uc_delta = int(buf[2685])
+        tj_max = int(struct.unpack_from("<I", buf, 1024)[0])
+        temps = struct.unpack_from(f"<{ui_core_cnt}f", buf, 1544)
+        valid: list[float] = []
+        for raw_t in temps:
+            if not math.isfinite(raw_t):
+                continue
+            if not uc_delta and raw_t == 0.0:
+                continue
+            c_val = (float(tj_max) - float(raw_t)) if (uc_delta and tj_max > 0) else float(raw_t)
+            if uc_fahr:
+                c_val = (c_val - 32.0) * 5.0 / 9.0
+            if 15.0 <= c_val <= 115.0:
+                valid.append(c_val)
+        return cls._valid_cpu_temp_c(max(valid)) if valid else None
+
+    @classmethod
+    def _parse_mahm_shm(cls, buf: bytes) -> int | None:
+        if len(buf) < 20:
+            return None
+        sig, _ver, hdr_size, num_entries, entry_size = struct.unpack_from("<5I", buf, 0)
+        if sig != 0x4D41484D or hdr_size < 20 or entry_size < 1304 or num_entries <= 0:
+            return None
+        best_prio = 99
+        best_val: int | None = None
+        limit = min(int(num_entries), 1024)
+        buf_len = len(buf)
+        for i in range(limit):
+            off = int(hdr_size) + i * int(entry_size)
+            if off + 1304 > buf_len:
+                break
+            name = cls._decode_c_str(buf[off : off + 260]).lower()
+            unit = cls._decode_c_str(buf[off + 260 : off + 520]).lower().replace(" ", "")
+            if unit not in ("°c", "c", "°с") and "°c" not in unit:
+                continue
+            prio = 99
+            if name in ("cpu temperature", "cpu package", "cpu package temperature"):
+                prio = 1
+            elif "cpu" in name and ("temperature" in name or "package" in name) and "gpu" not in name and "vrm" not in name:
+                prio = 2
+            if prio >= best_prio:
+                continue
+            raw_val = float(struct.unpack_from("<f", buf, off + 1300)[0])
+            t_int = cls._valid_cpu_temp_c(raw_val)
+            if t_int is not None:
+                best_prio = prio
+                best_val = t_int
+                if prio == 1:
+                    break
+        return best_val
+
+    @classmethod
+    def _parse_hwinfo_shm(cls, buf: bytes) -> int | None:
+        if len(buf) < 44:
+            return None
+        sig, _ver, _rev, _poll, sens_off, sens_sz, sens_cnt, read_off, read_sz, read_cnt = struct.unpack_from(
+            "<3Iq6I", buf, 0
+        )
+        if sig != 0x53695748 or read_sz < 292 or read_cnt <= 0:
+            return None
+        buf_len = len(buf)
+        sensors: dict[int, str] = {}
+        if sens_sz >= 264 and sens_cnt > 0:
+            for i in range(min(int(sens_cnt), 512)):
+                soff = int(sens_off) + i * int(sens_sz)
+                if soff + 264 > buf_len:
+                    break
+                s_orig = cls._decode_c_str(buf[soff + 8 : soff + 136]).lower()
+                s_user = cls._decode_c_str(buf[soff + 136 : soff + 264]).lower()
+                sensors[i] = f"{s_orig} {s_user}".strip()
+        best_prio = 99
+        best_val: int | None = None
+        for i in range(min(int(read_cnt), 4096)):
+            roff = int(read_off) + i * int(read_sz)
+            if roff + 292 > buf_len:
+                break
+            r_type, s_idx, _r_id = struct.unpack_from("<3I", buf, roff)
+            if r_type != 1:  # SENSOR_TYPE_TEMP
+                continue
+            lbl_orig = cls._decode_c_str(buf[roff + 12 : roff + 140]).lower()
+            lbl_user = cls._decode_c_str(buf[roff + 140 : roff + 268]).lower()
+            lbl = f"{lbl_orig} {lbl_user}".strip()
+            unit = cls._decode_c_str(buf[roff + 268 : roff + 284]).lower()
+            raw_val = float(struct.unpack_from("<d", buf, roff + 284)[0])
+            if not math.isfinite(raw_val):
+                continue
+            if "f" in unit and "c" not in unit:
+                raw_val = (raw_val - 32.0) * 5.0 / 9.0
+            t_int = cls._valid_cpu_temp_c(raw_val)
+            if t_int is None:
+                continue
+            s_name = sensors.get(int(s_idx), "")
+            if any(bad in lbl for bad in ("gpu", "nvme", "ssd", "drive", "dimm", "vrm", "mos", "pch", "chipset", "water", "liquid")):
+                continue
+            if any(bad in s_name for bad in ("gpu", "geforce", "radeon", "nvme", "ssd", "drive")) and "cpu" not in lbl:
+                continue
+            prio = 99
+            if any(k in lbl for k in ("tctl/tdie", "cpu package", "cpu (tctl", "core package")):
+                prio = 1
+            elif any(k in lbl for k in ("tdie", "tctl", "cpu die", "cpu temperature", "core max")):
+                prio = 2
+            elif "cpu" in lbl and "socket" not in lbl and "aux" not in lbl:
+                prio = 3
+            elif "cpu" in s_name and any(k in lbl for k in ("package", "core", "ccd", "tctl", "tdie", "cpu")):
+                prio = 4
+            if prio < best_prio:
+                best_prio = prio
+                best_val = t_int
+                if prio == 1:
+                    break
+        return best_val
+
+    def _read_shm_bytes(self, name: str, max_bytes: int = 2 * 1024 * 1024) -> bytes | None:
+        if self._k32 is None or os.name != "nt":
+            return None
+        handle = self._k32.OpenFileMappingW(self._FILE_MAP_READ, False, name)
+        if not handle:
+            return None
+        view = None
+        try:
+            view = self._k32.MapViewOfFile(handle, self._FILE_MAP_READ, 0, 0, 0)
+            if not view:
+                return None
+            mbi = _MEMORY_BASIC_INFORMATION()
+            if not self._k32.VirtualQuery(view, ctypes.byref(mbi), ctypes.sizeof(mbi)):
+                return None
+            copy_len = min(int(mbi.RegionSize), int(max_bytes))
+            if copy_len <= 0:
+                return None
+            return ctypes.string_at(view, copy_len)
+        except Exception:
+            return None
+        finally:
+            if view:
+                try:
+                    self._k32.UnmapViewOfFile(view)
+                except Exception:
+                    pass
+            try:
+                self._k32.CloseHandle(handle)
+            except Exception:
+                pass
+
+    def _read_pdh_cpu_temp_c(self) -> int | None:
+        if not self._pdh_thermal_supported or self._pdh is None or not self._pdh_query.value or not self._pdh_counter.value:
+            return None
+        try:
+            if int(self._pdh.PdhCollectQueryData(self._pdh_query)) != 0:
+                return None
+            buf_size = wintypes.DWORD(0)
+            item_cnt = wintypes.DWORD(0)
+            rc = int(
+                self._pdh.PdhGetFormattedCounterArrayW(
+                    self._pdh_counter,
+                    self._PDH_FMT_DOUBLE,
+                    ctypes.byref(buf_size),
+                    ctypes.byref(item_cnt),
+                    None,
+                )
+            )
+            if rc != self._PDH_MORE_DATA or buf_size.value <= 0 or item_cnt.value <= 0:
+                return None
+            raw_buf = (ctypes.c_byte * buf_size.value)()
+            rc = int(
+                self._pdh.PdhGetFormattedCounterArrayW(
+                    self._pdh_counter,
+                    self._PDH_FMT_DOUBLE,
+                    ctypes.byref(buf_size),
+                    ctypes.byref(item_cnt),
+                    ctypes.byref(raw_buf),
+                )
+            )
+            if rc != 0:
+                return None
+            items = ctypes.cast(raw_buf, ctypes.POINTER(_PDH_FMT_COUNTERVALUE_ITEM_W))
+            valid: list[float] = []
+            for idx in range(int(item_cnt.value)):
+                item = items[idx]
+                if int(item.FmtValue.CStatus) != 0:
+                    continue
+                val_dk = float(item.FmtValue.value.doubleValue)
+                # Filter the well-known Intel/ASUS UEFI ACPI dummy stub 0x0B54 (2900 dK = 16.85 C on \_TZ.TZ10)
+                if abs(val_dk - 2900.0) < 0.5:
+                    continue
+                temp_c = (val_dk / 10.0) - 273.15
+                if 15.0 <= temp_c <= 115.0:
+                    valid.append(temp_c)
+            return self._valid_cpu_temp_c(max(valid)) if valid else None
+        except Exception:
+            return None
+
+    def _read_cpu_temp_c(self) -> int | None:
+        if os.name != "nt":
+            return None
+        # Source A: read-only Shared Memory of running monitoring tools (< 0.05 ms, 0 admin, 0 Ring-0)
+        buf = self._read_shm_bytes("CoreTempMappingObjectEx", max_bytes=16384)
+        if buf is not None:
+            t_ct = self._parse_coretemp_shm(buf)
+            if t_ct is not None:
+                return t_ct
+        buf = self._read_shm_bytes("MAHMSharedMemory", max_bytes=2 * 1024 * 1024)
+        if buf is not None:
+            t_ab = self._parse_mahm_shm(buf)
+            if t_ab is not None:
+                return t_ab
+        for hw_name in (r"Global\HWiNFO_SENS_SM2", r"Local\HWiNFO_SENS_SM2"):
+            buf = self._read_shm_bytes(hw_name, max_bytes=2 * 1024 * 1024)
+            if buf is not None:
+                t_hw = self._parse_hwinfo_shm(buf)
+                if t_hw is not None:
+                    return t_hw
+        # Source B: Windows PDH Thermal Zone (0 calls when unsupported on desktop boards)
+        if self._pdh_thermal_supported:
+            return self._read_pdh_cpu_temp_c()
+        return None
 
     def _init_nvml(self, nvml_paths: tuple[str, ...] | None = None) -> None:
         if nvml_paths is None:
@@ -374,12 +731,14 @@ class _PcHardwareSampler:
 
         ram_used_gb, ram_total_gb, ram_pct = self._read_ram()
         cpu_ghz = self._read_cpu_ghz()
+        cpu_temp_c = self._read_cpu_temp_c()
         if not self._nvml_inited and not self._nvml_init_failed_permanently and os.name == "nt":
             self._init_nvml(self._nvml_paths)
         gpu_util, gpu_temp_c, vram_used_mb, vram_total_mb = self._read_nvml()
         return {
             "pc_cpu_percent": round(float(self._smoothed_pc_cpu), 1),
             "pc_cpu_ghz": cpu_ghz,
+            "pc_cpu_temp_c": cpu_temp_c,
             "pc_ram_used_gb": ram_used_gb,
             "pc_ram_total_gb": ram_total_gb,
             "pc_ram_percent": ram_pct,
@@ -392,6 +751,14 @@ class _PcHardwareSampler:
         }
 
     def shutdown(self) -> None:
+        if self._pdh is not None and self._pdh_query and self._pdh_query.value:
+            try:
+                self._pdh.PdhCloseQuery(self._pdh_query)
+            except Exception:
+                pass
+        self._pdh_query = ctypes.c_void_p(0)
+        self._pdh_counter = ctypes.c_void_p(0)
+        self._pdh_thermal_supported = False
         if self._nvml_inited and self._nvml is not None:
             try:
                 self._nvml.nvmlShutdown()
@@ -647,6 +1014,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._queue_step_timer.timeout.connect(self._on_queue_step_timer)
         if getattr(desktop, "modern_shell", None) is None:
             desktop.modern_shell = self
+        ducker_obj = getattr(desktop, "ducker", None)
+        if ducker_obj is not None and hasattr(ducker_obj, "set_hold_predicate"):
+            ducker_obj.set_hold_predicate(
+                lambda _d=desktop: (
+                    not _d.host.closed
+                    and bool(_d.host.dictating())
+                    and bool(_d.standby)
+                    and not bool(_d.exiting)
+                    and not bool(_d.stopping())
+                    and bool(_d.options.get("audio_ducking", False))
+                )
+            )
         orig_stop_audio = getattr(desktop, "stop_audio", None)
         if callable(orig_stop_audio) and not getattr(orig_stop_audio, "_sv_stream_rollback_wrapped", False):
             def _stop_audio_with_live_rollback():
@@ -717,15 +1096,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         vp = load_voice_prefs(prof_path)
         has_vp_file = bool(prof_path is not None and voice_prefs_path(prof_path).is_file())
         self.state.orb_style = str(vp.get("orb_style") or "salvation_ruby")
+        self.state.orb_voice_wave = bool(vp.get("orb_voice_wave", True))
         self.state.stage_neural_bg = bool(vp.get("stage_neural_bg", True))
         if has_vp_file:
             self.state.show_stage_hud = bool(vp.get("show_stage_hud", True))
         else:
             self.state.show_stage_hud = bool(desktop.options.get("show_stage_hud", vp.get("show_stage_hud", True)))
         desktop.options["orb_style"] = self.state.orb_style
+        desktop.options["orb_voice_wave"] = self.state.orb_voice_wave
         desktop.options["stage_neural_bg"] = self.state.stage_neural_bg
         desktop.options["show_stage_hud"] = self.state.show_stage_hud
         self.orb.set_style(self.state.orb_style)
+        self.orb.set_voice_wave(self.state.orb_voice_wave)
         self.expanded.apply_state(self.state)
         self._resource_sampler = _SkynetResourceSampler()
         self._pc_hw_sampler = _PcHardwareSampler()
@@ -945,6 +1327,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             tunnel_label=tunnel_lbl,
             pc_cpu_percent=float(pc.get("pc_cpu_percent") or 0.0),
             pc_cpu_ghz=pc.get("pc_cpu_ghz"),
+            pc_cpu_temp_c=pc.get("pc_cpu_temp_c"),
             pc_ram_used_gb=float(pc.get("pc_ram_used_gb") or 0.0),
             pc_ram_total_gb=float(pc.get("pc_ram_total_gb") or 0.0),
             pc_ram_percent=float(pc.get("pc_ram_percent") or 0.0),
@@ -1519,25 +1902,34 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
         d.options["stt_engine"] = vp["stt_engine"]
+        gpu_idle_sec = vp.get("gpu_idle_park_sec", 1200)
+        d.options["gpu_idle_park_sec"] = gpu_idle_sec
         live_stream = bool(vp.get("live_streaming_dictation", True))
         d.options["live_streaming_dictation"] = live_stream
         orb_style = str(vp.get("orb_style") or "salvation_ruby")
+        orb_wave = bool(vp.get("orb_voice_wave", True))
         neural_bg = bool(vp.get("stage_neural_bg", True))
         show_hud = bool(vp.get("show_stage_hud", True)) if has_vp_file else bool(d.options.get("show_stage_hud", True))
         d.options["orb_style"] = orb_style
+        d.options["orb_voice_wave"] = orb_wave
         d.options["stage_neural_bg"] = neural_bg
         d.options["show_stage_hud"] = show_hud
         self.state.orb_style = orb_style
+        self.state.orb_voice_wave = orb_wave
         self.state.stage_neural_bg = neural_bg
         self.state.show_stage_hud = show_hud
         if hasattr(self, "orb") and hasattr(self.orb, "set_style"):
             self.orb.set_style(orb_style)
+        if hasattr(self, "orb") and hasattr(self.orb, "set_voice_wave"):
+            self.orb.set_voice_wave(orb_wave)
         is_local = vp.get("engine") != "svetlana_cloud"
         d.options["local_neural_tts"] = is_local
         d.options["modern_female_fallback"] = True
         d.speech.set_local_neural_mode(is_local)
         if hasattr(d.speech, "set_local_stt_mode"):
             d.speech.set_local_stt_mode(vp["stt_engine"], profile_path=prof_path)
+        if hasattr(d.speech, "set_gpu_idle_park_sec"):
+            d.speech.set_gpu_idle_park_sec(gpu_idle_sec, async_rpc=True)
         if hasattr(d.speech, "set_live_streaming_dictation"):
             d.speech.set_live_streaming_dictation(live_stream)
         if hasattr(d.speech, "set_dictation_active_provider"):
@@ -1725,6 +2117,45 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         pace = str(self.desktop.options.get("reply_pace") or "auto")
         return self._reply_variants.pick(category, pace=pace, fallback=default_phrase)
 
+    def _pick_unrecognized_command_reply(self) -> str:
+        """Select anti-repeat reply for unrecognized addressed commands without waking cold ESpeech PyTorch."""
+        from skynet.nlu.reply_variants_v2 import REPLY_CATALOG
+        from skynet.profile import tts_cache_dir
+
+        default_phrase = "Не удалось однозначно разобрать команду."
+        pace = str(self.desktop.options.get("reply_pace") or "auto")
+        opts = self.desktop.options
+        voice_opt = str(opts.get("voice", "edge") or "edge")
+        is_local_neural = (voice_opt == "edge") and bool(
+            opts.get("local_neural_tts", getattr(self.desktop.speech, "_local_neural_mode", False))
+        )
+        if is_local_neural:
+            try:
+                eng = self.desktop.speech.local_neural_engine()
+                if not eng.is_gpu_active():
+                    resolved = self._reply_variants.resolve_pace(pace)
+                    bucket = REPLY_CATALOG.get("unrecognized_command") or {}
+                    opts_list = bucket.get(resolved) or bucket.get("conversational") or ()
+                    ac = str(opts.get("voice_acoustics") or "mainframe_hall")
+                    spd = int(opts.get("speed") or 100)
+                    disk_dir = None if self.desktop.host.closed else tts_cache_dir(self.desktop.host.profile.path)
+                    instant_allowed = tuple(
+                        cand
+                        for cand in opts_list
+                        if eng.lookup_instant(cand, acoustics=ac, speed=spd, disk_dir=disk_dir) is not None
+                    )
+                    if instant_allowed:
+                        return self._reply_variants.pick(
+                            "unrecognized_command",
+                            pace=pace,
+                            fallback=instant_allowed[0],
+                            allowed=instant_allowed,
+                        )
+                    return default_phrase
+            except Exception:
+                return default_phrase
+        return self._reply_variants.pick("unrecognized_command", pace=pace, fallback=default_phrase)
+
     @staticmethod
     def _compose_queue_spoken_summary(
         answers: list[str],
@@ -1842,6 +2273,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if self._queue_suppress_tts
             else bool(source and raw and self.desktop.should_speak_result(raw, source=source))
         )
+        if skill == "DICTATION_MODE_OFF" and status == "SUCCEEDED":
+            if hasattr(self.desktop.speech, "close_dictation_session"):
+                self.desktop.speech.close_dictation_session()
+            if not will_speak:
+                self.desktop._sync_audio_ducking()
         if will_speak:
             if status == "SUCCEEDED" and self.desktop.mark_unduck_after_reply(skill):
                 pass
@@ -4392,6 +4828,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         )
                     self._live_dictation_stream_ticks = 0
                     self._live_dictation_stream_ticket = ""
+            was_dictating_before_review = (not self.desktop.host.closed) and bool(self.desktop.host.dictating())
             self._trace_nlu_single(text, source="voice")
             self._maybe_enable_session_recycle(text)
             if voice_perf is not None:
@@ -4403,6 +4840,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop.pause_command_window()
             outcome = self.commands.interpret_raw(res, fallback_command=display_text)
             self._consume_outcome(display_text, outcome, independent=True, source="voice")
+            if (
+                was_dictating_before_review
+                and not self.desktop.host.closed
+                and not self.desktop.host.dictating()
+                and hasattr(self.desktop, "_sync_audio_ducking")
+            ):
+                self.desktop._sync_audio_ducking()
             return
 
         if status == "DECISION_IGNORED":
@@ -4424,6 +4868,48 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.desktop.client.invoke("rollback_stream_field", "")
             self._live_dictation_stream_ticks = 0
             self._live_dictation_stream_ticket = ""
+        if (
+            status == "IGNORED"
+            and not self.desktop.host.closed
+            and getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic"
+            and not self.desktop.host.dictating()
+            and not self.state.has_active_decision()
+            and not self.state.has_active_clarification()
+            and not self.desktop.host.pending
+        ):
+            unrec_body = ""
+            if had_prefix:
+                unrec_body = str(skynet_voice.address(raw_spoken, ergonomic=True) or "").strip()
+            elif not from_command_window and not self.desktop.standby:
+                unrec_body = str(r.get("text") or raw_spoken or "").strip()
+            body_norm = " ".join(
+                unrec_body.lower().replace("ё", "е").strip(" .,!?;:—–-«»\"'").split()
+            )
+            is_negation = (
+                body_norm in ("не", "не надо")
+                or body_norm.startswith(("не ", "не надо ", "не надо,", "нет ", "нельзя "))
+            )
+            is_confirm_token = body_norm in {"да", "нет", "отмена", "подтверждаю", "ок"}
+            if len(body_norm) >= 2 and not is_negation and not is_confirm_token:
+                reply_phrase = self._pick_unrecognized_command_reply()
+                self.state.quick_actions = []
+                self.state.voice_suggestion = None
+                self.state.last_user_text = unrec_body
+                self.state.last_result_text = reply_phrase
+                self.state.teachable_phrase = self._is_phrase_teachable(unrec_body)
+                self.state.add_journal(unrec_body, "Не распознано", "warn", reply_phrase, source="voice")
+                will_speak_unrec = self.desktop.get_spoken_mode() != "off"
+                if will_speak_unrec:
+                    if self.desktop.is_command_window_open():
+                        self.desktop.pause_command_window()
+                    self.desktop.speak_reply(reply_phrase)
+                elif cw_active and self.desktop.is_command_window_open():
+                    self.desktop._advance_command_window_clock()
+                    if self.desktop._command_window_remaining <= 0.25:
+                        self.desktop.close_command_window(reset_duck=True)
+                self._apply_all()
+                self.poll_voice(force=True)
+                return
         if not self.desktop.standby:
             self.state.last_result_text = (
                 "Нет подтверждённой команды. Повторите фразу целиком и сделайте паузу в конце."
@@ -4453,6 +4939,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._live_dictation_stream_ticket = ""
         cur = self.state.pending_dictation
         if cur is None or (uid and cur.uid != uid):
+            if (
+                not self.desktop.host.closed
+                and not self.desktop.host.dictating()
+                and hasattr(self.desktop, "_sync_audio_ducking")
+            ):
+                self.desktop._sync_audio_ducking()
             return
         self.state.pending_dictation = None
         if hasattr(self.desktop.client.voice, "discard_preview"):
@@ -4461,6 +4953,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.add_journal(
             cur.raw_text, "Диктовка отменена", "warn", self.state.last_result_text, source="voice"
         )
+        if (
+            not self.desktop.host.closed
+            and not self.desktop.host.dictating()
+            and hasattr(self.desktop, "_sync_audio_ducking")
+        ):
+            self.desktop._sync_audio_ducking()
         self.poll_voice(force=True)
 
     def trigger_push_to_talk(self) -> None:
@@ -4661,9 +5159,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         if self.desktop.smoke or QApplication.platformName().lower() != "windows":
             return
+        if self.desktop.options.get("gpu_idle_park_sec", 1200) in (30, 60):
+            return
         speech = getattr(self.desktop, "speech", None)
         if speech is not None and hasattr(speech, "prewarm_local_engines_async"):
-            speech.prewarm_local_engines_async()
+            speech.prewarm_local_engines_async(include_tts=False)
 
     def _poll_live_dictation_stream(self) -> bool:
         d = self.desktop

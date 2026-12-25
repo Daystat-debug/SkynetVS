@@ -43,6 +43,7 @@
         "src/skynet/language.py",
         "src/skynet/search.py",
         "ops/fit_v2.py",
+        "verification/desktop0929_checks.py",
         "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
@@ -72,6 +73,7 @@
         "verification/audit.py:frames_transfer() (не трогать language.py и search.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0927_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0926_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0925_checks.py",
@@ -119,6 +121,7 @@
         "ops/stt_daemon.py",
         "ops/build_voice_bank.py",
         "ops/register_espeech_v23.py",
+        "verification/desktop0929_checks.py",
         "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
         "verification/desktop0925_checks.py",
@@ -144,6 +147,7 @@
         "verification/audit.py:package()->changes (skynet/sound.py, skynet/voice.py, skynet/desk.py, skynet/mp3_acm.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0927_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0926_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0925_checks.py",
@@ -177,6 +181,7 @@
         "src/skynet/chat.py",
         "ops/build_app_icon.py",
         "verification/modern_release_checks.py",
+        "verification/desktop0929_checks.py",
         "verification/desktop0928_checks.py",
         "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",
@@ -204,6 +209,7 @@
         "verification/audit.py:package()->changes (skynet/desk.py, skynet/chat.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0928_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/modern_release_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0921_checks.py",
@@ -261,6 +267,7 @@
         "verification/audit.py:package()->changes (skynet/host.py, skynet/native.py, skynet/applications.py, skynet/recycle.py, skynet/snapshots.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0921_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0920_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0912_checks.py",
@@ -287,6 +294,7 @@
         "src/skynet/recording.py",
         "src/skynet/media_check.cpp",
         "ops/media.py",
+        "verification/desktop0929_checks.py",
         "verification/desktop0921_checks.py",
         "verification/desktop0915_checks.py",
         "verification/desktop0911_checks.py",
@@ -302,6 +310,7 @@
         "verification/audit.py:package()->changes (skynet/ducking.py, skynet/music.py, skynet/recording.py, skynet/media_check.cpp)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0929_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0921_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0915_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0911_checks.py",
@@ -430,6 +439,7 @@
         "docs/desktop/evidence/desktop-0927-lab.json",
         "docs/desktop/evidence/desktop-0926-lab.json",
         "verification/audit.py",
+        "verification/desktop0929_checks.py",
         "verification/desktop0928_checks.py",
         "verification/desktop0927_checks.py",
         "verification/desktop0926_checks.py",

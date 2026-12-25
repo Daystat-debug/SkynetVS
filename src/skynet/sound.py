@@ -1871,6 +1871,8 @@ class Speech:
         self._local_stt_profile_path: Path | None = None
         self._local_stt_lock = threading.Lock()
         self._local_stt = None
+        self._gpu_idle_park_sec: int = 1200
+        self._gpu_idle_rpc_lock = threading.Lock()
         self._gpu_park_lock = threading.Lock()
         self._gpu_parking = False
         self._live_streaming_dictation: bool = True
@@ -1939,7 +1941,10 @@ class Speech:
                 from .nlu.tts_local_v2 import LocalNeuralTtsEngine
 
                 assets_root = getattr(self.assets, "root", None)
-                self._local_neural = LocalNeuralTtsEngine(assets_root=assets_root)
+                self._local_neural = LocalNeuralTtsEngine(
+                    assets_root=assets_root,
+                    idle_park_sec=float(self._gpu_idle_park_sec),
+                )
             return self._local_neural
 
     def close_local_neural(self) -> None:
@@ -1970,6 +1975,79 @@ class Speech:
             except Exception:
                 pass
 
+    def set_gpu_idle_park_sec(self, sec: int, *, async_rpc: bool = False) -> None:
+        """Update VRAM idle auto-unload threshold live on running STT/TTS daemons without restart."""
+        from .nlu.tts_local_v2 import DEFAULT_GPU_IDLE_PARK_SEC, VALID_GPU_IDLE_PARK_SECS
+
+        val = sec if (type(sec) is int and sec in VALID_GPU_IDLE_PARK_SECS) else DEFAULT_GPU_IDLE_PARK_SEC
+        fval = float(val)
+        with self._local_stt_lock:
+            self._gpu_idle_park_sec = val
+            stt_eng = self._local_stt
+        with self._local_neural_lock:
+            tts_eng = self._local_neural
+
+        # Immediately update created client thresholds without blocking Qt GUI (0 ms).
+        if stt_eng is not None:
+            whisper_client = getattr(stt_eng, "_whisper", None)
+            if whisper_client is not None:
+                lock = getattr(whisper_client, "_lock", None)
+                if lock is not None:
+                    with lock:
+                        whisper_client._idle_exit_sec = fval
+                else:
+                    whisper_client._idle_exit_sec = fval
+        if tts_eng is not None:
+            tts_daemon = getattr(tts_eng, "daemon", None)
+            if tts_daemon is not None:
+                lock = getattr(tts_daemon, "_lock", None)
+                if lock is not None:
+                    with lock:
+                        tts_daemon._idle_park_sec = fval
+                else:
+                    tts_daemon._idle_park_sec = fval
+
+        def _dispatch_rpc() -> None:
+            with self._gpu_idle_rpc_lock:
+                with self._local_stt_lock:
+                    latest = self._gpu_idle_park_sec
+                    cur_stt = self._local_stt
+                with self._local_neural_lock:
+                    cur_tts = self._local_neural
+                if cur_stt is not None and hasattr(cur_stt, "set_idle_park_sec"):
+                    try:
+                        cur_stt.set_idle_park_sec(latest)
+                    except Exception:
+                        pass
+                if cur_tts is not None and hasattr(cur_tts, "set_idle_park_sec"):
+                    try:
+                        cur_tts.set_idle_park_sec(latest)
+                    except Exception:
+                        pass
+
+        if not async_rpc:
+            _dispatch_rpc()
+            return
+
+        stt_client = getattr(stt_eng, "_whisper", None) if stt_eng is not None else None
+        tts_client = getattr(tts_eng, "daemon", None) if tts_eng is not None else None
+        stt_need = bool(
+            stt_eng is not None
+            and hasattr(stt_eng, "set_idle_park_sec")
+            and (stt_client is None or (hasattr(stt_client, "is_running") and stt_client.is_running()))
+        )
+        tts_need = bool(
+            tts_eng is not None
+            and hasattr(tts_eng, "set_idle_park_sec")
+            and (tts_client is None or (hasattr(tts_client, "is_running") and tts_client.is_running()))
+        )
+        if stt_need or tts_need:
+            threading.Thread(
+                target=_dispatch_rpc,
+                name="skynet-gpu-idle-rpc",
+                daemon=True,
+            ).start()
+
     def local_stt_engine(self):
         with self._local_stt_lock:
             if self._local_stt is None:
@@ -1978,6 +2056,7 @@ class Speech:
                 self._local_stt = LocalNeuralSttEngine(
                     mode=self._local_stt_mode,
                     profile_path=self._local_stt_profile_path,
+                    whisper_idle_exit_sec=float(self._gpu_idle_park_sec),
                 )
             return self._local_stt
 
@@ -2088,7 +2167,9 @@ class Speech:
         t.start()
         return True
 
-    def prewarm_local_engines_async(self, *, gaming_active: bool | None = None) -> dict[str, bool]:
+    def prewarm_local_engines_async(
+        self, *, gaming_active: bool | None = None, include_tts: bool = True
+    ) -> dict[str, bool]:
         """Silently pre-warm active local neural STT/TTS daemons in background threads (0 audio output)."""
         from .nlu.reply_variants_v2 import detect_gaming_foreground
 
@@ -2104,7 +2185,7 @@ class Speech:
                 stt_started = bool(self.local_stt_engine().prewarm_async(gaming_active=False))
             except Exception:
                 stt_started = False
-        if self._local_neural_mode:
+        if include_tts and self._local_neural_mode:
             try:
                 tts_started = bool(self.local_neural_engine().prewarm_async(gaming_active=False))
             except Exception:
@@ -2509,7 +2590,10 @@ class Speech:
                 )
             seg = vad.feed(block)
             if vad.consume_prewarm_trigger():
-                self.prewarm_local_engines_async()
+                try:
+                    self.prewarm_local_engines_async(include_tts=False)
+                except TypeError:
+                    self.prewarm_local_engines_async()
             if seg is None:
                 continue
             check(validate() and not cancel.is_set(),"changed")
@@ -2673,7 +2757,10 @@ class Speech:
 
                     if address(p_txt, ergonomic=True) is not None or has_midstream_wake_candidate_v2(p_txt):
                         wake_prewarmed_this_utt = True
-                        self.prewarm_local_engines_async()
+                        try:
+                            self.prewarm_local_engines_async(include_tts=False)
+                        except TypeError:
+                            self.prewarm_local_engines_async()
             early_result = None
             if ergo_smart and not accepted and not early_checked_this_pause and active_speech_blocks >= 5 and silent_after_speech >= 8:
                 early_checked_this_pause = True
@@ -2693,7 +2780,10 @@ class Speech:
                 if address(p_txt, ergonomic=True) is not None or has_midstream_wake_candidate_v2(p_txt):
                     if not wake_prewarmed_this_utt:
                         wake_prewarmed_this_utt = True
-                        self.prewarm_local_engines_async()
+                        try:
+                            self.prewarm_local_engines_async(include_tts=False)
+                        except TypeError:
+                            self.prewarm_local_engines_async()
                     try:
                         cand_res = json.loads(rec.FinalResult())
                     except (ValueError, TypeError, KeyError):

@@ -138,6 +138,8 @@ def constellation(p, r, a, large, small):
 
 
 def wave(p,r,a,large,small):
+    if not getattr(a, "show_wave", True):
+        return
     v = a.wavePresence
     if v < .01:
         return

@@ -1350,8 +1350,8 @@ def check_group4_host_shell_and_settings_ui(stand: Path) -> dict:
 # =============================================================================
 
 def check_group5_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.25", "0.9.26", "0.9.27", "0.9.28"), f"Expected VERSION in ('0.9.25'..'0.9.28'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.25", "0.9.26", "0.9.27", "0.9.28")), f"Expected 0.9.25..0.9.28 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29"), f"Expected VERSION in ('0.9.25'..'0.9.29'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29")), f"Expected 0.9.25..0.9.29 in APP_VERSION, got {APP_VERSION}"
 
     ctx_proc = subprocess.run(
         [sys.executable, "-I", "-S", "-B", str(ROOT / "ops" / "context.py"), "--changed", "--strict-frozen"],

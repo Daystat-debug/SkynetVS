@@ -284,6 +284,7 @@ class AudioDucker:
         fade_steps: int = DEFAULT_FADE_STEPS,
         fade_duration_s: float = DEFAULT_FADE_DURATION_S,
         sleep_fn=time.sleep,
+        hold_recheck_s: float = 0.26,
     ):
         self._lock = threading.RLock()
         self._state_path = Path(state_path) if state_path is not None else None
@@ -297,6 +298,10 @@ class AudioDucker:
         self._fade_steps = max(1, int(fade_steps))
         self._fade_duration_s = max(0.0, float(fade_duration_s))
         self._sleep_fn = sleep_fn
+        self._hold_predicate = None
+        self._hold_recheck_s = max(0.02, float(hold_recheck_s))
+        self._hold_recheck_timer: threading.Timer | None = None
+        self._duck_gen: int = 0
         self._ducked: dict[str, dict[str, object]] = {}
         self._pending_apps: dict[str, dict[str, object]] = {}
         self._pending_loaded = False
@@ -304,6 +309,29 @@ class AudioDucker:
         self._duck_requested = threading.Event()
         self._restore_thread: threading.Thread | None = None
         _LIVE_DUCKERS.add(self)
+
+    def set_hold_predicate(self, predicate) -> None:
+        with self._lock:
+            self._hold_predicate = predicate if callable(predicate) else None
+
+    def _is_hold_active(self) -> bool:
+        with self._lock:
+            pred = self._hold_predicate
+        if pred is None:
+            return False
+        try:
+            return bool(pred())
+        except Exception:
+            return False
+
+    def _cancel_hold_recheck_locked(self) -> None:
+        timer = self._hold_recheck_timer
+        self._hold_recheck_timer = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
 
     @property
     def has_custom_provider(self) -> bool:
@@ -595,6 +623,8 @@ class AudioDucker:
         self._duck_requested.set()
         with self._lock:
             self._duck_requested.clear()
+            self._duck_gen += 1
+            self._cancel_hold_recheck_locked()
             self._active = True
             self._load_pending_from_disk_locked()
             self._prune_pending_locked()
@@ -760,11 +790,14 @@ class AudioDucker:
     def restore(self, *, instant: bool = False) -> int:
         """Smoothly restore ducked sessions in 3-4 steps (~168 ms), skipping external volume edits."""
         with self._lock:
+            if instant:
+                self._cancel_hold_recheck_locked()
             self._load_pending_from_disk_locked()
             self._prune_pending_locked()
             if not instant and self._duck_requested.is_set():
                 return 0
             if not self._ducked and not self._pending_apps:
+                self._cancel_hold_recheck_locked()
                 self._active = False
                 self._clear_state_file_locked()
                 return 0
@@ -885,6 +918,7 @@ class AudioDucker:
             if preempted:
                 self._write_state_file_locked()
             else:
+                self._cancel_hold_recheck_locked()
                 self._ducked.clear()
                 self._active = False
                 for p_key in resolved_pending_keys:
@@ -1018,9 +1052,63 @@ class AudioDucker:
 
     def restore_async(self) -> None:
         """Run smooth restore on a background daemon thread without blocking the Qt UI loop."""
+        hold_active = self._is_hold_active()
         with self._lock:
             if not self._ducked and not self._active:
+                self._cancel_hold_recheck_locked()
                 self._write_state_file_locked()
+                return
+            if hold_active:
+                self._cancel_hold_recheck_locked()
+                gen = self._duck_gen
+                timer = threading.Timer(self._hold_recheck_s, self._on_hold_recheck, args=(gen,))
+                timer.name = "skynet-audio-unduck-recheck"
+                timer.daemon = True
+                self._hold_recheck_timer = timer
+                timer.start()
+                return
+            self._cancel_hold_recheck_locked()
+            t = self._restore_thread
+            if t is not None and t.is_alive():
+                return
+            worker = threading.Thread(
+                target=self.restore,
+                kwargs={"instant": False},
+                name="skynet-audio-unduck",
+                daemon=True,
+            )
+            self._restore_thread = worker
+            worker.start()
+
+    def _on_hold_recheck(self, scheduled_gen: int) -> None:
+        with self._lock:
+            self._hold_recheck_timer = None
+            if self._duck_gen != scheduled_gen or self._duck_requested.is_set():
+                return
+            if not self._ducked and not self._active:
+                return
+        if self._is_hold_active():
+            with self._lock:
+                if (
+                    self._duck_gen == scheduled_gen
+                    and not self._duck_requested.is_set()
+                    and (self._ducked or self._active)
+                    and self._hold_recheck_timer is None
+                ):
+                    timer = threading.Timer(
+                        self._hold_recheck_s,
+                        self._on_hold_recheck,
+                        args=(scheduled_gen,),
+                    )
+                    timer.name = "skynet-audio-unduck-recheck"
+                    timer.daemon = True
+                    self._hold_recheck_timer = timer
+                    timer.start()
+            return
+        with self._lock:
+            if self._duck_gen != scheduled_gen or self._duck_requested.is_set():
+                return
+            if not self._ducked and not self._active:
                 return
             t = self._restore_thread
             if t is not None and t.is_alive():
@@ -1042,6 +1130,7 @@ class AudioDucker:
     def recover_from_disk(self) -> int:
         """Recover foreign sessions left ducked by an abnormal previous termination or PID swap."""
         with self._lock:
+            self._cancel_hold_recheck_locked()
             self._pending_loaded = True
             if self._state_path is None or not self._state_path.is_file():
                 return 0

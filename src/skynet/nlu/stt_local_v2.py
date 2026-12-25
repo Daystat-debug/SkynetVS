@@ -1257,7 +1257,7 @@ class SttDaemonProcess:
             raise ValueError(f"invalid_stt_backend: {backend}")
         self.backend = backend
         self._explicit_manifest = Path(manifest_path) if manifest_path is not None else None
-        self._idle_exit_sec = float(idle_exit_sec)
+        self._idle_exit_sec = max(0.0, float(idle_exit_sec))
         self._lock = threading.Lock()
         self._proc: subprocess.Popen | None = None
         self._reader_thread: threading.Thread | None = None
@@ -1671,6 +1671,32 @@ class SttDaemonProcess:
         self._shutdown_proc(proc, cmd="park", timeout_s=timeout_s, worker_pid=wpid)
         return proc.poll() is not None
 
+    def set_idle_park_sec(self, sec: int | float, *, timeout_s: float = 5.0) -> dict | None:
+        val = max(0.0, float(sec))
+        with self._lock:
+            self._idle_exit_sec = val
+            running = self._proc is not None and self._proc.poll() is None
+        if not running:
+            return {"event": "idle_updated", "idle_sec": val, "running": False}
+        req_id = f"idle-{secrets.token_hex(6)}"
+        if not self._ready_event.is_set():
+            self._send_line({"cmd": "set_idle_sec", "id": req_id, "idle_sec": val})
+            return {"event": "idle_updated", "idle_sec": val, "queued_during_boot": True}
+        q: queue.Queue = queue.Queue()
+        with self._waiters_lock:
+            self._waiters[req_id] = q
+        try:
+            if not self._send_line({"cmd": "set_idle_sec", "id": req_id, "idle_sec": val}):
+                return None
+            try:
+                msg = q.get(timeout=timeout_s)
+            except queue.Empty:
+                return None
+            return msg if isinstance(msg, dict) and msg.get("event") != "eof" else None
+        finally:
+            with self._waiters_lock:
+                self._waiters.pop(req_id, None)
+
     def close(self, timeout_s: float = 3.0) -> None:
         with self._lock:
             self._closed = True
@@ -2078,6 +2104,9 @@ class LocalNeuralSttEngine:
         self._whisper.park()
         if not only_gpu:
             self._parakeet.park()
+
+    def set_idle_park_sec(self, sec: int | float) -> dict | None:
+        return self._whisper.set_idle_park_sec(sec)
 
     def close(self) -> None:
         self._whisper.close()

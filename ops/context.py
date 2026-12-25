@@ -152,49 +152,164 @@ def _extract_py_sections(lines: list[str]) -> list[tuple[int, int, str]]:
     return sections
 
 
-def _parse_py_structure(text: str) -> tuple[int, list[dict], list[dict], list[tuple[int, int, str]]]:
-    """Parse Python source via ast.parse into (line_count, classes, top_funcs, comment_sections)."""
-    import ast
+_PY_CLASS_RE = re.compile(r"^class\s+([A-Za-z_]\w*)\b")
+_PY_FUNC_RE = re.compile(r"^(?:async\s+)?def\s+([A-Za-z_]\w*)\b")
+_PY_METHOD_RE = re.compile(r"^[ \t]+(?:async\s+)?def\s+([A-Za-z_]\w*)\b")
+_PY_DELIM_SCAN_RE = re.compile(
+    r'"""|\'\'\'|"[^"\\\n]*(?:\\.[^"\\\n]*)*"|\'[^\'\\\n]*(?:\\.[^\'\\\n]*)*\'|#[^\n]*|[()[\]{}]'
+)
 
+
+def _scan_line_delims(line: str, in_triple: str | None, paren_depth: int) -> tuple[str | None, int]:
+    """Advance multiline string & bracket nesting state for one Python line."""
+    pos = 0
+    n = len(line)
+    while pos < n:
+        if in_triple is not None:
+            idx = line.find(in_triple, pos)
+            if idx < 0:
+                return in_triple, paren_depth
+            bs = 0
+            k = idx - 1
+            while k >= pos and line[k] == "\\":
+                bs += 1
+                k -= 1
+            if bs % 2 == 1:
+                pos = idx + 1
+                continue
+            in_triple = None
+            pos = idx + 3
+            continue
+        m = _PY_DELIM_SCAN_RE.search(line, pos)
+        if not m:
+            return None, paren_depth
+        tok = m.group(0)
+        ch = tok[0]
+        if ch == "#":
+            return None, paren_depth
+        if tok in ('"""', "'''"):
+            in_triple = tok
+        elif ch in "([{":
+            paren_depth += 1
+        elif ch in ")]}":
+            if paren_depth > 0:
+                paren_depth -= 1
+        pos = m.end()
+    return in_triple, paren_depth
+
+
+def _parse_py_structure(text: str) -> tuple[int, list[dict], list[dict], list[tuple[int, int, str]]]:
+    """Fast single-pass structural parser for top-level classes, direct methods, top funcs, and # banners."""
     lines = text.splitlines()
     total = len(lines)
     sections = _extract_py_sections(lines)
-    try:
-        tree = ast.parse(text)
-    except SyntaxError:
-        return total, [], [], sections
 
     classes: list[dict] = []
     funcs: list[dict] = []
-    for node in tree.body:
-        if isinstance(node, ast.ClassDef):
-            end = node.end_lineno or node.lineno
-            methods: list[dict] = []
-            for child in node.body:
-                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    m_end = child.end_lineno or child.lineno
-                    methods.append({
-                        "name": child.name,
-                        "qualname": f"{node.name}.{child.name}",
-                        "start": child.lineno,
-                        "end": m_end,
-                        "span": m_end - child.lineno + 1,
-                    })
-            classes.append({
-                "name": node.name,
-                "start": node.lineno,
-                "end": end,
-                "span": end - node.lineno + 1,
-                "methods": methods,
-            })
-        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            end = node.end_lineno or node.lineno
-            funcs.append({
-                "name": node.name,
-                "start": node.lineno,
-                "end": end,
-                "span": end - node.lineno + 1,
-            })
+    in_triple: str | None = None
+    paren_depth = 0
+    open_cls: dict | None = None
+    cls_body_indent: int | None = None
+    open_method: dict | None = None
+    open_func: dict | None = None
+
+    for lineno, line in enumerate(lines, 1):
+        if in_triple is not None:
+            if open_cls is not None:
+                open_cls["end"] = lineno
+            if open_method is not None:
+                open_method["end"] = lineno
+            if open_func is not None:
+                open_func["end"] = lineno
+            if in_triple in line:
+                in_triple, paren_depth = _scan_line_delims(line, in_triple, paren_depth)
+            continue
+
+        if paren_depth > 0:
+            stripped = line.lstrip(" \t")
+            if stripped and stripped[0] != "#":
+                if open_cls is not None:
+                    open_cls["end"] = lineno
+                if open_method is not None:
+                    open_method["end"] = lineno
+                if open_func is not None:
+                    open_func["end"] = lineno
+            in_triple, paren_depth = _scan_line_delims(line, None, paren_depth)
+            continue
+
+        stripped = line.lstrip(" \t")
+        if not stripped or stripped[0] == "#":
+            continue
+
+        indent = len(line) - len(stripped)
+        if indent == 0:
+            open_method = None
+            open_cls = None
+            cls_body_indent = None
+            open_func = None
+            if stripped.startswith("class "):
+                m = _PY_CLASS_RE.match(line)
+                if m:
+                    open_cls = {
+                        "name": m.group(1),
+                        "start": lineno,
+                        "end": lineno,
+                        "span": 1,
+                        "methods": [],
+                    }
+                    classes.append(open_cls)
+            elif stripped.startswith(("def ", "async def ")):
+                m = _PY_FUNC_RE.match(line)
+                if m:
+                    open_func = {
+                        "name": m.group(1),
+                        "start": lineno,
+                        "end": lineno,
+                        "span": 1,
+                    }
+                    funcs.append(open_func)
+        else:
+            if open_cls is not None:
+                if cls_body_indent is None:
+                    cls_body_indent = indent
+                if indent <= cls_body_indent:
+                    open_method = None
+                    if indent == cls_body_indent and stripped.startswith(("def ", "async def ")):
+                        m = _PY_METHOD_RE.match(line)
+                        if m:
+                            m_name = m.group(1)
+                            open_method = {
+                                "name": m_name,
+                                "qualname": f"{open_cls['name']}.{m_name}",
+                                "start": lineno,
+                                "end": lineno,
+                                "span": 1,
+                            }
+                            open_cls["methods"].append(open_method)
+                open_cls["end"] = lineno
+                if open_method is not None:
+                    open_method["end"] = lineno
+            elif open_func is not None:
+                open_func["end"] = lineno
+
+        # Fast-path: only invoke delimiter scanner if line can open a triple-quote or unbalance brackets.
+        if (
+            '"""' in line
+            or "'''" in line
+            or line.count("(") != line.count(")")
+            or line.count("[") != line.count("]")
+            or line.count("{") != line.count("}")
+            or (("#" in line or '"' in line or "'" in line) and any(c in line for c in "([{"))
+        ):
+            in_triple, paren_depth = _scan_line_delims(line, None, 0)
+
+    for cls in classes:
+        cls["span"] = cls["end"] - cls["start"] + 1
+        for m in cls["methods"]:
+            m["span"] = m["end"] - m["start"] + 1
+    for fn in funcs:
+        fn["span"] = fn["end"] - fn["start"] + 1
+
     return total, classes, funcs, sections
 
 

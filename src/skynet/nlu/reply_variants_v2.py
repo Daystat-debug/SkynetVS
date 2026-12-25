@@ -429,6 +429,21 @@ REPLY_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
             "Недоступно.",
         ),
     },
+    "unrecognized_command": {
+        "conversational": (
+            "Не удалось однозначно разобрать команду.",
+            "Не удалось выполнить команду.",
+            "Команда не сработала.",
+            "Команда не распознана, сформулируйте иначе.",
+            "Не поняла команду, повторите иначе.",
+        ),
+        "gaming": (
+            "Команда не сработала.",
+            "Не удалось выполнить команду.",
+            "Не вышло.",
+            "Не удалось однозначно разобрать команду.",
+        ),
+    },
 }
 
 _SKILL_TO_CATEGORY: dict[str, str] = {
@@ -558,12 +573,16 @@ class ReplyVariantsV2:
         pace: str = "auto",
         gaming_active: bool | None = None,
         fallback: str = "",
+        allowed: tuple[str, ...] | list[str] | set[str] | frozenset[str] | None = None,
     ) -> str:
         bucket = REPLY_CATALOG.get(category)
         if not bucket:
             return fallback
         resolved = self.resolve_pace(pace, gaming_active=gaming_active)
         options = bucket.get(resolved) or bucket.get("conversational") or ()
+        if allowed is not None:
+            allow_set = set(allowed)
+            options = tuple(opt for opt in options if opt in allow_set)
         if not options:
             return fallback
         if len(options) == 1:
@@ -641,6 +660,14 @@ class ReplyVariantsV2:
             self._cursor.clear()
 
 
+# Dynamic-only phrases rotated exclusively when ESpeech daemon is already warm (or cloud/Win voice is active),
+# keeping the frozen offline `skynet-voice-v1` bank untouched (0 bytes diff).
+_DYNAMIC_ONLY_VARIANTS: frozenset[str] = frozenset({
+    "Команда не распознана, сформулируйте иначе.",
+    "Не поняла команду, повторите иначе.",
+})
+
+
 def all_bank_phrases() -> tuple[str, ...]:
     """Return all unique reply template phrases (conversational + gaming) for pre-baked voice bank."""
     seen: dict[str, None] = {}
@@ -648,7 +675,7 @@ def all_bank_phrases() -> tuple[str, ...]:
         for phrases in paces.values():
             for ph in phrases:
                 clean = str(ph).strip()
-                if clean and clean not in seen:
+                if clean and clean not in _DYNAMIC_ONLY_VARIANTS and clean not in seen:
                     seen[clean] = None
     return tuple(seen.keys())
 

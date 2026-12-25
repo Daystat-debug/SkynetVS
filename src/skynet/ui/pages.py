@@ -3832,6 +3832,21 @@ class SettingsPage(QWidget):
             "В режимах Авто / Whisper Turbo / Parakeet V3 работает контур Zero-Vosk (без загрузки Vosk в ОЗУ). "
             "Режим «Только встроенный Vosk» остаётся резервным."
         )
+        stt_cb.currentIndexChanged.connect(self._sync_vosk_legacy_rows_visibility)
+        add_combo(
+            c1_card,
+            form_voice,
+            "gpu_idle_park_sec",
+            [
+                ("Через 30 сек простоя (макс. экономия памяти)", 30),
+                ("Через 1 минуту простоя", 60),
+                ("Через 5 минут простоя", 300),
+                ("Через 10 минут простоя", 600),
+                ("Через 20 минут простоя (по умолчанию)", 1200),
+                ("Держать в памяти (выгружать только в играх)", 0),
+            ],
+            "Автовыгрузка ИИ из видеопамяти (VRAM)",
+        )
         add_check(
             c1_card,
             form_voice,
@@ -3897,6 +3912,13 @@ class SettingsPage(QWidget):
             "Стиль 3D-Ядра",
         )
         orb_cb.currentIndexChanged.connect(self._on_orb_style_preview_changed)
+        orb_wave_chk = add_check(
+            c2_card,
+            form_ui,
+            "orb_voice_wave",
+            "Голосовая волна поверх 3D-Ядра при речи",
+        )
+        orb_wave_chk.toggled.connect(self._on_orb_voice_wave_preview_changed)
         add_check(c2_card, form_ui, "tray", "Сворачивать в трей при закрытии")
         add_check(
             c2_card,
@@ -3966,6 +3988,15 @@ class SettingsPage(QWidget):
 
         # Card 4: Переход с версии 0.8.9 и модели речи
         c4_card, c4_lay, form_mig = _make_section_card("ПЕРЕХОД С ВЕРСИИ 0.8.9 И МОДЕЛИ РЕЧИ")
+        self._form_mig = form_mig
+        self.zero_vosk_archive_note = QLabel(
+            "Контур Zero-Vosk активен: архивные модели Vosk отключены и не занимают память (0 МБ).",
+            c4_card,
+        )
+        self.zero_vosk_archive_note.setObjectName("MutedNote")
+        self.zero_vosk_archive_note.setWordWrap(True)
+        self.zero_vosk_archive_note.setTextFormat(Qt.PlainText)
+        form_mig.addRow(self.zero_vosk_archive_note)
         add_combo(c4_card, form_mig, "model", [("Малая", "small"), ("Большая · при наличии", "large")], "Модель Vosk")
         self.pack_view = PackView(self.desktop.port.assets.pack)
         form_mig.addRow("Пакет речи", self.pack_view)
@@ -4034,12 +4065,44 @@ class SettingsPage(QWidget):
 
     def _collapse_import_wizard(self) -> None:
         self._import_manually_expanded = False
-        imported = self._is_089_imported()
-        self.import_collapsed_label.setText(
-            "✓ Данные из 0.8.9 перенесены" if imported else "Мастер импорта данных из 0.8.9 свёрнут"
-        )
+        if self._is_089_imported():
+            lbl = "✓ Данные из 0.8.9 перенесены"
+        elif getattr(self.import_wizard, "current_plan", None) is None:
+            lbl = "Архивных профилей версии 0.8.9 не обнаружено"
+        else:
+            lbl = "Мастер импорта данных из 0.8.9 свёрнут"
+        self.import_collapsed_label.setText(lbl)
         self.import_wizard.hide()
         self.import_collapsed_bar.show()
+
+    def _sync_vosk_legacy_rows_visibility(self) -> None:
+        stt_cb = self._controls.get("stt_engine")
+        model_w = self._controls.get("model")
+        form_mig = getattr(self, "_form_mig", None)
+        if not isinstance(stt_cb, QComboBox) or model_w is None or form_mig is None:
+            return
+        stt_mode = str(stt_cb.currentData() or "auto_hybrid").strip().lower()
+        show_vosk = stt_mode == "vosk_only"
+        form_mig.setRowVisible(model_w, show_vosk)
+        form_mig.setRowVisible(self.pack_view, show_vosk)
+        form_mig.setRowVisible(self.zero_vosk_archive_note, not show_vosk)
+
+    def _sync_import_wizard_visibility(self) -> None:
+        if self._import_manually_expanded:
+            self.import_collapsed_bar.hide()
+            self.import_wizard.show()
+            return
+        if self._is_089_imported():
+            self.import_collapsed_label.setText("✓ Данные из 0.8.9 перенесены")
+            self.import_collapsed_bar.show()
+            self.import_wizard.hide()
+        elif getattr(self.import_wizard, "current_plan", None) is not None:
+            self.import_collapsed_bar.hide()
+            self.import_wizard.show()
+        else:
+            self.import_collapsed_label.setText("Архивных профилей версии 0.8.9 не обнаружено")
+            self.import_collapsed_bar.show()
+            self.import_wizard.hide()
 
     def _expand_import_wizard(self) -> None:
         self._import_manually_expanded = True
@@ -4160,10 +4223,14 @@ class SettingsPage(QWidget):
                 saved = saved_vp["reply_pace"]
             elif key == "stt_engine":
                 saved = saved_vp["stt_engine"]
+            elif key == "gpu_idle_park_sec":
+                saved = saved_vp.get("gpu_idle_park_sec", 1200)
             elif key == "live_streaming_dictation":
                 saved = bool(saved_vp.get("live_streaming_dictation", True))
             elif key == "orb_style":
                 saved = str(saved_vp.get("orb_style") or "salvation_ruby")
+            elif key == "orb_voice_wave":
+                saved = bool(saved_vp.get("orb_voice_wave", True))
             elif key == "stage_neural_bg":
                 saved = bool(saved_vp.get("stage_neural_bg", True))
             elif key == "spoken_mode":
@@ -4230,12 +4297,14 @@ class SettingsPage(QWidget):
             opts["voice_acoustics"] = saved_vp["acoustics"]
             opts["reply_pace"] = saved_vp["reply_pace"]
             opts["stt_engine"] = saved_vp["stt_engine"]
+            opts["gpu_idle_park_sec"] = saved_vp.get("gpu_idle_park_sec", 1200)
             opts["live_streaming_dictation"] = bool(saved_vp.get("live_streaming_dictation", True))
             from skynet.nlu.tts_local_v2 import voice_prefs_path
 
             prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
             has_vp = bool(prof_p is not None and voice_prefs_path(prof_p).is_file())
             opts["orb_style"] = str(saved_vp.get("orb_style") or "salvation_ruby")
+            opts["orb_voice_wave"] = bool(saved_vp.get("orb_voice_wave", True))
             opts["stage_neural_bg"] = bool(saved_vp.get("stage_neural_bg", True))
             if has_vp or "show_stage_hud" not in opts:
                 opts["show_stage_hud"] = bool(saved_vp.get("show_stage_hud", True))
@@ -4246,6 +4315,8 @@ class SettingsPage(QWidget):
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_stt_mode"):
                 prof_path = None if self.desktop.host.closed else self.desktop.host.profile.path
                 self.desktop.speech.set_local_stt_mode(saved_vp["stt_engine"], profile_path=prof_path)
+            if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_gpu_idle_park_sec"):
+                self.desktop.speech.set_gpu_idle_park_sec(saved_vp.get("gpu_idle_park_sec", 1200), async_rpc=True)
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_live_streaming_dictation"):
                 self.desktop.speech.set_live_streaming_dictation(bool(saved_vp.get("live_streaming_dictation", True)))
             spoken_mode = self._saved_spoken_mode()
@@ -4262,10 +4333,14 @@ class SettingsPage(QWidget):
                     val = saved_vp["reply_pace"]
                 elif key == "stt_engine":
                     val = saved_vp["stt_engine"]
+                elif key == "gpu_idle_park_sec":
+                    val = saved_vp.get("gpu_idle_park_sec", 1200)
                 elif key == "live_streaming_dictation":
                     val = bool(saved_vp.get("live_streaming_dictation", True))
                 elif key == "orb_style":
                     val = str(opts.get("orb_style") or "salvation_ruby")
+                elif key == "orb_voice_wave":
+                    val = bool(opts.get("orb_voice_wave", True))
                 elif key == "stage_neural_bg":
                     val = bool(opts.get("stage_neural_bg", True))
                 elif key == "global_hotkey":
@@ -4294,16 +4369,11 @@ class SettingsPage(QWidget):
                     w.setText(str(val or ""))
             self.sites_edit.setText(" ".join(sorted(self.desktop.port.sites)))
             self._sync_voice_acoustics_enabled()
+            self._sync_vosk_legacy_rows_visibility()
             self._recycle_toggled_off = False
             self._clear_dirty_ui()
             self.pack_view.refresh()
-            if self._is_089_imported() and not self._import_manually_expanded:
-                self.import_collapsed_label.setText("✓ Данные из 0.8.9 перенесены")
-                self.import_collapsed_bar.show()
-                self.import_wizard.hide()
-            else:
-                self.import_collapsed_bar.hide()
-                self.import_wizard.show()
+            self._sync_import_wizard_visibility()
         finally:
             self._syncing = False
         self.revert_orb_style_preview()
@@ -4322,17 +4392,36 @@ class SettingsPage(QWidget):
             if exp is not None:
                 exp.update()
 
+    def _on_orb_voice_wave_preview_changed(self) -> None:
+        if self._syncing:
+            return
+        chk = self._controls.get("orb_voice_wave")
+        if not isinstance(chk, QCheckBox):
+            return
+        wave_val = bool(chk.isChecked())
+        shell = getattr(self.desktop, "modern_shell", None)
+        if shell is not None and hasattr(shell, "orb") and hasattr(shell.orb, "set_voice_wave"):
+            shell.orb.set_voice_wave(wave_val)
+            exp = getattr(shell, "expanded", None)
+            if exp is not None:
+                exp.update()
+
     def revert_orb_style_preview(self) -> None:
         saved_style = str(self.desktop.options.get("orb_style") or "salvation_ruby")
+        saved_wave = bool(self.desktop.options.get("orb_voice_wave", True))
         shell = getattr(self.desktop, "modern_shell", None)
         if shell is None:
             return
         state = getattr(shell, "state", None)
         if state is not None and hasattr(state, "orb_style"):
             state.orb_style = saved_style
+        if state is not None and hasattr(state, "orb_voice_wave"):
+            state.orb_voice_wave = saved_wave
         orb = getattr(shell, "orb", None)
         if orb is not None and hasattr(orb, "set_style"):
             orb.set_style(saved_style)
+        if orb is not None and hasattr(orb, "set_voice_wave"):
+            orb.set_voice_wave(saved_wave)
         exp = getattr(shell, "expanded", None)
         if exp is not None and state is not None:
             exp.apply_state(state)
@@ -4342,6 +4431,7 @@ class SettingsPage(QWidget):
         super().showEvent(event)
         if not self._syncing:
             self._on_orb_style_preview_changed()
+            self._on_orb_voice_wave_preview_changed()
 
     def hideEvent(self, event) -> None:
         super().hideEvent(event)
@@ -4450,6 +4540,7 @@ class SettingsPage(QWidget):
             d.widgets["spoken"].setChecked(mode != "off")
         hotkey_enabled = bool(self._controls["global_hotkey"].isChecked())
         orb_style_val = str(self._controls["orb_style"].currentData() or "salvation_ruby")
+        orb_wave_val = bool(self._controls["orb_voice_wave"].isChecked())
         neural_bg_val = bool(self._controls["stage_neural_bg"].isChecked())
         hud_enabled = bool(self._controls["show_stage_hud"].isChecked())
         ducking_enabled = bool(self._controls["audio_ducking"].isChecked())
@@ -4480,12 +4571,16 @@ class SettingsPage(QWidget):
             ac_val = str(self._controls["voice_acoustics"].currentData() or "mainframe_hall")
             rp_val = str(self._controls["reply_pace"].currentData() or "auto")
             stt_val = str(self._controls["stt_engine"].currentData() or "auto_hybrid")
+            raw_idle_data = self._controls["gpu_idle_park_sec"].currentData()
+            gpu_idle_val = raw_idle_data if type(raw_idle_data) is int else 1200
             live_dict_val = bool(self._controls["live_streaming_dictation"].isChecked())
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
             d.options["stt_engine"] = stt_val
+            d.options["gpu_idle_park_sec"] = gpu_idle_val
             d.options["live_streaming_dictation"] = live_dict_val
             d.options["orb_style"] = orb_style_val
+            d.options["orb_voice_wave"] = orb_wave_val
             d.options["stage_neural_bg"] = neural_bg_val
             d.options["show_stage_hud"] = hud_enabled
             d.options["local_neural_tts"] = is_local
@@ -4498,8 +4593,10 @@ class SettingsPage(QWidget):
                         acoustics=ac_val,
                         reply_pace=rp_val,
                         stt_engine=stt_val,
+                        gpu_idle_park_sec=gpu_idle_val,
                         live_streaming_dictation=live_dict_val,
                         orb_style=orb_style_val,
+                        orb_voice_wave=orb_wave_val,
                         stage_neural_bg=neural_bg_val,
                         show_stage_hud=hud_enabled,
                     )
@@ -4513,6 +4610,8 @@ class SettingsPage(QWidget):
                 if hasattr(d.speech, "set_local_stt_mode"):
                     prof_path = None if d.host.closed else d.host.profile.path
                     d.speech.set_local_stt_mode(stt_val, profile_path=prof_path)
+                if hasattr(d.speech, "set_gpu_idle_park_sec"):
+                    d.speech.set_gpu_idle_park_sec(gpu_idle_val, async_rpc=True)
                 if hasattr(d.speech, "set_live_streaming_dictation"):
                     d.speech.set_live_streaming_dictation(live_dict_val)
             if not is_local and callable(getattr(d, "sync_edge_prewarm", None)):
@@ -4533,10 +4632,14 @@ class SettingsPage(QWidget):
                 shell = d.modern_shell
                 if hasattr(shell, "orb") and hasattr(shell.orb, "set_style"):
                     shell.orb.set_style(orb_style_val)
+                if hasattr(shell, "orb") and hasattr(shell.orb, "set_voice_wave"):
+                    shell.orb.set_voice_wave(orb_wave_val)
                 if hasattr(shell.state, "spoken_mode"):
                     shell.state.spoken_mode = str(d.options.get("spoken_mode", mode))
                 if hasattr(shell.state, "orb_style"):
                     shell.state.orb_style = orb_style_val
+                if hasattr(shell.state, "orb_voice_wave"):
+                    shell.state.orb_voice_wave = orb_wave_val
                 if hasattr(shell.state, "stage_neural_bg"):
                     shell.state.stage_neural_bg = neural_bg_val
                 if hasattr(shell.state, "show_stage_hud"):
@@ -4591,6 +4694,7 @@ class SettingsPage(QWidget):
 
     def refresh_import_sources(self) -> None:
         self.import_wizard.refresh_sources()
+        self._sync_import_wizard_visibility()
 
 
 class LabUpdatePanel(QFrame):

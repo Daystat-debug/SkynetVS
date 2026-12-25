@@ -13,6 +13,7 @@ import argparse
 import base64
 import ctypes
 from ctypes import wintypes
+import gc
 import json
 import os
 from pathlib import Path
@@ -126,6 +127,35 @@ def _build_engine(manifest: dict, *, device: str, nfe_step: int, start_parked: b
     return engine
 
 
+def _trim_working_set() -> None:
+    try:
+        gc.collect()
+    except Exception:
+        pass
+    if os.name != "nt":
+        return
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.argtypes = ()
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        proc_h = k32.GetCurrentProcess()
+        trimmed = False
+        try:
+            fn = k32.K32EmptyWorkingSet
+            fn.argtypes = (wintypes.HANDLE,)
+            fn.restype = wintypes.BOOL
+            trimmed = bool(fn(proc_h))
+        except AttributeError:
+            trimmed = False
+        if not trimmed:
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            psapi.EmptyWorkingSet.argtypes = (wintypes.HANDLE,)
+            psapi.EmptyWorkingSet.restype = wintypes.BOOL
+            psapi.EmptyWorkingSet(proc_h)
+    except Exception:
+        pass
+
+
 def _float32_to_pcm16_bytes(audio) -> bytes:
     import numpy as np
 
@@ -175,6 +205,7 @@ def main() -> int:
         )
         if not args.start_parked:
             warmup_ms = round(float(engine.warmup()), 2)
+        _trim_working_set()
     except Exception as exc:
         _emit(out_lock, {"event": "fatal", "error": f"{type(exc).__name__}: {exc}"})
         return 2
@@ -188,25 +219,35 @@ def main() -> int:
     cancelled_ids: set[str] = set()
     last_activity = [time.monotonic()]
     synth_busy = [False]
+    idle_park_box = [max(0.0, float(args.idle_park_sec))]
 
     def _idle_parker() -> None:
-        idle_s = max(1.0, float(args.idle_park_sec))
-        while not stop_all.wait(0.5):
-            if not engine.use_cuda:
+        while not stop_all.wait(0.25):
+            if not work_queue.empty():
                 continue
             with state_lock:
                 busy = synth_busy[0]
+                idle_s = idle_park_box[0]
                 idle_elapsed = time.monotonic() - last_activity[0]
-            if busy or engine.is_parked or idle_elapsed < idle_s:
+            if idle_s <= 0.0 or busy or idle_elapsed < idle_s or not work_queue.empty():
                 continue
             if engine_lock.acquire(blocking=False):
                 try:
+                    if not work_queue.empty():
+                        continue
                     with state_lock:
-                        if synth_busy[0] or (time.monotonic() - last_activity[0]) < idle_s:
+                        idle_s = idle_park_box[0]
+                        if (
+                            idle_s <= 0.0
+                            or synth_busy[0]
+                            or (time.monotonic() - last_activity[0]) < idle_s
+                            or not work_queue.empty()
+                        ):
                             continue
-                    if not engine.is_parked:
-                        stats = engine.park_to_ram()
-                        _emit(out_lock, {"event": "auto_parked", "parked": True, "vram": stats})
+                    stats = engine.park_to_ram() if (engine.use_cuda and not engine.is_parked) else engine.vram_stats()
+                    _trim_working_set()
+                    _emit(out_lock, {"event": "auto_parked", "parked": True, "vram": stats})
+                    os._exit(0)
                 except Exception:
                     pass
                 finally:
@@ -226,6 +267,9 @@ def main() -> int:
             if cmd == "park":
                 with engine_lock:
                     stats = engine.park_to_ram() if engine.use_cuda else engine.vram_stats()
+                    _trim_working_set()
+                with state_lock:
+                    last_activity[0] = time.monotonic()
                 _emit(out_lock, {"event": "parked", "id": req_id, "parked": engine.is_parked, "vram": stats})
                 continue
 
@@ -311,6 +355,7 @@ def main() -> int:
                                 break
                         if park_after and engine.use_cuda and not engine.is_parked:
                             engine.park_to_ram()
+                            _trim_working_set()
                     total_ms = round((time.perf_counter() - t_req) * 1000.0, 2)
                     _emit(
                         out_lock,
@@ -390,6 +435,8 @@ def main() -> int:
                     },
                 )
             elif cmd == "status":
+                with state_lock:
+                    cur_idle = idle_park_box[0]
                 _emit(
                     out_lock,
                     {
@@ -398,7 +445,25 @@ def main() -> int:
                         "device": engine.active_device,
                         "pid": os.getpid(),
                         "parked": bool(engine.is_parked),
+                        "idle_park_sec": cur_idle,
                         "vram": engine.vram_stats(),
+                    },
+                )
+            elif cmd == "set_idle_sec":
+                raw_val = req.get("idle_sec")
+                try:
+                    new_sec = max(0.0, float(raw_val))
+                except (TypeError, ValueError):
+                    _emit(out_lock, {"event": "error", "id": req_id, "error": "invalid_idle_sec"})
+                    continue
+                with state_lock:
+                    idle_park_box[0] = new_sec
+                _emit(
+                    out_lock,
+                    {
+                        "event": "idle_updated",
+                        "id": req_id,
+                        "idle_sec": new_sec,
                     },
                 )
             elif cmd == "cancel":

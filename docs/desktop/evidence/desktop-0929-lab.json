@@ -1,0 +1,267 @@
+{
+  "release": "0.9.29",
+  "channel": "lab",
+  "build": "build85-lab-0929-a1",
+  "base_commit": "00e8a170",
+  "stage": "STAGE_B_LIVE_WIN11_PASS (awaiting Lab publication)",
+  "title": "Комфорт Ядра, Памяти и Звука: тумблер голосовой волны 3D-Ядра, автоскрытие архивного Vosk и чтение CPU °C, управление автовыгрузкой VRAM + диета системного ОЗУ (-3 ГБ), бесшовный дакинг в диктовке и голосовой отклик на нераспознанные адресные команды",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0929-Lab-20261225",
+  "artifacts": {
+    "pin": "42beebc4da263518236cb58f703e48a16e7c8624471a31efa8cd5568b8553c71",
+    "slot": "slot-acb841280349",
+    "previous_slot": "slot-e60fb8db155a",
+    "zip_bytes": 251635588,
+    "zip_files": 693,
+    "zip_sha256": "8034d9c7f71d89496500114a90dceb6768a2a757169caffe922a6585af16a77b",
+    "exe_bytes": 6475631,
+    "exe_sha256": "72f878067043fb817914d3a2959b6ce605ba330c9daefaf3924b8b6616866156",
+    "contents_json": "contents-13aaf0611fed.json",
+    "probe_json": "desk-probe-b4666af6a7.json",
+    "cycle_json": "desk-cycle-608b0a30949ea2b1af23a6ba.json",
+    "stt_daemon_sha256": "60ca3b595d9c0a9fdc137294f5ef58b3a244dc2bcc0d4247a91760daba96e38e",
+    "espeech_daemon_sha256": "68bf4fc0137a115c8689167c3914101ce3a6088da8eec3a31b168f69416e4b59"
+  },
+  "nodes": {
+    "node1_orb_voice_wave_toggle": {
+      "pref_key": "orb_voice_wave",
+      "default_value": true,
+      "strict_bool_validation": true,
+      "shader_signatures_unchanged": true,
+      "off_keeps_ruby_constellation_and_neural_paths": true,
+      "gpu_and_cpu_parity": true,
+      "live_preview_and_rollback": true
+    },
+    "node2_zero_vosk_clean_settings_and_089_collapse": {
+      "section_caption_preserved": "ПЕРЕХОД С ВЕРСИИ 0.8.9 И МОДЕЛИ РЕЧИ",
+      "zero_vosk_hides_vosk_rows": true,
+      "vosk_only_shows_vosk_rows": true,
+      "smart_089_auto_collapse_when_no_profiles": true,
+      "collapsed_caption_clean_install": "Архивных профилей версии 0.8.9 не обнаружено"
+    },
+    "node3_anticheat_safe_cpu_temp": {
+      "pure_ctypes_zero_admin_zero_ring0": true,
+      "shm_sources": [
+        "CoreTempMappingObjectEx",
+        "MAHMSharedMemory",
+        "Global\\HWiNFO_SENS_SM2",
+        "Local\\HWiNFO_SENS_SM2"
+      ],
+      "pdh_thermal_one_time_probe_with_2900dk_stub_filter": true,
+      "valid_window_c": [
+        15,
+        115
+      ],
+      "cpu_card_150dpi_min_slack_px": 67.6
+    },
+    "node4_gpu_idle_park_and_ram_diet": {
+      "valid_gpu_idle_park_secs": [
+        30,
+        60,
+        300,
+        600,
+        1200,
+        0
+      ],
+      "default_gpu_idle_park_sec": 1200,
+      "live_set_idle_sec_rpc": true,
+      "queued_during_boot_and_async_rpc_zero_gui_stall": true,
+      "startup_and_vad_prewarm_include_tts_false": true,
+      "economy_30_60s_skips_startup_stt_prewarm": true,
+      "espeech_trim_working_set_and_auto_park_exit_0": true,
+      "espeech_work_queue_empty_guard_and_eof_1shot_retry": true
+    },
+    "node5_dictation_duck_hold_music_nlu_and_spoken_deny": {
+      "ducker_hold_predicate_rearm_recheck_s": 0.26,
+      "desk_py_diff_bytes": 0,
+      "textual_dictation_off_closes_session_and_unducks": true,
+      "music_volume_nlu_with_negation_percent_freetext_shields": true,
+      "unrecognized_command_bank_instant_without_cold_daemon": true,
+      "negations_bare_tokens_passive_chatter_strict_lab_silent": true
+    }
+  },
+  "stage_a_checks": {
+    "context_validate_and_strict_frozen": "PASS (8 domains, 14 frozen paths, 0 violations)",
+    "context_v2_checks": "PASS (inproc_ui_stage_ms=22.8 ms)",
+    "desktop0929_checks": "5/5 PASS (espeech_eof_seamless_retry_ok=True, async_gpu_idle_rpc_ms=0.38 ms)",
+    "desktop0928_checks": "5/5 PASS",
+    "desktop0927_checks": "4/4 PASS",
+    "desktop0926_checks": "5/5 PASS",
+    "desktop0925_checks": "5/5 PASS",
+    "desktop0924_checks": "5/5 PASS",
+    "desktop0921_checks": "PASS",
+    "desktop0919_checks": "PASS",
+    "desktop0916_checks": "PASS (102/102)",
+    "desktop0915_checks": "PASS",
+    "desktop0914_checks": "PASS",
+    "desktop0912_checks": "PASS",
+    "desktop0911_checks": "PASS",
+    "desktop099_checks": "PASS",
+    "desktop091b_checks": "PASS",
+    "modern_release_checks": "5/5 PASS",
+    "r36_unit_checks": "PASS",
+    "turns_interruptions_playback": "PASS",
+    "desktop096_checks_exe": "4/4 PASS (2390/1500 ms, rc=[0, 0], 0 orphans, R42 clean)",
+    "sv_test": "ok 161980 p95 ms 3.7003",
+    "sv_gates": [
+      "build",
+      "verify",
+      "restore",
+      "contents",
+      "probe",
+      "cycle",
+      "slots",
+      "evidence"
+    ]
+  },
+  "invariants": {
+    "version": "0.9.29",
+    "frozen_paths_14_diff_bytes": 0,
+    "desktop31_entries": 22,
+    "top_level_modules": 51,
+    "nlu_files": 16,
+    "packaged_sources": 89,
+    "packaged_pyz": 669,
+    "ui_pure_ctypes_zero_psutil_pynvml_winring0": true,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 12.4,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0929-Lab-20261225/live-acceptance-0929.json",
+    "package_unchanged": {
+      "zip_bytes": 251635588,
+      "zip_sha256": "8034d9c7f71d89496500114a90dceb6768a2a757169caffe922a6585af16a77b",
+      "exe_bytes": 6475631,
+      "exe_sha256": "72f878067043fb817914d3a2959b6ce605ba330c9daefaf3924b8b6616866156"
+    },
+    "scenario1_packaged_exe": {
+      "pass": true,
+      "exe": "D:\\SkynetVS-Lab\\Desktop0929-Lab-20261225\\slot-acb841280349\\SkynetVS.exe",
+      "hwnd": 4460918,
+      "window_title": "SkynetVS Desktop 0.9.29 Lab · foundation-desk-default",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 2102.8,
+      "exit_code": 0,
+      "r42_clean": true
+    },
+    "scenario2_live_shell_win32_opengl": {
+      "pass": true,
+      "platform": "windows",
+      "device_pixel_ratio": 1.25,
+      "hardware_gpu_opengl": true,
+      "opengl_driver": "NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2 / 4.6.0 NVIDIA 610.88",
+      "node1_orb_voice_wave_live": {
+        "phrase": "Скайнет на связи.",
+        "duration_ms": 1740.8,
+        "core_speaking_observed": true,
+        "max_skynet_amp": 0.756,
+        "uwave_on_270": 0.554,
+        "uwave_off_270": 0.0,
+        "py_wave_presence_off_270": 0.554,
+        "skynet_amp_off_270": 0.232,
+        "equatorial_diff_px_270": 349,
+        "ruby_speaking_off_rgb_270": [
+          201.0,
+          136.8,
+          147.9
+        ],
+        "uwave_on_44": 1.0,
+        "uwave_off_44": 0.0,
+        "equatorial_diff_px_44": 151,
+        "ruby_speaking_off_rgb_44": [
+          217.0,
+          218.7,
+          214.8
+        ],
+        "settings_preview_and_rollback_ok": true
+      },
+      "node2_zero_vosk_ui_and_089_collapse": {
+        "auto_hybrid_vosk_hidden": true,
+        "vosk_only_rows_visible": true,
+        "auto_hybrid_rehidden": true,
+        "import_089_collapsed_text": "Архивных профилей версии 0.8.9 не обнаружено"
+      },
+      "node3_live_hud_2x2_and_cpu_temp": {
+        "gpu_cap": "GPU · RTX 5070 Ti",
+        "gpu_temp_c": 60,
+        "gpu_util_percent": 64.0,
+        "vram_used_mb": 5391.2,
+        "vram_total_mb": 16303.0,
+        "vram_sub": "из 16 ГБ",
+        "pc_cpu_percent": 19.7,
+        "pc_cpu_ghz": 4.7,
+        "pc_cpu_temp_c": null,
+        "hud_cpu_ghz_text": "4.70 ГГц",
+        "pc_ram_used_gb": 20.2,
+        "pc_ram_total_gb": 31.1,
+        "ram_sub": "из 31 ГБ",
+        "dpi_zero_clipping_ok": true,
+        "tray_reveal_nvml_preserved": true
+      },
+      "node4_gpu_idle_and_ram_diet": {
+        "saved_gpu_idle_park_sec": 300,
+        "settings_save_gui_ms": 11.36,
+        "async_rpc_ms": 0.025,
+        "tts_daemon_spawned": false,
+        "tts_vram_mib": 0.0
+      },
+      "node5_ducking_music_nlu_and_spoken_deny": {
+        "ducker_hold_gt_320ms_and_auto_restore_ok": true,
+        "textual_dictation_off_unduck_ok": true,
+        "music_nlu_phrase": "приглуши музыку",
+        "music_nlu_canonical": "тише",
+        "music_nlu_skill": "VOLUME_DOWN",
+        "music_nlu_amount": 10,
+        "unrecognized_input": "Скайнет, включи гипердвигатель",
+        "unrecognized_reply": "Не удалось однозначно разобрать команду.",
+        "unrecognized_duration_ms": 3317.6,
+        "unrecognized_bank_instant_hit": true,
+        "negation_silent_ok": true,
+        "tts_daemon_spawned": false,
+        "tts_vram_mib": 0.0
+      },
+      "r42_clean": true
+    },
+    "safety": {
+      "clipboard_before": {
+        "seq": 612,
+        "text_len": 8054,
+        "sha256": "a1b3acb57a1bebcfdd96aa4eb0fa08398d2f54ea58b21bb609fc6b358a31bbfa"
+      },
+      "clipboard_after": {
+        "seq": 612,
+        "text_len": 8054,
+        "sha256": "a1b3acb57a1bebcfdd96aa4eb0fa08398d2f54ea58b21bb609fc6b358a31bbfa"
+      },
+      "volume_before": [
+        1.0,
+        false
+      ],
+      "volume_after": [
+        1.0,
+        false
+      ],
+      "b16_slots_before": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "b16_slots_after": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "test_orphans": 0,
+      "owner_skynet_pids_preserved": [
+        17560,
+        43392
+      ],
+      "devtunnel_pids_preserved": [
+        36432
+      ]
+    }
+  }
+}

@@ -638,6 +638,7 @@ def test_group_3_hud_2x2_sampler_and_dpi_zero_clip() -> dict:
     worst_cases = (
         (win.hud_card_cpu, win.hud_cpu_cap, "CPU", "Segoe UI", 9.5, True, win.hud_cpu_ai_badge, "ИИ 12.4%", "Segoe UI", 8.5, True, 0.0),
         (win.hud_card_cpu, win.hud_cpu_value, "100%", "Segoe UI", 14.5, True, win.hud_cpu_ghz, "5.20 ГГц", "Segoe UI", 9.0, False, 0.0),
+        (win.hud_card_cpu, win.hud_cpu_value, "100%", "Segoe UI", 14.5, True, win.hud_cpu_ghz, "5.20 ГГц · 98 °C", "Segoe UI", 9.0, False, 0.0),
         (win.hud_card_ram, win.hud_ram_cap, "ОЗУ", "Segoe UI", 9.5, True, win.hud_ram_ai_badge, "ИИ 3.5 ГБ", "Segoe UI", 8.5, True, 0.0),
         (win.hud_card_ram, win.hud_ram_value, "31.9 ГБ", "Segoe UI", 14.5, True, win.hud_ram_sub, "из 31 ГБ", "Segoe UI", 9.0, False, 0.0),
         (win.hud_card_gpu, win.hud_gpu_cap, "GPU · RTX 5070 Ti", "Segoe UI", 9.5, True, win.hud_gpu_temp, "98 °C", "Segoe UI", 9.5, True, 35.0),

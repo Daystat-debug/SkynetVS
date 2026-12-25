@@ -41,9 +41,12 @@ DEFAULT_ACOUSTICS = "mainframe_hall"
 DEFAULT_REPLY_PACE = "auto"
 VALID_STT_ENGINES: tuple[str, ...] = ("auto_hybrid", "whisper_gpu", "parakeet_cpu", "vosk_only")
 DEFAULT_STT_ENGINE = "auto_hybrid"
+VALID_GPU_IDLE_PARK_SECS: tuple[int, ...] = (30, 60, 300, 600, 1200, 0)
+DEFAULT_GPU_IDLE_PARK_SEC = 1200
 DEFAULT_LIVE_STREAMING_DICTATION = True
 VALID_ORB_STYLES: tuple[str, ...] = ("salvation_ruby", "synaptic_emerald", "classic_mist")
 DEFAULT_ORB_STYLE = "salvation_ruby"
+DEFAULT_ORB_VOICE_WAVE = True
 DEFAULT_STAGE_NEURAL_BG = True
 DEFAULT_SHOW_STAGE_HUD = True
 DEFAULT_VOICE_PREFS: dict[str, object] = {
@@ -51,8 +54,10 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "acoustics": DEFAULT_ACOUSTICS,
     "reply_pace": DEFAULT_REPLY_PACE,
     "stt_engine": DEFAULT_STT_ENGINE,
+    "gpu_idle_park_sec": DEFAULT_GPU_IDLE_PARK_SEC,
     "live_streaming_dictation": DEFAULT_LIVE_STREAMING_DICTATION,
     "orb_style": DEFAULT_ORB_STYLE,
+    "orb_voice_wave": DEFAULT_ORB_VOICE_WAVE,
     "stage_neural_bg": DEFAULT_STAGE_NEURAL_BG,
     "show_stage_hud": DEFAULT_SHOW_STAGE_HUD,
 }
@@ -105,9 +110,17 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         ac = str(doc.get("acoustics") or DEFAULT_ACOUSTICS).strip().lower()
         rp = str(doc.get("reply_pace") or DEFAULT_REPLY_PACE).strip().lower()
         stt = str(doc.get("stt_engine") or DEFAULT_STT_ENGINE).strip().lower()
+        raw_idle = doc.get("gpu_idle_park_sec", DEFAULT_GPU_IDLE_PARK_SEC)
+        gpu_idle = (
+            raw_idle
+            if (type(raw_idle) is int and raw_idle in VALID_GPU_IDLE_PARK_SECS)
+            else DEFAULT_GPU_IDLE_PARK_SEC
+        )
         raw_live = doc.get("live_streaming_dictation", DEFAULT_LIVE_STREAMING_DICTATION)
         live_dict = raw_live if type(raw_live) is bool else DEFAULT_LIVE_STREAMING_DICTATION
         orb_st = str(doc.get("orb_style") or DEFAULT_ORB_STYLE).strip().lower()
+        raw_wave = doc.get("orb_voice_wave", DEFAULT_ORB_VOICE_WAVE)
+        orb_wave = raw_wave if type(raw_wave) is bool else DEFAULT_ORB_VOICE_WAVE
         raw_nbg = doc.get("stage_neural_bg", DEFAULT_STAGE_NEURAL_BG)
         neural_bg = raw_nbg if type(raw_nbg) is bool else DEFAULT_STAGE_NEURAL_BG
         raw_hud = doc.get("show_stage_hud", DEFAULT_SHOW_STAGE_HUD)
@@ -117,8 +130,10 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
             "reply_pace": rp if rp in VALID_REPLY_PACES else DEFAULT_REPLY_PACE,
             "stt_engine": stt if stt in VALID_STT_ENGINES else DEFAULT_STT_ENGINE,
+            "gpu_idle_park_sec": gpu_idle,
             "live_streaming_dictation": live_dict,
             "orb_style": orb_st if orb_st in VALID_ORB_STYLES else DEFAULT_ORB_STYLE,
+            "orb_voice_wave": orb_wave,
             "stage_neural_bg": neural_bg,
             "show_stage_hud": show_hud,
         }
@@ -133,8 +148,10 @@ def save_voice_prefs(
     acoustics: str = DEFAULT_ACOUSTICS,
     reply_pace: str = DEFAULT_REPLY_PACE,
     stt_engine: str | None = None,
+    gpu_idle_park_sec: int | None = None,
     live_streaming_dictation: bool | None = None,
     orb_style: str | None = None,
+    orb_voice_wave: bool | None = None,
     stage_neural_bg: bool | None = None,
     show_stage_hud: bool | None = None,
 ) -> Path:
@@ -150,7 +167,16 @@ def save_voice_prefs(
 
     prof = Path(profile_path)
     need_existing = any(
-        v is None for v in (stt_engine, live_streaming_dictation, orb_style, stage_neural_bg, show_stage_hud)
+        v is None
+        for v in (
+            stt_engine,
+            gpu_idle_park_sec,
+            live_streaming_dictation,
+            orb_style,
+            orb_voice_wave,
+            stage_neural_bg,
+            show_stage_hud,
+        )
     )
     existing = load_voice_prefs(prof) if need_existing else None
     if stt_engine is None:
@@ -159,6 +185,19 @@ def save_voice_prefs(
         stt = str(stt_engine or DEFAULT_STT_ENGINE).strip().lower()
         if stt not in VALID_STT_ENGINES:
             stt = DEFAULT_STT_ENGINE
+    if gpu_idle_park_sec is None:
+        raw_ex_idle = existing.get("gpu_idle_park_sec") if existing is not None else DEFAULT_GPU_IDLE_PARK_SEC
+        gpu_idle = (
+            raw_ex_idle
+            if (type(raw_ex_idle) is int and raw_ex_idle in VALID_GPU_IDLE_PARK_SECS)
+            else DEFAULT_GPU_IDLE_PARK_SEC
+        )
+    else:
+        gpu_idle = (
+            gpu_idle_park_sec
+            if (type(gpu_idle_park_sec) is int and gpu_idle_park_sec in VALID_GPU_IDLE_PARK_SECS)
+            else DEFAULT_GPU_IDLE_PARK_SEC
+        )
     if live_streaming_dictation is None:
         live_dict = bool(existing["live_streaming_dictation"]) if existing is not None else DEFAULT_LIVE_STREAMING_DICTATION
     else:
@@ -169,6 +208,10 @@ def save_voice_prefs(
         orb_st = str(orb_style or DEFAULT_ORB_STYLE).strip().lower()
         if orb_st not in VALID_ORB_STYLES:
             orb_st = DEFAULT_ORB_STYLE
+    if orb_voice_wave is None:
+        orb_wave = bool(existing["orb_voice_wave"]) if existing is not None else DEFAULT_ORB_VOICE_WAVE
+    else:
+        orb_wave = bool(orb_voice_wave)
     if stage_neural_bg is None:
         neural_bg = bool(existing["stage_neural_bg"]) if existing is not None else DEFAULT_STAGE_NEURAL_BG
     else:
@@ -189,8 +232,10 @@ def save_voice_prefs(
         "acoustics": ac,
         "reply_pace": rp,
         "stt_engine": stt,
+        "gpu_idle_park_sec": gpu_idle,
         "live_streaming_dictation": live_dict,
         "orb_style": orb_st,
+        "orb_voice_wave": orb_wave,
         "stage_neural_bg": neural_bg,
         "show_stage_hud": show_hud,
     }
@@ -573,7 +618,7 @@ class ESpeechDaemonClient:
         startup_timeout_s: float = 30.0,
     ) -> None:
         self._explicit_manifest = Path(manifest_path) if manifest_path is not None else None
-        self._idle_park_sec = max(1.0, float(idle_park_sec))
+        self._idle_park_sec = max(0.0, float(idle_park_sec))
         self._startup_timeout_s = max(5.0, float(startup_timeout_s))
         self._lock = threading.Lock()
         self._proc: subprocess.Popen | None = None
@@ -746,6 +791,9 @@ class ESpeechDaemonClient:
         except Exception:
             pass
         finally:
+            with self._lock:
+                if self._proc is proc:
+                    self._worker_pid = 0
             self._ready_event.set()
             with self._waiters_lock:
                 for q in self._waiters.values():
@@ -901,6 +949,32 @@ class ESpeechDaemonClient:
     def status(self, timeout_s: float = 5.0) -> dict | None:
         return self._rpc_simple("status", timeout_s=timeout_s)
 
+    def set_idle_park_sec(self, sec: int | float, *, timeout_s: float = 5.0) -> dict | None:
+        val = max(0.0, float(sec))
+        with self._lock:
+            self._idle_park_sec = val
+            running = self._proc is not None and self._proc.poll() is None
+        if not running:
+            return {"event": "idle_updated", "idle_sec": val, "running": False}
+        req_id = f"idle-{secrets.token_hex(6)}"
+        if not self._ready_event.is_set():
+            self._send_line({"cmd": "set_idle_sec", "id": req_id, "idle_sec": val})
+            return {"event": "idle_updated", "idle_sec": val, "queued_during_boot": True}
+        q: queue.Queue = queue.Queue()
+        with self._waiters_lock:
+            self._waiters[req_id] = q
+        try:
+            if not self._send_line({"cmd": "set_idle_sec", "id": req_id, "idle_sec": val}):
+                return None
+            try:
+                msg = q.get(timeout=timeout_s)
+            except queue.Empty:
+                return None
+            return msg if isinstance(msg, dict) and msg.get("event") != "eof" else None
+        finally:
+            with self._waiters_lock:
+                self._waiters.pop(req_id, None)
+
     def park(self, timeout_s: float = 10.0) -> dict | None:
         if not self.is_running():
             return {"event": "parked", "parked": True, "vram": {"allocated_bytes": 0, "reserved_bytes": 0}}
@@ -929,80 +1003,94 @@ class ESpeechDaemonClient:
     ) -> Iterator[tuple[bytes, int]]:
         if cancel is not None and cancel.is_set():
             return
-        was_running = self.is_running()
-        was_parked_before = self.is_parked
-        t_start_wake = time.perf_counter()
-        if not self.ensure_started():
-            raise RuntimeError("espeech_daemon_unavailable")
-        proc_wake_ms = 0.0 if was_running else max(0.0, (time.perf_counter() - t_start_wake) * 1000.0)
-        with self._lock:
-            self._last_wake_ms = round(proc_wake_ms, 2)
-            self._last_was_waking = bool((not was_running) or was_parked_before)
-        req_id = f"syn-{secrets.token_hex(6)}"
-        q: queue.Queue = queue.Queue()
-        with self._waiters_lock:
-            self._waiters[req_id] = q
-        cancel_sent = False
-        first_chunk_seen = False
-        deadline = time.monotonic() + max(2.0, float(timeout_s))
-        try:
-            ok = self._send_line(
-                {
-                    "cmd": "synth",
-                    "id": req_id,
-                    "text": text,
-                    "acoustics": acoustics,
-                    "speed": int(speed),
-                    "park_after": bool(park_after),
-                }
-            )
-            if not ok:
-                raise RuntimeError("espeech_daemon_send_failed")
-            while True:
-                if cancel is not None and cancel.is_set():
-                    if not cancel_sent:
-                        cancel_sent = True
-                        self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
-                    return
-                rem = deadline - time.monotonic()
-                if rem <= 0.0:
-                    self._send_line({"cmd": "cancel", "id": f"t-{req_id}", "target_id": req_id})
-                    raise TimeoutError("espeech_synth_timeout")
-                try:
-                    msg = q.get(timeout=min(0.05, rem))
-                except queue.Empty:
-                    continue
-                evt = str(msg.get("event") or "")
-                if evt == "chunk":
+        for attempt in range(2):
+            if cancel is not None and cancel.is_set():
+                return
+            was_running = self.is_running()
+            was_parked_before = self.is_parked
+            t_start_wake = time.perf_counter()
+            if not self.ensure_started():
+                raise RuntimeError("espeech_daemon_unavailable")
+            proc_wake_ms = 0.0 if was_running else max(0.0, (time.perf_counter() - t_start_wake) * 1000.0)
+            with self._lock:
+                self._last_wake_ms = round(proc_wake_ms, 2)
+                self._last_was_waking = bool((not was_running) or was_parked_before)
+            req_id = f"syn-{secrets.token_hex(6)}"
+            q: queue.Queue = queue.Queue()
+            with self._waiters_lock:
+                self._waiters[req_id] = q
+            cancel_sent = False
+            first_chunk_seen = False
+            retry_eof = False
+            deadline = time.monotonic() + max(2.0, float(timeout_s))
+            try:
+                ok = self._send_line(
+                    {
+                        "cmd": "synth",
+                        "id": req_id,
+                        "text": text,
+                        "acoustics": acoustics,
+                        "speed": int(speed),
+                        "park_after": bool(park_after),
+                    }
+                )
+                if not ok:
+                    if attempt == 0 and not (cancel is not None and cancel.is_set()):
+                        retry_eof = True
+                    else:
+                        raise RuntimeError("espeech_daemon_send_failed")
+                while not retry_eof:
                     if cancel is not None and cancel.is_set():
                         if not cancel_sent:
                             cancel_sent = True
                             self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
                         return
-                    if not first_chunk_seen:
-                        first_chunk_seen = True
-                        gpu_wake_ms = float(msg.get("wake_ms") or 0.0)
-                        daemon_was_parked = bool(msg.get("was_parked", False))
-                        with self._lock:
-                            self._last_wake_ms = round(proc_wake_ms + gpu_wake_ms, 2)
-                            self._last_was_waking = bool(
-                                (not was_running) or was_parked_before or daemon_was_parked or gpu_wake_ms >= 1.0
-                            )
-                    b64 = str(msg.get("pcm16_b64") or "")
-                    sr = int(msg.get("sample_rate") or 24000)
-                    if b64:
-                        pcm = base64.b64decode(b64)
-                        if len(pcm) >= 2:
-                            yield (pcm, sr)
-                elif evt == "done":
-                    return
-                elif evt == "error":
-                    raise RuntimeError(str(msg.get("error") or "espeech_synth_error"))
-                elif evt == "eof":
-                    raise RuntimeError("espeech_daemon_eof")
-        finally:
-            with self._waiters_lock:
-                self._waiters.pop(req_id, None)
+                    rem = deadline - time.monotonic()
+                    if rem <= 0.0:
+                        self._send_line({"cmd": "cancel", "id": f"t-{req_id}", "target_id": req_id})
+                        raise TimeoutError("espeech_synth_timeout")
+                    try:
+                        msg = q.get(timeout=min(0.05, rem))
+                    except queue.Empty:
+                        continue
+                    evt = str(msg.get("event") or "")
+                    if evt == "chunk":
+                        if cancel is not None and cancel.is_set():
+                            if not cancel_sent:
+                                cancel_sent = True
+                                self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
+                            return
+                        if not first_chunk_seen:
+                            first_chunk_seen = True
+                            gpu_wake_ms = float(msg.get("wake_ms") or 0.0)
+                            daemon_was_parked = bool(msg.get("was_parked", False))
+                            with self._lock:
+                                self._last_wake_ms = round(proc_wake_ms + gpu_wake_ms, 2)
+                                self._last_was_waking = bool(
+                                    (not was_running) or was_parked_before or daemon_was_parked or gpu_wake_ms >= 1.0
+                                )
+                        b64 = str(msg.get("pcm16_b64") or "")
+                        sr = int(msg.get("sample_rate") or 24000)
+                        if b64:
+                            pcm = base64.b64decode(b64)
+                            if len(pcm) >= 2:
+                                yield (pcm, sr)
+                    elif evt == "done":
+                        return
+                    elif evt == "error":
+                        raise RuntimeError(str(msg.get("error") or "espeech_synth_error"))
+                    elif evt == "eof":
+                        if attempt == 0 and not first_chunk_seen and not (cancel is not None and cancel.is_set()):
+                            retry_eof = True
+                            break
+                        raise RuntimeError("espeech_daemon_eof")
+            finally:
+                with self._waiters_lock:
+                    self._waiters.pop(req_id, None)
+            if retry_eof:
+                self._stop_process(timeout_s=0.5)
+                continue
+            return
 
     def close(self, timeout_s: float = 5.0) -> None:
         with self._lock:
@@ -1084,6 +1172,9 @@ class LocalNeuralTtsEngine:
 
     def park(self, timeout_s: float = 10.0) -> dict | None:
         return self.daemon.park(timeout_s=timeout_s)
+
+    def set_idle_park_sec(self, sec: int | float) -> dict | None:
+        return self.daemon.set_idle_park_sec(sec)
 
     def prewarm_async(self, *, gaming_active: bool | None = None) -> bool:
         """Non-blocking, idempotent silent pre-warm / wake of ESpeech daemon when no game is active."""

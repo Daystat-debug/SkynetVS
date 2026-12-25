@@ -878,6 +878,7 @@ class ExpandedWindow(QWidget):
         self._last_orb_center: tuple[int, int] | None = None
         self._show_stage_hud: bool = True
         self._orb_style: str = "salvation_ruby"
+        self._orb_voice_wave: bool = True
         self._stage_neural_bg: bool = True
         self._neural_phase: float = 0.0
         self._neural_activity: float = 0.0
@@ -2619,6 +2620,7 @@ class ExpandedWindow(QWidget):
 
         pc_cpu = max(0.0, min(100.0, float(getattr(tel, "pc_cpu_percent", 0.0) or 0.0)))
         pc_cpu_ghz = getattr(tel, "pc_cpu_ghz", None)
+        pc_cpu_temp_c = getattr(tel, "pc_cpu_temp_c", None)
         pc_ram_used_gb = max(0.0, float(getattr(tel, "pc_ram_used_gb", 0.0) or 0.0))
         pc_ram_total_gb = max(0.0, float(getattr(tel, "pc_ram_total_gb", 0.0) or 0.0))
         pc_ram_pct = max(0.0, min(100.0, float(getattr(tel, "pc_ram_percent", 0.0) or 0.0)))
@@ -2632,12 +2634,24 @@ class ExpandedWindow(QWidget):
         # Card 1: CPU (PC + AI share)
         self.hud_cpu_ai_badge.setText(f"ИИ {cpu:.1f}%")
         self.hud_cpu_value.setText(f"{pc_cpu:.0f}%" if pc_ram_total_gb > 0.0 or pc_cpu > 0.0 else f"{cpu:.1f}%")
-        self.hud_cpu_ghz.setText(
-            f"{float(pc_cpu_ghz):.2f} ГГц" if isinstance(pc_cpu_ghz, (int, float)) and pc_cpu_ghz > 0.0 else ""
-        )
+        has_cpu_ghz = isinstance(pc_cpu_ghz, (int, float)) and not isinstance(pc_cpu_ghz, bool) and float(pc_cpu_ghz) > 0.0
+        cpu_temp_int: int | None = None
+        if isinstance(pc_cpu_temp_c, (int, float)) and not isinstance(pc_cpu_temp_c, bool):
+            t_cand = int(round(float(pc_cpu_temp_c)))
+            if 15 <= t_cand <= 115:
+                cpu_temp_int = t_cand
+        if has_cpu_ghz and cpu_temp_int is not None:
+            self.hud_cpu_ghz.setText(f"{float(pc_cpu_ghz):.2f} ГГц · {cpu_temp_int} °C")
+        elif has_cpu_ghz:
+            self.hud_cpu_ghz.setText(f"{float(pc_cpu_ghz):.2f} ГГц")
+        elif cpu_temp_int is not None:
+            self.hud_cpu_ghz.setText(f"{cpu_temp_int} °C")
+        else:
+            self.hud_cpu_ghz.setText("")
         self.hud_cpu_bar.setValue(int(round(pc_cpu if (pc_ram_total_gb > 0.0 or pc_cpu > 0.0) else cpu)))
-        ghz_tip = f" · {float(pc_cpu_ghz):.2f} ГГц" if isinstance(pc_cpu_ghz, (int, float)) and pc_cpu_ghz > 0.0 else ""
-        self.hud_card_cpu.setToolTip(f"ПК CPU: {pc_cpu:.1f}%{ghz_tip} · Доля Скайнет: {cpu:.1f}%")
+        ghz_tip = f" · {float(pc_cpu_ghz):.2f} ГГц" if has_cpu_ghz else ""
+        cpu_temp_tip = f" · {cpu_temp_int} °C" if cpu_temp_int is not None else ""
+        self.hud_card_cpu.setToolTip(f"ПК CPU: {pc_cpu:.1f}%{ghz_tip}{cpu_temp_tip} · Доля Скайнет: {cpu:.1f}%")
 
         # Card 2: ОЗУ (PC + AI share)
         self.hud_ram_ai_badge.setText(_format_ai_mem_compact(ram))
@@ -2763,11 +2777,23 @@ class ExpandedWindow(QWidget):
         self.voice_title.setText(CORE_LABELS[vs.core])
 
         want_style = str(getattr(state, "orb_style", "salvation_ruby") or "salvation_ruby")
+        want_wave = bool(getattr(state, "orb_voice_wave", True))
         want_neural_bg = bool(getattr(state, "stage_neural_bg", True))
         if want_style != self._orb_style or want_neural_bg != self._stage_neural_bg:
             self._orb_style = want_style
             self._stage_neural_bg = want_neural_bg
             self.update()
+        if want_wave != self._orb_voice_wave:
+            self._orb_voice_wave = want_wave
+            if self._mounted_orb is not None and hasattr(self._mounted_orb, "set_voice_wave"):
+                self._mounted_orb.set_voice_wave(want_wave)
+        elif (
+            self._current_page != "settings"
+            and self._mounted_orb is not None
+            and hasattr(self._mounted_orb, "set_voice_wave")
+            and getattr(self._mounted_orb, "voice_wave", True) != want_wave
+        ):
+            self._mounted_orb.set_voice_wave(want_wave)
 
         # Semantic aura & header status dot tone
         if vs.core == Core.ERROR or vs.mic in (Mic.ERROR, Mic.UNKNOWN):

@@ -103,6 +103,7 @@ class StageTelemetrySnapshot:
     tunnel_label: str = ""
     pc_cpu_percent: float = 0.0
     pc_cpu_ghz: float | None = None
+    pc_cpu_temp_c: int | None = None
     pc_ram_used_gb: float = 0.0
     pc_ram_total_gb: float = 0.0
     pc_ram_percent: float = 0.0
@@ -176,6 +177,7 @@ class UIState:
     command_window_paused: bool = False
     dictation_active: bool = False
     orb_style: str = "salvation_ruby"
+    orb_voice_wave: bool = True
     stage_neural_bg: bool = True
     show_stage_hud: bool = True
     telemetry: StageTelemetrySnapshot = field(default_factory=StageTelemetrySnapshot)
