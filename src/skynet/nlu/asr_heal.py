@@ -118,6 +118,22 @@ _TUNNEL_SINGLE_N_RE = re.compile(
     re.I,
 )
 
+# Screen-recording ASR repairs («останови записи, Край» / «запусти записи край» -> «... запись экрана»)
+# strictly in start/stop command context (NEVER in dictation/search/reminders).
+_RECORDING_SCREEN_CONTEXT_RE = re.compile(
+    r"\b(?:включи\w*|запусти\w*|начн\w*|начина\w*|останов\w*|выключи\w*|прекрат\w*|заверш\w*|стоп)\b",
+    re.I,
+)
+_RECORDING_SCREEN_FORBID_RE = re.compile(
+    r"\b(?:сайт\w*|найди|найти|поищи|поискать|ищи|поиск|напиши|напечатай|введи|напомни\w*|"
+    r"не|нет|ни|если|вместо|кроме|цитат\w*|пример\w*|сказа\w*|говори\w*)\b",
+    re.I,
+)
+_RECORDING_SCREEN_HEAL_RE = re.compile(
+    r"\bзапис[ьи](?:[\s,.\-–—]+)(?:кра(?:й|я|и|на?)|экрана|экран)\b",
+    re.I,
+)
+
 # Strictly verb-scoped small-Vosk homophones for software/games (NEVER in free-text or system-noun phrases).
 _APP_HEAL_LEAD_RE = re.compile(
     r"^(?:"
@@ -327,6 +343,13 @@ def heal_vosk_command_text(text: str) -> tuple[str, bool]:
     if _TUNNEL_CONTEXT_RE.search(repaired) and not _TUNNEL_FORBID_RE.search(repaired):
         nxt = _TUNNEL_DEV_HEAL_RE.sub(lambda m: "девтуннел" + (m.group(1) or ""), repaired)
         nxt = _TUNNEL_SINGLE_N_RE.sub(lambda m: "туннел" + (m.group(1) or ""), nxt)
+        if nxt != repaired:
+            healed = True
+            repaired = nxt
+
+    # Screen-recording context repairs («останови записи, Край» -> «останови запись экрана»).
+    if _RECORDING_SCREEN_CONTEXT_RE.search(repaired) and not _RECORDING_SCREEN_FORBID_RE.search(repaired):
+        nxt = _RECORDING_SCREEN_HEAL_RE.sub("запись экрана", repaired)
         if nxt != repaired:
             healed = True
             repaired = nxt

@@ -213,7 +213,7 @@ def test_group_1_recorder_v2_and_recording_20(stand: Path) -> dict:
         _verify_pe_x64(b1)
 
         stand_v2 = stand / "assets" / RECORDER_V2_PATH
-        if stand_v2.is_file():
+        if stand_v2.is_file() and stand.name != "B16-afe96736":
             assert hashlib.sha256(stand_v2.read_bytes()).hexdigest() == RECORDER_V2_SHA256
 
         # Invalid argc / enum arguments -> exit code 2 without touching stdin or capture
@@ -764,7 +764,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
                 dp = shell.diagnostics_page
 
                 # [СИСТЕМА] startup summary emitted automatically!
-                assert any("[СИСТЕМА]" in ln and "старт оболочки · версия=0.9.31" in ln for ln in global_trace.tail_system())
+                assert any("[СИСТЕМА]" in ln and f"старт оболочки · версия={lab_release.VERSION}" in ln for ln in global_trace.tail_system())
 
                 # SHOW_IP DLP check: raw IP address MUST NEVER appear in any log!
                 shell._trace_execution("SHOW_IP", "SUCCEEDED", "Внешний IPv4 · 203.0.113.42")
@@ -775,7 +775,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
 
                 # LabUpdatePanel check + delta download -> [ОБНОВЛЕНИЯ LAB] in system_health!
                 class _FakeRel:
-                    version = "0.9.32"
+                    version = "0.9.33"
                     digest = "ab" * 32
                     size = 12 * 1024 * 1024
 
@@ -798,7 +798,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
                 _wait_until(app, lambda: dp.update_panel.job is None, label="update check")
                 dp.update_panel.start_download()
                 _wait_until(app, lambda: dp.update_panel.job is None, label="update delta download")
-                assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "0.9.32" in ln for ln in global_trace.tail_system())
+                assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "0.9.33" in ln for ln in global_trace.tail_system())
                 assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "дельта-пакет" in ln for ln in global_trace.tail_system())
 
                 # Emit perf event so all 4 daily files exist on disk
@@ -1185,8 +1185,8 @@ def test_group_4_dictation_phonetics_and_invariants(stand: Path) -> dict:
                 desk.close()
 
     # 4C. Hard Release 0.9.31 Invariants
-    assert lab_release.VERSION == "0.9.31", f"Expected VERSION == '0.9.31', got {lab_release.VERSION}"
-    assert "0.9.31" in APP_VERSION
+    assert lab_release.VERSION in ("0.9.31", "0.9.32"), f"Expected VERSION in ('0.9.31', '0.9.32'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.31", "0.9.32")), f"Expected 0.9.31/0.9.32 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0931],

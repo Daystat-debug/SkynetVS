@@ -2404,6 +2404,7 @@ class Speech:
                     return fb_text
                 return ""
 
+            eff_dur = max(seg.duration_s, getattr(seg, "span_s", 0.0))
             if stt_res.text:
                 final_text = (
                     stabilize_streaming_dictation_v2(
@@ -2411,9 +2412,10 @@ class Speech:
                         "",
                         trailing_silence_blocks=seg.end_silence_blocks,
                         is_final=True,
+                        duration_s=eff_dur,
                     )
                     if dictation_mode
-                    else filter_whisper_hallucination_v2(stt_res.text)
+                    else filter_whisper_hallucination_v2(stt_res.text, duration_s=eff_dur)
                 )
                 if final_text:
                     perf = TurnPerfTracker(source="voice", command=final_text)
@@ -2592,7 +2594,11 @@ class Speech:
         return ""
 
     def _addressed_zero_vosk(self,chunks,cancel,validate=lambda:True,*,choices=False,max_duration=18.0):
-        from .nlu.stt_local_v2 import NeuralVadSegmenter,resolve_neural_addressed_transcript_v2
+        from .nlu.stt_local_v2 import (
+            NeuralVadSegmenter,
+            filter_whisper_hallucination_v2,
+            resolve_neural_addressed_transcript_v2,
+        )
         from .voice import TurnPerfTracker,set_active_voice_perf
 
         max_dur = 18.0 if float(max_duration)>9.0 else 9.0
@@ -2646,7 +2652,9 @@ class Speech:
                 return self._addressed_vosk(
                     chunks,cancel,validate,stop_only=False,choices=choices,max_duration=max_duration,ergonomic=True
                 )
-            if not stt_res.text:
+            eff_dur = max(seg.duration_s, getattr(seg, "span_s", 0.0))
+            cleaned_text = filter_whisper_hallucination_v2(stt_res.text, duration_s=eff_dur) if stt_res.text else ""
+            if not cleaned_text:
                 now_m = time.monotonic()
                 if (now_m - last_noise_log_ts) >= 3.0:
                     last_noise_log_ts = now_m
@@ -2656,9 +2664,10 @@ class Speech:
                     )
                 continue
             kind, final_text = resolve_neural_addressed_transcript_v2(
-                stt_res.text,
+                cleaned_text,
                 seg.pcm,
                 profile_path=self._local_stt_profile_path,
+                duration_s=eff_dur,
             )
             if kind == "rejected_midstream":
                 trace_log(

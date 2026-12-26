@@ -1022,6 +1022,28 @@ _DICTATION_INV_RE = re.compile(
     re.I,
 )
 
+# Concise nominal screen-recording start & short recording stop commands (strictly behind safety shields)
+_SHORT_REC_FORBID_CLAUSE_RE = re.compile(
+    r"\b(?:как|почему|зачем|где|кто|когда|сколько|скажи\w*|подскажи\w*|буквально)\b",
+    re.I,
+)
+_SHORT_REC_START_RE = re.compile(
+    r"^(?:(?:видео)?запись\s+(?:экрана(?:\s+компьютера)?|рабочего\s+стола))"
+    r"(?:\s+(?P<src>без\s+звука|с\s+микрофоном\s+и\s+системным\s+звуком|"
+    r"с\s+системным\s+звуком\s+и\s+микрофоном|с\s+микрофоном|с\s+системным\s+звуком|со\s+звуком))?$",
+    re.I,
+)
+_SHORT_REC_STOP_RE = re.compile(
+    r"^(?:"
+    r"(?:стоп|хватит)\s+(?P<noun1>(?:видео|аудио)?запис[ьи])"
+    r"(?:\s+(?P<obj1>экрана(?:\s+компьютера)?|рабочего\s+стола|звука|голоса|аудио))?|"
+    r"(?:останови|выключи|прекрати|заверши|закончи)\s+(?:текущ(?:ую|ие)\s+)?"
+    r"(?P<noun2>(?:видео|аудио)?записи)"
+    r"(?:\s+(?P<obj2>экрана(?:\s+компьютера)?|рабочего\s+стола|звука|голоса|аудио))?"
+    r")$",
+    re.I,
+)
+
 # Timers (fractions, засеки, inversions, status, cancel)
 _TIMER_SET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^засеки\s+(?:время\s+)?(?:на\s+)?(?P<dur>.+)$", re.I),
@@ -1811,6 +1833,40 @@ def _match_closed_clause(
         )
         if cmd is not None:
             return cmd
+
+    if not _SHORT_REC_FORBID_CLAUSE_RE.search(clause):
+        m_rec_start = _SHORT_REC_START_RE.fullmatch(stripped_clause)
+        if m_rec_start:
+            src_raw = " ".join((m_rec_start.group("src") or "").lower().split())
+            if src_raw and src_raw != "со звуком":
+                canonical = f"начни запись экрана {src_raw}"
+            else:
+                canonical = "начни запись экрана"
+            cmd = _verify_intent(
+                body, canonical, now=now, transformed=True, healed=was_healed, reason="short_recording_start_nlu"
+            )
+            if cmd is not None and cmd.skill == "START_SCREEN_RECORDING":
+                return cmd
+
+        m_rec_stop = _SHORT_REC_STOP_RE.fullmatch(stripped_clause)
+        if m_rec_stop:
+            noun = (m_rec_stop.group("noun1") or m_rec_stop.group("noun2") or "").lower()
+            obj = " ".join((m_rec_stop.group("obj1") or m_rec_stop.group("obj2") or "").lower().split())
+            if obj.startswith(("экрана", "рабочего")):
+                canonical = "останови запись экрана"
+            elif obj in ("звука", "голоса", "аудио"):
+                canonical = "останови запись звука"
+            elif noun.startswith("видео"):
+                canonical = "останови видеозапись"
+            elif noun.startswith("аудио"):
+                canonical = "останови аудиозапись"
+            else:
+                canonical = "останови запись"
+            cmd = _verify_intent(
+                body, canonical, now=now, transformed=True, healed=was_healed, reason="short_recording_stop_nlu"
+            )
+            if cmd is not None and cmd.skill == "STOP_RECORDING":
+                return cmd
 
     # 7i. Close app window genitive («закрой окно блокнота» / «окно блокнота закрой»)
     m_cw = _CLOSE_APP_WINDOW_RE.fullmatch(stripped_clause)

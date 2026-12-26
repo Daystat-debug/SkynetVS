@@ -513,19 +513,24 @@ def normalize_dictation_control_v2(text: str, *, had_wake_prefix: bool = False) 
 _WHISPER_HALLUCINATION_EXACT_RE = re.compile(
     r"^(?:"
     r"продолжение\s+следует|"
-    r"субтитры\s+(?:сделал|создавал|подготовил)(?:\s+[\w.-]+){0,6}|"
+    r"субтитры\s+(?:сделал|создавал|подготовил|делал\w*|добавил\w*)(?:\s+[\w.-]+){0,6}|"
+    r"субтитры\s+(?:предоставил\w*|подогнал\w*|перевел\w*|переводил\w*|алексе\w+)(?:\s+[\w.-]+){0,6}|"
     r"редактор\s+субтитров(?:\s+[\w.-]+){0,6}|"
     r"спасибо\s+за\s+просмотр|"
+    r"спасибо\s+за\s+(?:субтитры|перевод|внимание)(?:\s+[\w.-]+){0,6}|"
+    r"(?:перевод\s+и\s+озвучка|озвучил\w*\s+для)(?:\s+[\w.-]+){0,6}|"
     r"подписывайтесь\s+на\s+канал|"
     r"ставьте\s+лайки"
     r")$",
     re.I,
 )
 _HALLUCINATION_PUNCT_RE = re.compile(r"[.,!?;:…—–\-«»\"'„“()\[\]]+")
+_HALLUCINATION_WORD_RE = re.compile(r"[а-яёa-z0-9]+", re.I)
+_HALLUCINATION_LETTER_RE = re.compile(r"[а-яёa-z]", re.I)
 
 
-def filter_whisper_hallucination_v2(text: str) -> str:
-    """Drop known Russian Whisper subtitle hallucinations on quiet/short tails (exact full-phrase match)."""
+def filter_whisper_hallucination_v2(text: str, *, duration_s: float | None = None) -> str:
+    """Drop known Russian Whisper subtitle hallucinations and physically impossible bursts on ultra-short audio."""
     if type(text) is not str:
         return ""
     raw = " ".join(text.split()).strip()
@@ -537,6 +542,20 @@ def filter_whisper_hallucination_v2(text: str) -> str:
         return ""
     if _WHISPER_HALLUCINATION_EXACT_RE.fullmatch(norm):
         return ""
+    if duration_s is not None:
+        try:
+            dur = float(duration_s)
+        except (TypeError, ValueError):
+            dur = 0.0
+        if 0.0 < dur <= 0.30:
+            words = _HALLUCINATION_WORD_RE.findall(norm)
+            letters = _HALLUCINATION_LETTER_RE.findall(norm)
+            if dur <= 0.25:
+                if len(words) >= 4 or len(letters) >= 28:
+                    return ""
+            else:
+                if len(words) >= 5 or len(letters) >= 32:
+                    return ""
     return raw
 
 
@@ -589,6 +608,7 @@ class VadSegment:
     end_silence_blocks: int
     end_silence_ms: float
     reason: str  # "silence" | "soft_split" | "max_seconds" | "stream_end"
+    span_s: float = 0.0
 
 
 class NeuralVadSegmenter:
@@ -624,14 +644,14 @@ class NeuralVadSegmenter:
 
         if mode == "addressed":
             self.min_voiced_blocks = 4
-            self.end_silence_blocks = 8
+            self.end_silence_blocks = 11
             self.max_utterance_s = float(max_seconds) if max_seconds is not None else 14.0
             self.soft_split_s: float | None = None
             self.soft_split_silence_blocks = 4
             self._prewarm_voiced_blocks = 3
         elif mode == "command_window":
             self.min_voiced_blocks = 3
-            self.end_silence_blocks = 8
+            self.end_silence_blocks = 10
             self.max_utterance_s = float(max_seconds) if max_seconds is not None else 9.0
             self.soft_split_s = None
             self.soft_split_silence_blocks = 4
@@ -665,6 +685,8 @@ class NeuralVadSegmenter:
         voiced_n = self.voiced_blocks
         sil_n = self.trailing_silence_blocks
         dur_s = round(max(0.05, voiced_n * self._block_s), 3)
+        span_blocks = max(voiced_n, self.active_blocks - sil_n)
+        span_s = round(max(dur_s, span_blocks * self._block_s), 3)
         end_sil_ms = round(sil_n * self._block_s * 1000.0, 2)
         self.reset_utterance()
         return VadSegment(
@@ -674,6 +696,7 @@ class NeuralVadSegmenter:
             end_silence_blocks=sil_n,
             end_silence_ms=end_sil_ms,
             reason=reason,
+            span_s=span_s,
         )
 
     def flush(self) -> VadSegment | None:
@@ -693,7 +716,9 @@ class NeuralVadSegmenter:
         self.last_crest = crest
         self.last_zcr = zcr
 
-        speech_thr = min(-26.0, self.noise_db + 7.5)
+        onset_thr = min(-26.0, self.noise_db + 7.5)
+        hold_thr = min(-31.5, self.noise_db + 3.5)
+        speech_thr = hold_thr if self.voiced_blocks >= 2 else onset_thr
         if db > speech_thr:
             is_impulse = (crest > _VAD_IMPULSE_CREST_THR) or (zcr > _VAD_IMPULSE_ZCR_THR)
             if self.voiced_blocks == 0:
@@ -727,10 +752,9 @@ class NeuralVadSegmenter:
                 self.reset_utterance()
             return None
 
-        # Silent / noise-floor block
-        alpha = 0.12 if self.voiced_blocks == 0 else 0.04
-        self.noise_db = max(-56.0, min(-34.0, (1.0 - alpha) * self.noise_db + alpha * db))
+        # Silent / noise-floor block (freeze noise_db while utterance is active so quiet syllables never raise floor)
         if self.voiced_blocks == 0:
+            self.noise_db = max(-56.0, min(-34.0, 0.88 * self.noise_db + 0.12 * db))
             self.pre_roll.append(block)
             return None
 
@@ -864,10 +888,15 @@ def is_dictation_control_prefix_v2(text: str) -> bool:
     return False
 
 
-def _clean_streaming_slice_v2(raw_text: str, *, strip_ellipsis: bool) -> str:
+def _clean_streaming_slice_v2(
+    raw_text: str,
+    *,
+    strip_ellipsis: bool,
+    duration_s: float | None = None,
+) -> str:
     from ..voice import _sanitize_dictation_text_v2
 
-    filtered = filter_whisper_hallucination_v2(raw_text)
+    filtered = filter_whisper_hallucination_v2(raw_text, duration_s=duration_s)
     if not filtered:
         return ""
     s = _TRAILING_ELLIPSIS_RE.sub("", filtered.strip()).strip() if strip_ellipsis else filtered.strip()
@@ -886,9 +915,10 @@ def stabilize_streaming_dictation_v2(
     *,
     trailing_silence_blocks: int,
     is_final: bool,
+    duration_s: float | None = None,
 ) -> str:
     """Stabilize intermediate Whisper streaming dictation hypotheses while letting punctuation updates flow."""
-    clean = _clean_streaming_slice_v2(raw_text, strip_ellipsis=not is_final)
+    clean = _clean_streaming_slice_v2(raw_text, strip_ellipsis=not is_final, duration_s=duration_s)
     if not clean:
         return ""
     if is_final:
@@ -1243,6 +1273,7 @@ def resolve_neural_addressed_transcript_v2(
     *,
     profile_path: Path | None = None,
     sample_rate: int = 16000,
+    duration_s: float | None = None,
 ) -> tuple[str, str]:
     """Resolve direct or midstream «Скайнет» address from neural STT text without Vosk.
 
@@ -1253,7 +1284,7 @@ def resolve_neural_addressed_transcript_v2(
       - `("no_wake", "")`
     """
     _ = sample_rate
-    clean_text = filter_whisper_hallucination_v2(text)
+    clean_text = filter_whisper_hallucination_v2(text, duration_s=duration_s)
     if not clean_text:
         return ("no_wake", "")
 

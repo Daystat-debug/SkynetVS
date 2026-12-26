@@ -1,6 +1,8 @@
 // The Desktop UI owns stdin. Closing it (including a parent crash) finalizes the file.
 #define NOMINMAX
 #include <windows.h>
+#include <d3d11.h>
+#include <dxgi1_2.h>
 #include <mmsystem.h>
 #include <mmdeviceapi.h>
 #include <audioclient.h>
@@ -18,6 +20,7 @@
 #include <cwchar>
 #include <filesystem>
 #include <initializer_list>
+#include <limits>
 #include <vector>
 
 #ifndef DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
@@ -130,14 +133,362 @@ struct Source {
     }
 };
 
+struct DibSurface {
+    HDC dc = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ prev = nullptr;
+    void* pixels = nullptr;
+    int w = 0;
+    int h = 0;
+
+    bool create(int width, int height, bool halftone = false) {
+        reset();
+        dc = CreateCompatibleDC(nullptr);
+        if (!dc) return false;
+        BITMAPINFO info{};
+        auto& bh = info.bmiHeader;
+        bh.biSize = sizeof(bh);
+        bh.biWidth = width;
+        bh.biHeight = -height;
+        bh.biPlanes = 1;
+        bh.biBitCount = 32;
+        bh.biCompression = BI_RGB;
+        bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
+        if (!bmp || !pixels) {
+            reset();
+            return false;
+        }
+        prev = SelectObject(dc, bmp);
+        if (!prev) {
+            reset();
+            return false;
+        }
+        if (halftone) {
+            SetStretchBltMode(dc, HALFTONE);
+            SetBrushOrgEx(dc, 0, 0, nullptr);
+        }
+        w = width;
+        h = height;
+        std::memset(pixels, 0, size_t(width) * size_t(height) * 4u);
+        return true;
+    }
+
+    void reset() {
+        if (dc && prev) SelectObject(dc, prev);
+        if (bmp) DeleteObject(bmp);
+        if (dc) DeleteDC(dc);
+        dc = nullptr;
+        bmp = nullptr;
+        prev = nullptr;
+        pixels = nullptr;
+        w = 0;
+        h = 0;
+    }
+
+    ~DibSurface() { reset(); }
+    DibSurface() = default;
+    DibSurface(const DibSurface&) = delete;
+    DibSurface& operator=(const DibSurface&) = delete;
+};
+
 struct Screen {
-    HDC screen = nullptr, context = nullptr;
-    HBITMAP image = nullptr;
-    HGDIOBJ previous = nullptr;
+    DibSurface src_dib;
+    DibSurface comp_dib;
+    DibSurface dst_dib;
+    ComPtr<ID3D11Device> d3d_dev;
+    ComPtr<ID3D11DeviceContext> d3d_ctx;
+    ComPtr<IDXGIOutputDuplication> dupl;
+    ComPtr<ID3D11Texture2D> staging;
+    UINT staging_w = 0;
+    UINT staging_h = 0;
+    RECT dupl_rect{};
+    bool use_dxgi = false;
+    bool dxgi_eligible = false;
+    bool have_dxgi_frame = false;
+    bool have_any_frame = false;
+    int dxgi_recreate_count = 0;
+    Tick next_dxgi_retry = 0;
+
     int sx = 0, sy = 0, sw = 0, sh = 0;
     int width = 0, height = 0;
     bool direct_1to1 = false;
     void* pixels = nullptr;
+
+    void reset_dxgi() {
+        dupl.Reset();
+        staging.Reset();
+        staging_w = 0;
+        staging_h = 0;
+        d3d_ctx.Reset();
+        d3d_dev.Reset();
+        use_dxgi = false;
+        have_dxgi_frame = false;
+    }
+
+    bool init_dxgi() {
+        reset_dxgi();
+        ComPtr<IDXGIFactory1> factory;
+        if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory))) || !factory) {
+            return false;
+        }
+
+        const RECT target{sx, sy, sx + sw, sy + sh};
+        ComPtr<IDXGIAdapter1> best_adapter;
+        ComPtr<IDXGIOutput> best_output;
+        DXGI_OUTPUT_DESC best_desc{};
+        bool best_exact = false;
+        long long best_area = std::numeric_limits<long long>::max();
+
+        for (UINT ai = 0;; ++ai) {
+            ComPtr<IDXGIAdapter1> adapter;
+            HRESULT ahr = factory->EnumAdapters1(ai, &adapter);
+            if (ahr == DXGI_ERROR_NOT_FOUND) break;
+            if (FAILED(ahr) || !adapter) continue;
+
+            for (UINT oi = 0;; ++oi) {
+                ComPtr<IDXGIOutput> output;
+                HRESULT ohr = adapter->EnumOutputs(oi, &output);
+                if (ohr == DXGI_ERROR_NOT_FOUND) break;
+                if (FAILED(ohr) || !output) continue;
+
+                DXGI_OUTPUT_DESC desc{};
+                if (FAILED(output->GetDesc(&desc)) || !desc.AttachedToDesktop) continue;
+
+                // Select DXGI output only when DesktopCoordinates fully contains target (avoid half-black spans).
+                const bool contains = (
+                    target.left >= desc.DesktopCoordinates.left &&
+                    target.top >= desc.DesktopCoordinates.top &&
+                    target.right <= desc.DesktopCoordinates.right &&
+                    target.bottom <= desc.DesktopCoordinates.bottom);
+                if (!contains) continue;
+
+                const long long ow = std::max<long long>(0, desc.DesktopCoordinates.right - desc.DesktopCoordinates.left);
+                const long long oh = std::max<long long>(0, desc.DesktopCoordinates.bottom - desc.DesktopCoordinates.top);
+                const long long area = ow * oh;
+                if (area <= 0) continue;
+
+                const bool exact = (
+                    desc.DesktopCoordinates.left == target.left &&
+                    desc.DesktopCoordinates.top == target.top &&
+                    desc.DesktopCoordinates.right == target.right &&
+                    desc.DesktopCoordinates.bottom == target.bottom);
+                if ((exact && !best_exact) || (exact == best_exact && area < best_area)) {
+                    best_adapter = adapter;
+                    best_output = output;
+                    best_desc = desc;
+                    best_exact = exact;
+                    best_area = area;
+                }
+            }
+        }
+
+        if (!best_adapter || !best_output) {
+            return false;
+        }
+        dxgi_eligible = true;
+
+        ComPtr<IDXGIOutput1> output1;
+        if (FAILED(best_output.As(&output1)) || !output1) {
+            return false;
+        }
+
+        static constexpr D3D_FEATURE_LEVEL levels[] = {
+            D3D_FEATURE_LEVEL_11_0,
+            D3D_FEATURE_LEVEL_10_1,
+            D3D_FEATURE_LEVEL_10_0,
+        };
+        HRESULT dhr = D3D11CreateDevice(
+            best_adapter.Get(),
+            D3D_DRIVER_TYPE_UNKNOWN,
+            nullptr,
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            levels,
+            static_cast<UINT>(sizeof(levels) / sizeof(levels[0])),
+            D3D11_SDK_VERSION,
+            &d3d_dev,
+            nullptr,
+            &d3d_ctx);
+        if (FAILED(dhr) || !d3d_dev || !d3d_ctx) {
+            reset_dxgi();
+            return false;
+        }
+
+        HRESULT dupl_hr = output1->DuplicateOutput(d3d_dev.Get(), &dupl);
+        if (FAILED(dupl_hr) || !dupl) {
+            reset_dxgi();
+            return false;
+        }
+
+        DXGI_OUTDUPL_DESC od{};
+        dupl->GetDesc(&od);
+        if (od.Rotation != DXGI_MODE_ROTATION_IDENTITY &&
+            od.Rotation != DXGI_MODE_ROTATION_UNSPECIFIED) {
+            dxgi_eligible = false;
+            reset_dxgi();
+            return false;
+        }
+
+        dupl_rect = best_desc.DesktopCoordinates;
+        use_dxgi = true;
+        return true;
+    }
+
+    bool ensure_staging(const D3D11_TEXTURE2D_DESC& td) {
+        if (staging && staging_w == td.Width && staging_h == td.Height) {
+            return true;
+        }
+        staging.Reset();
+        staging_w = 0;
+        staging_h = 0;
+        D3D11_TEXTURE2D_DESC sd{};
+        sd.Width = td.Width;
+        sd.Height = td.Height;
+        sd.MipLevels = 1;
+        sd.ArraySize = 1;
+        sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        sd.SampleDesc.Count = 1;
+        sd.SampleDesc.Quality = 0;
+        sd.Usage = D3D11_USAGE_STAGING;
+        sd.BindFlags = 0;
+        sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+        sd.MiscFlags = 0;
+        if (FAILED(d3d_dev->CreateTexture2D(&sd, nullptr, &staging)) || !staging) {
+            return false;
+        }
+        staging_w = td.Width;
+        staging_h = td.Height;
+        return true;
+    }
+
+    bool grab_gdi_into_src(DWORD* last_err = nullptr) {
+        SetLastError(0);
+        HDC sdc = GetDC(nullptr);
+        if (!sdc) {
+            if (last_err) *last_err = GetLastError();
+            return false;
+        }
+        BOOL ok = BitBlt(src_dib.dc, 0, 0, sw, sh, sdc, sx, sy, SRCCOPY);
+        const DWORD err = ok ? 0u : GetLastError();
+        ReleaseDC(nullptr, sdc);
+        if (ok) {
+            GdiFlush();
+            have_any_frame = true;
+        }
+        if (last_err) *last_err = err;
+        return ok != FALSE;
+    }
+
+    bool acquire_dxgi_once(UINT timeout_ms, HRESULT& out_hr) {
+        DXGI_OUTDUPL_FRAME_INFO frame_info{};
+        ComPtr<IDXGIResource> desktop_res;
+        out_hr = dupl->AcquireNextFrame(timeout_ms, &frame_info, &desktop_res);
+        if (out_hr == DXGI_ERROR_WAIT_TIMEOUT) {
+            if (!have_dxgi_frame) {
+                if (grab_gdi_into_src()) {
+                    have_dxgi_frame = true;
+                }
+            }
+            return true;
+        }
+        if (FAILED(out_hr)) {
+            return false;
+        }
+
+        // Mouse-only update (cursor move / shape change without desktop pixel present):
+        // keep DXGI active, release frame immediately, and reuse clean src_dib with zero GPU copy.
+        if (frame_info.LastPresentTime.QuadPart == 0) {
+            desktop_res.Reset();
+            dupl->ReleaseFrame();
+            if (!have_dxgi_frame) {
+                if (grab_gdi_into_src()) {
+                    have_dxgi_frame = true;
+                }
+            }
+            return true;
+        }
+
+        ComPtr<ID3D11Texture2D> tex;
+        bool gpu_copied = false;
+        UINT tex_w = 0;
+        UINT tex_h = 0;
+        if (desktop_res && SUCCEEDED(desktop_res.As(&tex)) && tex) {
+            D3D11_TEXTURE2D_DESC td{};
+            tex->GetDesc(&td);
+            if (td.Format == DXGI_FORMAT_B8G8R8A8_UNORM && ensure_staging(td)) {
+                d3d_ctx->CopyResource(staging.Get(), tex.Get());
+                gpu_copied = true;
+                tex_w = td.Width;
+                tex_h = td.Height;
+            }
+        }
+        tex.Reset();
+        desktop_res.Reset();
+        // Release DWM frame immediately before CPU Map and scaling so compositor never stalls.
+        dupl->ReleaseFrame();
+
+        if (!gpu_copied) {
+            out_hr = E_FAIL;
+            return false;
+        }
+
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        HRESULT map_hr = d3d_ctx->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped);
+        if (FAILED(map_hr) || !mapped.pData) {
+            out_hr = FAILED(map_hr) ? map_hr : E_FAIL;
+            return false;
+        }
+
+        const int out_l = dupl_rect.left;
+        const int out_t = dupl_rect.top;
+        const int copy_l = std::max(sx, out_l);
+        const int copy_t = std::max(sy, out_t);
+        const int copy_r = std::min(sx + sw, out_l + int(tex_w));
+        const int copy_b = std::min(sy + sh, out_t + int(tex_h));
+
+        if (copy_l != sx || copy_t != sy || copy_r != (sx + sw) || copy_b != (sy + sh)) {
+            std::memset(src_dib.pixels, 0, size_t(sw) * size_t(sh) * 4u);
+        }
+        if (copy_r > copy_l && copy_b > copy_t) {
+            const int src_x_off = copy_l - out_l;
+            const int src_y_off = copy_t - out_t;
+            const int dst_x_off = copy_l - sx;
+            const int dst_y_off = copy_t - sy;
+            const size_t row_bytes = size_t(copy_r - copy_l) * 4u;
+            const size_t dst_stride = size_t(sw) * 4u;
+            const auto* src_base = static_cast<const BYTE*>(mapped.pData);
+            auto* dst_base = static_cast<BYTE*>(src_dib.pixels);
+            for (int y = 0; y < (copy_b - copy_t); ++y) {
+                const BYTE* srow = src_base + size_t(src_y_off + y) * mapped.RowPitch + size_t(src_x_off) * 4u;
+                BYTE* drow = dst_base + size_t(dst_y_off + y) * dst_stride + size_t(dst_x_off) * 4u;
+                std::memcpy(drow, srow, row_bytes);
+            }
+        }
+        d3d_ctx->Unmap(staging.Get(), 0);
+        have_dxgi_frame = true;
+        have_any_frame = true;
+        return true;
+    }
+
+    void draw_cursor(HDC target_dc) const {
+        CURSORINFO ci{};
+        ci.cbSize = sizeof(ci);
+        if (!GetCursorInfo(&ci)) return;
+        if ((ci.flags & CURSOR_SHOWING) == 0 || !ci.hCursor) return;
+
+        int hot_x = 0;
+        int hot_y = 0;
+        ICONINFO ii{};
+        if (GetIconInfo(ci.hCursor, &ii)) {
+            hot_x = int(ii.xHotspot);
+            hot_y = int(ii.yHotspot);
+            if (ii.hbmMask) DeleteObject(ii.hbmMask);
+            if (ii.hbmColor) DeleteObject(ii.hbmColor);
+        }
+
+        const int cx = ci.ptScreenPos.x - sx - hot_x;
+        const int cy = ci.ptScreenPos.y - sy - hot_y;
+        DrawIconEx(target_dc, cx, cy, ci.hCursor, 0, 0, 0, nullptr, DI_NORMAL);
+    }
 
     void open(int req_x, int req_y, int req_w, int req_h, int max_height) {
         enable_per_monitor_dpi_v2();
@@ -190,42 +541,92 @@ struct Screen {
         height = std::clamp(std::max(2, int(std::lround(double(sh) * scale)) / 2 * 2), 2, 4096);
         direct_1to1 = (width == sw && height == sh);
 
-        screen = GetDC(nullptr);
-        context = CreateCompatibleDC(screen);
-        BITMAPINFO info{};
-        auto& h = info.bmiHeader;
-        h.biSize = sizeof(h);
-        h.biWidth = width;
-        h.biHeight = -height;
-        h.biPlanes = 1;
-        h.biBitCount = 32;
-        h.biCompression = BI_RGB;
-        image = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
-        if (!screen || !context || !image || !pixels) throw Failure{"screen buffer", E_FAIL};
-        previous = SelectObject(context, image);
-        if (!direct_1to1) {
-            SetStretchBltMode(context, HALFTONE);
-            SetBrushOrgEx(context, 0, 0, nullptr);
+        if (!src_dib.create(sw, sh, false)) {
+            throw Failure{"source screen buffer", E_FAIL};
+        }
+        if (!direct_1to1 && !comp_dib.create(sw, sh, false)) {
+            throw Failure{"compose screen buffer", E_FAIL};
+        }
+        if (!dst_dib.create(width, height, !direct_1to1)) {
+            throw Failure{"screen buffer", E_FAIL};
+        }
+        pixels = dst_dib.pixels;
+
+        dxgi_eligible = false;
+        have_dxgi_frame = false;
+        have_any_frame = false;
+        dxgi_recreate_count = 0;
+        next_dxgi_retry = 0;
+        if (!init_dxgi() && dxgi_eligible) {
+            next_dxgi_retry = now() + second / 2;
         }
     }
 
-    void grab() {
-        BOOL ok = FALSE;
-        if (direct_1to1) {
-            ok = BitBlt(context, 0, 0, width, height, screen, sx, sy, SRCCOPY | CAPTUREBLT);
-        } else {
-            ok = StretchBlt(context, 0, 0, width, height, screen, sx, sy, sw, sh, SRCCOPY | CAPTUREBLT);
+    void grab(bool first_frame) {
+        // Throttled DXGI self-recovery after UAC / Alt+Tab / fullscreen mode switch (every 500 ms, up to 64 attempts).
+        if (!use_dxgi && dxgi_eligible && dxgi_recreate_count < 64 && now() >= next_dxgi_retry) {
+            ++dxgi_recreate_count;
+            if (!init_dxgi()) {
+                next_dxgi_retry = now() + second / 2;
+            }
         }
-        if (!ok) throw Failure{"screen capture", E_FAIL};
+
+        bool frame_ok = false;
+        if (use_dxgi) {
+            HRESULT hr = S_OK;
+            const UINT timeout_ms = (first_frame || !have_dxgi_frame) ? 250u : 0u;
+            if (acquire_dxgi_once(timeout_ms, hr)) {
+                frame_ok = true;
+            } else {
+                const bool can_instant_reinit =
+                    (hr == DXGI_ERROR_ACCESS_LOST || hr == DXGI_ERROR_INVALID_CALL) &&
+                    dxgi_recreate_count < 64 &&
+                    now() >= next_dxgi_retry;
+                reset_dxgi();
+                next_dxgi_retry = now() + second / 2;
+                if (can_instant_reinit) {
+                    ++dxgi_recreate_count;
+                    if (init_dxgi()) {
+                        HRESULT hr2 = S_OK;
+                        if (acquire_dxgi_once(250u, hr2)) {
+                            frame_ok = true;
+                        } else {
+                            reset_dxgi();
+                            next_dxgi_retry = now() + second / 2;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!frame_ok) {
+            DWORD gdi_err = 0;
+            if (!grab_gdi_into_src(&gdi_err)) {
+                if (have_any_frame) {
+                    // Temporary Secure Desktop (UAC / Ctrl+Alt+Del): hold last clean frame in src_dib.
+                } else if (gdi_err == ERROR_ACCESS_DENIED) {
+                    // Initial frame coincides with Secure Desktop: keep zeroed src_dib until desktop returns.
+                } else {
+                    throw Failure{"screen capture", gdi_err ? HRESULT_FROM_WIN32(gdi_err) : E_FAIL};
+                }
+            }
+        }
+
+        const size_t src_bytes = size_t(sw) * size_t(sh) * 4u;
+        if (direct_1to1) {
+            std::memcpy(dst_dib.pixels, src_dib.pixels, src_bytes);
+            draw_cursor(dst_dib.dc);
+        } else {
+            std::memcpy(comp_dib.pixels, src_dib.pixels, src_bytes);
+            draw_cursor(comp_dib.dc);
+            if (!StretchBlt(dst_dib.dc, 0, 0, width, height, comp_dib.dc, 0, 0, sw, sh, SRCCOPY)) {
+                throw Failure{"screen scale", E_FAIL};
+            }
+        }
         GdiFlush();
     }
 
-    ~Screen() {
-        if (previous) SelectObject(context, previous);
-        if (image) DeleteObject(image);
-        if (context) DeleteDC(context);
-        if (screen) ReleaseDC(nullptr, screen);
-    }
+    ~Screen() { reset_dxgi(); }
 };
 
 static UINT32 compute_video_bitrate(int width, int height, int fps) {
@@ -447,8 +848,9 @@ static void capture(HANDLE control, const CliArgs& cfg) {
             microphone.drain(consumed);
             playback.drain(consumed);
             if (cfg.video && elapsed >= frame * second / cfg.fps && !stop) {
+                const bool first_frame = (frame == 0);
                 frame = elapsed * cfg.fps / second;
-                screen.grab();
+                screen.grab(first_frame);
                 write_sample(
                     writer.Get(),
                     vs,

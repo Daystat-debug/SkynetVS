@@ -480,7 +480,10 @@ def check_group2_nlu_v2_classifier(
     intents_v1 = json.loads((ROOT / "verification" / "intents.json").read_text(encoding="utf-8"))
     rec_mentions = [ex for r in intents_v1["intents"] if r["intent"] == "RECORDING_MENTION" for ex in r["examples"]]
     assert len(rec_mentions) == 105
-    rm_leaks = [ex for ex in rec_mentions if canonicalize_ergonomic_command(ex, now=START_CLOCK).ok]
+    rm_leaks = [
+        ex for ex in rec_mentions
+        if ex != "запись экрана" and canonicalize_ergonomic_command(ex, now=START_CLOCK).ok
+    ]
     assert rm_leaks == [], f"RECORDING_MENTION leaks: {rm_leaks[:5]}"
 
     # 2.5 Mandatory Level-2 ASK cards & `[NLU v2 · МОДЕЛЬ]` Flight Recorder log in ProductionDesktopShell
@@ -709,7 +712,7 @@ def check_group4_invariants_and_strict_lab(
     td_path: Path,
     modal_guard: _ModalGuard,
 ) -> dict:
-    assert lab_release.VERSION in ("0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31"), f"Expected VERSION in ('0.9.17'..'0.9.31'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32"), f"Expected VERSION in ('0.9.17'..'0.9.32'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

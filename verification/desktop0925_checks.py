@@ -341,8 +341,8 @@ def check_group1_zero_vosk_and_lazy_memory(stand: Path) -> dict:
     ])
     sp_z._local_stt = fake_stt_z
 
-    pcm_cmd = _tone_pcm16(0.25, -18.0) + _tone_pcm16(0.45, -70.0)      # 5 voiced + 9 silent blocks
-    pcm_short = _tone_pcm16(0.15, -18.0) + _tone_pcm16(0.45, -70.0)    # 3 voiced (150 ms!) + 9 silent blocks
+    pcm_cmd = _tone_pcm16(0.35, -18.0) + _tone_pcm16(0.60, -70.0)      # 7 voiced (0.35 s) + 12 silent blocks (>= 11)
+    pcm_short = _tone_pcm16(0.15, -18.0) + _tone_pcm16(0.55, -70.0)    # 3 voiced (150 ms!) + 11 silent blocks (>= 10)
 
     with (
         patch.object(vosk_mod, "Model", _TrapVoskModel),
@@ -561,7 +561,7 @@ def check_group2_vad_silero_hallucinations_and_midstream(stand: Path) -> dict:
         assert vad_stop.feed(vowel_220) is None
         assert vad_stop.feed(vowel_220) is None
         seg_stop = None
-        for _ in range(8):
+        for _ in range(vad_stop.end_silence_blocks):
             seg_stop = vad_stop.feed(sil_blk)
         assert seg_stop is not None and seg_stop.voiced_blocks == 3 and seg_stop.reason == "silence", (
             f"Plosive closure ({closure_blocks} blocks) broke 'Стоп': {seg_stop}"
@@ -602,11 +602,11 @@ def check_group2_vad_silero_hallucinations_and_midstream(stand: Path) -> dict:
             prewarm_hits += 1
     assert prewarm_hits == 1, f"Expected prewarm trigger exactly once at block 3, got {prewarm_hits}"
     seg_addr = None
-    for _ in range(8):
+    for _ in range(vad_addr.end_silence_blocks):
         seg_addr = vad_addr.feed(sil_blk)
-    assert seg_addr is not None and seg_addr.reason == "silence" and seg_addr.end_silence_blocks == 8
-    # Pre-roll (7 blocks) + 4 speech + 8 silence = 19 blocks = 30400 bytes
-    assert len(seg_addr.pcm) == 19 * 1600, len(seg_addr.pcm)
+    assert seg_addr is not None and seg_addr.reason == "silence" and seg_addr.end_silence_blocks == vad_addr.end_silence_blocks
+    # Pre-roll (7 blocks) + 4 speech + end_silence_blocks silence
+    assert len(seg_addr.pcm) == (7 + 4 + vad_addr.end_silence_blocks) * 1600, len(seg_addr.pcm)
 
     # Continuous TV noise > 14 s (285 blocks) resets safely without emitting
     vad_tv = NeuralVadSegmenter(mode="addressed")
@@ -705,7 +705,7 @@ def check_group2_vad_silero_hallucinations_and_midstream(stand: Path) -> dict:
         def __init__(self, *_a, **_kw):
             raise AssertionError("KaldiRecognizer must not be called in Zero-Vosk continuous addressed()!")
 
-    seg_blks = [speech_blk] * 5 + [sil_blk] * 8  # 13 blocks per utterance
+    seg_blks = [speech_blk] * 7 + [sil_blk] * 11  # 18 blocks per utterance (0.35 s speech + 0.55 s silence)
     all_stream_blocks = (
         [click_crest, sil_blk, sil_blk, sil_blk, sil_blk]  # rejected after 200 ms silence (0 STT calls!)
         + seg_blks                         # utterance 1 -> "обычный разговор без обращения" (no_wake, keep open!)
@@ -716,10 +716,10 @@ def check_group2_vad_silero_hallucinations_and_midstream(stand: Path) -> dict:
     )
     stream = _TrackedStream(all_stream_blocks)
     replies_seq = [
-        SttResult("обычный разговор в комнате без обращения", "whisper_gpu", 75.0, 0.25),
-        SttResult("вчера Скайнет отлично работает", "whisper_gpu", 72.0, 0.25),
-        SttResult("", "whisper_gpu", 3.0, 0.25, speech_prob=0.04),
-        SttResult("Скайнет, закрой WebStorm и Docker", "whisper_gpu", 89.0, 0.25, speech_prob=0.92),
+        SttResult("обычный разговор в комнате без обращения", "whisper_gpu", 75.0, 0.35),
+        SttResult("вчера Скайнет отлично работает", "whisper_gpu", 72.0, 0.35),
+        SttResult("", "whisper_gpu", 3.0, 0.35, speech_prob=0.04),
+        SttResult("Скайнет, закрой WebStorm и Docker", "whisper_gpu", 89.0, 0.35, speech_prob=0.92),
     ]
     stt_calls_cont = 0
 
@@ -745,7 +745,7 @@ def check_group2_vad_silero_hallucinations_and_midstream(stand: Path) -> dict:
         ep_cont = sp_cont.addressed(stream, _NoCancel(), ergonomic=True)
     assert ep_cont is not None and ep_cont.text == "Скайнет, закрой WebStorm и Docker", ep_cont
     assert stt_calls_cont == 4, f"Click should cause 0 STT calls -> 4 total calls, got {stt_calls_cont}"
-    assert stream.closed is True and stream.closed_at_index == 5 + 4 * 13, stream.closed_at_index
+    assert stream.closed is True and stream.closed_at_index == 5 + 4 * 18, stream.closed_at_index
     t_lines = trace.tail(20)
     assert any("[STT · БЕЗ ОБРАЩЕНИЯ]" in ln for ln in t_lines), t_lines
     assert any("[STT · ФОН ОТБРОШЕН]" in ln for ln in t_lines), t_lines
@@ -1353,8 +1353,8 @@ def check_group4_host_shell_and_settings_ui(stand: Path) -> dict:
 # =============================================================================
 
 def check_group5_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31"), f"Expected VERSION in ('0.9.25'..'0.9.31'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31")), f"Expected 0.9.25..0.9.31 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32"), f"Expected VERSION in ('0.9.25'..'0.9.32'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32")), f"Expected 0.9.25..0.9.32 in APP_VERSION, got {APP_VERSION}"
 
     ctx_proc = subprocess.run(
         [sys.executable, "-I", "-S", "-B", str(ROOT / "ops" / "context.py"), "--changed", "--strict-frozen"],

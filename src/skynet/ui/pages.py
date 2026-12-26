@@ -2933,6 +2933,9 @@ class WindowsRecordingPage(QWidget):
         ):
             chk.toggled.connect(lambda checked, k=key: self._on_capture_toggle(k, checked))
         self.btn_refresh_monitors.clicked.connect(lambda: self.refresh_monitors(preserve_selection=True))
+        self.monitor_combo.currentIndexChanged.connect(self._on_recording_format_combo_changed)
+        self.quality_combo.currentIndexChanged.connect(self._on_recording_format_combo_changed)
+        self.bitrate_combo.currentIndexChanged.connect(self._on_recording_format_combo_changed)
         self.btn_apply_recording.clicked.connect(self.apply_recording_settings)
         self.btn_rec_screen.clicked.connect(
             lambda: self._start_recording_from_card("START_SCREEN_RECORDING")
@@ -3137,6 +3140,47 @@ class WindowsRecordingPage(QWidget):
             return
         self.recording_feedback.clear()
         self.desktop.capture_access(key, checked)
+
+    def _on_recording_format_combo_changed(self, _index: int = -1) -> None:
+        """Persist monitor/preset/bitrate immediately without mutating security toggles (F06/R39)."""
+        if self._syncing or self.desktop.host.closed:
+            return
+        if self.monitor_combo.count() == 0 or self.quality_combo.count() == 0 or self.bitrate_combo.count() == 0:
+            return
+        from skynet import native as skynet_native
+
+        d = self.desktop
+        mon_id = str(self.monitor_combo.currentData() or "primary")
+        preset = str(self.quality_combo.currentData() or "720p_15")
+        audio_bps = int(self.bitrate_combo.currentData() or 128000)
+        try:
+            skynet_native.save_recording_prefs(
+                d.host.profile.path,
+                monitor_id=mon_id,
+                video_preset=preset,
+                audio_bitrate=audio_bps,
+                smoke=bool(getattr(d, "smoke", False)),
+            )
+        except (OSError, ValueError):
+            return
+        classic_q = skynet_native.classic_quality_for_preset(preset)
+        classic_bps = skynet_native.classic_bitrate_for_audio_bps(audio_bps)
+        d.options["quality"] = classic_q
+        d.options["bitrate"] = classic_bps
+        qw = d.widgets.get("quality")
+        bw = d.widgets.get("bitrate")
+        if qw is not None:
+            qw.blockSignals(True)
+            try:
+                qw.setCurrentIndex(max(0, qw.findData(classic_q)))
+            finally:
+                qw.blockSignals(False)
+        if bw is not None:
+            bw.blockSignals(True)
+            try:
+                bw.setCurrentIndex(max(0, bw.findData(classic_bps)))
+            finally:
+                bw.blockSignals(False)
 
     def apply_recording_settings(self) -> None:
         """Apply ONLY recording options atomically via Desktop.save(recording=True) (F06/R39)."""

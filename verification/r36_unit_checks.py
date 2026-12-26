@@ -191,7 +191,7 @@ def test_release_and_verify() -> dict:
         os.environ,
         {"SKYNETVS_PORT": "9999", "SKYNETVS_CHANNEL": "preview", "SKYNETVS_PUBLIC_KEY": "0" * 64},
     ):
-        check(lab_release.VERSION == "0.9.31", "release version")
+        check(lab_release.VERSION == "0.9.32", "release version")
         check(lab_release.CHANNEL == "lab", "release channel")
         check(lab_release.PORT == 38742, "release port")
         check(
@@ -361,23 +361,23 @@ def test_http_client_delta_and_slots(root: Path) -> dict:
         base_exe.write_bytes(b"MZ-base-0.9.0")
         outer_profile = lab_runtime.validate_installed_lab_profile(None, "lab")
 
-        # Build v0.9.32 and v0.9.33 synthetic Lab archives (strictly newer than VERSION 0.9.31)
-        zip_091 = work / "pkg-0.9.32.zip"
+        # Build v0.9.33 and v0.9.34 synthetic Lab archives (strictly newer than VERSION 0.9.32)
+        zip_091 = work / "pkg-0.9.33.zip"
         shared_exe = b"MZ-shared-binary-block-" + (b"X" * 9000)
-        sha_091, size_091 = _build_valid_lab_zip(zip_091, version="0.9.32", tree="1" * 40, exe_payload=shared_exe)
+        sha_091, size_091 = _build_valid_lab_zip(zip_091, version="0.9.33", tree="1" * 40, exe_payload=shared_exe)
         bytes_091 = zip_091.read_bytes()
-        raw_rel_091 = _sign_manifest(sk, version="0.9.32", sha256_hex=sha_091, size=size_091, tree="1" * 40)
+        raw_rel_091 = _sign_manifest(sk, version="0.9.33", sha256_hex=sha_091, size=size_091, tree="1" * 40)
 
-        zip_092 = work / "pkg-0.9.33.zip"
+        zip_092 = work / "pkg-0.9.34.zip"
         sha_092, size_092 = _build_valid_lab_zip(
             zip_092,
-            version="0.9.33",
+            version="0.9.34",
             tree="2" * 40,
             exe_payload=shared_exe,
-            extra_entries={"SkynetVS/_internal/assets/extra.txt": b"v0933-new-file"},
+            extra_entries={"SkynetVS/_internal/assets/extra.txt": b"v0934-new-file"},
         )
         bytes_092 = zip_092.read_bytes()
-        raw_rel_092 = _sign_manifest(sk, version="0.9.33", sha256_hex=sha_092, size=size_092, tree="2" * 40)
+        raw_rel_092 = _sign_manifest(sk, version="0.9.34", sha256_hex=sha_092, size=size_092, tree="2" * 40)
 
         # Compute actual common prefix between zip_091 and zip_092 (or copy slice from zip_091)
         common_len = 0
@@ -410,7 +410,7 @@ def test_http_client_delta_and_slots(root: Path) -> dict:
         with _loopback_catalog_server(routes, hits) as port:
             client = lab_updates.Client("lab", outer_profile, base_dir, port=port, public_key=pub_hex)
             offered = client.check()
-            check(offered.version == "0.9.32" and offered.digest == sha_091, "client.check 0.9.32")
+            check(offered.version == "0.9.33" and offered.digest == sha_091, "client.check 0.9.33")
 
             seen_progress: list[tuple[int, int]] = []
             dl_091 = client.download(offered, progress=lambda done, total: seen_progress.append((done, total)))
@@ -440,24 +440,24 @@ def test_http_client_delta_and_slots(root: Path) -> dict:
             routes[f"/v1/lab/{sha_091}.zip"] = (200, bytes_091, {"Content-Encoding": "gzip"})
             _expect_refused(lambda: client.download(offered), "content_encoding_refused")
 
-            # Restore good 0.9.32 ZIP and install it into Slots!
+            # Restore good 0.9.33 ZIP and install it into Slots!
             routes[f"/v1/lab/{sha_091}.zip"] = (200, bytes_091, {})
             dl_091 = client.download(offered)
             slots = lab_updates.Slots(base_exe, outer_profile, "lab", public_key=pub_hex)
             check(slots.state() == {"active": "base", "previous": None}, "initial slot state")
-            prepared = slots.prepare(client, sha_091, "0.9.31")
-            check(prepared == offered, "slots.prepare 0.9.32")
+            prepared = slots.prepare(client, sha_091, "0.9.32")
+            check(prepared == offered, "slots.prepare 0.9.33")
             slots.commit(sha_091, "base")
             check(slots.state() == {"active": sha_091, "previous": "base"}, "slots.commit")
             slot_exe, slot_ver = slots.resolve(sha_091)
-            check(slot_ver == "0.9.32" and slot_exe.is_file(), "slots.resolve 0.9.32")
+            check(slot_ver == "0.9.33" and slot_exe.is_file(), "slots.resolve 0.9.33")
 
             # Extra file in app/ must be refused by Slots.resolve / inspect_archive!
             stray = slot_exe.parent / "_internal" / "stray.txt"
             stray.write_bytes(b"stray")
             _expect_refused(lambda: slots.resolve(sha_091), "extra_file_in_app")
             stray.unlink()
-            check(slots.resolve(sha_091)[1] == "0.9.32", "slot valid after removing stray")
+            check(slots.resolve(sha_091)[1] == "0.9.33", "slot valid after removing stray")
 
             # Modified file byte in app/ must be refused!
             orig_exe_bytes = slot_exe.read_bytes()

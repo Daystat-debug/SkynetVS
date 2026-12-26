@@ -697,6 +697,9 @@ def check_group2_live_stt_corpus_vram_and_speech(assets: Assets) -> dict:
         def is_active(self) -> bool:
             return True
 
+        def is_gpu_active(self) -> bool:
+            return False
+
         def transcribe_pcm16(self, pcm_bytes: bytes, *, cancel=None):
             captured_pcm.append(pcm_bytes)
             return self._reply
@@ -1160,7 +1163,7 @@ def check_group5_lesson_review_and_invariants(assets: Assets, td_path: Path, mod
     assert hashlib.sha256(weights_path.read_bytes()).hexdigest() == weights_sha_before
 
     # 5.2 Release 0.9.22 Hard Invariants
-    assert lab_release.VERSION in ("0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31"), f"Expected VERSION in ('0.9.22'..'0.9.31'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32"), f"Expected VERSION in ('0.9.22'..'0.9.32'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS

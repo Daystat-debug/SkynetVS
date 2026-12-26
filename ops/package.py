@@ -132,7 +132,8 @@ def assemble(stand,work,folder):
             shutil.copyfile(origin,dest)
         verified(assets,meta)
         asset_hashes[meta["path"]] = meta["sha256"]
-    if not (stand/"assets"/RECORDER_V2_META["path"]).is_file():
+    rec_v2_staged = stand/"assets"/RECORDER_V2_META["path"]
+    if not rec_v2_staged.is_file() or sha(rec_v2_staged) != RECORDER_V2_SHA256:
         ensure_recorder_v2(stand/"assets")
     rec_v2_origin = verified(stand/"assets",RECORDER_V2_META)
     rec_v2_dest = assets/RECORDER_V2_META["path"]

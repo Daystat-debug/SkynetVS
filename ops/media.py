@@ -12,7 +12,7 @@ from vault import ROOT,LAB,verified,sha
 from skynet.profile import check
 
 RECORDER_V2_PATH = "recorder_v2.exe"
-RECORDER_V2_SHA256 = "cccc8be6d978182bf947dc3b3990ca74a9229cee8fac047124cf4b47743ec8f7"
+RECORDER_V2_SHA256 = "85a7b673937314a8d79f80505b0879f1e079ba3c2e66645f84168da6fa25bed9"
 RECORDER_V2_META = {"path": RECORDER_V2_PATH, "sha256": RECORDER_V2_SHA256}
 
 
@@ -49,6 +49,7 @@ def compile_recorder_v2(work):
     check(work.resolve()==work and LAB in work.parents and not out.exists(),"fresh directory required")
     subprocess.run([exe,"/nologo","/std:c++17","/EHsc","/O2","/MT","/utf-8","/Brepro",src,
                     "mfreadwrite.lib","mfplat.lib","mfuuid.lib","ole32.lib","user32.lib","gdi32.lib","winmm.lib",
+                    "d3d11.lib","dxgi.lib",
                     "/link","/Brepro","/INCREMENTAL:NO"],
                    cwd=work,env=env,check=True,timeout=90)
     return out
