@@ -28,6 +28,7 @@ class Orb(QWidget):
         self.motion = Motion(state, style=style, show_wave=voice_wave)
         self.animated = animated
         self.external_clock = external_clock
+        self._eco_fps = False
         self.timer = QTimer(self)
         self.timer.setTimerType(Qt.PreciseTimer)
         self.timer.timeout.connect(self._tick)
@@ -102,6 +103,17 @@ class Orb(QWidget):
             self.texture = None
             self.update()
 
+    @property
+    def eco_fps(self) -> bool:
+        return bool(self._eco_fps)
+
+    def set_eco_fps(self, enabled: bool) -> None:
+        val = bool(enabled)
+        if val == self._eco_fps:
+            return
+        self._eco_fps = val
+        self._clock()
+
     def set_animated(self, enable):
         self.animated = bool(enable)
         self._clock()
@@ -110,7 +122,7 @@ class Orb(QWidget):
         self.timer.stop()
         if self.animated and self.isVisible() and not self.external_clock:
             self.last = perf_counter()
-            self.timer.start(33 if self.volume.software else 16)
+            self.timer.start(33 if (self._eco_fps or self.volume.software) else 16)
 
     def showEvent(self, event):
         super().showEvent(event)

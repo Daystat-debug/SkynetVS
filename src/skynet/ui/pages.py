@@ -4183,6 +4183,12 @@ class SettingsPage(QWidget):
             "show_stage_hud",
             "Показывать HUD-телеметрию ПК и Скайнета на Сцене Ядра",
         )
+        add_check(
+            c2_card,
+            form_ui,
+            "eco_battery_mode",
+            "Эко-режим на батарее ноутбука (30 FPS Сферы и выгрузка ИИ за 15 с)",
+        )
 
         # Card 3: Сеть, звук и системные разрешения
         c3_card, _c3_lay, form_sys = _make_section_card("СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ")
@@ -4503,6 +4509,8 @@ class SettingsPage(QWidget):
                 prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
                 has_vp = bool(prof_p is not None and voice_prefs_path(prof_p).is_file())
                 saved = bool(saved_vp.get("show_stage_hud", True)) if has_vp else bool(opts.get("show_stage_hud", True))
+            elif key == "eco_battery_mode":
+                saved = bool(saved_vp.get("eco_battery_mode", True))
             elif key == "audio_ducking":
                 saved = bool(opts.get("audio_ducking", True))
             elif key == "command_window":
@@ -4568,6 +4576,7 @@ class SettingsPage(QWidget):
             opts["stage_neural_bg"] = bool(saved_vp.get("stage_neural_bg", True))
             if has_vp or "show_stage_hud" not in opts:
                 opts["show_stage_hud"] = bool(saved_vp.get("show_stage_hud", True))
+            opts["eco_battery_mode"] = bool(saved_vp.get("eco_battery_mode", True))
             opts["local_neural_tts"] = is_local
             opts["modern_female_fallback"] = True
             if hasattr(self.desktop, "speech") and hasattr(self.desktop.speech, "set_local_neural_mode"):
@@ -4607,6 +4616,8 @@ class SettingsPage(QWidget):
                     val = opts.get("global_hotkey", True)
                 elif key == "show_stage_hud":
                     val = opts.get("show_stage_hud", True)
+                elif key == "eco_battery_mode":
+                    val = opts.get("eco_battery_mode", True)
                 elif key == "audio_ducking":
                     val = opts.get("audio_ducking", True)
                 elif key == "command_window":
@@ -4809,6 +4820,7 @@ class SettingsPage(QWidget):
         orb_wave_val = bool(self._controls["orb_voice_wave"].isChecked())
         neural_bg_val = bool(self._controls["stage_neural_bg"].isChecked())
         hud_enabled = bool(self._controls["show_stage_hud"].isChecked())
+        eco_battery_val = bool(self._controls["eco_battery_mode"].isChecked())
         ducking_enabled = bool(self._controls["audio_ducking"].isChecked())
         cw_enabled = bool(self._controls["command_window"].isChecked())
         cw_sec = int(self._controls["command_window_sec"].value())
@@ -4849,6 +4861,7 @@ class SettingsPage(QWidget):
             d.options["orb_voice_wave"] = orb_wave_val
             d.options["stage_neural_bg"] = neural_bg_val
             d.options["show_stage_hud"] = hud_enabled
+            d.options["eco_battery_mode"] = eco_battery_val
             d.options["local_neural_tts"] = is_local
             d.options["modern_female_fallback"] = True
             if not d.host.closed:
@@ -4865,6 +4878,7 @@ class SettingsPage(QWidget):
                         orb_voice_wave=orb_wave_val,
                         stage_neural_bg=neural_bg_val,
                         show_stage_hud=hud_enabled,
+                        eco_battery_mode=eco_battery_val,
                     )
                 except (OSError, ValueError):
                     pass
@@ -4913,6 +4927,8 @@ class SettingsPage(QWidget):
                 if hasattr(shell, "expanded"):
                     shell.expanded.apply_state(shell.state)
                     shell.expanded.update()
+                if hasattr(shell, "_sync_power_profile"):
+                    shell._sync_power_profile(force=True)
                 if hasattr(shell, "_sync_stage_telemetry_timer"):
                     shell._sync_stage_telemetry_timer(sample_now=True)
                 if hasattr(shell, "_recycle_manually_disabled_in_session"):

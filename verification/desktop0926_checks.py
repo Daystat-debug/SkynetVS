@@ -407,7 +407,7 @@ def test_group_5_release_invariants() -> dict:
     top_py = sorted(p.name for p in (ROOT / "src" / "skynet").glob("*.py"))
     assert len(top_py) == 51, f"Expected 51 src/skynet/*.py files, got {len(top_py)}"
     nlu_files = sorted(p.name for p in (ROOT / "src" / "skynet" / "nlu").iterdir() if p.is_file())
-    assert len(nlu_files) == 16, f"Expected 16 files in src/skynet/nlu/, got {len(nlu_files)}"
+    assert len(nlu_files) in (16, 17), f"Expected 16..17 files in src/skynet/nlu/, got {len(nlu_files)}"
 
     # Forbidden top-level imports inside src/skynet/** (psutil forbidden in all 0.9.26-touched files; ML libs everywhere)
     forbidden_ml = {"numpy", "onnxruntime", "torch", "faster_whisper", "ctranslate2"}

@@ -49,6 +49,7 @@ DEFAULT_ORB_STYLE = "salvation_ruby"
 DEFAULT_ORB_VOICE_WAVE = True
 DEFAULT_STAGE_NEURAL_BG = True
 DEFAULT_SHOW_STAGE_HUD = True
+DEFAULT_ECO_BATTERY_MODE = True
 DEFAULT_VOICE_PREFS: dict[str, object] = {
     "engine": DEFAULT_ENGINE,
     "acoustics": DEFAULT_ACOUSTICS,
@@ -60,6 +61,7 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "orb_voice_wave": DEFAULT_ORB_VOICE_WAVE,
     "stage_neural_bg": DEFAULT_STAGE_NEURAL_BG,
     "show_stage_hud": DEFAULT_SHOW_STAGE_HUD,
+    "eco_battery_mode": DEFAULT_ECO_BATTERY_MODE,
 }
 
 DEFAULT_RUNTIME_MANIFEST = Path(r"D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\engine_manifest.json")
@@ -125,6 +127,8 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         neural_bg = raw_nbg if type(raw_nbg) is bool else DEFAULT_STAGE_NEURAL_BG
         raw_hud = doc.get("show_stage_hud", DEFAULT_SHOW_STAGE_HUD)
         show_hud = raw_hud if type(raw_hud) is bool else DEFAULT_SHOW_STAGE_HUD
+        raw_eco = doc.get("eco_battery_mode", DEFAULT_ECO_BATTERY_MODE)
+        eco_bat = raw_eco if type(raw_eco) is bool else DEFAULT_ECO_BATTERY_MODE
         return {
             "engine": eng if eng in VALID_ENGINES else DEFAULT_ENGINE,
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
@@ -136,6 +140,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
             "orb_voice_wave": orb_wave,
             "stage_neural_bg": neural_bg,
             "show_stage_hud": show_hud,
+            "eco_battery_mode": eco_bat,
         }
     except Exception:
         return defaults
@@ -154,6 +159,7 @@ def save_voice_prefs(
     orb_voice_wave: bool | None = None,
     stage_neural_bg: bool | None = None,
     show_stage_hud: bool | None = None,
+    eco_battery_mode: bool | None = None,
 ) -> Path:
     eng = str(engine or DEFAULT_ENGINE).strip().lower()
     ac = str(acoustics or DEFAULT_ACOUSTICS).strip().lower()
@@ -176,6 +182,7 @@ def save_voice_prefs(
             orb_voice_wave,
             stage_neural_bg,
             show_stage_hud,
+            eco_battery_mode,
         )
     )
     existing = load_voice_prefs(prof) if need_existing else None
@@ -220,6 +227,10 @@ def save_voice_prefs(
         show_hud = bool(existing["show_stage_hud"]) if existing is not None else DEFAULT_SHOW_STAGE_HUD
     else:
         show_hud = bool(show_stage_hud)
+    if eco_battery_mode is None:
+        eco_bat = bool(existing["eco_battery_mode"]) if existing is not None else DEFAULT_ECO_BATTERY_MODE
+    else:
+        eco_bat = bool(eco_battery_mode)
 
     path = voice_prefs_path(prof)
     _check_safe_runtime_file(prof, path)
@@ -238,6 +249,7 @@ def save_voice_prefs(
         "orb_voice_wave": orb_wave,
         "stage_neural_bg": neural_bg,
         "show_stage_hud": show_hud,
+        "eco_battery_mode": eco_bat,
     }
     raw = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     tmp = path.parent / f".{VOICE_PREFS_FILENAME}.{secrets.token_hex(4)}.tmp"
@@ -614,10 +626,12 @@ class ESpeechDaemonClient:
         self,
         *,
         manifest_path: Path | None = None,
+        assets_root: Path | None = None,
         idle_park_sec: float = 1200.0,
         startup_timeout_s: float = 30.0,
     ) -> None:
         self._explicit_manifest = Path(manifest_path) if manifest_path is not None else None
+        self._assets_root = Path(assets_root) if assets_root is not None else None
         self._idle_park_sec = max(0.0, float(idle_park_sec))
         self._startup_timeout_s = max(5.0, float(startup_timeout_s))
         self._lock = threading.Lock()
@@ -627,6 +641,7 @@ class ESpeechDaemonClient:
         self._ready_info: dict = {}
         self._is_parked: bool = False
         self._worker_pid: int = 0
+        self._hosted_by_engine_exe: bool = False
         self._last_vram_stats: dict = {}
         self._last_wake_ms: float = 0.0
         self._last_was_waking: bool = False
@@ -649,6 +664,11 @@ class ESpeechDaemonClient:
     def is_parked(self) -> bool:
         with self._lock:
             return bool(self._is_parked)
+
+    @property
+    def hosted_by_engine_exe(self) -> bool:
+        with self._lock:
+            return bool(self._hosted_by_engine_exe)
 
     @property
     def pid(self) -> int:
@@ -867,11 +887,9 @@ class ESpeechDaemonClient:
             py_exe, daemon_py, man_path = spec
             self._ready_event.clear()
             self._ready_info = {}
-            cmd = [
-                str(py_exe),
-                "-I",
-                "-B",
-                str(daemon_py),
+            from .vram_governor_v2 import build_engine_launch_cmd
+
+            daemon_args = [
                 "--manifest",
                 str(man_path),
                 "--parent-pid",
@@ -879,6 +897,14 @@ class ESpeechDaemonClient:
                 "--idle-park-sec",
                 str(self._idle_park_sec),
             ]
+            cmd, hosted = build_engine_launch_cmd(
+                py_exe,
+                daemon_py,
+                daemon_args,
+                role="tts",
+                assets_root=self._assets_root,
+            )
+            self._hosted_by_engine_exe = bool(hosted)
             env = dict(os.environ)
             env["PYTHONIOENCODING"] = "utf-8"
             env["HF_HUB_OFFLINE"] = "1"
@@ -1125,12 +1151,14 @@ def get_active_tts_telemetry_v2() -> dict:
     warm = False
     parked = False
     daemon_running = False
+    hosted_by_engine_exe = False
     for eng in reversed(engines):
         d = eng.daemon
         if d.is_running():
             daemon_running = True
             pid = d.pid
             pids = list(d.live_pids)
+            hosted_by_engine_exe = bool(d.hosted_by_engine_exe)
             if d.is_parked:
                 parked = True
                 vram_mib = 0.0
@@ -1151,6 +1179,7 @@ def get_active_tts_telemetry_v2() -> dict:
         "vram_mib": round(float(vram_mib), 1),
         "running": bool(daemon_running),
         "parked": bool(parked),
+        "hosted_by_engine_exe": bool(hosted_by_engine_exe),
     }
 
 
@@ -1165,9 +1194,14 @@ class LocalNeuralTtsEngine:
         manifest_path: Path | None = None,
         idle_park_sec: float = 1200.0,
     ) -> None:
-        self.bank = VoiceBankV1(bank_dir=bank_dir, assets_root=assets_root)
+        self._assets_root = Path(assets_root) if assets_root is not None else None
+        self.bank = VoiceBankV1(bank_dir=bank_dir, assets_root=self._assets_root)
         self.cache = LocalPcmCache()
-        self.daemon = ESpeechDaemonClient(manifest_path=manifest_path, idle_park_sec=idle_park_sec)
+        self.daemon = ESpeechDaemonClient(
+            manifest_path=manifest_path,
+            assets_root=self._assets_root,
+            idle_park_sec=idle_park_sec,
+        )
         self._prewarm_lock = threading.Lock()
         self._prewarming = False
         with _ACTIVE_TTS_LOCK:

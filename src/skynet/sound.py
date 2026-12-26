@@ -1873,6 +1873,8 @@ class Speech:
         self._local_stt = None
         self._gpu_idle_park_sec: int = 1200
         self._gpu_idle_park_initialized: bool = False
+        self._hw_tier: int = 3
+        self._hw_vram_total_mb: float = 0.0
         self._gpu_idle_rpc_lock = threading.Lock()
         self._gpu_park_lock = threading.Lock()
         self._gpu_parking = False
@@ -1980,11 +1982,45 @@ class Speech:
             except Exception:
                 pass
 
+    def set_hardware_vram_profile(self, tier: int, vram_total_mb: float) -> None:
+        self._hw_tier = int(tier)
+        self._hw_vram_total_mb = max(0.0, float(vram_total_mb or 0.0))
+
+    def evict_tts_before_stt_wake_if_needed(self) -> bool:
+        """On Tier <= 2 cards (< 9 GiB VRAM), softly park idle TTS before cold Whisper GPU wake."""
+        from .nlu.vram_governor_v2 import VramGovernorV2
+
+        with self._local_neural_lock:
+            tts_eng = self._local_neural
+        if tts_eng is None:
+            return False
+        daemon = getattr(tts_eng, "daemon", None)
+        if daemon is None or not daemon.is_running() or daemon.is_parked:
+            return False
+        peer_vram = float(daemon.current_vram_mib() or 0.0)
+        if not VramGovernorV2.should_evict_peer_before_wake(
+            self._hw_tier,
+            self._hw_vram_total_mb,
+            peer_vram,
+        ):
+            return False
+        try:
+            tts_eng.park()
+            trace_log("[GPU / ПАМЯТЬ]", "VramGovernorV2: мягкая парковка TTS перед пробуждением Whisper GPU")
+            return True
+        except Exception:
+            return False
+
     def set_gpu_idle_park_sec(self, sec: int, *, async_rpc: bool = False) -> None:
         """Update VRAM idle auto-unload threshold live on running STT/TTS daemons without restart."""
         from .nlu.tts_local_v2 import DEFAULT_GPU_IDLE_PARK_SEC, VALID_GPU_IDLE_PARK_SECS
+        from .nlu.vram_governor_v2 import DEFAULT_BATTERY_IDLE_CAP_SEC
 
-        val = sec if (type(sec) is int and sec in VALID_GPU_IDLE_PARK_SECS) else DEFAULT_GPU_IDLE_PARK_SEC
+        val = (
+            sec
+            if (type(sec) is int and (sec in VALID_GPU_IDLE_PARK_SECS or sec == DEFAULT_BATTERY_IDLE_CAP_SEC))
+            else DEFAULT_GPU_IDLE_PARK_SEC
+        )
         fval = float(val)
         with self._local_stt_lock:
             prev_val = self._gpu_idle_park_sec
@@ -2068,6 +2104,8 @@ class Speech:
                 self._local_stt = LocalNeuralSttEngine(
                     mode=self._local_stt_mode,
                     profile_path=self._local_stt_profile_path,
+                    assets_root=getattr(self.assets, "root", None),
+                    before_gpu_wake_cb=self.evict_tts_before_stt_wake_if_needed,
                     whisper_idle_exit_sec=float(self._gpu_idle_park_sec),
                 )
             return self._local_stt

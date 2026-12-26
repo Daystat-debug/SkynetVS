@@ -775,7 +775,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
 
                 # LabUpdatePanel check + delta download -> [ОБНОВЛЕНИЯ LAB] in system_health!
                 class _FakeRel:
-                    version = "0.9.33"
+                    version = "0.9.34"
                     digest = "ab" * 32
                     size = 12 * 1024 * 1024
 
@@ -798,7 +798,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
                 _wait_until(app, lambda: dp.update_panel.job is None, label="update check")
                 dp.update_panel.start_download()
                 _wait_until(app, lambda: dp.update_panel.job is None, label="update delta download")
-                assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "0.9.33" in ln for ln in global_trace.tail_system())
+                assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "0.9.34" in ln for ln in global_trace.tail_system())
                 assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "дельта-пакет" in ln for ln in global_trace.tail_system())
 
                 # Emit perf event so all 4 daily files exist on disk
@@ -1184,9 +1184,9 @@ def test_group_4_dictation_phonetics_and_invariants(stand: Path) -> dict:
                 shell.shutdown()
                 desk.close()
 
-    # 4C. Hard Release 0.9.31 Invariants
-    assert lab_release.VERSION in ("0.9.31", "0.9.32"), f"Expected VERSION in ('0.9.31', '0.9.32'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.31", "0.9.32")), f"Expected 0.9.31/0.9.32 in APP_VERSION, got {APP_VERSION}"
+    # 4C. Hard Release 0.9.31+ Invariants
+    assert lab_release.VERSION in ("0.9.31", "0.9.32", "0.9.33"), f"Expected VERSION in ('0.9.31'..'0.9.33'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.31", "0.9.32", "0.9.33")), f"Expected 0.9.31..0.9.33 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0931],
@@ -1202,10 +1202,10 @@ def test_group_4_dictation_phonetics_and_invariants(stand: Path) -> dict:
     packaged_py_sources = [p for p in all_src_files if p.suffix == ".py" and p.name != "ui_lab.py"]
     top_py = sorted(p.name for p in (ROOT / "src" / "skynet").glob("*.py"))
     nlu_files = sorted(p.name for p in (ROOT / "src" / "skynet" / "nlu").iterdir() if p.is_file())
-    assert len(packaged_py_sources) == 89, f"Expected 89 packaged .py sources in src/, got {len(packaged_py_sources)}"
-    assert len(all_src_files) == 100, f"Expected 100 total files in src/, got {len(all_src_files)}"
+    assert len(packaged_py_sources) in (89, 90), f"Expected 89..90 packaged .py sources in src/, got {len(packaged_py_sources)}"
+    assert len(all_src_files) in (100, 101), f"Expected 100..101 total files in src/, got {len(all_src_files)}"
     assert len(top_py) == 51, f"Expected 51 src/skynet/*.py, got {len(top_py)}"
-    assert len(nlu_files) == 16, f"Expected 16 src/skynet/nlu/*, got {len(nlu_files)}"
+    assert len(nlu_files) in (16, 17), f"Expected 16..17 src/skynet/nlu/*, got {len(nlu_files)}"
 
     banned_prod = {
         "psutil",

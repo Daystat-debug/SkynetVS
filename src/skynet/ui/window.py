@@ -2627,11 +2627,16 @@ class ExpandedWindow(QWidget):
         pc_ram_total_gb = max(0.0, float(getattr(tel, "pc_ram_total_gb", 0.0) or 0.0))
         pc_ram_pct = max(0.0, min(100.0, float(getattr(tel, "pc_ram_percent", 0.0) or 0.0)))
         nvml_ok = bool(getattr(tel, "nvml_available", False))
+        gpu_ok = bool(nvml_ok or getattr(tel, "gpu_telemetry_available", False))
+        gpu_is_igpu = bool(getattr(tel, "gpu_is_integrated", False))
         gpu_name = str(getattr(tel, "gpu_name", "") or "").strip()
         gpu_util = max(0.0, min(100.0, float(getattr(tel, "gpu_util_percent", 0.0) or 0.0)))
         gpu_temp_c = getattr(tel, "gpu_temp_c", None)
         gpu_vram_used_mb = max(0.0, float(getattr(tel, "gpu_vram_used_mb", 0.0) or 0.0))
         gpu_vram_total_mb = max(0.0, float(getattr(tel, "gpu_vram_total_mb", 0.0) or 0.0))
+        on_battery = bool(getattr(tel, "on_battery", False))
+        battery_percent = getattr(tel, "battery_percent", None)
+        eco_battery_active = bool(getattr(tel, "eco_battery_active", False))
 
         # Card 1: CPU (PC + AI share + named CPU brand header)
         cpu_brand = str(getattr(state, "pc_cpu_name", "") or getattr(tel, "pc_cpu_name", "") or "").strip()
@@ -2668,7 +2673,12 @@ class ExpandedWindow(QWidget):
         ghz_tip = f" · {float(pc_cpu_ghz):.2f} ГГц" if has_cpu_ghz else ""
         cpu_temp_tip = f" · {cpu_temp_int} °C" if cpu_temp_int is not None else ""
         cpu_title_tip = f"{cpu_brand}: " if cpu_brand else "ПК CPU: "
-        self.hud_card_cpu.setToolTip(f"{cpu_title_tip}{pc_cpu:.1f}%{ghz_tip}{cpu_temp_tip} · Доля Скайнет: {cpu:.1f}%")
+        cpu_tip = f"{cpu_title_tip}{pc_cpu:.1f}%{ghz_tip}{cpu_temp_tip} · Доля Скайнет: {cpu:.1f}%"
+        if isinstance(battery_percent, int) and not isinstance(battery_percent, bool):
+            pwr_lbl = f"батарея {battery_percent}%" if on_battery else f"сеть AC ({battery_percent}%)"
+            eco_lbl = " · Эко (30 FPS / выгрузка ИИ 15 с)" if eco_battery_active else ""
+            cpu_tip += f"\nПитание: {pwr_lbl}{eco_lbl}"
+        self.hud_card_cpu.setToolTip(cpu_tip)
 
         # Card 2: ОЗУ (PC + AI share)
         self.hud_ram_ai_badge.setText(_format_ai_mem_compact(ram))
@@ -2691,25 +2701,40 @@ class ExpandedWindow(QWidget):
         self.hud_card_ram.setToolTip(ram_tip)
         self.hud_wing_left.setToolTip(ram_tip)
 
-        # Card 3: GPU (model in header + temperature; core % + live latency right)
+        # Card 3: GPU (model in header with QFontMetrics elide + temperature / iGPU; core % + live latency right)
         has_ttfa = isinstance(ttfa, (int, float)) and float(ttfa) > 0.0
         ttfa_txt = f"{float(ttfa):.0f} мс" if has_ttfa else "Готов"
         self.hud_stack_label.setText(stack_lbl)
         self.hud_ttfa_value.setText(ttfa_txt)
         self.hud_tunnel_label.setText(tunnel_lbl)
-        if nvml_ok:
-            short_gpu = gpu_name or "NVIDIA GPU"
-            if len(short_gpu) > 13:
-                short_gpu = short_gpu[:12].rstrip() + "…"
-            self.hud_gpu_cap.setText(f"GPU · {short_gpu}")
+        if gpu_ok:
+            has_gpu_temp = isinstance(gpu_temp_c, (int, float)) and not isinstance(gpu_temp_c, bool)
+            temp_hot = has_gpu_temp and int(gpu_temp_c) >= 78
+            if has_gpu_temp:
+                self.hud_gpu_temp.setText(f"{int(gpu_temp_c)} °C")
+            elif gpu_is_igpu:
+                self.hud_gpu_temp.setText("iGPU")
+            else:
+                self.hud_gpu_temp.setText("—")
+            full_gpu_cap = f"GPU · {gpu_name}" if gpu_name else "GPU"
+            gpu_card_w = self.hud_card_gpu.contentsRect().width()
+            if gpu_card_w < 100:
+                gpu_card_w = 206
+            gpu_inner_w = max(80, gpu_card_w - 20)
+            fm_gt = QFontMetrics(self.hud_gpu_temp.font())
+            gt_w = max(
+                self.hud_gpu_temp.sizeHint().width(),
+                fm_gt.horizontalAdvance(self.hud_gpu_temp.text()) + 8,
+            )
+            gpu_avail_w = max(48, gpu_inner_w - gt_w - 6)
+            fm_gcap = QFontMetrics(self.hud_gpu_cap.font())
+            self.hud_gpu_cap.setText(fm_gcap.elidedText(full_gpu_cap, Qt.ElideRight, gpu_avail_w))
             self.hud_gpu_value.setText(f"{gpu_util:.0f}%")
             self.hud_gpu_name.setText(f"отклик {float(ttfa):.0f} мс" if has_ttfa else "Готов")
-            temp_hot = isinstance(gpu_temp_c, (int, float)) and int(gpu_temp_c) >= 78
-            self.hud_gpu_temp.setText(f"{int(gpu_temp_c)} °C" if isinstance(gpu_temp_c, (int, float)) else "—")
             temp_tone = "hot" if temp_hot else "normal"
             self.hud_gpu_bar.setValue(int(round(gpu_util)))
-            temp_tip = f" · {int(gpu_temp_c)} °C" if isinstance(gpu_temp_c, (int, float)) else ""
-            gpu_tip = f"GPU: {gpu_name or 'NVIDIA GPU'} ({gpu_util:.0f}%{temp_tip})\nСтек: {stack_lbl} · Отклик: {ttfa_txt}"
+            temp_tip = f" · {int(gpu_temp_c)} °C" if has_gpu_temp else (" · iGPU" if gpu_is_igpu else "")
+            gpu_tip = f"GPU: {gpu_name or 'GPU'} ({gpu_util:.0f}%{temp_tip})\nСтек: {stack_lbl} · Отклик: {ttfa_txt}"
         else:
             short_stack = stack_lbl.split("·")[0].strip() if stack_lbl else "CPU"
             self.hud_gpu_cap.setText("GPU")
@@ -2718,7 +2743,7 @@ class ExpandedWindow(QWidget):
             self.hud_gpu_temp.setText("CPU" if gpu_mode == "cpu_only" else "—")
             temp_tone = "normal"
             self.hud_gpu_bar.setValue(0)
-            gpu_tip = f"Датчики NVIDIA NVML недоступны\nСтек: {stack_lbl} · Отклик: {ttfa_txt}"
+            gpu_tip = f"Датчики GPU недоступны\nСтек: {stack_lbl} · Отклик: {ttfa_txt}"
         if tunnel_lbl:
             gpu_tip += f"\n{tunnel_lbl}"
         if self.hud_gpu_temp.property("tempTone") != temp_tone:
@@ -2727,7 +2752,7 @@ class ExpandedWindow(QWidget):
             self.hud_gpu_temp.style().polish(self.hud_gpu_temp)
         self.hud_card_gpu.setToolTip(gpu_tip)
 
-        # Card 4: VRAM (real GPU total scale from NVML + compact AI badge)
+        # Card 4: VRAM (universal GPU total scale from NVML / ADL2 / DXGI + compact AI badge)
         if gpu_mode == "warm_gpu":
             badge_text = _format_ai_mem_compact(vram)
             badge_tone, compact_tag = "warm", "Тёплый GPU"
@@ -2745,21 +2770,42 @@ class ExpandedWindow(QWidget):
             self.hud_gpu_badge.style().unpolish(self.hud_gpu_badge)
             self.hud_gpu_badge.style().polish(self.hud_gpu_badge)
 
-        if nvml_ok and gpu_vram_total_mb > 0.0:
-            vram_total_gb = max(1, int(round(gpu_vram_total_mb / 1024.0)))
-            self.hud_vram_value.setText(f"{gpu_vram_used_mb / 1024.0:.1f} ГБ")
-            self.hud_vram_sub.setText(f"из {vram_total_gb} ГБ")
+        eco_pill_suffix = ""
+        if eco_battery_active:
+            if isinstance(battery_percent, int) and not isinstance(battery_percent, bool):
+                eco_pill_suffix = f" · Эко · {battery_percent}%"
+            else:
+                eco_pill_suffix = " · Эко"
+
+        if gpu_ok and gpu_vram_total_mb > 0.0:
             bar_max = max(1, int(round(gpu_vram_total_mb)))
             self.hud_vram_bar.setRange(0, bar_max)
             self.hud_vram_bar.setValue(max(0, min(bar_max, int(round(gpu_vram_used_mb)))))
-            vram_tip = (
-                f"VRAM видеокарты: {gpu_vram_used_mb / 1024.0:.2f} из {gpu_vram_total_mb / 1024.0:.1f} ГБ\n"
-                f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
-            )
-            self.stage_hud_compact_pill.setText(
-                f"CPU {pc_cpu:.0f}% · ОЗУ {pc_ram_used_gb:.1f}/{max(1, int(round(pc_ram_total_gb))) if pc_ram_total_gb > 0 else 0} ГБ · "
-                f"GPU {gpu_util:.0f}% · VRAM {gpu_vram_used_mb / 1024.0:.1f}/{vram_total_gb} ГБ [{compact_tag}]"
-            )
+            ram_tot_pill = max(1, int(round(pc_ram_total_gb))) if pc_ram_total_gb > 0 else 0
+            if gpu_vram_total_mb >= 1024.0:
+                vram_total_gb = max(1, int(round(gpu_vram_total_mb / 1024.0)))
+                self.hud_vram_value.setText(f"{gpu_vram_used_mb / 1024.0:.1f} ГБ")
+                self.hud_vram_sub.setText(f"из {vram_total_gb} ГБ")
+                vram_tip = (
+                    f"VRAM видеокарты: {gpu_vram_used_mb / 1024.0:.2f} из {gpu_vram_total_mb / 1024.0:.1f} ГБ\n"
+                    f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+                )
+                self.stage_hud_compact_pill.setText(
+                    f"CPU {pc_cpu:.0f}% · ОЗУ {pc_ram_used_gb:.1f}/{ram_tot_pill} ГБ · "
+                    f"GPU {gpu_util:.0f}% · VRAM {gpu_vram_used_mb / 1024.0:.1f}/{vram_total_gb} ГБ [{compact_tag}]{eco_pill_suffix}"
+                )
+            else:
+                vram_total_mb_i = max(1, int(round(gpu_vram_total_mb)))
+                self.hud_vram_value.setText(f"{gpu_vram_used_mb:.0f} МБ")
+                self.hud_vram_sub.setText(f"из {vram_total_mb_i} МБ")
+                vram_tip = (
+                    f"VRAM видеокарты: {gpu_vram_used_mb:.0f} из {vram_total_mb_i} МБ\n"
+                    f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+                )
+                self.stage_hud_compact_pill.setText(
+                    f"CPU {pc_cpu:.0f}% · ОЗУ {pc_ram_used_gb:.1f}/{ram_tot_pill} ГБ · "
+                    f"GPU {gpu_util:.0f}% · VRAM {gpu_vram_used_mb:.0f}/{vram_total_mb_i} МБ [{compact_tag}]{eco_pill_suffix}"
+                )
         else:
             self.hud_vram_value.setText(f"{vram:.0f} МБ")
             self.hud_vram_sub.setText("ИИ VRAM")
@@ -2772,7 +2818,7 @@ class ExpandedWindow(QWidget):
                 self.hud_vram_bar.setValue(0)
             vram_tip = f"STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
             self.stage_hud_compact_pill.setText(
-                f"CPU {cpu:.1f}% · ОЗУ {ram:.0f} МБ · VRAM {vram:.0f} МБ [{compact_tag}]"
+                f"CPU {cpu:.1f}% · ОЗУ {ram:.0f} МБ · VRAM {vram:.0f} МБ [{compact_tag}]{eco_pill_suffix}"
             )
         self.hud_card_vram.setToolTip(vram_tip)
         self.hud_wing_right.setToolTip(f"{gpu_tip}\n{vram_tip}")

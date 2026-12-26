@@ -1371,12 +1371,14 @@ class SttDaemonProcess:
         backend: str,
         *,
         manifest_path: Path | None = None,
+        assets_root: Path | None = None,
         idle_exit_sec: float = 1200.0,
     ) -> None:
         if backend not in ("whisper_gpu", "parakeet_cpu"):
             raise ValueError(f"invalid_stt_backend: {backend}")
         self.backend = backend
         self._explicit_manifest = Path(manifest_path) if manifest_path is not None else None
+        self._assets_root = Path(assets_root) if assets_root is not None else None
         self._idle_exit_sec = max(0.0, float(idle_exit_sec))
         self._lock = threading.Lock()
         self._proc: subprocess.Popen | None = None
@@ -1388,6 +1390,7 @@ class SttDaemonProcess:
         self._closed = False
         self._last_pid: int = 0
         self._worker_pid: int = 0
+        self._hosted_by_engine_exe: bool = False
         atexit.register(self._atexit_close)
 
     def _atexit_close(self) -> None:
@@ -1405,6 +1408,11 @@ class SttDaemonProcess:
     def worker_pid(self) -> int:
         with self._lock:
             return self._worker_pid or self._last_pid
+
+    @property
+    def hosted_by_engine_exe(self) -> bool:
+        with self._lock:
+            return bool(self._hosted_by_engine_exe)
 
     @property
     def live_pids(self) -> tuple[int, ...]:
@@ -1630,11 +1638,9 @@ class SttDaemonProcess:
                 py_exe, daemon_py, man_path, _doc = spec
                 self._ready_event.clear()
                 self._ready_info = {}
-                cmd = [
-                    str(py_exe),
-                    "-I",
-                    "-B",
-                    str(daemon_py),
+                from .vram_governor_v2 import build_engine_launch_cmd
+
+                daemon_args = [
                     "--backend",
                     self.backend,
                     "--manifest",
@@ -1644,6 +1650,14 @@ class SttDaemonProcess:
                     "--idle-exit-sec",
                     str(self._idle_exit_sec),
                 ]
+                cmd, hosted = build_engine_launch_cmd(
+                    py_exe,
+                    daemon_py,
+                    daemon_args,
+                    role="stt",
+                    assets_root=self._assets_root,
+                )
+                self._hosted_by_engine_exe = bool(hosted)
                 env = dict(os.environ)
                 env["PYTHONIOENCODING"] = "utf-8"
                 env["HF_HUB_OFFLINE"] = "1"
@@ -2059,6 +2073,7 @@ def get_active_stt_telemetry_v2() -> dict:
     parakeet_pid = 0
     whisper_running = False
     parakeet_running = False
+    hosted_by_engine_exe = False
     vram_mib = 0.0
     mode = DEFAULT_STT_ENGINE
     pids: list[int] = []
@@ -2070,12 +2085,16 @@ def get_active_stt_telemetry_v2() -> dict:
             whisper_running = True
             whisper_pid = w.worker_pid
             vram_mib = w.vram_mib
+            if w.hosted_by_engine_exe:
+                hosted_by_engine_exe = True
             for cand in w.live_pids:
                 if cand > 0 and cand not in pids:
                     pids.append(cand)
         if p.is_running():
             parakeet_running = True
             parakeet_pid = p.worker_pid
+            if p.hosted_by_engine_exe:
+                hosted_by_engine_exe = True
             for cand in p.live_pids:
                 if cand > 0 and cand not in pids:
                     pids.append(cand)
@@ -2096,6 +2115,7 @@ def get_active_stt_telemetry_v2() -> dict:
         "vram_mib": round(float(vram_mib), 1),
         "whisper_running": bool(whisper_running),
         "parakeet_running": bool(parakeet_running),
+        "hosted_by_engine_exe": bool(hosted_by_engine_exe),
     }
 
 
@@ -2108,6 +2128,8 @@ class LocalNeuralSttEngine:
         mode: str = DEFAULT_STT_ENGINE,
         profile_path: Path | None = None,
         manifest_path: Path | None = None,
+        assets_root: Path | None = None,
+        before_gpu_wake_cb=None,
         whisper_idle_exit_sec: float = 1200.0,
         parakeet_idle_exit_sec: float = 300.0,
     ) -> None:
@@ -2116,14 +2138,18 @@ class LocalNeuralSttEngine:
         self._mode = norm_mode if norm_mode in VALID_STT_ENGINES else DEFAULT_STT_ENGINE
         self._profile_path = Path(profile_path) if profile_path is not None else None
         self._manifest_path = Path(manifest_path) if manifest_path is not None else None
+        self._assets_root = Path(assets_root) if assets_root is not None else None
+        self._before_gpu_wake_cb = before_gpu_wake_cb if callable(before_gpu_wake_cb) else None
         self._whisper = SttDaemonProcess(
             "whisper_gpu",
             manifest_path=self._manifest_path,
+            assets_root=self._assets_root,
             idle_exit_sec=whisper_idle_exit_sec,
         )
         self._parakeet = SttDaemonProcess(
             "parakeet_cpu",
             manifest_path=self._manifest_path,
+            assets_root=self._assets_root,
             idle_exit_sec=parakeet_idle_exit_sec,
         )
         self._cuda_unavailable = False
@@ -2182,6 +2208,15 @@ class LocalNeuralSttEngine:
     def is_gpu_active(self) -> bool:
         return self._whisper.is_running()
 
+    def _notify_before_gpu_wake(self) -> None:
+        cb = self._before_gpu_wake_cb
+        if cb is None or self._whisper.is_running():
+            return
+        try:
+            cb()
+        except Exception:
+            pass
+
     def prewarm_async(
         self,
         *,
@@ -2206,6 +2241,8 @@ class LocalNeuralSttEngine:
 
         def _worker() -> None:
             try:
+                if not self._whisper.is_running():
+                    self._notify_before_gpu_wake()
                 ok, _cold = self._whisper.ensure_started(deadline=time.monotonic() + max(2.0, float(timeout_s)))
                 if not ok and self._cuda_error_from_worker():
                     with self._lock:
@@ -2333,6 +2370,8 @@ class LocalNeuralSttEngine:
                 self._parakeet.park()
             if cuda_bad or not self._whisper.available():
                 return None
+            if not self._whisper.is_running():
+                self._notify_before_gpu_wake()
             res = self._filter_result(
                 self._whisper.transcribe_pcm16(
                     pcm_bytes,
@@ -2372,6 +2411,8 @@ class LocalNeuralSttEngine:
             )
 
         if not cuda_bad and self._whisper.available():
+            if not self._whisper.is_running():
+                self._notify_before_gpu_wake()
             res = self._filter_result(
                 self._whisper.transcribe_pcm16(
                     pcm_bytes,

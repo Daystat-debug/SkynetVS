@@ -114,6 +114,13 @@ class StageTelemetrySnapshot:
     gpu_vram_used_mb: float = 0.0
     gpu_vram_total_mb: float = 0.0
     nvml_available: bool = False
+    gpu_telemetry_available: bool = False
+    gpu_backend: str = ""
+    gpu_is_integrated: bool = False
+    hardware_tier: int = 3
+    on_battery: bool = False
+    battery_percent: int | None = None
+    eco_battery_active: bool = False
 
 
 @dataclass(frozen=True)

@@ -238,12 +238,151 @@ class _ADLPMLogDataOutput(ctypes.Structure):
 _ADL_ALLOC_CALLBACK = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_int)
 
 
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", ctypes.c_uint32),
+        ("Data2", ctypes.c_uint16),
+        ("Data3", ctypes.c_uint16),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+
+class _LUID(ctypes.Structure):
+    _fields_ = [
+        ("LowPart", wintypes.DWORD),
+        ("HighPart", wintypes.LONG),
+    ]
+
+
+class _DXGI_ADAPTER_DESC1(ctypes.Structure):
+    _fields_ = [
+        ("Description", ctypes.c_wchar * 128),
+        ("VendorId", ctypes.c_uint),
+        ("DeviceId", ctypes.c_uint),
+        ("SubSysId", ctypes.c_uint),
+        ("Revision", ctypes.c_uint),
+        ("DedicatedVideoMemory", ctypes.c_size_t),
+        ("DedicatedSystemMemory", ctypes.c_size_t),
+        ("SharedSystemMemory", ctypes.c_size_t),
+        ("AdapterLuid", _LUID),
+        ("Flags", ctypes.c_uint),
+    ]
+
+
+class _DXGI_QUERY_VIDEO_MEMORY_INFO(ctypes.Structure):
+    _fields_ = [
+        ("Budget", ctypes.c_uint64),
+        ("CurrentUsage", ctypes.c_uint64),
+        ("AvailableForReservation", ctypes.c_uint64),
+        ("CurrentReservation", ctypes.c_uint64),
+    ]
+
+
+_IID_IDXGIFactory1 = _GUID(
+    0x770AAE78,
+    0xF26F,
+    0x4DBA,
+    (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87),
+)
+_IID_IDXGIAdapter3 = _GUID(
+    0x645967A4,
+    0x1392,
+    0x4310,
+    (ctypes.c_ubyte * 8)(0xA7, 0x98, 0x80, 0x53, 0xCE, 0x3E, 0x93, 0xFD),
+)
+
+# Strictly ctypes.c_long (NEVER ctypes.HRESULT!) so DXGI_ERROR_NOT_FOUND (0x887A0002) never raises OSError.
+_COM_QUERY_INTERFACE = ctypes.WINFUNCTYPE(
+    ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_GUID), ctypes.POINTER(ctypes.c_void_p)
+)
+_COM_RELEASE = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)
+_DXGI_ENUM_ADAPTERS1 = ctypes.WINFUNCTYPE(
+    ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)
+)
+_DXGI_GET_DESC1 = ctypes.WINFUNCTYPE(
+    ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_DXGI_ADAPTER_DESC1)
+)
+_DXGI_QUERY_VMEM = ctypes.WINFUNCTYPE(
+    ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.POINTER(_DXGI_QUERY_VIDEO_MEMORY_INFO)
+)
+
+
+def _com_vtable_fn(ptr_val: int, vtable_index: int, proto):
+    vtbl = ctypes.cast(ptr_val, ctypes.POINTER(ctypes.c_void_p)).contents.value
+    if not vtbl:
+        raise OSError("null COM vtable")
+    fn_ptr = ctypes.cast(vtbl, ctypes.POINTER(ctypes.c_void_p))[vtable_index]
+    if not fn_ptr:
+        raise OSError("null COM method")
+    return proto(fn_ptr)
+
+
+def _com_release(ptr_val: int) -> None:
+    if not ptr_val:
+        return
+    try:
+        _com_vtable_fn(ptr_val, 2, _COM_RELEASE)(ptr_val)
+    except Exception:
+        pass
+
+
+def _select_primary_dxgi_adapter(adapters: list[dict[str, object]]) -> dict[str, object] | None:
+    """Pick primary hardware DXGI adapter, ignoring software/Microsoft Basic Render Driver adapters."""
+    best: dict[str, object] | None = None
+    best_key: tuple[int, int, int] = (-1, -1, -1)
+    for ad in adapters:
+        flags = int(ad.get("flags", 0) or 0)
+        vendor_id = int(ad.get("vendor_id", 0) or 0)
+        if (flags & 2) != 0 or vendor_id == 0x1414:
+            continue
+        ded = max(0, int(ad.get("dedicated_vram_bytes", 0) or 0))
+        shr = max(0, int(ad.get("shared_mem_bytes", 0) or 0))
+        key = (1 if ded >= (1024 ** 3) else 0, ded, shr)
+        if key > best_key:
+            best_key = key
+            best = ad
+    return best
+
+
 def _shorten_gpu_name(raw: str) -> str:
-    s = " ".join(str(raw or "").split())
-    for pref in ("NVIDIA GeForce ", "NVIDIA ", "GeForce "):
-        if s.startswith(pref):
-            s = s[len(pref):].strip()
-            break
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    s = re.sub(r"\(R\)|\(TM\)|®|™", "", s, flags=re.I)
+    s = " ".join(s.split())
+    low = s.lower()
+    for pref in ("nvidia geforce ", "nvidia ", "geforce "):
+        if low.startswith(pref):
+            return s[len(pref):].strip()
+    if low in ("amd radeon graphics", "radeon graphics"):
+        return "Radeon iGPU"
+    if low.startswith("amd radeon rx "):
+        return s[len("amd radeon "):].strip()
+    if low.startswith("amd radeon "):
+        rest = s[len("amd "):].strip()
+        if rest.lower().endswith(" graphics") and rest.lower() != "radeon graphics":
+            rest = rest[:-9].strip()
+        return rest
+    if low.startswith("amd "):
+        return s[4:].strip()
+    if low.startswith("intel "):
+        rest = s[6:].strip()
+        rlow = rest.lower()
+        if rlow.startswith("arc ") or rlow.startswith("iris "):
+            if rlow.endswith(" graphics"):
+                rest = rest[:-9].strip()
+            return rest
+        if rlow == "uhd graphics":
+            return "Intel UHD"
+        if rlow.startswith("uhd graphics "):
+            return "UHD " + rest[len("uhd graphics "):].strip()
+        if rlow == "hd graphics":
+            return "Intel HD"
+        if rlow.startswith("hd graphics "):
+            return "HD " + rest[len("hd graphics "):].strip()
+        if rlow.endswith(" graphics"):
+            rest = rest[:-9].strip()
+        return rest
     return s
 
 
@@ -764,8 +903,507 @@ class _CpuTempReader:
         self.pdh_thermal_supported = False
 
 
+class _AmdAdlGpuReader:
+    """User-mode AMD Radeon GPU utilization, temperature & VRAM usage reader via atiadlxx.dll (ADL2)."""
+
+    _AMD_VENDOR_IDS = (1002, 0x1002)
+    _ADL_PMLOG_INFO_ACTIVITY_GFX = 19
+    _ADL_TEMP_PRIORITY = (9, 28, 29)  # EDGE, GFX, SOC
+
+    def __init__(
+        self,
+        *,
+        target_name: str = "",
+        is_integrated: bool = False,
+        dll_paths: tuple[str, ...] | None = None,
+        dll_loader=None,
+    ) -> None:
+        self._target_name = " ".join(str(target_name or "").lower().split())
+        self._is_integrated = bool(is_integrated)
+        self._dll_paths = tuple(dll_paths) if dll_paths is not None else (r"C:\Windows\System32\atiadlxx.dll",)
+        self._dll_loader = dll_loader
+        self._dll = None
+        self._ctx = ctypes.c_void_p(0)
+        self._adapter_index = -1
+        self._has_vram_usage_fn = False
+        self._alloc_bufs: list = []
+        self._alloc_cb = _ADL_ALLOC_CALLBACK(self._alloc_mem)
+        self._permanently_unavailable = os.name != "nt" and dll_loader is None
+        self.available = False
+        if not self._permanently_unavailable:
+            self._open()
+
+    def _alloc_mem(self, size: int) -> int:
+        buf = ctypes.create_string_buffer(max(1, int(size)))
+        self._alloc_bufs.append(buf)
+        return ctypes.addressof(buf)
+
+    def _load_dll(self):
+        loader = self._dll_loader if callable(self._dll_loader) else ctypes.CDLL
+        for cand in self._dll_paths:
+            if not cand:
+                continue
+            try:
+                return loader(cand)
+            except OSError:
+                continue
+        return None
+
+    def _open(self) -> bool:
+        if self._permanently_unavailable:
+            return False
+        if self._ctx.value and self._dll is not None and self._adapter_index >= 0:
+            self.available = True
+            return True
+        dll = self._load_dll()
+        if dll is None:
+            self._permanently_unavailable = True
+            self.available = False
+            return False
+        ctx = ctypes.c_void_p(0)
+        try:
+            if isinstance(dll, ctypes.CDLL):
+                dll.ADL2_Main_Control_Create.argtypes = (_ADL_ALLOC_CALLBACK, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))
+                dll.ADL2_Main_Control_Create.restype = ctypes.c_int
+                dll.ADL2_Main_Control_Destroy.argtypes = (ctypes.c_void_p,)
+                dll.ADL2_Main_Control_Destroy.restype = ctypes.c_int
+                dll.ADL2_Adapter_NumberOfAdapters_Get.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_int))
+                dll.ADL2_Adapter_NumberOfAdapters_Get.restype = ctypes.c_int
+                dll.ADL2_Adapter_AdapterInfo_Get.argtypes = (ctypes.c_void_p, ctypes.POINTER(_ADLAdapterInfo), ctypes.c_int)
+                dll.ADL2_Adapter_AdapterInfo_Get.restype = ctypes.c_int
+                dll.ADL2_New_QueryPMLogData_Get.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(_ADLPMLogDataOutput))
+                dll.ADL2_New_QueryPMLogData_Get.restype = ctypes.c_int
+                vram_fn = getattr(dll, "ADL2_Adapter_VRAMUsage_Get", None)
+                if vram_fn is not None:
+                    vram_fn.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int))
+                    vram_fn.restype = ctypes.c_int
+
+            if int(dll.ADL2_Main_Control_Create(self._alloc_cb, 1, ctypes.byref(ctx))) != 0 or not ctx.value:
+                self._alloc_bufs.clear()
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            num_adapters = ctypes.c_int(0)
+            if int(dll.ADL2_Adapter_NumberOfAdapters_Get(ctx, ctypes.byref(num_adapters))) != 0 or num_adapters.value <= 0:
+                dll.ADL2_Main_Control_Destroy(ctx)
+                self._alloc_bufs.clear()
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            count = min(int(num_adapters.value), 64)
+            arr = (_ADLAdapterInfo * count)()
+            rc_info = int(dll.ADL2_Adapter_AdapterInfo_Get(ctx, arr, ctypes.sizeof(arr)))
+            self._alloc_bufs.clear()
+            if rc_info != 0:
+                dll.ADL2_Main_Control_Destroy(ctx)
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            tier_exact: list[int] = []
+            tier_role: list[int] = []
+            tier_other: list[int] = []
+            seen_bdf: set[tuple[int, int, int, str]] = set()
+            for idx in range(count):
+                info = arr[idx]
+                if int(info.iVendorID) not in self._AMD_VENDOR_IDS:
+                    continue
+                name = info.strAdapterName.split(b"\x00", 1)[0].decode("latin-1", errors="ignore").strip()
+                norm = " ".join(name.lower().split())
+                bdf = (int(info.iBusNumber), int(info.iDeviceNumber), int(info.iFunctionNumber), norm)
+                if bdf in seen_bdf:
+                    continue
+                seen_bdf.add(bdf)
+                a_idx = int(info.iAdapterIndex)
+                if self._target_name and (self._target_name == norm or self._target_name in norm or norm in self._target_name):
+                    tier_exact.append(a_idx)
+                elif _AmdAdlCpuTempReader._is_integrated_amd_adapter(name) == self._is_integrated:
+                    tier_role.append(a_idx)
+                else:
+                    tier_other.append(a_idx)
+
+            chosen_idx = -1
+            pm = _ADLPMLogDataOutput()
+            for a_idx in (*tier_exact, *tier_role, *tier_other):
+                ctypes.memset(ctypes.byref(pm), 0, ctypes.sizeof(pm))
+                pm.size = ctypes.sizeof(pm)
+                if int(dll.ADL2_New_QueryPMLogData_Get(ctx, a_idx, ctypes.byref(pm))) == 0:
+                    chosen_idx = a_idx
+                    break
+
+            if chosen_idx < 0:
+                dll.ADL2_Main_Control_Destroy(ctx)
+                self._permanently_unavailable = True
+                self.available = False
+                return False
+
+            self._dll = dll
+            self._ctx = ctx
+            self._adapter_index = chosen_idx
+            self._has_vram_usage_fn = getattr(dll, "ADL2_Adapter_VRAMUsage_Get", None) is not None
+            self.available = True
+            return True
+        except Exception:
+            if ctx.value:
+                try:
+                    dll.ADL2_Main_Control_Destroy(ctx)
+                except Exception:
+                    pass
+            self._alloc_bufs.clear()
+            self._permanently_unavailable = True
+            self.available = False
+            return False
+
+    def read(self) -> tuple[float, int | None, float | None]:
+        if not self.available or not self._ctx.value or self._dll is None or self._adapter_index < 0:
+            return (0.0, None, None)
+        gpu_util = 0.0
+        temp_c: int | None = None
+        vram_mb: float | None = None
+        try:
+            pm = _ADLPMLogDataOutput()
+            pm.size = ctypes.sizeof(pm)
+            if int(self._dll.ADL2_New_QueryPMLogData_Get(self._ctx, self._adapter_index, ctypes.byref(pm))) == 0:
+                s_act = pm.sensors[self._ADL_PMLOG_INFO_ACTIVITY_GFX]
+                if int(s_act.supported) != 0:
+                    gpu_util = max(0.0, min(100.0, float(s_act.value)))
+                for tid in self._ADL_TEMP_PRIORITY:
+                    s_t = pm.sensors[tid]
+                    if int(s_t.supported) != 0:
+                        iv = int(s_t.value)
+                        if 15 <= iv <= 115:
+                            temp_c = iv
+                            break
+            if self._has_vram_usage_fn:
+                raw_vram = ctypes.c_int(-1)
+                if int(self._dll.ADL2_Adapter_VRAMUsage_Get(self._ctx, self._adapter_index, ctypes.byref(raw_vram))) == 0:
+                    if int(raw_vram.value) >= 0:
+                        vram_mb = float(raw_vram.value)
+        except Exception:
+            pass
+        return (round(gpu_util, 1), temp_c, vram_mb)
+
+    def shutdown(self) -> None:
+        if self._ctx.value and self._dll is not None:
+            try:
+                self._dll.ADL2_Main_Control_Destroy(self._ctx)
+            except Exception:
+                pass
+        self._ctx = ctypes.c_void_p(0)
+        self._adapter_index = -1
+        self._alloc_bufs.clear()
+        self.available = False
+
+
+def _probe_dxgi_adapters_live() -> tuple[list[dict[str, object]], dict[int, int]]:
+    """Enumerate hardware DXGI 1.4 adapters safely; returns (descriptors, index->adapter3_ptr)."""
+    if os.name != "nt":
+        return ([], {})
+    dxgi = ctypes.WinDLL("dxgi")
+    dxgi.CreateDXGIFactory1.argtypes = (ctypes.POINTER(_GUID), ctypes.POINTER(ctypes.c_void_p))
+    dxgi.CreateDXGIFactory1.restype = ctypes.c_long
+    factory_ptr = ctypes.c_void_p(0)
+    hr = int(dxgi.CreateDXGIFactory1(ctypes.byref(_IID_IDXGIFactory1), ctypes.byref(factory_ptr)))
+    if hr < 0 or not factory_ptr.value:
+        return ([], {})
+
+    adapters: list[dict[str, object]] = []
+    raw_ptrs: list[int] = []
+    adapter3_map: dict[int, int] = {}
+    try:
+        enum_fn = _com_vtable_fn(int(factory_ptr.value), 12, _DXGI_ENUM_ADAPTERS1)
+        idx = 0
+        while idx < 32:
+            ad_ptr = ctypes.c_void_p(0)
+            eh = int(enum_fn(int(factory_ptr.value), idx, ctypes.byref(ad_ptr)))
+            if eh < 0 or not ad_ptr.value:
+                break
+            ptr_i = int(ad_ptr.value)
+            raw_ptrs.append(ptr_i)
+            try:
+                desc = _DXGI_ADAPTER_DESC1()
+                gd_fn = _com_vtable_fn(ptr_i, 10, _DXGI_GET_DESC1)
+                if int(gd_fn(ptr_i, ctypes.byref(desc))) >= 0:
+                    ad3_ptr = ctypes.c_void_p(0)
+                    qi_fn = _com_vtable_fn(ptr_i, 0, _COM_QUERY_INTERFACE)
+                    if int(qi_fn(ptr_i, ctypes.byref(_IID_IDXGIAdapter3), ctypes.byref(ad3_ptr))) >= 0 and ad3_ptr.value:
+                        adapter3_map[idx] = int(ad3_ptr.value)
+                    adapters.append({
+                        "index": idx,
+                        "description": str(desc.Description or "").strip(),
+                        "vendor_id": int(desc.VendorId),
+                        "device_id": int(desc.DeviceId),
+                        "dedicated_vram_bytes": int(desc.DedicatedVideoMemory),
+                        "shared_mem_bytes": int(desc.SharedSystemMemory),
+                        "luid_low": int(desc.AdapterLuid.LowPart) & 0xFFFFFFFF,
+                        "luid_high": int(desc.AdapterLuid.HighPart) & 0xFFFFFFFF,
+                        "flags": int(desc.Flags),
+                    })
+            except Exception:
+                pass
+            idx += 1
+    finally:
+        for p_i in raw_ptrs:
+            _com_release(p_i)
+        _com_release(int(factory_ptr.value))
+    return (adapters, adapter3_map)
+
+
+def _open_pdh_gpu_query(pdh_dll_loader=None):
+    """Open PDH GPU Engine / Adapter Memory counters safely; returns (pdh, q, c_util, c_ded, c_shr)."""
+    zero = ctypes.c_void_p(0)
+    if os.name != "nt" and pdh_dll_loader is None:
+        return (None, zero, zero, zero, zero)
+    try:
+        pdh = pdh_dll_loader("pdh") if callable(pdh_dll_loader) else ctypes.WinDLL("pdh", use_last_error=True)
+        if isinstance(pdh, ctypes.WinDLL):
+            pdh.PdhOpenQueryW.argtypes = (wintypes.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p))
+            pdh.PdhOpenQueryW.restype = ctypes.c_ulong
+            pdh.PdhAddEnglishCounterW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(ctypes.c_void_p))
+            pdh.PdhAddEnglishCounterW.restype = ctypes.c_ulong
+            pdh.PdhCollectQueryData.argtypes = (ctypes.c_void_p,)
+            pdh.PdhCollectQueryData.restype = ctypes.c_ulong
+            pdh.PdhGetFormattedCounterArrayW.argtypes = (ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p)
+            pdh.PdhGetFormattedCounterArrayW.restype = ctypes.c_ulong
+            pdh.PdhCloseQuery.argtypes = (ctypes.c_void_p,)
+            pdh.PdhCloseQuery.restype = ctypes.c_ulong
+        q = ctypes.c_void_p(0)
+        if int(pdh.PdhOpenQueryW(None, 0, ctypes.byref(q))) != 0 or not q.value:
+            return (None, zero, zero, zero, zero)
+        c_util, c_ded, c_shr = ctypes.c_void_p(0), ctypes.c_void_p(0), ctypes.c_void_p(0)
+        ok_any = False
+        for path, slot in (
+            (r"\GPU Engine(*engtype_3D)\Utilization Percentage", c_util),
+            (r"\GPU Adapter Memory(*)\Dedicated Usage", c_ded),
+            (r"\GPU Adapter Memory(*)\Shared Usage", c_shr),
+        ):
+            if int(pdh.PdhAddEnglishCounterW(q, path, 0, ctypes.byref(slot))) == 0 and slot.value:
+                ok_any = True
+            else:
+                slot.value = 0
+        if not ok_any:
+            pdh.PdhCloseQuery(q)
+            return (None, zero, zero, zero, zero)
+        try:
+            pdh.PdhCollectQueryData(q)
+        except Exception:
+            pass
+        return (pdh, q, c_util, c_ded, c_shr)
+    except Exception:
+        return (None, zero, zero, zero, zero)
+
+
+def _read_pdh_gpu_counter_sum(pdh, counter_handle: ctypes.c_void_p, luid_tag: str) -> float | None:
+    if pdh is None or not counter_handle.value:
+        return None
+    try:
+        buf_size, item_cnt = wintypes.DWORD(0), wintypes.DWORD(0)
+        rc = int(pdh.PdhGetFormattedCounterArrayW(counter_handle, 0x00000200, ctypes.byref(buf_size), ctypes.byref(item_cnt), None))
+        if rc != 0x800007D2 or buf_size.value <= 0 or item_cnt.value <= 0:
+            return None
+        raw_buf = (ctypes.c_byte * buf_size.value)()
+        if int(pdh.PdhGetFormattedCounterArrayW(counter_handle, 0x00000200, ctypes.byref(buf_size), ctypes.byref(item_cnt), ctypes.byref(raw_buf))) != 0:
+            return None
+        items = ctypes.cast(raw_buf, ctypes.POINTER(_PDH_FMT_COUNTERVALUE_ITEM_W))
+        total, matched = 0.0, False
+        for idx in range(int(item_cnt.value)):
+            item = items[idx]
+            if int(item.FmtValue.CStatus) != 0:
+                continue
+            if luid_tag and luid_tag not in str(item.szName or "").lower():
+                continue
+            val = float(item.FmtValue.value.doubleValue)
+            if math.isfinite(val) and val >= 0.0:
+                total += val
+                matched = True
+        return total if matched else None
+    except Exception:
+        return None
+
+
+class _DxgiUniversalGpuReader:
+    """Stage 2 universal GPU telemetry reader (DXGI 1.4 + AMD ADL2 + Intel/Generic PDH)."""
+
+    def __init__(self, *, adl_dll_paths: tuple[str, ...] | None = None, adl_dll_loader=None, dxgi_probe_fn=None, pdh_dll_loader=None) -> None:
+        self._adl_dll_paths = adl_dll_paths
+        self._adl_dll_loader = adl_dll_loader
+        self._dxgi_probe_fn = dxgi_probe_fn
+        self._pdh_dll_loader = pdh_dll_loader
+        self._adapter3_ptr: int = 0
+        self._custom_vmem_fn = None
+        self._amd_reader: _AmdAdlGpuReader | None = None
+        self._pdh = None
+        self._pdh_query = ctypes.c_void_p(0)
+        self._pdh_c_util = ctypes.c_void_p(0)
+        self._pdh_c_ded = ctypes.c_void_p(0)
+        self._pdh_c_shr = ctypes.c_void_p(0)
+        self._luid_tag: str = ""
+        self.available: bool = False
+        self.gpu_name = self.gpu_raw_name = self.gpu_backend = ""
+        self.vendor_id = self.dedicated_vram_bytes = self.shared_mem_bytes = 0
+        self.is_integrated: bool = False
+        self._init_adapter()
+
+    def _init_pdh_gpu(self) -> None:
+        self._pdh, self._pdh_query, self._pdh_c_util, self._pdh_c_ded, self._pdh_c_shr = _open_pdh_gpu_query(self._pdh_dll_loader)
+
+    def _init_adapter(self) -> None:
+        adapters: list[dict[str, object]] = []
+        adapter3_map: dict[int, int] = {}
+        try:
+            if callable(self._dxgi_probe_fn):
+                res = self._dxgi_probe_fn()
+                if isinstance(res, tuple) and len(res) == 2:
+                    adapters, adapter3_map = list(res[0]), dict(res[1])
+                elif isinstance(res, list):
+                    adapters = list(res)
+            else:
+                adapters, adapter3_map = _probe_dxgi_adapters_live()
+        except Exception:
+            adapters, adapter3_map = [], {}
+
+        winner = _select_primary_dxgi_adapter(adapters)
+        if winner is None:
+            for p_i in adapter3_map.values():
+                _com_release(p_i)
+            self.available = False
+            return
+
+        win_idx = int(winner.get("index", -1))
+        for idx, p_i in adapter3_map.items():
+            if idx == win_idx:
+                self._adapter3_ptr = p_i
+            else:
+                _com_release(p_i)
+
+        self._custom_vmem_fn = winner.get("query_vmem_fn") if callable(winner.get("query_vmem_fn")) else None
+        self.gpu_raw_name = str(winner.get("description") or "").strip()
+        self.gpu_name = _shorten_gpu_name(self.gpu_raw_name)
+        self.vendor_id = int(winner.get("vendor_id", 0) or 0)
+        self.dedicated_vram_bytes = max(0, int(winner.get("dedicated_vram_bytes", 0) or 0))
+        self.shared_mem_bytes = max(0, int(winner.get("shared_mem_bytes", 0) or 0))
+        self.is_integrated = self.dedicated_vram_bytes < (1024 ** 3)
+        luid_low = int(winner.get("luid_low", 0) or 0) & 0xFFFFFFFF
+        luid_high = int(winner.get("luid_high", 0) or 0) & 0xFFFFFFFF
+        self._luid_tag = f"luid_0x{luid_high:08x}_0x{luid_low:08x}" if (luid_low or luid_high) else ""
+
+        if self.vendor_id == 0x1002:
+            adl = _AmdAdlGpuReader(
+                target_name=self.gpu_raw_name,
+                is_integrated=self.is_integrated,
+                dll_paths=self._adl_dll_paths,
+                dll_loader=self._adl_dll_loader,
+            )
+            if adl.available:
+                self._amd_reader = adl
+                self.gpu_backend = "adl2"
+            else:
+                adl.shutdown()
+                self.gpu_backend = "dxgi"
+                self._init_pdh_gpu()
+        else:
+            self.gpu_backend = "dxgi"
+            self._init_pdh_gpu()
+        self.available = True
+
+    def _query_vmem_segment(self, segment_group: int) -> tuple[int, int]:
+        if callable(self._custom_vmem_fn):
+            try:
+                used_b, budget_b = self._custom_vmem_fn(int(segment_group))
+                return (max(0, int(used_b)), max(0, int(budget_b)))
+            except Exception:
+                return (0, 0)
+        if not self._adapter3_ptr:
+            return (0, 0)
+        try:
+            info = _DXGI_QUERY_VIDEO_MEMORY_INFO()
+            hr = int(_com_vtable_fn(self._adapter3_ptr, 14, _DXGI_QUERY_VMEM)(self._adapter3_ptr, 0, int(segment_group), ctypes.byref(info)))
+            if hr >= 0:
+                return (int(info.CurrentUsage), int(info.Budget))
+        except Exception:
+            pass
+        return (0, 0)
+
+    def _read_pdh_metrics(self) -> tuple[float | None, float | None, float | None]:
+        if self._pdh is None or not self._pdh_query.value:
+            return (None, None, None)
+        try:
+            if int(self._pdh.PdhCollectQueryData(self._pdh_query)) != 0:
+                return (None, None, None)
+        except Exception:
+            return (None, None, None)
+        util_sum = _read_pdh_gpu_counter_sum(self._pdh, self._pdh_c_util, self._luid_tag)
+        ded_bytes = _read_pdh_gpu_counter_sum(self._pdh, self._pdh_c_ded, self._luid_tag)
+        shr_bytes = _read_pdh_gpu_counter_sum(self._pdh, self._pdh_c_shr, self._luid_tag)
+        util_pct = max(0.0, min(100.0, util_sum)) if util_sum is not None else None
+        ded_mb = (ded_bytes / (1024.0 * 1024.0)) if ded_bytes is not None else None
+        shr_mb = (shr_bytes / (1024.0 * 1024.0)) if shr_bytes is not None else None
+        return (util_pct, ded_mb, shr_mb)
+
+    def sample(self) -> dict[str, object]:
+        if not self.available:
+            return {"gpu_name": "", "gpu_util_percent": 0.0, "gpu_temp_c": None, "gpu_vram_used_mb": 0.0, "gpu_vram_total_mb": 0.0, "gpu_backend": "", "gpu_is_integrated": False, "gpu_telemetry_available": False}
+        ded_mb = float(self.dedicated_vram_bytes) / (1024.0 * 1024.0)
+        shr_mb = float(self.shared_mem_bytes) / (1024.0 * 1024.0)
+        loc_used_b, loc_budget_b = self._query_vmem_segment(0)
+        loc_used_mb, loc_budget_mb = float(loc_used_b) / (1024.0 * 1024.0), float(loc_budget_b) / (1024.0 * 1024.0)
+        non_used_mb = non_budget_mb = 0.0
+        if self.is_integrated:
+            non_used_b, non_budget_b = self._query_vmem_segment(1)
+            non_used_mb, non_budget_mb = float(non_used_b) / (1024.0 * 1024.0), float(non_budget_b) / (1024.0 * 1024.0)
+        gpu_util, gpu_temp, vram_used_mb, vram_total_mb = 0.0, None, 0.0, 0.0
+        if self.gpu_backend == "adl2" and self._amd_reader is not None:
+            gpu_util, gpu_temp, adl_vram_mb = self._amd_reader.read()
+            vram_used_mb = adl_vram_mb if adl_vram_mb is not None else loc_used_mb
+            if not self.is_integrated:
+                vram_total_mb = ded_mb if ded_mb > 0.0 else loc_budget_mb
+            else:
+                vram_total_mb = loc_budget_mb if loc_budget_mb >= 1024.0 else (shr_mb if shr_mb > 0.0 else ded_mb)
+        else:
+            pdh_util, pdh_ded_mb, pdh_shr_mb = self._read_pdh_metrics()
+            gpu_util = float(pdh_util) if pdh_util is not None else 0.0
+            if not self.is_integrated:
+                vram_total_mb = ded_mb if ded_mb > 0.0 else loc_budget_mb
+                vram_used_mb = pdh_ded_mb if pdh_ded_mb is not None else loc_used_mb
+            else:
+                vram_used_mb = (float(pdh_ded_mb or 0.0) + float(pdh_shr_mb or 0.0)) if (pdh_ded_mb is not None or pdh_shr_mb is not None) else (loc_used_mb + non_used_mb)
+                dxgi_budget = loc_budget_mb if loc_budget_mb >= 1024.0 else (non_budget_mb if non_budget_mb >= 1024.0 else shr_mb)
+                vram_total_mb = dxgi_budget if dxgi_budget > 0.0 else ded_mb
+
+        return {
+            "gpu_name": self.gpu_name,
+            "gpu_util_percent": round(max(0.0, min(100.0, float(gpu_util))), 1),
+            "gpu_temp_c": gpu_temp,
+            "gpu_vram_used_mb": round(max(0.0, float(vram_used_mb)), 1),
+            "gpu_vram_total_mb": round(max(0.0, float(vram_total_mb)), 1),
+            "gpu_backend": self.gpu_backend,
+            "gpu_is_integrated": bool(self.is_integrated),
+            "gpu_telemetry_available": bool(vram_total_mb > 0.0 or bool(self.gpu_name)),
+        }
+
+    def shutdown(self) -> None:
+        if self._amd_reader is not None:
+            self._amd_reader.shutdown()
+            self._amd_reader = None
+        if self._pdh is not None and self._pdh_query and self._pdh_query.value:
+            try:
+                self._pdh.PdhCloseQuery(self._pdh_query)
+            except Exception:
+                pass
+        self._pdh_query = ctypes.c_void_p(0)
+        self._pdh_c_util = ctypes.c_void_p(0)
+        self._pdh_c_ded = ctypes.c_void_p(0)
+        self._pdh_c_shr = ctypes.c_void_p(0)
+        if self._adapter3_ptr:
+            _com_release(self._adapter3_ptr)
+            self._adapter3_ptr = 0
+        self.available = False
+
+
 class _PcHardwareSampler:
-    """Zero-dependency ctypes sampler for whole-PC CPU/GHz/°C, RAM, and NVIDIA NVML GPU/VRAM (< 0.5 ms)."""
+    """Zero-dependency ctypes sampler for whole-PC CPU/GHz/°C, RAM, and universal GPU (NVML -> DXGI/ADL2/PDH)."""
 
     _PROCESSOR_INFORMATION = 11
     _NVML_TEMPERATURE_GPU = 0
@@ -779,6 +1417,8 @@ class _PcHardwareSampler:
         *,
         nvml_paths: tuple[str, ...] | None = None,
         adl_dll_paths: tuple[str, ...] | None = None,
+        enable_dxgi_fallback: bool = True,
+        dxgi_gpu_reader: _DxgiUniversalGpuReader | None = None,
     ) -> None:
         self._k32 = None
         self._powrprof = None
@@ -786,12 +1426,18 @@ class _PcHardwareSampler:
         self._last_sys_times: tuple[int, int, int] | None = None
         self._smoothed_pc_cpu: float = 0.0
         self._nvml_paths: tuple[str, ...] | None = tuple(nvml_paths) if nvml_paths is not None else None
+        self._adl_dll_paths: tuple[str, ...] | None = tuple(adl_dll_paths) if adl_dll_paths is not None else None
+        self._enable_dxgi_fallback: bool = bool(enable_dxgi_fallback)
         self._nvml_init_failed_permanently: bool = os.name != "nt"
         self._nvml = None
         self._nvml_inited: bool = False
         self._nvml_handle = None
         self.nvml_available: bool = False
+        self.gpu_telemetry_available: bool = False
+        self.gpu_backend: str = ""
+        self.gpu_is_integrated: bool = False
         self.gpu_name: str = ""
+        self._dxgi_gpu_reader: _DxgiUniversalGpuReader | None = dxgi_gpu_reader
         self._cpu_raw_name, self._cpu_vendor = _read_cpu_registry_info()
         self.cpu_name: str = _shorten_cpu_brand(self._cpu_raw_name)
 
@@ -846,6 +1492,13 @@ class _PcHardwareSampler:
                 self._powrprof = None
 
             self._init_nvml(nvml_paths)
+            if not self.nvml_available and self._enable_dxgi_fallback:
+                self._ensure_dxgi_fallback()
+        elif self._dxgi_gpu_reader is not None and self._dxgi_gpu_reader.available:
+            self.gpu_name = self._dxgi_gpu_reader.gpu_name
+            self.gpu_backend = self._dxgi_gpu_reader.gpu_backend
+            self.gpu_is_integrated = self._dxgi_gpu_reader.is_integrated
+            self.gpu_telemetry_available = True
 
         self._cpu_temp_reader = _CpuTempReader(
             k32=self._k32,
@@ -853,6 +1506,17 @@ class _PcHardwareSampler:
             cpu_raw_name=self._cpu_raw_name,
             adl_dll_paths=adl_dll_paths,
         )
+
+    def _ensure_dxgi_fallback(self) -> None:
+        if not self._enable_dxgi_fallback:
+            return
+        if self._dxgi_gpu_reader is None:
+            self._dxgi_gpu_reader = _DxgiUniversalGpuReader(adl_dll_paths=self._adl_dll_paths)
+        if self._dxgi_gpu_reader.available:
+            self.gpu_name = self._dxgi_gpu_reader.gpu_name
+            self.gpu_backend = self._dxgi_gpu_reader.gpu_backend
+            self.gpu_is_integrated = bool(self._dxgi_gpu_reader.is_integrated)
+            self.gpu_telemetry_available = True
 
     @property
     def _pdh_thermal_supported(self) -> bool:
@@ -1047,6 +1711,41 @@ class _PcHardwareSampler:
         if not self._nvml_inited and not self._nvml_init_failed_permanently and os.name == "nt":
             self._init_nvml(self._nvml_paths)
         gpu_util, gpu_temp_c, vram_used_mb, vram_total_mb = self._read_nvml()
+        nvml_ok = bool(self.nvml_available and vram_total_mb > 0.0)
+        if nvml_ok:
+            gpu_name = self.gpu_name
+            gpu_backend = "nvml"
+            gpu_is_integrated = False
+            gpu_tel_ok = True
+            self.gpu_backend = gpu_backend
+            self.gpu_is_integrated = False
+            self.gpu_telemetry_available = True
+        elif self._enable_dxgi_fallback:
+            self._ensure_dxgi_fallback()
+            if self._dxgi_gpu_reader is not None and self._dxgi_gpu_reader.available:
+                dx = self._dxgi_gpu_reader.sample()
+                gpu_name = str(dx.get("gpu_name") or "")
+                gpu_util = float(dx.get("gpu_util_percent") or 0.0)
+                gpu_temp_c = dx.get("gpu_temp_c")
+                vram_used_mb = float(dx.get("gpu_vram_used_mb") or 0.0)
+                vram_total_mb = float(dx.get("gpu_vram_total_mb") or 0.0)
+                gpu_backend = str(dx.get("gpu_backend") or "")
+                gpu_is_integrated = bool(dx.get("gpu_is_integrated", False))
+                gpu_tel_ok = bool(dx.get("gpu_telemetry_available", False))
+                self.gpu_name = gpu_name
+                self.gpu_backend = gpu_backend
+                self.gpu_is_integrated = gpu_is_integrated
+                self.gpu_telemetry_available = gpu_tel_ok
+            else:
+                gpu_name = self.gpu_name
+                gpu_backend = ""
+                gpu_is_integrated = False
+                gpu_tel_ok = False
+        else:
+            gpu_name = self.gpu_name
+            gpu_backend = ""
+            gpu_is_integrated = False
+            gpu_tel_ok = False
         return {
             "pc_cpu_name": self.cpu_name,
             "pc_cpu_percent": round(float(self._smoothed_pc_cpu), 1),
@@ -1055,17 +1754,22 @@ class _PcHardwareSampler:
             "pc_ram_used_gb": ram_used_gb,
             "pc_ram_total_gb": ram_total_gb,
             "pc_ram_percent": ram_pct,
-            "gpu_name": self.gpu_name,
+            "gpu_name": gpu_name,
             "gpu_util_percent": round(float(gpu_util), 1),
             "gpu_temp_c": gpu_temp_c,
             "gpu_vram_used_mb": vram_used_mb,
             "gpu_vram_total_mb": vram_total_mb,
-            "nvml_available": bool(self.nvml_available and vram_total_mb > 0.0),
+            "nvml_available": nvml_ok,
+            "gpu_telemetry_available": gpu_tel_ok,
+            "gpu_backend": gpu_backend,
+            "gpu_is_integrated": gpu_is_integrated,
         }
 
     def shutdown(self) -> None:
         if hasattr(self, "_cpu_temp_reader") and self._cpu_temp_reader is not None:
             self._cpu_temp_reader.shutdown()
+        if hasattr(self, "_dxgi_gpu_reader") and self._dxgi_gpu_reader is not None:
+            self._dxgi_gpu_reader.shutdown()
         if self._nvml_inited and self._nvml is not None:
             try:
                 self._nvml.nvmlShutdown()
@@ -1074,6 +1778,7 @@ class _PcHardwareSampler:
         self._nvml_inited = False
         self._nvml_handle = None
         self.nvml_available = False
+        self.gpu_telemetry_available = False
 
 
 class _SkynetResourceSampler:
@@ -1258,6 +1963,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._update_turn_perf = None
         self._last_gaming_guard_check: float = 0.0
         self._last_gaming_guard_parked: bool = False
+        self._hardware_tier: int = 3
+        self._hardware_tier_label: str = "tier3_flagship"
+        self._power_status: dict[str, object] = {
+            "has_battery": False,
+            "on_battery": False,
+            "ac_online": True,
+            "battery_percent": None,
+            "battery_saver": False,
+        }
+        self._eco_battery_active: bool = False
+        self._power_state_initialized: bool = False
+        self._last_power_check: float = 0.0
+        self._hw_profile_logged: bool = False
         self._live_dictation_stream_ticket: str = ""
         self._live_dictation_stream_ticks: int = 0
         self._last_dictation_command_ts: float = 0.0
@@ -1415,6 +2133,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         desktop.options["orb_voice_wave"] = self.state.orb_voice_wave
         desktop.options["stage_neural_bg"] = self.state.stage_neural_bg
         desktop.options["show_stage_hud"] = self.state.show_stage_hud
+        desktop.options["eco_battery_mode"] = bool(vp.get("eco_battery_mode", True))
         self.orb.set_style(self.state.orb_style)
         self.orb.set_voice_wave(self.state.orb_voice_wave)
         self.expanded.apply_state(self.state)
@@ -1422,7 +2141,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._pc_hw_sampler = _PcHardwareSampler()
         self._pc_cpu_fast_sample_pending: bool = False
         self._stage_telemetry_timer = QTimer()
-        self._stage_telemetry_timer.setInterval(1500)
+        self._stage_telemetry_timer.setInterval(1000)
         self._stage_telemetry_timer.timeout.connect(self._sample_stage_telemetry)
         saved_pos = desktop.options.get("compact_pos")
         if (
@@ -1575,11 +2294,99 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if hasattr(self.expanded, "apply_stage_telemetry"):
                 self.expanded.apply_stage_telemetry(self.state)
 
+    def _detect_hardware_tier(self, pc: dict[str, object] | None = None) -> tuple[int, str]:
+        from skynet.nlu.vram_governor_v2 import classify_hardware_tier_v2
+
+        sample = pc
+        if sample is None:
+            pc_sampler = getattr(self, "_pc_hw_sampler", None)
+            sample = pc_sampler.sample() if pc_sampler is not None else {}
+        gpu_ok = bool(sample.get("nvml_available") or sample.get("gpu_telemetry_available"))
+        vram_mb = float(sample.get("gpu_vram_total_mb") or 0.0)
+        ram_gb = float(sample.get("pc_ram_total_gb") or 0.0)
+        has_discrete = bool(gpu_ok and not bool(sample.get("gpu_is_integrated", False)) and vram_mb >= 1024.0)
+        tier, label = classify_hardware_tier_v2(
+            dedicated_vram_mb=vram_mb,
+            ram_total_gb=ram_gb,
+            has_discrete_gpu=has_discrete,
+        )
+        self._hardware_tier = int(tier)
+        self._hardware_tier_label = str(label)
+        speech = getattr(self.desktop, "speech", None)
+        if speech is not None and hasattr(speech, "set_hardware_vram_profile"):
+            speech.set_hardware_vram_profile(tier, vram_mb if has_discrete else 0.0)
+        return (tier, label)
+
+    def _sync_power_profile(
+        self,
+        *,
+        force: bool = False,
+        power_status: dict[str, object] | None = None,
+    ) -> bool:
+        from skynet.nlu.vram_governor_v2 import VramGovernorV2, read_system_power_status_v2
+
+        status = dict(power_status) if power_status is not None else read_system_power_status_v2()
+        on_battery = bool(status.get("on_battery", False))
+        battery_pct = status.get("battery_percent")
+        eco_pref = bool(self.desktop.options.get("eco_battery_mode", True))
+        eco_active = bool(eco_pref and on_battery)
+
+        prev_init = bool(self._power_state_initialized)
+        prev_on_bat = bool(self._power_status.get("on_battery", False))
+        prev_eco = bool(self._eco_battery_active)
+        self._power_status = status
+        self._eco_battery_active = eco_active
+        self._power_state_initialized = True
+
+        if force or not prev_init or eco_active != prev_eco or on_battery != prev_on_bat:
+            if hasattr(self, "orb") and hasattr(self.orb, "set_eco_fps"):
+                self.orb.set_eco_fps(eco_active)
+            compact_orb = getattr(getattr(self, "compact", None), "orb", None)
+            if compact_orb is not None and compact_orb is not getattr(self, "orb", None) and hasattr(compact_orb, "set_eco_fps"):
+                compact_orb.set_eco_fps(eco_active)
+            if hasattr(self, "_stage_telemetry_timer"):
+                self._stage_telemetry_timer.setInterval(2500 if eco_active else 1000)
+            user_saved_idle = self.desktop.options.get("gpu_idle_park_sec", 1200)
+            user_idle_int = user_saved_idle if type(user_saved_idle) is int else 1200
+            eff_idle = VramGovernorV2.effective_idle_park_sec(
+                user_idle_int,
+                on_battery=on_battery,
+                eco_battery_mode=eco_pref,
+            )
+            speech = getattr(self.desktop, "speech", None)
+            if speech is not None and hasattr(speech, "set_gpu_idle_park_sec"):
+                speech.set_gpu_idle_park_sec(eff_idle, async_rpc=True)
+            if prev_init and on_battery != prev_on_bat:
+                try:
+                    from skynet import voice as skynet_voice
+
+                    pct_txt = f" ({int(battery_pct)}%)" if isinstance(battery_pct, int) else ""
+                    if on_battery:
+                        eco_txt = " · Эко-режим активен (30 FPS / выгрузка ИИ 15 с)" if eco_active else ""
+                        skynet_voice.trace_log("[СИСТЕМА]", f"питание: Сеть AC -> Батарея{pct_txt}{eco_txt}")
+                    else:
+                        skynet_voice.trace_log("[СИСТЕМА]", f"питание: Батарея -> Сеть AC{pct_txt}")
+                except Exception:
+                    pass
+        return eco_active
+
+    def _poll_power_status(self, *, now: float | None = None, force: bool = False) -> bool:
+        if not hasattr(self, "_stage_telemetry_timer"):
+            return False
+        now_m = time.monotonic() if now is None else float(now)
+        if not force and self._power_state_initialized and (now_m - self._last_power_check) < 3.0:
+            return bool(self._eco_battery_active)
+        self._last_power_check = now_m
+        return self._sync_power_profile(force=force)
+
     def _sample_stage_telemetry(self) -> StageTelemetrySnapshot:
         from skynet.nlu.stt_local_v2 import get_active_stt_telemetry_v2
         from skynet.nlu.tts_local_v2 import get_active_tts_telemetry_v2
         from skynet.voice import get_last_turn_ttfa_ms
 
+        poll_pwr = getattr(self, "_poll_power_status", None)
+        if callable(poll_pwr):
+            poll_pwr()
         stt_tel = get_active_stt_telemetry_v2()
         tts_tel = get_active_tts_telemetry_v2()
         res = self._resource_sampler.sample(
@@ -1622,6 +2429,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     tunnel_lbl = f"Туннель · активно ({active_cnt})"
 
         cpu_brand = str(pc.get("pc_cpu_name") or "")
+        raw_pwr = getattr(self, "_power_status", None)
+        pwr = raw_pwr if isinstance(raw_pwr, dict) else {}
+        bat_pct = pwr.get("battery_percent")
         snap = StageTelemetrySnapshot(
             cpu_percent=float(res["cpu_percent"]),
             ram_total_mb=float(res["ram_total_mb"]),
@@ -1648,6 +2458,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             gpu_vram_used_mb=float(pc.get("gpu_vram_used_mb") or 0.0),
             gpu_vram_total_mb=float(pc.get("gpu_vram_total_mb") or 0.0),
             nvml_available=bool(pc.get("nvml_available", False)),
+            gpu_telemetry_available=bool(pc.get("gpu_telemetry_available", False)),
+            gpu_backend=str(pc.get("gpu_backend") or ""),
+            gpu_is_integrated=bool(pc.get("gpu_is_integrated", False)),
+            hardware_tier=int(getattr(self, "_hardware_tier", 3)),
+            on_battery=bool(pwr.get("on_battery", False)),
+            battery_percent=int(bat_pct) if isinstance(bat_pct, int) else None,
+            eco_battery_active=bool(getattr(self, "_eco_battery_active", False)),
         )
         self.state.pc_cpu_name = cpu_brand
         self.state.telemetry = snap
@@ -2296,6 +3113,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         d.options["orb_voice_wave"] = orb_wave
         d.options["stage_neural_bg"] = neural_bg
         d.options["show_stage_hud"] = show_hud
+        eco_battery_mode = bool(vp.get("eco_battery_mode", True))
+        d.options["eco_battery_mode"] = eco_battery_mode
         self.state.orb_style = orb_style
         self.state.orb_voice_wave = orb_wave
         self.state.stage_neural_bg = neural_bg
@@ -2311,7 +3130,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if hasattr(d.speech, "set_local_stt_mode"):
             d.speech.set_local_stt_mode(vp["stt_engine"], profile_path=prof_path)
         if hasattr(d.speech, "set_gpu_idle_park_sec"):
-            d.speech.set_gpu_idle_park_sec(gpu_idle_sec, async_rpc=True)
+            from skynet.nlu.vram_governor_v2 import VramGovernorV2
+
+            eff_idle = VramGovernorV2.effective_idle_park_sec(
+                gpu_idle_sec if type(gpu_idle_sec) is int else 1200,
+                on_battery=bool(self._power_status.get("on_battery", False)),
+                eco_battery_mode=eco_battery_mode,
+            )
+            d.speech.set_gpu_idle_park_sec(eff_idle, async_rpc=True)
         if hasattr(d.speech, "set_live_streaming_dictation"):
             d.speech.set_live_streaming_dictation(live_stream)
         if hasattr(d.speech, "set_dictation_active_provider"):
@@ -5708,6 +6534,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def poll_voice(self, *, force: bool = False) -> bool:
         self._poll_gaming_vram_guard()
+        self._poll_power_status()
         live_stream_changed = self._poll_live_dictation_stream()
         rec_changed = self._sync_real_recording()
         unread = self.state.unread_count
@@ -5975,6 +6802,33 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             skynet_voice.trace_log(
                 "[СИСТЕМА]",
                 f"старт оболочки · версия={_REL_VER} · профиль={prof_lbl} · сфера={self._orb_backend_label()} · stt={stt_mode}",
+            )
+        if not self._hw_profile_logged:
+            from skynet import voice as skynet_voice
+
+            self._hw_profile_logged = True
+            pc_sampler = getattr(self, "_pc_hw_sampler", None)
+            pc_init = pc_sampler.sample() if pc_sampler is not None else {}
+            tier, _tier_lbl = self._detect_hardware_tier(pc_init)
+            self._sync_power_profile(force=True)
+            gpu_nm = str(pc_init.get("gpu_name") or "").strip()
+            vram_gb = float(pc_init.get("gpu_vram_total_mb") or 0.0) / 1024.0
+            ram_gb = float(pc_init.get("pc_ram_total_gb") or 0.0)
+            if gpu_nm and vram_gb > 0.0:
+                hw_part = f"{gpu_nm} · {vram_gb:.1f} ГБ VRAM, ОЗУ {ram_gb:.1f} ГБ"
+            elif gpu_nm:
+                hw_part = f"{gpu_nm}, ОЗУ {ram_gb:.1f} ГБ"
+            else:
+                hw_part = f"без дискретного GPU, ОЗУ {ram_gb:.1f} ГБ"
+            pwr = self._power_status
+            if pwr.get("on_battery"):
+                bp = pwr.get("battery_percent")
+                pwr_part = f"батарея {int(bp)}%" if isinstance(bp, int) else "батарея"
+            else:
+                pwr_part = "сеть AC"
+            skynet_voice.trace_log(
+                "[СИСТЕМА]",
+                f"Профиль железа: Tier {tier} ({hw_part}) · питание: {pwr_part}",
             )
         self.settings_page.sync_from_options()
         self.windows_page.sync_from_options()

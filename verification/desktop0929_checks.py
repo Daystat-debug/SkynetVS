@@ -1385,8 +1385,8 @@ def test_group_4_dictation_duck_hold_music_nlu_and_spoken_deny(stand: Path) -> d
 
 
 def test_group_5_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.29", "0.9.30", "0.9.31", "0.9.32"), f"Expected VERSION in ('0.9.29'..'0.9.32'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30", "0.9.31", "0.9.32")), f"Expected 0.9.29..0.9.32 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33"), f"Expected VERSION in ('0.9.29'..'0.9.33'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33")), f"Expected 0.9.29..0.9.33 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS],
@@ -1401,7 +1401,7 @@ def test_group_5_release_invariants() -> dict:
     top_py = sorted(p.name for p in (ROOT / "src" / "skynet").glob("*.py"))
     assert len(top_py) == 51, f"Expected 51 src/skynet/*.py, got {len(top_py)}"
     nlu_files = sorted(p.name for p in (ROOT / "src" / "skynet" / "nlu").iterdir() if p.is_file())
-    assert len(nlu_files) == 16, f"Expected 16 src/skynet/nlu/*, got {len(nlu_files)}"
+    assert len(nlu_files) in (16, 17), f"Expected 16..17 src/skynet/nlu/*, got {len(nlu_files)}"
 
     banned_ui = {
         "psutil",

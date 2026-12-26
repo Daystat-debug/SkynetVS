@@ -15,6 +15,10 @@ RECORDER_V2_PATH = "recorder_v2.exe"
 RECORDER_V2_SHA256 = "85a7b673937314a8d79f80505b0879f1e079ba3c2e66645f84168da6fa25bed9"
 RECORDER_V2_META = {"path": RECORDER_V2_PATH, "sha256": RECORDER_V2_SHA256}
 
+ENGINE_HOST_PATH = "SkynetVSEngine.exe"
+ENGINE_HOST_SHA256 = "09c8588b8c1a331d6a6be518919422f08c8dfbafb81ac6e5ccf0abdf205cbaae"
+ENGINE_HOST_META = {"path": ENGINE_HOST_PATH, "sha256": ENGINE_HOST_SHA256}
+
 
 def compiler():
     vc = Path(os.environ["ProgramFiles(x86)"])/"Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
@@ -67,6 +71,70 @@ def recorder_v2(assets):
     return dest
 
 
+def compile_engine_host(work):
+    exe,env = compiler()
+    rc_exe = shutil.which("rc.exe",path=env["PATH"])
+    check(rc_exe,"Windows SDK resource compiler rc.exe unavailable")
+    src = ROOT/"ops/engine_host.cpp"
+    ico_src = ROOT/"src/skynet/ui/skynetvs.ico"
+    check(src.is_file() and ico_src.is_file(),"engine_host source or icon missing")
+    out = work/ENGINE_HOST_PATH
+    check(work.resolve()==work and LAB in work.parents and not out.exists(),"fresh directory required")
+    shutil.copyfile(ico_src,work/"skynetvs.ico")
+    rc_body = (
+        '#include <winver.h>\n'
+        '1 ICON "skynetvs.ico"\n'
+        '\n'
+        '1 VERSIONINFO\n'
+        'FILEVERSION 0,9,33,0\n'
+        'PRODUCTVERSION 0,9,33,0\n'
+        'FILEFLAGSMASK 0x3fL\n'
+        'FILEFLAGS 0x0L\n'
+        'FILEOS VOS_NT_WINDOWS32\n'
+        'FILETYPE VFT_APP\n'
+        'FILESUBTYPE 0x0L\n'
+        'BEGIN\n'
+        '    BLOCK "StringFileInfo"\n'
+        '    BEGIN\n'
+        '        BLOCK "040904b0"\n'
+        '        BEGIN\n'
+        '            VALUE "CompanyName", "SkynetVS\\0"\n'
+        '            VALUE "FileDescription", "SkynetVS Neural Engine\\0"\n'
+        '            VALUE "FileVersion", "0.9.33.0\\0"\n'
+        '            VALUE "InternalName", "SkynetVSEngine.exe\\0"\n'
+        '            VALUE "OriginalFilename", "SkynetVSEngine.exe\\0"\n'
+        '            VALUE "ProductName", "SkynetVS\\0"\n'
+        '            VALUE "ProductVersion", "0.9.33.0\\0"\n'
+        '        END\n'
+        '    END\n'
+        '    BLOCK "VarFileInfo"\n'
+        '    BEGIN\n'
+        '        VALUE "Translation", 0x0409, 1200\n'
+        '    END\n'
+        'END\n'
+    )
+    (work/"engine_host.rc").write_bytes(rc_body.encode("utf-8"))
+    subprocess.run([rc_exe,"/nologo","/fo","engine_host.res","engine_host.rc"],
+                   cwd=work,env=env,check=True,timeout=60)
+    subprocess.run([exe,"/nologo","/std:c++17","/EHsc","/O2","/MT","/utf-8","/Brepro",src,
+                    "engine_host.res","/link","/Brepro","/INCREMENTAL:NO","/PDBALTPATH:%_PDB%",
+                    "/OUT:"+ENGINE_HOST_PATH],
+                   cwd=work,env=env,check=True,timeout=90)
+    return out
+
+
+def engine_host(assets):
+    dest = assets/ENGINE_HOST_PATH
+    check(assets.resolve()==assets and LAB in assets.parents and assets.is_dir(),"prepare lab assets first")
+    with tempfile.TemporaryDirectory(dir=assets.parent) as tmp:
+        exe = compile_engine_host(Path(tmp))
+        check(sha(exe)==ENGINE_HOST_SHA256,"different engine_host toolchain or source")
+        if not dest.exists() or sha(dest)!=ENGINE_HOST_SHA256:
+            os.replace(exe,dest)
+        print("engine_host",sha(verified(assets,ENGINE_HOST_META)))
+    return dest
+
+
 def inspector(assets):
     meta = json.loads((ROOT/"src/skynet/resources.json").read_bytes())["inspector"]
     dest = assets/meta["path"]
@@ -97,5 +165,6 @@ if __name__=="__main__":
     stand = Path(sys.argv[1])
     inspector(stand/"assets")
     recorder_v2(stand/"assets")
+    engine_host(stand/"assets")
     if not (stand/"generated-media").exists():
         fixtures(stand)
