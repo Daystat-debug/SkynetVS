@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build88-lab-0932-a1",
   "base_commit": "6a3cef41",
-  "stage": "Stage A.1 + Stage B LIVE Windows 11 PASS (ready for Lab publication)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.32-e7ffb056c501)",
   "title": "DXGI Desktop Duplication без моргания мыши и без подёргивания окон (recorder_v2.exe /Brepro с d3d11.lib+dxgi.lib, RAM-курсором и самовосстановлением UAC/Alt+Tab), мгновенное сохранение пресетов WindowsRecordingPage (F06/R39/R42), двухпороговый гистерезис VAD с span_s, короткие голосовые команды записи + ASR-лечение и ступенчатый барьер галлюцинаций <= 0.30 с",
   "stand": "D:\\SkynetVS-Lab\\Desktop0932-Lab-20261226",
   "artifacts": {
@@ -349,7 +349,38 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "awaiting_owner_confirmation": true
+    "published": true,
+    "version": "0.9.32",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.32-e7ffb056c501",
+    "active_compose": "deploy\\updates-0.9.32-e7ffb056c501\\updates.yaml",
+    "accepted_checkpoint": "46b2f1cdc1d07f329dca3e303136b166380961cd",
+    "manifest_sha256": "54a2d06871ae82e4547c14ec84c502120092e34fff6e2b9f39aa5373be7d223f",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 251777134,
+    "http_zip_sha256": "e7ffb056c5012679f9eed4a86d676acd6c5f5ecf350a5ce2e80c7fe33e7e01de",
+    "delta_0931_to_0932_bytes": 6950020,
+    "delta_0931_to_0932_sha256": "8624c5a754b800707bddab930c08f7bbed8d2b751913f9552dfabec4e2fafcdb",
+    "delta_reused_compressed_bytes": 244839119,
+    "reconstructed_bytes": 251777134,
+    "reconstructed_sha256": "e7ffb056c5012679f9eed4a86d676acd6c5f5ecf350a5ce2e80c7fe33e7e01de",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "6341ac0adb75431d9b1a6a36a5b6ff70e6dd3f9207d6705905de9fb5f8894b09",
+    "old_container_id": "ba9420a2eaf845473215d784726d0db11183ec93040dac4a75d02c3469c21564",
+    "container_health": "healthy",
+    "recovery_version": "0.9.31",
+    "recovery_catalog": "catalog-0.9.31-3b2ef45875c3",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0932-e7ffb056c501\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 382,
+      "errors": 0,
+      "freed_bytes": 1739952128,
+      "free_after_bytes": 217444417536,
+      "top_level_remaining": 47
+    }
   }
 }
