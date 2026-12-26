@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build87-lab-0931-a1",
   "base_commit": "047f92c7",
-  "stage": "Stage B LIVE Win11 PASS — ready for Lab publication upon owner confirmation",
+  "stage": "PUBLISHED to Lab (catalog-0.9.31-3b2ef45875c3)",
   "title": "Запись экрана и звука 2.0 (нативный детерминированный recorder_v2.exe до 3440x1440@60 + 320 kbps AAC, выбор монитора, 8 пресетов, recording_prefs.json по R42), 4 посуточных операционных журнала Flight Recorder с фильтрами в Диагностике и фонетический фикс безударных -ие/-ия в Диктовке 3.2",
   "stand": "D:\\SkynetVS-Lab\\Desktop0931-Lab-20261225",
   "artifacts": {
@@ -348,10 +348,38 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "status": "ready_for_lab_publication_pending_owner_confirmation",
+    "published": true,
+    "version": "0.9.31",
     "channel": "lab",
     "endpoint": "http://127.0.0.1:38742/v1/lab/",
-    "ready_zip_sha256": "3b2ef45875c3bc41538eae7a0790b7ea441fc4380518ae4bfc3d6e5b2f1ba590"
+    "active_catalog": "catalog-0.9.31-3b2ef45875c3",
+    "active_compose": "deploy\\updates-0.9.31-3b2ef45875c3\\updates.yaml",
+    "accepted_checkpoint": "e633bb4cb432cbac69307033eba6501640ad6648",
+    "manifest_sha256": "814840a3c33fefed839743dbb3050d47a3e51410f8ba11d4a0af4a8269dd39d3",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 251769886,
+    "http_zip_sha256": "3b2ef45875c3bc41538eae7a0790b7ea441fc4380518ae4bfc3d6e5b2f1ba590",
+    "delta_0930_to_0931_bytes": 6942772,
+    "delta_0930_to_0931_sha256": "fce01c81a7ed9b47dfdacaa01db0df550dc17c816a0666ff857fb7ddda6dcca7",
+    "delta_reused_compressed_bytes": 244839119,
+    "reconstructed_bytes": 251769886,
+    "reconstructed_sha256": "3b2ef45875c3bc41538eae7a0790b7ea441fc4380518ae4bfc3d6e5b2f1ba590",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "ba9420a2eaf845473215d784726d0db11183ec93040dac4a75d02c3469c21564",
+    "old_container_id": "b1259d49b3c956463b94763d4d20018798dcf24d9e36591e5b9129d87ded1242",
+    "container_health": "healthy",
+    "recovery_version": "0.9.30",
+    "recovery_catalog": "catalog-0.9.30-becc2528567a",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0931-3b2ef45875c3\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 332,
+      "errors": 0,
+      "freed_bytes": 1728188416,
+      "free_after_bytes": 217451515904,
+      "top_level_remaining": 46
+    }
   }
 }
