@@ -37,10 +37,10 @@ DESKTOP31 = {
     "skynet/ui/orb/motion.py":"b0e29e13b26f952a73af8e92744a996697d27113bcad341c0a8c0ee9f36ff44a",
     "skynet/ui/orb/orb.py":"c1894510f93e1d4a62b1f99d3020e4d2229d09dd58a27a0ac5253297e7327c7c",
     "skynet/ui/orb/volume.py":"4070968bf6fab0bb7f6ef3fc62111704006e36279973098342628f4e2d0ac7c3",
-    "skynet/ui/pages.py":"edda5d9fac118ccac583a6313ad44614e32f8992cc802b599525213a5a655463",
+    "skynet/ui/pages.py":"12d27205ed45d15d46a5bbf7bbe17fc24f4b8acab5b888240bdbc1cff30f43ae",
     "skynet/ui/service.py":"c4b732f76842fbf4e1bc298c3ed17c375307bd4fa5edc9aa5aa1c54a098c122c",
     "skynet/ui/state.py":"36f1eb95b673d3c654683cb49b1b67ee6a7bfe40c9f80c1eea8e8dac2f78a4f1",
-    "skynet/ui/theme.py":"873f062866e0660cb8053bfcf746be0e7ce7d041b10a2f466e49e6da264d899f",
+    "skynet/ui/theme.py":"eabba277bbb3054d0cfb20739067008832d8a9f4949d3ed013b6b9675fcb571e",
     "skynet/ui/window.py":"703d704706afae11459c126dfef6f7e4ccaba55fb6bca9ab6560fa902a703ea3",
     "skynet/ui_lab.py":"6784a5fd2c4d9171ad02439869f87ac1ceb6021169824f610bb6ecc5b06990ab",
 }

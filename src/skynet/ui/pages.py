@@ -287,15 +287,136 @@ class _ThemedCheckBox(QCheckBox):
 
 
 class _WheelSafeSlider(QSlider):
-    """QSlider ignoring wheel events so parent QScrollArea scrolls cleanly."""
+    """Vector-rendered antialiased slider ignoring wheel events so QScrollArea scrolls cleanly."""
+
+    TRACK_H = 6
+    KNOB_D = 16
+    PAD_X = 9
 
     def __init__(self, orientation=Qt.Horizontal, parent=None):
         super().__init__(orientation, parent)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
+        self.setMouseTracking(True)
+        self.setMinimumHeight(22)
+        self._hovered = False
+        self._dragging = False
+
+    def sizeHint(self) -> QSize:
+        sh = super().sizeHint()
+        return QSize(max(120, sh.width()), max(22, sh.height()))
+
+    def minimumSizeHint(self) -> QSize:
+        sh = super().minimumSizeHint()
+        return QSize(max(60, sh.width()), max(22, sh.height()))
 
     def wheelEvent(self, event) -> None:
         event.ignore()
+
+    def enterEvent(self, event) -> None:
+        self._hovered = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._hovered = False
+        self.update()
+        super().leaveEvent(event)
+
+    def _value_for_pos(self, x: float) -> int:
+        pad = float(self.PAD_X)
+        usable = max(1.0, float(self.width()) - 2.0 * pad)
+        ratio = max(0.0, min(1.0, (float(x) - pad) / usable))
+        if self.invertedAppearance():
+            ratio = 1.0 - ratio
+        lo, hi = self.minimum(), self.maximum()
+        return int(round(lo + ratio * (hi - lo)))
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton and self.isEnabled():
+            self._dragging = True
+            self.setSliderDown(True)
+            val = self._value_for_pos(event.position().x())
+            self.setSliderPosition(val)
+            self.setValue(val)
+            self.update()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        if self._dragging and (event.buttons() & Qt.LeftButton) and self.isEnabled():
+            val = self._value_for_pos(event.position().x())
+            self.setSliderPosition(val)
+            self.setValue(val)
+            self.update()
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if self._dragging and event.button() == Qt.LeftButton:
+            self._dragging = False
+            self.setSliderDown(False)
+            self.update()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def paintEvent(self, event) -> None:
+        w = float(self.width())
+        h = float(self.height())
+        pad = float(self.PAD_X)
+        track_w = max(2.0, w - 2.0 * pad)
+        track_h = float(self.TRACK_H)
+        ty = (h - track_h) * 0.5
+        rad = track_h * 0.5
+
+        lo, hi = self.minimum(), self.maximum()
+        span = max(1, hi - lo)
+        frac = max(0.0, min(1.0, float(self.value() - lo) / float(span)))
+        if self.invertedAppearance():
+            frac = 1.0 - frac
+        knob_cx = pad + track_w * frac
+        knob_cy = h * 0.5
+
+        enabled = self.isEnabled()
+        active = self._hovered or self._dragging
+        if not enabled:
+            groove_col = QColor(255, 255, 255, 14)
+            fill_col = QColor("#1e504a")
+            knob_fill = QColor("#78928e")
+            knob_border = QColor("#2c5450")
+        else:
+            groove_col = QColor(255, 255, 255, 22)
+            fill_col = QColor("#34cfb4" if active else "#22b89e")
+            knob_fill = QColor("#ffffff" if active else "#ecfffc")
+            knob_border = QColor("#58f0d8" if active else "#22b89e")
+
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            # Rounded track background
+            p.setPen(Qt.NoPen)
+            p.setBrush(groove_col)
+            p.drawRoundedRect(QRectF(pad, ty, track_w, track_h), rad, rad)
+
+            # Filled left sub-page
+            fill_w = max(0.0, knob_cx - pad)
+            if fill_w > 0.5:
+                p.setBrush(fill_col)
+                p.drawRoundedRect(QRectF(pad, ty, max(track_h, fill_w), track_h), rad, rad)
+
+            # Subtle hover/drag halo
+            if enabled and active:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(88, 240, 216, 42))
+                p.drawEllipse(QRectF(knob_cx - 9.5, knob_cy - 9.5, 19.0, 19.0))
+
+            # Crisp 16 px diameter circular knob (14 px inner + 2 px stroke = 16 px)
+            p.setPen(QPen(knob_border, 2.0))
+            p.setBrush(knob_fill)
+            inner_r = (float(self.KNOB_D) - 2.0) * 0.5
+            p.drawEllipse(QRectF(knob_cx - inner_r, knob_cy - inner_r, inner_r * 2.0, inner_r * 2.0))
 
 
 class _WheelSafeSpinBox(QSpinBox):
@@ -4255,8 +4376,9 @@ class SettingsPage(QWidget):
             cb = _WheelSafeComboBox(parent_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(12)
+            cb.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             cb.setMinimumWidth(0)
-            cb.setMaximumWidth(440)
+            cb.setMaximumWidth(480)
             for caption, val in pairs:
                 cb.addItem(caption, val)
             cb.currentIndexChanged.connect(self._mark_dirty)
@@ -4405,8 +4527,9 @@ class SettingsPage(QWidget):
         self.microphones = _WheelSafeComboBox(c1_card)
         self.microphones.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.microphones.setMinimumContentsLength(12)
+        self.microphones.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.microphones.setMinimumWidth(0)
-        self.microphones.setMaximumWidth(440)
+        self.microphones.setMaximumWidth(480)
         self.microphones.currentIndexChanged.connect(self._mark_dirty)
         self._controls["device"] = self.microphones
         self._control_labels["device"] = "Микрофон"
@@ -4554,8 +4677,9 @@ class SettingsPage(QWidget):
             cb = _WheelSafeComboBox(c3_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             cb.setMinimumContentsLength(12)
+            cb.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             cb.setMinimumWidth(0)
-            cb.setMaximumWidth(440)
+            cb.setMaximumWidth(480)
             cb.currentIndexChanged.connect(self._mark_dirty)
             self._controls[key] = cb
             self._control_labels[key] = label_text

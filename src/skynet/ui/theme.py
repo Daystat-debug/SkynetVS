@@ -744,27 +744,9 @@ QToolTip {
     font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
     font-size: 11.5px;
 }
-QSlider::groove:horizontal {
-    background-color: rgba(255, 255, 255, 20);
-    height: 5px;
-    border-radius: 2.5px;
-}
-QSlider::sub-page:horizontal {
-    background-color: #26b8a0;
-    height: 5px;
-    border-radius: 2.5px;
-}
-QSlider::handle:horizontal {
-    background-color: #e8fffb;
-    border: 2px solid #26b8a0;
-    width: 14px;
-    height: 14px;
-    margin: -5px 0px;
-    border-radius: 8px;
-}
-QSlider::handle:horizontal:hover {
-    background-color: #ffffff;
-    border-color: #54ebd3;
+QSlider {
+    background: transparent;
+    border: none;
 }
 QComboBox::drop-down {
     subcontrol-origin: padding;

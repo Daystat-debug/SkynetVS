@@ -867,7 +867,43 @@ def check_group6_controls_pages_and_toast(app: QApplication, assets: Assets) -> 
                 slider.wheelEvent(ev)
                 assert not ev.isAccepted() and slider.value() == before_sl
 
-            assert sp._controls["voice"].maximumWidth() <= 440
+            assert sp._controls["voice"].maximumWidth() <= 480
+            assert sp.microphones.maximumWidth() <= 480
+            for wide_key in ("music_target", "stt_engine", "gpu_idle_park_sec"):
+                cb_w = sp._controls[wide_key].width()
+                assert cb_w >= 360, f"SettingsPage combo {wide_key!r} squeezed to {cb_w} px < 360 px at 1180 px width!"
+            assert "border-radius: 2.5px" not in DESKTOP_QSS
+
+            # Verify vector-rendered circular knob in _WheelSafeSlider (not a square!)
+            sl_gain = sp._sliders["gain"]
+            sl_gain.setValue(50)
+            _pump(app, 2)
+            sl_img = _render_argb32(sl_gain)
+            sl_cx = int(round(sl_gain.PAD_X + (sl_gain.width() - 2 * sl_gain.PAD_X) * 0.5))
+            sl_cy = sl_gain.height() // 2
+            center_c = QColor.fromRgba(sl_img.pixel(sl_cx, sl_cy))
+            assert center_c.alpha() > 220 and center_c.red() > 200 and center_c.green() > 220 and center_c.blue() > 220, (
+                f"Slider circular knob center not bright: {center_c.getRgb()}"
+            )
+            # Outer diagonal corners of 16x16 bounding box around (sl_cx, sl_cy) must be outside the circle (transparent / dark!)
+            for dx, dy in ((-7, -7), (7, -7), (-7, 7), (7, 7)):
+                cx_p, cy_p = sl_cx + dx, sl_cy + dy
+                if 0 <= cx_p < sl_img.width() and 0 <= cy_p < sl_img.height():
+                    corner_c = QColor.fromRgba(sl_img.pixel(cx_p, cy_p))
+                    assert corner_c.alpha() < 80, (
+                        f"Slider handle looks square at corner ({dx},{dy}): rgba={corner_c.getRgb()}"
+                    )
+            # Mouse click & drag on _WheelSafeSlider updates value cleanly
+            from PySide6.QtGui import QMouseEvent
+
+            drag_x = float(sl_gain.PAD_X) + (sl_gain.width() - 2 * sl_gain.PAD_X) * 0.8
+            ev_press = QMouseEvent(QMouseEvent.Type.MouseButtonPress, QPointF(drag_x, sl_cy), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier)
+            sl_gain.mousePressEvent(ev_press)
+            ev_rel = QMouseEvent(QMouseEvent.Type.MouseButtonRelease, QPointF(drag_x, sl_cy), Qt.LeftButton, Qt.NoButton, Qt.NoModifier)
+            sl_gain.mouseReleaseEvent(ev_rel)
+            _pump(app, 2)
+            assert abs(sl_gain.value() - 80) <= 2 and sp._controls["gain"].value() == sl_gain.value()
+
             assert sp.save_bar.objectName() == "SettingsSaveBar" and sp.save_bar.isVisible()
             assert not sp.btn_classic.isVisible()
             assert not sp._controls["ui_mode"].isVisible()
