@@ -5033,6 +5033,30 @@ class LabUpdatePanel(QFrame):
         self.meta_label.setStyleSheet("color:#dcebe8;font-size:12px;")
         lay.addWidget(self.meta_label)
 
+        ep_box = QVBoxLayout()
+        ep_box.setContentsMargins(0, 2, 0, 2)
+        ep_box.setSpacing(6)
+        ep_lbl = QLabel("Источник обновлений (локальный или HTTPS devtunnel):", self)
+        ep_lbl.setObjectName("MutedNote")
+        ep_lbl.setWordWrap(True)
+        ep_lbl.setMinimumWidth(0)
+        self.endpoint_edit = QLineEdit(self)
+        self.endpoint_edit.setPlaceholderText(
+            "http://127.0.0.1:38742 (локально) или https://<туннель>.devtunnels.ms"
+        )
+        self.endpoint_edit.setClearButtonEnabled(True)
+        self.endpoint_edit.setMinimumWidth(0)
+        self.endpoint_edit.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        ep_btns = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.btn_save_endpoint = QPushButton("Сохранить источник", self)
+        self.btn_reset_endpoint = QPushButton("Сбросить на локальный", self)
+        ep_btns.addWidget(self.btn_save_endpoint)
+        ep_btns.addWidget(self.btn_reset_endpoint)
+        ep_box.addWidget(ep_lbl)
+        ep_box.addWidget(self.endpoint_edit)
+        ep_box.addLayout(ep_btns)
+        lay.addLayout(ep_box)
+
         self.notice_label = QLabel("", self)
         self.notice_label.setTextFormat(Qt.PlainText)
         self.notice_label.setWordWrap(True)
@@ -5118,6 +5142,9 @@ class LabUpdatePanel(QFrame):
         self.btn_cancel.clicked.connect(self.cancel_active)
         self.btn_install.clicked.connect(lambda: self.confirm_and_apply(rollback=False))
         self.btn_rollback.clicked.connect(lambda: self.confirm_and_apply(rollback=True))
+        self.btn_save_endpoint.clicked.connect(self.save_endpoint)
+        self.btn_reset_endpoint.clicked.connect(self.reset_endpoint)
+        self.endpoint_edit.returnPressed.connect(self.save_endpoint)
         self.refresh_context()
 
     @property
@@ -5145,14 +5172,89 @@ class LabUpdatePanel(QFrame):
                 lambda v: tuple(int(p) for p in str(v).split(".") if p.isdigit()),
             )
 
+    def _endpoint_profile(self) -> Path:
+        profile_dir = getattr(self.desktop, "lab_outer_profile", None) or self.desktop.host.profile.path
+        return Path(profile_dir)
+
+    def _active_endpoint(self) -> tuple[str | None, str]:
+        _ver, ch, port, _num = self._lab_meta()
+        try:
+            from skynet import lab_updates
+
+            ep = lab_updates.load_saved_update_endpoint(
+                self._endpoint_profile(),
+                channel=ch,
+                default_port=port,
+            )
+            return ep, lab_updates.format_update_endpoint_label(ep, default_port=port)
+        except Exception:
+            return None, f"127.0.0.1:{port}"
+
     def _make_client(self):
         if callable(self.client_factory):
             return self.client_factory()
         from skynet import lab_updates
 
-        profile_dir = getattr(self.desktop, "lab_outer_profile", None) or self.desktop.host.profile.path
+        profile_dir = self._endpoint_profile()
         install_dir = getattr(self.desktop, "lab_install_dir", None) or Path(sys.executable).parent
-        return lab_updates.Client(channel="lab", profile=Path(profile_dir), install=Path(install_dir))
+        return lab_updates.Client(channel="lab", profile=profile_dir, install=Path(install_dir))
+
+    def save_endpoint(self) -> bool:
+        if self._job is not None or self._waiting_supervisor:
+            self.status_label.setText("Дождитесь завершения текущей операции обновления.")
+            return False
+        _ver, ch, port, _num = self._lab_meta()
+        try:
+            from skynet import lab_updates
+
+            saved = lab_updates.save_update_endpoint(
+                self._endpoint_profile(),
+                self.endpoint_edit.text(),
+                channel=ch,
+                default_port=port,
+            )
+        except Exception as exc:
+            self.status_label.setText(f"Недопустимый источник обновлений: {exc}")
+            return False
+        self.offered_release = None
+        self.verified_release = None
+        self.verified_path = None
+        self.confirm_bar.hide()
+        self.progress_bar.hide()
+        self.endpoint_edit.setText(saved or "")
+        self.refresh_context()
+        if saved:
+            self.status_label.setText(f"Источник обновлений сохранён: {saved}")
+        else:
+            self.status_label.setText(f"Установлен локальный источник обновлений (127.0.0.1:{port}).")
+        return True
+
+    def reset_endpoint(self) -> bool:
+        if self._job is not None or self._waiting_supervisor:
+            self.status_label.setText("Дождитесь завершения текущей операции обновления.")
+            return False
+        _ver, ch, port, _num = self._lab_meta()
+        try:
+            from skynet import lab_updates
+
+            lab_updates.save_update_endpoint(
+                self._endpoint_profile(),
+                None,
+                channel=ch,
+                default_port=port,
+            )
+        except Exception as exc:
+            self.status_label.setText(f"Не удалось сбросить источник обновлений: {exc}")
+            return False
+        self.offered_release = None
+        self.verified_release = None
+        self.verified_path = None
+        self.confirm_bar.hide()
+        self.progress_bar.hide()
+        self.endpoint_edit.clear()
+        self.refresh_context()
+        self.status_label.setText(f"Восстановлен локальный источник обновлений (127.0.0.1:{port}).")
+        return True
 
     def _read_link_info(self) -> dict:
         link = getattr(self.desktop, "lab_link", None)
@@ -5165,7 +5267,10 @@ class LabUpdatePanel(QFrame):
             return {"rollback": False, "notice": ""}
 
     def refresh_context(self) -> None:
-        ver, _ch, port, _num = self._lab_meta()
+        ver, _ch, _port, _num = self._lab_meta()
+        saved_ep, source_label = self._active_endpoint()
+        if not self.endpoint_edit.hasFocus():
+            self.endpoint_edit.setText(saved_ep or "")
         has_link = getattr(self.desktop, "lab_link", None) is not None
         mode_txt = (
             "Установленный слот Lab"
@@ -5173,7 +5278,7 @@ class LabUpdatePanel(QFrame):
             else "Стендовый / автономный режим (управление слотами через sv.py)"
         )
         self.meta_label.setText(
-            f"Текущая версия: {ver}  ·  Канал: Lab · 127.0.0.1:{port}  ·  Режим: {mode_txt}"
+            f"Текущая версия: {ver}  ·  Канал: Lab · {source_label}  ·  Режим: {mode_txt}"
         )
         info = self._read_link_info()
         notice = str(info.get("notice") or "").strip()
@@ -5187,6 +5292,10 @@ class LabUpdatePanel(QFrame):
         link = getattr(self.desktop, "lab_link", None)
         busy_job = self._job is not None
         waiting = self._waiting_supervisor or bool(link is not None and getattr(link, "waiting", False))
+
+        self.endpoint_edit.setEnabled(not busy_job and not waiting)
+        self.btn_save_endpoint.setEnabled(not busy_job and not waiting)
+        self.btn_reset_endpoint.setEnabled(not busy_job and not waiting)
 
         self.btn_check.setEnabled(not busy_job and not waiting)
         self.btn_download.setEnabled(

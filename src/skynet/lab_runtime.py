@@ -289,6 +289,8 @@ def run_manager(
     base_exe: Path | None = None,
     port: int | None = None,
     public_key: str | None = None,
+    endpoint: str | None = None,
+    ssl_context=None,
 ) -> None:
     """Persistent slot supervisor compatible with 0.8.9:modules/desktop_manager.py."""
     profile = Path(profile).resolve()
@@ -331,6 +333,8 @@ def run_manager(
                         slots.base.parent,
                         port=port,
                         public_key=public_key,
+                        endpoint=endpoint,
+                        ssl_context=ssl_context,
                     ).check()
                     if approved.digest != current or approved.version != version:
                         raise Refused("Выпуск отозван перед пробным запуском.")
@@ -386,6 +390,8 @@ def run_manager(
                                 slots.base.parent,
                                 port=port,
                                 public_key=public_key,
+                                endpoint=endpoint,
+                                ssl_context=ssl_context,
                             ).check()
                             != approved
                         ):
@@ -415,7 +421,15 @@ def run_manager(
                     notice = "Не удалось запустить версию. Восстановлена предыдущая версия."
                     continue
 
-                client = Client(channel, profile, program.parent, port=port, public_key=public_key)
+                client = Client(
+                    channel,
+                    profile,
+                    program.parent,
+                    port=port,
+                    public_key=public_key,
+                    endpoint=endpoint,
+                    ssl_context=ssl_context,
+                )
                 pending: tuple[str, str] | None = None
                 ready = False
                 show = False

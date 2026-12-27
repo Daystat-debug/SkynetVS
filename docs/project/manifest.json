@@ -204,6 +204,7 @@
         "src/skynet/chat.py",
         "ops/build_app_icon.py",
         "verification/modern_release_checks.py",
+        "verification/desktop0935_checks.py",
         "verification/desktop0934_checks.py",
         "verification/desktop0933_checks.py",
         "verification/desktop0932_checks.py",
@@ -237,6 +238,7 @@
         "verification/audit.py:package()->changes (skynet/desk.py, skynet/chat.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0935_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0934_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0933_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0932_checks.py",
@@ -457,7 +459,7 @@
       "live_check_required": false
     },
     "release-lab": {
-      "description": "Сборка SkynetVS.exe, слоты, Ed25519/дельта-обновления Lab, R42-изоляция профиля, ведомость sha256.json, роутер контекста Staged Loading 2.0 и документация",
+      "description": "Сборка SkynetVS.exe, однофайловый нативный установщик SkynetVS-Setup.exe (ops/installer_host.cpp, ops/build_installer.py), слоты, подписанные Ed25519/дельта HTTPS-обновления Lab (вкл. devtunnel), R42-изоляция профиля, ведомость sha256.json, роутер контекста Staged Loading 2.0 и документация",
       "read_first": [
         "src/skynet/lab_release.py",
         "src/skynet/lab_updates.py",
@@ -487,6 +489,7 @@
         "docs/desktop/evidence/sha256.json",
         "docs/desktop/evidence/desktop-*-lab.json",
         "verification/audit.py",
+        "verification/desktop0935_checks.py",
         "verification/desktop0934_checks.py",
         "verification/desktop0933_checks.py",
         "verification/desktop0932_checks.py",
@@ -520,6 +523,7 @@
       "fast_checks": [
         ".\\.venv\\Scripts\\python.exe -I -S -B ops/context.py --validate",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/context_v2_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0935_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0934_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0933_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0932_checks.py",

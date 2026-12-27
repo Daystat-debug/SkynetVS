@@ -1079,9 +1079,9 @@ def test_group_4_compact_neural_pathways_and_invariants(stand: Path) -> dict:
                 shell.shutdown()
                 desk.close()
 
-    # 4E. Hard Release 0.9.34 Invariants
-    assert lab_release.VERSION == "0.9.34", f"Expected VERSION == '0.9.34', got {lab_release.VERSION}"
-    assert "0.9.34" in APP_VERSION, f"Expected '0.9.34' in APP_VERSION, got {APP_VERSION}"
+    # 4E. Hard Release 0.9.34+ Invariants
+    assert lab_release.VERSION in ("0.9.34", "0.9.35"), f"Expected VERSION in ('0.9.34', '0.9.35'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.34", "0.9.35")), f"Expected 0.9.34/0.9.35 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0934],

@@ -19,6 +19,10 @@ ENGINE_HOST_PATH = "SkynetVSEngine.exe"
 ENGINE_HOST_SHA256 = "09c8588b8c1a331d6a6be518919422f08c8dfbafb81ac6e5ccf0abdf205cbaae"
 ENGINE_HOST_META = {"path": ENGINE_HOST_PATH, "sha256": ENGINE_HOST_SHA256}
 
+INSTALLER_STUB_PATH = "installer_host.exe"
+INSTALLER_STUB_SHA256 = "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0"
+INSTALLER_STUB_META = {"path": INSTALLER_STUB_PATH, "sha256": INSTALLER_STUB_SHA256}
+
 
 def compiler():
     vc = Path(os.environ["ProgramFiles(x86)"])/"Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat"
@@ -132,6 +136,107 @@ def engine_host(assets):
         if not dest.exists() or sha(dest)!=ENGINE_HOST_SHA256:
             os.replace(exe,dest)
         print("engine_host",sha(verified(assets,ENGINE_HOST_META)))
+    return dest
+
+
+def compile_installer_host(work):
+    exe,env = compiler()
+    rc_exe = shutil.which("rc.exe",path=env["PATH"])
+    check(rc_exe,"Windows SDK resource compiler rc.exe unavailable")
+    src = ROOT/"ops/installer_host.cpp"
+    ico_src = ROOT/"src/skynet/ui/skynetvs.ico"
+    check(src.is_file() and ico_src.is_file(),"installer_host source or icon missing")
+    out = work/INSTALLER_STUB_PATH
+    check(work.resolve()==work and LAB in work.parents and not out.exists(),"fresh directory required")
+    shutil.copyfile(ico_src,work/"skynetvs.ico")
+    manifest_body = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+        '<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">\n'
+        '  <assemblyIdentity version="0.9.35.0" processorArchitecture="amd64" '
+        'name="SkynetVS.Desktop.Setup" type="win32"/>\n'
+        '  <description>SkynetVS Desktop Setup</description>\n'
+        '  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">\n'
+        '    <security>\n'
+        '      <requestedPrivileges>\n'
+        '        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>\n'
+        '      </requestedPrivileges>\n'
+        '    </security>\n'
+        '  </trustInfo>\n'
+        '  <dependency>\n'
+        '    <dependentAssembly>\n'
+        '      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" '
+        'version="6.0.0.0" processorArchitecture="amd64" publicKeyToken="6595b64144ccf1df" language="*"/>\n'
+        '    </dependentAssembly>\n'
+        '  </dependency>\n'
+        '  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">\n'
+        '    <application>\n'
+        '      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>\n'
+        '    </application>\n'
+        '  </compatibility>\n'
+        '  <application xmlns="urn:schemas-microsoft-com:asm.v3">\n'
+        '    <windowsSettings>\n'
+        '      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>\n'
+        '      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>\n'
+        '    </windowsSettings>\n'
+        '  </application>\n'
+        '</assembly>\n'
+    )
+    (work/"installer_host.manifest").write_bytes(manifest_body.encode("utf-8"))
+    rc_body = (
+        '#include <winver.h>\n'
+        '1 ICON "skynetvs.ico"\n'
+        '1 24 "installer_host.manifest"\n'
+        '\n'
+        '1 VERSIONINFO\n'
+        'FILEVERSION 0,9,35,0\n'
+        'PRODUCTVERSION 0,9,35,0\n'
+        'FILEFLAGSMASK 0x3fL\n'
+        'FILEFLAGS 0x0L\n'
+        'FILEOS VOS_NT_WINDOWS32\n'
+        'FILETYPE VFT_APP\n'
+        'FILESUBTYPE 0x0L\n'
+        'BEGIN\n'
+        '    BLOCK "StringFileInfo"\n'
+        '    BEGIN\n'
+        '        BLOCK "040904b0"\n'
+        '        BEGIN\n'
+        '            VALUE "CompanyName", "SkynetVS\\0"\n'
+        '            VALUE "FileDescription", "SkynetVS Desktop Setup\\0"\n'
+        '            VALUE "FileVersion", "0.9.35.0\\0"\n'
+        '            VALUE "InternalName", "SkynetVS-Setup.exe\\0"\n'
+        '            VALUE "OriginalFilename", "SkynetVS-Setup.exe\\0"\n'
+        '            VALUE "ProductName", "SkynetVS\\0"\n'
+        '            VALUE "ProductVersion", "0.9.35.0\\0"\n'
+        '        END\n'
+        '    END\n'
+        '    BLOCK "VarFileInfo"\n'
+        '    BEGIN\n'
+        '        VALUE "Translation", 0x0409, 1200\n'
+        '    END\n'
+        'END\n'
+    )
+    (work/"installer_host.rc").write_bytes(rc_body.encode("utf-8"))
+    subprocess.run([rc_exe,"/nologo","/fo","installer_host.res","installer_host.rc"],
+                   cwd=work,env=env,check=True,timeout=60)
+    subprocess.run([exe,"/nologo","/std:c++17","/EHsc","/O2","/MT","/utf-8","/Brepro",src,
+                    "installer_host.res",
+                    "kernel32.lib","user32.lib","gdi32.lib","comctl32.lib","shell32.lib",
+                    "ole32.lib","uuid.lib","advapi32.lib","bcrypt.lib","cabinet.lib",
+                    "/link","/SUBSYSTEM:WINDOWS","/MANIFEST:NO","/Brepro","/INCREMENTAL:NO",
+                    "/PDBALTPATH:%_PDB%","/OUT:"+INSTALLER_STUB_PATH],
+                   cwd=work,env=env,check=True,timeout=90)
+    return out
+
+
+def installer_host(dest_dir):
+    dest = dest_dir/INSTALLER_STUB_PATH
+    check(dest_dir.resolve()==dest_dir and LAB in dest_dir.parents and dest_dir.is_dir(),"prepare lab dir first")
+    with tempfile.TemporaryDirectory(dir=dest_dir) as tmp:
+        exe = compile_installer_host(Path(tmp))
+        check(sha(exe)==INSTALLER_STUB_SHA256,"different installer_host toolchain or source")
+        if not dest.exists() or sha(dest)!=INSTALLER_STUB_SHA256:
+            os.replace(exe,dest)
+        print("installer_host",sha(verified(dest_dir,INSTALLER_STUB_META)))
     return dest
 
 

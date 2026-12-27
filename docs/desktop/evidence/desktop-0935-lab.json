@@ -1,0 +1,336 @@
+{
+  "release": "0.9.35",
+  "channel": "lab",
+  "build": "build91-lab-0935",
+  "base_commit": "7f0075c11a86dc0f7f473f37450b62f839ad7785",
+  "stage": "Stage A.1 + Stage B LIVE Win11 PASS (awaiting Lab publication confirmation)",
+  "title": "Шаг 3.4-Б: однофайловый нативный C++17 установщик SkynetVS-Setup-0.9.35.exe (SKYNSETUP1, Cabinet.dll LZMS + bcrypt SHA-256, asInvoker, PerMonitorV2, owner-drawn dark UI) и подписанные Ed25519 HTTPS-обновления через devtunnel (chunked в криптобюджете, LabUpdatePanel)",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0935-Lab-20261227",
+  "artifacts": {
+    "pin": "d6f960d8bbd90ff6277df9c10081d66ad69587b85065f731b85c1dcc9e642dc5",
+    "slot": "slot-02b06f893482",
+    "previous_slot": null,
+    "engine_host_bytes": 440832,
+    "engine_host_sha256": "09c8588b8c1a331d6a6be518919422f08c8dfbafb81ac6e5ccf0abdf205cbaae",
+    "recorder_v2_bytes": 189952,
+    "recorder_v2_sha256": "85a7b673937314a8d79f80505b0879f1e079ba3c2e66645f84168da6fa25bed9",
+    "installer_stub_bytes": 449024,
+    "installer_stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+    "zip_bytes": 252073146,
+    "zip_files": 695,
+    "zip_sha256": "7f93442851f8250791a0de172a8672d1fa1692e3886f6282cdacd3a2b05970d1",
+    "exe_bytes": 6573949,
+    "exe_sha256": "72ec664b37007bfc65a4e78548ac7d954a736a8a68da50239cb88848507886c8",
+    "manifest_sha256": "a32d4d27a5f0ba57d8ada535a3daa505be56033a6187d26b5b77b4ac1d508c88",
+    "setup_exe_name": "SkynetVS-Setup-0.9.35.exe",
+    "setup_bytes": 241886162,
+    "setup_sha256": "91d2bb7e7712bd5b012c5ac474f4c889bff6bf3b4464f305539b5eb96431e2a8",
+    "setup_payload_bytes": 241437010,
+    "setup_payload_sha256": "c7e96cc7d32127f09a252243d28140ec6340cc2c99872a2c215518dbd5b1e802",
+    "setup_unpacked_bytes": 447141653,
+    "setup_block_count": 54,
+    "setup_compression_ratio": 0.54,
+    "setup_vs_zip_ratio": 0.9596,
+    "setup_verify_payload_rc": 0,
+    "contents_json": "contents-7e79d2a67412.json",
+    "probe_json": "desk-probe-c557c13178.json",
+    "cycle_json": "desk-cycle-4a7b5e7e971c2f70e2c2703a.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "s0934_slots_preserved": {
+      "active": "slot-f04653649cb2",
+      "previous": null
+    }
+  },
+  "nodes": {
+    "node1_signed_https_devtunnel_updates": {
+      "modules": [
+        "src/skynet/lab_updates.py",
+        "src/skynet/lab_runtime.py",
+        "src/skynet/ui/pages.py"
+      ],
+      "normalize_update_endpoint_cases_tested": 40,
+      "r42_isolated_storage": {
+        "installed_outer": "<outer_lab_profile>\\desktop-b\\update_endpoint.json",
+        "stand_runtime": "<profile.parent>\\runtime-<foundation-desk-*>\\update_endpoint.json",
+        "writes_inside_foundation_profile": 0,
+        "reset_removes_file": true
+      },
+      "https_tls_min_version": "TLSv1.2",
+      "https_verify_mode": "CERT_REQUIRED",
+      "https_check_hostname": true,
+      "devtunnel_antiphishing_skip_header": "X-Tunnel-Skip-AntiPhishing-Page: true",
+      "accept_encoding": "identity",
+      "user_agent": "SkynetVS-Updater/0.9.35",
+      "redirects_blocked": true,
+      "content_encoding_blocked": true,
+      "html_antiphishing_stub_blocked": true,
+      "chunked_crypto_budget_enforced": true,
+      "run_manager_client_calls_synced": 3,
+      "ui_panel_modals": 0,
+      "ui_clipping_matrix_pass": [
+        "1180x660@100%",
+        "920x640@100%",
+        "680x560@100%",
+        "1180x660@125%",
+        "920x640@125%",
+        "680x560@125%",
+        "1180x660@150%",
+        "920x640@150%",
+        "680x560@150%"
+      ]
+    },
+    "node2_native_single_file_installer": {
+      "files": [
+        "ops/installer_host.cpp",
+        "ops/media.py",
+        "ops/build_installer.py"
+      ],
+      "compiler": "MSVC 2022 C++17 /O2 /MT /utf-8 /Brepro",
+      "subsystem": "WINDOWS_GUI",
+      "architecture": "x64",
+      "execution_level": "asInvoker",
+      "dpi_awareness": "PerMonitorV2",
+      "common_controls_v6": true,
+      "owner_drawn_dark_checkboxes": true,
+      "frameless_dark_rounded_url_edit": true,
+      "wm_nccreate_forwards_defwindowproc": true,
+      "wm_dpichanged_and_adjustwindowrectexfordpi": true,
+      "system_dll_imports_only": [
+        "advapi32.dll",
+        "bcrypt.dll",
+        "cabinet.dll",
+        "comctl32.dll",
+        "gdi32.dll",
+        "kernel32.dll",
+        "ole32.dll",
+        "shell32.dll",
+        "user32.dll"
+      ],
+      "container_format": "SKYNSETUP1",
+      "compression": "Cabinet.dll LZMS 8 MiB blocks",
+      "pre_extract_integrity": "bcrypt.dll SHA-256",
+      "running_instance_mutex": "Local\\SkynetVS.Desktop06.lab",
+      "reparse_point_guard": true,
+      "atomic_directory_swap_with_rollback": true,
+      "pure_stub_uninstaller_slice": "SkynetVS-Uninstall.exe",
+      "active_slot_reconciliation": "reset_if_le_installer_keep_if_newer",
+      "shortcuts_com_ishelllink": true,
+      "hkcu_uninstall_reg_with_no_registry_flag": true,
+      "uninstall_preserves_user_profiles": true
+    }
+  },
+  "stage_a_checks": {
+    "context_validate_and_strict_frozen": "PASS (8 domains, 14 frozen paths, 0 violations)",
+    "context_v2_checks": "PASS",
+    "desktop0935_checks": "3/3 PASS (40 URL cases, R42, TLS 1.2+ Content-Length & chunked +1/-1 B cutoffs, 9-point UI DPI matrix, PE/Brepro/owner-draw/PerMonitorV2/1-bit tamper/mutex/695-file byte-for-byte/slots/uninstall, E2E 0.9.35->0.9.36 chunked HTTPS delta)",
+    "desktop0934_checks": "4/4 PASS",
+    "desktop0933_checks": "3/3 PASS",
+    "desktop0932_checks": "4/4 PASS",
+    "desktop0931_checks": "4/4 PASS",
+    "desktop0912_checks": "4/4 PASS",
+    "desktop091b_checks": "6/6 PASS",
+    "modern_release_checks": "5/5 PASS",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "4/4 PASS (3578/1609 ms, rc=[0, 0], 0 orphans, R42 clean)",
+    "sv_models": "PASS (verified 7 local manifests, 0 bytes changed in models/*)",
+    "sv_test": "ok 161980 p95 ms 9.2891",
+    "sv_evidence": "PASS",
+    "sv_gates": [
+      "evidence",
+      "models",
+      "test",
+      "build",
+      "verify",
+      "restore",
+      "slots",
+      "contents",
+      "probe",
+      "cycle"
+    ]
+  },
+  "invariants": {
+    "version": "0.9.35",
+    "frozen_paths_14_diff_bytes": 0,
+    "recording_py_diff_bytes": 0,
+    "services_py_diff_bytes": 0,
+    "engine_host_cpp_diff_bytes": 0,
+    "recorder_v2_cpp_diff_bytes": 0,
+    "models_tree_diff_bytes": 0,
+    "desktop31_entries": 22,
+    "top_level_modules": 51,
+    "nlu_files": 17,
+    "src_total_files": 101,
+    "packaged_sources": 90,
+    "packaged_pyz": 670,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 20.45,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0935-Lab-20261227/live-acceptance-0935.json",
+    "package_unchanged": {
+      "pin": "d6f960d8bbd90ff6277df9c10081d66ad69587b85065f731b85c1dcc9e642dc5",
+      "slot": "slot-02b06f893482",
+      "previous_slot": null,
+      "zip_bytes": 252073146,
+      "zip_sha256": "7f93442851f8250791a0de172a8672d1fa1692e3886f6282cdacd3a2b05970d1",
+      "exe_bytes": 6573949,
+      "exe_sha256": "72ec664b37007bfc65a4e78548ac7d954a736a8a68da50239cb88848507886c8",
+      "setup_bytes": 241886162,
+      "setup_sha256": "91d2bb7e7712bd5b012c5ac474f4c889bff6bf3b4464f305539b5eb96431e2a8",
+      "installer_stub_bytes": 449024,
+      "installer_stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0"
+    },
+    "scenario1_setup_gui": {
+      "pass": true,
+      "dpi_awareness": "PER_MONITOR_AWARE_V2",
+      "window_dpi": 120,
+      "hwnd": 789138,
+      "window_class": "SkynetVSSetupWindowClass",
+      "window_title": "Установка SkynetVS Desktop Lab",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 55.6,
+      "client_size": [
+        675,
+        475
+      ],
+      "screenshot": "D:\\SkynetVS-Lab\\Desktop0935-Lab-20261227\\live-shots\\live_0935_setup_gui.png",
+      "screenshot_size": [
+        693,
+        522
+      ],
+      "screenshot_bytes": 34565,
+      "all_5_controls_inside_client_and_shot": true,
+      "checkbox_pixel_verification": {
+        "hChkDesktop": {
+          "bright_text_pixels_gt180": 191,
+          "teal_box_pixels": 458
+        },
+        "hChkLaunch": {
+          "bright_text_pixels_gt180": 209,
+          "teal_box_pixels": 458
+        }
+      },
+      "edit_white_border_pixels": 0,
+      "wm_close_exit_code": 1,
+      "zero_files_created": true,
+      "visual_inspection_pass": true
+    },
+    "scenario2_exe_ui_and_bank": {
+      "pass": true,
+      "packaged_exe": {
+        "pass": true,
+        "exe": "D:\\SkynetVS-Lab\\Desktop0935-Lab-20261227\\slot-02b06f893482\\SkynetVS.exe",
+        "hwnd": 1182376,
+        "window_title": "SkynetVS Desktop 0.9.35 Lab · foundation-desk-live0935-exe-9ec6c22b",
+        "hwnd_has_icon": true,
+        "window_ready_ms": 1781.0,
+        "exit_code": 0,
+        "r42_clean": true
+      },
+      "live_ui": {
+        "pass": true,
+        "platform": "windows",
+        "device_pixel_ratio": 1.25,
+        "orb_backend": "gpu",
+        "hud": {
+          "pc_cpu_name": "RYZEN 7 9800X3D",
+          "gpu_name": "RTX 5070 Ti",
+          "gpu_backend": "nvml",
+          "hardware_tier": 3
+        },
+        "https_meta_label": "Текущая версия: 0.9.35  ·  Канал: Lab · HTTPS (skynet-lab-38742.euw.devtunnels.ms)  ·  Режим: Стендовый / автономный режим (управление слотами через sv.py)",
+        "zero_clipping": true,
+        "r42_clean": true,
+        "screenshots": {
+          "stage": "D:\\SkynetVS-Lab\\Desktop0935-Lab-20261227\\live-shots\\live_0935_stage.png",
+          "stage_bytes": 226570,
+          "diagnostics_https": "D:\\SkynetVS-Lab\\Desktop0935-Lab-20261227\\live-shots\\live_0935_diagnostics_https.png",
+          "diagnostics_https_bytes": 96185
+        }
+      },
+      "bank_playback": {
+        "command": "покажи, что ты умеешь",
+        "saw_audio_playing": true,
+        "wall_ms": 3140.0,
+        "tts_daemon_spawned": false,
+        "tts_vram_mib": 0.0
+      },
+      "logs": {
+        "date": "2026-12-27",
+        "voice_nlu_trace_lines": 7,
+        "perf_trace_lines": 1,
+        "actions_windows_lines": 2,
+        "system_health_lines": 2
+      }
+    },
+    "scenario3_setup_delta_uninstall": {
+      "pass": true,
+      "isolated_mutex_used": true,
+      "silent_install_ms": 3812.0,
+      "shortcuts_created_and_removed": true,
+      "update_endpoint_persisted_and_autodiscovered": true,
+      "chunked_https_delta_upgrade": "0.9.35 -> 0.9.36",
+      "delta_bytes": 5259,
+      "full_bytes": 17224,
+      "uninstall_ms": 141.0,
+      "install_dir_removed": true,
+      "profile_preserved": true
+    },
+    "safety": {
+      "clipboard_before": {
+        "seq": 211,
+        "text_len": 5821,
+        "sha256": "9a6392598b961dc21912225341227449ec5b5a8b412cdfad876bd8f0d553bba1"
+      },
+      "clipboard_after": {
+        "seq": 211,
+        "text_len": 5821,
+        "sha256": "9a6392598b961dc21912225341227449ec5b5a8b412cdfad876bd8f0d553bba1"
+      },
+      "volume_before": [
+        1.0,
+        false
+      ],
+      "volume_after": [
+        1.0,
+        false
+      ],
+      "b16_slots_preserved": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "s0934_slots_preserved": {
+        "active": "slot-f04653649cb2",
+        "previous": null
+      },
+      "s0935_slots_preserved": {
+        "active": "slot-02b06f893482",
+        "previous": null
+      },
+      "owner_skynet_pids_preserved": [
+        8152,
+        43552
+      ],
+      "owner_engine_pids_preserved": [
+        32428
+      ],
+      "owner_devtunnel_pids_preserved": [],
+      "test_orphans": 0
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "awaiting_owner_confirmation",
+    "version": "0.9.35",
+    "channel": "lab"
+  }
+}

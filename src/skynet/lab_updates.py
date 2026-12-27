@@ -1,11 +1,11 @@
-"""On-demand loopback updates, Ed25519 manifest verification, delta reconstruction, and side-by-side slots."""
+"""On-demand loopback and signed HTTPS updates, Ed25519 manifest verification, delta reconstruction, and side-by-side slots."""
 from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
-from http.client import HTTPConnection, HTTPException
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 import inspect
 import json
 import os
@@ -13,11 +13,13 @@ from pathlib import Path
 import re
 import shutil
 import socket
+import ssl
 import stat
 import struct
 import tempfile
 import threading
 import time
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
@@ -169,6 +171,182 @@ def write_json(path: Path, obj) -> None:
 
 def read_json(path: Path):
     return json.loads(bounded(path, 8192), object_pairs_hook=strict_object)
+
+
+_HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$")
+_UPDATE_ENDPOINT_FILE = "update_endpoint.json"
+
+
+def normalize_update_endpoint(
+    raw: str | None,
+    *,
+    channel: str = CHANNEL,
+    default_port: int = PORT,
+) -> str | None:
+    """Validate and canonicalize an update server URL.
+
+    Returns None for the default local loopback server (127.0.0.1:<default_port>),
+    canonical ``http://127.0.0.1:<port>`` for a non-default loopback port, or
+    canonical ``https://<host>[:<port>][/<base_path>]`` for remote HTTPS / devtunnel servers.
+    """
+    if channel not in KEYS:
+        raise Refused("Недопустимый канал обновлений.")
+    if type(default_port) is not int or not (1 <= default_port <= 65535):
+        raise Refused("Недопустимый порт локального сервера обновлений.")
+    if raw is None:
+        return None
+    if type(raw) is not str:
+        raise Refused("Некорректный адрес источника обновлений.")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in raw):
+        raise Refused("Адрес источника обновлений содержит недопустимые управляющие символы.")
+    text = raw.strip()
+    if not text or text.lower() in ("default", "local"):
+        return None
+    if any(ch.isspace() for ch in text):
+        raise Refused("Адрес источника обновлений не должен содержать пробелы.")
+    if "\\" in text or "?" in text or "#" in text:
+        raise Refused("Адрес источника обновлений не должен содержать параметры запроса, фрагмент или обратный слэш.")
+
+    try:
+        parsed = urlsplit(text)
+    except ValueError as error:
+        raise Refused("Некорректный формат адреса источника обновлений.") from error
+
+    scheme = parsed.scheme.lower()
+    if scheme not in ("https", "http"):
+        raise Refused("Разрешён только защищённый протокол https:// (или локальный http://127.0.0.1).")
+    if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
+        raise Refused("Адрес источника обновлений не должен содержать учётные данные.")
+    if parsed.query or parsed.fragment:
+        raise Refused("Адрес источника обновлений не должен содержать параметры запроса или фрагмент.")
+
+    netloc = parsed.netloc
+    if not netloc or "[" in netloc or "]" in netloc:
+        raise Refused("Некорректный хост источника обновлений.")
+    if ":" in netloc:
+        raw_host, raw_port = netloc.rsplit(":", 1)
+        if not re.fullmatch(r"[0-9]{1,5}", raw_port):
+            raise Refused("Некорректный порт источника обновлений.")
+        port_num: int | None = int(raw_port)
+        if not (1 <= port_num <= 65535):
+            raise Refused("Порт источника обновлений должен быть в диапазоне 1..65535.")
+    else:
+        raw_host = netloc
+        port_num = None
+
+    host = raw_host.lower()
+    if not host or ".." in host or not _HOST_RE.fullmatch(host) or any(
+        not label or label.startswith("-") or label.endswith("-") for label in host.split(".")
+    ):
+        raise Refused("Некорректный хост источника обновлений.")
+
+    path = parsed.path or ""
+    decoded_path = unquote(path)
+    if (
+        ".." in path
+        or ".." in decoded_path
+        or "//" in path
+        or "\\" in decoded_path
+        or any(ord(ch) < 0x20 or ord(ch) == 0x7F or ch.isspace() for ch in decoded_path)
+    ):
+        raise Refused("Адрес источника обновлений содержит недопустимый путь.")
+
+    clean_path = path.rstrip("/")
+    if clean_path.endswith("/release.json"):
+        clean_path = clean_path[: -len("/release.json")]
+    chan_suffix = f"/v1/{channel}"
+    if clean_path.endswith(chan_suffix):
+        clean_path = clean_path[: -len(chan_suffix)]
+    clean_path = clean_path.rstrip("/")
+
+    if scheme == "http":
+        if host != "127.0.0.1":
+            raise Refused("Открытый протокол http:// разрешён только для локального адреса 127.0.0.1.")
+        if clean_path:
+            raise Refused("Для локального адреса http://127.0.0.1 не допускается произвольный путь.")
+        eff_port = default_port if port_num is None else port_num
+        if eff_port == default_port:
+            return None
+        return f"http://127.0.0.1:{eff_port}"
+
+    port_suffix = "" if port_num in (None, 443) else f":{port_num}"
+    return f"https://{host}{port_suffix}{clean_path}"
+
+
+def update_endpoint_path(profile: Path | None) -> Path | None:
+    """Return the R42-compliant path for update_endpoint.json (never inside foundation-*)."""
+    if profile is None:
+        return None
+    p = Path(profile)
+    if p.name.startswith("foundation-"):
+        return p.parent / ("runtime-" + p.name) / _UPDATE_ENDPOINT_FILE
+    return p / "desktop-b" / _UPDATE_ENDPOINT_FILE
+
+
+def load_saved_update_endpoint(
+    profile: Path | None,
+    *,
+    channel: str = CHANNEL,
+    default_port: int = PORT,
+) -> str | None:
+    """Read saved update_endpoint.json without ever creating directories or files."""
+    path = update_endpoint_path(profile)
+    if path is None:
+        return None
+    p = Path(profile) if profile is not None else None
+    if p is not None:
+        plain(p)
+    plain(path.parent)
+    plain(path)
+    if not path.exists():
+        return None
+    if not path.is_file():
+        raise Refused("Некорректный файл настройки источника обновлений.")
+    obj = read_json(path)
+    if type(obj) is not dict or set(obj) != {"endpoint"}:
+        raise Refused("Некорректный формат настройки источника обновлений.")
+    return normalize_update_endpoint(obj["endpoint"], channel=channel, default_port=default_port)
+
+
+def save_update_endpoint(
+    profile: Path,
+    raw: str | None,
+    *,
+    channel: str = CHANNEL,
+    default_port: int = PORT,
+) -> str | None:
+    """Validate and atomically persist (or remove on default) update_endpoint.json with R42 isolation."""
+    normalized = normalize_update_endpoint(raw, channel=channel, default_port=default_port)
+    path = update_endpoint_path(profile)
+    if path is None:
+        raise Refused("Не задан профиль для сохранения источника обновлений.")
+    p = Path(profile)
+    for part in (*reversed(p.parents), p):
+        plain(part)
+    plain(path.parent)
+    plain(path)
+    if normalized is None:
+        if path.exists():
+            path.unlink()
+        return None
+    if path.parent.name.startswith("foundation-"):
+        raise Refused("Запрещено сохранять настройки источника обновлений внутри каталога foundation-*.")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    plain(path.parent)
+    write_json(path, {"endpoint": normalized})
+    return normalized
+
+
+def format_update_endpoint_label(endpoint: str | None, *, default_port: int = PORT) -> str:
+    """Return a concise UI label for the active update source."""
+    if not endpoint:
+        return f"127.0.0.1:{default_port}"
+    parsed = urlsplit(endpoint)
+    if parsed.scheme.lower() == "https":
+        host_disp = parsed.netloc or (parsed.hostname or "")
+        return f"HTTPS ({host_disp})"
+    port = parsed.port or default_port
+    return f"127.0.0.1:{port}"
 
 
 def slot_id(value) -> str:
@@ -485,20 +663,57 @@ class Client:
         *,
         port: int | None = None,
         public_key: str | None = None,
+        endpoint: str | None = None,
+        ssl_context=None,
     ):
         if channel not in KEYS:
             raise Refused("Канал отличается от канала сборки.")
-        resolved_port = PORT if port is None else port
-        if type(resolved_port) is not int or not (1 <= resolved_port <= 65535):
-            raise Refused("Недопустимый порт локального сервера обновлений.")
         self.channel = channel
         self.profile = Path(profile).resolve() if profile is not None else None
         self.install = Path(install).resolve() if install is not None else None
-        self.port = resolved_port
         self.public_key = public_key
+        self.ssl_context = ssl_context
+
+        resolved_endpoint: str | None = None
+        if endpoint is not None:
+            resolved_endpoint = normalize_update_endpoint(endpoint, channel=channel, default_port=PORT)
+        elif port is not None:
+            if type(port) is not int or not (1 <= port <= 65535):
+                raise Refused("Недопустимый порт локального сервера обновлений.")
+            resolved_endpoint = None if port == PORT else f"http://127.0.0.1:{port}"
+        else:
+            resolved_endpoint = load_saved_update_endpoint(self.profile, channel=channel, default_port=PORT)
+
+        if resolved_endpoint is None:
+            resolved_port = PORT if (port is None or endpoint is not None) else port
+            if type(resolved_port) is not int or not (1 <= resolved_port <= 65535):
+                raise Refused("Недопустимый порт локального сервера обновлений.")
+            self.scheme = "http"
+            self.host = "127.0.0.1"
+            self.port = resolved_port
+            self.base_path = ""
+            self.endpoint: str | None = None
+        else:
+            parsed = urlsplit(resolved_endpoint)
+            self.scheme = parsed.scheme.lower()
+            self.host = parsed.hostname or "127.0.0.1"
+            self.port = parsed.port if parsed.port is not None else (443 if self.scheme == "https" else PORT)
+            self.base_path = (parsed.path or "").rstrip("/")
+            self.endpoint = resolved_endpoint
+
+        self.is_remote = self.scheme == "https"
         self.stopped = threading.Event()
         self.sock = None
         self.full_retry: str | None = None
+
+    def _build_ssl_context(self) -> ssl.SSLContext:
+        if self.ssl_context is not None:
+            return self.ssl_context
+        ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.verify_mode = ssl.CERT_REQUIRED
+        ctx.check_hostname = True
+        return ctx
 
     def stop(self) -> None:
         self.stopped.set()
@@ -506,7 +721,23 @@ class Client:
 
     @contextmanager
     def response(self, resource: str, timeout: float):
-        conn = HTTPConnection("127.0.0.1", self.port, timeout=4)
+        if self.scheme == "https":
+            conn: HTTPConnection = HTTPSConnection(
+                self.host,
+                self.port,
+                timeout=20,
+                context=self._build_ssl_context(),
+            )
+            headers = {
+                "Connection": "close",
+                "Accept-Encoding": "identity",
+                "X-Tunnel-Skip-AntiPhishing-Page": "true",
+                "User-Agent": f"SkynetVS-Updater/{VERSION}",
+            }
+        else:
+            conn = HTTPConnection("127.0.0.1", self.port, timeout=4)
+            headers = {"Connection": "close"}
+        req_path = f"{self.base_path}/v1/{self.channel}/{resource}"
         timer = None
         try:
             conn.connect()
@@ -515,22 +746,50 @@ class Client:
             timer = threading.Timer(timeout, _interrupt_socket, args=(self.sock,))
             timer.daemon = True
             timer.start()
-            conn.request("GET", f"/v1/{self.channel}/{resource}", headers={"Connection": "close"})
+            conn.request("GET", req_path, headers=headers)
             with conn.getresponse() as reply:
+                if reply.status in (301, 302, 303, 307, 308):
+                    raise Refused("Сервер обновлений перенаправил запрос; редиректы запрещены.")
                 if reply.status == 404:
                     raise Unavailable("Ресурс обновления отсутствует.")
                 if reply.status != 200:
                     raise Refused(f"Сервер обновлений вернул HTTP {reply.status}.")
-                if reply.getheader("Transfer-Encoding") or reply.getheader("Content-Encoding"):
+                if reply.getheader("Content-Encoding"):
                     raise Refused("Неподдерживаемая передача пакета.")
-                length = reply.getheader("Content-Length", "")
-                if not re.fullmatch(r"[0-9]{1,10}", length):
-                    raise Refused("Сервер не подтвердил размер данных.")
-                yield reply, int(length)
+                ctype = (reply.getheader("Content-Type") or "").lower()
+                if "text/html" in ctype:
+                    if resource == "release.json":
+                        raise Refused("Туннель вернул HTML-страницу вместо подписанного манифеста.")
+                    raise Refused("Туннель вернул HTML-страницу вместо пакета обновления.")
+                te = (reply.getheader("Transfer-Encoding") or "").strip()
+                if self.scheme == "https":
+                    if te:
+                        if te.lower() != "chunked":
+                            raise Refused("Неподдерживаемая передача пакета.")
+                        yield reply, None
+                    else:
+                        length = reply.getheader("Content-Length", "")
+                        if not re.fullmatch(r"[0-9]{1,10}", length):
+                            raise Refused("Сервер не подтвердил размер данных.")
+                        yield reply, int(length)
+                else:
+                    if te:
+                        raise Refused("Неподдерживаемая передача пакета.")
+                    length = reply.getheader("Content-Length", "")
+                    if not re.fullmatch(r"[0-9]{1,10}", length):
+                        raise Refused("Сервер не подтвердил размер данных.")
+                    yield reply, int(length)
         except Refused:
             raise
+        except ssl.SSLError as error:
+            raise Refused("Не удалось подтвердить TLS-сертификат сервера обновлений.") from error
         except (OSError, HTTPException) as error:
-            raise Refused("Локальный сервер обновлений недоступен или передача прервана.") from error
+            msg = (
+                "Удалённый сервер обновлений недоступен или передача прервана."
+                if self.scheme == "https"
+                else "Локальный сервер обновлений недоступен или передача прервана."
+            )
+            raise Refused(msg) from error
         finally:
             if timer is not None:
                 timer.cancel()
@@ -542,12 +801,28 @@ class Client:
             raise Refused("Получение обновления остановлено.")
 
     def signed_offer(self) -> tuple[bytes, Release]:
-        with self.response("release.json", 10) as (reply, length):
-            if not (0 < length <= META_LIMIT):
-                raise Refused("Некорректный размер описания.")
-            raw = reply.read(length)
-            if len(raw) != length:
-                raise Refused("Описание выпуска получено не полностью.")
+        meta_timeout = 20 if self.scheme == "https" else 10
+        with self.response("release.json", meta_timeout) as (reply, length):
+            if length is not None:
+                if not (0 < length <= META_LIMIT):
+                    raise Refused("Некорректный размер описания.")
+                raw = reply.read(length)
+                if len(raw) != length:
+                    raise Refused("Описание выпуска получено не полностью.")
+            else:
+                chunks = bytearray()
+                while len(chunks) <= META_LIMIT:
+                    self.ensure_running()
+                    part = reply.read(min(4096, META_LIMIT + 1 - len(chunks)))
+                    if not part:
+                        break
+                    chunks.extend(part)
+                if not chunks or len(chunks) > META_LIMIT:
+                    raise Refused("Некорректный размер описания.")
+                raw = bytes(chunks)
+            head = raw.lstrip()[:16].lower()
+            if head.startswith((b"<!doctype html", b"<html")):
+                raise Refused("Туннель вернул HTML-страницу вместо подписанного манифеста.")
         return raw, verify(raw, self.channel, public_key=self.public_key)
 
     def check(self) -> Release:
@@ -593,16 +868,57 @@ class Client:
 
     def transfer(self, current: Release, out, progress) -> None:
         self.last_transfer_mode = "full"
+        xfer_timeout = 600 if self.scheme == "https" else 90
         base = self.installed_archive() if self.full_retry != current.digest else None
         if base is not None:
             path, digest = base
             try:
-                with self.response(f"{current.digest}-{digest}.delta", 90) as (reply, length):
-                    if 0 < length < current.size:
-                        with path.open("rb") as stream:
-                            reconstruct(stream, reply, length, out, current, progress, self.ensure_running)
-                        self.last_transfer_mode = "delta"
-                        return
+                with self.response(f"{current.digest}-{digest}.delta", xfer_timeout) as (reply, length):
+                    if length is not None:
+                        if 0 < length < current.size:
+                            with path.open("rb") as stream:
+                                reconstruct(stream, reply, length, out, current, progress, self.ensure_running)
+                            self.last_transfer_mode = "delta"
+                            return
+                    else:
+                        spool_dir = Path(out.name).parent
+                        spool_path = None
+                        try:
+                            with tempfile.NamedTemporaryFile(
+                                dir=spool_dir, prefix=".delta-", suffix=".part", delete=False
+                            ) as spool:
+                                spool_path = Path(spool.name)
+                                delta_received = 0
+                                while True:
+                                    self.ensure_running()
+                                    chunk = reply.read(256 * 1024)
+                                    if not chunk:
+                                        break
+                                    delta_received += len(chunk)
+                                    if delta_received >= current.size:
+                                        raise Refused("Размер разностной поставки превышает размер полного пакета.")
+                                    spool.write(chunk)
+                                    if progress is not None:
+                                        _notify_progress(progress, delta_received, current.size)
+                                spool.flush()
+                                if delta_received == 0:
+                                    raise Refused("Пустая разностная поставка.")
+                                spool.seek(0)
+                                with path.open("rb") as stream:
+                                    reconstruct(
+                                        stream,
+                                        spool,
+                                        delta_received,
+                                        out,
+                                        current,
+                                        progress,
+                                        self.ensure_running,
+                                    )
+                                self.last_transfer_mode = "delta"
+                                return
+                        finally:
+                            if spool_path is not None:
+                                spool_path.unlink(missing_ok=True)
             except Unavailable:
                 pass
             except (ValueError, OSError) as exc:
@@ -612,11 +928,11 @@ class Client:
                     "Изменения не получены или не прошли проверку. Повторите загрузку для получения полного пакета."
                 ) from exc
 
-        with self.response(current.digest + ".zip", 90) as (reply, length):
-            if length != current.size:
+        with self.response(current.digest + ".zip", xfer_timeout) as (reply, length):
+            if length is not None and length != current.size:
                 raise Refused("Размер пакета отличается от подписанного.")
             digest = hashlib.sha256()
-            left = length
+            left = current.size
             while left:
                 self.ensure_running()
                 block = reply.read(min(left, 256 * 1024))
@@ -626,7 +942,11 @@ class Client:
                 digest.update(block)
                 out.write(block)
                 if progress is not None:
-                    _notify_progress(progress, length - left, length)
+                    _notify_progress(progress, current.size - left, current.size)
+            if length is None:
+                self.ensure_running()
+                if reply.read(1):
+                    raise Refused("Размер пакета превышает подписанный.")
             if digest.hexdigest() != current.digest:
                 raise Refused("SHA-256 пакета отличается от подписанного.")
 
@@ -675,7 +995,7 @@ def prune_downloads(folder: Path, current: Release, *, channel: str = CHANNEL) -
                 if path.resolve() != path or not path.is_file():
                     continue
                 age = time.time() - path.stat().st_mtime
-                if re.fullmatch(r"[.]download-[a-z0-9_]{8}[.]part", path.name) and age > 7 * 86400:
+                if re.fullmatch(r"[.](?:download|delta)-[a-z0-9_]{8}[.]part", path.name) and age > 7 * 86400:
                     path.unlink()
                     continue
                 match = re.fullmatch(r"SkynetVS-([0-9.]+)-[0-9a-f]{16}[.]zip", path.name)
