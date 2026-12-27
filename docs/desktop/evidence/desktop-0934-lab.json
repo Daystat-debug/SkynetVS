@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build90-lab-0934-a1",
   "base_commit": "ce677781",
-  "stage": "Stage A + Stage B LIVE Win11 PASS (ожидает подтверждения публикации в Lab)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.34-8679655b9800)",
   "title": "Мгновенный Голос ESpeech (~4,3 с вместо ~22,5 с), броня ESpeechDaemonClient от гонки потоков и ложного срыва на Windows SAPI «Ирину», чистый ctypes-сторож игр без psutil и ложных срабатываний, умный предпрогрев на Tier 3 и нейронные пути Mainframe в раскрытом Спутнике (324 px)",
   "stand": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227",
   "artifacts": {
@@ -336,7 +336,39 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "status": "awaiting_owner_confirmation_for_lab"
+    "published": true,
+    "version": "0.9.34",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.34-8679655b9800",
+    "active_compose": "deploy\\updates-0.9.34-8679655b9800\\updates.yaml",
+    "accepted_checkpoint": "9386be316c2127d07cd42180a06625d85ef104d5",
+    "manifest_sha256": "79a02f5edb5fab2ce60f947bc85adffa2f67cb8c15d2d6e0cb23e0b7c0fcad85",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 252062803,
+    "http_zip_sha256": "8679655b9800c5e689b79ab8c17a37ce3409694fe23b543366c5f83cbbb70e54",
+    "delta_0933_to_0934_bytes": 6850556,
+    "delta_0933_to_0934_sha256": "d4f10fe672205149be7df1b86968daa83e67bfbe6a631b4afee84c500304aeba",
+    "delta_records": 475,
+    "delta_reused_compressed_bytes": 245216530,
+    "reconstructed_bytes": 252062803,
+    "reconstructed_sha256": "8679655b9800c5e689b79ab8c17a37ce3409694fe23b543366c5f83cbbb70e54",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "5d2c7bd3ec74aa8c16d547567511f8f1e293f210db4bda005ccb4175a963b72c",
+    "old_container_id": "ee5788fda7430eeced03431e5a61d6c0745a162cc4d962f933bac70c88342904",
+    "container_health": "healthy",
+    "recovery_version": "0.9.33",
+    "recovery_catalog": "catalog-0.9.33-430109de5705",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0934-8679655b9800\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 188,
+      "errors": 0,
+      "freed_bytes": 1726332928,
+      "free_after_bytes": 218176253952,
+      "top_level_remaining": 49
+    }
   }
 }
