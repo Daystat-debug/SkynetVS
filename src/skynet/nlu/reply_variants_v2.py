@@ -493,13 +493,110 @@ _SHELL_EXCLUDED_IMAGES: frozenset[str] = frozenset({
     "startmenuexperiencehost.exe",
     "applicationframehost.exe",
     "skynetvs.exe",
+    "skynetvsengine.exe",
     "dwm.exe",
     "lockapp.exe",
+    "taskmgr.exe",
+    "textinputhost.exe",
+    "widgets.exe",
+    "systemsettings.exe",
 })
+
+# Non-game desktop apps that often run borderless/fullscreen (browsers, messengers, IDEs, terminals, media).
+# Intentionally excludes `javaw.exe` so fullscreen Minecraft is still detected as a game.
+_NON_GAME_FOREGROUND_IMAGES: frozenset[str] = frozenset({
+    # Browsers
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "browser.exe",
+    "opera.exe",
+    "brave.exe",
+    "vivaldi.exe",
+    "arc.exe",
+    "waterfox.exe",
+    "thorium.exe",
+    # Messengers and calls
+    "telegram.exe",
+    "ayugram.exe",
+    "unigram.exe",
+    "discord.exe",
+    "slack.exe",
+    "teams.exe",
+    "ms-teams.exe",
+    "zoom.exe",
+    "viber.exe",
+    "whatsapp.exe",
+    # IDEs, terminals, and productivity tools
+    "antigravity.exe",
+    "code.exe",
+    "cursor.exe",
+    "windsurf.exe",
+    "webstorm64.exe",
+    "idea64.exe",
+    "pycharm64.exe",
+    "clion64.exe",
+    "rider64.exe",
+    "goland64.exe",
+    "phpstorm64.exe",
+    "eclipse.exe",
+    "devenv.exe",
+    "windowsterminal.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "cmd.exe",
+    "docker desktop.exe",
+    "obsidian.exe",
+    "notion.exe",
+    "notepad.exe",
+    "winword.exe",
+    "excel.exe",
+    "powerpnt.exe",
+    "acrord32.exe",
+    "acrobat.exe",
+    "sumatrapdf.exe",
+    # Media players and viewers
+    "yandexmusic.exe",
+    "spotify.exe",
+    "vlc.exe",
+    "mpc-hc64.exe",
+    "mpc-be64.exe",
+    "mpv.exe",
+    "potplayermini64.exe",
+    "potplayer64.exe",
+    "kmplayer.exe",
+    "photos.exe",
+    "microsoft.photos.exe",
+    "snippingtool.exe",
+    "screenclippinghost.exe",
+    "obs64.exe",
+})
+
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_K32_PROC_QUERY = None
+
+
+def _get_k32_proc_query():
+    global _K32_PROC_QUERY
+    if _K32_PROC_QUERY is None:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.QueryFullProcessImageNameW.argtypes = (
+            wintypes.HANDLE,
+            wintypes.DWORD,
+            wintypes.LPWSTR,
+            ctypes.POINTER(wintypes.DWORD),
+        )
+        k32.QueryFullProcessImageNameW.restype = wintypes.BOOL
+        k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        k32.CloseHandle.restype = wintypes.BOOL
+        _K32_PROC_QUERY = k32
+    return _K32_PROC_QUERY
 
 
 def _get_foreground_window_info() -> tuple[int, str, bool]:
-    """Return `(hwnd, exe_name_lower, is_fullscreen)` for the current Win32 foreground window."""
+    """Return `(hwnd, exe_name_lower, is_fullscreen)` for the current Win32 foreground window (pure ctypes)."""
     if os.name != "nt":
         return (0, "", False)
     try:
@@ -536,8 +633,16 @@ def _get_foreground_window_info() -> tuple[int, str, bool]:
 
         exe_low = ""
         try:
-            import psutil
-            exe_low = Path(psutil.Process(pid.value).exe()).name.lower()
+            k32 = _get_k32_proc_query()
+            hproc = k32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid.value))
+            if hproc:
+                try:
+                    buf_len = wintypes.DWORD(1024)
+                    buf = ctypes.create_unicode_buffer(1024)
+                    if k32.QueryFullProcessImageNameW(hproc, 0, buf, ctypes.byref(buf_len)) and buf_len.value > 0:
+                        exe_low = Path(buf.value).name.lower()
+                finally:
+                    k32.CloseHandle(hproc)
         except Exception:
             pass
         return (hwnd, exe_low, is_fs)
@@ -546,18 +651,19 @@ def _get_foreground_window_info() -> tuple[int, str, bool]:
 
 
 def detect_gaming_foreground() -> bool:
-    """Return True if a fullscreen app (non-shell) or an Atlas game (`kind == 'game'`) owns the foreground."""
+    """Return True if an Atlas game (`kind == 'game'`) or a non-excluded fullscreen app owns the foreground."""
     hwnd, exe_low, is_fs = _get_foreground_window_info()
-    if not hwnd or exe_low in _SHELL_EXCLUDED_IMAGES:
+    if not hwnd or not exe_low or exe_low in _SHELL_EXCLUDED_IMAGES:
         return False
-    if exe_low:
-        try:
-            from .app_atlas import lookup_atlas_by_image
-            ent = lookup_atlas_by_image(exe_low)
-            if ent is not None and ent.kind == "game":
-                return True
-        except Exception:
-            pass
+    try:
+        from .app_atlas import lookup_atlas_by_image
+        ent = lookup_atlas_by_image(exe_low)
+        if ent is not None:
+            return ent.kind == "game"
+    except Exception:
+        pass
+    if exe_low in _NON_GAME_FOREGROUND_IMAGES:
+        return False
     return bool(is_fs and exe_low)
 
 

@@ -2294,6 +2294,27 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if hasattr(self.expanded, "apply_stage_telemetry"):
                 self.expanded.apply_stage_telemetry(self.state)
 
+    @property
+    def _hw_tier(self) -> int:
+        return int(getattr(self, "_hardware_tier", 0))
+
+    @_hw_tier.setter
+    def _hw_tier(self, value: int) -> None:
+        self._hardware_tier = int(value)
+
+    @property
+    def _on_battery(self) -> bool:
+        pwr = getattr(self, "_power_status", None)
+        return bool(pwr.get("on_battery", False)) if isinstance(pwr, dict) else False
+
+    @_on_battery.setter
+    def _on_battery(self, value: bool) -> None:
+        pwr = getattr(self, "_power_status", None)
+        if not isinstance(pwr, dict):
+            self._power_status = {"on_battery": bool(value)}
+        else:
+            pwr["on_battery"] = bool(value)
+
     def _detect_hardware_tier(self, pc: dict[str, object] | None = None) -> tuple[int, str]:
         from skynet.nlu.vram_governor_v2 import classify_hardware_tier_v2
 
@@ -4574,6 +4595,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.waiting_cancellable = False
         self.state.last_result_text = "Проверяю обновления…"
         self._apply_all()
+        upd_spoken = self.desktop.get_spoken_mode()
+        if upd_spoken == "always" or (upd_spoken == "voice_only" and source == "voice"):
+            self._maybe_prewarm_tts_smart(reason="voice_update_check")
         up.start_check()
         self._voice_update_run_id = int(getattr(up, "_job_seq", 0))
         if up.job is None and self._voice_update_state == "checking":
@@ -6276,6 +6300,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             d.client.invoke("rollback_stream_field", "")
             self._live_dictation_stream_ticks = 0
             self._live_dictation_stream_ticket = ""
+        else:
+            self._maybe_prewarm_tts_smart(reason="push_to_talk")
         super().trigger_push_to_talk()
 
     def _after_page_mutation(self) -> None:
@@ -6467,6 +6493,38 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if speech is not None and hasattr(speech, "prewarm_local_engines_async"):
             speech.prewarm_local_engines_async(include_tts=False)
 
+    def _maybe_prewarm_tts_smart(self, *, reason: str = "") -> bool:
+        """Non-blocking smart pre-warm/wake of local ESpeech TTS strictly on Tier 3 AC desktops."""
+        if self._shut_down or self.desktop.exiting or not self._active:
+            return False
+        if self.desktop.smoke or QApplication.platformName().lower() != "windows":
+            return False
+        if os.environ.get("SKYNETVS_DISABLE_TIER3_TTS_PREWARM") == "1":
+            return False
+        if not bool(self.desktop.options.get("local_neural_tts", True)):
+            return False
+        if self.desktop.get_spoken_mode() == "off":
+            return False
+        raw_idle = self.desktop.options.get("gpu_idle_park_sec", 1200)
+        try:
+            idle_sec = int(raw_idle)
+        except (TypeError, ValueError):
+            idle_sec = 1200
+        if idle_sec in (30, 60):
+            return False
+        if bool(getattr(self, "_on_battery", False)):
+            return False
+        if int(getattr(self, "_hw_tier", 0)) < 3:
+            return False
+        speech = getattr(self.desktop, "speech", None)
+        if speech is None or not hasattr(speech, "local_neural_engine"):
+            return False
+        try:
+            eng = speech.local_neural_engine()
+            return bool(eng.prewarm_async())
+        except Exception:
+            return False
+
     def _poll_live_dictation_stream(self) -> bool:
         d = self.desktop
         if d.host.closed or not d.host.dictating():
@@ -6562,9 +6620,15 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 dict_active = False
         dict_changed = dict_active != bool(getattr(self.state, "dictation_active", False))
         self.state.dictation_active = dict_active
+        prev_mic = self.state.voice_state.mic
         updated = super().poll_voice(
             force=force or rec_changed or unread_changed or cw_changed or dict_changed or live_stream_changed
         )
+        cur_mic = self.state.voice_state.mic
+        if cur_mic in (Mic.ADDRESS, Mic.COMMAND) and cur_mic != prev_mic:
+            self._maybe_prewarm_tts_smart(
+                reason="mic_address" if cur_mic == Mic.ADDRESS else "mic_command"
+            )
         if hasattr(self, "_stage_telemetry_timer"):
             want_tel = self._should_poll_stage_telemetry()
             if want_tel != self._stage_telemetry_timer.isActive():
@@ -6850,6 +6914,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.poll_voice(force=True)
         if not self.desktop.smoke and QApplication.platformName().lower() == "windows":
             QTimer.singleShot(2200, self._run_startup_prewarm)
+            QTimer.singleShot(4500, lambda: self._maybe_prewarm_tts_smart(reason="tier3_idle_boot"))
 
     def hide_surfaces(self) -> None:
         """Stop all hidden-state animation/polling and hide both Qt surfaces without closing Host."""

@@ -788,8 +788,8 @@ def test_group_4_hallucinations_and_release_invariants(stand: Path) -> dict:
         )
 
     # 4D. Hard Release 0.9.32+ Invariants
-    assert lab_release.VERSION in ("0.9.32", "0.9.33"), f"Expected VERSION in ('0.9.32', '0.9.33'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.32", "0.9.33")), f"Expected 0.9.32/0.9.33 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.32", "0.9.33", "0.9.34"), f"Expected VERSION in ('0.9.32'..'0.9.34'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.32", "0.9.33", "0.9.34")), f"Expected 0.9.32..0.9.34 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0932],

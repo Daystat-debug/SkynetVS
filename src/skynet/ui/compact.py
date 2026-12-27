@@ -10,8 +10,21 @@ Key invariants:
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QActionGroup, QColor, QFont, QKeySequence, QPainter, QPen, QShortcut
+from math import cos, pi, radians, sin, sqrt
+
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, QTimer, Qt, Signal
+from PySide6.QtGui import (
+    QActionGroup,
+    QColor,
+    QFont,
+    QKeySequence,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPolygonF,
+    QRadialGradient,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -50,6 +63,102 @@ _QUICK_ACTION_ICONS: dict[str, str] = {
 ORB_COLLAPSED_SIDE = 74
 CARD_WIDTH = 324
 EDGE_PAD = 10
+
+
+def _segment_intersects_rect(p1: QPointF, p2: QPointF, rect: QRectF) -> bool:
+    """Exact Liang-Barsky 2D segment-vs-AABB intersection test for compact neural Readability Mask."""
+    x0, y0 = p1.x(), p1.y()
+    dx, dy = p2.x() - x0, p2.y() - y0
+    t0, t1 = 0.0, 1.0
+    for p_val, q_val in (
+        (-dx, x0 - rect.left()),
+        (dx, rect.right() - x0),
+        (-dy, y0 - rect.top()),
+        (dy, rect.bottom() - y0),
+    ):
+        if abs(p_val) < 1e-9:
+            if q_val < 0.0:
+                return False
+        else:
+            r = q_val / p_val
+            if p_val < 0.0:
+                if r > t1:
+                    return False
+                if r > t0:
+                    t0 = r
+            else:
+                if r < t0:
+                    return False
+                if r < t1:
+                    t1 = r
+    return t0 <= t1
+
+
+# Compact 324 px Mainframe neural backdrop topology:
+# 6 circular Tier-0 roots around the Orb (3 left + 3 right) -> wing nodes -> 2 rotating 7-vertex
+# geodesic mini-hubs (hub_r=6.2 px) + soft descending side-margin branches.
+# Format: (side, param_a, param_b, is_hub, hub_r, tier)
+#   * tier == 0: param_a = angle_deg, param_b = 0.0 (radial root at r_anchor around (cx, cy))
+#   * tier == 1: param_a = u_out (0..1 outward in wing), param_b = y_offset in units of r_anchor
+#   * tier == 2: param_a = u_out (0..1 outward in wing), param_b = y_mode
+#                (is_hub -> y offset px from cy; else relative vertical progression down card margin)
+_COMPACT_NEURAL_NODES: tuple[tuple[int, float, float, bool, float, int], ...] = (
+    # Left hemisphere (0..9)
+    (-1, 218.0, 0.0, False, 0.0, 0),    # 0: upper-left circular root
+    (-1, 180.0, 0.0, False, 0.0, 0),    # 1: mid-left circular root
+    (-1, 142.0, 0.0, False, 0.0, 0),    # 2: lower-left circular root
+    (-1, 0.34, -0.72, False, 0.0, 1),   # 3: upper-left wing relay
+    (-1, 0.36, 0.04, False, 0.0, 1),    # 4: mid-left wing relay
+    (-1, 0.32, 0.74, False, 0.0, 1),    # 5: lower-left wing relay
+    (-1, 0.74, -4.0, True, 6.2, 2),     # 6: Left 7-vertex geodesic mini-hub (r=6.2 px)
+    (-1, 0.89, 0.38, False, 0.0, 2),    # 7: left-margin upper descending node
+    (-1, 0.93, 0.68, False, 0.0, 2),    # 8: left-margin lower descending node
+    (-1, 0.91, 0.92, False, 0.0, 2),    # 9: left-margin bottom terminal
+    # Right hemisphere (10..19)
+    (1, -38.0, 0.0, False, 0.0, 0),     # 10: upper-right circular root
+    (1, 0.0, 0.0, False, 0.0, 0),       # 11: mid-right circular root
+    (1, 38.0, 0.0, False, 0.0, 0),      # 12: lower-right circular root
+    (1, 0.36, -0.66, False, 0.0, 1),    # 13: upper-right wing relay
+    (1, 0.34, 0.10, False, 0.0, 1),     # 14: mid-right wing relay
+    (1, 0.35, 0.78, False, 0.0, 1),     # 15: lower-right wing relay
+    (1, 0.74, 5.0, True, 6.2, 2),       # 16: Right 7-vertex geodesic mini-hub (r=6.2 px)
+    (1, 0.89, 0.42, False, 0.0, 2),     # 17: right-margin upper descending node
+    (1, 0.93, 0.71, False, 0.0, 2),     # 18: right-margin lower descending node
+    (1, 0.91, 0.93, False, 0.0, 2),     # 19: right-margin bottom terminal
+)
+
+_COMPACT_NEURAL_EDGES: tuple[tuple[int, int, float, bool], ...] = (
+    # Left wing + descending margin
+    (0, 3, 0.06, True),
+    (0, 4, 0.22, True),
+    (1, 4, 0.38, True),
+    (1, 5, 0.54, True),
+    (2, 5, 0.70, True),
+    (3, 6, 0.14, True),
+    (4, 6, 0.46, True),
+    (5, 6, 0.78, False),
+    (3, 4, 0.31, False),
+    (4, 5, 0.63, False),
+    (6, 7, 0.25, True),
+    (5, 7, 0.58, False),
+    (7, 8, 0.42, True),
+    (8, 9, 0.76, False),
+    # Right wing + descending margin
+    (10, 13, 0.11, True),
+    (10, 14, 0.27, True),
+    (11, 14, 0.43, True),
+    (11, 15, 0.59, True),
+    (12, 15, 0.75, True),
+    (13, 16, 0.19, True),
+    (14, 16, 0.51, True),
+    (15, 16, 0.83, False),
+    (13, 14, 0.36, False),
+    (14, 15, 0.68, False),
+    (16, 17, 0.30, True),
+    (15, 17, 0.64, False),
+    (17, 18, 0.48, True),
+    (18, 19, 0.82, False),
+)
 
 
 class MicLevelMeter(QWidget):
@@ -228,6 +337,14 @@ class CompactCompanion(QWidget):
         self._applied_style_key: tuple[bool, str] | None = None
         self._applied_mic_tone: str | None = None
         self._last_state: UIState | None = None
+        self._orb_style: str = "salvation_ruby"
+        self._stage_neural_bg: bool = True
+        self._neural_phase: float = 0.0
+        self._neural_activity: float = 0.08
+        self._neural_tick_count: int = 0
+        self._neural_timer = QTimer(self)
+        self._neural_timer.setInterval(33)
+        self._neural_timer.timeout.connect(self._on_neural_tick)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -639,6 +756,263 @@ class CompactCompanion(QWidget):
             return 42
         return 78 if self._workarea.height() <= 560 else 96
 
+    def _sync_neural_timer(self) -> None:
+        want = bool(self.isVisible() and not self._collapsed and self._stage_neural_bg)
+        if want:
+            if not self._neural_timer.isActive():
+                self._neural_timer.start()
+        elif self._neural_timer.isActive():
+            self._neural_timer.stop()
+
+    def _on_neural_tick(self) -> None:
+        if not (self.isVisible() and not self._collapsed and self._stage_neural_bg):
+            self._neural_timer.stop()
+            return
+        speed = 0.42 + self._neural_activity * 1.45
+        self._neural_phase = (self._neural_phase + 0.033 * speed) % 10000.0
+        self._neural_tick_count += 1
+        self.update()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._sync_neural_timer()
+
+    def hideEvent(self, event) -> None:
+        if self._neural_timer.isActive():
+            self._neural_timer.stop()
+        super().hideEvent(event)
+
+    def _collect_compact_readability_rects(self) -> list[QRectF]:
+        """Collect visible text/button widgets (+3 px pad) for compact neural Readability Mask."""
+        rects: list[QRectF] = []
+        widgets = (
+            self.head_bar,
+            self.state_meta,
+            self.result_view,
+            self.decision_card,
+            self.suggestion_bar,
+            self.dictation_card,
+            self.quick_actions_bar,
+            self.waiting_bar,
+            self.warning_banner,
+            self.rec_bar,
+            self.footer_box,
+        )
+        for widget in widgets:
+            if widget is None or not widget.isVisible() or widget.width() <= 0 or widget.height() <= 0:
+                continue
+            tl = widget.mapTo(self, QPoint(0, 0))
+            rects.append(
+                QRectF(float(tl.x()), float(tl.y()), float(widget.width()), float(widget.height())).adjusted(
+                    -3.0, -3.0, 3.0, 3.0
+                )
+            )
+        return rects
+
+    def _paint_compact_neural_backdrop(self, p: QPainter, w: float, h: float) -> None:
+        """Render Mainframe radial neural pathways around the Orb inside the 324 px expanded card."""
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        act = max(0.0, min(1.0, float(self._neural_activity)))
+        style = str(self._orb_style or "salvation_ruby")
+        tone = str(self._tone or "normal")
+        is_ruby = (style == "salvation_ruby") and (tone == "normal")
+
+        if self.orb_slot.isVisible() and self.orb_slot.width() > 0 and self.orb_slot.height() > 0:
+            orb_center = self.orb_slot.mapTo(self, self.orb_slot.rect().center())
+            cx, cy = float(orb_center.x()), float(orb_center.y())
+            orb_w = float(self.orb_slot.width())
+        else:
+            cx, cy = w * 0.5, min(h * 0.30, 92.0)
+            orb_w = 96.0
+        r_anchor = max(34.0, orb_w * 0.48)
+
+        # 1. Palette synchronized with orb_style & semantic tone
+        if tone in ("confirm", "unknown"):
+            axon_rgb = (232, 174, 72)
+            pulse_outer_rgb = (255, 212, 118)
+            pulse_inner_rgb = (255, 224, 148)
+        elif tone == "error":
+            axon_rgb = (224, 94, 102)
+            pulse_outer_rgb = (255, 148, 152)
+            pulse_inner_rgb = (255, 172, 176)
+        elif style == "synaptic_emerald":
+            axon_rgb = (78, 224, 168)
+            pulse_outer_rgb = (142, 252, 204)
+            pulse_inner_rgb = (112, 245, 186)
+        elif style == "classic_mist":
+            axon_rgb = (132, 196, 214)
+            pulse_outer_rgb = (188, 232, 244)
+            pulse_inner_rgb = (176, 224, 238)
+        else:
+            # salvation_ruby default
+            axon_rgb = (86, 218, 206)
+            pulse_outer_rgb = (144, 250, 236)
+            pulse_inner_rgb = (255, 122, 146)
+
+        # 2. Delicate warm ruby radial halo behind Orb for salvation_ruby (normal tone)
+        if is_ruby:
+            ruby_r = max(46.0, orb_w * 0.62)
+            rhaze = QRadialGradient(cx, cy, ruby_r)
+            rhaze.setColorAt(0.0, QColor(154, 28, 50, int(round(30 + act * 18))))
+            rhaze.setColorAt(0.55, QColor(98, 18, 36, 12))
+            rhaze.setColorAt(1.0, QColor(20, 8, 14, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(rhaze)
+            p.drawEllipse(QPointF(cx, cy), ruby_r, ruby_r)
+        elif tone == "normal" and style == "synaptic_emerald":
+            em_r = max(44.0, orb_w * 0.56)
+            ehaze = QRadialGradient(cx, cy, em_r)
+            ehaze.setColorAt(0.0, QColor(24, 148, 108, int(round(20 + act * 14))))
+            ehaze.setColorAt(0.6, QColor(16, 92, 70, 8))
+            ehaze.setColorAt(1.0, QColor(10, 24, 20, 0))
+            p.setPen(Qt.NoPen)
+            p.setBrush(ehaze)
+            p.drawEllipse(QPointF(cx, cy), em_r, em_r)
+
+        # 3. Node positions for 324 px card (6 circular roots + wing relays + 2 hubs + side-margin branches)
+        left_inner = max(14.0, cx - r_anchor - 4.0)
+        left_outer = 10.0
+        left_span = max(12.0, left_inner - left_outer)
+        right_inner = min(w - 14.0, cx + r_anchor + 4.0)
+        right_outer = w - 10.0
+        right_span = max(12.0, right_outer - right_inner)
+        y_desc_start = min(h - 24.0, cy + r_anchor * 0.85)
+        y_desc_span = max(20.0, (h - 14.0) - y_desc_start)
+        phase = self._neural_phase
+
+        pts: list[QPointF] = []
+        for idx, (side, pa_val, pb_val, is_hub, _hr, tier) in enumerate(_COMPACT_NEURAL_NODES):
+            if tier == 0:
+                ang = radians(pa_val)
+                px = cx + cos(ang) * r_anchor
+                py = cy + sin(ang) * r_anchor
+                pts.append(QPointF(px, py))
+            elif tier == 1:
+                px = (left_inner - pa_val * left_span) if side < 0 else (right_inner + pa_val * right_span)
+                py = max(10.0, min(h - 12.0, cy + pb_val * r_anchor))
+                px += sin(phase * 0.55 + idx * 1.37) * 1.1
+                py += cos(phase * 0.47 + idx * 1.91) * 1.1
+                pts.append(QPointF(px, py))
+            else:
+                px = (left_inner - pa_val * left_span) if side < 0 else (right_inner + pa_val * right_span)
+                if is_hub:
+                    py = max(16.0, min(h - 16.0, cy + pb_val))
+                else:
+                    py = max(12.0, min(h - 10.0, y_desc_start + pb_val * y_desc_span))
+                px += sin(phase * 0.50 + idx * 1.41) * 1.0
+                py += cos(phase * 0.43 + idx * 1.73) * 1.0
+                pts.append(QPointF(px, py))
+
+        read_rects = self._collect_compact_readability_rects()
+
+        # 4. Single subtle upper inter-hemisphere orbital bridge curving above the Orb
+        b_start = QPointF(max(8.0, cx - r_anchor - 8.0), max(8.0, cy - r_anchor * 0.72))
+        b_ctrl = QPointF(cx, max(6.0, cy - r_anchor - 14.0))
+        b_end = QPointF(min(w - 8.0, cx + r_anchor + 8.0), max(8.0, cy - r_anchor * 0.72))
+        b_box = QRectF(
+            b_start.x(),
+            min(b_start.y(), b_ctrl.y()),
+            max(1.0, b_end.x() - b_start.x()),
+            abs(b_start.y() - b_ctrl.y()) + 2.0,
+        )
+        b_alpha = 7 if any(r.intersects(b_box) for r in read_rects) else 15
+        bpen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], b_alpha), 0.9)
+        bpen.setCapStyle(Qt.RoundCap)
+        p.setPen(bpen)
+        p.setBrush(Qt.NoBrush)
+        bpath = QPainterPath(b_start)
+        bpath.quadTo(b_ctrl, b_end)
+        p.drawPath(bpath)
+
+        # 5. Outward axons + traveling synaptic pulses with Readability Mask (alpha <= 8 over text/controls)
+        for e_idx, (i, j, off, has_pulse) in enumerate(_COMPACT_NEURAL_EDGES):
+            tier_i = _COMPACT_NEURAL_NODES[i][5]
+            tier_j = _COMPACT_NEURAL_NODES[j][5]
+            base_a = 38 if (tier_i == 0 and tier_j <= 1) else (31 if tier_i <= 1 else 24)
+            alpha = min(44, max(22, int(round(base_a + act * 7))))
+            p1, p2 = pts[i], pts[j]
+
+            intersects_card = any(_segment_intersects_rect(p1, p2, r) for r in read_rects)
+            draw_alpha = min(alpha, 8) if intersects_card else alpha
+            pen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], draw_alpha), 0.95)
+            pen.setCapStyle(Qt.RoundCap)
+            p.setPen(pen)
+            p.setBrush(Qt.NoBrush)
+            p.drawLine(p1, p2)
+
+            if has_pulse:
+                u = (phase * (0.30 + (e_idx % 4) * 0.06) + off) % 1.0
+                env = sin(u * pi)
+                if env > 0.08:
+                    qx = p1.x() + (p2.x() - p1.x()) * u
+                    qy = p1.y() + (p2.y() - p1.y()) * u
+                    qpt = QPointF(qx, qy)
+                    if not any(r.contains(qpt) for r in read_rects):
+                        prgb = pulse_inner_rgb if (tier_i == 0 and is_ruby) else pulse_outer_rgb
+                        prad = 1.3 + 0.55 * act
+                        pa = int(round((84 + 110 * act) * env))
+                        p.setPen(Qt.NoPen)
+                        p.setBrush(QColor(prgb[0], prgb[1], prgb[2], max(20, min(195, pa // 3))))
+                        p.drawEllipse(qpt, prad * 2.0, prad * 2.0)
+                        p.setBrush(QColor(prgb[0], prgb[1], prgb[2], max(36, min(230, pa))))
+                        p.drawEllipse(qpt, prad, prad)
+
+        # 6. Regular nodes & 2 slowly rotating 7-vertex geodesic mini-hubs (hub_r ≈ 6.2 px)
+        hub_idx = 0
+        for idx, (_side, _pa, _pb, is_hub, hub_r, tier) in enumerate(_COMPACT_NEURAL_NODES):
+            pt = pts[idx]
+            in_card = any(r.contains(pt) for r in read_rects)
+            if not is_hub:
+                if in_card:
+                    continue
+                node_rgb = pulse_inner_rgb if (tier == 0 and is_ruby) else axon_rgb
+                na = int(round((56 if tier == 0 else 44) + act * 28))
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(node_rgb[0], node_rgb[1], node_rgb[2], min(145, na)))
+                p.drawEllipse(pt, 1.65 if tier == 0 else 1.3, 1.65 if tier == 0 else 1.3)
+                continue
+
+            ang0 = phase * (0.36 + 0.06 * hub_idx) + hub_idx * 1.57
+            hub_idx += 1
+            ring_pts: list[QPointF] = []
+            for k in range(6):
+                a = ang0 + k * (pi / 3.0)
+                rx = cos(a) * hub_r
+                ry = sin(a) * hub_r * 0.82
+                ring_pts.append(QPointF(pt.x() + rx, pt.y() + ry))
+
+            dim_scale = 0.25 if in_card else 1.0
+            hpen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], int(round((40 + act * 24) * dim_scale))), 0.8)
+            p.setPen(hpen)
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(pt, hub_r * 1.18, hub_r * 1.18)
+
+            gpen = QPen(QColor(axon_rgb[0], axon_rgb[1], axon_rgb[2], int(round((52 + act * 28) * dim_scale))), 0.8)
+            p.setPen(gpen)
+            for k in range(6):
+                p.drawLine(ring_pts[k], ring_pts[(k + 1) % 6])
+                p.drawLine(pt, ring_pts[k])
+                if k < 3:
+                    p.drawLine(ring_pts[k], ring_pts[(k + 2) % 6])
+
+            p.setPen(Qt.NoPen)
+            p.setBrush(
+                QColor(
+                    pulse_outer_rgb[0],
+                    pulse_outer_rgb[1],
+                    pulse_outer_rgb[2],
+                    int(round((98 + act * 55) * dim_scale)),
+                )
+            )
+            for rp in ring_pts:
+                p.drawEllipse(rp, 1.15, 1.15)
+            c_rgb = pulse_inner_rgb if is_ruby else pulse_outer_rgb
+            p.setBrush(QColor(c_rgb[0], c_rgb[1], c_rgb[2], int(round((145 + act * 65) * dim_scale))))
+            p.drawEllipse(pt, 1.85, 1.85)
+
+        p.restore()
+
     def paintEvent(self, event) -> None:
         w, h = float(self.width()), float(self.height())
         if w <= 0.0 or h <= 0.0:
@@ -663,7 +1037,25 @@ class CompactCompanion(QWidget):
                 "error": (QColor(239, 99, 99, 195), 1.4),
                 "unknown": (QColor(248, 168, 56, 220), 1.5),
             }.get(self._tone, (QColor(126, 194, 186, 78), 1.1))
+
+            if self._collapsed:
+                p.setBrush(QColor(11, 18, 27, 242))
+                p.setPen(QPen(border_col, border_w))
+                p.drawRoundedRect(QRectF(1.0, 1.0, w - 2.0, h - 2.0), 16.0, 16.0)
+                return
+
+            # Expanded 324 px card: fill -> clipped Mainframe neural pathways -> crisp outer border
+            p.setPen(Qt.NoPen)
             p.setBrush(QColor(11, 18, 27, 242))
+            p.drawRoundedRect(QRectF(1.0, 1.0, w - 2.0, h - 2.0), 16.0, 16.0)
+            if self._stage_neural_bg:
+                p.save()
+                clip_path = QPainterPath()
+                clip_path.addRoundedRect(QRectF(1.5, 1.5, w - 3.0, h - 3.0), 15.5, 15.5)
+                p.setClipPath(clip_path)
+                self._paint_compact_neural_backdrop(p, w, h)
+                p.restore()
+            p.setBrush(Qt.NoBrush)
             p.setPen(QPen(border_col, border_w))
             p.drawRoundedRect(QRectF(1.0, 1.0, w - 2.0, h - 2.0), 16.0, 16.0)
 
@@ -689,6 +1081,21 @@ class CompactCompanion(QWidget):
         self._tone = tone
         self._recording_active = bool(state.recording_active)
         self._has_decision_idle = bool(state.has_active_decision() and vs.core == Core.IDLE)
+        self._orb_style = str(getattr(state, "orb_style", "salvation_ruby") or "salvation_ruby")
+        self._stage_neural_bg = bool(getattr(state, "stage_neural_bg", True))
+        if vs.core == Core.SPEAKING:
+            self._neural_activity = max(0.65, min(1.0, float(getattr(state, "speech_level", 0.0) or 0.0) * 1.15))
+        elif vs.core in (Core.PROCESSING, Core.WAKING):
+            self._neural_activity = 0.72
+        elif vs.core == Core.RECEIVING or vs.mic in (Mic.COMMAND, Mic.INTERRUPT):
+            self._neural_activity = max(0.45, min(1.0, float(getattr(state, "mic_level", 0.0) or 0.0)))
+        elif vs.core in (Core.CONFIRMING, Core.ERROR):
+            self._neural_activity = 0.35
+        elif vs.mic == Mic.ADDRESS:
+            self._neural_activity = 0.20
+        else:
+            self._neural_activity = 0.08
+        self._sync_neural_timer()
         style_key = (not expanded, tone)
         if style_key != self._applied_style_key:
             self._applied_style_key = style_key

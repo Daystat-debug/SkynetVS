@@ -24,7 +24,7 @@
 | Паритет 51 класса с 0.8.9 | [parity.md](../desktop/parity.md) | Матрица наблюдений 51 класса (отдельно от очереди задач) |
 | Стенд, модели и приёмка | [run.md](../desktop/run.md) · [models.md](../desktop/models.md) · [transition.md](transition.md) | Команды `sv.py`, реестр весов `C:\Project\SkynetVS\models`, порядок независимой приёмки |
 | Профильные правила подсистем | [Windows и сеть](rules/desktop-windows.md) · [Голос и медиа](rules/voice-dialogue-media.md) · [Модели и споры](rules/models-recovery-disputes.md) · [Стенды и очистка](rules/stands-and-cleanup.md) | Подключаются точечно по `Gate Routing Matrix` из `AGENTS.md` |
-| Архив прошлых релизов | [Релизы 0.9.17–0.9.31](history/releases-0917-0920.md) · [Релизы 0.9.0–0.9.16](history/releases-090-0913.md) · [Desktop B до 0.9.0](history/releases-desktop-b-pre090.md) | Полные дословные исторические записи без потери фактов, слотов и SHA-256 |
+| Архив прошлых релизов | [Релизы 0.9.17–0.9.32](history/releases-0917-0920.md) · [Релизы 0.9.0–0.9.16](history/releases-090-0913.md) · [Desktop B до 0.9.0](history/releases-desktop-b-pre090.md) | Полные дословные исторические записи без потери фактов, слотов и SHA-256 |
 
 ---
 

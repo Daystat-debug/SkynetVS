@@ -4661,6 +4661,10 @@ class SettingsPage(QWidget):
             exp = getattr(shell, "expanded", None)
             if exp is not None:
                 exp.update()
+            comp = getattr(shell, "compact", None)
+            if comp is not None:
+                comp._orb_style = style_val
+                comp.update()
 
     def _on_orb_voice_wave_preview_changed(self) -> None:
         if self._syncing:
@@ -4703,6 +4707,10 @@ class SettingsPage(QWidget):
                 if hasattr(mounted, "set_voice_wave"):
                     mounted.set_voice_wave(saved_wave)
             exp.update()
+        comp = getattr(shell, "compact", None)
+        if comp is not None:
+            comp._orb_style = saved_style
+            comp.update()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -4927,6 +4935,12 @@ class SettingsPage(QWidget):
                 if hasattr(shell, "expanded"):
                     shell.expanded.apply_state(shell.state)
                     shell.expanded.update()
+                if hasattr(shell, "compact"):
+                    shell.compact._orb_style = orb_style_val
+                    shell.compact._stage_neural_bg = neural_bg_val
+                    if hasattr(shell.compact, "_sync_neural_timer"):
+                        shell.compact._sync_neural_timer()
+                    shell.compact.update()
                 if hasattr(shell, "_sync_power_profile"):
                     shell._sync_power_profile(force=True)
                 if hasattr(shell, "_sync_stage_telemetry_timer"):

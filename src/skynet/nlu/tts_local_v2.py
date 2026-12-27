@@ -635,6 +635,8 @@ class ESpeechDaemonClient:
         self._idle_park_sec = max(0.0, float(idle_park_sec))
         self._startup_timeout_s = max(5.0, float(startup_timeout_s))
         self._lock = threading.Lock()
+        self._start_lock = threading.Lock()
+        self._active_synths: int = 0
         self._proc: subprocess.Popen | None = None
         self._reader_thread: threading.Thread | None = None
         self._ready_event = threading.Event()
@@ -664,6 +666,11 @@ class ESpeechDaemonClient:
     def is_parked(self) -> bool:
         with self._lock:
             return bool(self._is_parked)
+
+    @property
+    def is_synthesizing(self) -> bool:
+        with self._lock:
+            return self._active_synths > 0
 
     @property
     def hosted_by_engine_exe(self) -> bool:
@@ -730,7 +737,12 @@ class ESpeechDaemonClient:
     def is_gpu_active(self) -> bool:
         with self._lock:
             running = self._proc is not None and self._proc.poll() is None
-            if not running or self._is_parked:
+            if (
+                not running
+                or self._is_parked
+                or not self._ready_event.is_set()
+                or self._ready_info.get("event") != "ready"
+            ):
                 return False
             dev = str(self._ready_info.get("device") or "")
             return dev != "cpu"
@@ -768,17 +780,21 @@ class ESpeechDaemonClient:
                 evt = str(msg.get("event") or "")
                 req_id = str(msg.get("id") or "")
                 if evt in ("ready", "fatal"):
+                    is_current = False
                     with self._lock:
-                        self._ready_info = msg
-                        if evt == "ready":
-                            self._is_parked = bool(msg.get("parked", False))
-                            raw_pid = msg.get("pid")
-                            if isinstance(raw_pid, int) and raw_pid > 0:
-                                self._worker_pid = int(raw_pid)
-                            vram = msg.get("vram")
-                            if isinstance(vram, dict):
-                                self._last_vram_stats = dict(vram)
-                    self._ready_event.set()
+                        if self._proc is proc:
+                            is_current = True
+                            self._ready_info = msg
+                            if evt == "ready":
+                                self._is_parked = bool(msg.get("parked", False))
+                                raw_pid = msg.get("pid")
+                                if isinstance(raw_pid, int) and raw_pid > 0:
+                                    self._worker_pid = int(raw_pid)
+                                vram = msg.get("vram")
+                                if isinstance(vram, dict):
+                                    self._last_vram_stats = dict(vram)
+                    if is_current:
+                        self._ready_event.set()
                     continue
                 if evt == "auto_parked":
                     with self._lock:
@@ -811,10 +827,13 @@ class ESpeechDaemonClient:
         except Exception:
             pass
         finally:
+            is_current = False
             with self._lock:
                 if self._proc is proc:
                     self._worker_pid = 0
-            self._ready_event.set()
+                    is_current = True
+            if is_current:
+                self._ready_event.set()
             with self._waiters_lock:
                 for q in self._waiters.values():
                     q.put({"event": "eof"})
@@ -864,78 +883,130 @@ class ESpeechDaemonClient:
         self._shutdown_proc(proc, timeout_s=timeout_s)
 
     def ensure_started(self) -> bool:
-        stale_proc: subprocess.Popen | None = None
         with self._lock:
             if self._closed:
                 return False
-            if self._proc is not None:
-                if self._proc.poll() is None and self._ready_event.is_set() and self._ready_info.get("event") == "ready":
+            if (
+                self._proc is not None
+                and self._proc.poll() is None
+                and self._ready_event.is_set()
+                and self._ready_info.get("event") == "ready"
+            ):
+                return True
+
+        with self._start_lock:
+            stale_proc: subprocess.Popen | None = None
+            wait_existing = False
+            with self._lock:
+                if self._closed:
+                    return False
+                if self._proc is not None:
+                    if self._proc.poll() is None:
+                        if self._ready_event.is_set():
+                            if self._ready_info.get("event") == "ready":
+                                return True
+                            stale_proc = self._proc
+                            self._proc = None
+                            self._worker_pid = 0
+                        else:
+                            # Daemon is already cold-loading in another thread: coalesce and wait, never kill.
+                            wait_existing = True
+                    else:
+                        stale_proc = self._proc
+                        self._proc = None
+                        self._worker_pid = 0
+
+            if wait_existing:
+                if not self._ready_event.wait(timeout=self._startup_timeout_s):
+                    self._stop_process(timeout_s=2.0)
+                    return False
+                with self._lock:
+                    ok_existing = (
+                        not self._closed
+                        and self._proc is not None
+                        and self._proc.poll() is None
+                        and self._ready_info.get("event") == "ready"
+                    )
+                if not ok_existing:
+                    self._stop_process(timeout_s=2.0)
+                    return False
+                return True
+
+            if stale_proc is not None:
+                self._shutdown_proc(stale_proc, timeout_s=2.0)
+
+            with self._lock:
+                if self._closed:
+                    return False
+                if (
+                    self._proc is not None
+                    and self._proc.poll() is None
+                    and self._ready_event.is_set()
+                    and self._ready_info.get("event") == "ready"
+                ):
                     return True
-                stale_proc = self._proc
-                self._proc = None
-        if stale_proc is not None:
-            self._shutdown_proc(stale_proc, timeout_s=2.0)
+                spec = self._resolve_launch_spec()
+                if spec is None:
+                    return False
+                py_exe, daemon_py, man_path = spec
+                self._ready_event.clear()
+                self._ready_info = {}
+                from .vram_governor_v2 import build_engine_launch_cmd
 
-        with self._lock:
-            if self._closed:
-                return False
-            if self._proc is not None and self._proc.poll() is None and self._ready_event.is_set():
-                return self._ready_info.get("event") == "ready"
-            spec = self._resolve_launch_spec()
-            if spec is None:
-                return False
-            py_exe, daemon_py, man_path = spec
-            self._ready_event.clear()
-            self._ready_info = {}
-            from .vram_governor_v2 import build_engine_launch_cmd
-
-            daemon_args = [
-                "--manifest",
-                str(man_path),
-                "--parent-pid",
-                str(os.getpid()),
-                "--idle-park-sec",
-                str(self._idle_park_sec),
-            ]
-            cmd, hosted = build_engine_launch_cmd(
-                py_exe,
-                daemon_py,
-                daemon_args,
-                role="tts",
-                assets_root=self._assets_root,
-            )
-            self._hosted_by_engine_exe = bool(hosted)
-            env = dict(os.environ)
-            env["PYTHONIOENCODING"] = "utf-8"
-            env["HF_HUB_OFFLINE"] = "1"
-            try:
-                proc = subprocess.Popen(
-                    cmd,
-                    cwd=str(daemon_py.parent),
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.DEVNULL,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    bufsize=1,
-                    env=env,
-                    creationflags=_CREATE_NO_WINDOW,
+                daemon_args = [
+                    "--manifest",
+                    str(man_path),
+                    "--parent-pid",
+                    str(os.getpid()),
+                    "--idle-park-sec",
+                    str(self._idle_park_sec),
+                ]
+                cmd, hosted = build_engine_launch_cmd(
+                    py_exe,
+                    daemon_py,
+                    daemon_args,
+                    role="tts",
+                    assets_root=self._assets_root,
                 )
-            except OSError:
-                return False
-            self._proc = proc
-            t = threading.Thread(target=self._reader_loop, args=(proc,), name="skynet-espeech-reader", daemon=True)
-            self._reader_thread = t
-            t.start()
+                self._hosted_by_engine_exe = bool(hosted)
+                env = dict(os.environ)
+                env["PYTHONIOENCODING"] = "utf-8"
+                env["HF_HUB_OFFLINE"] = "1"
+                try:
+                    proc = subprocess.Popen(
+                        cmd,
+                        cwd=str(daemon_py.parent),
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        bufsize=1,
+                        env=env,
+                        creationflags=_CREATE_NO_WINDOW,
+                    )
+                except OSError:
+                    return False
+                self._proc = proc
+                t = threading.Thread(target=self._reader_loop, args=(proc,), name="skynet-espeech-reader", daemon=True)
+                self._reader_thread = t
+                t.start()
 
-        if not self._ready_event.wait(timeout=self._startup_timeout_s):
-            self._stop_process(timeout_s=2.0)
-            return False
-        if self._ready_info.get("event") != "ready":
-            self._stop_process(timeout_s=2.0)
-            return False
-        return True
+            if not self._ready_event.wait(timeout=self._startup_timeout_s):
+                self._stop_process(timeout_s=2.0)
+                return False
+            with self._lock:
+                ok_new = (
+                    not self._closed
+                    and self._proc is not None
+                    and self._proc.poll() is None
+                    and self._ready_info.get("event") == "ready"
+                )
+            if not ok_new:
+                self._stop_process(timeout_s=2.0)
+                return False
+            return True
 
     def _send_line(self, payload: dict) -> bool:
         line = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -1001,9 +1072,14 @@ class ESpeechDaemonClient:
             with self._waiters_lock:
                 self._waiters.pop(req_id, None)
 
-    def park(self, timeout_s: float = 10.0) -> dict | None:
-        if not self.is_running():
-            return {"event": "parked", "parked": True, "vram": {"allocated_bytes": 0, "reserved_bytes": 0}}
+    def park(self, timeout_s: float = 10.0, *, force: bool = False) -> dict | None:
+        with self._lock:
+            running = self._proc is not None and self._proc.poll() is None
+            if not running:
+                return {"event": "parked", "parked": True, "vram": {"allocated_bytes": 0, "reserved_bytes": 0}}
+            busy = (not self._ready_event.is_set()) or (self._active_synths > 0)
+        if (not force) and busy:
+            return {"event": "park_deferred", "parked": False, "busy": True}
         res = self._rpc_simple("park", timeout_s=timeout_s)
         if res is not None and res.get("event") == "parked":
             with self._lock:
@@ -1029,100 +1105,106 @@ class ESpeechDaemonClient:
     ) -> Iterator[tuple[bytes, int]]:
         if cancel is not None and cancel.is_set():
             return
-        for attempt in range(2):
-            if cancel is not None and cancel.is_set():
-                return
-            was_running = self.is_running()
-            was_parked_before = self.is_parked
-            t_start_wake = time.perf_counter()
-            if not self.ensure_started():
-                raise RuntimeError("espeech_daemon_unavailable")
-            proc_wake_ms = 0.0 if was_running else max(0.0, (time.perf_counter() - t_start_wake) * 1000.0)
-            with self._lock:
-                self._last_wake_ms = round(proc_wake_ms, 2)
-                self._last_was_waking = bool((not was_running) or was_parked_before)
-            req_id = f"syn-{secrets.token_hex(6)}"
-            q: queue.Queue = queue.Queue()
-            with self._waiters_lock:
-                self._waiters[req_id] = q
-            cancel_sent = False
-            first_chunk_seen = False
-            retry_eof = False
-            deadline = time.monotonic() + max(2.0, float(timeout_s))
-            try:
-                ok = self._send_line(
-                    {
-                        "cmd": "synth",
-                        "id": req_id,
-                        "text": text,
-                        "acoustics": acoustics,
-                        "speed": int(speed),
-                        "park_after": bool(park_after),
-                    }
-                )
-                if not ok:
-                    if attempt == 0 and not (cancel is not None and cancel.is_set()):
-                        retry_eof = True
-                    else:
-                        raise RuntimeError("espeech_daemon_send_failed")
-                while not retry_eof:
-                    if cancel is not None and cancel.is_set():
-                        if not cancel_sent:
-                            cancel_sent = True
-                            self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
-                        return
-                    rem = deadline - time.monotonic()
-                    if rem <= 0.0:
-                        self._send_line({"cmd": "cancel", "id": f"t-{req_id}", "target_id": req_id})
-                        raise TimeoutError("espeech_synth_timeout")
-                    try:
-                        msg = q.get(timeout=min(0.05, rem))
-                    except queue.Empty:
-                        continue
-                    evt = str(msg.get("event") or "")
-                    if evt == "chunk":
+        with self._lock:
+            self._active_synths += 1
+        try:
+            for attempt in range(2):
+                if cancel is not None and cancel.is_set():
+                    return
+                was_running = self.is_running()
+                was_parked_before = self.is_parked
+                t_start_wake = time.perf_counter()
+                if not self.ensure_started():
+                    raise RuntimeError("espeech_daemon_unavailable")
+                proc_wake_ms = 0.0 if was_running else max(0.0, (time.perf_counter() - t_start_wake) * 1000.0)
+                with self._lock:
+                    self._last_wake_ms = round(proc_wake_ms, 2)
+                    self._last_was_waking = bool((not was_running) or was_parked_before)
+                req_id = f"syn-{secrets.token_hex(6)}"
+                q: queue.Queue = queue.Queue()
+                with self._waiters_lock:
+                    self._waiters[req_id] = q
+                cancel_sent = False
+                first_chunk_seen = False
+                retry_eof = False
+                deadline = time.monotonic() + max(2.0, float(timeout_s))
+                try:
+                    ok = self._send_line(
+                        {
+                            "cmd": "synth",
+                            "id": req_id,
+                            "text": text,
+                            "acoustics": acoustics,
+                            "speed": int(speed),
+                            "park_after": bool(park_after),
+                        }
+                    )
+                    if not ok:
+                        if attempt == 0 and not (cancel is not None and cancel.is_set()):
+                            retry_eof = True
+                        else:
+                            raise RuntimeError("espeech_daemon_send_failed")
+                    while not retry_eof:
                         if cancel is not None and cancel.is_set():
                             if not cancel_sent:
                                 cancel_sent = True
                                 self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
                             return
-                        if not first_chunk_seen:
-                            first_chunk_seen = True
-                            gpu_wake_ms = float(msg.get("wake_ms") or 0.0)
-                            daemon_was_parked = bool(msg.get("was_parked", False))
-                            with self._lock:
-                                self._last_wake_ms = round(proc_wake_ms + gpu_wake_ms, 2)
-                                self._last_was_waking = bool(
-                                    (not was_running) or was_parked_before or daemon_was_parked or gpu_wake_ms >= 1.0
-                                )
-                        b64 = str(msg.get("pcm16_b64") or "")
-                        sr = int(msg.get("sample_rate") or 24000)
-                        if b64:
-                            pcm = base64.b64decode(b64)
-                            if len(pcm) >= 2:
-                                yield (pcm, sr)
-                    elif evt == "done":
-                        return
-                    elif evt == "error":
-                        raise RuntimeError(str(msg.get("error") or "espeech_synth_error"))
-                    elif evt == "eof":
-                        if attempt == 0 and not first_chunk_seen and not (cancel is not None and cancel.is_set()):
-                            retry_eof = True
-                            break
-                        raise RuntimeError("espeech_daemon_eof")
-            finally:
-                with self._waiters_lock:
-                    self._waiters.pop(req_id, None)
-            if retry_eof:
-                try:
-                    from ..voice import trace_log
+                        rem = deadline - time.monotonic()
+                        if rem <= 0.0:
+                            self._send_line({"cmd": "cancel", "id": f"t-{req_id}", "target_id": req_id})
+                            raise TimeoutError("espeech_synth_timeout")
+                        try:
+                            msg = q.get(timeout=min(0.05, rem))
+                        except queue.Empty:
+                            continue
+                        evt = str(msg.get("event") or "")
+                        if evt == "chunk":
+                            if cancel is not None and cancel.is_set():
+                                if not cancel_sent:
+                                    cancel_sent = True
+                                    self._send_line({"cmd": "cancel", "id": f"c-{req_id}", "target_id": req_id})
+                                return
+                            if not first_chunk_seen:
+                                first_chunk_seen = True
+                                gpu_wake_ms = float(msg.get("wake_ms") or 0.0)
+                                daemon_was_parked = bool(msg.get("was_parked", False))
+                                with self._lock:
+                                    self._last_wake_ms = round(proc_wake_ms + gpu_wake_ms, 2)
+                                    self._last_was_waking = bool(
+                                        (not was_running) or was_parked_before or daemon_was_parked or gpu_wake_ms >= 1.0
+                                    )
+                            b64 = str(msg.get("pcm16_b64") or "")
+                            sr = int(msg.get("sample_rate") or 24000)
+                            if b64:
+                                pcm = base64.b64decode(b64)
+                                if len(pcm) >= 2:
+                                    yield (pcm, sr)
+                        elif evt == "done":
+                            return
+                        elif evt == "error":
+                            raise RuntimeError(str(msg.get("error") or "espeech_synth_error"))
+                        elif evt == "eof":
+                            if attempt == 0 and not first_chunk_seen and not (cancel is not None and cancel.is_set()):
+                                retry_eof = True
+                                break
+                            raise RuntimeError("espeech_daemon_eof")
+                finally:
+                    with self._waiters_lock:
+                        self._waiters.pop(req_id, None)
+                if retry_eof:
+                    try:
+                        from ..voice import trace_log
 
-                    trace_log("[GPU / ПАМЯТЬ]", "авторестарт демона ESpeech TTS после неожиданного eof")
-                except Exception:
-                    pass
-                self._stop_process(timeout_s=0.5)
-                continue
-            return
+                        trace_log("[GPU / ПАМЯТЬ]", "авторестарт демона ESpeech TTS после неожиданного eof")
+                    except Exception:
+                        pass
+                    self._stop_process(timeout_s=0.5)
+                    continue
+                return
+        finally:
+            with self._lock:
+                self._active_synths = max(0, self._active_synths - 1)
 
     def close(self, timeout_s: float = 5.0) -> None:
         with self._lock:
@@ -1130,6 +1212,7 @@ class ESpeechDaemonClient:
             proc = self._proc
             self._proc = None
             self._worker_pid = 0
+        self._ready_event.set()
         self._shutdown_proc(proc, timeout_s=timeout_s)
 
 
@@ -1210,8 +1293,8 @@ class LocalNeuralTtsEngine:
     def is_gpu_active(self) -> bool:
         return self.daemon.is_gpu_active()
 
-    def park(self, timeout_s: float = 10.0) -> dict | None:
-        return self.daemon.park(timeout_s=timeout_s)
+    def park(self, timeout_s: float = 10.0, *, force: bool = False) -> dict | None:
+        return self.daemon.park(timeout_s=timeout_s, force=force)
 
     def set_idle_park_sec(self, sec: int | float) -> dict | None:
         return self.daemon.set_idle_park_sec(sec)

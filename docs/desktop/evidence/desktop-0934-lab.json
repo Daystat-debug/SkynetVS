@@ -1,0 +1,342 @@
+{
+  "release": "0.9.34",
+  "channel": "lab",
+  "build": "build90-lab-0934-a1",
+  "base_commit": "ce677781",
+  "stage": "Stage A + Stage B LIVE Win11 PASS (ожидает подтверждения публикации в Lab)",
+  "title": "Мгновенный Голос ESpeech (~4,3 с вместо ~22,5 с), броня ESpeechDaemonClient от гонки потоков и ложного срыва на Windows SAPI «Ирину», чистый ctypes-сторож игр без psutil и ложных срабатываний, умный предпрогрев на Tier 3 и нейронные пути Mainframe в раскрытом Спутнике (324 px)",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227",
+  "artifacts": {
+    "pin": "2c764dbbb15df7230ebc89339a800737bc0855f63a46d24da5c002103651ead0",
+    "slot": "slot-f04653649cb2",
+    "previous_slot": null,
+    "engine_host_bytes": 440832,
+    "engine_host_sha256": "09c8588b8c1a331d6a6be518919422f08c8dfbafb81ac6e5ccf0abdf205cbaae",
+    "recorder_v2_bytes": 189952,
+    "recorder_v2_sha256": "85a7b673937314a8d79f80505b0879f1e079ba3c2e66645f84168da6fa25bed9",
+    "zip_bytes": 252062803,
+    "zip_files": 695,
+    "zip_sha256": "8679655b9800c5e689b79ab8c17a37ce3409694fe23b543366c5f83cbbb70e54",
+    "exe_bytes": 6564503,
+    "exe_sha256": "1decba3a6b3cbaa43144fbe943625601807b9255d350eea90c4ac02eba8d9851",
+    "manifest_sha256": "b10d50a749e6edcd56308c78eff82b848be76e00c18af48795577b018968d6af",
+    "contents_json": "contents-f85f48d75086.json",
+    "probe_json": "desk-probe-c9c6fe1fcd.json",
+    "cycle_json": "desk-cycle-cd6b50bb8a93e1e9582b1f15.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    }
+  },
+  "nodes": {
+    "node1_espeech_client_concurrency_and_park_guard": {
+      "modules": [
+        "src/skynet/nlu/tts_local_v2.py",
+        "src/skynet/sound.py"
+      ],
+      "start_lock_separate_from_telemetry_lock": true,
+      "active_synths_counter_and_is_synthesizing": true,
+      "ensure_started_coalesces_booting_daemon_zero_stale_kills": true,
+      "is_gpu_active_requires_ready_event": true,
+      "park_deferred_while_booting_or_synthesizing": true,
+      "sound_logs_park_only_on_event_parked": true
+    },
+    "node2_pure_ctypes_gaming_guard": {
+      "module": "src/skynet/nlu/reply_variants_v2.py",
+      "psutil_imports_in_ast": 0,
+      "win32_open_process_query_full_image_name_close_handle": true,
+      "avg_foreground_query_us": 53.2,
+      "non_game_foreground_exclusions_count": 61,
+      "javaw_excluded_from_non_game_for_minecraft": true,
+      "app_atlas_kind_check_integrated": true
+    },
+    "node3_espeech_cold_start_speedup_and_tier3_smart_prewarm": {
+      "files": [
+        "ops/espeech_daemon.py",
+        "D:\\SkynetVS-Lab\\desktop-b-runtime\\voice-engine-v23\\espeech_daemon.py",
+        "D:\\SkynetVS-Lab\\desktop-b-runtime\\voice-engine-v23\\espeech_prod_engine.py",
+        "src/skynet/ui/desktop_shell.py"
+      ],
+      "espeech_daemon_byte_identical_lf_sha256_prefix": "ba16522c1aabf4aa",
+      "direct_local_vocos_without_utils_infer_and_trainer": true,
+      "skip_cpu_param_rng_and_mmap_assign": true,
+      "fdn_ir_cache_outside_models": "D:\\SkynetVS-Lab\\desktop-b-runtime\\voice-engine-v23\\fdn_ir_v23_cache.npz",
+      "warmup_fast_mode_nfe2_with_fallback": true,
+      "headless_cold_start_via_engine_host_ms": 4548.6,
+      "headless_weather_first_reply_ms": 454.7,
+      "headless_update_question_first_reply_ms": 409.3,
+      "headless_clipped_samples": 0,
+      "run_startup_prewarm_preserved_include_tts_false": true,
+      "tier3_smart_prewarm_ac_4500ms_and_voice_speculative": true
+    },
+    "node4_compact_companion_mainframe_neural_pathways": {
+      "modules": [
+        "src/skynet/ui/compact.py",
+        "src/skynet/ui/pages.py"
+      ],
+      "expanded_card_width_px": 324,
+      "clip_radius_px": 15.5,
+      "tier0_radial_roots": 6,
+      "upper_orbital_bridge": 1,
+      "geodesic_mini_hubs_7v": 2,
+      "orb_styles_supported": [
+        "salvation_ruby",
+        "synaptic_emerald",
+        "classic_mist"
+      ],
+      "settings_preview_and_revert_synced": true,
+      "readability_mask_alpha_le_8": true,
+      "collapsed_orb_74x74_corners_alpha_zero": true,
+      "neural_timer_33ms_zero_cpu_when_collapsed_or_hidden": true
+    }
+  },
+  "stage_a_checks": {
+    "context_validate_and_strict_frozen": "PASS (8 domains, 14 frozen paths, 0 violations)",
+    "context_v2_checks": "PASS",
+    "desktop0934_checks": "4/4 PASS (4 threads -> 1 spawn / 0 kills, 0 psutil / 53.2 us, cold start 4236.8-4548.6 ms, weather 454.7 ms, update 409.3 ms, 0 clipping, CompactCompanion neural diff 2070/2039/2067 px, collapsed alpha==0)",
+    "desktop0933_checks": "3/3 PASS",
+    "desktop0932_checks": "4/4 PASS",
+    "desktop0929_checks": "5/5 PASS",
+    "desktop0928_checks": "PASS",
+    "desktop0924_checks": "PASS (real GPU nfe=16 parity + daemon first reply <= 380 ms)",
+    "modern_release_checks": "PASS",
+    "desktop0914_0915_0916_checks": "PASS",
+    "turns_py": "PASS (16 rows)",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "4/4 PASS (2297.0/1500.0 ms, rc=[0, 0], 0 orphans, R42 clean)",
+    "sv_interruptions": "PASS",
+    "sv_models": "PASS (verified 7 local manifests, 0 bytes changed in models/*)",
+    "sv_test": "ok 161980 p95 ms 9.5774",
+    "sv_evidence": "PASS",
+    "sv_gates": [
+      "evidence",
+      "models",
+      "interruptions",
+      "test",
+      "build",
+      "verify",
+      "restore",
+      "slots",
+      "contents",
+      "probe",
+      "cycle"
+    ]
+  },
+  "invariants": {
+    "version": "0.9.34",
+    "frozen_paths_14_diff_bytes": 0,
+    "recording_py_diff_bytes": 0,
+    "services_py_diff_bytes": 0,
+    "engine_host_cpp_diff_bytes": 0,
+    "recorder_v2_cpp_diff_bytes": 0,
+    "media_py_diff_bytes": 0,
+    "models_tree_diff_bytes": 0,
+    "desktop31_entries": 22,
+    "top_level_modules": 51,
+    "nlu_files": 17,
+    "src_total_files": 101,
+    "packaged_sources": 90,
+    "packaged_pyz": 670,
+    "ui_governor_and_gaming_guard_pure_ctypes_zero_psutil": true,
+    "crlf_violations": 0,
+    "context_validation": "PASS"
+  },
+  "live_win11": {
+    "status": "PASS"
+  },
+  "stage_b_live_windows11": {
+    "pass": true,
+    "owner_authorized": true,
+    "elapsed_s": 28.1,
+    "report_on_stand": "D:/SkynetVS-Lab/Desktop0934-Lab-20261227/live-acceptance-0934.json",
+    "package_unchanged": {
+      "pin": "2c764dbbb15df7230ebc89339a800737bc0855f63a46d24da5c002103651ead0",
+      "slot": "slot-f04653649cb2",
+      "previous_slot": null,
+      "zip_bytes": 252062803,
+      "zip_sha256": "8679655b9800c5e689b79ab8c17a37ce3409694fe23b543366c5f83cbbb70e54",
+      "exe_bytes": 6564503,
+      "exe_sha256": "1decba3a6b3cbaa43144fbe943625601807b9255d350eea90c4ac02eba8d9851",
+      "engine_host_bytes": 440832,
+      "engine_host_sha256": "09c8588b8c1a331d6a6be518919422f08c8dfbafb81ac6e5ccf0abdf205cbaae",
+      "recorder_v2_bytes": 189952,
+      "recorder_v2_sha256": "85a7b673937314a8d79f80505b0879f1e079ba3c2e66645f84168da6fa25bed9"
+    },
+    "scenario1_packaged_exe": {
+      "pass": true,
+      "exe": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227\\slot-f04653649cb2\\SkynetVS.exe",
+      "hwnd": 724202,
+      "window_title": "SkynetVS Desktop 0.9.34 Lab · foundation-desk-live0934-exe-571b04ca",
+      "hwnd_has_icon": true,
+      "window_ready_ms": 1723.1,
+      "exit_code": 0,
+      "r42_clean": true
+    },
+    "scenario2_live_ui_and_screenshots": {
+      "pass": true,
+      "platform": "windows",
+      "device_pixel_ratio": 1.25,
+      "hardware_gpu_opengl": true,
+      "opengl_driver": "GPU OpenGL",
+      "hud_telemetry": {
+        "pc_cpu_name": "RYZEN 7 9800X3D",
+        "pc_cpu_percent": 18.3,
+        "pc_cpu_ghz": 4.7,
+        "pc_cpu_temp_c": 48,
+        "pc_ram_used_gb": 14.0,
+        "pc_ram_total_gb": 31.1,
+        "gpu_name": "RTX 5070 Ti",
+        "gpu_util_percent": 5.0,
+        "gpu_temp_c": 49,
+        "gpu_vram_used_mb": 1636.6,
+        "gpu_vram_total_mb": 16303.0,
+        "gpu_backend": "nvml",
+        "hardware_tier": 3,
+        "on_battery": false
+      },
+      "hud_labels": {
+        "cpu_cap": "CPU · RYZEN 7 9800X3D",
+        "cpu_ghz": "4.70 ГГц · 48 °C",
+        "gpu_cap": "GPU · RTX 5070 Ti",
+        "gpu_temp": "49 °C",
+        "vram_value": "1.6 ГБ",
+        "vram_sub": "из 16 ГБ"
+      },
+      "compact_expanded_size": [
+        324,
+        328
+      ],
+      "compact_expanded_neural_timer_active": true,
+      "compact_collapsed_size": [
+        74,
+        74
+      ],
+      "compact_collapsed_neural_timer_active": false,
+      "compact_collapsed_render_corner_alphas": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "visual_inspection_zero_clipping": true,
+      "screenshots": {
+        "stage": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227\\live-shots\\live_0934_stage.png",
+        "stage_bytes": 226637,
+        "compact_expanded": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227\\live-shots\\live_0934_compact_expanded.png",
+        "compact_expanded_bytes": 52029,
+        "compact_collapsed": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227\\live-shots\\live_0934_compact_collapsed.png",
+        "compact_collapsed_bytes": 5578
+      }
+    },
+    "scenario3_live_gaming_guard_and_voice_pipeline": {
+      "pass": true,
+      "gaming_guard": {
+        "pass": true,
+        "foreground_hwnd": 460688,
+        "foreground_image": "antigravity.exe",
+        "foreground_fullscreen": false,
+        "detect_gaming_foreground": false
+      },
+      "bank_phrase": {
+        "command": "покажи, что ты умеешь",
+        "playback_ms": 1920.3,
+        "turn_total_to_first_sound_ms": 80.0,
+        "tts_daemon_spawned": false,
+        "tts_state": "bank_only",
+        "tts_vram_mib": 0.0
+      },
+      "espeech_live": {
+        "hosted_by_engine_exe": true,
+        "proc_pid": 35304,
+        "worker_pid": 35304,
+        "win32_query_full_process_image_name": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227\\slot-f04653649cb2\\_internal\\assets\\SkynetVSEngine.exe",
+        "win32_image_basename": "SkynetVSEngine.exe",
+        "child_python_processes": 0,
+        "child_os_processes": [
+          "conhost.exe"
+        ],
+        "cold_start_ms": 4328.4,
+        "ready_load_ms": 4272.36,
+        "ready_warmup_ms": 419.28,
+        "vram_loaded_mib": 2048.0,
+        "weather_text": "Витебск · 1 °C, ощущается как -3 °C",
+        "weather_tts_source": "FP16 пробуждение",
+        "weather_ttfa_total_ms": 4822.2,
+        "weather_first_chunk_after_ready_ms": 493.8,
+        "weather_wall_ms": 10637.6,
+        "update_text": "Вышло новое обновление 0.9.34. Запустить обновление?",
+        "update_tts_source": "FP16 тёплый",
+        "update_ttfa_ms": 460.8,
+        "update_wall_ms": 6365.5,
+        "sapi_irina_fallback": false,
+        "park_event": "parked",
+        "park_ms": 543.8,
+        "vram_after_park_mib": 0.0
+      },
+      "logs": {
+        "logs_dir": "D:\\SkynetVS-Lab\\Desktop0934-Lab-20261227\\live-run-0934-460080\\isolated\\runtime-foundation-desk-live0934-ui-fe21e4f1\\logs",
+        "date": "2026-12-27",
+        "voice_nlu_trace_lines": 14,
+        "perf_trace_lines": 3,
+        "actions_windows_lines": 2,
+        "system_health_lines": 5,
+        "hardware_profile_line": "14:04:56.005 [СИСТЕМА] Профиль железа: Tier 3 (RTX 5070 Ti · 15.9 ГБ VRAM, ОЗУ 31.1 ГБ) · питание: сеть AC",
+        "perf_lines": [
+          "14:04:58.822 [БЫСТРОДЕЙСТВИЕ] «покажи, что ты умеешь» -> до 1-го звука 80 мс (конец речи=0 мс | STT прогрев=0 мс, декод=0 мс [текст] | NLU=5 мс | действие=27 мс | TTS 1-й звук=47 мс [банк])",
+          "14:05:05.456 [БЫСТРОДЕЙСТВИЕ · ПРОСАДКА] «погода витебск» -> до 1-го звука 4822 мс (конец речи=0 мс | STT прогрев=0 мс, декод=0 мс [текст] | NLU=0 мс | действие=0 мс | TTS 1-й звук=4822 мс [FP16 пробуждение, прогрев=4328 мс]) | УЗКОЕ МЕСТО: TTS 1-й звук (4822 мс)",
+          "14:05:11.738 [БЫСТРОДЕЙСТВИЕ] «проверить обновления» -> до 1-го звука 461 мс (конец речи=0 мс | STT прогрев=0 мс, декод=0 мс [текст] | NLU=0 мс | действие=0 мс | TTS 1-й звук=461 мс [FP16 тёплый])"
+        ],
+        "forbidden_markers_found": [],
+        "system_health_false_positives": 0
+      },
+      "r42_clean": true
+    },
+    "safety": {
+      "clipboard_before": {
+        "seq": 87,
+        "text_len": 5081,
+        "sha256": "5c113e45386b212e338f49b527e7f24cade5b9ac2aedde2e07f7b0736e071b69"
+      },
+      "clipboard_after": {
+        "seq": 87,
+        "text_len": 5081,
+        "sha256": "5c113e45386b212e338f49b527e7f24cade5b9ac2aedde2e07f7b0736e071b69"
+      },
+      "volume_before": [
+        1.0,
+        false
+      ],
+      "volume_after": [
+        1.0,
+        false
+      ],
+      "b16_slots_before": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "b16_slots_after": {
+        "active": "slot-313507a12468",
+        "previous": "slot-cb651611a285"
+      },
+      "stand_slots_before": {
+        "active": "slot-f04653649cb2",
+        "previous": null
+      },
+      "stand_slots_after": {
+        "active": "slot-f04653649cb2",
+        "previous": null
+      },
+      "test_orphans": 0,
+      "owner_skynet_pids_preserved": [
+        43552,
+        45820
+      ],
+      "owner_engine_pids_preserved": [],
+      "owner_devtunnel_pids_preserved": []
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "awaiting_owner_confirmation_for_lab"
+  }
+}

@@ -2005,9 +2005,11 @@ class Speech:
         ):
             return False
         try:
-            tts_eng.park()
-            trace_log("[GPU / ПАМЯТЬ]", "VramGovernorV2: мягкая парковка TTS перед пробуждением Whisper GPU")
-            return True
+            res = tts_eng.park()
+            if isinstance(res, dict) and res.get("event") == "parked":
+                trace_log("[GPU / ПАМЯТЬ]", "VramGovernorV2: мягкая парковка TTS перед пробуждением Whisper GPU")
+                return True
+            return False
         except Exception:
             return False
 
@@ -2211,8 +2213,9 @@ class Speech:
                     tts_eng = self._local_neural
                 if tts_eng is not None and tts_eng.is_gpu_active():
                     try:
-                        tts_eng.park()
-                        parked_names.append("ESpeech GPU -> 0.0 MiB")
+                        res = tts_eng.park()
+                        if isinstance(res, dict) and res.get("event") == "parked":
+                            parked_names.append("ESpeech GPU -> 0.0 MiB")
                     except Exception:
                         pass
                 if parked_names:

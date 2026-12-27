@@ -204,7 +204,10 @@ def main() -> int:
             start_parked=bool(args.start_parked),
         )
         if not args.start_parked:
-            warmup_ms = round(float(engine.warmup()), 2)
+            try:
+                warmup_ms = round(float(engine.warmup(fast=True)), 2)
+            except TypeError:
+                warmup_ms = round(float(engine.warmup()), 2)
         _trim_working_set()
     except Exception as exc:
         _emit(out_lock, {"event": "fatal", "error": f"{type(exc).__name__}: {exc}"})
