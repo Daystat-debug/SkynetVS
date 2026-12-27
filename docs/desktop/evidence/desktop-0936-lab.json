@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build92-lab-0936-a1",
   "base_commit": "4e74ef8b36364962b90b94f1e23ef40573f00c4f",
-  "stage": "Stage A.1 + Stage B LIVE Win11 PASS (awaiting Lab publication confirmation)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.36-c622d755ecc9)",
   "title": "Современный UI-каркас 1.0 + Мгновенный подхват голоса после долгого простоя и игр",
   "stand": "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227",
   "artifacts": {
@@ -194,6 +194,46 @@
       "vram_after_park_mib": 0.0,
       "sapi_fallback_count": 0,
       "orphan_processes": 0
+    }
+  },
+  "lab_publication": {
+    "published": true,
+    "version": "0.9.36",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.36-c622d755ecc9",
+    "active_compose": "deploy\\updates-0.9.36-c622d755ecc9\\updates.yaml",
+    "accepted_checkpoint": "2b4a334701a319a36543016d7081d63d1bf90342",
+    "manifest_sha256": "1c7be64caf6436c7409c8ac66f1d6a929dfc59c4f5dc45950d83c221c75c5a74",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 252107708,
+    "http_zip_sha256": "c622d755ecc926799f3494fea0ecf3a30f87c674b8d0c908541484a7b9b27166",
+    "delta_0935_to_0936_bytes": 6895199,
+    "delta_0935_to_0936_sha256": "47011806acdb977ebcb24a8ef5ad5844b9f2c5c3432fa96cabf57ee2e995f28c",
+    "delta_records": 493,
+    "delta_reused_compressed_bytes": 245216954,
+    "reconstructed_bytes": 252107708,
+    "reconstructed_sha256": "c622d755ecc926799f3494fea0ecf3a30f87c674b8d0c908541484a7b9b27166",
+    "setup_exe_stand_path": "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\build92-lab-0936-a1\\SkynetVS-Setup-0.9.36.exe",
+    "setup_exe_project_copy": "C:\\Project\\SkynetVS-Setup-0.9.36.exe",
+    "setup_exe_bytes": 241876220,
+    "setup_exe_sha256": "6a8b6a71571cfff73ae8e1f34872333856477cc7e2afe8f4cc93c9e74a2113ad",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "d7b00513761582889c85c72dab036a19cbe7aa734519694086b1307781294219",
+    "old_container_id": "958b82dc821d6ced45d2f303b146f37bb3c6e0ea2a737652c03ab13a23acbb61",
+    "container_health": "healthy",
+    "recovery_version": "0.9.35",
+    "recovery_catalog": "catalog-0.9.35-7f93442851f8",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0936-c622d755ecc9\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 304,
+      "errors": 0,
+      "freed_bytes": 1026854912,
+      "free_after_bytes": 216863633408,
+      "top_level_remaining": 53
     }
   }
 }
